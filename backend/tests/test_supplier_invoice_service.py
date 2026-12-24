@@ -478,3 +478,146 @@ def test_payment_bookings_locked_in_cashbook_and_line_cannot_move(db):
     with _rejected(db, "immutable"):
         db.execute(text("UPDATE supplier_invoice_line SET invoice_id = :d, position = 99 WHERE invoice_id = :i"),
                    {"d": draft.id, "i": inv.id})
+
+
+# --- 1.19 GP6b: Skonto, Abschreibung, Vorsteuer laut Beleg (Handwerte, beide Methoden) -------------------------------
+
+_HAND = [("Material", 10_000, "material", "normal"), ("Anlass", 5_000, "events_expense", "normal"),
+         ("Verwaltung", 3_000, "admin_expense", None)]
+
+
+def _vat_book(db, name, method):
+    tenant, bank, book, admin = setup_book(db, name, method=method)
+    invoice_vat_service.save_settings(
+        db, book, enabled=True, vat_number="CHE-116.281.710 MWST", vat_account_public_id=None, rounding_rappen=1,
+        rates=[{"code": "normal", "label": "Normalsatz", "rate_bp": 810, "valid_from": date(2024, 1, 1)}], actor_user_id=admin.user_id,
+    )
+    return tenant, bank, book, admin
+
+
+_DOUBLE_KEYS = {"events_expense": "camp_house", "admin_expense": "pfila_misc"}
+
+
+def _hand(method):
+    return [(d, a, _DOUBLE_KEYS.get(k, k) if method == "double" else k, c) for d, a, k, c in _HAND]
+
+
+def _expenses(db, book_id, method):
+    led = _ledger(db, book_id)
+    keys = [_DOUBLE_KEYS.get(k, k) if method == "double" else k for k in ("material", "events_expense", "admin_expense")] + ["vat_input"]
+    return [led.get(k, 0) for k in keys], led.get("payables", 0)
+
+
+@pytest.mark.parametrize("method", ["cashbook", "double"])
+def test_skonto_hand_computed_both_methods(db, method):
+    """Skonto 2 % von 180.00 = 3.60; Anteil von Hand: Vorsteuer 3.60 × 11.24/180 = 0.2248 -> 0.22, Rest 3.38 nach Netto
+    92.51/46.25/30.00 -> 1.85/0.93/0.60. Danach Aufwand 90.66/45.32/29.40, Vorsteuer 11.02, Geld −176.40 - in beiden Methoden."""
+    tenant, bank, book, admin = _vat_book(db, f"GP6b Skonto {method}", method)
+    partner = _supplier(db, tenant.id)
+    inv = _draft(db, book, admin, partner, _hand(method))
+    svc.capture(db, inv, actor_user_id=admin.user_id)
+    acc = _bank(db, bank)
+    svc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=8_000, paid_on=TODAY, finance_account=acc)
+    svc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=9_640, paid_on=TODAY, finance_account=acc)
+    discount = svc.add_reduction(db, inv, kind="discount", actor_user_id=admin.user_id, amount_rappen=360, on=TODAY)
+    _immediate(db)
+    assert inv.status == "paid" and discount.vat_breakdown[0]["vat_rappen"] == 22
+    expenses, payables = _expenses(db, book.id, method)
+    assert expenses == [9_066, 4_532, 2_940, 1_102] and payables == 0
+    assert _cash(db, bank.id) == -17_640 == _money_ledger(db, bank.id)
+    _balanced(db, book.id)
+    from app.services import supplier_invoice_integrity
+
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    # Skonto rückgängig -> wieder 3.60 offen, Aufwand/Vorsteuer wie ohne Skonto im Verhältnis des Bezahlten
+    svc.reverse_payment(db, discount, actor_user_id=admin.user_id, today=TODAY, note="kein Skonto")
+    _immediate(db)
+    assert inv.status == "partially_paid" and svc.open_rappen(inv) == 360
+    expenses, payables = _expenses(db, book.id, method)
+    assert sum(expenses) == (18_000 if method == "double" else 17_640)
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    # Rest abschreiben -> beglichen; Aufwand + Vorsteuer = Bezahltes
+    svc.add_reduction(db, inv, kind="write_off", actor_user_id=admin.user_id, amount_rappen=360, on=TODAY, note="Differenz")
+    _immediate(db)
+    expenses, payables = _expenses(db, book.id, method)
+    assert inv.status == "paid" and sum(expenses) == 17_640 and payables == 0
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    report = svc.input_vat_report(db, book, TODAY.replace(month=1, day=1), TODAY.replace(month=12, day=31))
+    assert report == {810: {"captured": 1_124, "reduced": 22}}  # Skonto 22 (Storno des Skontos -22) + Abschreibung 22
+
+
+def test_write_off_rules_and_declared_vat(db):
+    tenant, bank, book, admin = _vat_book(db, "GP6b Beleg", "double")
+    partner = _supplier(db, tenant.id)
+    hand = _hand("double")
+    data = svc.DraftInput(partner_public_id=partner.public_id, supplier_reference="B-1", invoice_date=TODAY,
+                          due_date=TODAY + timedelta(days=30), iban=IBAN,
+                          lines=[{"description": d, "amount_rappen": a, "expense_account_id": _account(db, book.id, k).public_id, "vat_code": c}
+                                 for d, a, k, c in hand],
+                          vat_declared=[{"vat_code": "normal", "vat_rappen": 1_130}])
+    with pytest.raises(svc.SupplierInvoiceError) as exc:
+        svc.create_draft(db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, data=data)
+    assert exc.value.code == "vat_declared_out_of_range"
+    data.vat_declared = [{"vat_code": "normal", "vat_rappen": 1_126}]
+    inv = svc.create_draft(db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, data=data)
+    svc.capture(db, inv, actor_user_id=admin.user_id)
+    _immediate(db)
+    assert inv.vat_rappen == 1_126 and _ledger(db, book.id)["vat_input"] == 1_126
+    from app.services import supplier_invoice_integrity
+
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    with pytest.raises(svc.SupplierInvoiceError) as exc:
+        svc.add_reduction(db, inv, kind="write_off", actor_user_id=admin.user_id, amount_rappen=100, on=TODAY, note="x")
+    assert exc.value.code == "write_off_not_rest"
+    with pytest.raises(svc.SupplierInvoiceError) as exc:
+        svc.add_reduction(db, inv, kind="write_off", actor_user_id=admin.user_id, amount_rappen=18_000, on=TODAY, note="")
+    assert exc.value.code == "reason_required"
+    with pytest.raises(svc.SupplierInvoiceError) as exc:
+        svc.add_reduction(db, inv, kind="discount", actor_user_id=admin.user_id, amount_rappen=3_601, on=TODAY)
+    assert exc.value.code == "discount_invalid"
+
+
+def test_skonto_in_payment_order_and_bank(db):
+    """Skonto-Bedingung 2 % bis in 10 Tagen: Auftrag zahlt 176.40 (Skonto 3.60), die Belastung bucht Zahlung + Skonto."""
+    from lxml import etree
+
+    from app.models.entities import BankStatementImport, BankStatementLine
+    from app.services import bank_match, bank_statement_service
+
+    tenant, bank, book, admin = setup_book(db, "GP6b PO")
+    partner = _supplier(db, tenant.id)
+    data = svc.DraftInput(partner_public_id=partner.public_id, supplier_reference="S-9", invoice_date=TODAY,
+                          due_date=TODAY + timedelta(days=30), iban=IBAN, discount_bp=200, discount_until=TODAY + timedelta(days=10),
+                          lines=[{"description": "X", "amount_rappen": 18_000, "expense_account_id": _account(db, book.id, "material").public_id}])
+    inv = svc.create_draft(db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, data=data)
+    svc.capture(db, inv, actor_user_id=admin.user_id)
+    order = payment_order_service.create_order(
+        db, tenant.id, book.id, PaymentOrderCreate(title="Dez", debtor_name="V", debtor_iban=IBAN, execution_date=TODAY, lines=[]),
+        actor_user_id=admin.user_id)
+    line = svc.take_into_order(db, order, [inv], can_see_private=True)[0]
+    assert line.amount_rappen == 17_640 and line.supplier_discount_rappen == 360
+    _n, xml = payment_order_service.build_export(db, order)
+    assert etree.fromstring(xml).findtext(".//{*}InstdAmt") == "176.40"
+    record = BankStatementImport(tenant_id=tenant.id, book_id=book.id, finance_account_id=bank.id, format="camt053",
+                                 file_sha256="gp6b", line_count=0, status="parsed")
+    db.add(record)
+    db.flush()
+    bl = BankStatementLine(tenant_id=tenant.id, book_id=book.id, import_id=record.id, finance_account_id=bank.id, bank_ref="b1",
+                           amount_rappen=-17_640, currency="CHF", value_date=TODAY, status="new", end_to_end_id=f"PO{order.id}L1")
+    db.add(bl)
+    db.flush()
+    bl.suggestion = bank_match.match_line(db, bl, has_invoicing=True)
+    bl.status = "suggested"
+    assert bl.suggestion["confidence"] == "exact" and bl.suggestion["discount_rappen"] == 360
+    bank_statement_service.confirm_line(db, bl, actor_user_id=admin.user_id, has_invoicing=True)
+    _immediate(db)
+    db.refresh(inv)
+    assert inv.status == "paid" and _ledger(db, book.id)["payables"] == 0 and _ledger(db, book.id)["material"] == 17_640
+    from app.services import supplier_invoice_integrity
+
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    bank_statement_service.undo_line(db, bl, actor_user_id=admin.user_id, today=TODAY)
+    _immediate(db)
+    db.refresh(inv)
+    assert inv.status == "open" and _ledger(db, book.id)["payables"] == -18_000 and _cash(db, bank.id) == 0
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0

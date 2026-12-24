@@ -4937,6 +4937,16 @@
         "finance"
       ]
     },
+    "GET /api/finance/supplier-invoices-vat-report": {
+      "handler": "finance_supplier_invoices.input_vat_report",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "business_partners (lesen)",
+        "finance (lesen)"
+      ]
+    },
     "POST /api/finance/supplier-invoices/payment-check": {
       "handler": "finance_supplier_invoices.payment_check",
       "requires": [
@@ -5087,6 +5097,16 @@
     },
     "POST /api/finance/supplier-invoices/{invoice_id}/receipts": {
       "handler": "finance_supplier_invoices.upload_supplier_receipts",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "business_partners",
+        "finance"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/write-off": {
+      "handler": "finance_supplier_invoices.write_off_supplier_invoice",
       "requires": [
         "finances.manage"
       ],

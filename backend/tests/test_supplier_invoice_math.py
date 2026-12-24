@@ -79,9 +79,9 @@ def test_breakdown_golden_two_rates():
     result = m.breakdown([(30_000, 810), (18_000, 810), (5_130, 260), (2_000, None)])
     # 8.1 %: 480.00 -> 35.97, verteilt 300:180 -> 22.48 / 13.49 (Rest an die grössere Nachkommastelle)
     assert result["groups"] == [
-        {"rate_bp": 810, "gross_rappen": 48_000, "net_rappen": 44_403, "vat_rappen": 3_597},
-        {"rate_bp": 260, "gross_rappen": 5_130, "net_rappen": 5_000, "vat_rappen": 130},
-        {"rate_bp": None, "gross_rappen": 2_000, "net_rappen": 2_000, "vat_rappen": 0},
+        {"rate_bp": 810, "gross_rappen": 48_000, "net_rappen": 44_403, "vat_rappen": 3_597, "vat_computed_rappen": 3_597},
+        {"rate_bp": 260, "gross_rappen": 5_130, "net_rappen": 5_000, "vat_rappen": 130, "vat_computed_rappen": 130},
+        {"rate_bp": None, "gross_rappen": 2_000, "net_rappen": 2_000, "vat_rappen": 0, "vat_computed_rappen": 0},
     ]
     assert result["lines"] == [
         {"net_rappen": 30_000 - 2_248, "vat_rappen": 2_248},
@@ -180,3 +180,60 @@ def test_running_settlement_ends_exact(lines, weights):
         booked_parts, booked_tax = target_parts, target_tax
         assert 0 <= booked_tax <= result["vat_rappen"]
     assert booked_parts == nets and booked_tax == result["vat_rappen"]
+
+
+# --- 1.19 GP6b: Vorsteuer laut Beleg, Skonto, Minderungen ---------------------------------------------------------
+
+
+def test_declared_vat_within_tolerance_and_rejected_beyond():
+    lines = [(10_000, 810), (5_000, 810), (3_000, None)]
+    assert m.breakdown(lines)["vat_rappen"] == 1_124
+    ok = m.breakdown(lines, {810: 1_126})
+    assert ok["vat_rappen"] == 1_126 and ok["groups"][0]["vat_computed_rappen"] == 1_124
+    assert sum(x["vat_rappen"] for x in ok["lines"]) == 1_126 and ok["net_rappen"] + 1_126 == 18_000
+    assert m.vat_tolerance_rappen(2) == 5 and m.vat_tolerance_rappen(9) == 9
+    for bad in (1_130, 1_118, -1):
+        with pytest.raises(ValueError):
+            m.breakdown(lines, {810: bad})
+    with pytest.raises(ValueError):
+        m.breakdown(lines, {260: 10})  # Satz ohne Zeilen
+
+
+def test_discount_golden():
+    assert m.discount_rappen(18_000, 200) == 360
+    assert m.discount_rappen(12_345, 200) == 247   # 246.9 -> 247
+    assert m.discount_rappen(12_325, 200) == 247   # 246.5 -> 247 (Hälfte auf)
+    with pytest.raises(ValueError):
+        m.discount_rappen(100, 2_001)
+
+
+def test_reduction_split_hand_values():
+    nets, vat = [9_251, 4_625, 3_000], 1_124
+    parts, tax = m.reduction_split(0, 360, nets, vat)
+    assert (parts, tax) == ([185, 93, 60], 22)  # von Hand: 22.48 -> 22, Rest 338 grösster Rest
+    # Geldbuchung danach voll: Netto − Minderungsanteil
+    assert m.effective_cashbook_target(17_640, 360, nets, vat) == ([9_066, 4_532, 2_940], 1_102)
+
+
+@settings(max_examples=300, deadline=None)
+@given(_LINES, st.lists(st.tuples(st.booleans(), st.integers(1, 50)), min_size=1, max_size=8))
+def test_money_and_reductions_end_exact(lines, steps):
+    """Zufällige Folge aus Zahlungen und Minderungen: Geld-Sollwert + kumulierte Minderungsanteile = genau die Rechnung."""
+    r = m.breakdown(lines)
+    nets, vat, total = [x["net_rappen"] for x in r["lines"]], r["vat_rappen"], r["total_rappen"]
+    cuts = _ref_allocate(total, [w for _, w in steps])
+    money = reduced = 0
+    red_parts, red_vat = [0] * len(nets), 0
+    for (is_money, _w), cut in zip(steps, cuts):
+        if is_money:
+            money += cut
+        else:
+            p, t = m.reduction_split(reduced, cut, nets, vat)
+            red_parts = [a + b for a, b in zip(red_parts, p)]
+            red_vat += t
+            reduced += cut
+        mp, mv = m.effective_cashbook_target(money, reduced, nets, vat)
+        assert sum(mp) + mv == money
+        assert sum(red_parts) + red_vat == reduced
+    mp, mv = m.effective_cashbook_target(money, reduced, nets, vat)
+    assert [a + b for a, b in zip(mp, red_parts)] == nets and mv + red_vat == vat

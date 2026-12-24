@@ -81,6 +81,7 @@ class PaymentOrderLineRead(BaseModel):
     supplier_invoice_id: uuid.UUID | None = None
     supplier_invoice_number: str | None = None
     address_hidden: bool = False
+    supplier_discount_rappen: int | None = None
 
 
 class PaymentOrderRead(BaseModel):

@@ -294,7 +294,7 @@ def _book_overpayment_remainder(
 
 
 def _book_supplier_payment(
-    db: Session, line: BankStatementLine, invoice, *, auto: bool, actor_user_id: int | None,
+    db: Session, line: BankStatementLine, invoice, *, auto: bool, actor_user_id: int | None, discount_rappen: int = 0,
 ) -> None:
     """Bucht eine Belastung als Zahlung einer Lieferantenrechnung (1.19 GP6), nur im Buch des Geldkontos. Der Betrag
     darf den offenen Betrag nicht übersteigen (eine höhere Belastung wird von Hand geklärt)."""
@@ -319,6 +319,19 @@ def _book_supplier_payment(
     line.supplier_invoice_payment_id = payment.id
     line.finance_transaction_id = tx_ids[0] if tx_ids else None
     line.booked_transaction_ids = sorted(tx_ids)
+    if discount_rappen > 0:
+        # Skonto mitbuchen (1.19 GP6b): nur wenn danach genau der Rest bleibt (Rechnung damit voll beglichen)
+        db.refresh(invoice)
+        if invoice.total_rappen - invoice.paid_rappen == discount_rappen:
+            try:
+                discount = supplier_invoice_service.add_reduction(
+                    db, invoice, kind="discount", actor_user_id=actor_user_id, amount_rappen=discount_rappen,
+                    on=line.value_date or line.booking_date or swiss_today(), source="bank",
+                )
+            except supplier_invoice_service.SupplierInvoiceError as exc:
+                raise BankStatementError(str(exc), code=f"supplier_{exc.code}") from exc
+            line.supplier_discount_payment_id = discount.id
+            line.booked_transaction_ids = sorted(set(tx_ids) | set(discount.transaction_ids or []))
     _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
     db.flush()
 
@@ -399,7 +412,8 @@ def confirm_line(
         if not sup_pub:
             raise BankStatementError("Die vorgeschlagene Lieferantenrechnung fehlt.", code="supplier_invoice_not_found")
         invoice = _supplier_invoice_or_error(db, line.tenant_id, uuid.UUID(sup_pub))
-        _book_supplier_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
+        _book_supplier_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id,
+                               discount_rappen=int(suggestion.get("discount_rappen") or 0))
         return
     if kind == "simple_booking":
         cat_pub = suggestion.get("category_public_id")
@@ -456,9 +470,10 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
                 continue
             db.execute(select(SupplierInvoice.id).where(SupplierInvoice.id == invoice.id).with_for_update())
             db.refresh(invoice)
-            if invoice.status not in ("open", "partially_paid") or -line.amount_rappen > invoice.total_rappen - invoice.paid_rappen:
+            discount = int(suggestion.get("discount_rappen") or 0)
+            if invoice.status not in ("open", "partially_paid") or -line.amount_rappen + discount > invoice.total_rappen - invoice.paid_rappen:
                 continue
-            _book_supplier_payment(db, line, invoice, auto=True, actor_user_id=actor_user_id)
+            _book_supplier_payment(db, line, invoice, auto=True, actor_user_id=actor_user_id, discount_rappen=discount)
             booked += 1
             continue
         if suggestion.get("confidence") != "exact" or suggestion.get("type") != "invoice_payment":
@@ -503,12 +518,16 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
         from app.services import supplier_invoice_service
 
         payment = db.get(SupplierInvoicePayment, line.supplier_invoice_payment_id)
+        discount = db.get(SupplierInvoicePayment, line.supplier_discount_payment_id) if line.supplier_discount_payment_id else None
         try:
+            if discount is not None:
+                supplier_invoice_service.reverse_payment(db, discount, actor_user_id=actor_user_id, today=today, note="Storno Bankabgleich")
             supplier_invoice_service.reverse_payment(db, payment, actor_user_id=actor_user_id, today=today, note="Storno Bankabgleich")
         except supplier_invoice_service.SupplierInvoiceError as exc:
             raise BankStatementError(str(exc), code=f"supplier_{exc.code}") from exc
         line.status = "suggested"
         line.supplier_invoice_payment_id = None
+        line.supplier_discount_payment_id = None
         line.finance_transaction_id = None
         line.booked_transaction_ids = None
         line.auto = False

@@ -3074,6 +3074,15 @@
         "kassier"
       ]
     },
+    "GET /api/finance/supplier-invoices-vat-report": {
+      "handler": "finance_supplier_invoices.input_vat_report",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "POST /api/finance/supplier-invoices/payment-check": {
       "handler": "finance_supplier_invoices.payment_check",
       "allowed": [
@@ -3179,6 +3188,13 @@
     },
     "POST /api/finance/supplier-invoices/{invoice_id}/receipts": {
       "handler": "finance_supplier_invoices.upload_supplier_receipts",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/supplier-invoices/{invoice_id}/write-off": {
+      "handler": "finance_supplier_invoices.write_off_supplier_invoice",
       "allowed": [
         "admin",
         "kassier"

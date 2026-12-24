@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import FinanceTransaction, LedgerAccount, LedgerLine
 from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoiceLine, SupplierInvoicePayment
+from app.services import invoice_math
 from app.services import supplier_invoice_math as math
 
 
@@ -52,12 +53,22 @@ def _entry_sums(db: Session, entry_id: int, tenant_id: int) -> dict:
     return out
 
 
+def _rate_groups(lines: list[SupplierInvoiceLine]) -> list[dict]:
+    groups: dict[int | None, dict] = {}
+    for line in lines:
+        g = groups.setdefault(line.vat_rate_bp, {"rate_bp": line.vat_rate_bp, "net_rappen": 0, "vat_rappen": 0})
+        g["net_rappen"] += int(line.net_rappen)
+        g["vat_rappen"] += int(line.vat_rappen)
+    return [groups[r] for r in sorted(groups, key=lambda r: (r is None, -(r or 0)))]
+
+
 def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
     lines = list(db.scalars(select(SupplierInvoiceLine).where(SupplierInvoiceLine.invoice_id == invoice.id)
                             .order_by(SupplierInvoiceLine.position)))
     if not lines:
         return False
-    result = math.breakdown([(int(line.amount_rappen), line.vat_rate_bp) for line in lines])
+    declared = {int(d["rate_bp"]): int(d["vat_rappen"]) for d in (invoice.vat_declared or []) if d.get("rate_bp") is not None}
+    result = math.breakdown([(int(line.amount_rappen), line.vat_rate_bp) for line in lines], declared)
     if (result["total_rappen"] != invoice.total_rappen or result["vat_rappen"] != invoice.vat_rappen
             or result["net_rappen"] != invoice.net_rappen):
         return False
@@ -89,8 +100,26 @@ def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
                                                            LedgerAccount.template_key == "payables"))
     expense_by_position = {line.position: line.expense_account_id for line in lines}
     positions = [line.position for line in lines]
+    groups = _rate_groups(lines)
+    by_id = {p.id: p for p in payments}
     booked_parts, booked_vat = [0] * len(lines), 0
+    money = reduced = 0
     for payment in payments:
+        is_money = payment.kind == "payment"
+        amount = int(payment.amount_rappen)
+        # Anteil je Satz einer Minderung: kumuliert neu gerechnet (Rückbuchung = Spiegelbild des Originals)
+        if not is_money:
+            if payment.reversed_payment_id is not None:
+                original = by_id.get(payment.reversed_payment_id)
+                if original is None or original.kind != payment.kind or int(original.amount_rappen) != -amount:
+                    return False
+                expected_vb = [{**g, "net_rappen": -int(g["net_rappen"]), "vat_rappen": -int(g["vat_rappen"])}
+                               for g in (original.vat_breakdown or [])]
+            else:
+                expected_vb, _rnd = invoice_math.split_credit_by_rate(amount, groups, 0, credited_before_rappen=reduced)
+            if payment.vat_breakdown != expected_vb:
+                return False
+        reduction_vat = sum(int(g["vat_rappen"]) for g in (payment.vat_breakdown or []))
         txs = list(db.scalars(select(FinanceTransaction).where(FinanceTransaction.id.in_(payment.transaction_ids or [0]))))
         if len(txs) != len(set(payment.transaction_ids or [])):
             return False
@@ -98,18 +127,30 @@ def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
             return False
         tx_sum = sum(_rappen(tx.amount) for tx in txs)
         if invoice.ledger_entry_id is not None:
-            if payment.booked_split is not None or tx_sum != -int(payment.amount_rappen):
+            if payment.booked_split is not None:
                 return False
-            if any(tx.category_id != payables_id for tx in txs):
-                return False
+            if is_money:
+                if tx_sum != -amount or any(tx.category_id != payables_id for tx in txs) or payment.ledger_entry_id is not None:
+                    return False
+            else:
+                # doppische Minderung: «Kreditoren an Aufwand + Vorsteuer», kein Geld
+                if txs or payment.ledger_entry_id is None:
+                    return False
+                sums = _entry_sums(db, payment.ledger_entry_id, invoice.tenant_id)
+                if sums != {"payables": amount, "vat": -reduction_vat, "other": -(amount - reduction_vat), "vat_cost_center": False}:
+                    return False
+            if is_money:
+                money += amount
+            else:
+                reduced += amount
             continue
-        if payment.booked_split is None:
+        if payment.booked_split is None or payment.ledger_entry_id is not None:
             return False
         by_pos = {int(i["position"]): int(i["rappen"]) for i in payment.booked_split.get("lines") or []}
         split_vat = int(payment.booked_split.get("vat_rappen") or 0)
-        if sum(by_pos.values()) + split_vat != int(payment.amount_rappen) or set(by_pos) - set(positions):
+        if sum(by_pos.values()) + split_vat != (amount if is_money else 0) or set(by_pos) - set(positions):
             return False
-        # Buchungen der Zahlung: Aufwandkonto je Zeile bzw. Vorsteuer, Summe −Aufteilung
+        # Buchungen der Zeile: Aufwandkonto je Zeile bzw. Vorsteuer, Summe −Aufteilung
         actual_vat = sum(-_rappen(tx.amount) for tx in txs if tx.category_id == invoice.input_vat_account_id)
         actual_exp: dict[int, int] = {}
         for tx in txs:
@@ -123,8 +164,14 @@ def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
             return False
         booked_parts = [b + by_pos.get(p, 0) for b, p in zip(booked_parts, positions)]
         booked_vat += split_vat
+        if is_money:
+            money += amount
+        else:
+            reduced += amount
+    if money + reduced != paid:
+        return False
     if invoice.ledger_entry_id is None and payments:
-        target = math.settlement_target(paid, [int(line.net_rappen) for line in lines], vat)
+        target = math.effective_cashbook_target(money, reduced, [int(line.net_rappen) for line in lines], vat)
         if (booked_parts, booked_vat) != target:
             return False
     return True

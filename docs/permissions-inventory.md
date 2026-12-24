@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1330 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 912
+- Routen gesamt: 1332 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 914
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 52
@@ -706,6 +706,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/reports/liquidity` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/supplier-invoices` | finances.read · Feature business_partners (lesen), finance (lesen) |
 | `POST /api/finance/supplier-invoices` | finances.manage, partners.read · Feature business_partners, finance |
+| `GET /api/finance/supplier-invoices-vat-report` | finances.read · Feature business_partners (lesen), finance (lesen) |
 | `POST /api/finance/supplier-invoices/payment-check` | finances.manage · Feature business_partners, finance |
 | `POST /api/finance/supplier-invoices/payment-order` | finances.manage · Feature business_partners, finance |
 | `POST /api/finance/supplier-invoices/scan` | finances.manage · Feature business_partners, finance |
@@ -721,6 +722,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/supplier-invoices/{invoice_id}/payments/{payment_id}/reverse` | finances.manage · Feature business_partners, finance |
 | `GET /api/finance/supplier-invoices/{invoice_id}/receipts` | finances.read · Feature business_partners (lesen), finance (lesen) |
 | `POST /api/finance/supplier-invoices/{invoice_id}/receipts` | finances.manage · Feature business_partners, finance |
+| `POST /api/finance/supplier-invoices/{invoice_id}/write-off` | finances.manage · Feature business_partners, finance |
 | `GET /api/finance/task-package-budget` | finances.read · Feature accounting (lesen) |
 | `GET /api/finance/task-package-budget/packages/{package}` | finances.read · Feature accounting (lesen) |
 | `DELETE /api/finance/task-package-budget/packages/{package}/accounts/{account}` | finances.manage · Feature accounting |

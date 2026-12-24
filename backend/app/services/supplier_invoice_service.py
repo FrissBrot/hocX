@@ -247,6 +247,11 @@ class DraftInput:
     message: str | None = None
     note: str | None = None
     lines: list[dict] = field(default_factory=list)
+    # «Vorsteuer laut Beleg» je Satz-Code (Entscheid 24.12.2026): [{"vat_code", "vat_rappen"}]; leer = berechnet
+    vat_declared: list[dict] = field(default_factory=list)
+    # Skonto-Bedingung des Lieferanten (z. B. 2 % bis 10 Tage): Satz in Basispunkten und letzter Tag; beides oder keines
+    discount_bp: int | None = None
+    discount_until: date | None = None
     # Kontaktdaten-Recht + zweiter Faktor (Entscheid E2 b): ohne dieses Recht bleiben IBAN/Referenz einer Privatperson
     # unangetastet (gespeicherter Wert bleibt, ein neuer Entwurf bekommt keine) - nie still gelöscht oder überschrieben
     can_see_private: bool = True
@@ -273,6 +278,22 @@ def _apply_header(db: Session, invoice: SupplierInvoice, data: DraftInput) -> No
         invoice.reference = ref
         invoice.message = msg
     invoice.note = _clean_text(data.note, max_len=NOTE_MAX, code="note", multiline=True)
+    if (data.discount_bp is None) != (data.discount_until is None):
+        raise SupplierInvoiceError("Skonto braucht Satz und Datum.", code="discount_terms_incomplete")
+    if data.discount_bp is not None and not (type(data.discount_bp) is int and 1 <= data.discount_bp <= math.MAX_DISCOUNT_BP):
+        raise SupplierInvoiceError("Skonto zwischen 0.01 und 20 %.", code="discount_invalid")
+    invoice.discount_bp = data.discount_bp
+    invoice.discount_until = data.discount_until
+    declared: list[dict] = []
+    seen: set[str] = set()
+    for item in data.vat_declared or []:
+        code = (item.get("vat_code") or "").strip()
+        amount = item.get("vat_rappen")
+        if not code or code in seen or type(amount) is not int or amount < 0:
+            raise SupplierInvoiceError("Vorsteuer laut Beleg ungültig.", code="vat_declared_invalid")
+        seen.add(code)
+        declared.append({"code": code, "rate_bp": None, "vat_rappen": amount})
+    invoice.vat_declared = declared or None
     invoice.partner_id = partner.id
     # Anzeige im Entwurf: Name des Lieferanten (Adresse erst beim Erfassen frisch aus dem Stamm)
     invoice.creditor_name = _partner_name(db, partner)[:70] or None
@@ -342,9 +363,28 @@ def _apply_amounts(db: Session, invoice: SupplierInvoice, book: FinanceBook, on_
                     rate_bp = int(rate.rate_bp)
         line.vat_rate_bp = rate_bp
         pairs.append((int(line.amount_rappen), rate_bp))
+    # «Vorsteuer laut Beleg»: Code -> Satz am Rechnungsdatum (wie die Zeilen); ein Code ohne Zeile ist ein Fehler
+    declared_by_rate: dict[int, int] = {}
+    if invoice.vat_declared:
+        code_rates = {line.vat_code: line.vat_rate_bp for line in lines if line.vat_code is not None and line.vat_rate_bp is not None}
+        stored: list[dict] = []
+        for item in invoice.vat_declared:
+            rate_bp = code_rates.get(item["code"])
+            if rate_bp is None:
+                if strict:
+                    raise SupplierInvoiceError("Vorsteuer laut Beleg für einen Satz ohne Zeilen.", code="vat_declared_invalid")
+                stored.append({**item, "rate_bp": None})
+                continue
+            if rate_bp in declared_by_rate:
+                raise SupplierInvoiceError("Vorsteuer laut Beleg doppelt für denselben Satz.", code="vat_declared_invalid")
+            declared_by_rate[rate_bp] = int(item["vat_rappen"])
+            stored.append({"code": item["code"], "rate_bp": rate_bp, "vat_rappen": int(item["vat_rappen"])})
+        invoice.vat_declared = stored
     try:
-        result = math.breakdown(pairs)
+        result = math.breakdown(pairs, declared_by_rate)
     except ValueError as exc:
+        if declared_by_rate:
+            raise SupplierInvoiceError("Vorsteuer laut Beleg weicht zu stark von der Berechnung ab.", code="vat_declared_out_of_range") from exc
         raise SupplierInvoiceError("Beträge ungültig.", code="amounts_invalid") from exc
     for line, part in zip(lines, result["lines"]):
         line.net_rappen = part["net_rappen"]
@@ -599,7 +639,7 @@ def _split_to_json(parts: list[int], vat: int, positions: list[int]) -> dict:
 
 
 def booked_split(db: Session, invoice: SupplierInvoice) -> tuple[list[int], int]:
-    """Summe der gebuchten Kassenbuch-Aufteilungen aller Zahlungen (inkl. Rückbuchungen) in Zeilenreihenfolge."""
+    """Summe der gebuchten Kassenbuch-Aufteilungen aller Zeilen (Zahlungen, Minderungen = Neuaufteilungen, Rückbuchungen)."""
     positions = [line.position for line in lines_of(db, invoice.id)]
     parts, vat = [0] * len(positions), 0
     for payment in payments_of(db, invoice.id):
@@ -609,9 +649,25 @@ def booked_split(db: Session, invoice: SupplierInvoice) -> tuple[list[int], int]
     return parts, vat
 
 
-def cashbook_target(db: Session, invoice: SupplierInvoice, settled_rappen: int) -> tuple[list[int], int]:
-    lines = lines_of(db, invoice.id)
-    return math.settlement_target(settled_rappen, [int(line.net_rappen) for line in lines], int(invoice.vat_rappen))
+def amounts_by_kind(db: Session, invoice_id: int) -> tuple[int, int]:
+    """(Geld = Zahlungen, Minderungen = Skonto + Abschreibung), jeweils netto nach Rückbuchungen."""
+    money = reduced = 0
+    for payment in payments_of(db, invoice_id):
+        if payment.kind == "payment":
+            money += int(payment.amount_rappen)
+        else:
+            reduced += int(payment.amount_rappen)
+    return money, reduced
+
+
+def _nets(db: Session, invoice: SupplierInvoice) -> list[int]:
+    return [int(line.net_rappen) for line in lines_of(db, invoice.id)]
+
+
+def cashbook_target(db: Session, invoice: SupplierInvoice, money_rappen: int, reduced_rappen: int = 0) -> tuple[list[int], int]:
+    """Sollwert der Kassenbuch-Geldbuchungen: Geldbetrag aufgeteilt im Verhältnis der um die Minderungen verringerten
+    Rechnung (``supplier_invoice_math.effective_cashbook_target``)."""
+    return math.effective_cashbook_target(money_rappen, reduced_rappen, _nets(db, invoice), int(invoice.vat_rappen))
 
 
 def _post_split(
@@ -646,6 +702,41 @@ def _money_account(db: Session, invoice: SupplierInvoice, finance_account_public
     return account
 
 
+def _require_open_year(db: Session, invoice: SupplierInvoice, on: date) -> None:
+    from app.services import fiscal_year_service
+
+    if fiscal_year_service.closed_year_for(db, invoice.book_id, on) is not None:
+        raise SupplierInvoiceError("Das Geschäftsjahr dieses Datums ist abgeschlossen.", code="year_closed")
+
+
+def _cashbook_rebalance(
+    db: Session, invoice: SupplierInvoice, *, money_after: int, reduced_after: int, account_id: int | None, when: date,
+    label: str, extra_parts: list[int] | None = None, extra_vat: int = 0,
+) -> tuple[list[int], dict]:
+    """Kassenbuch: bucht ``Sollwert(Geld nachher, Minderung nachher) − bisher gebucht − extra`` (``extra`` = in diesem Vorgang
+    schon gespiegelte Buchungen). Gibt Buchungs-IDs und die gebuchte Aufteilung (inkl. extra) zurück."""
+    positions = [line.position for line in lines_of(db, invoice.id)]
+    target_parts, target_vat = cashbook_target(db, invoice, money_after, reduced_after)
+    booked_parts, booked_vat = booked_split(db, invoice)
+    extra_parts = extra_parts or [0] * len(positions)
+    delta = [t - b - e for t, b, e in zip(target_parts, booked_parts, extra_parts)]
+    delta_vat = target_vat - booked_vat - extra_vat
+    tx_ids: list[int] = []
+    if any(delta) or delta_vat:
+        if account_id is None:
+            raise SupplierInvoiceError("Geldkonto der Zahlung nicht gefunden.", code="finance_account_not_found")
+        tx_ids = _post_split(db, invoice, account_id=account_id, parts=delta, vat=delta_vat, when=when, label=label)
+    total_parts = [d + e for d, e in zip(delta, extra_parts)]
+    return tx_ids, _split_to_json(total_parts, delta_vat + extra_vat, positions)
+
+
+def _last_money_account(db: Session, invoice: SupplierInvoice) -> int | None:
+    for payment in reversed(payments_of(db, invoice.id)):
+        if payment.kind == "payment" and payment.finance_account_id is not None:
+            return payment.finance_account_id
+    return None
+
+
 def add_payment(
     db: Session, invoice: SupplierInvoice, *, actor_user_id: int | None, amount_rappen: int, paid_on: date,
     finance_account: FinanceAccount, source: str = "manual", note: str | None = None,
@@ -660,10 +751,7 @@ def add_payment(
         raise SupplierInvoiceError("Der Zahlbetrag ist grösser als der offene Betrag.", code="amount_exceeds_open")
     if finance_account.book_id != invoice.book_id or finance_account.tenant_id != invoice.tenant_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
-    from app.services import fiscal_year_service
-
-    if fiscal_year_service.closed_year_for(db, invoice.book_id, paid_on) is not None:
-        raise SupplierInvoiceError("Das Geschäftsjahr des Zahlungsdatums ist abgeschlossen.", code="year_closed")
+    _require_open_year(db, invoice, paid_on)
     split_json = None
     if invoice.ledger_entry_id is not None:
         tx = FinanceTransaction(
@@ -675,16 +763,12 @@ def add_payment(
         db.flush()
         tx_ids = [tx.id]
     else:
-        positions = [line.position for line in lines_of(db, invoice.id)]
-        target_parts, target_vat = cashbook_target(db, invoice, int(invoice.paid_rappen) + amount_rappen)
-        booked_parts, booked_vat = booked_split(db, invoice)
-        parts = [t - b for t, b in zip(target_parts, booked_parts)]
-        vat = target_vat - booked_vat
-        tx_ids = _post_split(db, invoice, account_id=finance_account.id, parts=parts, vat=vat, when=paid_on, label="Zahlung")
-        split_json = _split_to_json(parts, vat, positions)
+        money, reduced = amounts_by_kind(db, invoice.id)
+        tx_ids, split_json = _cashbook_rebalance(db, invoice, money_after=money + amount_rappen, reduced_after=reduced,
+                                                 account_id=finance_account.id, when=paid_on, label="Zahlung")
     payment = SupplierInvoicePayment(
         tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=amount_rappen, paid_on=paid_on, source=source,
-        finance_account_id=finance_account.id, transaction_ids=tx_ids, booked_split=split_json,
+        kind="payment", finance_account_id=finance_account.id, transaction_ids=tx_ids, booked_split=split_json,
         note=_clean_text(note, max_len=REASON_MAX, code="note"), created_by=actor_user_id,
     )
     db.add(payment)
@@ -692,6 +776,84 @@ def add_payment(
     _set_paid(invoice, int(invoice.paid_rappen) + amount_rappen, actor_user_id)
     db.flush()
     return payment, tx_ids
+
+
+def _rate_groups(db: Session, invoice: SupplierInvoice) -> list[dict]:
+    """Aufstellung je Satz (inkl. «ohne Satz») aus den eingefrorenen Zeilen, Reihenfolge wie ``breakdown``."""
+    groups: dict[int | None, dict] = {}
+    for line in lines_of(db, invoice.id):
+        g = groups.setdefault(line.vat_rate_bp, {"rate_bp": line.vat_rate_bp, "net_rappen": 0, "vat_rappen": 0})
+        g["net_rappen"] += int(line.net_rappen)
+        g["vat_rappen"] += int(line.vat_rappen)
+    return [groups[r] for r in sorted(groups, key=lambda r: (r is None, -(r or 0)))]
+
+
+def add_reduction(
+    db: Session, invoice: SupplierInvoice, *, kind: str, actor_user_id: int | None, amount_rappen: int, on: date,
+    source: str = "manual", note: str | None = None,
+) -> SupplierInvoicePayment:
+    """Skonto (``discount``) bzw. Abschreibung des Restbetrags (``write_off``): mindert den offenen Betrag ohne Geldfluss.
+
+    Aufwand und Vorsteuer gehen **anteilig** zurück (kumuliert über alle Minderungen, ``reduction_split`` - Vorsteuer-
+    korrektur bei Skonto). Doppisch eine Buchung «Kreditoren an Aufwand + Vorsteuer»; im Kassenbuch eine Neuaufteilung
+    der schon gebuchten Zahlungen (Summe 0), damit Aufwand + Vorsteuer = Bezahltes im Verhältnis der geminderten Rechnung."""
+    from app.services import invoice_math
+
+    invoice = lock_row(db, invoice)
+    if kind not in ("discount", "write_off"):
+        raise SupplierInvoiceError("Unbekannte Minderung.", code="reduction_invalid")
+    if invoice.status not in OPEN_STATUSES:
+        raise SupplierInvoiceError("Nur offene Rechnungen lassen sich mindern.", code="not_payable")
+    if type(amount_rappen) is not int or amount_rappen <= 0 or amount_rappen > open_rappen(invoice):
+        raise SupplierInvoiceError("Der Betrag muss positiv und höchstens offen sein.", code="amount_exceeds_open")
+    if kind == "discount" and amount_rappen > math.discount_rappen(int(invoice.total_rappen), math.MAX_DISCOUNT_BP):
+        raise SupplierInvoiceError("Skonto höchstens 20 % des Rechnungsbetrags.", code="discount_invalid")
+    clean = _clean_text(note, max_len=REASON_MAX, code="note")
+    if kind == "write_off":
+        if amount_rappen != open_rappen(invoice):
+            raise SupplierInvoiceError("Abgeschrieben wird der ganze Restbetrag.", code="write_off_not_rest")
+        if not clean:
+            raise SupplierInvoiceError("Für eine Abschreibung ist ein Grund nötig.", code="reason_required")
+    _require_open_year(db, invoice, on)
+    money, reduced = amounts_by_kind(db, invoice.id)
+    parts, vat = math.reduction_split(reduced, amount_rappen, _nets(db, invoice), int(invoice.vat_rappen))
+    groups, _rnd = invoice_math.split_credit_by_rate(amount_rappen, _rate_groups(db, invoice), 0, credited_before_rappen=reduced)
+    assert sum(g["vat_rappen"] for g in groups) == vat  # gleiche Formel wie die Buchung
+    entry_id = None
+    tx_ids: list[int] = []
+    split_json = None
+    label = "Skonto" if kind == "discount" else "Abschreibung"
+    if invoice.ledger_entry_id is not None:
+        resolved: list[_ResolvedLine] = [_ResolvedLine(
+            account=_payables_account(db, invoice.book_id), debit_rappen=amount_rappen, credit_rappen=0,
+            currency=invoice.currency, text=None, event_internal_id=None,
+        )]
+        for line, part in zip(lines_of(db, invoice.id), parts):
+            if part:
+                resolved.append(_ResolvedLine(
+                    account=db.get(LedgerAccount, line.expense_account_id), debit_rappen=max(-part, 0), credit_rappen=max(part, 0),
+                    currency=invoice.currency, text=None, event_internal_id=line.event_id, project_internal_id=line.project_id,
+                ))
+        if vat:
+            resolved.append(_ResolvedLine(account=_input_vat_account(db, invoice), debit_rappen=max(-vat, 0),
+                                          credit_rappen=max(vat, 0), currency=invoice.currency, text=None, event_internal_id=None))
+        entry_id = journal_service._write_entry(
+            db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id or 0, entry_date=on,
+            description=f"{label} Lieferantenrechnung {invoice.number}", source="invoice", resolved=resolved,
+        ).id
+    else:
+        tx_ids, split_json = _cashbook_rebalance(db, invoice, money_after=money, reduced_after=reduced + amount_rappen,
+                                                 account_id=_last_money_account(db, invoice), when=on, label=f"Neuaufteilung {label}")
+    row = SupplierInvoicePayment(
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=amount_rappen, paid_on=on, source=source, kind=kind,
+        finance_account_id=_last_money_account(db, invoice) if tx_ids else None, transaction_ids=tx_ids, booked_split=split_json,
+        ledger_entry_id=entry_id, vat_breakdown=groups, note=clean, created_by=actor_user_id,
+    )
+    db.add(row)
+    db.flush()
+    _set_paid(invoice, int(invoice.paid_rappen) + amount_rappen, actor_user_id)
+    db.flush()
+    return row
 
 
 def _set_paid(invoice: SupplierInvoice, paid: int, actor_user_id: int | None) -> None:
@@ -704,8 +866,9 @@ def _set_paid(invoice: SupplierInvoice, paid: int, actor_user_id: int | None) ->
 def reverse_payment(
     db: Session, payment: SupplierInvoicePayment, *, actor_user_id: int | None, today: date, note: str,
 ) -> SupplierInvoicePayment:
-    """Zahlung rückgängig: storniert ihre Buchungen (Gegenbuchung im offenen Jahr), legt die Gegen-Zahlung an; im
-    Kassenbuch zusätzlich die **Neuaufteilung** (Summe 0), damit gebucht = Sollwert des verbleibenden Betrags gilt."""
+    """Zahlung, Skonto oder Abschreibung rückgängig: storniert ihre Buchungen (Gegenbuchung im offenen Jahr; doppische
+    Minderung spiegelbildlich), legt die Gegen-Zeile an; im Kassenbuch zusätzlich die **Neuaufteilung** (Summe 0), damit
+    gebucht = Sollwert des verbleibenden Geld- und Minderungsbetrags gilt."""
     from app.services import fiscal_year_service
 
     invoice = lock_row(db, db.get(SupplierInvoice, payment.invoice_id))
@@ -721,7 +884,11 @@ def reverse_payment(
             raise SupplierInvoiceError("Buchung der Zahlung fehlt.", code="transaction_missing")
         if fiscal_year_service.closed_year_for(db, tx.book_id, tx.transaction_date) is not None:
             raise SupplierInvoiceError("Das Geschäftsjahr der Zahlung ist abgeschlossen.", code="year_closed")
+    original_entry = db.get(LedgerEntry, payment.ledger_entry_id) if payment.ledger_entry_id else None
+    if original_entry is not None and fiscal_year_service.closed_year_for(db, invoice.book_id, original_entry.entry_date) is not None:
+        raise SupplierInvoiceError("Das Geschäftsjahr der Buchung ist abgeschlossen.", code="year_closed")
     reverse_on = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, today)
+    clean = _clean_text(note, max_len=REASON_MAX, code="note")
     new_ids: list[int] = []
     for tx in txs:
         reversal = FinanceTransaction(
@@ -733,25 +900,40 @@ def reverse_payment(
         db.add(reversal)
         db.flush()
         new_ids.append(reversal.id)
+    entry_id = None
+    if original_entry is not None:
+        rows = list(db.scalars(select(LedgerLine).where(LedgerLine.entry_id == original_entry.id).order_by(LedgerLine.id)))
+        entry_id = journal_service._write_entry(
+            db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id or 0, entry_date=reverse_on,
+            description=f"Storno {original_entry.description}"[:200], source="reversal",
+            resolved=[_ResolvedLine(account=db.get(LedgerAccount, r.ledger_account_id), debit_rappen=int(r.credit_rappen),
+                                    credit_rappen=int(r.debit_rappen), currency=r.currency, text=r.text,
+                                    event_internal_id=r.event_id, task_package_internal_id=r.task_package_id,
+                                    project_internal_id=r.project_id) for r in rows],
+            reversal_of_entry_id=original_entry.id, reversal_reason=(clean or "Storno")[:200],
+        ).id
     split_json = None
-    if payment.booked_split is not None:
+    if invoice.ledger_entry_id is None and (payment.booked_split is not None or payment.kind != "payment"):
         positions = [line.position for line in lines_of(db, invoice.id)]
         orig_parts, orig_vat = _split_from_json(payment.booked_split, positions)
-        booked_parts, booked_vat = booked_split(db, invoice)
-        remaining = int(invoice.paid_rappen) - int(payment.amount_rappen)
-        target_parts, target_vat = cashbook_target(db, invoice, remaining)
-        # nach dem Spiegeln der Zahlung gebucht: booked − original; Korrektur = Sollwert − das
-        corr = [t - (b - o) for t, b, o in zip(target_parts, booked_parts, orig_parts)]
-        corr_vat = target_vat - (booked_vat - orig_vat)
-        if any(corr) or corr_vat:
-            new_ids += _post_split(db, invoice, account_id=payment.finance_account_id, parts=corr, vat=corr_vat,
-                                   when=reverse_on, label="Neuaufteilung")
-        split_json = _split_to_json([c - o for c, o in zip(corr, orig_parts)], corr_vat - orig_vat, positions)
+        money, reduced = amounts_by_kind(db, invoice.id)
+        if payment.kind == "payment":
+            money -= int(payment.amount_rappen)
+        else:
+            reduced -= int(payment.amount_rappen)
+        account_id = payment.finance_account_id if payment.kind == "payment" else (payment.finance_account_id or _last_money_account(db, invoice))
+        corr_ids, split_json = _cashbook_rebalance(
+            db, invoice, money_after=money, reduced_after=reduced, account_id=account_id, when=reverse_on, label="Neuaufteilung",
+            extra_parts=[-o for o in orig_parts], extra_vat=-orig_vat,
+        )
+        new_ids += corr_ids
     reversal_payment = SupplierInvoicePayment(
         tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=-int(payment.amount_rappen), paid_on=reverse_on,
-        source=payment.source, finance_account_id=payment.finance_account_id, transaction_ids=new_ids,
-        booked_split=split_json, reversed_payment_id=payment.id, note=_clean_text(note, max_len=REASON_MAX, code="note"),
-        created_by=actor_user_id,
+        source=payment.source, kind=payment.kind, finance_account_id=payment.finance_account_id, transaction_ids=new_ids,
+        booked_split=split_json, reversed_payment_id=payment.id, ledger_entry_id=entry_id,
+        vat_breakdown=([{**g, "net_rappen": -int(g["net_rappen"]), "vat_rappen": -int(g["vat_rappen"])} for g in payment.vat_breakdown]
+                       if payment.vat_breakdown else None),
+        note=clean, created_by=actor_user_id,
     )
     db.add(reversal_payment)
     db.flush()
@@ -848,6 +1030,7 @@ def take_into_order(
             raise SupplierInvoiceError("Die Rechnung lässt sich nicht übernehmen.", code=f"issue_{issues[0]}",
                                        params={"number": invoice.number})
         next_pos += 1
+        amount, discount = order_amount(invoice, order.execution_date)
         message = invoice.message
         if invoice.reference_type == "NON" and not message and invoice.supplier_reference:
             message = f"Rechnung {invoice.supplier_reference}"[:140]
@@ -856,13 +1039,30 @@ def take_into_order(
             creditor_street=invoice.creditor_street, creditor_building=invoice.creditor_building,
             creditor_postal_code=invoice.creditor_postal_code, creditor_town=invoice.creditor_town,
             creditor_country=invoice.creditor_country or "CH", creditor_iban=invoice.creditor_iban,
-            amount_rappen=open_rappen(invoice), reference_type=invoice.reference_type, reference=invoice.reference,
+            amount_rappen=amount, reference_type=invoice.reference_type, reference=invoice.reference,
             message=message if invoice.reference_type == "NON" else None, supplier_invoice_id=invoice.id,
+            supplier_discount_rappen=discount or None,
         )
         db.add(line)
         db.flush()
         created.append(line)
     return created
+
+
+def skonto_for(invoice: SupplierInvoice, on: date | None) -> int:
+    """Skonto, das am Datum ``on`` gilt: nur mit Skonto-Bedingung, solange noch nichts bezahlt oder gemindert ist und
+    ``on`` spätestens am letzten Skonto-Tag liegt (sonst 0). Berechnet auf den Rechnungsbetrag."""
+    if invoice.discount_bp is None or invoice.discount_until is None or on is None or on > invoice.discount_until:
+        return 0
+    if invoice.status != "open" or int(invoice.paid_rappen) != 0:
+        return 0
+    return math.discount_rappen(int(invoice.total_rappen), int(invoice.discount_bp))
+
+
+def order_amount(invoice: SupplierInvoice, execution_date: date | None) -> tuple[int, int]:
+    """(Zahlbetrag im Zahlungsauftrag, abgezogenes Skonto) zum Ausführungsdatum (ohne Datum: heute)."""
+    discount = skonto_for(invoice, execution_date or date.today())
+    return open_rappen(invoice) - discount, discount
 
 
 def stale_order_lines(db: Session, order: PaymentOrder) -> list[str]:
@@ -871,7 +1071,7 @@ def stale_order_lines(db: Session, order: PaymentOrder) -> list[str]:
     # FOR SHARE auf den Rechnungen: eine gleichzeitige Zahlung (FOR UPDATE) wartet bzw. wird gesehen, nie eine Datei über
     # mehr als den offenen Betrag
     rows = db.execute(
-        select(PaymentOrderLine.amount_rappen, SupplierInvoice)
+        select(PaymentOrderLine.amount_rappen + func.coalesce(PaymentOrderLine.supplier_discount_rappen, 0), SupplierInvoice)
         .join(SupplierInvoice, SupplierInvoice.id == PaymentOrderLine.supplier_invoice_id)
         .where(PaymentOrderLine.order_id == order.id)
         .with_for_update(read=True, of=SupplierInvoice)
@@ -918,7 +1118,7 @@ def summary(db: Session, tenant_id: int, book_id: int | None, today: date) -> Su
     pay_query = (
         select(func.coalesce(func.sum(SupplierInvoicePayment.amount_rappen), 0))
         .join(SupplierInvoice, SupplierInvoice.id == SupplierInvoicePayment.invoice_id)
-        .where(SupplierInvoice.tenant_id == tenant_id,
+        .where(SupplierInvoice.tenant_id == tenant_id, SupplierInvoicePayment.kind == "payment",
                SupplierInvoicePayment.paid_on >= date(today.year, 1, 1), SupplierInvoicePayment.paid_on <= date(today.year, 12, 31))
     )
     paid_query = (
@@ -947,3 +1147,37 @@ def partner_by_iban(db: Session, tenant_id: int, iban: str | None) -> BusinessPa
         BusinessPartner.tenant_id == tenant_id, BusinessPartner.iban == normalized, BusinessPartner.status == "active",
     ).limit(2)))
     return rows[0] if len(rows) == 1 else None
+
+
+def input_vat_report(db: Session, book: FinanceBook, date_from: date, date_to: date) -> dict[int, dict[str, int]]:
+    """Vorsteuer je Satz im Zeitraum (keine MWST-Abrechnung, wie ``invoice_vat_service.vat_report``): erfasste
+    Lieferantenrechnungen nach **Rechnungsdatum** (auch später stornierte), abzüglich Skonto/Abschreibung nach ihrem Datum
+    (gespeicherte Aufteilung je Satz, Rückbuchungen mit umgekehrtem Vorzeichen) und Stornos nach Stornodatum. Die Beträge
+    sind die eingefrorenen Werte der Buchung («Vorsteuer laut Beleg» eingeschlossen), keine Neuberechnung."""
+    rows: dict[int, dict[str, int]] = {}
+
+    def row(rate: int) -> dict[str, int]:
+        return rows.setdefault(int(rate), {"captured": 0, "reduced": 0})
+
+    base = (SupplierInvoice.tenant_id == book.tenant_id, SupplierInvoice.book_id == book.id)
+    for inv in db.scalars(select(SupplierInvoice).where(
+        *base, SupplierInvoice.status != "draft", SupplierInvoice.invoice_date >= date_from, SupplierInvoice.invoice_date <= date_to,
+    )):
+        for g in inv.vat_breakdown or []:
+            if g.get("rate_bp") is not None:
+                row(g["rate_bp"])["captured"] += int(g["vat_rappen"])
+    for breakdown in db.scalars(
+        select(SupplierInvoicePayment.vat_breakdown).join(SupplierInvoice, SupplierInvoice.id == SupplierInvoicePayment.invoice_id)
+        .where(*base, SupplierInvoicePayment.kind != "payment", SupplierInvoicePayment.vat_breakdown.is_not(None),
+               SupplierInvoicePayment.paid_on >= date_from, SupplierInvoicePayment.paid_on <= date_to)
+    ):
+        for g in breakdown:
+            if g.get("rate_bp") is not None:
+                row(g["rate_bp"])["reduced"] += int(g["vat_rappen"])
+    for inv in db.scalars(select(SupplierInvoice).where(
+        *base, SupplierInvoice.status == "cancelled", SupplierInvoice.cancelled_on >= date_from, SupplierInvoice.cancelled_on <= date_to,
+    )):
+        for g in inv.vat_breakdown or []:
+            if g.get("rate_bp") is not None:
+                row(g["rate_bp"])["reduced"] += int(g["vat_rappen"])
+    return dict(sorted(rows.items(), key=lambda item: -item[0]))

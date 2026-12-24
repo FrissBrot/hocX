@@ -354,6 +354,7 @@ function OrderEditor({
                 {line.supplier_invoice_id ? (
                   <span className="po-supplier-mark">
                     <Badge variant="info">{t("paymentOrders.fromSupplierInvoice", { number: line.supplier_invoice_number ?? "" })}</Badge>
+                    {line.supplier_discount_rappen ? <> {t("paymentOrders.supplierDiscount", { amount: money(line.supplier_discount_rappen) })}</> : null}
                   </span>
                 ) : null}
               </td>

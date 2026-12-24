@@ -37,7 +37,18 @@ class SupplierInvoiceWrite(BaseModel):
     message: Annotated[str, StringConstraints(max_length=140)] | None = None
     note: Annotated[str, StringConstraints(max_length=2000)] | None = None
     lines: list[SupplierInvoiceLineWrite] = Field(min_length=1, max_length=100)
+    # «Vorsteuer laut Beleg» je Satz-Code; leer = berechnet (Entscheid 24.12.2026)
+    vat_declared: list["SupplierVatDeclared"] = Field(default_factory=list, max_length=20)
+    # Skonto-Bedingung (Satz in Basispunkten, letzter Tag)
+    discount_bp: Annotated[int, Field(ge=1, le=2000)] | None = None
+    discount_until: date | None = None
     lock_version: int | None = None
+
+
+class SupplierVatDeclared(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    vat_code: Annotated[str, StringConstraints(min_length=1, max_length=32)]
+    vat_rappen: Annotated[int, Field(ge=0, le=99_999_999_999)]
 
 
 class SupplierInvoicePaymentWrite(BaseModel):
@@ -46,6 +57,14 @@ class SupplierInvoicePaymentWrite(BaseModel):
     paid_on: date
     finance_account_id: uuid.UUID
     note: Annotated[str, StringConstraints(max_length=500)] | None = None
+    # Skonto zur Zahlung (ohne Geldfluss, mindert Aufwand und Vorsteuer anteilig)
+    discount_rappen: Annotated[int, Field(ge=1, le=99_999_999_999)] | None = None
+
+
+class SupplierInvoiceWriteOff(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    on: date | None = None
 
 
 class SupplierInvoiceReason(BaseModel):
@@ -70,6 +89,8 @@ class SupplierInvoiceLineRead(BaseModel):
 
 class SupplierInvoicePaymentRead(BaseModel):
     id: uuid.UUID
+    kind: Literal["payment", "discount", "write_off"] = "payment"
+    vat_rappen: int = 0
     amount_rappen: int
     paid_on: date
     source: str
@@ -117,6 +138,12 @@ class SupplierInvoiceRead(BaseModel):
     reference: str | None
     message: str | None
     note: str | None
+    vat_declared: list[dict] | None = None
+    discount_bp: int | None = None
+    discount_until: date | None = None
+    skonto_today_rappen: int = 0
+    discount_total_rappen: int = 0
+    write_off_rappen: int = 0
     approved: bool
     needs_approval: bool
     can_approve: bool
@@ -209,6 +236,7 @@ class PaymentTakeoverCheck(BaseModel):
     partner_name: str | None
     due_date: date | None
     open_rappen: int
+    discount_rappen: int = 0
     issues: list[str]
 
 
@@ -228,3 +256,21 @@ class PaymentTakeoverResult(BaseModel):
     order_title: str
     added: int
     total_rappen: int
+
+
+class InputVatRow(BaseModel):
+    rate_bp: int
+    captured_vat_rappen: int
+    reduced_vat_rappen: int
+    vat_rappen: int
+
+
+class InputVatReport(BaseModel):
+    """Vorsteuer je Satz im Zeitraum (keine MWST-Abrechnung): erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich
+    Skonto/Abschreibung nach ihrem Datum und Stornos nach Stornodatum."""
+    date_from: date
+    date_to: date
+    rows: list[InputVatRow]
+    vat_rappen: int
+
+SupplierInvoiceWrite.model_rebuild()
