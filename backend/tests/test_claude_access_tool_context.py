@@ -46,7 +46,7 @@ CONNECTOR_TOOLS = {
     # 1.17, Paket W: Volltext und Zahlen auch für den Connector
     "protocol_search", "file_text_search", "attendance_stats", "stats_overview",
 }
-ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats", "events_list", "files_search", "file_get_text",
+ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats", "events_list", "event_get", "files_search", "file_get_text",
                    "protocol_search", "file_text_search", "attendance_stats", "stats_overview", "lists_search", "list_get",
                    "finance_numbers", "finance_vat", "finance_payables",
                    # 1.19: Personen und Zugriffe (nur Assistent, Lesenachweise)

@@ -52,6 +52,10 @@ from app.claude_access.source_anchor import ANCHOR_KEY
 from app.core.permissions import P
 from app.core.security import CurrentUser
 
+# Rückmeldung/Anwesenheit je Person an einem Termin (1.19, Entscheid A2): nur mit «Anwesenheit führen» der vollen
+# Rolle - gilt nur als Lesenachweis (``sources/events.attendance_rows``, Werkzeug ``event_get``), nie im gekürzten
+# Benutzer. Ohne das Recht nur die Zahlen (wie ``attendance_stats``).
+ATTENDANCE_PROOFS: frozenset[str] = frozenset({P.ATTENDANCE_MANAGE.value})
 # Leserechte des Assistenten: wie der Connector, aber ohne Fotos und Abgaben (Plan A2 1.4). Seit 1.18
 # (Paket FK) zusätzlich ``finances.read`` - ausschliesslich, damit das Werkzeug ``finance_numbers``
 # angeboten wird, wenn die Organisation «Fragen zu Finanzzahlen» eingeschaltet und die Person Leserecht
@@ -305,7 +309,8 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], k
                        mfa_verified=bool(full_user.mfa_verified))
         level = CONFIDENTIAL_LEVEL
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
-    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS if full_user.can(P(permission)))
+    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS | ATTENDANCE_PROOFS
+                       if full_user.can(P(permission)))
     if not full_user.mfa_verified:
         # Zugriffe anderer Personen nur aus einer Sitzung mit zweitem Faktor (access.manage verlangt MFA)
         proofs = proofs - {P.ACCESS_MANAGE.value}
