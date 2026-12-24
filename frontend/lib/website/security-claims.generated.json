@@ -2213,10 +2213,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen, Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
-        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations, contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Detection runs inside hocX, and dates of birth are never sent",
-        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations, les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
-        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni, recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
+        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen (auch Firmen und Sponsoren aus Listen, für die eine Abgabe läuft), Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
+        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations (including companies and sponsors from lists with a running submission), contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Detection runs inside hocX, and dates of birth are never sent",
+        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations (y compris les entreprises et sponsors des listes faisant l’objet d’un dépôt), les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
+        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni (anche aziende e sponsor da liste con una consegna in corso), recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
       },
       "evidence": [
         {
@@ -2248,6 +2248,11 @@
           "type": "test",
           "path": "backend/tests/test_assistant_a2.py",
           "label": "test_data_answer_pseudonymized_with_sources_and_number_card"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_my_submissions.py",
+          "label": "test_my_submissions_with_fields_and_sponsors_as_placeholders"
         }
       ]
     },

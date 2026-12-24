@@ -135,6 +135,15 @@ hocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahle
 gefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne
 diesen Schalter.
 
+### Meine Aufgaben und Abgaben {#meine-aufgaben}
+
+Fragen wie «Was muss ich bis wann erledigen?», «Was muss ich noch abgeben?» oder «Welche Sponsoren muss ich
+anfragen und bis wann muss ich das Inserat abgeben?» beantwortet der Assistent aus **deinen offenen Pendenzen**.
+Abgabefelder erscheinen dort wie in der Pendenzenliste als eigene Pendenz je Anlass (Termin oder Listeneintrag);
+der Assistent kennt dazu den Titel der Abgabe, den Anlass und die Frist. Namen von Firmen und Sponsoren aus
+Listen, für die eine Abgabe läuft, gehen wie Personennamen nur als Platzhalter an den KI-Anbieter (siehe
+Datenschutz).
+
 ### Vertrauliche Inhalte {#vertraulich}
 
 Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation **Vertrauliche Inhalte mit
@@ -266,7 +275,8 @@ Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht be
   Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer
   pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.
 - **Pseudonymisierung (immer an):** Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen
-  (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, E-Mail-Adressen,
+  (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, die Einträge von
+  Listen, für die eine Abgabe läuft (z. B. Sponsoren, als «[Eintrag 1]»), E-Mail-Adressen,
   Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und
   AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten
   Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der

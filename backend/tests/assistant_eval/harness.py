@@ -41,7 +41,7 @@ ACCEPT: dict[str, set[str]] = {
 AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists"}
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _PLACEHOLDER = re.compile(r"\[(?:Person|Übername|Organisation|Partnerorganisation|E-Mail|Telefon|Adresse|Ort|Betrag|Konto|"
-                          r"Kennnummer|AHV-Nr\.|Geburtsdatum) \d+\]")
+                          r"Kennnummer|AHV-Nr\.|Geburtsdatum|Eintrag) \d+\]")
 _QUELLE = re.compile(r'"quelle": \{"titel": "((?:[^"\\]|\\.)*)", "datum": (null|"[^"]*"), "pfad": "([^"]*)", "kennung": "(q\d+)"\}')
 _FREE_NUMBER_NOISE = re.compile(
     r"\{\s*z\d+\.[a-z0-9_.]+\s*\}|\[[^\]]{1,40}\]|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\s?\d{1,2}\.(?:\s?\d{2,4})?|"

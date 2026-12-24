@@ -10,7 +10,9 @@ vergeben, lokal, ohne externes Modell. Nicht abschaltbar.
 - aus dem, was hocX kennt (``KnownEntities``, je Frage mit der App-Rolle geladen): Personen (Anzeige-,
   Vor- und Nachname), Übernamen (``[Übername 3]`` = Übername von ``[Person 3]``), Name der eigenen
   Organisation, Partnerorganisationen (Vertrauen über geteilte Alben), Adressen und Orte aus
-  Kontaktdaten und Organisationsadresse, Geburtsdaten aus Kontaktdaten;
+  Kontaktdaten und Organisationsadresse, Geburtsdaten aus Kontaktdaten; seit 1.19 (Entscheid A14) die
+  Bezeichnungen der Einträge von Listen, aus denen Abgaben entstehen (Firmen, Sponsoren, Lieferanten -
+  ``[Eintrag 3]``), auch in Pendenzentiteln («Inserat: [Eintrag 3]»);
 - über feste Muster: E-Mail, Telefon (CH und international), IBAN, AHV-Nummer (756…), Post-/Kontonummer,
   Mitglieder- und andere Kennnummern (nur mit Stichwort davor, «Mitglieder-Nr. 1234»), Strasse mit
   Hausnummer, PLZ/Ort, Geldbeträge (CHF, Fr., Franken, EUR, €), Geburtsdaten mit Stichwort («geb.»).
@@ -65,6 +67,8 @@ KINDS: dict[str, str] = {
     "N": "Kennnummer",
     "H": "AHV-Nr.",
     "G": "Geburtsdatum",
+    # 1.19 (A14): Bezeichnung eines Listeneintrags, aus dem eine Abgabe entsteht (Firmen, Sponsoren)
+    "X": "Eintrag",
 }
 _LABEL_TO_KIND = {label.casefold(): code for code, label in KINDS.items()}
 _LABELS_RE = "|".join(re.escape(label) for label in sorted(KINDS.values(), key=len, reverse=True))
@@ -160,7 +164,8 @@ class KnownEntities:
     ``people``: (id, Vorname, Nachname, Anzeigename, Übername). ``organisations``: Name(n) der eigenen
     Organisation. ``partners``: Namen der Partnerorganisationen. ``addresses``: Strasse mit Nummer.
     ``places``: (PLZ, Ort). ``birthdates``: Geburtsdaten aus Kontaktdaten. Geschäftspartner (1.19): Personen
-    in ``people`` mit Schlüssel ``("bp", id)``, Firmen in ``partners``."""
+    in ``people`` mit Schlüssel ``("bp", id)``, Firmen in ``partners``. ``entries`` (1.19, A14): Bezeichnungen
+    der Einträge von Listen, aus denen Abgaben entstehen."""
 
     people: tuple[tuple, ...] = ()
     organisations: tuple[str, ...] = ()
@@ -168,6 +173,42 @@ class KnownEntities:
     addresses: tuple[str, ...] = ()
     places: tuple[tuple[str, str], ...] = ()
     birthdates: tuple[date, ...] = ()
+    entries: tuple[str, ...] = ()
+
+
+# Höchstens so viele Listeneinträge je Mandant (A14): Obergrenze nur gegen Ausreisser
+MAX_KNOWN_ENTRIES = 20000
+
+
+def _list_entry_labels(db, tenant_id: int) -> list[str]:
+    """Bezeichnungen (Text der Bezeichnungs-Spalte) der Einträge aller aktiven Listen, aus denen eine Abgabe
+    entsteht (``submission_assignment.source_type = 'list'``, z. B. Sponsoren, Lieferanten - je Eintrag eine
+    Pendenz «<Abgabe>: <Eintrag>»). Bewusst nicht alle Listen (Entscheid A14 b statt c): Materiallisten bleiben
+    für das Modell lesbar und durchsuchbar («Zelt»). Personen- und Termin-Bezeichnungen sind schon bekannt bzw.
+    keine Namen und bleiben aussen vor."""
+    from sqlalchemy import select
+
+    from app.models.entities import ListDefinition, ListEntry, SubmissionAssignment
+    from app.services import list_columns
+
+    with_submission = set(db.scalars(select(SubmissionAssignment.list_definition_id).where(
+        SubmissionAssignment.tenant_id == tenant_id, SubmissionAssignment.source_type == "list",
+        SubmissionAssignment.list_definition_id.is_not(None))))
+    labels: list[str] = []
+    for definition in db.scalars(select(ListDefinition).where(ListDefinition.tenant_id == tenant_id, ListDefinition.is_active.is_(True))):
+        if definition.id not in with_submission:
+            continue
+        column = list_columns.label_column(definition)
+        if column is None or column.value_type != "text":
+            continue
+        for values in db.scalars(select(ListEntry.values_json).where(ListEntry.list_definition_id == definition.id)
+                                 .order_by(ListEntry.id).limit(MAX_KNOWN_ENTRIES)):
+            label = list_columns.text_of(list_columns.get_value({"values_json": values}, column), column).strip()
+            if label:
+                labels.append(label)
+            if len(labels) >= MAX_KNOWN_ENTRIES:
+                return labels
+    return labels
 
 
 def load_known_entities(db, tenant_id: int) -> KnownEntities:
@@ -243,7 +284,7 @@ def load_known_entities(db, tenant_id: int) -> KnownEntities:
             places.append((row.postal_code or "", row.town or ""))
     people = people + tuple(partner_people)
     return KnownEntities(people=people, organisations=tuple(organisations), partners=tuple(partners), addresses=tuple(addresses),
-                         places=tuple(places), birthdates=tuple(births))
+                         places=tuple(places), birthdates=tuple(births), entries=tuple(_list_entry_labels(db, tenant_id)))
 
 
 def _birth_forms(day: date) -> list[str]:
@@ -344,6 +385,10 @@ class Pseudonymizer:
                 self._add(variant, _Entry("R", _fold(name), _nfc(name)))
         for address in known.addresses:
             self._add(address, _Entry("A", _fold(address), _nfc(address)))
+        # Listeneinträge (A14) nach Personen/Organisationen: ein gleichlautender Name bleibt Person/Organisation
+        for label in known.entries:
+            if _fold(label) not in self._folded:
+                self._add(label, _Entry("X", _fold(label), _nfc(label)))
         for zip_code, town in known.places:
             place = f"{_nfc(zip_code)} {_nfc(town)}".strip()
             if zip_code and town:
@@ -646,7 +691,7 @@ class Pseudonymizer:
         """``word`` steckt in einem bekannten Namen (Person, Übername, Organisation) - Suchtexte."""
         folded = _fold(word)
         return bool(folded) and any(
-            folded in _fold(key) for key, entry in self._entries.items() if entry.kind in ("P", "U", "O", "R")
+            folded in _fold(key) for key, entry in self._entries.items() if entry.kind in ("P", "U", "O", "R", "X")
         )
 
     def shown(self, internal: str) -> str:
