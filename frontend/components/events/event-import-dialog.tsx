@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { useEventImportSelection } from "@/components/events/use-event-import-selection";
 import { ColumnMap, ColumnMappingModal } from "@/components/import/column-mapping-modal";
 import { ImportFormat, ImportFormatColumn, ImportFormatExample } from "@/components/import/import-format-example";
 import { Badge } from "@/components/ui/badge";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatDate } from "@/lib/utils/format";
-import type { EventImportPreview, EventSummary } from "@/types/api";
+import type { EventImportOptions, EventImportPreview, EventImportResult } from "@/types/api";
 
 /**
  * Termin-Import aus CSV oder XLSX mit Spaltenzuordnung (gemeinsamer ColumnMappingModal), genutzt
@@ -43,12 +45,15 @@ function fallbackFormat(): ImportFormat {
   return { columns: EVENT_IMPORT_FIELDS.map((field) => ({ field, header: field, format: "text", required: REQUIRED_FIELDS.includes(field) })), rows: [] };
 }
 
-function importBody(file: File, columnMap: ColumnMap<EventCsvTargetField> | null): FormData {
+function importBody(file: File, columnMap: ColumnMap<EventCsvTargetField> | null, options?: EventImportOptions): FormData {
   const body = new FormData();
   body.append("file", file);
   if (columnMap) body.append("column_map", JSON.stringify(columnMap));
+  if (options) body.append("options", JSON.stringify(options));
   return body;
 }
+
+type PreviewRow = EventImportPreview["rows"][number];
 
 function Empty() {
   return <span className="muted">–</span>;
@@ -58,14 +63,28 @@ export function EventImportDialog({
   open,
   onClose,
   onImported,
+  onShowBatches,
+  onUndo,
+  onFreeImport,
 }: {
   open: boolean;
   onClose: () => void;
-  onImported: (events: EventSummary[]) => void;
+  onImported: (result: EventImportResult) => void;
+  /** «Frühere Importe»: schliesst diesen Dialog und öffnet die Übersicht (kein Dialog im Dialog). */
+  onShowBatches?: () => void;
+  /** Aktion «Rückgängig» im Toast nach dem Import (öffnet die Rückfrage des Stapels). */
+  onUndo?: (batchId: string) => void;
+  /** «Liste ohne Vorlage deuten»: schliesst diesen Dialog und öffnet die freie Liste (1.19 I2). */
+  onFreeImport?: () => void;
 }) {
   const t = useTranslations("events");
   const tCommon = useTranslations("common");
   const showToast = useToast();
+  const confirm = useConfirm();
+  // Auswahl und Entscheidungen zur aktuellen Vorschau (1.19 I1): umgeschaltete Zeilen gegenüber der
+  // Standard-Auswahl, Entscheidung je neuem Tag, Orts-Vorschläge übernehmen
+  const [preview, setPreview] = useState<EventImportPreview | null>(null);
+  const choice = useEventImportSelection();
   // Spaltendefinition einmal je Öffnen laden; die Zuordnung erscheint erst danach (Vorschläge
   // brauchen die Zielfelder schon bei der ersten Vorschau).
   const [format, setFormat] = useState<ImportFormat | null>(null);
@@ -104,19 +123,55 @@ export function EventImportDialog({
     return browserApiFetch<EventImportPreview>("/api/events/import-csv/preview", { method: "POST", body: importBody(file, columnMap) });
   }
 
+  function handlePreview(next: EventImportPreview) {
+    // Neue Datei oder neue Zuordnung: Auswahl zurück auf den Vorschlag, Entscheidungen zu Tags bleiben,
+    // soweit es die Tags noch gibt
+    setPreview(next);
+    choice.reset(next);
+  }
+
   async function runImport(file: File, columnMap: ColumnMap<EventCsvTargetField>) {
+    if (!preview) return;
+    // Teilimport nur nach ausdrücklicher Wahl (E8), neue Kategorien nur nach Rückfrage (E10)
+    const parts = choice.confirmParts(preview);
+    if (parts) {
+      const ok = await confirm({ title: t("importModal.confirm.title"), message: parts.join(" · "), confirmLabel: t("importModal.confirm.action") });
+      if (!ok) throw new Error("cancelled"); // i18n-ok: interner Abbruch, nie angezeigt (ColumnMappingModal fängt ihn)
+    }
     try {
-      const imported = await browserApiFetch<EventSummary[]>("/api/events/import-csv", {
+      const result = await browserApiFetch<EventImportResult>("/api/events/import-csv", {
         method: "POST",
-        body: importBody(file, columnMap),
+        body: importBody(file, columnMap, choice.options(preview)),
         timeoutMs: LONG_RUNNING_TIMEOUT_MS,
       });
-      showToast(t("toasts.importedCount", { count: imported.length }), "success");
-      onImported(imported);
+      const batchId = result.batch_id;
+      const message = result.skipped_duplicate_rows.length > 0
+        ? t("toasts.importedPartly", { count: result.created_count, duplicates: result.skipped_duplicate_rows.length })
+        : t("toasts.importedCount", { count: result.created_count });
+      showToast(
+        message,
+        result.created_count > 0 ? "success" : "info",
+        batchId && onUndo ? { action: { label: t("importBatches.undo"), onClick: () => onUndo(batchId) } } : undefined,
+      );
+      onImported(result);
     } catch (error) {
       showToast(apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.csvImportFailed")), "error");
       throw error;
     }
+  }
+
+  function statusBadge(row: PreviewRow): ReactNode {
+    if (row.error) return <Badge variant="danger">{csvRowError(row)}</Badge>;
+    if (row.status === "duplicate" && row.duplicate) {
+      return (
+        <Badge variant="neutral">
+          {row.duplicate.kind === "existing"
+            ? t("importModal.duplicateExisting", { title: row.duplicate.title })
+            : t("importModal.duplicateInFile", { row: row.duplicate.row_number })}
+        </Badge>
+      );
+    }
+    return <Badge variant="success">{t("importModal.rowValid")}</Badge>;
   }
 
   return (
@@ -130,6 +185,15 @@ export function EventImportDialog({
       onImport={runImport}
       errorMessage={(error) => apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.previewFailed"))}
       help={
+        <>
+        {onFreeImport ? (
+          <div className="event-import-free-hint">
+            <span className="muted">{t("freeImport.hint")}</span>
+            <button type="button" className="button-secondary button-ghost" onClick={onFreeImport} data-help-id="events.import_free">
+              {t("freeImport.open")}
+            </button>
+          </div>
+        ) : null}
         <ImportFormatExample
           loadFormat={() => (format ? Promise.resolve(format) : browserApiFetch<ImportFormat>("/api/events/import-format"))}
           describe={describeColumn}
@@ -144,8 +208,23 @@ export function EventImportDialog({
           }
           summaryExtra={t("importModal.requiredFields")}
         />
+        </>
       }
+      onPreview={handlePreview}
+      secondaryAction={
+        onShowBatches ? (
+          <button type="button" className="button-secondary button-ghost" onClick={onShowBatches} data-help-id="events.import_batches">
+            {t("importBatches.open")}
+          </button>
+        ) : null
+      }
+      options={preview ? choice.decisionsPanel(preview) : null}
+      footerNote={(current) => {
+        const { selected, skipped } = choice.selection(current);
+        return t("importModal.selectionSummary", { selected: selected.length, total: current.rows.length, skipped });
+      }}
       previewColumns={[
+        t("importModal.previewColumns.select"),
         t("importModal.previewColumns.number"),
         t("importModal.previewColumns.startDate"),
         t("importModal.previewColumns.endDate"),
@@ -160,10 +239,12 @@ export function EventImportDialog({
       ]}
       renderSummary={(preview) => {
         const warnings = preview.rows.reduce((sum, row) => sum + (row.warnings?.length ?? 0), 0);
+        const duplicates = preview.duplicate_count ?? 0;
         return (
           <>
-            <Badge variant="success">{t("importModal.valid", { count: preview.valid_count })}</Badge>
+            <Badge variant="success">{t("importModal.valid", { count: preview.valid_count - duplicates })}</Badge>
             {preview.error_count > 0 && <Badge variant="danger">{t("importModal.withErrors", { count: preview.error_count })}</Badge>}
+            {duplicates > 0 && <Badge variant="neutral">{t("importModal.withDuplicates", { count: duplicates })}</Badge>}
             {warnings > 0 && <Badge variant="warning">{t("importModal.withWarnings", { count: warnings })}</Badge>}
             <span className="pill">{t("importModal.totalRows", { count: preview.rows.length })}</span>
           </>
@@ -175,24 +256,35 @@ export function EventImportDialog({
           const extra = (row.extra_fields ?? []).map((field) => labelOf.get(field) ?? field);
           const time = [row.start_time, row.end_time].filter(Boolean).join("–");
           return (
-            <tr key={row.row_number} className={row.error ? "table-row-error" : undefined}>
+            <tr key={row.row_number} className={row.error ? "table-row-error" : choice.isSelected(row) ? undefined : "table-row-skipped"}>
+              <td>
+                <input
+                  type="checkbox"
+                  checked={choice.isSelected(row)}
+                  disabled={Boolean(row.error)}
+                  onChange={() => choice.toggleRow(row)}
+                  aria-label={t("importModal.selectRow", { row: row.row_number })}
+                />
+              </td>
               <td>{row.row_number}</td>
               <td>{row.event_date ? formatDate(row.event_date) : <Empty />}</td>
               <td>{row.event_end_date ? formatDate(row.event_end_date) : <Empty />}</td>
               <td>{time || <Empty />}</td>
               <td>{row.tag ? <span className="pill">{row.tag}</span> : <Empty />}</td>
               <td>{row.title ?? <Empty />}</td>
-              <td>{row.location ?? <Empty />}</td>
+              <td>
+                {row.location ?? <Empty />}
+                {row.location_suggestion ? (
+                  <small className="muted event-import-suggestion">{t("importModal.locationSuggestion", { location: row.location_suggestion })}</small>
+                ) : null}
+              </td>
               <td>{row.participant_count ?? <Empty />}</td>
               <td title={people.join(", ") || undefined}>{people.length ? t("importModal.peopleCount", { count: people.length }) : <Empty />}</td>
               <td>{extra.length ? extra.join(", ") : <Empty />}</td>
               <td>
                 <div className="event-import-status">
-                  {row.error ? (
-                    <Badge variant="danger">{csvRowError(row)}</Badge>
-                  ) : (
-                    <Badge variant="success">{t("importModal.rowValid")}</Badge>
-                  )}
+                  {statusBadge(row)}
+                  {row.tag_new && !row.error ? <Badge variant="warning">{t("importModal.tagNew")}</Badge> : null}
                   {row.is_cancelled ? <Badge variant="neutral">{t("columns.cancelled")}</Badge> : null}
                   {(row.warnings ?? []).map((warning, index) => (
                     <Badge key={`${warning.code}-${index}`} variant="warning">
@@ -205,8 +297,11 @@ export function EventImportDialog({
           );
         })
       }
-      canImport={(preview) => preview.rows.length > 0 && preview.error_count === 0}
-      importLabel={(preview) => t("importModal.importRows", { count: preview.valid_count })}
+      canImport={(current) => {
+        const { selected, missingDecision } = choice.selection(current);
+        return selected.length > 0 && !missingDecision;
+      }}
+      importLabel={(current) => t("importModal.importRows", { count: choice.selection(current).selected.length })}
     />
   );
 }

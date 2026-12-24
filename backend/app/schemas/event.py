@@ -282,6 +282,27 @@ class EventImportPreviewRow(BaseModel):
     # Übersetzbarer Fehler-Code (Frontend events.csvErrors.<code>) mit Parametern, z. B. {"row": 3}.
     error_code: str | None = None
     error_params: dict[str, str | int] | None = None
+    # 1.19 I1 (event_import_review.py): ready | error | duplicate
+    status: str = "ready"
+    # Gibt es schon: {"kind": "existing", "event_id", "title", "event_date"} oder {"kind": "file", "row_number"}
+    duplicate: dict[str, str | int] | None = None
+    # Schreibweise eines bestehenden Orts (E10, Vorschlag, nie still ersetzt)
+    location_suggestion: str | None = None
+    # Tag gibt es noch nicht: braucht beim Übernehmen eine Entscheidung (EventImportOptions.tag_decisions)
+    tag_new: bool = False
+    # Schlüssel der Entscheidung (EventImportPreview.new_tags[].key)
+    tag_key: str | None = None
+    # Freie Liste (1.19 I2, event_free_import.py): Zeile/Text der Quelle, Wiederholung, Gründe für «unsicher»
+    source_row: int | None = None
+    raw: str | None = None
+    series_id: str | None = None
+    notes: list[EventImportWarning] = []
+
+
+class EventImportNewTag(BaseModel):
+    key: str
+    value: str
+    count: int
 
 
 class EventImportPreview(BaseModel):
@@ -290,3 +311,108 @@ class EventImportPreview(BaseModel):
     rows: list[EventImportPreviewRow]
     valid_count: int
     error_count: int
+    duplicate_count: int = 0
+    new_tags: list[EventImportNewTag] = []
+    # Bestehende Tags (Auswahl «Zuordnen zu …»), nur aus Terminen, die die Person sieht
+    known_tags: list[str] = []
+
+
+class EventFreeImportSeries(BaseModel):
+    id: str
+    label: str
+    source_row: int
+    weekday: int | None = None
+    interval_weeks: int
+    nth: int | None = None
+    start: date | None = None
+    end: date | None = None
+    count: int = 0
+    # missing_start | missing_end | end_before_start | too_many
+    problem: str | None = None
+    has_exception: bool = False
+
+
+class EventFreeImportQuestion(BaseModel):
+    # year (options) | series (series_id, problem)
+    kind: str
+    options: list[int] = []
+    rows: int | None = None
+    series_id: str | None = None
+    problem: str | None = None
+    max: int | None = None
+
+
+class EventFreeImportColumn(BaseModel):
+    index: int
+    header: str
+    role: str
+
+
+class EventFreeImportAnalysis(BaseModel):
+    """Vorschlag aus einer freien Liste (1.19 I2): Ergebnistabelle (für POST /events/import-rows), Vorschau
+    wie beim Datei-Import und die Annahmen und Rückfragen der Deutung. Nichts ist angelegt."""
+
+    headers: list[str]
+    rows: list[list[str]]
+    column_map: dict[str, str]
+    preview: EventImportPreview
+    year: int | None = None
+    # heading | weekday | next | answer | question
+    year_source: str | None = None
+    assumptions: list[EventImportWarning] = []
+    questions: list[EventFreeImportQuestion] = []
+    series: list[EventFreeImportSeries] = []
+    columns: list[EventFreeImportColumn] = []
+    ignored_rows: int = 0
+
+
+class EventImportResult(BaseModel):
+    """Ergebnis eines Imports (1.19 I1): angelegte Termine, Stapel für «Rückgängig», Auslassungen."""
+
+    batch_id: uuid.UUID | None = None
+    created_count: int
+    skipped_count: int = 0
+    # Gewählte Zeilen, die es inzwischen schon gibt (erneute Prüfung beim Übernehmen)
+    skipped_duplicate_rows: list[int] = []
+    events: list[EventRead] = []
+
+
+class ImportBatchRead(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    created_by_name: str | None = None
+    source: str
+    created_count: int
+    skipped_count: int
+    # active | undone | expired
+    status: str
+    undone_at: datetime | None = None
+    undone_count: int | None = None
+    kept_count: int | None = None
+    undo_until: datetime
+
+
+class ImportBatchKeptEvent(BaseModel):
+    id: uuid.UUID
+    title: str
+    event_date: date
+    # changed | linked (nicht lesbare Termine erscheinen nur als kept_hidden_count)
+    reason: str
+
+
+class ImportBatchUndoPreview(BaseModel):
+    status: str
+    created_at: datetime
+    delete_count: int
+    kept_count: int
+    kept: list[ImportBatchKeptEvent] = []
+    kept_hidden_count: int = 0
+
+
+class ImportBatchUndoResult(BaseModel):
+    deleted_count: int
+    # Gelöschte Termine (für die Terminliste der Oberfläche)
+    deleted_ids: list[uuid.UUID] = []
+    kept_count: int
+    kept: list[ImportBatchKeptEvent] = []
+    kept_hidden_count: int = 0

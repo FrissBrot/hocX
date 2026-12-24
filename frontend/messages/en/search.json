@@ -95,53 +95,293 @@
   "blockIn": "Block in «{element}»",
   "roleLabel": "Role",
   "settingEntries": {
+    "tenantMasterData": {
+      "label": "Master data",
+      "keywords": "master data name logo language organisation"
+    },
     "tenantName": {
-      "label": "Organisation name",
-      "keywords": "name organisation club rename master data"
+      "label": "Organization name",
+      "keywords": "name organisation club rename master data Organisation name"
     },
     "tenantLogo": {
-      "label": "Organisation picture",
-      "keywords": "logo image crest avatar"
+      "label": "Change profile picture",
+      "keywords": "logo image crest avatar Organisation picture"
+    },
+    "tenantLanguage": {
+      "label": "Organisation language",
+      "keywords": "language default language German French Italian English"
+    },
+    "tenantIdentity": {
+      "label": "Identifier & authenticity",
+      "keywords": "identifier ID authenticity verified domain"
     },
     "organizationDetails": {
       "label": "Contact and billing details",
       "keywords": "address street postcode town phone email website bank IBAN UID commercial register footer"
     },
-    "eventFields": {
-      "label": "Event fields",
-      "keywords": "event fields location meeting point bring clothing"
+    "orgAddress": {
+      "label": "Address",
+      "keywords": "address street house number postcode town country postal address"
     },
-    "currencies": {
-      "label": "Currencies",
-      "keywords": "currency CHF EUR cash finances"
+    "orgPhone": {
+      "label": "Phone",
+      "keywords": "phone telephone number contact"
     },
-    "privacyStatistics": {
-      "label": "Privacy statistics",
-      "keywords": "GDPR personal data overview"
+    "orgEmail": {
+      "label": "Email",
+      "keywords": "email mail contact address"
+    },
+    "orgWebsite": {
+      "label": "Website",
+      "keywords": "website homepage web"
+    },
+    "orgBank": {
+      "label": "Bank",
+      "keywords": "bank bank name account"
+    },
+    "orgIban": {
+      "label": "IBAN",
+      "keywords": "IBAN account number bank account payment"
+    },
+    "orgUid": {
+      "label": "UID / commercial register",
+      "keywords": "UID commercial register business identification number CHE VAT number"
+    },
+    "orgFooterNote": {
+      "label": "Free text",
+      "keywords": "footer free text documents letterhead"
+    },
+    "mediaSettings": {
+      "label": "Videos",
+      "keywords": "videos playback copies storage video"
+    },
+    "assistantPackages": {
+      "label": "Packages",
+      "keywords": "assistant packages quota questions AI subscription"
+    },
+    "privacyDpa": {
+      "label": "Data processing agreement (DPA)",
+      "keywords": "DPA data processing agreement contract GDPR"
     },
     "privacyNotice": {
       "label": "Privacy notice",
       "keywords": "privacy policy notice GDPR"
     },
+    "privacyStatistics": {
+      "label": "Statistics",
+      "keywords": "GDPR personal data overview Privacy statistics"
+    },
+    "privacyAttendance": {
+      "label": "Attendance at events",
+      "keywords": "attendance accept decline visible participation"
+    },
+    "fileVisibility": {
+      "label": "File visibility",
+      "keywords": "files visibility storage photos visible"
+    },
     "retentionRules": {
-      "label": "Retention rules",
-      "keywords": "retention deletion periods delete"
+      "label": "Retention periods",
+      "keywords": "retention deletion periods delete Retention rules"
     },
     "retentionProposals": {
-      "label": "Deletion proposals",
-      "keywords": "delete retention proposals old data"
+      "label": "Suggestions",
+      "keywords": "delete retention proposals old data Deletion proposals"
+    },
+    "privacyExport": {
+      "label": "Create a new export",
+      "keywords": "export full export all data download backup"
+    },
+    "caldavSettings": {
+      "label": "Calendar apps",
+      "keywords": "calendar CalDAV calendar app tick off todos"
+    },
+    "claudeEnable": {
+      "label": "Allow Claude access",
+      "keywords": "Claude AI MCP connector allow enable"
+    },
+    "claudeAreas": {
+      "label": "What Claude may read",
+      "keywords": "Claude areas read access data"
+    },
+    "assistantEnable": {
+      "label": "AI assistant",
+      "keywords": "assistant AI enable activate help"
+    },
+    "assistantData": {
+      "label": "Questions about your data",
+      "keywords": "assistant data questions AI areas"
+    },
+    "assistantConfidential": {
+      "label": "Confidential content",
+      "keywords": "assistant confidential finance figures AI"
+    },
+    "assistantHistory": {
+      "label": "History",
+      "keywords": "history assistant chat history days keep AI"
+    },
+    "searchSynonyms": {
+      "label": "Your synonyms",
+      "keywords": "synonyms search terms search"
+    },
+    "functionList": {
+      "label": "Function list",
+      "keywords": "functions roles board function list"
+    },
+    "eventFields": {
+      "label": "Special event fields",
+      "keywords": "event fields location meeting point bring clothing Event fields"
+    },
+    "verificationPublic": {
+      "label": "What the verification page shows",
+      "keywords": "verification check page QR logo name"
+    },
+    "verificationLevels": {
+      "label": "Trust levels",
+      "keywords": "trust levels authenticity verification"
+    },
+    "currencies": {
+      "label": "Currency",
+      "keywords": "currency CHF EUR cash finances Currencies"
+    },
+    "financeBooks": {
+      "label": "Finance books",
+      "keywords": "books cash books finance book"
+    },
+    "financeAccounting": {
+      "label": "Accounting",
+      "keywords": "accounting double-entry chart of accounts journal enable"
+    },
+    "financeFines": {
+      "label": "Fines",
+      "keywords": "fines enable disable fines system"
     },
     "fineTariff": {
-      "label": "Fine tariff (late & absent)",
-      "keywords": "fine late absent amount fine account"
+      "label": "Lateness & absence",
+      "keywords": "fine late absent amount fine account Fine tariff (late & absent)"
     },
     "fineTariffGroups": {
-      "label": "Fine tariffs",
-      "keywords": "tariff apprentices full earners fine"
+      "label": "Tariffs",
+      "keywords": "tariff apprentices full earners fine Fine tariffs"
     },
     "todoFineRules": {
-      "label": "Task fine rules",
-      "keywords": "tasks fine rule late to-dos"
+      "label": "Task rules",
+      "keywords": "tasks fine rule late to-dos Task fine rules"
+    },
+    "invoiceQrIban": {
+      "label": "QR-IBAN / IBAN",
+      "keywords": "QR-IBAN IBAN QR bill payment slip account"
+    },
+    "invoicePrefix": {
+      "label": "Invoice number prefix",
+      "keywords": "invoice number prefix numbering"
+    },
+    "invoicePaymentTerms": {
+      "label": "Payment term (days)",
+      "keywords": "payment terms due date days"
+    },
+    "invoiceVat": {
+      "label": "VAT",
+      "keywords": "VAT value added tax VAT number tax rate"
+    },
+    "bankAutoMatch": {
+      "label": "Book payments automatically",
+      "keywords": "bank reconciliation automatic booking payments camt"
+    },
+    "bankReminders": {
+      "label": "Send reminders automatically",
+      "keywords": "dunning reminder payment reminder overdue"
+    },
+    "accessLogin": {
+      "label": "Sign-in",
+      "keywords": "login sign-in security two-factor 2FA MFA"
+    },
+    "accessRequireMfa": {
+      "label": "Second factor for all logins",
+      "keywords": "two-factor required 2FA MFA everyone enforce"
+    },
+    "accessPasskey": {
+      "label": "Passkey requirement",
+      "keywords": "passkey required enforce"
+    },
+    "accessProtocols": {
+      "label": "Protocols",
+      "keywords": "protocols four-eyes principle classification approval"
+    },
+    "brandColors": {
+      "label": "Colours",
+      "keywords": "colours appearance design colour brand"
+    },
+    "brandLogos": {
+      "label": "Logos",
+      "keywords": "logo appearance crest image"
+    },
+    "brandFonts": {
+      "label": "Fonts",
+      "keywords": "fonts typeface typography"
+    },
+    "brandFooter": {
+      "label": "A4 footer",
+      "keywords": "footer A4 documents letterhead"
+    },
+    "brandStationery": {
+      "label": "Letterhead paper",
+      "keywords": "letterhead stationery template"
+    },
+    "brandLayout": {
+      "label": "Page layout",
+      "keywords": "page layout margins"
+    },
+    "brandHeaderFooter": {
+      "label": "Header and footer",
+      "keywords": "header footer page number"
+    },
+    "profileContact": {
+      "label": "My contact details",
+      "keywords": "contact details address phone mobile"
+    },
+    "profileLoginEmail": {
+      "label": "Login email",
+      "keywords": "login email change sign-in address"
+    },
+    "profileLanguage": {
+      "label": "Language",
+      "keywords": "language German French Italian English"
+    },
+    "profileAppearance": {
+      "label": "Appearance",
+      "keywords": "appearance dark light mode theme"
+    },
+    "profileMfa": {
+      "label": "Second factor",
+      "keywords": "two-factor 2FA MFA passkey authenticator TOTP security"
+    },
+    "profilePasskey": {
+      "label": "Add passkey",
+      "keywords": "passkey fingerprint Face ID security key"
+    },
+    "profileTotp": {
+      "label": "Set up TOTP",
+      "keywords": "authenticator app code TOTP two-factor"
+    },
+    "profileMfaDefault": {
+      "label": "Login default",
+      "keywords": "default login method second factor"
+    },
+    "profilePassword": {
+      "label": "Change password",
+      "keywords": "password change"
+    },
+    "profileSessions": {
+      "label": "Signed-in devices",
+      "keywords": "devices sessions sign out logged in"
+    },
+    "profileDataExport": {
+      "label": "Download export",
+      "keywords": "export my data download"
     }
+  },
+  "settingSections": {
+    "invoiceSettings": "Invoice settings",
+    "bankSettings": "Bank matching and reminders"
   }
 }

@@ -1,7 +1,7 @@
-"""Deploy-naher Migrationstest für 2090_supplier_invoice (Lieferantenrechnungen, 1.19 GP6).
+"""Deploy-naher Migrationstest für 2100_supplier_invoice (Lieferantenrechnungen, 1.19 GP6).
 
 Stand des letzten Release-Tags (1950_invoice_editor_v2) mit einer Organisation, ``upgrade head`` in EINER Transaktion;
-danach ein Schritt direkt vor dieser Migration (``2080_invoice_rounding_all``) mit Daten in allen berührten
+danach ein Schritt direkt vor dieser Migration (``2090_event_import_batch``) mit Daten in allen berührten
 Bestandstabellen (Buch, Zahlungsauftrag + Zeile, Kontoauszug + Zeile), dann ``upgrade head``, Rückbau und erneut Upgrade.
 Qualitätsregel Finanzen 10: Fingerabdruck der alten Spalten (``SeedColumns``) bleibt gleich, neue Spalten leer, Regeln
 der neuen Tabellen greifen, Funktionen nicht für PUBLIC ausführbar.
@@ -18,8 +18,8 @@ from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgra
 pytestmark = pytest.mark.serial
 
 BASE_REVISION = "1950_invoice_editor_v2"
-BEFORE = "2080_invoice_rounding_all"
-REVISION = "2090_supplier_invoice"
+BEFORE = "2090_event_import_batch"
+REVISION = "2100_supplier_invoice"
 IBAN = "CH9300762011623852957"
 
 
@@ -104,7 +104,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2090") as (url, engine):
+    with deploy_db("m2100") as (url, engine):
         head = version(engine)
         release = deploy_upgrade(url, engine, BASE_REVISION, _seed_release)
         assert version(engine) == head and release["release_tenant"]

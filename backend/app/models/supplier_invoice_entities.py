@@ -1,8 +1,8 @@
-"""Lieferantenrechnungen (Kreditoren, 1.19 GP6, Migration 2090).
+"""Lieferantenrechnungen (Kreditoren, 1.19 GP6, Migration 2100).
 
 Kopf ``supplier_invoice`` (brutto erfasst, Zahlungsangaben als Schnappschuss), Zeilen ``supplier_invoice_line``
 (Aufwandkonto, Termin, Projekt, Vorsteuer) und Zahlungen ``supplier_invoice_payment`` (nur anhängen). Schreiben nur über
-``services/supplier_invoice_service.py``; Invarianten zusätzlich als DB-Constraints/Trigger (Migration 2090).
+``services/supplier_invoice_service.py``; Invarianten zusätzlich als DB-Constraints/Trigger (Migration 2100).
 """
 from __future__ import annotations
 

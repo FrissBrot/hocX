@@ -19,9 +19,11 @@ type Props = {
   onLanguageChange: (value: string) => void;
   /** Abweichende Dokumentsprache der Organisation (tenant.document_language), null = keine */
   documentLanguage?: string | null;
+  /** Sprungmarke der Einstellungssuche (lib/search/setting-entries.ts) */
+  searchAnchor?: string;
 };
 
-export function TenantLanguageField({ language, onLanguageChange, documentLanguage = null }: Props) {
+export function TenantLanguageField({ language, onLanguageChange, documentLanguage = null, searchAnchor }: Props) {
   const t = useTranslations("tenantSettings.localeRegion");
   const showToast = useToast();
   const [exception, setException] = useState<string | null>(documentLanguage);
@@ -43,7 +45,7 @@ export function TenantLanguageField({ language, onLanguageChange, documentLangua
   const exceptionLabel = exception && exception in localeConfig ? localeConfig[exception as Locale].nativeLabel : exception;
   return (
     <>
-      <label className="field-stack">
+      <label className="field-stack" data-search-anchor={searchAnchor}>
         <span className="field-label">{t("languageLabel")}</span>
         <Select value={language} onChange={(event) => onLanguageChange(event.target.value)}>
           <option value="">{t("languageDefault")}</option>

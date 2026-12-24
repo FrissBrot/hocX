@@ -46,7 +46,7 @@ export function TenantAssistantTab() {
         <TenantAssistantUsage settings={settings} />
       </section>
       {!notBooked ? (
-        <section className="card section-stack" aria-labelledby="assistant-packages-title">
+        <section className="card section-stack" aria-labelledby="assistant-packages-title" data-search-anchor="abo-assistant-packages">
           <h2 id="assistant-packages-title" className="section-title">{t("packagesTitle")}</h2>
           <p className="muted">{t("packagesText")}</p>
           <PackageRequestPanel kind="assistant" />

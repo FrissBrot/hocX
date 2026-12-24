@@ -486,6 +486,11 @@
       "css_gzip_kb": 49,
       "css_raw_kb": 292
     },
+    "/finances/supplier-invoices": {
+      "js_gzip_kb": 313,
+      "css_gzip_kb": 51,
+      "css_raw_kb": 300
+    },
     "/finances/task-package-budget": {
       "js_gzip_kb": 293,
       "css_gzip_kb": 49,

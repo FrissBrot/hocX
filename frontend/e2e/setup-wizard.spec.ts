@@ -141,7 +141,8 @@ for (const theme of THEMES) {
       await eventImport.focus();
       const importResponse = page.waitForResponse((response) => response.url().endsWith("/api/events/import-csv") && response.request().method() === "POST");
       await page.keyboard.press("Enter");
-      const importedEvents: { id: string; title: string }[] = await (await importResponse).json();
+      // Seit 1.19 (I1) mit Stapel: { batch_id, created_count, events }
+      const importedEvents: { id: string; title: string }[] = (await (await importResponse).json()).events;
       createdEventIds.push(...importedEvents.map((event) => event.id));
       await expect(eventDialog).not.toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/1 Termin übernommen/)).toBeVisible();

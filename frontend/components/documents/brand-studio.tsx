@@ -53,9 +53,13 @@ type LayoutChoice = keyof typeof LAYOUT_CHOICES;
 
 type Props = { capabilities: Capabilities };
 
-function Section({ title, children, open = false, className = "studio-brand-section" }: { title: string; children: React.ReactNode; open?: boolean; className?: string }) {
+/** Sprungmarken der Abschnitte aus BrandIdentity für die Einstellungssuche */
+const IDENTITY_ANCHORS: Record<string, string> = { logos: "brand-logos", fonts: "brand-fonts", footer: "brand-footer", stationery: "brand-stationery" };
+
+// searchAnchor: Sprungmarke der Einstellungssuche (lib/search/setting-entries.ts); der Sprung klappt den Abschnitt auf
+function Section({ title, children, open = false, className = "studio-brand-section", searchAnchor }: { title: string; children: React.ReactNode; open?: boolean; className?: string; searchAnchor?: string }) {
   return (
-    <details className={`studio-prop-group ${className}`} open={open}>
+    <details className={`studio-prop-group ${className}`} open={open} data-search-anchor={searchAnchor}>
       <summary className="studio-prop-summary">{title}</summary>
       <div className="studio-prop-body">{children}</div>
     </details>
@@ -374,7 +378,7 @@ export function BrandStudio({ capabilities }: Props) {
                 </button>
               ) : null}
 
-              <Section title={t("brand.colors")} open>
+              <Section title={t("brand.colors")} open searchAnchor="brand-colors">
                 <div className="studio-color-grid">
                   {BASE_COLOR_KEYS.map((key) => (
                     <label key={key} className="studio-color-cell">
@@ -430,7 +434,7 @@ export function BrandStudio({ capabilities }: Props) {
                 disabled={!canEdit}
                 onPickFromLibrary={(slot) => setPicker({ role: slot, kind: "image" })}
                 renderSection={(section, title, body) => (
-                  <Section title={title} open={section === "logos" || section === "fonts"}>
+                  <Section title={title} open={section === "logos" || section === "fonts"} searchAnchor={IDENTITY_ANCHORS[section]}>
                     {body}
                   </Section>
                 )}
@@ -561,7 +565,7 @@ export function BrandStudio({ capabilities }: Props) {
                   </button>
                 </Section>
 
-                <Section title={t("brand.layout")}>
+                <Section title={t("brand.layout")} searchAnchor="brand-layout">
                   <div className="studio-field-grid">
                     <label className="field-stack">
                       <span className="field-label">{t("brand.pageSize")}</span>
@@ -629,7 +633,7 @@ export function BrandStudio({ capabilities }: Props) {
                   ))}
                 </Section>
 
-                <Section title={t("brand.headerFooter")}>
+                <Section title={t("brand.headerFooter")} searchAnchor="brand-header-footer">
                   <p className="field-help">{t("brand.headerFooterHelp")}</p>
                   {HEADER_FOOTER_FLAGS.map((key) => (
                     <label key={key} className="studio-inline-check">

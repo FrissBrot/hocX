@@ -1382,6 +1382,27 @@
         "reader"
       ]
     },
+    "GET /api/events/import-batches": {
+      "handler": "events.list_event_import_batches",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/import-batches/{batch_id}/undo": {
+      "handler": "events.undo_event_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/events/import-batches/{batch_id}/undo-preview": {
+      "handler": "events.preview_event_import_undo",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/events/import-csv": {
       "handler": "events.import_events_csv",
       "allowed": [
@@ -1398,6 +1419,34 @@
     },
     "GET /api/events/import-format": {
       "handler": "events.get_event_import_format",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/import-free/analyze-file": {
+      "handler": "events.analyze_free_events_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/import-free/analyze-text": {
+      "handler": "events.analyze_free_events_text",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/import-rows": {
+      "handler": "events.import_events_rows",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/import-rows/preview": {
+      "handler": "events.preview_events_rows",
       "allowed": [
         "admin",
         "writer"

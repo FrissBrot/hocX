@@ -166,6 +166,7 @@ export function SessionsPanel({
       <ProfileCard
         title={t("title")}
         description={t("description")}
+        searchAnchor="profile-sessions"
         actions={
           <button type="button" className="button-secondary button-danger" onClick={() => void revokeOthers()} disabled={busy || (others === 0 && !data?.legacy_session)}>
             {t("revokeOthers")}

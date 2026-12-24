@@ -110,7 +110,7 @@ export function DocumentVerificationSettings({ initialState }: { initialState: D
       <div className="grid docverify-main">
         <p className="muted docverify-intro">{t("intro")}</p>
 
-        <section className="card docverify-card">
+        <section className="card docverify-card" data-search-anchor="verification-public">
           <div className="docverify-card-head">
             <h2 className="docverify-heading">{t("publicTitle")}</h2>
             <a className="docverify-link" href={state.verify_base_url} target="_blank" rel="noopener noreferrer">
@@ -135,7 +135,7 @@ export function DocumentVerificationSettings({ initialState }: { initialState: D
           ))}
         </section>
 
-        <section className="card docverify-card">
+        <section className="card docverify-card" data-search-anchor="verification-levels">
           <div className="docverify-levels-head">
             <h2 className="docverify-heading">{t("levelsTitle")}</h2>
             <span className="docverify-toggle-hint">{t("levelsIntro")}</span>

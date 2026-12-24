@@ -406,16 +406,17 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
       {secondPasskeyTone ? <StatusBanner tone={secondPasskeyTone} message={t("secondPasskeyText")} /> : null}
       <ProfileCard
         width={hasFactors ? "wide" : "full"}
+        searchAnchor="profile-mfa"
         title={t("factorsTitle")}
         description={required ? t("factorsDescriptionRequired") : t("factorsDescription")}
         actions={
           <>
             {overview?.can_add_passkey_here ? (
-              <button type="button" className="button-primary" disabled={busy || !overview} onClick={() => setDialog("passkey")}>
+              <button type="button" className="button-primary" disabled={busy || !overview} onClick={() => setDialog("passkey")} data-search-anchor="profile-passkey">
                 {t("addPasskey")}
               </button>
             ) : null}
-            <button type="button" className="button-secondary" disabled={busy || !overview} onClick={openTotp}>
+            <button type="button" className="button-secondary" disabled={busy || !overview} onClick={openTotp} data-search-anchor="profile-totp">
               {t("setUpTotp")}
             </button>
           </>
@@ -464,7 +465,7 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
       </ProfileCard>
 
       {hasFactors ? (
-        <ProfileCard width="narrow" title={t("defaultTitle")}>
+        <ProfileCard width="narrow" title={t("defaultTitle")} searchAnchor="profile-mfa-default">
           <div className="profile-choice-list" role="radiogroup" aria-label={t("defaultTitle")}>
             {methods.map((method, index) => {
               const { ref, ...keys } = methodKeys(index);

@@ -95,53 +95,293 @@
   "blockIn": "Bloc dans «{element}»",
   "roleLabel": "Rôle",
   "settingEntries": {
+    "tenantMasterData": {
+      "label": "Données de base",
+      "keywords": "données de base nom logo langue organisation"
+    },
     "tenantName": {
-      "label": "Nom de l’organisation",
-      "keywords": "nom organisation société renommer données de base"
+      "label": "Nom de l'organisation",
+      "keywords": "nom organisation société renommer données de base Nom de l’organisation"
     },
     "tenantLogo": {
-      "label": "Image de l’organisation",
-      "keywords": "logo image blason avatar"
+      "label": "Changer la photo de profil",
+      "keywords": "logo image blason avatar Image de l’organisation"
+    },
+    "tenantLanguage": {
+      "label": "Langue de l'organisation",
+      "keywords": "langue langue par défaut allemand français italien anglais"
+    },
+    "tenantIdentity": {
+      "label": "Identifiant et authenticité",
+      "keywords": "identifiant ID authenticité vérifié domaine"
     },
     "organizationDetails": {
       "label": "Coordonnées et données de facturation",
       "keywords": "adresse rue NPA localité téléphone e-mail site web banque IBAN IDE registre du commerce pied de page"
     },
-    "eventFields": {
-      "label": "Champs des rendez-vous",
-      "keywords": "champs rendez-vous lieu point de rencontre matériel tenue"
+    "orgAddress": {
+      "label": "Adresse",
+      "keywords": "adresse rue numéro NPA localité pays adresse postale"
     },
-    "currencies": {
-      "label": "Devises",
-      "keywords": "devise CHF EUR caisse finances"
+    "orgPhone": {
+      "label": "Téléphone",
+      "keywords": "téléphone numéro contact"
     },
-    "privacyStatistics": {
-      "label": "Statistique de protection des données",
-      "keywords": "RGPD LPD données personnelles aperçu"
+    "orgEmail": {
+      "label": "E-mail",
+      "keywords": "e-mail courriel adresse de contact"
+    },
+    "orgWebsite": {
+      "label": "Site web",
+      "keywords": "site web page d'accueil internet"
+    },
+    "orgBank": {
+      "label": "Banque",
+      "keywords": "banque nom de la banque compte"
+    },
+    "orgIban": {
+      "label": "IBAN",
+      "keywords": "IBAN numéro de compte compte bancaire versement"
+    },
+    "orgUid": {
+      "label": "IDE / registre du commerce",
+      "keywords": "IDE registre du commerce numéro d'identification des entreprises CHE numéro TVA"
+    },
+    "orgFooterNote": {
+      "label": "Texte libre",
+      "keywords": "pied de page texte libre documents en-tête"
+    },
+    "mediaSettings": {
+      "label": "Vidéos",
+      "keywords": "vidéos lecture copies stockage vidéo"
+    },
+    "assistantPackages": {
+      "label": "Packs",
+      "keywords": "assistant forfaits contingent questions IA abonnement"
+    },
+    "privacyDpa": {
+      "label": "Contrat de sous-traitance (CST)",
+      "keywords": "contrat de sous-traitance contrat RGPD LPD"
     },
     "privacyNotice": {
-      "label": "Avis de confidentialité",
-      "keywords": "déclaration de confidentialité avis RGPD"
+      "label": "Protection des données",
+      "keywords": "déclaration de confidentialité avis RGPD Avis de confidentialité"
+    },
+    "privacyStatistics": {
+      "label": "Statistiques",
+      "keywords": "RGPD LPD données personnelles aperçu Statistique de protection des données"
+    },
+    "privacyAttendance": {
+      "label": "Présences aux rendez-vous",
+      "keywords": "présence acceptations refus visible participation"
+    },
+    "fileVisibility": {
+      "label": "Visibilité des fichiers",
+      "keywords": "fichiers visibilité classement photos visible"
     },
     "retentionRules": {
-      "label": "Règles de conservation",
-      "keywords": "conservation délais de suppression supprimer"
+      "label": "Délais",
+      "keywords": "conservation délais de suppression supprimer Règles de conservation"
     },
     "retentionProposals": {
-      "label": "Propositions de suppression",
-      "keywords": "supprimer conservation propositions anciennes données"
+      "label": "Propositions",
+      "keywords": "supprimer conservation propositions anciennes données Propositions de suppression"
+    },
+    "privacyExport": {
+      "label": "Créer un nouvel export",
+      "keywords": "export export complet toutes les données télécharger"
+    },
+    "caldavSettings": {
+      "label": "Apps de calendrier",
+      "keywords": "calendrier CalDAV app calendrier cocher tâches"
+    },
+    "claudeEnable": {
+      "label": "Autoriser l'accès Claude",
+      "keywords": "Claude IA MCP connecteur autoriser activer"
+    },
+    "claudeAreas": {
+      "label": "Ce que Claude peut lire",
+      "keywords": "Claude domaines lire accès données"
+    },
+    "assistantEnable": {
+      "label": "Assistant IA",
+      "keywords": "assistant IA activer aide"
+    },
+    "assistantData": {
+      "label": "Questions sur vos données",
+      "keywords": "assistant données questions IA domaines"
+    },
+    "assistantConfidential": {
+      "label": "Contenus confidentiels",
+      "keywords": "assistant confidentiel chiffres financiers IA"
+    },
+    "assistantHistory": {
+      "label": "Historique",
+      "keywords": "historique assistant conversations jours conserver IA"
+    },
+    "searchSynonyms": {
+      "label": "Vos synonymes",
+      "keywords": "synonymes termes de recherche recherche"
+    },
+    "functionList": {
+      "label": "Liste des fonctions",
+      "keywords": "fonctions charges comité liste des fonctions"
+    },
+    "eventFields": {
+      "label": "Champs spéciaux des événements",
+      "keywords": "champs rendez-vous lieu point de rencontre matériel tenue Champs des rendez-vous"
+    },
+    "verificationPublic": {
+      "label": "Ce que montre la page de vérification",
+      "keywords": "vérification page de contrôle QR logo nom"
+    },
+    "verificationLevels": {
+      "label": "Niveaux de confiance",
+      "keywords": "niveaux de confiance authenticité vérification"
+    },
+    "currencies": {
+      "label": "Devise",
+      "keywords": "devise CHF EUR caisse finances Devises"
+    },
+    "financeBooks": {
+      "label": "Livres de comptes",
+      "keywords": "livres caisses livre comptable"
+    },
+    "financeAccounting": {
+      "label": "Comptabilité",
+      "keywords": "comptabilité partie double plan comptable journal activer"
+    },
+    "financeFines": {
+      "label": "Amendes",
+      "keywords": "amendes activer désactiver"
     },
     "fineTariff": {
-      "label": "Tarif des amendes (retard & absence)",
-      "keywords": "amende retard absence montant compte"
+      "label": "Retard & absence",
+      "keywords": "amende retard absence montant compte Tarif des amendes (retard & absence)"
     },
     "fineTariffGroups": {
-      "label": "Tarifs d’amendes",
-      "keywords": "tarif apprentis salariés amende"
+      "label": "Tarifs",
+      "keywords": "tarif apprentis salariés amende Tarifs d’amendes"
     },
     "todoFineRules": {
-      "label": "Règles d’amendes des tâches",
-      "keywords": "tâches amende règle en retard"
+      "label": "Règles des tâches",
+      "keywords": "tâches amende règle en retard Règles d’amendes des tâches"
+    },
+    "invoiceQrIban": {
+      "label": "QR-IBAN / IBAN",
+      "keywords": "QR-IBAN IBAN QR-facture bulletin de versement compte"
+    },
+    "invoicePrefix": {
+      "label": "Préfixe du numéro de facture",
+      "keywords": "numéro de facture préfixe numérotation"
+    },
+    "invoicePaymentTerms": {
+      "label": "Délai de paiement (jours)",
+      "keywords": "délai de paiement échéance jours"
+    },
+    "invoiceVat": {
+      "label": "TVA",
+      "keywords": "TVA taxe sur la valeur ajoutée numéro TVA taux"
+    },
+    "bankAutoMatch": {
+      "label": "Comptabiliser les paiements automatiquement",
+      "keywords": "rapprochement bancaire comptabiliser automatiquement paiements camt"
+    },
+    "bankReminders": {
+      "label": "Envoyer les rappels automatiquement",
+      "keywords": "rappel relance rappel de paiement en retard"
+    },
+    "accessLogin": {
+      "label": "Connexion",
+      "keywords": "connexion sécurité double authentification 2FA MFA"
+    },
+    "accessRequireMfa": {
+      "label": "Second facteur pour toutes les connexions",
+      "keywords": "double authentification obligatoire 2FA MFA tous"
+    },
+    "accessPasskey": {
+      "label": "Clé d'accès obligatoire",
+      "keywords": "passkey obligatoire imposer"
+    },
+    "accessProtocols": {
+      "label": "Procès-verbaux",
+      "keywords": "procès-verbaux principe des quatre yeux classification"
+    },
+    "brandColors": {
+      "label": "Couleurs",
+      "keywords": "couleurs apparence design marque"
+    },
+    "brandLogos": {
+      "label": "Logos",
+      "keywords": "logo apparence blason image"
+    },
+    "brandFonts": {
+      "label": "Polices",
+      "keywords": "polices typographie"
+    },
+    "brandFooter": {
+      "label": "Pied de page A4",
+      "keywords": "pied de page A4 documents"
+    },
+    "brandStationery": {
+      "label": "Papier à en-tête",
+      "keywords": "papier à lettres en-tête modèle"
+    },
+    "brandLayout": {
+      "label": "Mise en page",
+      "keywords": "mise en page marges"
+    },
+    "brandHeaderFooter": {
+      "label": "En-tête et pied de page",
+      "keywords": "en-tête pied de page numéro de page"
+    },
+    "profileContact": {
+      "label": "Mes coordonnées",
+      "keywords": "coordonnées adresse téléphone portable"
+    },
+    "profileLoginEmail": {
+      "label": "E-mail de connexion",
+      "keywords": "e-mail de connexion modifier"
+    },
+    "profileLanguage": {
+      "label": "Langue",
+      "keywords": "langue allemand français italien anglais"
+    },
+    "profileAppearance": {
+      "label": "Apparence",
+      "keywords": "apparence sombre clair mode thème"
+    },
+    "profileMfa": {
+      "label": "Second facteur",
+      "keywords": "double authentification 2FA MFA passkey authentificateur TOTP sécurité"
+    },
+    "profilePasskey": {
+      "label": "Ajouter une clé d'accès",
+      "keywords": "passkey empreinte Face ID clé de sécurité"
+    },
+    "profileTotp": {
+      "label": "Configurer TOTP",
+      "keywords": "application d'authentification code TOTP double authentification"
+    },
+    "profileMfaDefault": {
+      "label": "Par défaut à la connexion",
+      "keywords": "méthode par défaut connexion second facteur"
+    },
+    "profilePassword": {
+      "label": "Changer le mot de passe",
+      "keywords": "mot de passe modifier"
+    },
+    "profileSessions": {
+      "label": "Appareils connectés",
+      "keywords": "appareils sessions déconnecter"
+    },
+    "profileDataExport": {
+      "label": "Télécharger l'export",
+      "keywords": "export mes données télécharger"
     }
+  },
+  "settingSections": {
+    "invoiceSettings": "Paramètres des factures",
+    "bankSettings": "Rapprochement bancaire et rappels"
   }
 }

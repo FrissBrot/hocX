@@ -355,7 +355,20 @@
     "tabular_too_many_sheets": "Il file Excel ha troppi fogli (al massimo {max, number}).",
     "tabular_too_large": "Il file è troppo grande (al massimo {max_mb, number} MB).",
     "tabular_busy": "Il server è al momento sovraccarico. Riprova tra un attimo.",
-    "column_map_invalid": "L'assegnazione delle colonne non è valida. Scegli di nuovo il file."
+    "column_map_invalid": "L'assegnazione delle colonne non è valida. Scegli di nuovo il file.",
+    "import_selected_row_invalid": "La riga {row} contiene un errore e non può essere importata.",
+    "import_tag_decision_missing": "Manca una decisione per il nuovo tag ‹{tag}›.",
+    "import_tag_decision_invalid": "Il tag a cui assegnare ‹{tag}› non esiste.",
+    "import_options_invalid": "La selezione per l'importazione non è valida. Ricarica l'anteprima.",
+    "import_selection_required": "Scegli le righe da importare.",
+    "import_already_undone": "Questa importazione è già stata annullata.",
+    "import_undo_expired": "Il termine di 30 giorni è scaduto.",
+    "free_import_text_too_long": "Il testo è troppo lungo (al massimo 50 000 caratteri).",
+    "free_import_text_too_many_lines": "Il testo ha troppe righe (al massimo 2000).",
+    "free_import_too_many_rows": "Ne risulterebbero troppi eventi (al massimo 2000).",
+    "free_import_unreadable": "Non è stato possibile leggere l'elenco.",
+    "free_import_too_large": "L'elenco è troppo grande da interpretare. Accorcialo o dividilo.",
+    "free_import_too_many_columns": "Il testo ha troppe colonne (al massimo 50)."
   },
   "keyboard": {
     "skipToContent": "Vai al contenuto",

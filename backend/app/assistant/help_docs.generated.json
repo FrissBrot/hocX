@@ -2194,11 +2194,20 @@
    "anchor": "suchen-ctrlk-k",
    "page_title": "Erste Schritte",
    "heading": "Suchen (Ctrl+K / ⌘K)",
-   "text": "Mit Ctrl+K (Mac: ⌘K) oder der Lupe in der Kopfleiste öffnet sich die Suche, man kann\nsofort lostippen. Sie findet:\n- Menüs und Reiter, z. B. «Bussen» oder «Datenschutz»,\n- einzelne Einstellungen, z. B. «Name der Organisation», «Löschfristen» oder «Tarif je Person».\n Ein Klick springt direkt in den passenden Abschnitt,\n- Rollen, auch die Standardrollen über ihren Namen,\n- Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,\n- Personen und Dateien,\n- Wörter im Inhalt von Dateien (Gruppe Im Dateiinhalt, mit kurzem Auszug): der Text von PDFs,\n Office- und Textdateien sowie der erkannte Text in gescannten PDFs und in Bildern aus Dateien und\n Abgaben. Es genügt der Wortanfang ab drei Buchstaben («rech» findet «Rechnung»); bei mehreren Wörtern müssen alle\n vorkommen. Fotos der Galerie werden nicht nach Text durchsucht.\nEs erscheint nur, was man mit den eigenen Rechten auch öffnen darf. Auf Seiten mit einer Liste\nsucht Ctrl+F (⌘F) direkt in dieser Liste.",
+   "text": "Mit Ctrl+K (Mac: ⌘K) oder der Lupe in der Kopfleiste öffnet sich die Suche, man kann\nsofort lostippen. Sie findet:\n- Menüs und Reiter, z. B. «Bussen» oder «Datenschutz»,\n- einzelne Einstellungen, also Abschnitte, Felder und Schalter, z. B. «IBAN», «UID / Handelsregister»,\n «Sprache», «Zweiter Faktor», «Passkey hinzufügen», «Verlauf» (KI-Assistent), «Präfix der Rechnungsnummer»,\n «Zahlungsfrist (Tage)», «Mehrwertsteuer» oder «Erinnerungen automatisch senden». Die zweite Zeile zeigt, wo\n die Einstellung liegt («Seite › Abschnitt»). Enter oder ein Klick öffnet die Seite, wählt den Reiter bzw.\n öffnet den Dialog («Rechnungs-Einstellungen», «Bankabgleich und Erinnerungen»), springt zum Feld, hebt es\n kurz hervor und setzt den Fokus hinein: man kann sofort tippen. Gesucht wird auch mit Begriffen in anderen\n Sprachen und mit Stichwörtern wie «Mahnung» oder «MWST»,\n- Rollen, auch die Standardrollen über ihren Namen,\n- Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,\n- Personen und Dateien,\n- Wörter im Inhalt von Dateien (Gruppe Im Dateiinhalt, mit kurzem Auszug): der Text von PDFs,\n Office- und Textdateien sowie der erkannte Text in gescannten PDFs und in Bildern au",
    "part": 0
   },
   {
-   "id": "erste-schritte#wichtig-snapshot-prinzip#4",
+   "id": "erste-schritte#suchen-ctrlk-k#4",
+   "page": "benutzer/erste-schritte/",
+   "anchor": "suchen-ctrlk-k",
+   "page_title": "Erste Schritte",
+   "heading": "Suchen (Ctrl+K / ⌘K)",
+   "text": "s Dateien und\n Abgaben. Es genügt der Wortanfang ab drei Buchstaben («rech» findet «Rechnung»); bei mehreren Wörtern müssen alle\n vorkommen. Fotos der Galerie werden nicht nach Text durchsucht.\nEs erscheint nur, was man mit den eigenen Rechten auch öffnen darf. Auf Seiten mit einer Liste\nsucht Ctrl+F (⌘F) direkt in dieser Liste.",
+   "part": 1
+  },
+  {
+   "id": "erste-schritte#wichtig-snapshot-prinzip#5",
    "page": "benutzer/erste-schritte/",
    "anchor": "wichtig-snapshot-prinzip",
    "page_title": "Erste Schritte",
@@ -4822,7 +4831,7 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": "sen, mehrere mit ; getrennt. · \n · Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3 · Wie die Spezialfelder im Termin. · \n- Spezialfelder heissen in Export, Beispieldatei und Import so, wie ihr sie unter\n Rollen und Zusatzfelder benannt habt; ausgeblendete Spezialfelder\n fehlen.\n- Die Spaltennamen müssen nicht exakt passen: erkannt werden auch Spaltennamen auf Englisch,\n Französisch und Italienisch und ältere Dateien (z. B. «Datum», «Teilnehmer»). Sonst ordnest du\n die Spalten in der Vorschau zu. Trennzeichen Komma, Semikolon oder Tab.\n- Personen werden über Name (Anzeigename, «Vorname Nachname» oder «Nachname Vorname») oder\n E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder\n mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen\n ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem\n Recht «E-Mail-Adressen ansehen».\n- Die Vorschau zeigt jede Zeile mit Fehlern an; importiert wird erst, wenn alle Zeilen gültig\n sind.\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der",
+   "text": "sen, mehrere mit ; getrennt. · \n · Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3 · Wie die Spezialfelder im Termin. · \n- Spezialfelder heissen in Export, Beispieldatei und Import so, wie ihr sie unter\n Rollen und Zusatzfelder benannt habt; ausgeblendete Spezialfelder\n fehlen.\n- Die Spaltennamen müssen nicht exakt passen: erkannt werden auch Spaltennamen auf Englisch,\n Französisch und Italienisch und ältere Dateien (z. B. «Datum», «Teilnehmer»). Sonst ordnest du\n die Spalten in der Vorschau zu. Trennzeichen Komma, Semikolon oder Tab.\n- Personen werden über Name (Anzeigename, «Vorname Nachname» oder «Nachname Vorname») oder\n E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder\n mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen\n ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem\n Recht «E-Mail-Adressen ansehen».\n- Die Vorschau zeigt jede Zeile mit Status: Gültig, mit Fehler oder Gibt es schon. In der\n Spalte Übernehmen wählst du, welche Zeilen angelegt werden. Gewählt sind zuerst alle gültigen\n Zeilen; Zeilen mit Fehler lassen sich nicht wählen. Unten steh",
    "part": 1
   },
   {
@@ -4831,11 +4840,56 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": " Import höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- hocX prüft keine Duplikate: Wer dieselbe Datei zweimal importiert, hat die Termine\n doppelt.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
+   "text": "t, wie viele gewählt sind und wie\n viele ausgelassen werden. Lässt du Zeilen aus, fragt hocX vor dem Anlegen nach\n («… Termine anlegen · … Zeilen werden ausgelassen»).\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der Import höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- Gibt es schon: Hat ein bestehender Termin, den du siehst, dasselbe Startdatum und denselben\n oder einen sehr ähnlichen Titel, ist die Zeile abgewählt («Gibt es schon: …»). Dasselbe gilt für\n eine Zeile, die weiter oben in derselben Datei schon vorkommt («Wie Zeile …»). Du kannst sie\n trotzdem wählen. Beim Übernehmen prüft hocX nochmals: ist ein Termin inzwischen entstanden, wird\n die Zeile ausgelassen und gemeldet.\n- Neue Tags legt der Import nur nach Rückfrage an: Unter Vor dem Übernehmen steht jeder\n Tag, den es noch nicht gibt («‹Biber› gibt es noch nicht»), mit der Wahl Neu anlegen,\n Zuordnen zu ‹…› (bestehender Tag) oder Leer lassen. Ein Tag, der sich nur in Gross- und\n Kleinschreibung unterscheidet, wird in der bestehenden Schreibweise übernommen.\n- Orte bleiben ",
    "part": 2
   },
   {
-   "id": "termine#ansicht#12",
+   "id": "termine#csv-import#12",
+   "page": "benutzer/termine/",
+   "anchor": "csv-import",
+   "page_title": "Termine",
+   "heading": "Import und Export (CSV/Excel)",
+   "text": "freier Text. Entspricht ein Ort bis auf Schreibweise einem Ort, den es schon\n gibt, zeigt die Vorschau «Vorschlag: …»; mit Schreibweise bestehender Orte übernehmen (an)\n wird der bestehende Ort eingetragen. Neue Orte legt der Import nicht an.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
+   "part": 3
+  },
+  {
+   "id": "termine#freie-liste#13",
+   "page": "benutzer/termine/",
+   "anchor": "freie-liste",
+   "page_title": "Termine",
+   "heading": "Liste ohne Vorlage",
+   "text": "Hast du die Termine nicht im hocX-Format – etwa ein Jahresprogramm aus Word, eine Excel-Liste mit\neigenen Spalten oder Text aus einer Nachricht –, wähle im Import-Dialog Liste frei deuten.\nUnter Text einfügen fügst du den Text ein (eine Zeile je Termin), unter Datei wählst du\neine Excel-, CSV- oder Textdatei. Vorschlag erstellen zeigt die erkannten Termine; hocX liest\ndie Liste dabei selbst, ohne KI, und legt noch nichts an.\n- Datum: Tag vor Monat, immer (14.3., 14.03.2027, Sa 14.3., 14. März, 14 mars,\n 14 marzo, March 14). Zeiträume wie 12.–18.7. oder 28.2.–2.3. werden mehrtägig.\n Amerikanische Schreibweisen wie 3/14 und unmögliche Daten wie 31.2. sind Fehler.\n- Monats-Überschriften: Steht «März» auf einer eigenen Zeile, gelten die Tage darunter\n («14. Waldweihnacht») für den März.\n- Uhrzeit: 14–17 Uhr, 19:30 – 22 h, ab 19 Uhr, dès 19h, dalle 14 alle 17, 2pm. Ohne\n Uhrzeit ist der Termin ganztägig. Endet ein Termin nach Mitternacht (20–02 Uhr), geht er bis\n zum Folgetag (Hinweis «Ende am Folgetag»).\n- Spalten: In einer Tabelle erkennt hocX die Kopfzeile auch unter Titelzeilen und ordnet\n Spalten nach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,\n ",
+   "part": 0
+  },
+  {
+   "id": "termine#freie-liste#14",
+   "page": "benutzer/termine/",
+   "anchor": "freie-liste",
+   "page_title": "Termine",
+   "heading": "Liste ohne Vorlage",
+   "text": "Leitung).\n- Jahr: Fehlt es, nimmt hocX in dieser Reihenfolge: das Jahr aus einer Überschrift oder dem\n Dateinamen («Jahresprogramm 2027», «2026/27»), das Jahr, zu dem alle Wochentage passen, sonst das\n nächste Vorkommen ab heute. Lag dieses erst vor Kurzem, fragt hocX nach («Welches Jahr?»). Fällt\n der Monat in der Liste (Dezember → Januar), zählt das Jahr hoch. Das Jahr steht über der\n Vorschau und lässt sich für alle Zeilen ändern.\n- Wiederholungen: «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten\n Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis\n zum Ende (höchstens 60). In der Vorschau stehen sie als Wiederholung beisammen; jeder Termin\n lässt sich einzeln abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.\n- Unsicher markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag\n mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ob eine Zahl ein Datum\n oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.\n- Danach gilt alles wie beim Datei-Import: Gibt es schon, neue Tags nur nach Rückfrage, Orte\n mit Vorschlag, Rückfrage ",
+   "part": 1
+  },
+  {
+   "id": "termine#freie-liste#15",
+   "page": "benutzer/termine/",
+   "anchor": "freie-liste",
+   "page_title": "Termine",
+   "heading": "Liste ohne Vorlage",
+   "text": "vor dem Anlegen und Rückgängig 30 Tage lang.",
+   "part": 2
+  },
+  {
+   "id": "termine#import-rueckgaengig#16",
+   "page": "benutzer/termine/",
+   "anchor": "import-rueckgaengig",
+   "page_title": "Termine",
+   "heading": "Import rückgängig machen",
+   "text": "Jeder Import wird als Ganzes festgehalten (wer, wann, wie viele Termine, im Protokoll ohne\nInhalte). Nach dem Import bietet die Meldung Rückgängig an; später findest du alle Importe im\nImport-Dialog unter Frühere Importe (Datum, Person, Herkunft, Anzahl, Status).\n- Rückgängig geht 30 Tage lang und einmal je Import. hocX zeigt vorher, wie viele Termine\n gelöscht werden.\n- Gelöscht werden nur Termine, die seither nicht geändert und nicht verknüpft wurden. Ein\n Termin bleibt, wenn er bearbeitet wurde, ein Protokoll, eine Abgabe, Anmeldungen, ein Budget,\n eine Rechnung oder Buchung, einen Listeneintrag oder ein von Hand zugeordnetes Foto hat; die\n Rückfrage zählt diese Termine auf. Automatisch nach Datum zugeordnete Fotos lösen sich einfach.\n- Termine, die du nicht sehen darfst (z. B. inzwischen vertraulich), bleiben immer; die Rückfrage\n nennt nur ihre Anzahl.\n- Rückgängig machen darf, wer Termine bearbeiten darf.",
+   "part": 0
+  },
+  {
+   "id": "termine#ansicht#17",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -4844,7 +4898,7 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#13",
+   "id": "termine#rollen-und-zusatzfelder#18",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
@@ -4853,7 +4907,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#14",
+   "id": "termine#anwesenheit#19",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4862,7 +4916,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#15",
+   "id": "termine#anwesenheit#20",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4871,7 +4925,7 @@
    "part": 1
   },
   {
-   "id": "termine#anwesenheit#16",
+   "id": "termine#anwesenheit#21",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4880,7 +4934,7 @@
    "part": 2
   },
   {
-   "id": "termine#anwesenheit#17",
+   "id": "termine#anwesenheit#22",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -4889,7 +4943,7 @@
    "part": 3
   },
   {
-   "id": "termine#abmelden#18",
+   "id": "termine#abmelden#23",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4898,7 +4952,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#19",
+   "id": "termine#abmelden#24",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -4907,7 +4961,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#20",
+   "id": "termine#ferien-feiertage#25",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -4916,7 +4970,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#21",
+   "id": "termine#mobil#26",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

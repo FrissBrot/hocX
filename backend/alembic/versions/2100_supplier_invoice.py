@@ -1,7 +1,7 @@
 """Lieferantenrechnungen (Kreditoren, 1.19 GP6)
 
-Revision ID: 2090_supplier_invoice
-Revises: 2080_invoice_rounding_all
+Revision ID: 2100_supplier_invoice
+Revises: 2090_event_import_batch
 Create Date: 2026-12-23
 
 Bau-Prüfung ``release-1.19/geschaeftspartner-BAU-PRUEFUNG.md`` (Entscheid E5 c: volle Lieferantenrechnungen), Mockup-
@@ -49,8 +49,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "2090_supplier_invoice"
-down_revision = "2080_invoice_rounding_all"
+revision = "2100_supplier_invoice"
+down_revision = "2090_event_import_batch"
 branch_labels = None
 depends_on = None
 

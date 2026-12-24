@@ -1827,6 +1827,8 @@ class TenantImportService:
                 "attendance_closed_by": None,
                 # Herkunft (1.17) zeigte auf ein Protokoll der Quelle: beim Import leer
                 "origin_protocol_id": None,
+                # Import-Stapel (1.19 I1) gehören zur Quelle und werden nicht übertragen
+                "import_batch_id": None,
             })
             self.db.add(new_row)
             self.db.flush()

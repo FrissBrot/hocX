@@ -156,7 +156,7 @@ def finance_vat(db: Session, ctx: ToolContext, *, book: uuid.UUID | None, month_
     ]
 
 
-# --- Lieferantenrechnungen (1.19 GP6, Sicht v_assistant_finance_payables aus Migration 2090) --------------------
+# --- Lieferantenrechnungen (1.19 GP6, Sicht v_assistant_finance_payables aus Migration 2100) --------------------
 
 @dataclass(frozen=True)
 class PayablesRow:

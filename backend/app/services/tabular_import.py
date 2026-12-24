@@ -262,6 +262,52 @@ def _build_table(fmt: TabularFormat, raw_rows: list[list[str]]) -> TabularData:
     return TabularData(format=fmt, headers=headers, rows=rows, header_row=header_index + 1)
 
 
+def parse_grid(data: bytes, filename: str | None = None) -> list[list[str]]:
+    """Alle Zeilen einer Datei als Raster, ohne Kopfzeilen-Annahme (1.19 I2, freie Terminlisten): Titel-
+    und Monatszeilen über bzw. in der Tabelle bleiben erhalten. Gleiche Grenzen wie der Tabellen-Import
+    (Magic-Bytes, Excel nur im Kindprozess, 2000 Zeilen, 50 Spalten, 1000 Zeichen je Zelle)."""
+    if not data or not data.strip():
+        raise TabularImportError("tabular_empty", "Die Datei ist leer.")
+    if detect_format(data, filename) == "xlsx":
+        if len(data) > MAX_TABULAR_IMPORT_BYTES:
+            raise TabularImportError("tabular_too_large", "Die Datei ist zu gross.", max_mb=MAX_TABULAR_IMPORT_BYTES // 1024 // 1024)
+        _check_zip(data)
+        result = run_xlsx_child(data)
+        raw_rows = [[str(cell) for cell in row[:MAX_COLUMNS]] for row in result["rows"] if isinstance(row, list)]
+    else:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise TabularImportError("tabular_encoding", "Die Datei ist nicht UTF-8-kodiert. Bitte als «CSV UTF-8» speichern.") from exc
+        limit = MAX_CSV_IMPORT_ROWS + MAX_LEADING_EMPTY_ROWS
+        if (filename or "").strip().lower().endswith(".txt"):
+            # Vor dem Aufteilen zählen: eine Datei voller Zeilenumbrüche ergäbe Millionen Zeilen (Speicher)
+            if text.count("\n") + text.count("\r") > 2 * (limit + 1):
+                raise CsvTooManyRows(MAX_CSV_IMPORT_ROWS)
+            raw_rows = [[line] for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+        else:
+            first_line = text.lstrip("\ufeff").split("\n", 1)[0]
+            raw_rows = []
+            try:
+                for row in csv.reader(io.StringIO(text.lstrip("\ufeff")), delimiter=_delimiter(first_line)):
+                    raw_rows.append(row)
+                    if len(raw_rows) > limit + 1:
+                        break
+            except csv.Error as exc:
+                raise TabularImportError("tabular_unreadable", "Die CSV-Datei konnte nicht gelesen werden.") from exc
+    while raw_rows and not any(cell.strip() for cell in raw_rows[-1]):
+        raw_rows.pop()
+    if not any(any(cell.strip() for cell in row) for row in raw_rows):
+        raise TabularImportError("tabular_empty", "Die Datei enthält keine Daten.")
+    if len(raw_rows) > MAX_CSV_IMPORT_ROWS + MAX_LEADING_EMPTY_ROWS:
+        raise CsvTooManyRows(MAX_CSV_IMPORT_ROWS)
+    if any(len(row) > MAX_COLUMNS for row in raw_rows):
+        raise TabularImportError("tabular_too_many_columns", "Die Datei hat zu viele Spalten.", max=MAX_COLUMNS)
+    if any("\x00" in cell for row in raw_rows for cell in row):
+        raise TabularImportError("tabular_unreadable", "Die Datei enthält ungültige Zeichen.")
+    return [[cell[:MAX_CELL_CHARS] for cell in row] for row in raw_rows]
+
+
 def _column_letter(index: int) -> str:
     letters = ""
     index += 1

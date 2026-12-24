@@ -1,4 +1,5 @@
 import json
+from datetime import date
 import uuid
 from typing import Literal
 
@@ -15,7 +16,13 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
-from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventOriginRead, EventRead, EventUpdate
+from app.schemas.event import (
+    EVENT_TAG_MAX_LENGTH, EventCreate, EventFreeImportAnalysis, EventImportPreview, EventImportResult, EventOriginRead, EventRead, EventUpdate,
+    ImportBatchRead, ImportBatchUndoPreview, ImportBatchUndoResult,
+)
+from app.core.csv_limits import MAX_CSV_IMPORT_ROWS
+from app.services import event_free_import, event_import_batch_service
+from app.services.event_import_review import EventImportOptions, ImportSelectionError
 from app.schemas.participant import ParticipantNameRead
 from app.services.block_config_shape import bigint_digits
 from app.services import public_id_service, tabular_import
@@ -143,12 +150,34 @@ async def _read_event_import(db: Session, user: CurrentUser, file: UploadFile) -
     return raw_bytes
 
 
-def _import_scope(user: CurrentUser, column_map: str) -> dict:
+def _parse_import_options(options: str) -> EventImportOptions | None:
+    """Form-Feld ``options`` (JSON, EventImportOptions): Auswahl und Entscheidungen beim Übernehmen."""
+    if not options:
+        return None
+    if len(options) > 200_000:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "options ist zu lang"})
+    try:
+        return EventImportOptions.model_validate_json(options)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "options ist ungültig"}) from exc
+
+
+def _import_result(created) -> EventImportResult:
+    return EventImportResult(
+        batch_id=created.batch_public_id,
+        created_count=len(created),
+        skipped_count=created.skipped_count,
+        skipped_duplicate_rows=created.skipped_duplicate_rows,
+        events=list(created),
+    )
+
+
+def _import_scope(user: CurrentUser, column_map: str | dict | None) -> dict:
     """Mandant, Zuordnung und Personenrecht eines Imports: Personen (Name/E-Mail) ordnet der Import
     nur zu, wer Personen auswählen darf (participants.read, wie im Termin-Dialog)."""
     return {
         "tenant_id": user.current_tenant_id,
-        "column_map": _parse_column_map(column_map),
+        "column_map": column_map if isinstance(column_map, dict) or column_map is None else _parse_column_map(column_map),
         "people_allowed": user.can(P.PARTICIPANTS_READ),
         # E-Mail-Adressen als Suchschlüssel nur mit Kontaktrecht (wie die Suche)
         "contacts_allowed": user.can(P.PARTICIPANTS_CONTACTS),
@@ -246,10 +275,11 @@ async def _preview_events_csv_impl(  # loop-ok: nur über run_coroutine_in_threa
     require_permission(user, P.MEETINGS_EDIT)
     try:
         raw_bytes = await _read_event_import(db, user, file)
+        scope = event_read_scope(user)
         if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
-            return service.preview_table(db, tabular_import.parse_xlsx(raw_bytes), **_import_scope(user, column_map))
+            return service.preview_table(db, tabular_import.parse_xlsx(raw_bytes), scope=scope, **_import_scope(user, column_map))
         content = raw_bytes.decode("utf-8-sig")
-        return service.preview_csv(db, content, **_import_scope(user, column_map))
+        return service.preview_csv(db, content, scope=scope, **_import_scope(user, column_map))
     except CsvTooManyRows as exc:
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except TabularImportError as exc:
@@ -258,42 +288,60 @@ async def _preview_events_csv_impl(  # loop-ok: nur über run_coroutine_in_threa
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "CSV preview failed") from exc
 
 
-@router.post("/events/import-csv", response_model=list[EventRead], status_code=status.HTTP_201_CREATED)
+@router.post("/events/import-csv", response_model=EventImportResult, status_code=status.HTTP_201_CREATED)
 async def import_events_csv(
     file: UploadFile = File(...),
     column_map: str = Form(default=""),
+    options: str = Form(default=""),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     # Ganze Verarbeitung im Worker-Thread (Concurrency-Audit CONC-001): sie mischt synchrone
     # DB-Zugriffe mit awaits und blockierte sonst den Event-Loop des ganzen Workers.
-    return await run_coroutine_in_thread(_import_events_csv_impl, file=file, column_map=column_map, db=db, user=user)
+    return await run_coroutine_in_thread(_import_events_csv_impl, file=file, column_map=column_map, options=options, db=db, user=user)
 
 
 async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
     file: UploadFile = File(...),
     column_map: str = Form(default=""),
+    options: str = Form(default=""),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Import aus der Datei. Mit ``options`` (1.19 I1) nur die gewählten Zeilen (E8), Entscheidungen zu neuen
+    Tags (E10) und erneute Dublettenprüfung; immer mit Stapel (Rückgängig 30 Tage) und Audit ``event.imported``."""
     require_permission(user, P.MEETINGS_EDIT)
+    # Direkter Aufruf (Tests) ohne Form-Auflösung: Standardwert ist kein Text
+    parsed_options = _parse_import_options(options if isinstance(options, str) else "")
     try:
         raw_bytes = await _read_event_import(db, user, file)
         if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
             table = tabular_import.parse_xlsx(raw_bytes)
-            created = service.import_table(db, table, **_import_scope(user, column_map))
+            created = service.import_table(
+                db, table, user=user, options=parsed_options, source="file", file_format="xlsx", **_import_scope(user, column_map),
+            )
         else:
             content = raw_bytes.decode("utf-8-sig")
-            created = service.import_csv(db, content, **_import_scope(user, column_map))
+            created = service.import_csv(
+                db, content, user=user, options=parsed_options, source="file", file_format="csv", **_import_scope(user, column_map),
+            )
     except CsvTooManyRows as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except TabularImportError as exc:
         db.rollback()
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    except ImportSelectionError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except (SQLAlchemyError, UnicodeDecodeError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "CSV import failed") from exc
+    _after_import(db, user, created)
+    return _import_result(created)
+
+
+def _after_import(db: Session, user: CurrentUser, created) -> None:
     for event in created:
         photo_event_link_service.sync_photos_for_event(db, event)
     if created:
@@ -302,7 +350,244 @@ async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread
     if tags:
         sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tags=tags)
     event_sources.prime(db, created)
-    return created
+
+
+# ── Import aus geprüften Zeilen (1.19 I1): eingefügter Text, freie Tabellen, Assistent ──────────
+
+_MAX_ROWS_HEADER_CHARS = 200
+_MAX_ROWS_TOTAL_CHARS = tabular_import.MAX_TOTAL_CHARS
+
+
+class EventImportRowsRequest(BaseModel):
+    """Zeilen als Daten statt als Datei: die Vorschau (oder später der Assistent) hat sie gelesen und
+    gedeutet; der Server prüft sie wie eine Datei (gleiche Pflichtfelder, Daten, Personen, Dubletten).
+    ``source`` sagt nur, woher die Zeilen kommen (Audit, Stapel), es gibt kein zusätzliches Recht."""
+
+    headers: list[str] = Field(min_length=1, max_length=tabular_import.MAX_COLUMNS)
+    rows: list[list[str]] = Field(max_length=MAX_CSV_IMPORT_ROWS)
+    column_map: dict[str, str] | None = Field(default=None, max_length=tabular_import.MAX_COLUMNS)
+    options: EventImportOptions | None = None
+    source: Literal["text", "file"] = "text"
+
+    @field_validator("headers")
+    @classmethod
+    def _headers(cls, value: list[str]) -> list[str]:
+        for header in value:
+            reject_nul_characters(header)
+            if len(header) > _MAX_ROWS_HEADER_CHARS:
+                raise ValueError("header too long")
+        return value
+
+    @field_validator("rows")
+    @classmethod
+    def _rows(cls, value: list[list[str]]) -> list[list[str]]:
+        total = 0
+        for row in value:
+            if len(row) > tabular_import.MAX_COLUMNS:
+                raise ValueError("too many cells")
+            for cell in row:
+                reject_nul_characters(cell)
+                if len(cell) > tabular_import.MAX_CELL_CHARS:
+                    raise ValueError("cell too long")
+                total += len(cell)
+        if total > _MAX_ROWS_TOTAL_CHARS:
+            raise ValueError("rows too large")
+        return value
+
+
+def _rows_table(payload: EventImportRowsRequest) -> tabular_import.TabularData:
+    return tabular_import.TabularData(format="csv", headers=list(payload.headers), rows=[list(row) for row in payload.rows], header_row=1)
+
+
+@router.post("/events/import-rows/preview", response_model=EventImportPreview)
+def preview_events_rows(payload: EventImportRowsRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_EDIT)
+    # Rate-Limit je Konto wie beim Datei-Import (Security-Review I1)
+    tabular_import.prepare_import(db, user)
+    try:
+        return service.preview_table(db, _rows_table(payload), scope=event_read_scope(user), **_import_scope(user, payload.column_map))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/events/import-rows", response_model=EventImportResult, status_code=status.HTTP_201_CREATED)
+def import_events_rows(payload: EventImportRowsRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_EDIT)
+    if payload.options is None or payload.options.selected_rows is None:
+        # Zeilen als Daten nur mit ausdrücklicher Auswahl (E8): nichts wird still mitgenommen
+        raise HTTPException(status_code=400, detail={"code": "import_selection_required", "message": "selected_rows fehlt"})
+    tabular_import.prepare_import(db, user)
+    try:
+        created = service.import_table(
+            db, _rows_table(payload), user=user, options=payload.options, source=payload.source, file_format="rows",
+            **_import_scope(user, payload.column_map),
+        )
+    except ImportSelectionError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
+    except (SQLAlchemyError, ValueError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Import failed") from exc
+    _after_import(db, user, created)
+    return _import_result(created)
+
+
+# ── Freie Listen deuten (1.19 I2): Excel/CSV ohne hocX-Format und eingefügter Text, nur lokal ──────
+
+
+class EventFreeImportSeriesAnswer(BaseModel):
+    start: date | None = None
+    end: date | None = None
+
+    @field_validator("start", "end")
+    @classmethod
+    def _range(cls, value: date | None) -> date | None:
+        if value is not None and not (date(1990, 1, 1) <= value <= date(2100, 12, 31)):
+            raise ValueError("date out of range")
+        return value
+
+
+class EventFreeImportAnswers(BaseModel):
+    """Antworten auf Rückfragen der Deutung (Jahr, Beginn/Ende einer Wiederholung), zustandslos."""
+
+    year: int | None = Field(default=None, ge=1990, le=2100)
+    series: dict[str, EventFreeImportSeriesAnswer] = Field(default_factory=dict, max_length=200)
+
+    @field_validator("series")
+    @classmethod
+    def _series_keys(cls, value: dict) -> dict:
+        for key in value:
+            if len(key) > 20:
+                raise ValueError("series id too long")
+        return value
+
+    def as_answers(self):
+        from app.services.event_free_import import Answers
+
+        return Answers(year=self.year, series={key: (item.start, item.end) for key, item in self.series.items()})
+
+
+class EventFreeImportTextRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=event_free_import.MAX_TEXT_CHARS)
+    answers: EventFreeImportAnswers = Field(default_factory=EventFreeImportAnswers)
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, value: str) -> str:
+        reject_nul_characters(value)
+        return value
+
+
+def _parse_answers(raw: str) -> EventFreeImportAnswers:
+    if not raw:
+        return EventFreeImportAnswers()
+    if len(raw) > 50_000:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "answers ist zu lang"})
+    try:
+        return EventFreeImportAnswers.model_validate_json(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "answers ist ungültig"}) from exc
+
+
+def _free_analysis(db: Session, user: CurrentUser, grid: list[list[str]], *, source: str, filename: str | None, answers: EventFreeImportAnswers) -> dict:
+    try:
+        return event_free_import.analyze(
+            db, user, grid, source=source, filename=filename, answers=answers.as_answers(), **_import_scope(user, None),
+        )
+    except ValueError as exc:
+        code = str(exc) if str(exc) in event_free_import.ERROR_CODES else "free_import_unreadable"
+        raise HTTPException(status_code=400, detail={"code": code, "message": code}) from exc
+
+
+@router.post("/events/import-free/analyze-text", response_model=EventFreeImportAnalysis)
+def analyze_free_events_text(payload: EventFreeImportTextRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eingefügten Text (E13) zu einem Terminvorschlag deuten. Nichts wird gespeichert oder angelegt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    tabular_import.prepare_import(db, user)
+    try:
+        grid = event_free_import.grid_from_text(payload.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": f"free_import_{exc}", "message": str(exc)}) from exc
+    return _free_analysis(db, user, grid, source="text", filename=None, answers=payload.answers)
+
+
+@router.post("/events/import-free/analyze-file", response_model=EventFreeImportAnalysis)
+async def analyze_free_events_file(
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    return await run_coroutine_in_thread(_analyze_free_events_file_impl, file=file, answers=answers, db=db, user=user)
+
+
+async def _analyze_free_events_file_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile = File(...),
+    answers: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Excel/CSV/Text-Datei ohne hocX-Format deuten: Excel nur im abgeschotteten Kindprozess
+    (tabular_import, Magic-Bytes, 5 MB, 2000 Zeilen, 50 Spalten). Die Datei wird nicht gespeichert."""
+    require_permission(user, P.MEETINGS_EDIT)
+    parsed_answers = _parse_answers(answers if isinstance(answers, str) else "")
+    try:
+        raw_bytes = await _read_event_import(db, user, file)
+        grid = tabular_import.parse_grid(raw_bytes, file.filename)
+    except CsvTooManyRows as exc:
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
+    except TabularImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    return _free_analysis(db, user, grid, source="file", filename=file.filename, answers=parsed_answers)
+
+
+# ── Import-Stapel: Übersicht und Rückgängig (1.19 I1, E7) ───────────────────────────────────
+
+@router.get("/events/import-batches", response_model=list[ImportBatchRead])
+def list_event_import_batches(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_EDIT)
+    return event_import_batch_service.list_batches(db, user)
+
+
+def _batch_or_404(db: Session, user: CurrentUser, batch_id: uuid.UUID):
+    batch = event_import_batch_service.get_batch(db, user, batch_id)
+    if batch is None:
+        raise HTTPException(status_code=404, detail="Import not found")
+    return batch
+
+
+@router.get("/events/import-batches/{batch_id}/undo-preview", response_model=ImportBatchUndoPreview)
+def preview_event_import_undo(batch_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_EDIT)
+    tabular_import.prepare_import(db, user)
+    batch = _batch_or_404(db, user, batch_id)
+    try:
+        return event_import_batch_service.undo_preview(db, user, batch)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Import could not be checked") from exc
+
+
+@router.post("/events/import-batches/{batch_id}/undo", response_model=ImportBatchUndoResult)
+def undo_event_import(batch_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.MEETINGS_EDIT)
+    _batch_or_404(db, user, batch_id)
+    try:
+        result = event_import_batch_service.undo(db, user, batch_id)
+    except LookupError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Import not found") from exc
+    except event_import_batch_service.BatchUndoRefused as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": exc.code}) from None
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Import could not be undone") from exc
+    if result["deleted_count"]:
+        submission_service.sync_todos_for_tenant(db, tenant_id=user.current_tenant_id)
+        if result["tags"]:
+            sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tags=result["tags"])
+    return {key: value for key, value in result.items() if key != "tags"}
 
 
 # Felder, die patch_event mit ``expected`` feldgenau prüft (Collaboration 1.7)

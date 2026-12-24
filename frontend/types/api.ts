@@ -2362,6 +2362,21 @@ export type EventImportPreviewRow = {
   /** Übersetzbarer Fehler-Code (events.csvErrors.<code>) mit Parametern. */
   error_code?: string | null;
   error_params?: Record<string, string | number> | null;
+  /** 1.19 I1: ready | error | duplicate (Standard-Auswahl: nur ready). */
+  status?: "ready" | "error" | "duplicate";
+  /** Gibt es schon: bestehender Termin oder frühere Zeile derselben Datei. */
+  duplicate?: { kind: "existing"; event_id: string; title: string; event_date: string } | { kind: "file"; row_number: number } | null;
+  /** Schreibweise eines bestehenden Orts (Vorschlag). */
+  location_suggestion?: string | null;
+  /** Tag gibt es noch nicht: braucht eine Entscheidung beim Übernehmen. */
+  tag_new?: boolean;
+  /** Schlüssel der Entscheidung (new_tags[].key). */
+  tag_key?: string | null;
+  /** Freie Liste (1.19 I2): Zeile der Quelle, Originaltext, Wiederholung, Gründe für «unsicher». */
+  source_row?: number | null;
+  raw?: string | null;
+  series_id?: string | null;
+  notes?: { code: string; params: Record<string, string | number> }[];
 };
 
 export type EventImportPreview = {
@@ -2370,6 +2385,100 @@ export type EventImportPreview = {
   rows: EventImportPreviewRow[];
   valid_count: number;
   error_count: number;
+  duplicate_count?: number;
+  /** Unbekannte Tags (key = Vergleichsform, Schlüssel der Entscheidung). */
+  new_tags?: { key: string; value: string; count: number }[];
+  /** Bestehende Tags für «Zuordnen zu …». */
+  known_tags?: string[];
+};
+
+/** Vorschlag aus einer freien Liste (POST /api/events/import-free/analyze-text|analyze-file, 1.19 I2). */
+export type EventFreeImportSeries = {
+  id: string;
+  label: string;
+  source_row: number;
+  weekday: number | null;
+  interval_weeks: number;
+  nth: number | null;
+  start: string | null;
+  end: string | null;
+  count: number;
+  problem: "missing_start" | "missing_end" | "end_before_start" | "too_many" | null;
+  has_exception: boolean;
+};
+
+export type EventFreeImportAnalysis = {
+  headers: string[];
+  rows: string[][];
+  column_map: Record<string, string>;
+  preview: EventImportPreview;
+  year: number | null;
+  year_source: "heading" | "weekday" | "next" | "answer" | "question" | null;
+  assumptions: { code: string; params: Record<string, string | number> }[];
+  questions: { kind: "year" | "series"; options?: number[]; rows?: number | null; series_id?: string | null; problem?: string | null; max?: number | null }[];
+  series: EventFreeImportSeries[];
+  columns: { index: number; header: string; role: string }[];
+  ignored_rows: number;
+};
+
+/** Antworten auf Rückfragen der Deutung (zustandslos, mit der nächsten Deutung gesendet). */
+export type EventFreeImportAnswers = {
+  year: number | null;
+  series: Record<string, { start: string | null; end: string | null }>;
+};
+
+/** Entscheidung zu einem neuen Tag beim Übernehmen (E10). */
+export type EventImportTagDecision = { action: "create" | "clear" } | { action: "map"; tag: string };
+
+/** Auswahl und Entscheidungen beim Übernehmen (POST /api/events/import-csv, Feld options). */
+export type EventImportOptions = {
+  selected_rows: number[];
+  allow_duplicate_rows: number[];
+  tag_decisions: Record<string, EventImportTagDecision>;
+  apply_location_suggestions: boolean;
+};
+
+/** Ergebnis eines Termin-Imports (1.19 I1). */
+export type EventImportResult = {
+  batch_id: string | null;
+  created_count: number;
+  skipped_count: number;
+  skipped_duplicate_rows: number[];
+  events: EventSummary[];
+};
+
+/** Import-Stapel (GET /api/events/import-batches). */
+export type EventImportBatch = {
+  id: string;
+  created_at: string;
+  created_by_name: string | null;
+  source: "file" | "text" | "assistant" | "image";
+  created_count: number;
+  skipped_count: number;
+  status: "active" | "undone" | "expired";
+  undone_at: string | null;
+  undone_count: number | null;
+  kept_count: number | null;
+  undo_until: string;
+};
+
+export type EventImportKeptEvent = { id: string; title: string; event_date: string; reason: "changed" | "linked" };
+
+export type EventImportUndoPreview = {
+  status: "active" | "undone" | "expired";
+  created_at: string;
+  delete_count: number;
+  kept_count: number;
+  kept: EventImportKeptEvent[];
+  kept_hidden_count: number;
+};
+
+export type EventImportUndoResult = {
+  deleted_count: number;
+  deleted_ids: string[];
+  kept_count: number;
+  kept: EventImportKeptEvent[];
+  kept_hidden_count: number;
 };
 
 /** Vorschau des Personen-Imports (POST /api/participants/import/preview, CSV oder XLSX). */

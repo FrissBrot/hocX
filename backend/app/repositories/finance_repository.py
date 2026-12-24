@@ -67,7 +67,7 @@ LOCK_JOURNAL = "journal_entry"
 # Paket 5 (1910): ein Bein einer buchübergreifenden Umbuchung (transfer_group). Einzeln nicht
 # änder-/lösch-/stornierbar - sonst liefe das Paar auseinander; Storno nur über die Umbuchung (beide Beine).
 LOCK_TRANSFER = "transfer_leg"
-# 1.19 GP6 (2090): Buchung einer Zahlung an eine Lieferantenrechnung (inkl. Rückbuchung und Neuaufteilung). Einzeln nicht
+# 1.19 GP6 (2100): Buchung einer Zahlung an eine Lieferantenrechnung (inkl. Rückbuchung und Neuaufteilung). Einzeln nicht
 # änder-/lösch-/stornierbar - sonst liefen Rechnung (bezahlt) und Kreditoren/Aufwand auseinander; nur über die Rechnung
 # («Zahlung rückgängig») bzw. den Bankabgleich.
 LOCK_SUPPLIER_PAYMENT = "supplier_invoice_payment"

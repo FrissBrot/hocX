@@ -2989,8 +2989,21 @@ button.table-row-link.table-row-toggle {
   border-bottom-color: var(--accent);
 }
 /* Sprungziel aus der Suche (Ctrl+K): Abstand unter der Kopfleiste */
-.settings-anchor {
+.settings-anchor,
+[data-search-anchor] {
   scroll-margin-top: var(--space-6);
+}
+/* Kurze Hervorhebung des Ziels (components/search/search-anchor-target.tsx) */
+.search-anchor-highlight {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  animation: search-anchor-fade var(--dur-slow) var(--ease-out) 2s forwards;
+}
+@keyframes search-anchor-fade {
+  to { outline-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-anchor-highlight { animation: none; }
 }
 
 .tabs-count {
@@ -10860,6 +10873,94 @@ a.export-step-meta {
 
 .table-row-error td {
   background: color-mix(in srgb, var(--danger) 8%, transparent 92%);
+}
+
+/* Abgewählte Zeile eines Imports (1.19 I1): bleibt lesbar, tritt zurück */
+.table-row-skipped td {
+  color: var(--muted);
+}
+
+/* Zusammenfassung der Auswahl links im Fuss des Import-Dialogs */
+.tabular-import-footer-note {
+  margin-right: auto;
+  align-self: center;
+}
+
+/* Termin-Import: Entscheidungen vor dem Übernehmen (neue Tags, Orts-Schreibweise) und Vorschläge */
+.event-import-decision-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.event-import-suggestion {
+  display: block;
+}
+
+/* Freie Liste (1.19 I2, components/events/event-free-import-dialog.tsx) */
+.event-import-free-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Reiter «Text einfügen» / «Datei» gleich hoch (DESIGN.md 8): der Dialog springt beim Wechsel nicht */
+.event-free-import-input {
+  min-height: 18rem;
+  align-content: start;
+}
+
+.event-free-import-text {
+  width: 100%;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.event-free-import-actions,
+.event-free-import-question-actions,
+.event-free-import-series-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.event-free-import-question,
+.event-free-import-series {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-free-import-series-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-free-import-series-row td {
+  background: var(--bg);
+}
+
+.event-free-import-year {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-import-kept {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+  .event-import-decision-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .csv-import-dropzone {

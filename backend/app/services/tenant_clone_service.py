@@ -1049,6 +1049,8 @@ class TenantCloneService:
                 "attendance_closed_by": participant_map.get(row.attendance_closed_by) if row.attendance_closed_by else None,
                 # Herkunft (1.17) zeigte auf ein Protokoll des Quell-Mandanten: im Klon leer
                 "origin_protocol_id": None,
+                # Import-Stapel (1.19 I1) gehören zum Quell-Mandanten
+                "import_batch_id": None,
             })
             db.add(new_row)
             db.flush()

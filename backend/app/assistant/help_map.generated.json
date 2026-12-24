@@ -280,6 +280,114 @@
    }
   },
   {
+   "id": "events.import",
+   "kind": "action",
+   "route": "/events",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Import (CSV/Excel)",
+    "en": "Import (CSV/Excel)",
+    "fr": "Importer (CSV/Excel)",
+    "it": "Importa (CSV/Excel)"
+   },
+   "hint": {
+    "de": "Termine aus einer CSV- oder Excel-Datei importieren: Zeilen wählen, Dubletten erkennen, neue Tags nur nach Rückfrage.",
+    "en": "Import events from a CSV or Excel file: choose rows, detect duplicates, new tags only after asking.",
+    "fr": "Importer des événements depuis un fichier CSV ou Excel : choisir les lignes, détecter les doublons, nouveaux tags seulement après confirmation.",
+    "it": "Importare eventi da un file CSV o Excel: scegliere le righe, riconoscere i doppioni, nuovi tag solo dopo conferma."
+   },
+   "keywords": {
+    "de": "termine importieren csv excel jahresprogramm dubletten teilimport",
+    "en": "import events csv excel annual programme duplicates partial import",
+    "fr": "importer événements csv excel programme annuel doublons import partiel",
+    "it": "importare eventi csv excel programma annuale doppioni importazione parziale"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": "csv-import",
+    "title": "Termine"
+   }
+  },
+  {
+   "id": "events.import_batches",
+   "kind": "action",
+   "route": "/events",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Frühere Importe",
+    "en": "Previous imports",
+    "fr": "Imports précédents",
+    "it": "Importazioni precedenti"
+   },
+   "hint": {
+    "de": "Frühere Termin-Importe ansehen und einen Import innerhalb von 30 Tagen rückgängig machen.",
+    "en": "See previous event imports and undo an import within 30 days.",
+    "fr": "Voir les imports d'événements précédents et annuler un import dans les 30 jours.",
+    "it": "Vedere le importazioni di eventi precedenti e annullarne una entro 30 giorni."
+   },
+   "keywords": {
+    "de": "import rückgängig stapel importe termine löschen",
+    "en": "undo import batch imports events delete",
+    "fr": "annuler import lot imports événements supprimer",
+    "it": "annullare importazione lotto importazioni eventi eliminare"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": "import-rueckgaengig",
+    "title": "Termine"
+   }
+  },
+  {
+   "id": "events.import_free",
+   "kind": "action",
+   "route": "/events",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Liste frei deuten",
+    "en": "Interpret a free list",
+    "fr": "Interpréter une liste libre",
+    "it": "Interpretare un elenco libero"
+   },
+   "hint": {
+    "de": "Termine aus einer beliebigen Liste übernehmen: Text einfügen oder Excel/CSV ohne hocX-Vorlage; Datum, Uhrzeit, Ort und Wiederholungen werden lokal erkannt.",
+    "en": "Import events from any list: paste text or use Excel/CSV without the hocX template; date, time, location and recurrences are recognised locally.",
+    "fr": "Reprendre des événements de n'importe quelle liste : coller du texte ou Excel/CSV sans modèle hocX ; date, heure, lieu et répétitions reconnus localement.",
+    "it": "Riprendere eventi da qualsiasi elenco: incollare testo o Excel/CSV senza modello hocX; data, ora, luogo e ripetizioni riconosciuti localmente."
+   },
+   "keywords": {
+    "de": "liste text einfügen jahresprogramm whatsapp termine erkennen wiederholung jeden dienstag",
+    "en": "list paste text annual programme events recognise recurrence every tuesday",
+    "fr": "liste coller texte programme annuel événements reconnaître répétition chaque mardi",
+    "it": "elenco incollare testo programma annuale eventi riconoscere ripetizione ogni martedì"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": "freie-liste",
+    "title": "Termine"
+   }
+  },
+  {
    "id": "events.attendance.rsvp",
    "kind": "action",
    "route": "/",

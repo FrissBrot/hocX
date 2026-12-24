@@ -8,6 +8,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import { CalendarLinkHint } from "@/components/connections/calendar-link-hint";
+import { EventImportBatchesModal } from "@/components/events/event-import-batches-modal";
+import { EventFreeImportDialog } from "@/components/events/event-free-import-dialog";
 import { EventImportDialog } from "@/components/events/event-import-dialog";
 import { EventIcon } from "@/components/events/event-icons";
 import { useConfirmEventDelete } from "@/components/events/use-confirm-event-delete";
@@ -166,6 +168,10 @@ export function EventManager({
   const viewMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const [showImportModal, setShowImportModal] = useState(false);
+  // Importe-Übersicht bzw. direkt die Rückfrage «Rückgängig» eines Stapels (1.19 I1)
+  const [importBatches, setImportBatches] = useState<{ undoBatchId: string | null } | null>(null);
+  // Freie Liste (Text oder Datei ohne hocX-Vorlage, 1.19 I2)
+  const [showFreeImport, setShowFreeImport] = useState(false);
 
   useEffect(() => {
     // Lokales Datum (wie die mobile Ansicht), nicht UTC: sonst gilt zwischen 00:00 und 02:00
@@ -708,7 +714,7 @@ export function EventManager({
             </button>
             <div className="event-button-group">
               {canEdit ? (
-                <button type="button" className="button-secondary button-ghost" onClick={openImportModal}>
+                <button type="button" className="button-secondary button-ghost" onClick={openImportModal} data-help-id="events.import">
                   <EventIcon name="upload" />
                   {t("csvImport")}
                 </button>
@@ -1000,9 +1006,43 @@ export function EventManager({
         <EventImportDialog
           open
           onClose={() => setShowImportModal(false)}
-          onImported={(imported) => {
-            setEvents((current) => [...imported, ...current]);
+          onShowBatches={() => {
             setShowImportModal(false);
+            setImportBatches({ undoBatchId: null });
+          }}
+          onFreeImport={() => {
+            setShowImportModal(false);
+            setShowFreeImport(true);
+          }}
+          onImported={(result) => {
+            setEvents((current) => [...result.events, ...current]);
+            setShowImportModal(false);
+          }}
+          onUndo={(batchId) => setImportBatches({ undoBatchId: batchId })}
+        />
+      ) : null}
+
+      {showFreeImport ? (
+        <EventFreeImportDialog
+          open
+          onClose={() => setShowFreeImport(false)}
+          onImported={(result) => {
+            setEvents((current) => [...result.events, ...current]);
+            setShowFreeImport(false);
+          }}
+          onUndo={(batchId) => setImportBatches({ undoBatchId: batchId })}
+        />
+      ) : null}
+
+      {importBatches ? (
+        <EventImportBatchesModal
+          open
+          undoBatchId={importBatches.undoBatchId}
+          onClose={() => setImportBatches(null)}
+          onUndone={(result) => {
+            const deleted = new Set(result.deleted_ids);
+            setEvents((current) => current.filter((event) => !deleted.has(event.id)));
+            if (importBatches.undoBatchId) setImportBatches(null);
           }}
         />
       ) : null}
