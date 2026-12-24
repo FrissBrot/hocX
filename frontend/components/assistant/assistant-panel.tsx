@@ -238,7 +238,10 @@ export function AssistantPanel({
     setSteps([]);
     try {
       const answer = await askAssistantStream(
-        { question: text, area, locale, confidential_token: confidentialToken ?? null, conversation_id: withHistory ? currentConversation : null },
+        {
+          question: text, area, locale, confidential_token: confidentialToken ?? null, conversation_id: withHistory ? currentConversation : null,
+          follow_up: messages.some((message) => message.role === "assistant"),
+        },
         { signal: controller.signal, onStep: (step) => setSteps((current) => [...current, step]) },
       );
       setMessages((current) => [...current, { key: nextKey++, role: "assistant", answer, question: text }]);

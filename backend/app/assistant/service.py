@@ -401,12 +401,15 @@ def _open_account(db: Session, user: CurrentUser, platform: settings_service.Pla
 
 
 def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None = None,
-        progress: data_service.Progress | None = None, cancel=None, conversation_id: uuid.UUID | None = None) -> AskResult:
+        progress: data_service.Progress | None = None, cancel=None, conversation_id: uuid.UUID | None = None,
+        follow_up: bool = False) -> AskResult:
     """Eine Frage. ``confidential_token``: Bestätigung «vertraulich» aus einer vorherigen Antwort
     (Datenfrage direkt, ohne Einordnung). ``progress``/``cancel``: Schritte und Abbruch (Stream).
-    ``conversation_id``: Unterhaltung im Verlauf (nur wirksam, wenn die Organisation einen Verlauf hat)."""
+    ``conversation_id``: Unterhaltung im Verlauf (nur wirksam, wenn die Organisation einen Verlauf hat).
+    ``follow_up`` (1.19, A6): im offenen Fenster stehen schon Fragen - ohne Verlauf kommt der Kontext aus dem
+    flüchtigen Kurzgedächtnis (``history.memory_context``, 30 Minuten, nie gespeichert)."""
     return _ask(db, user, question=question, area=area, locale=locale, confidential_token=confidential_token,
-                progress=progress, cancel=cancel, conversation_id=conversation_id)
+                progress=progress, cancel=cancel, conversation_id=conversation_id, follow_up=follow_up)
 
 
 def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: str, days: int, conversation,
@@ -432,7 +435,7 @@ def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: st
 
 
 def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None,
-         progress, cancel, conversation_id: uuid.UUID | None) -> AskResult:
+         progress, cancel, conversation_id: uuid.UUID | None, follow_up: bool = False) -> AskResult:
     started = time.monotonic()
     platform = settings_service.platform(db)
     reason = settings_service.availability_reason(db, user, platform)
@@ -459,6 +462,13 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
     days = history.retention_days(db, user.current_tenant_id, platform.history_max_days)
     conversation = history.conversation_for(db, user, conversation_id, days)
     context = history.context_pairs(db, user, conversation, days, include_confidential=bool(confidential_token))
+    # Ohne Verlauf (1.19, A6): Kontext nur aus dem flüchtigen Kurzgedächtnis und nur, wenn im Fenster schon
+    # Fragen stehen; sonst beginnt die Unterhaltung neu (und das Gedächtnis wird verworfen)
+    memory = days <= 0
+    if memory and follow_up:
+        context = history.memory_context(user.current_tenant_id, user.user_id, include_confidential=bool(confidential_token))
+    elif memory and not confidential_token:
+        history.memory_forget(user.current_tenant_id, user.user_id)
     confirmed = 0
     if confidential_token:
         # Bestätigung je Frage: gültig nur für diese Person, diese Frage, kurze Zeit - und nur, solange
@@ -474,6 +484,9 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
             # Was die Antwort aus dem Kontext wiederholt, hängt an dessen Quellen (erneute Prüfung)
             result.objects = [*result.objects, *context.objects]
             result.tools = [*result.tools, *context.tools]
+        if memory and result.kind in history.CONTEXT_KINDS:
+            history.memory_remember(user.current_tenant_id, user.user_id, question=question, payload=result.payload(),
+                                  confidential=bool(result.confidential and confidential_token))
         return _remember(db, user, result, question=question, days=days, conversation=conversation,
                          confidential=bool(confidential_token))
 

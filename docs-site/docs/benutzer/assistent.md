@@ -65,6 +65,16 @@ Was du dazu wissen solltest:
   ihrer Aufbewahrungsfrist.
 - Die Bewertung (Daumen) ist nur am Tag der Frage möglich, nicht im Verlauf.
 
+### Folgefragen ohne Verlauf {#kurzgedaechtnis}
+
+Hat eure Organisation **keinen Verlauf** gewählt (Standard), versteht der Assistent seit 1.19 trotzdem
+Nachfragen im offenen Fenster («Und wer leitet es?»): Er merkt sich die letzten drei Fragen und Antworten
+**höchstens 30 Minuten** und nur im Arbeitsspeicher des Servers (verschlüsselt) – nie in der Datenbank,
+nicht im Verlauf, nicht in Exporten oder in der Datenauskunft. Der Zusammenhang geht wie beim Verlauf nur
+mit Platzhaltern statt Namen an den KI-Anbieter; Antworten mit vertraulichen Inhalten nur mit neuer
+Bestätigung. Lädst du die Seite neu oder schliesst du das Fenster, beginnt die nächste Frage ohne
+Zusammenhang.
+
 ## Hierhin {#hierhin}
 
 Passt eine Seite oder ein Knopf zur Frage, zeigt der Assistent **Hierhin: …**. Ein Klick öffnet die
@@ -120,7 +130,8 @@ Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
   abgebucht und der Hinweis fehlt. Reicht das Kontingent dafür nicht, bleibt es bei der Standardstufe.
 - **Quellen:** Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.
   Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.
-- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.
+- **Nachfragen:** Der Assistent kennt die letzten drei Fragen im offenen Fenster – mit Verlauf aus dem
+  [Verlauf](#verlauf), sonst aus dem [Kurzgedächtnis von 30 Minuten](#kurzgedaechtnis).
 
 ### Finanzzahlen {#finanzzahlen}
 
