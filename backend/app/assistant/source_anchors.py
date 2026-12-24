@@ -146,7 +146,10 @@ def _file_target(db: Session, user, file_id: str, quote: str | None) -> dict[str
     except ValueError:
         return {}
     stored = db.scalar(select(StoredFile).where(StoredFile.public_id == public_id, StoredFile.tenant_id == user.current_tenant_id))
-    if stored is None or (stored.mime_type or "").startswith("image/"):
+    from app.services.media_kind import is_gallery_media_mime
+
+    # Bilder/Videos haben keine PDF-Fassung (Bild mit Texterkennung öffnet die Fotoansicht)
+    if stored is None or is_gallery_media_mime(stored.mime_type):
         return {}
     summary = document_read_service.summaries_for_files(db, user.current_tenant_id, [stored.id]).get(stored.id)
     if summary is None:

@@ -25,7 +25,9 @@ FILES_PATH = "/files"
 
 
 def file_path(file_id, mime_type: str | None) -> str:
-    base = "/photos" if (mime_type or "").startswith("image/") else FILES_PATH
+    from app.services.media_kind import is_photo_mime
+
+    base = "/photos" if is_photo_mime(mime_type) else FILES_PATH
     return f"{base}?open={file_id}"
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
