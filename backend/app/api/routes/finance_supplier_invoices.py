@@ -36,6 +36,7 @@ from app.models.partner_entities import BusinessPartner
 from app.models.project_entities import Project
 from app.models.supplier_invoice_entities import SupplierInvoice
 from app.schemas import supplier_invoice as sch
+from app.schemas.base import MAX_QUERY_OFFSET
 from app.schemas.finance import FinanceReceiptRead, FinanceReceiptRejected, FinanceReceiptUploadResult
 from app.schemas.payment_order import PaymentOrderCreate
 from app.services import (
@@ -222,7 +223,7 @@ def list_supplier_invoices(
     partner: uuid.UUID | None = Query(default=None),
     q: str | None = Query(default=None, max_length=100),
     limit: int = Query(default=200, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
