@@ -66,6 +66,8 @@ class AskRequest(BaseModel):
     locale: Literal["de", "en", "fr", "it"] = "de"
     # A2: Bestätigung «vertraulich» aus einer vorherigen Antwort (signiert, kurzlebig, an die Frage gebunden)
     confidential_token: Annotated[str, StringConstraints(pattern=r"^\d{1,12}\.\d{1,6}\.[0-9a-f]{40}$")] | None = None
+    # 1.19: «Gründlicher versuchen» - Stufe L nur nach diesem ausdrücklichen Klick (nie automatisch)
+    deep: bool = False
     # Verlauf (1630): Unterhaltung, zu der die Frage gehört (nur mit Verlauf der Organisation wirksam)
     conversation_id: uuid.UUID | None = None
     # 1.19 (A6): im offenen Fenster stehen schon Fragen - ohne Verlauf nutzt hocX dann das Kurzgedächtnis
@@ -175,6 +177,7 @@ def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: Curr
     try:
         result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
                              confidential_token=payload.confidential_token, conversation_id=payload.conversation_id,
+                             deep=payload.deep,
                              follow_up=payload.follow_up)
     except data_service.ConfidentialInvalid as exc:
         raise _ask_error(exc) from None
@@ -214,7 +217,7 @@ def _ask_worker(tenant_id: int, user: CurrentUser, payload: AskRequest, events: 
         bind_tenant_scope(db, tenant_id)
         try:
             result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
-                                 confidential_token=payload.confidential_token, progress=progress, cancel=cancel,
+                                 confidential_token=payload.confidential_token, deep=payload.deep, progress=progress, cancel=cancel,
                                  conversation_id=payload.conversation_id, follow_up=payload.follow_up)
             db.commit()
             events.put(("result", result.payload()))

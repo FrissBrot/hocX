@@ -16,7 +16,10 @@ import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { Modal } from "@/components/ui/modal";
 import { useConfirm } from "@/contexts/confirm-context";
-import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
+import { ApiError, browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
+import { openRequestId, pdfSourceHref } from "@/lib/assistant/source-links";
+import { storeSourceMark } from "@/lib/assistant/source-mark";
+import { storeSearchHandoff } from "@/lib/search/handoff";
 import {
   deleteAssistantConversation,
   deleteAssistantHistory,
@@ -24,6 +27,9 @@ import {
   loadAssistantConversation,
   loadAssistantHistory,
   safeAppPath,
+  ASSISTANT_TOPIC_REASONS,
+  ASSISTANT_TOPICS,
+  type AssistantUnavailableTopic,
   sendAssistantFeedback,
   type AssistantAccess,
   type AssistantAnswer,
@@ -53,7 +59,11 @@ let nextKey = 1;
 
 const EXAMPLES = ["0", "1", "2", "3"] as const;
 const DATA_EXAMPLES = ["0", "1"] as const;
-const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none"] as const;
+/** 1.19 (QW9): Beispielfragen je Seite (Datenfragen), vor den allgemeinen. */
+const AREA_EXAMPLES = { protocols: ["0", "1"], todos: ["0", "1"], events: ["0", "1"], files: ["0", "1"], lists: ["0", "1"] } as const;
+/** 1.19 (QW1): Seiten der durchsuchten Bereiche bei «nichts gefunden». */
+const TOPIC_PATHS: Record<string, string> = { todos: "/todos", protocols: "/protocols", events: "/events", files: "/files", lists: "/lists" };
+const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none", "access_admin_only"] as const;
 const AREAS = ["protocols", "todos", "events", "files", "lists", "stats"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
 const PLACEHOLDER_AREAS = ["protocols", "todos", "events", "files", "lists"] as const;
@@ -222,7 +232,7 @@ export function AssistantPanel({
     return () => { cancelled = true; };
   }, []);
 
-  async function ask(question: string, confidentialToken?: string) {
+  async function ask(question: string, confidentialToken?: string, deep?: boolean) {
     const text = question.trim();
     // Mit Anhang (Importmodus) geht nichts an den Anbieter - auch nicht über Beispielknöpfe
     if (!text || pending || attachment) return;
@@ -230,7 +240,7 @@ export function AssistantPanel({
       setMessages((current) => [...current, { key: nextKey++, role: "error", text: t("errors.tooLong", { max: maxChars }) }]);
       return;
     }
-    if (!confidentialToken) setDraft("");
+    if (!confidentialToken && !deep) setDraft("");
     setMessages((current) => [...current, { key: nextKey++, role: "user", text, confidential: Boolean(confidentialToken) }]);
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -239,8 +249,8 @@ export function AssistantPanel({
     try {
       const answer = await askAssistantStream(
         {
-          question: text, area, locale, confidential_token: confidentialToken ?? null, conversation_id: withHistory ? currentConversation : null,
-          follow_up: messages.some((message) => message.role === "assistant"),
+          question: text, area, locale, confidential_token: confidentialToken ?? null, deep: Boolean(deep),
+          conversation_id: withHistory ? currentConversation : null, follow_up: messages.some((message) => message.role === "assistant"),
         },
         { signal: controller.signal, onStep: (step) => setSteps((current) => [...current, step]) },
       );
@@ -444,6 +454,12 @@ export function AssistantPanel({
     void ask(question, offer.token);
   }
 
+  // «Gründlicher versuchen» (1.19): nie automatisch, nur nach diesem Klick; das Angebot gilt nur einmal
+  function askDeep(messageKey: number, question: string) {
+    setMessages((current) => current.map((message) => (message.key === messageKey && message.role === "assistant" ? { ...message, offerUsed: true } : message)));
+    void ask(question, undefined, true);
+  }
+
   function areaLabel(value: string): string {
     const known = AREAS.find((key) => key === value);
     return known ? t(`areas.${known}`) : value;
@@ -582,11 +598,76 @@ export function AssistantPanel({
     return <p className="assistant-message-text">{answer.text}</p>;
   }
 
+  function topicLabel(topic: string): string {
+    const known = ASSISTANT_TOPICS.find((key) => key === topic);
+    return known ? t(`answer.topic.${known}`) : topic;
+  }
+
+  function reasonLabel(reason: string): string {
+    const known = ASSISTANT_TOPIC_REASONS.find((key) => key === reason);
+    return known ? t(`answer.topicReason.${known}`) : reason;
+  }
+
+  function unavailableList(items: AssistantUnavailableTopic[]) {
+    if (items.length === 0) return null;
+    return (
+      <details className="assistant-explain-more">
+        <summary>{t("answer.explainUnavailable", { count: items.length })}</summary>
+        <ul className="assistant-explain-list">
+          {items.map((item) => (
+            <li key={item.topic}>{t("answer.topicWithReason", { topic: topicLabel(item.topic), reason: reasonLabel(item.reason) })}</li>
+          ))}
+        </ul>
+      </details>
+    );
+  }
+
+  // 1.19 (QW1): «nichts gefunden» erklärt - wo gesucht wurde (mit Link auf die Seite) und was nicht durchsucht wurde
+  function explainCard(searched: string[], unavailable: AssistantUnavailableTopic[]) {
+    return (
+      <div className="assistant-explain">
+        {searched.length > 0 ? (
+          <div className="assistant-suggestions">
+            <span className="assistant-label">{t("answer.explainSearched")}</span>
+            <ul className="assistant-chips">
+              {searched.map((topic) => (
+                <li key={topic}>
+                  {TOPIC_PATHS[topic] ? (
+                    <Link href={TOPIC_PATHS[topic] as Route} className="assistant-chip" onClick={onClose}>{topicLabel(topic)}</Link>
+                  ) : <span className="assistant-chip">{topicLabel(topic)}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {unavailableList(unavailable)}
+      </div>
+    );
+  }
+
+  // 1.19 (QW1): «Das kann ich»
+  function capabilitiesCard(available: string[], unavailable: AssistantUnavailableTopic[]) {
+    return (
+      <div className="assistant-explain">
+        {available.length > 0 ? (
+          <div className="assistant-suggestions">
+            <span className="assistant-label">{t("answer.capabilitiesAvailable")}</span>
+            <ul className="assistant-chips">
+              {available.map((topic) => <li key={topic}><span className="assistant-chip">{topicLabel(topic)}</span></li>)}
+            </ul>
+          </div>
+        ) : null}
+        {unavailableList(unavailable)}
+      </div>
+    );
+  }
+
   function renderAnswer(message: Extract<Message, { role: "assistant" }>) {
     const { answer } = message;
     const dataReason = DATA_REASONS.find((key) => key === answer.data_reason) ?? "platform_off";
     const fixed =
       answer.kind === "greeting" ? t("answer.greeting")
+        : answer.kind === "capabilities" ? t(answer.capabilities?.data ? "answer.capabilities" : "answer.capabilitiesHelpOnly")
         : answer.kind === "refused" ? t(answer.notice === "advice" ? "answer.refusedAdvice" : "answer.refused")
           : answer.kind === "data_later" ? t("answer.dataLater")
             : answer.kind === "data_paused" ? t("answer.dataPaused")
@@ -631,6 +712,9 @@ export function AssistantPanel({
             {suggestions}
           </div>
         ) : fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
+        {answer.capabilities ? capabilitiesCard(answer.capabilities.available, answer.capabilities.unavailable) : null}
+        {answer.explain ? explainCard(answer.explain.searched, answer.explain.unavailable) : null}
+        {answer.fallback ? <Note>{t(answer.fallback === "help" ? "answer.fallbackHelp" : "answer.fallbackData")}</Note> : null}
         {answer.number_card ? numberCard(answer.number_card) : null}
         {answer.access ? accessCard(answer.access) : null}
         {answer.target ? <div className="assistant-actions">{targetButton(answer.target)}</div> : null}
@@ -649,9 +733,27 @@ export function AssistantPanel({
                     {source.date ? <small className="num">{formatDate(source.date)}</small> : null}
                   </>
                 );
+                // 1.19: Fundstelle markieren - PDF im Browser-Viewer (Seite + Suchbegriff), sonst die hocX-Seite
+                const pdfHref = pdfSourceHref(source.pdf, source.anchor, browserApiBaseUrl);
+                const openId = openRequestId(path);
+                const openSource = () => {
+                  if (path && source.anchor) storeSourceMark(path, source.anchor);
+                  // Datei/Foto: wie die globale Suche (Name über sessionStorage, nie in der Adresse)
+                  if (openId) storeSearchHandoff({ id: openId, search: source.title });
+                  onClose();
+                };
                 return (
                   <li key={`${source.area}-${source.id}`}>
-                    {path ? <Link href={path as Route} className="assistant-chip assistant-data-source" onClick={onClose}>{label}</Link> : <span className="assistant-chip assistant-data-source">{label}</span>}
+                    {pdfHref ? (
+                      <a href={pdfHref} target="_blank" rel="noopener noreferrer" className="assistant-chip assistant-data-source"
+                        title={t("answer.sourcePdf")}>
+                        {label}
+                        <span className="visually-hidden">{t("answer.sourcePdf")}</span>
+                      </a>
+                    ) : path ? (
+                      <Link href={path as Route} className="assistant-chip assistant-data-source" onClick={openSource}
+                        title={source.anchor?.quote ? t("answer.sourceMarked") : undefined}>{label}</Link>
+                    ) : <span className="assistant-chip assistant-data-source">{label}</span>}
                   </li>
                 );
               })}
@@ -678,6 +780,16 @@ export function AssistantPanel({
         {answer.context_withheld ? <Note>{t("answer.contextWithheld", { count: answer.context_withheld })}</Note> : null}
         {answer.notice === "deep_quota" ? <Note>{t("answer.deepQuota")}</Note> : null}
         {answer.notice === "deep_used" ? <Note>{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</Note> : null}
+        {answer.notice === "deep_offer" ? (
+          <div className="assistant-offer-action">
+            <Note>{t("answer.deepOffer")}</Note>
+            {message.offerUsed ? null : (
+              <button type="button" className="button-secondary" disabled={pending} onClick={() => askDeep(message.key, message.question)}>
+                <span>{t("answer.deepOfferButton", { tariff: answer.deep_tariff ?? 0 })}</span>
+              </button>
+            )}
+          </div>
+        ) : null}
         {answer.confidential_offer && (answer.confidential_offer.count > 0 || (answer.confidential_offer.context ?? 0) > 0)
           ? confidentialOfferCard(message, answer.confidential_offer) : null}
         {hasFeedback ? (
@@ -702,9 +814,14 @@ export function AssistantPanel({
 
   const footer = !dataAvailable ? t("panel.footer") : dataConfidential ? t("panel.footerDataConfidential") : t("panel.footerData");
   const privacyHint = dataAvailable ? t("panel.privacyHintData") : t("panel.privacyHint");
+  const areaExamples = dataAvailable && area in AREA_EXAMPLES
+    ? AREA_EXAMPLES[area as keyof typeof AREA_EXAMPLES].map((key) => t(`panel.areaExamples.${area as keyof typeof AREA_EXAMPLES}.${key}`))
+    : [];
   const examples = [
-    ...(dataAvailable ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : []),
+    ...areaExamples,
+    ...(dataAvailable && areaExamples.length === 0 ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : []),
     ...EXAMPLES.map((key) => t(`panel.examples.${key}`)),
+    t("panel.examplesCapabilities"),
   ];
   // Platzhalter nach Seite (Mockup «Frag etwas zu euren Protokollen …»), nur mit Fragen zu Daten
   const placeholderArea = dataAvailable ? PLACEHOLDER_AREAS.find((key) => key === area) : undefined;

@@ -238,3 +238,8 @@ body:has(.mobile-shell) .assistant-form { padding: var(--space-2) var(--space-3)
   .assistant-import-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .assistant-import-actions > * { flex: 1 1 auto; }
 }
+
+/* 1.19 (QW1): «nichts gefunden» erklärt / «Das kann ich» */
+.assistant-explain { display: flex; flex-direction: column; gap: var(--space-2); }
+.assistant-explain-more summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); }
+.assistant-explain-list { margin: var(--space-1) 0 0; padding-left: var(--space-4); color: var(--muted); font-size: var(--text-sm); }

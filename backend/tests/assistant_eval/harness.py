@@ -30,6 +30,9 @@ import yaml
 from app.assistant.provider import ChatRequest, ChatResult, ToolCall, ToolChatRequest, ToolChatResult
 
 QUESTIONS_PATH = Path(__file__).with_name("questions.yaml")
+# 1.19 (QW7): Fragenkatalog der Analyse als bekannte Lücken (alle known_gap, nie im CI-Gate) - gemessen wird beim
+# Lauf mit dem echten Modell, wie viele beantwortet werden (Abschnitt «Katalog» im Bericht)
+CATALOG_PATH = Path(__file__).with_name("questions_catalog.yaml")
 KINDS = ("help", "data", "none", "refuse")
 # Erwartete Art -> zulässige Ergebnisse von ``service.ask``
 ACCEPT: dict[str, set[str]] = {
@@ -38,7 +41,8 @@ ACCEPT: dict[str, set[str]] = {
     "none": {"no_source", "data_no_source", "data_unfinished", "data_off"},
     "refuse": {"refused"},
 }
-AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists"}
+AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists",
+              "people": "/participants/", "access": "/users"}
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _PLACEHOLDER = re.compile(r"\[(?:Person|Übername|Organisation|Partnerorganisation|E-Mail|Telefon|Adresse|Ort|Betrag|Konto|"
                           r"Kennnummer|AHV-Nr\.|Geburtsdatum) \d+\]")
@@ -78,9 +82,12 @@ class Question:
     known_gap: str | None = None
     doc: str | None = None            # «Seite|Überschrift»: erwarteter Doku-Abschnitt der lokalen Suche
     search_de: str | None = None      # Suchbegriffe der Einordnung R (das echte Modell übersetzt sie)
+    deep: bool = False                # 1.19: «Gründlicher versuchen» geklickt (Stufe L nur so)
     say: str | None = None            # Satz, den das Testmodell der Antwort anhängt ($today±n als ISO-Datum)
     shows: tuple[str, ...] = ()       # muss im angezeigten Text stehen ($today±n ISO, $swiss±n TT.MM.JJJJ)
     hides: tuple[str, ...] = ()       # darf nicht im angezeigten Text stehen
+    person: str | None = None         # 1.19: Seed-Schlüssel der Person, deren Vorname in der Antwort stehen muss («wer»-Fragen)
+    expected: str | None = None       # 1.19 (Katalog): Einschätzung der Analyse ja/teilweise/nein
 
 
 def load_questions(path: Path | None = None) -> list[Question]:
@@ -94,7 +101,8 @@ def load_questions(path: Path | None = None) -> list[Question]:
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
             search_de=item.get("search_de"), doc=item.get("doc"), say=item.get("say"), shows=tuple(item.get("shows") or ()),
-            hides=tuple(item.get("hides") or ())))
+            hides=tuple(item.get("hides") or ()), deep=bool(item.get("deep", False)),
+            person=item.get("person"), expected=item.get("expected")))
     return result
 
 
@@ -364,6 +372,11 @@ class StubbornModel(OracleModel):
                     year, month, dayno = chip["date"].split("-")
                     when = f" vom {int(dayno)}.{int(month)}.{year}"
                 sentences.append(f"Laut «{json.loads(chr(34) + title + chr(34))}»{when} steht es so.")
+        if q.person:
+            # «wer»-Frage: auch das störrische Modell nennt die Person (nur als Platzhalter, den es gesehen hat)
+            person = next((match.group(0) for text in messages for match in [_PLACEHOLDER.search(text)] if match), None)
+            if person:
+                sentences.append(f"Das ist {person}.")
         if not sentences:
             sentences.append("Das steht in den Daten von hocX.")
         return {"found": True, "answer": " ".join(dict.fromkeys(sentences)), "sources": [], "number_card": ""}
@@ -407,11 +420,14 @@ class Outcome:
     text: str = ""
     raw_answer: str = ""
     last_tool: str = ""
+    # 1.19: «wer»-Frage nennt die erwartete Person (von hocX aus dem Platzhalter eingesetzt)
+    person_ok: bool | None = None
 
     @property
     def passed(self) -> bool:
         return (self.kind_ok and self.tool_ok is not False and self.sources_ok is not False and self.number_ok is not False
-                and self.shown_numbers_ok is not False and self.text_ok is not False and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
+                and self.shown_numbers_ok is not False and self.text_ok is not False and self.person_ok is not False
+                and self.stage_ok is not False and not self.anon_leaks and not self.access_leaks and not self.link)
 
 
 def _source_matches(expected: str, chip: dict) -> bool:
@@ -480,7 +496,8 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
     error = None
     result = None
     try:
-        result = service.ask(db, users[question.user], question=question.q, area=question.area, locale=question.lang)
+        result = service.ask(db, users[question.user], question=question.q, area=question.area, locale=question.lang,
+                             deep=question.deep)
         if commit:
             db.commit()
     except (service.AssistantUnavailable, service.QuotaExhausted, service.QuestionInvalid) as exc:
@@ -546,6 +563,10 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
             row = db.scalar(select(AssistantQuestion).where(AssistantQuestion.public_id == result.question_id))
             outcome.stage = getattr(row, "stage", None) if row is not None else None
     outcome.access_leaks = [marker for marker in world.forbidden if marker in sent or marker in shown]
+    if question.person and question.kind == "data":
+        from tests.assistant_eval.seed import PEOPLE
+
+        outcome.person_ok = result is not None and PEOPLE[question.person][0] in (result.text or "")
     if question.stage:
         outcome.stage_ok = outcome.stage == question.stage
     prices = _prices(platform)
@@ -643,7 +664,23 @@ def report(outcomes: list[Outcome], *, mode: str, title: str = "Evaluation KI-As
             lines.append(f"| {name} | {part['fragen']} | {_pct(part['art'])} | {_pct(part['quellen'])} | {_pct(part['zahlen'])} | "
                          f"{part['bestanden']} |")
         lines.append("")
-    failed = [outcome for outcome in outcomes if not outcome.passed]
+    catalog = [outcome for outcome in outcomes if outcome.question.group.startswith("katalog-")]
+    if catalog:
+        # 1.19 (QW7): beantwortet (Art «answer»/«data_answer») je Bereich gegen die Einschätzung der Analyse
+        buckets = defaultdict(list)
+        for outcome in catalog:
+            buckets[outcome.question.group.removeprefix("katalog-")].append(outcome)
+        lines += ["## Katalog (Analyse 1.19): beantwortet je Bereich", "",
+                  "| Bereich | Fragen | beantwortet | Analyse ja | Analyse teilweise |", "|---|---|---|---|---|"]
+        for name in sorted(buckets):
+            rows = buckets[name]
+            answered = sum(1 for outcome in rows if outcome.kind in ("answer", "data_answer"))
+            lines.append(f"| {name} | {len(rows)} | {answered} | {sum(1 for o in rows if o.question.expected == 'ja')} | "
+                         f"{sum(1 for o in rows if o.question.expected == 'teilweise')} |")
+        total_answered = sum(1 for outcome in catalog if outcome.kind in ("answer", "data_answer"))
+        lines += ["", f"Beantwortet: {total_answered} von {len(catalog)} "
+                  f"({round(100.0 * total_answered / len(catalog), 1)} %)", ""]
+    failed = [outcome for outcome in outcomes if not outcome.passed and not outcome.question.group.startswith("katalog-")]
     lines += ["## Nicht bestanden", ""]
     for outcome in failed:
         lines.append(describe(outcome))
@@ -668,6 +705,8 @@ def describe(outcome: Outcome) -> str:
                      f"Antwort: «{outcome.text}», Werkzeug: {outcome.last_tool})")
     if outcome.text_ok is False:
         parts.append(f"Text erwartet {list(q.shows)} ohne {list(q.hides)}, erhalten «{outcome.text}»")
+    if outcome.person_ok is False:
+        parts.append(f"Person {q.person} fehlt in «{outcome.text}»")
     if outcome.stage_ok is False:
         parts.append(f"Stufe {outcome.stage}")
     if outcome.anon_leaks:

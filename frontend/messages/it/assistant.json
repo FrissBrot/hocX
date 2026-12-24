@@ -40,7 +40,30 @@
     "privacyHintData": "Prima dell'invio hocX sostituisce nomi, recapiti e importi con segnaposto.",
     "footerData": "Vede solo ciò che puoi vedere · al massimo contenuti interni · Le risposte possono contenere errori",
     "footerDataConfidential": "Vede solo ciò che puoi vedere · al massimo contenuti interni, confidenziali solo dopo conferma per domanda · Le risposte possono contenere errori",
-    "withHistory": "Questa conversazione viene conservata {days} giorni nella cronologia – visibile solo a te. Le domande successive si riferiscono alle risposte precedenti."
+    "withHistory": "Questa conversazione viene conservata {days} giorni nella cronologia – visibile solo a te. Le domande successive si riferiscono alle risposte precedenti.",
+    "examplesCapabilities": "Cosa sai fare?",
+    "areaExamples": {
+      "protocols": {
+        "0": "Riassumi l’ultima seduta.",
+        "1": "Cosa si è deciso sulla quota annuale?"
+      },
+      "todos": {
+        "0": "Cosa devo fare ed entro quando?",
+        "1": "Quali compiti sono scaduti?"
+      },
+      "events": {
+        "0": "Quando è il prossimo evento e chi lo dirige?",
+        "1": "Chi ha organizzato l’ultimo evento?"
+      },
+      "files": {
+        "0": "Cosa dice il regolamento sul silenzio notturno?",
+        "1": "Quali documenti sono stati caricati questa settimana?"
+      },
+      "lists": {
+        "0": "Quali liste ci sono?",
+        "1": "Chi è responsabile del materiale?"
+      }
+    }
   },
   "answer": {
     "greeting": "Prego! Chiedimi pure come usare hocX.",
@@ -68,10 +91,46 @@
       "not_in_pilot": "Le domande sui dati al momento non sono disponibili. Trovi i contenuti qui:",
       "tenant_disabled": "Le domande sui dati non sono attivate per la vostra organizzazione. Trovi i contenuti qui:",
       "permission_missing": "Ti manca il diritto «Assistente: domande sui dati». Trovi i contenuti qui:",
-      "area_none": "Per questa domanda non è abilitato alcun ambito. Trovi i contenuti qui:"
+      "area_none": "Per questa domanda non è abilitato alcun ambito. Trovi i contenuti qui:",
+      "access_admin_only": "Solo chi gestisce accessi e ruoli (di solito gli admin della vostra organizzazione) vede quali ruoli e diritti hanno le altre persone. Li trova in «Accesso»."
     },
     "unavailable": "Questa risposta non è più disponibile: almeno una fonte non ti è più visibile (p. es. classificata più in alto, diritti modificati o eliminata).",
-    "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}"
+    "contextWithheld": "{count, plural, one {Una risposta precedente con contenuti confidenziali non è stata inviata come contesto.} other {# risposte precedenti con contenuti confidenziali non sono state inviate come contesto.}}",
+    "deepOffer": "La risposta si basa su quanto trovato al livello standard. In modo più approfondito l’assistente legge elenchi più lunghi e più passaggi.",
+    "deepOfferButton": "Prova in modo più approfondito (conta come {tariff, plural, one {# domanda} other {# domande}})",
+    "sourcePdf": "Apre il PDF in una nuova scheda e cerca il passaggio",
+    "sourceMarked": "Apre la pagina ed evidenzia il passaggio",
+    "capabilities": "Ecco cosa so fare: rispondere a domande sull’uso di hocX e consultare questi ambiti della vostra organizzazione – sempre con i tuoi diritti.",
+    "capabilitiesHelpOnly": "Rispondo a domande sull’uso di hocX. Le domande sui vostri dati non sono attive per te.",
+    "capabilitiesAvailable": "Consulto",
+    "explainSearched": "Cercato in",
+    "explainUnavailable": "{count, plural, one {# ambito non consultato} other {# ambiti non consultati}}",
+    "topicWithReason": "{topic}: {reason}",
+    "fallbackHelp": "Nei vostri dati non ho trovato nulla – ecco cosa dice l’aiuto di hocX.",
+    "fallbackData": "L’aiuto non diceva nulla – ecco cosa ho trovato nei vostri dati.",
+    "topic": {
+      "todos": "Compiti",
+      "protocols": "Verbali",
+      "events": "Eventi",
+      "files": "File",
+      "lists": "Liste",
+      "stats": "Statistiche",
+      "people": "Persone",
+      "finance": "Cifre finanziarie",
+      "access": "Accessi di altre persone",
+      "photos": "Foto",
+      "submissions": "Consegne",
+      "projects": "Progetti e pacchetti di compiti",
+      "finance_items": "Singole fatture e registrazioni",
+      "settings": "Impostazioni e abbonamento"
+    },
+    "topicReason": {
+      "not_yet": "non ancora possibile",
+      "org_off": "non attivato per la vostra organizzazione",
+      "no_permission": "ti manca il diritto",
+      "admin_only": "solo per admin con «Gestire utenti e ruoli»",
+      "data_off": "le domande sui dati sono disattivate"
+    }
   },
   "access": {
     "title": "Perché non lo vedi",
@@ -417,5 +476,10 @@
       "failed": "Non è stato possibile leggere l'elenco."
     },
     "takePhoto": "Scatta foto"
+  },
+  "sourceMark": {
+    "found": "Passaggio evidenziato. Esc rimuove l’evidenziazione.",
+    "section": "Sezione del passaggio evidenziata. Esc rimuove l’evidenziazione.",
+    "missing": "Il passaggio non è visibile in questa pagina."
   }
 }

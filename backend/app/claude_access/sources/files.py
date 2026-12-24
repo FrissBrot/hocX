@@ -292,6 +292,8 @@ class TextHit:
     text: str
     # Text aus Texterkennung (gescanntes PDF, 1.19) - kann Lesefehler enthalten
     ocr_applied: bool = False
+    # Art der Datei (Bild mit Texterkennung öffnet die Fotoansicht, 1.19 Quellen markieren)
+    mime_type: str | None = None
 
 
 def text_search(db: Session, principal: ToolContext, words: list[str], *, offset: int, limit: int) -> list[TextHit]:
@@ -320,7 +322,7 @@ def text_search(db: Session, principal: ToolContext, words: list[str], *, offset
         return []
     rows = {row.id: row for row in db.execute(
         select(StoredFile.id, StoredFile.public_id, StoredFile.original_name, StoredFile.created_at, DocumentExtraction.plain_text,
-               DocumentExtraction.ocr_applied)
+               DocumentExtraction.ocr_applied, StoredFile.mime_type)
         .select_from(StoredFile)
         .join(DocumentFile, (DocumentFile.stored_file_id == StoredFile.id) & (DocumentFile.role == "original"))
         .join(Document, Document.current_version_id == DocumentFile.document_version_id)
@@ -330,5 +332,5 @@ def text_search(db: Session, principal: ToolContext, words: list[str], *, offset
     ordered = [rows[stored_file_id] for stored_file_id in page if stored_file_id in rows]
     allowed = verify(db, principal, [row.public_id for row in ordered])
     return [TextHit(file_id=row.public_id, name=row.original_name, created_at=row.created_at, text=row.plain_text,
-                    ocr_applied=bool(row.ocr_applied))
+                    ocr_applied=bool(row.ocr_applied), mime_type=row.mime_type)
             for row in ordered if row.public_id in allowed]

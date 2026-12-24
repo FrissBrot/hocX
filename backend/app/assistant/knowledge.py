@@ -296,3 +296,42 @@ def helpers(db: Session, user: CurrentUser, *, limit: int = 3) -> list[str]:
         .limit(limit)
     ).scalars().all()
     return [name for name in rows if name]
+
+
+# ── Fragen über andere Personen (1.19) ──────────────────────────────────────
+# «Kann [Person 3] die Finanzen sehen?», «Was darf [Person 3]?», «Wer kann Protokolle bearbeiten?» sind keine
+# Fragen nach dem eigenen Zugriff (Hilfe-Pfad «access», Karte «Darum siehst du das nicht»), sondern Datenfragen
+# an die Werkzeuge ``person_access``/``access_who``; «Wann ist [Person 3] ausgetreten?» an ``person_get``.
+# Erkannt lokal (gefaltet, ohne Akzente), unabhängig von der Einordnung des Modells.
+_ACCESS_WORDS = re.compile(
+    r"\b(sehen|sieht|einsehen|bearbeiten|bearbeitet|andern|verwalten|verwaltet|zugriff\w*|zugreifen|rechte?|berechtigung\w*|"
+    r"rollen?|see|sees|view|edit|access|permissions?|roles?|manage|voir|voit|modifier|acces|droits?|roles?|gerer|vedere|vede|"
+    r"modificare|accesso|diritti|ruol[oi]|gestire)\b")
+_WHAT_MAY = re.compile(r"\b(was darf|was kann .{0,40} alles|what can .{0,40} do|que peut|cosa puo)\b")
+_WHO_START = re.compile(r"^\W*(wer|who|qui|chi)\b")
+_PEOPLE_WORDS = re.compile(
+    r"\b(eingetreten|ausgetreten|eintritt\w*|austritt\w*|beigetreten|mitglied\w*|gruppe\w*|stufe\w*|funktion\w*|amtli|"
+    r"joined|left|member\w*|group\w*|entre[e]?|sorti[e]?|membre\w*|groupe\w*|entrat[oa]|uscit[oa]|membr[oi]|grupp[oi])\b")
+PERSON_PLACEHOLDER = re.compile(r"\[(?:Person|Übername) \d+\]")
+
+
+def person_question(question: str, *, other_person: bool) -> str | None:
+    """``access`` (Zugriffe einer anderen Person bzw. «wer kann …»), ``people`` (Stammdaten einer anderen
+    Person) oder None. ``other_person``: die Frage nennt eine andere Person als die fragende (Platzhalter)."""
+    folded = " ".join(re.sub(r"[^a-z0-9]+", " ", _fold(question)).split())
+    if other_person and (_ACCESS_WORDS.search(folded) or _WHAT_MAY.search(folded)):
+        return "access"
+    if not other_person and _WHO_START.search(folded) and _ACCESS_WORDS.search(folded):
+        return "access"
+    if other_person and _PEOPLE_WORDS.search(folded):
+        return "people"
+    return None
+
+
+def relevance(entry: dict, question: str, locale: str) -> int:
+    """Wie gut ein Ziel der Hilfe-Landkarte zur Frage selbst passt (ohne Suchbegriffe der Einordnung):
+    Titel/Suchwörter zählen doppelt, der Kurztext einfach - dieselbe Rechnung wie ``ui_locate``."""
+    lang = _locale(locale)
+    query_stems = set(stems(question)) | set(expand_terms(question))
+    words = f"{entry['title'].get(lang, '')} {entry['keywords'].get(lang, '')} {entry['keywords'].get('de', '')} {entry['title'].get('de', '')}"
+    return 2 * len(query_stems & set(stems(words))) + len(query_stems & set(stems(entry['hint'].get(lang, ''))))

@@ -116,6 +116,8 @@ export type AssistantStreamRequest = {
   area: string;
   locale: string;
   confidential_token?: string | null;
+  /** 1.19: «Gründlicher versuchen» - die Person hat Stufe L ausdrücklich gewählt (nie automatisch). */
+  deep?: boolean;
   /** Verlauf (1.17): Unterhaltung für Folgefragen (nur mit Verlauf der Organisation wirksam). */
   conversation_id?: string | null;
   // 1.19 (A6): im Fenster stehen schon Fragen (ohne Verlauf: Kontext aus dem Kurzgedächtnis des Servers)
@@ -137,7 +139,7 @@ export async function askAssistantStream(
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: JSON.stringify({ ...request, confidential_token: request.confidential_token ?? null, conversation_id: request.conversation_id ?? null }),
+      body: JSON.stringify({ ...request, confidential_token: request.confidential_token ?? null, deep: request.deep ?? false, conversation_id: request.conversation_id ?? null }),
       signal: options.signal,
     });
   } catch (error) {

@@ -9,12 +9,15 @@ const { askMock, statusMock, historyMock } = vi.hoisted(() => ({
 
 vi.mock("@/lib/api/client", () => ({
   ApiError: class ApiError extends Error {},
+  browserApiBaseUrl: "https://api.test",
   browserApiFetch: vi.fn(),
   LONG_RUNNING_TIMEOUT_MS: 1,
 }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a>,
+  default: ({ children, href, className, onClick }: { children: React.ReactNode; href: string; className?: string; onClick?: () => void }) => (
+    <a href={href} className={className} onClick={(event) => { event.preventDefault(); onClick?.(); }}>{children}</a>
+  ),
 }));
 vi.mock("@/lib/assistant/status", () => ({ loadAssistantStatus: statusMock }));
 vi.mock("@/lib/assistant/stream", () => ({ askAssistantStream: askMock }));
@@ -26,6 +29,8 @@ vi.mock("@/lib/assistant/api", () => ({
   loadAssistantHistory: historyMock,
   safeAppPath: (path: string) => path,
   sendAssistantFeedback: vi.fn(async () => undefined),
+  ASSISTANT_TOPICS: ["todos", "protocols", "events", "files", "lists", "stats", "people", "finance", "access", "photos", "submissions", "projects", "finance_items", "settings"],
+  ASSISTANT_TOPIC_REASONS: ["not_yet", "org_off", "no_permission", "admin_only", "data_off"],
 }));
 
 import { AssistantPanel } from "./assistant-panel";
@@ -68,7 +73,9 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
 
   it("Startzustand: Beispielfragen als Listenzeilen, kontextabhängiger Platzhalter, Datenschutz sichtbar", () => {
     renderPanel({ dataAvailable: true });
-    expect(screen.getByRole("button", { name: "Welche Pendenzen sind überfällig?" }).className).toBe("assistant-example");
+    // 1.19 (QW9): Beispielfragen der Seite (hier Protokolle) vor den allgemeinen, dazu «Was kannst du?»
+    expect(screen.getByRole("button", { name: "Fasse die letzte Sitzung zusammen." }).className).toBe("assistant-example");
+    expect(screen.getByRole("button", { name: "Was kannst du?" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Wie lege ich eine Pendenz an?" })).toBeTruthy();
     const input = screen.getByRole("textbox", { name: "Deine Frage" });
     expect(input.getAttribute("placeholder")).toBe("Frag etwas zu euren Protokollen …");
@@ -103,6 +110,20 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     expect(screen.getByRole("button", { name: "Hilfreich" })).toBeTruthy();
   });
 
+  it("«nichts gefunden» erklärt, wo gesucht wurde, und nennt Nicht-Durchsuchtes mit Grund", async () => {
+    askMock.mockResolvedValue({
+      ...answer, kind: "data_no_source", segments: [], data_sources: [], sources: [], text: "",
+      explain: { searched: ["events"], unavailable: [{ topic: "photos", reason: "not_yet" }] },
+    });
+    renderPanel({ dataAvailable: true });
+    const input = screen.getAllByRole("textbox", { name: "Deine Frage" }).at(-1)!;
+    fireEvent.change(input, { target: { value: "Wann ist das Skilager?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    await waitFor(() => expect(screen.getAllByText("Gesucht in").length).toBeGreaterThan(0));
+    expect(screen.getAllByRole("link", { name: "Termine" }).at(-1)!.getAttribute("href")).toBe("/events");
+    expect(screen.getAllByText("Fotos: kann ich noch nicht").length).toBeGreaterThan(0);
+  });
+
   it("während der Antwort wird Senden zu Abbrechen", async () => {
     let resolve: (value: unknown) => void = () => undefined;
     askMock.mockImplementation(() => new Promise((done) => { resolve = done; }));
@@ -114,6 +135,37 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     expect(screen.getByText("Sucht in der Hilfe …")).toBeTruthy();
     await act(async () => { resolve({ ...answer, kind: "answer", segments: [], text: "So geht es.", data_sources: [], sources: [] }); });
     await waitFor(() => expect(screen.getByText("So geht es.")).toBeTruthy());
+  });
+
+  it("1.19: Quelle öffnet die Fundstelle - Protokoll mit Markierung, Datei als PDF im neuen Tab", async () => {
+    const PROTOCOL = "11111111-2222-3333-4444-555555555555";
+    const DOC = "66666666-7777-8888-9999-000000000000";
+    const pdf = `/api/documents/${DOC}/versions/${DOC}/files/pdf`;
+    askMock.mockResolvedValue({
+      ...answer,
+      data_sources: [
+        { area: "protocols", id: "q1", title: "Vorstandssitzung", date: "2026-11-01", path: `/protocols/${PROTOCOL}`,
+          anchor: { block: PROTOCOL, element: PROTOCOL, quote: "Das Sommerlager findet in Hasliberg statt" } },
+        { area: "files", id: "q2", title: "Packliste.docx", date: null, path: `/files?open=${DOC}`, pdf,
+          anchor: { page: 2, quote: "Schlafsack mitnehmen" } },
+      ],
+    });
+    const { onClose } = renderPanel({ dataAvailable: true });
+    const input = screen.getByRole("textbox", { name: "Deine Frage" });
+    fireEvent.change(input, { target: { value: "Wo ist das Lager?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    const file = (await screen.findAllByRole("link", { name: /Packliste/ })).at(-1)!;
+    expect(file.getAttribute("href")).toBe(`https://api.test${pdf}#page=2&search=Schlafsack%20mitnehmen&phrase=true&:~:text=Schlafsack%20mitnehmen`);
+    expect(file.getAttribute("target")).toBe("_blank");
+    expect(file.getAttribute("rel")).toContain("noreferrer");
+    // Der Ausschnitt steht nie in der Adresse, nur im sessionStorage
+    const protocol = screen.getAllByRole("link", { name: /Vorstandssitzung/ }).find((link) => link.getAttribute("href") === `/protocols/${PROTOCOL}`)!;
+    expect(protocol).toBeTruthy();
+    fireEvent.click(protocol);
+    expect(JSON.parse(window.sessionStorage.getItem("hocx-source-mark") ?? "{}")).toMatchObject({
+      path: `/protocols/${PROTOCOL}`, block: PROTOCOL, quote: "Das Sommerlager findet in Hasliberg statt",
+    });
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("Schliessen-Knopf ruft onClose", () => {

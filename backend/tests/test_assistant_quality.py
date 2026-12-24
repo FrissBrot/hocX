@@ -88,7 +88,9 @@ def test_placeholders_are_normalized_and_broken_ones_dropped():
 
 def test_card_is_chosen_without_the_model():
     numbers = {"z1": TODO_BLOCK, "z2": ATTENDANCE_BLOCK, "z3": {"values": {"eintraege": 12}, "tool": "list_get"}}
-    assert data_service.choose_card(numbers, "z2", "", delivered_blocks=[], count_question=False) == "z2"
+    # Kennung des Modells: nur bei einer Zählfrage oder wenn die Antwort den Block nutzt (1.19)
+    assert data_service.choose_card(numbers, "z2", "", delivered_blocks=[], count_question=True) == "z2"
+    assert data_service.choose_card(numbers, "z2", "Sie ist ausgetreten.", delivered_blocks=[], count_question=False) is None
     # ungültige Kennung des Modells: erster Platzhalter im Text
     assert data_service.choose_card(numbers, "z9", "Es sind {z1.offen}.", delivered_blocks=[], count_question=False) == "z1"
     # Zählfrage ohne Karte und ohne Platzhalter: erster Block des letzten Zähl-Werkzeugs

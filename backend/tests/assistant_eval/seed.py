@@ -91,7 +91,13 @@ PEOPLE: dict[str, tuple[str, str, str | None, str | None]] = {
     "nadja": ("Nadja", "Baumgartner", None, None),
     "pesche": ("Pesche", "Siegenthaler", None, None),
     "tinu": ("Tinu", "Zürcher", None, None),
+    # 1.19: Administratorin (Logins & Rollen), fragt im Testset nach den Zugriffen anderer Personen
+    "lena": ("Lena", "Aeschlimann", None, "admin"),
 }
+# Ein- und Austritt (1.19, Werkzeug person_get): Nadja ist vor 30 Tagen ausgetreten
+MEMBERSHIP: dict[str, tuple[date | None, int | None]] = {"nadja": (date(2015, 8, 1), 30)}
+# Konten, deren Sitzung im Testlauf einen zweiten Faktor nachweist (access.manage verlangt MFA)
+MFA_USERS = frozenset({"lena"})
 FOREIGN_PERSON = ("Fritz", "Nebiker")
 
 # Kontaktdaten (nie an den Anbieter; Geburtsdaten nie, Telefon/Adresse nur als Platzhalter)
@@ -252,7 +258,14 @@ UPCOMING_EVENTS = [
     ("Gruppenstunde: Feuer machen", 3, "group_session", "Waldhütte", time(14, 0)),
     ("Elternabend Sommerlager 2027", 10, "leader_event", "Schulhaus", time(19, 30)),
     ("Waldweihnacht", 24, "group_session", "Waldhütte", time(17, 0)),
+    # 1.19 (QW3): nächster Anlass mit Leitung («Wann ist der nächste Scharanlass und wer leitet ihn?»)
+    ("Scharanlass Frühlingsplausch", 40, "group_session", "Waldhütte", time(14, 0)),
 ]
+# 1.19 (QW3, Entscheid A2): Rollen an Terminen (Titel -> Feld -> Seed-Personen), als Platzhalter an den Anbieter
+EVENT_ROLES = {
+    "Chlausabend 2025": {"organizer_ids": ["ueli"]},
+    "Scharanlass Frühlingsplausch": {"leadership_ids": ["flora"]},
+}
 SECRET_EVENT = ("Personalgespräch Leitung VERTRAULICH-TERMIN", 5)
 
 
@@ -428,9 +441,13 @@ def seed(db, *, today: date | None = None) -> World:
         # Gespeichert wird E.164 (CHECK der Datenbank), geschrieben wird «079 …»
         db.add(PersonContact(user_id=people[key].id, tenant_id=tenant.id, phone_mobile=e164(phone), street=street, zip=zip_code,
                              town=town, birthdate=birth, country="CH"))
+    for key, (joined, left_days_ago) in MEMBERSHIP.items():
+        people[key].joined_at = joined
+        people[key].left_at = today - timedelta(days=left_days_ago) if left_days_ago is not None else None
     db.flush()
     world = World(tenant_id=tenant.id, foreign_tenant_id=foreign.id,
-                  users={"vreni": people["vreni"].id, "ueli": people["ueli"].id, "housi": people["housi"].id, "fritz": fritz.id},
+                  users={"vreni": people["vreni"].id, "ueli": people["ueli"].id, "housi": people["housi"].id, "lena": people["lena"].id,
+                         "fritz": fritz.id},
                   people={key: person.id for key, person in people.items()}, today=today)
     _setup_assistant(db, tenant.id, people["vreni"].id)
     _setup_assistant(db, foreign.id, fritz.id)
@@ -596,12 +613,16 @@ def _events(db, world: World, people) -> None:
         event.location, event.start_time = location, start
         if title == "Sommerlager 2027":
             event.leadership_ids = [people["vreni"].id, people["res"].id]
+        for field_name, keys in EVENT_ROLES.get(title, {}).items():
+            setattr(event, field_name, [people[key].id for key in keys])
         if attendance:
             add_attendance(event, len(GROUP_SESSIONS) + offset)
     for title, days, category, location, start in UPCOMING_EVENTS:
         event = make_event(db, world.tenant_id, title=title, event_date=world.today + timedelta(days=days),
                            event_category_id=CATEGORY[category])
         event.location, event.start_time = location, start
+        for field_name, keys in EVENT_ROLES.get(title, {}).items():
+            setattr(event, field_name, [people[key].id for key in keys])
     secret_title, secret_days = SECRET_EVENT
     secret = make_event(db, world.tenant_id, title=secret_title, event_date=world.today + timedelta(days=secret_days),
                         event_category_id=CATEGORY["leader_event"])

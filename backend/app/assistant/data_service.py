@@ -11,9 +11,10 @@ Entscheide 14.12.2026 und Grundsatz Anonymisierung. Ablauf einer Frage, die die 
    Gruppe aus R. Jeder Aufruf des Modells läuft über ``executor.run_tool`` (Rechte, Bereich, Stufe,
    Eingabeprüfung, ``policy.emit`` mit ANON und Nachprüfung) in der Werkzeug-Session der eigenen
    Rolle ``hocx_assistant`` (zweite Linie). Deckel je Stufe: Modellaufrufe, Eingabe-Tokens, Zeit.
-3. **«Gründlicher» automatisch** (Entscheid 5): wird M nicht fertig (Deckel oder zwei ungültige
-   Aufrufe hintereinander), stockt hocX die Reservierung auf den Tarif von L auf und macht dort
-   weiter; reicht das Kontingent nicht, bleibt es bei M (Hinweis ``deep_quota``).
+3. **«Gründlicher» nur nach Klick** (Entscheid 24.12.2026, vorher automatisch): wird M nicht fertig
+   (Deckel oder zwei ungültige Aufrufe hintereinander), antwortet hocX mit dem, was da ist, und bietet
+   «Gründlicher versuchen» an (Hinweis ``deep_offer``). Erst die neue Frage mit ``deep=True`` stockt die
+   Reservierung auf den Tarif von L auf; reicht das Kontingent nicht, bleibt es bei M (``deep_quota``).
 4. **Schlussantwort** (JSON): ``found``, ``answer``, ``sources`` (Kennungen ``q…``), ``number_card``
    (``z…``). hocX prüft Kennungen gegen die gelieferten, setzt Zahlen aus den Zähl-Werkzeugen ein
    (``{z1.offen}``; unbekannter Platzhalter verwirft den Satz), entfernt Links, setzt gesendete
@@ -69,7 +70,7 @@ from app.core.security import CurrentUser
 _logger = logging.getLogger("hocx.assistant")
 
 # Gruppen der Einordnung R (Plan 2.1); «mixed» bzw. unbekannt = alle Werkzeuge der erlaubten Bereiche
-GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "mixed")
+GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "people", "access", "mixed")
 # Seitenbereiche (``lib/assistant/status.pageArea``), die als Rückfall der Gruppe gelten (1.19)
 PAGE_GROUPS = frozenset({"todos", "protocols", "events", "files", "lists", "finance"})
 
@@ -86,6 +87,8 @@ class Caps:
 CAPS: dict[str, Caps] = {"M": Caps(calls=5, tokens_in=40_000, seconds=60), "L": Caps(calls=8, tokens_in=150_000, seconds=120)}
 # Zwei ungültige Werkzeugaufrufe hintereinander beenden die Stufe
 MAX_INVALID_STREAK = 2
+# Hinweis «Gründlicher versuchen» (1.19): Stufe M wurde nicht fertig, Stufe L nur nach Klick
+DEEP_OFFER = "deep_offer"
 MAX_SOURCES = 6
 MAX_CARD_VALUES = 12
 MAX_OFFER_OBJECTS = 10
@@ -142,7 +145,10 @@ DATA_SYSTEM = (
     "Stichwort (z. B. «Gruppe», «Einteilung»), dann file_get_text; Finanzzahlen (Ergebnis, "
     "Ertrag, Aufwand je Geschäftsjahr, offene/überfällige Rechnungen, bezahlte Beiträge, Kontoauszüge zur Prüfung, "
     "Saldo je Geldkonto) -> finance_numbers; Mehrwertsteuer je Satz in einem Quartal/Semester/Zeitraum -> finance_vat "
-    "(beide nur wenn angeboten). Findet ein Werkzeug "
+    "(beide nur wenn angeboten); wann eine Person ein- oder ausgetreten ist, ob sie noch Mitglied ist, in welcher "
+    "Gruppe/Stufe/Funktion -> person_get ZUERST (Protokolle höchstens ergänzend); ob eine Person etwas sehen oder "
+    "bearbeiten darf, was sie darf, welche Rollen sie hat -> person_access; wer einen Bereich sehen oder bearbeiten "
+    "darf -> access_who (alle drei nur wenn angeboten). Findet ein Werkzeug "
     "nichts Passendes, versuche ein zweites (z. B. protocol_search nach events_list; file_text_search nach leerem "
     "lists_search oder protocol_search). Ist der Bereich der Seite «files», beginne mit file_text_search.\n"
     "2a. «Was wurde an der Sitzung besprochen?» / «Fasse die Sitzung zusammen»: Fasse die Traktanden, Beschlüsse und "
@@ -606,13 +612,17 @@ def _number_card(principal: AssistantPrincipal, card_id: Any, used_fields: list[
 def choose_card(numbers: dict[str, dict[str, Any]], proposed: Any, text: str, *, delivered_blocks: list[list[str]],
                 count_question: bool) -> str | None:
     """Zahlen-Karte deterministisch (1.18): die Kennung des Modells, wenn sie ein Block eines Zähl-Werkzeugs
-    ist; sonst der Block des ersten Zahl-Platzhalters im Text; bei einer Zählfrage sonst der erste Block
+    ist und die Antwort ihn nutzt bzw. eine Zählfrage vorliegt (1.19); sonst der Block des ersten Zahl-Platzhalters im Text; bei einer Zählfrage sonst der erste Block
     des letzten Zähl-Werkzeugs, das Zahlen geliefert hat."""
     def card_block(key: Any) -> bool:
         block = numbers.get(str(key or ""))
         return block is not None and block.get("tool") in CARD_TOOLS
 
-    if card_block(proposed):
+    used = {match.group(1) for match in _NUMBER_PLACEHOLDER.finditer(text)}
+    if card_block(proposed) and (str(proposed) in used or count_question):
+        # 1.19: die Kennung des Modells nur, wenn die Antwort sich auf diesen Block stützt (ein {z…}-Platzhalter
+        # daraus) oder die Frage nach einer Anzahl fragt - sonst hing z. B. «Pendenzen in Zahlen» an einer
+        # Frage nach einem Austrittsdatum
         return str(proposed)
     for match in _NUMBER_PLACEHOLDER.finditer(text):
         if card_block(match.group(1)):
@@ -762,6 +772,22 @@ class _State:
     stage_tokens: int = 0
 
 
+def _audit_access_lookups(db: Session, user: CurrentUser, principal: AssistantPrincipal) -> None:
+    """Zugriffe anderer Personen angesehen (1.19, wie «Ansehen als» ``user.access_previewed``): je Abfrage
+    ein Eintrag ohne Inhalte (Art, Bereich, Person), mit der App-Rolle nach dem Werkzeugaufruf. Abgelehnte
+    Abfragen (Konto mit mehr Rechten) mit ``outcome=failure``."""
+    if not principal.access_lookups:
+        return
+    from app.services.audit_service import AuditService
+
+    pending, principal.access_lookups = list(principal.access_lookups), []
+    audit = AuditService()
+    for kind, person_id, area_code in pending:
+        audit.log(db, action="assistant.access_viewed", actor=user, entity_type="user" if person_id is not None else "tenant",
+                  entity_id=person_id if person_id is not None else user.current_tenant_id,
+                  details={"kind": kind, "area": area_code}, outcome="failure" if kind.endswith("_denied") else "success")
+
+
 def _call_tools(stage: settings_service.StageModel, request: ToolChatRequest) -> ToolChatResult:
     """Ein Aufruf mit globaler Obergrenze; bei Ausfall einmal das Rückfallmodell desselben Anbieters."""
     from app.assistant import provider
@@ -789,7 +815,7 @@ def _call_tools(stage: settings_service.StageModel, request: ToolChatRequest) ->
 def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
         platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
         confidential: bool, progress: Progress | None = None, cancel: threading.Event | None = None,
-        context: list[str] | None = None, context_withheld: int = 0, context_bind: str = "") -> DataResult:
+        context: list[str] | None = None, context_withheld: int = 0, context_bind: str = "", deep: bool = False) -> DataResult:
     """Werkzeug-Schleife einer Datenfrage (Stufe M, bei Bedarf L). ``usage``/``account`` aus
     ``service`` (Messung, Reservierung); abgerechnet wird dort."""
     from app.assistant import service as base
@@ -823,7 +849,7 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
             return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
                         platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
                         progress=progress, cancel=cancel, context=context or [], context_withheld=context_withheld,
-                        context_bind=context_bind)
+                        context_bind=context_bind, deep=deep)
         finally:
             release_lease(tenant_scope, lease)
             release_lease("assistant_data", lease)
@@ -834,7 +860,7 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
 def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
          platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
          confidential: bool, progress: Progress | None, cancel: threading.Event | None, context: list[str],
-         context_withheld: int, context_bind: str) -> DataResult:
+         context_withheld: int, context_bind: str, deep: bool = False) -> DataResult:
     from app.assistant import service as base
     from app.services.event_service import swiss_today
 
@@ -904,6 +930,18 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
             parsed = _parse_final(model_call(final_call=True, fallback=True).text)
         return parsed
 
+    if deep:
+        # «Gründlicher versuchen» (1.19): Stufe L nur nach dem Klick der Person - Reservierung auf den Tarif von L
+        # aufstocken; reicht das Kontingent nicht, läuft die Frage auf M mit Hinweis
+        if base.escalate_deep(db, account, models):
+            state.stage = "L"
+            principal.deep = True
+            if shadow is not None:
+                shadow.deep = True
+            progress("deep")
+        else:
+            notice = "deep_quota"
+    offer_deep = False
     with ExitStack() as stack:
         tool_db = stack.enter_context(tool_session(principal.tenant_id, level=2 if confidential else 1))
         preview_db = stack.enter_context(tool_session(principal.tenant_id, level=2)) if shadow is not None else None
@@ -933,6 +971,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     check_cancel()
                     outcome = _call_tool(tool_db, principal, offered, call.name, call.arguments)
                     state.tool_calls += 1
+                    _audit_access_lookups(db, user, principal)
                     if outcome.ok and call.name not in used_tools:
                         used_tools.append(call.name)
                     state.invalid_streak = state.invalid_streak + 1 if outcome.invalid else 0
@@ -951,20 +990,12 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     unfinished = True
             if not unfinished:
                 continue
-            # Stufe nicht fertig: automatisch «Gründlicher» (Entscheid 5), sonst Schluss mit dem, was da ist
-            if state.stage == "M":
-                if base.escalate_deep(db, account, models):
-                    progress("deep")
-                    state.stage, state.calls, state.stage_tokens, state.invalid_streak = "L", 0, 0, 0
-                    # Stufe L liest Listen bis 30 Zeilen (Plan 2.2), auch in der stillen Nachprüfung
-                    principal.deep = True
-                    if shadow is not None:
-                        shadow.deep = True
-                    state.stage_started = time.monotonic()
-                    unfinished = False
-                    continue
-                notice = "deep_quota"
-            if state.invalid_streak >= MAX_INVALID_STREAK:
+            # Deckel oder zwei ungültige Aufrufe: nie automatisch «Gründlicher» (Entscheid 24.12.2026) - Schluss mit
+            # dem, was da ist; auf Stufe M bietet hocX «Gründlicher versuchen» an (Klick der Person, Tarif L)
+            if state.stage == "M" and not deep:
+                offer_deep = True
+            if state.invalid_streak >= MAX_INVALID_STREAK and not used_tools:
+                # Nur ungültige Aufrufe, nichts gefunden: keine Schlussantwort
                 final = None
             else:
                 state.messages.append({"role": "user", "content": FINAL_NUDGE})
@@ -975,6 +1006,8 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
             state.messages.append({"role": "assistant", "content": json.dumps(final, ensure_ascii=False)[:4000]})
             state.messages.append({"role": "user", "content": answer_checks.DENIAL_NUDGE})
             final = final_answer() or final
+    if notice is None and offer_deep:
+        notice = DEEP_OFFER
     if notice is None and state.stage == "L":
         notice = "deep_used"
     progress("answer")
@@ -1014,6 +1047,18 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     attributed = attribute_sources(plain, proposed, delivered_sources, principal.sources,
                                    lambda source: anon.unmask(str(source.get("title") or ""))) if plain.strip() else []
     sources = _sources(anon, principal, attributed)
+    if sources:
+        # Fundstellen-Anker (1.19): Stelle im Rohtext, lokal nach der angezeigten Antwort gewählt
+        from sqlalchemy.exc import SQLAlchemyError
+
+        from app.assistant.source_anchors import enrich
+
+        try:
+            with db.begin_nested():
+                sources = enrich(db, user, sources, principal.sources, plain)
+        except SQLAlchemyError as exc:
+            # Fundstelle ist Komfort: die Antwort bleibt, die Quellen ohne Anker (nur der Fehlertyp ins Log)
+            _logger.warning("assistant: Fundstelle nicht bestimmt (%s)", type(exc).__name__)
     found = bool(final.get("found")) and bool(plain.strip()) and (bool(sources) or card is not None)
     if not found:
         return DataResult(kind="data_no_source", stage=state.stage, tool_calls=state.tool_calls, notice=notice,
