@@ -71,7 +71,9 @@
       "area_none": "No area is enabled for this question. You can find the content here:"
     },
     "unavailable": "This answer is no longer available: at least one source is no longer visible to you (e.g. classified higher, permissions changed or deleted).",
-    "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}"
+    "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}",
+    "sourcePdf": "Opens the PDF in a new tab and searches for the passage",
+    "sourceMarked": "Opens the page and highlights the passage"
   },
   "access": {
     "title": "Why you can't see this",
@@ -417,5 +419,10 @@
       "failed": "The list could not be read."
     },
     "takePhoto": "Take photo"
+  },
+  "sourceMark": {
+    "found": "Passage highlighted. Press Escape to remove the highlight.",
+    "section": "Section of the passage highlighted. Press Escape to remove the highlight.",
+    "missing": "The passage is not visible on this page."
   }
 }

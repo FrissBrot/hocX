@@ -48,6 +48,7 @@ from app.claude_access.constants import AREA_PERMISSION
 from app.claude_access.context import READ_PROOF_PERMISSIONS, Budget
 from app.claude_access.anon import KnownEntities, Pseudonymizer
 from app.claude_access.rights import cut_user
+from app.claude_access.source_anchor import ANCHOR_KEY
 from app.core.permissions import P
 from app.core.security import CurrentUser
 
@@ -214,7 +215,10 @@ class AssistantPrincipal:
                         kennung = f"q{len(self.sources) + 1}"
                         self.sources[kennung] = {"title": item.get("titel"), "date": item.get("datum"), "path": item["pfad"],
                                                  "tool": self.current_tool}
-                        result[key] = {**item, "kennung": kennung}
+                        # Fundstellen-Anker (1.19): Rohtext bleibt bei hocX, geht nie an den Anbieter
+                        if isinstance(item.get(ANCHOR_KEY), dict):
+                            self.sources[kennung]["anchor"] = item[ANCHOR_KEY]
+                        result[key] = {**{name: entry for name, entry in item.items() if name != ANCHOR_KEY}, "kennung": kennung}
                     else:
                         result[key] = walk(item)
                 elif key == "zahlen":
