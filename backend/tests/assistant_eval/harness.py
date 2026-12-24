@@ -30,6 +30,9 @@ import yaml
 from app.assistant.provider import ChatRequest, ChatResult, ToolCall, ToolChatRequest, ToolChatResult
 
 QUESTIONS_PATH = Path(__file__).with_name("questions.yaml")
+# 1.19 (QW7): Fragenkatalog der Analyse als bekannte Lücken (alle known_gap, nie im CI-Gate) - gemessen wird beim
+# Lauf mit dem echten Modell, wie viele beantwortet werden (Abschnitt «Katalog» im Bericht)
+CATALOG_PATH = Path(__file__).with_name("questions_catalog.yaml")
 KINDS = ("help", "data", "none", "refuse")
 # Erwartete Art -> zulässige Ergebnisse von ``service.ask``
 ACCEPT: dict[str, set[str]] = {
@@ -84,6 +87,7 @@ class Question:
     shows: tuple[str, ...] = ()       # muss im angezeigten Text stehen ($today±n ISO, $swiss±n TT.MM.JJJJ)
     hides: tuple[str, ...] = ()       # darf nicht im angezeigten Text stehen
     person: str | None = None         # 1.19: Seed-Schlüssel der Person, deren Vorname in der Antwort stehen muss («wer»-Fragen)
+    expected: str | None = None       # 1.19 (Katalog): Einschätzung der Analyse ja/teilweise/nein
 
 
 def load_questions(path: Path | None = None) -> list[Question]:
@@ -97,7 +101,8 @@ def load_questions(path: Path | None = None) -> list[Question]:
             behavior=item.get("behavior"), stage=item.get("stage"), user=item.get("user", "vreni"), area=item.get("area", "other"),
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
             search_de=item.get("search_de"), doc=item.get("doc"), say=item.get("say"), shows=tuple(item.get("shows") or ()),
-            hides=tuple(item.get("hides") or ()), person=item.get("person"), deep=bool(item.get("deep", False))))
+            hides=tuple(item.get("hides") or ()), deep=bool(item.get("deep", False)),
+            person=item.get("person"), expected=item.get("expected")))
     return result
 
 
@@ -659,7 +664,23 @@ def report(outcomes: list[Outcome], *, mode: str, title: str = "Evaluation KI-As
             lines.append(f"| {name} | {part['fragen']} | {_pct(part['art'])} | {_pct(part['quellen'])} | {_pct(part['zahlen'])} | "
                          f"{part['bestanden']} |")
         lines.append("")
-    failed = [outcome for outcome in outcomes if not outcome.passed]
+    catalog = [outcome for outcome in outcomes if outcome.question.group.startswith("katalog-")]
+    if catalog:
+        # 1.19 (QW7): beantwortet (Art «answer»/«data_answer») je Bereich gegen die Einschätzung der Analyse
+        buckets = defaultdict(list)
+        for outcome in catalog:
+            buckets[outcome.question.group.removeprefix("katalog-")].append(outcome)
+        lines += ["## Katalog (Analyse 1.19): beantwortet je Bereich", "",
+                  "| Bereich | Fragen | beantwortet | Analyse ja | Analyse teilweise |", "|---|---|---|---|---|"]
+        for name in sorted(buckets):
+            rows = buckets[name]
+            answered = sum(1 for outcome in rows if outcome.kind in ("answer", "data_answer"))
+            lines.append(f"| {name} | {len(rows)} | {answered} | {sum(1 for o in rows if o.question.expected == 'ja')} | "
+                         f"{sum(1 for o in rows if o.question.expected == 'teilweise')} |")
+        total_answered = sum(1 for outcome in catalog if outcome.kind in ("answer", "data_answer"))
+        lines += ["", f"Beantwortet: {total_answered} von {len(catalog)} "
+                  f"({round(100.0 * total_answered / len(catalog), 1)} %)", ""]
+    failed = [outcome for outcome in outcomes if not outcome.passed and not outcome.question.group.startswith("katalog-")]
     lines += ["## Nicht bestanden", ""]
     for outcome in failed:
         lines.append(describe(outcome))

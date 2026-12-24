@@ -9,6 +9,9 @@ Evaluation».
     python scripts/assistant_eval.py --run --out /tmp/eval.md     # offline: deterministisches Testmodell
     ASSISTANT_EVAL_REAL=1 python scripts/assistant_eval.py --run --real --out /tmp/eval.md
                                                                   # echter Anbieter (nur Infomaniak)
+    python scripts/assistant_eval.py --run --set catalog --out /tmp/katalog.md
+                                                                  # 1.19 (QW7): Fragenkatalog der Analyse (known_gap)
+    python scripts/assistant_eval.py --estimate --set all          # Anzahl Fragen und geschätzte Kosten, ohne Aufruf
 
 ``--real`` nutzt ausschliesslich den in der Server-Konfiguration hinterlegten europäischen Anbieter
 (``app/assistant/provider.py``: ``ASSISTANT_PROVIDER=infomaniak``, ``ASSISTANT_BASE_URL``,
@@ -56,18 +59,56 @@ def _load_world(db):
     return world
 
 
+def _questions(harness, question_set: str) -> list:
+    if question_set == "catalog":
+        return harness.load_questions(harness.CATALOG_PATH)
+    if question_set == "all":
+        return [*harness.load_questions(), *harness.load_questions(harness.CATALOG_PATH)]
+    return harness.load_questions()
+
+
+# Geschätzte Anbieter-Kosten je Frage (CHF, Infomaniak; Richtwert aus dem echten Lauf vom 15.12.2026: 210 Fragen,
+# Einkauf CHF 0.34, Mittel je Datenfrage CHF 0.0018, p50 3.7 s) - aufgerundet
+EST_HELP_CHF = 0.0005
+EST_DATA_CHF = 0.002
+
+
+def _estimate(args) -> int:
+    """Fragen zählen und Kosten grob schätzen - ohne Datenbank, ohne Anbieter."""
+    from tests.assistant_eval import harness
+
+    questions = _questions(harness, args.question_set)
+    if args.subset == "ci":
+        questions = [question for question in questions if question.ci]
+    if args.only:
+        questions = [question for question in questions if question.id.startswith(args.only)]
+    data = sum(1 for question in questions if question.kind in ("data", "none"))
+    other = len(questions) - data
+    cost = data * EST_DATA_CHF + other * EST_HELP_CHF
+    pause = args.pause if args.pause is not None else 12.0
+    print(f"Fragen {len(questions)} (Daten {data}, Hilfe/sonst {other}); geschätzter Einkauf CHF {cost:.2f}; "
+          f"Dauer mit Pause {pause:.0f} s rund {round(len(questions) * (pause + 5) / 60)} Minuten")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluation KI-Assistent (Testmandant)")
     parser.add_argument("--seed", action="store_true", help="Testmandant neu anlegen (löscht den alten)")
     parser.add_argument("--run", action="store_true", help="Testset fahren (legt den Testmandanten vorher neu an)")
     parser.add_argument("--real", action="store_true", help="echter Anbieter statt Testmodell (ASSISTANT_EVAL_REAL=1 nötig)")
     parser.add_argument("--subset", choices=("all", "ci"), default="all")
+    parser.add_argument("--set", dest="question_set", choices=("testset", "catalog", "all"), default="testset",
+                        help="Testset, Fragenkatalog der Analyse 1.19 (bekannte Lücken) oder beides")
+    parser.add_argument("--estimate", action="store_true", help="nur zählen und Kosten schätzen (kein Anbieter, kein Seed)")
     parser.add_argument("--only", default="", help="nur Fragen mit diesem Präfix der Kennung (z. B. de-todo)")
     parser.add_argument("--pause", type=float, default=None, help="Sekunden zwischen Fragen (Standard: real 12, offline 0)")
     parser.add_argument("--out", default="", help="Bericht als Markdown")
     parser.add_argument("--json", default="", help="Kennzahlen als JSON")
     args = parser.parse_args()
 
+    if args.estimate:
+        # Nur Zählen und Schätzen: kein Datenbankzugriff, kein Anbieter
+        return _estimate(args)
     if settings.is_production:
         print("Abbruch: nie gegen eine Produktionsinstanz (HOCX_ENVIRONMENT=production).", file=sys.stderr)
         return 1
@@ -104,7 +145,7 @@ def main() -> int:
                   "Konsole › Betrieb › Assistent: Verfügbarkeit und Datenfragen «Pilot» (Testmandant ist Pilot) "
                   "oder «alle», Bestätigung des Anbieters eingetragen.", file=sys.stderr)
             return 1
-        questions = harness.load_questions()
+        questions = _questions(harness, args.question_set)
         if args.subset == "ci":
             questions = [question for question in questions if question.ci]
         if args.only:

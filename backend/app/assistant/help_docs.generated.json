@@ -448,11 +448,29 @@
    "anchor": "themen",
    "page_title": "KI-Assistent",
    "heading": "Was der Assistent beantwortet",
-   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten.",
+   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten\n stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (und umgekehrt: findet er in den\n Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am\n Schluss mit Quelle gibt.",
    "part": 0
   },
   {
-   "id": "assistent#daten#8",
+   "id": "assistent#das-kann-ich#8",
+   "page": "benutzer/assistent/",
+   "anchor": "das-kann-ich",
+   "page_title": "KI-Assistent",
+   "heading": "Das kann ich",
+   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos, Abgaben, Projekte, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».",
+   "part": 0
+  },
+  {
+   "id": "assistent#beispiele#9",
+   "page": "benutzer/assistent/",
+   "anchor": "beispiele",
+   "page_title": "KI-Assistent",
+   "heading": "Beispielfragen",
+   "text": "Im Startbildschirm stehen Beispielfragen zur Seite, auf der du bist, zum Beispiel:\n- Protokolle: «Fasse die letzte Sitzung zusammen.», «Was wurde zum Jahresbeitrag beschlossen?»\n- Pendenzen: «Was muss ich bis wann erledigen?», «Welche Pendenzen sind überfällig?»\n- Termine: «Wann ist der nächste Anlass und wer leitet ihn?», «Wer hat den letzten Anlass organisiert?»\n- Dateien: «Was steht im Reglement zur Nachtruhe?», «Welche Dokumente wurden diese Woche hochgeladen?»\n- Listen: «Welche Listen gibt es?», «Wer ist für das Material verantwortlich?»",
+   "part": 0
+  },
+  {
+   "id": "assistent#daten#10",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -461,31 +479,13 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#9",
-   "page": "benutzer/assistent/",
-   "anchor": "daten",
-   "page_title": "KI-Assistent",
-   "heading": "Fragen zu euren Daten",
-   "text": "llen der letzten\n Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» Er sucht dabei nur in\n dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als\n Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –\n im Bereich Dateien zuerst dort.\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Ähnliche Wörter: In Protokollen, Dateitexten und Listennamen sucht der Assistent seit 1.19 auch\n nach dem Wortstamm und nach Synonymen – aus dem Grundstock der hocX-Suche und aus eurer eigenen Liste unter\n Einstellungen › Suche & Synonyme. So findet «Sponsoren» die Liste «Sponsoring» und «Mietvertrag» auch einen\n «Pachtvertrag».\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assisten",
-   "part": 1
-  },
-  {
-   "id": "assistent#daten#10",
-   "page": "benutzer/assistent/",
-   "anchor": "daten",
-   "page_title": "KI-Assistent",
-   "heading": "Fragen zu euren Daten",
-   "text": "t sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher versuchen: Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,\n antwortet er mit dem, was er gefunden hat, und bietet den Knopf Gründlicher versuchen an (mit der\n Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,\n bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch\n stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,\n bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Fundstelle markieren: Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf\n die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst au",
-   "part": 2
-  },
-  {
    "id": "assistent#daten#11",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "s dem Text der Quelle (der Satz,\n der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die\n Adresse der Seite.\n - Protokoll: hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.\n Der Fokus steht auf der Stelle; Escape entfernt die Markierung. Findet hocX den Satz nicht\n (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.\n - Pendenz, Termin, Liste: die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: D",
-   "part": 3
+   "text": "llen der letzten\n Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» und darunter Gesucht in\n (die durchsuchten Bereiche, ein Klick öffnet die Seite) sowie die nicht durchsuchten Bereiche mit Grund\n (siehe Das kann ich). Er sucht dabei nur in\n dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als\n Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –\n im Bereich Dateien zuerst dort.\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Ähnliche Wörter: In Protokollen, Dateitexten und Listennamen sucht der Assistent seit 1.19 auch\n nach dem Wortstamm und nach Synonymen – aus dem Grundstock der hocX-Suche und aus eurer eigenen Liste unter\n Einstellungen › Suche & Synonyme. So finde",
+   "part": 1
   },
   {
    "id": "assistent#daten#12",
@@ -493,11 +493,29 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "er Assistent kennt frühere Fragen der Unterhaltung nicht.",
+   "text": "t «Sponsoren» die Liste «Sponsoring» und «Mietvertrag» auch einen\n «Pachtvertrag».\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher versuchen: Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,\n antwortet er mit dem, was er gefunden hat, und bietet den Knopf Gründlicher versuchen an (mit der\n Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,\n bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch\n stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,\n bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Fundstelle ",
+   "part": 2
+  },
+  {
+   "id": "assistent#daten#13",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "markieren: Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf\n die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst aus dem Text der Quelle (der Satz,\n der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die\n Adresse der Seite.\n - Protokoll: hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.\n Der Fokus steht auf der Stelle; Escape entfernt die Markierung. Findet hocX den Satz nicht\n (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.\n - Pendenz, Termin, Liste: die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen n",
+   "part": 3
+  },
+  {
+   "id": "assistent#daten#14",
+   "page": "benutzer/assistent/",
+   "anchor": "daten",
+   "page_title": "KI-Assistent",
+   "heading": "Fragen zu euren Daten",
+   "text": "icht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Jede Frage steht für sich: Der Assistent kennt frühere Fragen der Unterhaltung nicht.",
    "part": 4
   },
   {
-   "id": "assistent#personen#13",
+   "id": "assistent#personen#15",
    "page": "benutzer/assistent/",
    "anchor": "personen",
    "page_title": "KI-Assistent",
@@ -506,7 +524,7 @@
    "part": 0
   },
   {
-   "id": "assistent#finanzzahlen#14",
+   "id": "assistent#finanzzahlen#16",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -515,7 +533,7 @@
    "part": 0
   },
   {
-   "id": "assistent#termine-daten#15",
+   "id": "assistent#termine-daten#17",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -524,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#16",
+   "id": "assistent#meine-aufgaben#18",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -533,7 +551,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#17",
+   "id": "assistent#vertraulich#19",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -542,7 +560,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#18",
+   "id": "assistent#import#20",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -551,7 +569,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#19",
+   "id": "assistent#import#21",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -560,7 +578,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#20",
+   "id": "assistent#einschalten#22",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -569,7 +587,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#21",
+   "id": "assistent#einschalten#23",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -578,7 +596,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#22",
+   "id": "assistent#kontingent#24",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -587,7 +605,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#23",
+   "id": "assistent#pakete#25",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -596,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#24",
+   "id": "assistent#pakete#26",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -605,7 +623,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#25",
+   "id": "assistent#monatsgrenze#27",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -614,7 +632,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#26",
+   "id": "assistent#datenschutz#28",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -623,7 +641,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#27",
+   "id": "assistent#datenschutz#29",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -632,7 +650,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#28",
+   "id": "assistent#datenschutz#30",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
