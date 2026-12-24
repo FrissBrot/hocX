@@ -10,7 +10,9 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.schemas.finance import MAX_RAPPEN
 
 JournalSource = Literal["journal", "opening"]
 LineText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
@@ -24,8 +26,8 @@ class JournalLineWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     account_id: uuid.UUID
-    debit_rappen: int = 0
-    credit_rappen: int = 0
+    debit_rappen: int = Field(default=0, le=MAX_RAPPEN)
+    credit_rappen: int = Field(default=0, le=MAX_RAPPEN)
     text: LineText | None = None
     event_id: uuid.UUID | None = None
     # Aufgabenpaket als zweite, zum Termin orthogonale Kostenstelle (1.18, Paket 3b): nur ein
@@ -113,7 +115,7 @@ class JournalTemplateLine(BaseModel):
 
     account_id: uuid.UUID
     side: Side
-    amount_rappen: int | None = None
+    amount_rappen: int | None = Field(default=None, le=MAX_RAPPEN)
     text: LineText | None = None
 
     @model_validator(mode="after")
