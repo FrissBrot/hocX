@@ -387,6 +387,7 @@ export function CollectiveMembersTable({ members, today, fallbackDueLabel, submi
           <tr key={member.todo_id} className={state === "done" || state === "cancelled" ? "todo-coll-row-closed" : undefined}>
             <td><span className="todo-coll-person"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name } : null} size="sm" />
               <span className="todo-coll-person-text">{name}
+                {member.element_label ? <span className="todo-coll-due-sub muted">{member.element_label}</span> : null}
                 {member.last_reminded_at ? <span className="todo-coll-rem"><ReminderBellIcon />{member.last_reminded_by
                   ? t("lastReminded", { date: formatDate(member.last_reminded_at), name: member.last_reminded_by })
                   : t("lastRemindedNoName", { date: formatDate(member.last_reminded_at) })}</span> : null}
