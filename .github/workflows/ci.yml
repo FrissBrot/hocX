@@ -501,6 +501,7 @@ jobs:
       # Teilmenge: Inventar und Policies, Rechte/Rollen, Mandantentrennung über Routen
       RLS_PR_TESTS: >-
         tests/test_rls_inventory.py
+        tests/test_auth_blocks_persist.py
         tests/test_tenant_rls.py
         tests/test_rbac.py
         tests/test_person_contact.py

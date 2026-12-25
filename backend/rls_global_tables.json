@@ -6,6 +6,8 @@
     "assistant_credit_package": "Globale Referenzdaten: buchbare Pakete «Fragen je Monat» des KI-Assistenten (Plattform-Katalog wie storage_package).",
     "assistant_platform": "Plattform: Verfügbarkeit, Notschalter, Grenzen und Modelltabelle des KI-Assistenten (keine Secrets, keine Mandantendaten).",
     "assistant_platform_month": "Plattform: Einkauf des KI-Assistenten aller Organisationen je Monat (Summe in Mikrofranken für das Monatsbudget, keine Mandantendaten).",
+    "auth_block_history": "Plattform: Wiederholungszähler der Login-Sperren je Pseudonym (7 Tage, 1.19) - nur Pseudonym und Zahl; RLS-Policy nur für den Systemkontext (2160).",
+    "auth_source_block": "Plattform: aktive Login-Sperren des Anmeldeschutzes (Stufe 4/5, 1.19) - nur Pseudonyme (HMAC), nie Adressen; RLS-Policy nur für den Systemkontext (Anmeldung, Plattform-Admin, Job), keine Rechte für Connector/Assistent (2160).",
     "backup_content": "Plattform: Backup-Inventar (Borg), nur Backup-Worker und Plattform-Admin.",
     "backup_event": "Plattform: Backup-Verlauf.",
     "backup_job": "Plattform: Backup-Läufe.",

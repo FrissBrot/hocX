@@ -490,8 +490,9 @@ async def mfa_support_reset_loop() -> None:
 async def auth_security_maintenance_loop() -> None:
     """Anmeldeschutz (Auth-Audit 2026-11-20): Sicherheitsereignisse nach auth_event_retention_days
     löschen (Datenschutz), abgelaufene/widerrufene Sessions und lange unbenutzte Geräte entfernen,
-    Zählerschlüssel ohne Ablauf reparieren (SEC-AUTH-005)."""
-    from app.auth_security import events, sessions
+    Zählerschlüssel ohne Ablauf reparieren (SEC-AUTH-005), abgelaufene Login-Sperren und
+    Wiederholungszähler aus der Datenbank löschen (1.19, auth_security/blocks.py::purge)."""
+    from app.auth_security import blocks, events, sessions
     from app.core.rate_limit import repair_keys_without_ttl
     from sqlalchemy import text
 
@@ -502,9 +503,13 @@ async def auth_security_maintenance_loop() -> None:
             text("DELETE FROM auth_known_device WHERE last_seen_at < now() - make_interval(days => :days) OR revoked_at < now() - interval '30 days'"),
             {"days": settings.auth_device_ttl_days + 30},
         ).rowcount or 0
+        purged_blocks = blocks.purge(db)
         db.commit()
         repaired = repair_keys_without_ttl()
-        return {"events": deleted_events, "sessions": deleted_sessions, "devices": deleted_devices, "repaired_keys": repaired}
+        return {
+            "events": deleted_events, "sessions": deleted_sessions, "devices": deleted_devices, "repaired_keys": repaired,
+            "expired_blocks": purged_blocks["blocks"], "expired_block_history": purged_blocks["history"],
+        }
 
     await run_advisory_locked_loop(name="auth_security_maintenance", interval_seconds=60 * 60, task=_task)
 
