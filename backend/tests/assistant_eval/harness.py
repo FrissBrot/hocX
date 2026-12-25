@@ -42,10 +42,11 @@ ACCEPT: dict[str, set[str]] = {
     "refuse": {"refused"},
 }
 AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists",
-              "people": "/participants/", "access": "/users", "finance": "/finances/"}
+              "people": "/participants/", "access": "/users", "finance": "/finances/",
+              "projects": "/projects/"}
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _PLACEHOLDER = re.compile(r"\[(?:Person|Übername|Organisation|Partnerorganisation|E-Mail|Telefon|Adresse|Ort|Betrag|Konto|"
-                          r"Kennnummer|AHV-Nr\.|Geburtsdatum|Eintrag) \d+\]")
+                          r"Kennnummer|AHV-Nr\.|Geburtsdatum|Eintrag|Projekt) \d+\]")
 _PERSON = re.compile(r"\[Person \d+\]")
 _QUELLE = re.compile(r'"quelle": \{"titel": "((?:[^"\\]|\\.)*)", "datum": (null|"[^"]*"), "pfad": "([^"]*)", "kennung": "(q\d+)"\}')
 _FREE_NUMBER_NOISE = re.compile(

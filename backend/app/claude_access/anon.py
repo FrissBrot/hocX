@@ -13,6 +13,8 @@ vergeben, lokal, ohne externes Modell. Nicht abschaltbar.
   Kontaktdaten und Organisationsadresse, Geburtsdaten aus Kontaktdaten; seit 1.19 (Entscheid A14) die
   Bezeichnungen der Einträge von Listen, aus denen Abgaben entstehen (Firmen, Sponsoren, Lieferanten -
   ``[Eintrag 3]``), auch in Pendenzentiteln («Inserat: [Eintrag 3]»);
+- seit 1.19 (P9, Entscheid 25.12.2026) die Titel **vertraulicher** Projekte, die die fragende Person in der App
+  sieht (``[Projekt 2]``); Titel interner Projekte bleiben Klartext (Personen/Firmen darin ersetzt ANON wie überall);
 - über feste Muster: E-Mail, Telefon (CH und international), IBAN, AHV-Nummer (756…), Post-/Kontonummer,
   Mitglieder- und andere Kennnummern (nur mit Stichwort davor, «Mitglieder-Nr. 1234»), Strasse mit
   Hausnummer, PLZ/Ort, Geldbeträge (CHF, Fr., Franken, EUR, €), Geburtsdaten mit Stichwort («geb.»).
@@ -69,6 +71,8 @@ KINDS: dict[str, str] = {
     "G": "Geburtsdatum",
     # 1.19 (A14): Bezeichnung eines Listeneintrags, aus dem eine Abgabe entsteht (Firmen, Sponsoren)
     "X": "Eintrag",
+    # 1.19 (P9, Entscheid 25.12.2026): Titel eines vertraulichen Projekts (Titel interner Projekte gehen im Klartext)
+    "J": "Projekt",
 }
 _LABEL_TO_KIND = {label.casefold(): code for code, label in KINDS.items()}
 _LABELS_RE = "|".join(re.escape(label) for label in sorted(KINDS.values(), key=len, reverse=True))
@@ -178,6 +182,10 @@ class KnownEntities:
     # (Typ, Schlüssel, Klartext) desselben Platzhalters, den die Texterkennung vergibt (Firma = «R» mit dem Namen,
     # Person = «P» mit ("bp", id), Mitglied = «P» mit der Konto-ID). Anonymisierte Partner fehlen.
     partner_refs: tuple[tuple[int, str, Any, str], ...] = ()
+    # Projekte (1.19, P9): (Projekt-ID, Titel) der **vertraulichen** Projekte, die die fragende Person in der App sieht -
+    # ihr Titel wird überall zu «[Projekt n]» (Frage, Freitext, Werkzeugergebnisse). Nur sichtbare: sonst verriete
+    # die Ersetzung eines eingetippten Titels, dass es ein vertrauliches Projekt dieses Namens gibt (Orakel).
+    projects: tuple[tuple[int, str], ...] = ()
 
 
 # Höchstens so viele Bezeichnungen je Mandant (A14): Obergrenze gegen Ausreisser (Regex und Kosten je Frage)
@@ -247,10 +255,33 @@ def _entry_variants(name: str) -> list[str]:
     return variants
 
 
-def load_known_entities(db, tenant_id: int) -> KnownEntities:
+def _confidential_project_titles(db, viewer) -> list[tuple[int, str]]:
+    """Vertrauliche Projekte (wirksame Stufe ab «vertraulich»), die ``viewer`` in der App sieht
+    (``project_service.scope_for``: Recht, Kreis, Leitung, Stufe der Sitzung; Abo-Funktion mindestens lesend)."""
+    if viewer is None or not viewer.has_feature("projects", write=False):
+        return []
+    from sqlalchemy import select
+
+    from app.models.project_entities import Project
+    from app.services import content_access, project_service
+
+    scope = project_service.scope_for(db, viewer)
+    if scope.is_empty:
+        return []
+    rows = db.execute(
+        select(Project.id, Project.title).where(
+            scope.condition(Project), content_access.effective_level_expr(Project) >= content_access.CONFIDENTIAL,
+        ).order_by(Project.id.desc()).limit(MAX_KNOWN_ENTRIES)
+    )
+    return [(row.id, row.title) for row in rows if row.title]
+
+
+def load_known_entities(db, tenant_id: int, *, viewer=None) -> KnownEntities:
     """Lädt alles, was ANON kennen muss. Läuft mit der **App-Rolle** vor der Werkzeug-Phase
     (``hocx_connector`` darf Kontaktdaten und Organisationsadresse nicht lesen, Migrationen 1030/1500).
-    Nur der eigene Mandant; Partner nur über ``tenant_trust`` (wie die Partnersuche der App)."""
+    Nur der eigene Mandant; Partner nur über ``tenant_trust`` (wie die Partnersuche der App).
+    ``viewer`` (1.19, P9): die fragende Person (volle Sitzung) - nur für die Titel vertraulicher Projekte,
+    die sie in der App sieht; ohne ``viewer`` keine Projekttitel."""
     from sqlalchemy import func, or_, select
 
     from app.models import AppUser
@@ -331,7 +362,9 @@ def load_known_entities(db, tenant_id: int) -> KnownEntities:
     people = people + tuple(partner_people)
     return KnownEntities(people=people, organisations=tuple(organisations), partners=tuple(partners), addresses=tuple(addresses),
                          places=tuple(places), birthdates=tuple(births), entries=tuple(_list_entry_labels(db, tenant_id)),
-                         partner_refs=tuple(partner_refs))
+                         partner_refs=tuple(partner_refs),
+                         projects=tuple(_confidential_project_titles(db, viewer) if viewer is not None
+                                        and viewer.current_tenant_id == tenant_id else ()))
 
 
 def _birth_forms(day: date) -> list[str]:
@@ -441,6 +474,9 @@ class Pseudonymizer:
         for day in known.birthdates:
             for form in _birth_forms(day):
                 self._add(form, _Entry("G", day.isoformat(), form))
+        # Vertrauliche Projekttitel (P9) als Ganzes vor den Namensteilen: ein Name im Titel geht im Platzhalter auf
+        for project_id, title in known.projects:
+            self._add(title, _Entry("J", project_id, _nfc(title)))
         # Teile und Übernamen nach den ganzen Namen: sie übernehmen keinen vorhandenen Schlüssel
         for value, entry in parts + nicknames:
             self._add(value, entry)
@@ -529,6 +565,11 @@ class Pseudonymizer:
             return None
         return next((partner_id for partner_id, (ref_kind, ref_key, _value) in self._partner_refs.items()
                      if ref_kind == kind and ref_key == key), None)
+
+    def project(self, project_id: int, title: str | None) -> str:
+        """Platzhalter «[Projekt n]» für den Titel eines vertraulichen Projekts (strukturiertes Feld, P9) - derselbe
+        wie für den Titel im Text (Schlüssel = Projekt-ID)."""
+        return self.token("J", project_id, _nfc(title) or "")
 
     def amount(self, value: Any, unit: str | None) -> str | None:
         """Geldbetrag aus einem Zahlenfeld (Listen-Spalte mit Währung) als Platzhalter."""

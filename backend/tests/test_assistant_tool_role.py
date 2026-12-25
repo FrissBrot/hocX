@@ -73,6 +73,8 @@ def test_policies_naming_the_connector_name_the_assistant(db):
         "document_extraction",
         # 1.18, P5 (Migration 1540): Listen über ihre Stufe
         "list_definition", "list_entry", "list_column", "list_assignment",
+        # 1.19 (P9, Migration 2190): Projekte über ihre Stufe
+        "project",
     }
     for row in own:
         assert "hocx_assistant_max_level" in row.qual, row.tablename
@@ -140,7 +142,9 @@ _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_ass
                   # 1.19 (Migration 2160): Lieferantenrechnungen einzeln, Zahlungen, Vorsteuer
                   "v_assistant_supplier_invoice", "v_assistant_supplier_invoice_payment", "v_assistant_finance_input_vat",
                   # 1.19 (Migration 2170): Geschäftspartner, Zahler, offene Forderungen je Partner
-                  "v_assistant_business_partner", "v_assistant_partner_payer_link", "v_assistant_partner_receivable")
+                  "v_assistant_business_partner", "v_assistant_partner_payer_link", "v_assistant_partner_receivable",
+                  # 1.19 (Migration 2190, P9): Kostenstelle eines Projekts
+                  "v_assistant_project_finance", "v_assistant_project_cost_target")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
 # (0371), und der Assistent erbte es 1620; die Werkzeug-Phase nutzt es dort aber nicht.
@@ -186,3 +190,17 @@ def test_finance_views_grant_assistant_not_connector(db):
             {"v": view}).scalars())
         assert ROLE in grantees, view
         assert "hocx_connector" not in grantees, view
+
+
+def test_tool_role_reads_only_allowed_project_columns(db):
+    """Projekte (2190): Spaltenrechte nur für Sicht und Anzeige - nie Budget-Felder oder Begründungen; Connector nichts."""
+    def columns(role: str, table: str) -> set[str]:
+        return set(db.execute(text(
+            "SELECT column_name FROM information_schema.column_privileges WHERE table_schema = 'public' AND table_name = :t "
+            "AND grantee = :r AND privilege_type = 'SELECT'"), {"t": table, "r": role}).scalars())
+
+    granted = columns(ROLE, "project")
+    assert {"title", "status", "circle_id", "leader_user_id", "classification", "classification_min"} <= granted
+    assert not granted & {"budget_rappen", "budget_minutes", "billing_mode", "closed_reason", "reopened_reason", "created_by"}
+    assert {"system_key", "name"} <= columns(ROLE, "project_type")
+    assert not columns("hocx_connector", "project") and not columns("hocx_connector", "project_type")

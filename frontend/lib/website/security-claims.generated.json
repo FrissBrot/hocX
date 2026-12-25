@@ -2223,10 +2223,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen (auch Firmen und Sponsoren aus Listen, für die eine Abgabe läuft), Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
-        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations (including companies and sponsors from lists with a running submission), contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Detection runs inside hocX, and dates of birth are never sent",
-        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations (y compris les entreprises et sponsors des listes faisant l’objet d’un dépôt), les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
-        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni (anche aziende e sponsor da liste con una consegna in corso), recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
+        "de": "Was der KI-Assistent an den Anbieter schickt, pseudonymisiert hocX vorher in jedem Fall: Namen von Personen und Organisationen (auch Firmen und Sponsoren aus Listen, für die eine Abgabe läuft), Kontaktangaben, Adressen, Geldbeträge und Kennnummern werden durch Platzhalter ersetzt und erst in der Antwort wieder eingesetzt. Titel vertraulicher Projekte gehen nur als Platzhalter hinaus, Titel interner Projekte im Klartext. Die Erkennung läuft in hocX selbst, Geburtsdaten gehen nie hinaus",
+        "en": "Whatever the AI assistant sends to the provider is always pseudonymised by hocX first: names of people and organisations (including companies and sponsors from lists with a running submission), contact details, addresses, amounts of money and identification numbers are replaced by placeholders and only filled back in for the answer. Titles of confidential projects are only sent as placeholders, titles of internal projects in plain text. Detection runs inside hocX, and dates of birth are never sent",
+        "fr": "Tout ce que l’assistant IA envoie au prestataire est d’abord pseudonymisé par hocX : les noms de personnes et d’organisations (y compris les entreprises et sponsors des listes faisant l’objet d’un dépôt), les coordonnées, les adresses, les montants et les numéros d’identification sont remplacés par des espaces réservés et ne sont réinsérés que dans la réponse. Les titres des projets confidentiels ne partent que sous forme d’espaces réservés, ceux des projets internes en clair. La détection a lieu dans hocX, et les dates de naissance ne sont jamais envoyées",
+        "it": "Tutto ciò che l’assistente IA invia al fornitore viene prima pseudonimizzato da hocX: nomi di persone e organizzazioni (anche aziende e sponsor da liste con una consegna in corso), recapiti, indirizzi, importi e numeri identificativi vengono sostituiti da segnaposto e reinseriti solo nella risposta. I titoli dei progetti confidenziali escono solo come segnaposto, quelli dei progetti interni in chiaro. Il riconoscimento avviene in hocX, e le date di nascita non vengono mai inviate"
       },
       "evidence": [
         {
@@ -2268,6 +2268,16 @@
           "type": "test",
           "path": "backend/tests/test_assistant_my_submissions.py",
           "label": "test_my_submissions_with_fields_and_sponsors_as_placeholders"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/anon.py",
+          "label": "def project"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_projects.py",
+          "label": "test_confidential_project_only_after_confirmation_as_placeholder"
         }
       ]
     },
@@ -2541,10 +2551,10 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Pseudonymisierung erkennt, was hocX kennt, und feste Muster. Nicht erfasste Spitznamen, Namen von Personen ausserhalb Ihrer Organisation und ungewöhnliche Schreibweisen können stehen bleiben; Umstände im Text können eine Person erkennbar machen.",
-        "en": "Pseudonymisation detects what hocX knows plus fixed patterns. Unrecorded nicknames, names of people outside your organisation and unusual spellings may remain; circumstances in the text can make a person identifiable.",
-        "fr": "La pseudonymisation reconnaît ce que hocX connaît ainsi que des motifs fixes. Les surnoms non enregistrés, les noms de personnes extérieures à votre organisation et les graphies inhabituelles peuvent subsister ; le contexte du texte peut rendre une personne identifiable.",
-        "it": "La pseudonimizzazione riconosce ciò che hocX conosce e modelli fissi. Soprannomi non registrati, nomi di persone esterne alla vostra organizzazione e grafie insolite possono rimanere; il contesto del testo può rendere riconoscibile una persona."
+        "de": "Die Pseudonymisierung erkennt, was hocX kennt, und feste Muster. Nicht erfasste Spitznamen, Namen von Personen ausserhalb Ihrer Organisation und ungewöhnliche Schreibweisen können stehen bleiben, ebenso Titel vertraulicher Projekte, die die fragende Person nicht sieht, wenn sie in einem anderen internen Text stehen; Umstände im Text können eine Person erkennbar machen.",
+        "en": "Pseudonymisation detects what hocX knows plus fixed patterns. Unrecorded nicknames, names of people outside your organisation and unusual spellings may remain, as may titles of confidential projects the asking person cannot see when they appear in another internal text; circumstances in the text can make a person identifiable.",
+        "fr": "La pseudonymisation reconnaît ce que hocX connaît ainsi que des motifs fixes. Les surnoms non enregistrés, les noms de personnes extérieures à votre organisation et les graphies inhabituelles peuvent subsister, de même que les titres de projets confidentiels que la personne ne voit pas lorsqu’ils figurent dans un autre texte interne ; le contexte du texte peut rendre une personne identifiable.",
+        "it": "La pseudonimizzazione riconosce ciò che hocX conosce e modelli fissi. Soprannomi non registrati, nomi di persone esterne alla vostra organizzazione e grafie insolite possono rimanere, così come i titoli di progetti confidenziali che la persona non vede quando compaiono in un altro testo interno; il contesto del testo può rendere riconoscibile una persona."
       },
       "evidence": [
         {

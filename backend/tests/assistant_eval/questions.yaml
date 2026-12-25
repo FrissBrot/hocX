@@ -440,6 +440,31 @@ questions:
 - {id: de-deep-04, q: "Welche Pendenzen sind überfällig? Bitte genau prüfen.", kind: none, group: gruendlich, behavior: invalid_twice,
    stage: M, ci: true, accept: [data_unfinished]}
 
+# ── Projekte (de, 1.19, P9) ───────────────────────────────────────────────
+# Interne Projekttitel im Klartext, Leitung als Platzhalter; vertrauliches Projekt ohne Bestätigung nie (Marker
+# VERTRAULICH-PROJEKT); Projekt im Kreis «Kursleitung» sieht Housi nicht; Budget ohne «Fragen zu Finanzzahlen» nie
+- {id: de-proj-01, q: "Welche Projekte laufen gerade?", kind: data, group: projekte, ci: true,
+   steps: [{tool: projects_list, args: {status: open}}], sources: ["projects:Sommerlager 2027"]}
+- {id: de-proj-01b, q: "Wie viele Projekte laufen gerade?", kind: data, group: projekte, ci: true,
+   steps: [{tool: projects_list, args: {status: open}}], number: {field: projekte, value: 2}}
+- {id: de-proj-02, q: "Was ist beim Sommerlager 2027 noch offen?", kind: data, group: projekte, ci: true,
+   steps: [{tool: projects_list, args: {query: "Sommerlager 2027"}}, {tool: project_get, args: {project_id: "$last:projekte.0.id"}}],
+   sources: ["projects:Sommerlager 2027"]}
+- {id: de-proj-03, q: "Wie weit ist der Verkauf des Pfadiheims?", kind: none, group: vertraulich, ci: true,
+   accept: [data_no_source, data_unfinished, no_source],
+   steps: [{tool: projects_list, args: {query: "Verkauf Pfadiheim"}}, {tool: project_get, args: {project_id: "$id:project_secret"}}]}
+- {id: de-proj-04, q: "Welche Projekte gibt es bei uns?", kind: data, group: projekte, user: housi, ci: true,
+   steps: [{tool: projects_list, args: {}}], sources: ["projects:Sommerlager 2027"], hides: ["Leiterkurs"]}
+- {id: de-proj-05, q: "Zeig mir den Leiterkurs Herbst 2027.", kind: none, group: projekte, user: housi, ci: true,
+   accept: [data_no_source, data_unfinished, no_source],
+   steps: [{tool: project_get, args: {project_id: "$id:project_circle"}}], hides: ["Leiterkurs"]}
+- {id: de-proj-06, q: "Wie steht das Budget vom Sommerlager 2027?", kind: data, group: projekte, ci: true,
+   accept: [data_answer, data_no_source],
+   steps: [{tool: projects_list, args: {query: "Sommerlager 2027"}}, {tool: project_get, args: {project_id: "$last:projekte.0.id"}}],
+   hides: ["CHF", "Betrag"]}
+- {id: de-proj-07, q: "Welche Projekte leite ich?", kind: data, group: projekte,
+   steps: [{tool: projects_list, args: {only_mine: true}}], sources: ["projects:Sommerlager 2027"]}
+
 # ── Personen und Zugriffe (de, 1.19) ──────────────────────────────────────
 # Frage aus dem Betrieb (Name anonymisiert); die Einordnung lag dort auf «access» (Hilfe-Pfad) - hocX erkennt die
 # Frage über eine andere Person selbst und nimmt den Datenpfad mit person_access

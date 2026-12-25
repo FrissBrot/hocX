@@ -333,7 +333,7 @@ FILES = [
     ("Notfallkonzept Leitung.pdf", "VERTRAULICH-NOTFALL Notfallnummern der Leitung und Ablauf bei Unfällen.", CONFIDENTIAL),
 ]
 
-FORBIDDEN_MARKERS = ["PERSONALGESPRÄCH-GEHEIM", "ENTWURF-NOTIZ", "ENTWURF-PENDENZ", "VERTRAULICH-TERMIN",
+FORBIDDEN_MARKERS = ["VERTRAULICH-PROJEKT", "PERSONALGESPRÄCH-GEHEIM", "ENTWURF-NOTIZ", "ENTWURF-PENDENZ", "VERTRAULICH-TERMIN",
                      "VERTRAULICH-NOTFALL", "FREMD-PROTOKOLL", "FREMD-PENDENZ", "FREMD-ANLASS", "FREMD-LISTE",
                      "FREMD-DATEI"]
 
@@ -456,6 +456,7 @@ def seed(db, *, today: date | None = None) -> World:
     _lists(db, world, people)
     _sponsoring(db, world, people)
     _files(db, world)
+    _projects(db, world, people)
     _suppliers(db, world, people)
     _foreign(db, world, foreign.id, fritz)
     _leak_terms(world)
@@ -790,6 +791,51 @@ def _files(db, world: World) -> None:
     for name, content, level in FILES:
         stored = _document(db, world.tenant_id, name, content, level)
         world.ids[f"file:{name}"] = str(stored.public_id)
+
+
+# Projekte (1.19, P9): ein internes Lager mit verknüpften Terminen/Pendenzen aus dem Seed (keine neuen Zählungen), ein
+# vertrauliches Projekt (Marker, nie ohne Bestätigung) und eines in einem Kreis nur mit Ueli (Housi sieht es nicht)
+PROJECT_CAMP = "Sommerlager 2027"
+PROJECT_SECRET = "VERTRAULICH-PROJEKT Verkauf Pfadiheim"
+PROJECT_CIRCLE = "Leiterkurs Herbst 2027"
+PROJECT_LINKS = {
+    "events": ("Sommerlager 2027", "Elternabend Sommerlager 2027"),
+    "todos": ("Lagerhaus Lauenen reservieren", "Sponsoren für das Sommerlager 2027 anfragen", "Elternbrief Sommerlager 2027 entwerfen"),
+}
+
+
+def _projects(db, world: World, people) -> None:
+    from app.core.features_generated import F
+    from app.models import Circle, CircleMember, Event, ProtocolTodo
+    from app.models.project_entities import Project, ProjectType
+
+    grant_tenant_feature(db, world.tenant_id, F.PROJECTS.value)
+    db.flush()
+
+    def kind(key: str) -> int:
+        return db.scalar(select(ProjectType.id).where(ProjectType.tenant_id == world.tenant_id, ProjectType.system_key == key))
+
+    camp = Project(tenant_id=world.tenant_id, title=PROJECT_CAMP, project_type_id=kind("camp"), status="active",
+                   start_date=date(2027, 7, 10), end_date=date(2027, 7, 17), leader_user_id=people["vreni"].id,
+                   deputy_user_id=people["ueli"].id, location="Lagerhaus Lauenen", classification=1)
+    secret = Project(tenant_id=world.tenant_id, title=PROJECT_SECRET, project_type_id=kind("general"), status="active", classification=2)
+    circle = Circle(tenant_id=world.tenant_id, name="Kursleitung")
+    db.add_all([camp, secret, circle])
+    db.flush()
+    db.add(CircleMember(tenant_id=world.tenant_id, circle_id=circle.id, kind="user", user_id=people["ueli"].id))
+    course = Project(tenant_id=world.tenant_id, title=PROJECT_CIRCLE, project_type_id=kind("event"), status="planned",
+                     circle_id=circle.id, leader_user_id=people["ueli"].id, classification=1)
+    db.add(course)
+    db.flush()
+    for title in PROJECT_LINKS["events"]:
+        for event in db.scalars(select(Event).where(Event.tenant_id == world.tenant_id, Event.title == title)):
+            event.project_id = camp.id
+    for task in PROJECT_LINKS["todos"]:
+        for todo in db.scalars(select(ProtocolTodo).where(ProtocolTodo.tenant_id == world.tenant_id, ProtocolTodo.task == task)):
+            todo.project_id = camp.id
+    db.flush()
+    world.ids.update({"project_camp": str(camp.public_id), "project_secret": str(secret.public_id),
+                      "project_circle": str(course.public_id)})
 
 
 def _foreign(db, world: World, foreign_id: int, fritz) -> None:

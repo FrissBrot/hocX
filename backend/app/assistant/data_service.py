@@ -70,9 +70,9 @@ from app.core.security import CurrentUser
 _logger = logging.getLogger("hocx.assistant")
 
 # Gruppen der Einordnung R (Plan 2.1); «mixed» bzw. unbekannt = alle Werkzeuge der erlaubten Bereiche
-GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "people", "access", "mixed")
+GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "people", "access", "projects", "mixed")
 # Seitenbereiche (``lib/assistant/status.pageArea``), die als Rückfall der Gruppe gelten (1.19)
-PAGE_GROUPS = frozenset({"todos", "protocols", "events", "files", "lists", "finance"})
+PAGE_GROUPS = frozenset({"todos", "protocols", "events", "files", "lists", "finance", "projects"})
 
 
 @dataclass(frozen=True)
@@ -155,7 +155,9 @@ DATA_SYSTEM = (
     "finance_partners (alle nur wenn angeboten); wann eine Person ein- oder ausgetreten ist, ob sie noch Mitglied ist, in welcher "
     "Gruppe/Stufe/Funktion -> person_get ZUERST (Protokolle höchstens ergänzend); ob eine Person etwas sehen oder "
     "bearbeiten darf, was sie darf, welche Rollen sie hat -> person_access; wer einen Bereich sehen oder bearbeiten "
-    "darf -> access_who (alle drei nur wenn angeboten). Findet ein Werkzeug "
+    "darf -> access_who (alle drei nur wenn angeboten); Projekte, Lager und Anlässe als Ganzes (welche Projekte laufen, "
+    "was beim Projekt X noch offen ist, Termine/Pendenzen/Protokolle/Dateien eines Projekts, Budget oder Kosten eines "
+    "Projekts) -> projects_list, dann project_get (nur wenn angeboten; Zeiterfassung gibt es nicht). Findet ein Werkzeug "
     "nichts Passendes, versuche ein zweites (z. B. protocol_search nach events_list; file_text_search nach leerem "
     "lists_search oder protocol_search). Ist der Bereich der Seite «files», beginne mit file_text_search.\n"
     "2a. «Was wurde an der Sitzung besprochen?» / «Fasse die Sitzung zusammen»: Fasse die Traktanden, Beschlüsse und "
@@ -164,10 +166,10 @@ DATA_SYSTEM = (
     "date_from/date_to des Sitzungsdatums als Platzhalter {{z1.anwesenheit.anwesend}}, sonst lass die Anwesenheit weg. "
     "Nicht die ganze Teilnehmerliste abschreiben.\n"
     "3. Zahlen rechnet hocX. Bei jeder Frage nach einer Anzahl, Summe oder Quote rufe ein Zähl-Werkzeug auf (todo_stats, "
-    "attendance_stats, stats_overview, finance_numbers, finance_vat, finance_payables, finance_supplier_invoices, finance_partners; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
+    "attendance_stats, stats_overview, finance_numbers, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
     "{{Kennung.Feld}} aus dessen Block «zahlen», z. B. {{z1.ueberfaellig}} oder {{z2.anwesenheit.anwesend}}. Schreibe nie "
     "eine Zahl selbst und zähle nie Zeilen; hocX entfernt freie Zahlen. number_card: Kennung dieses Blocks (z. B. z1), "
-    "sonst leer. Geldbeträge der finance_-Werkzeuge (Ergebnis, Ertrag, Aufwand, Summen, Saldo) kommen bereits als "
+    "sonst leer. Geldbeträge der finance_-Werkzeuge und der Kostenstelle von project_get (Ergebnis, Ertrag, Aufwand, Budget, Summen, Saldo) kommen bereits als "
     "Platzhalter [Betrag n] - übernimm sie unverändert; nur Anzahlen stehen im Block «zahlen» ({{Kennung.Feld}}).\n"
     "4. sources: Kennungen (q1, q2 …) der Zeilen, auf die sich die Antwort stützt (höchstens {max_sources}). Nenne im "
     "Text Titel und Datum der Fundstelle (z. B. Protokoll und Sitzungsdatum), aber nie Links, Pfade oder Kennungen.\n"
@@ -738,6 +740,8 @@ def _offer_objects(db: Session, user: CurrentUser, ids: list[uuid.UUID], preview
     Leseregel der App (``event_read_scope`` der Person: Stufe, Lesekreis), Protokolle und Dateien nur
     bis zur App-Stufe der Person - was sie in der App nicht sähe, erscheint auch hier nicht."""
     from app.models import Event, Protocol, ProtocolTodo, StoredFile
+    from app.models.project_entities import Project
+    from app.services import project_service
     from app.services.content_access import clearance_for, stored_file_within
     from app.services.event_visibility import event_read_scope
 
@@ -756,6 +760,9 @@ def _offer_objects(db: Session, user: CurrentUser, ids: list[uuid.UUID], preview
         ("todos", select(ProtocolTodo.public_id, ProtocolTodo.task, ProtocolTodo.due_date).where(ProtocolTodo.tenant_id == tenant_id)),
         ("files", select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at).where(
             StoredFile.tenant_id == tenant_id, stored_file_within(app_clearance.max_level))),
+        # Projekte (1.19, P9): nur über die Sicht der App (Recht, Kreis, Stufe der Sitzung)
+        ("projects", select(Project.public_id, Project.title, Project.start_date).where(
+            project_service.scope_for(db, user).condition(Project))),
     )
     for area, query in queries:
         model_id = query.selected_columns[0]

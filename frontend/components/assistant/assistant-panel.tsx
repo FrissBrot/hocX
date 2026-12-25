@@ -66,7 +66,7 @@ const AREA_EXAMPLES = { protocols: ["0", "1"], todos: ["0", "1"], events: ["0", 
 /** 1.19 (QW1): Seiten der durchsuchten Bereiche bei «nichts gefunden». */
 const TOPIC_PATHS: Record<string, string> = { todos: "/todos", protocols: "/protocols", events: "/events", files: "/files", lists: "/lists" };
 const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none", "access_admin_only"] as const;
-const AREAS = ["protocols", "todos", "events", "files", "lists", "stats"] as const;
+const AREAS = ["protocols", "todos", "events", "files", "lists", "stats", "projects"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
 const PLACEHOLDER_AREAS = ["protocols", "todos", "events", "files", "lists"] as const;
 const AREA_ICONS: Record<string, ActionIconKey> = { protocols: "protocol", todos: "task", events: "calendar", files: "folder", lists: "list", stats: "grid" };

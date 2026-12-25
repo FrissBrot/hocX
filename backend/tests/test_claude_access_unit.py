@@ -389,12 +389,12 @@ def test_every_tool_handler_returns_output_and_is_registered_with_area_and_permi
                           "todos_list", "events_list", "event_get", "files_search", "file_get_text", "submissions_list", "submission_get", "submission_file_get",
                           "hocx_whoami", "todo_stats", "protocol_search", "file_text_search", "attendance_stats", "stats_overview",
                           "lists_search", "list_get", "finance_numbers", "finance_vat", "finance_payables", "finance_supplier_invoices", "finance_partners",
-                          "person_get", "person_access", "access_who"}
+                          "person_get", "person_access", "access_who", "projects_list", "project_get"}
     for spec in tools.values():
         if spec.overview:
             assert spec.name in ("hocx_overview", "hocx_whoami")
             continue
-        assert spec.area in ("protocols", "photos", "todos", "events", "files", "submissions", "finance", "people", "access") and spec.permission is not None, spec.name
+        assert spec.area in ("protocols", "photos", "todos", "events", "files", "submissions", "finance", "people", "access", "projects") and spec.permission is not None, spec.name
     # Jede registrierte Funktion gibt im Quelltext ein Output(...) zurück (geht durch policy.emit)
     for path in _tool_modules():
         if path.name in ("registry.py", "common.py"):

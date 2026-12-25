@@ -20,9 +20,9 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 
 # Themen mit Datenfragen (Reihenfolge der Anzeige). ``lists``/``stats`` hängen an Protokollen bzw. Terminen.
-DATA_TOPICS = ("todos", "protocols", "events", "files", "lists", "stats", "people", "finance", "access")
+DATA_TOPICS = ("todos", "protocols", "events", "files", "lists", "stats", "people", "projects", "finance", "access")
 # Themen ohne Werkzeug im Assistenten (fest): bewusst draussen oder noch nicht gebaut
-NO_TOOL_TOPICS = ("photos", "submissions", "projects", "finance_items", "settings")
+NO_TOOL_TOPICS = ("photos", "submissions", "finance_items", "settings")
 # Gründe (feste Codes, übersetzt im Frontend: assistant.capabilities.reason.*)
 NOT_YET = "not_yet"
 ORG_OFF = "org_off"
@@ -87,6 +87,9 @@ def overview(db: Session, user: CurrentUser, platform=None, access=None) -> dict
             add(topic, "finance" in areas, NO_PERMISSION if finance_org else ORG_OFF)
         elif topic == "people":
             add(topic, "people" in areas, NO_PERMISSION)
+        elif topic == "projects":
+            # 1.19 (P9): nach den Rechten der Person (Projekte ansehen, Abo-Funktion), kein Org-Bereich
+            add(topic, "projects" in areas, NO_PERMISSION)
         elif topic == "access":
             add(topic, "access" in areas, ADMIN_ONLY)
         else:  # pragma: no cover - feste Liste

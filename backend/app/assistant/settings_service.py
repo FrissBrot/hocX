@@ -372,6 +372,9 @@ def data_access(db: Session, user: CurrentUser, settings: Platform | None = None
         areas.add("people")
     if user.can(P.ACCESS_MANAGE) and user.mfa_verified:
         areas.add("access")
+    # 1.19 (P9): Projekte ebenso nach den Rechten der Person (Projekte ansehen, Abo-Funktion mindestens lesend)
+    if user.can(P.PROJECTS_READ) and user.has_feature(F.PROJECTS, write=False):
+        areas.add("projects")
     return DataAccess(reason=None, areas=frozenset(areas), confidential=bool(row.data_confidential),
                       finance=finance_on)
 

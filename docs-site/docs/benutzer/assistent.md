@@ -235,6 +235,29 @@ den Partner sowie den offenen Lieferantenrechnungen (Anzahl und Betrag, gerechne
 gehen nur als Platzhalter an den KI-Anbieter; Namen, Adressen, E-Mail, IBAN, Partnernummern und Notizen liest der
 Assistent nie.
 
+### Projekte {#projekte-daten}
+
+Seit 1.19 kennt der Assistent die **Projekte** eurer Organisation (Lager, Anlässe, Aufträge) – wenn ihr die
+Funktion Projekte habt und du das Recht «Projekte ansehen» hast. Er sieht genau die Projekte, die du in hocX
+siehst: ein Projekt mit Kreis nur, wenn du im Kreis bist, es leitest oder Projekte verwaltest. So beantwortet er
+Fragen wie «Welche Projekte laufen gerade?», «Welche Projekte leite ich?», «Was ist beim Sommerlager noch
+offen?» oder «Welche Termine hat das Jubiläum?»: je Projekt Nummer, Titel, Art, Status, Zeitraum, Ort, Leitung
+und Stellvertretung, dazu die verknüpften Termine, Protokolle, Pendenzen (offen und erledigt) und Dateien –
+jeweils nur, was du im jeweiligen Bereich ebenfalls sehen darfst und eure Organisation für Datenfragen
+freigegeben hat. Den Kunden nennt er nur mit dem Recht «Geschäftspartner sehen». Zeiterfassung liest er nie.
+
+Mit **Fragen zu Finanzzahlen**, Leserecht für Finanzen und Buchhaltung beantwortet er auch «Wie steht das
+Budget vom Lager?»: je Buch für das aktuelle Geschäftsjahr Budget und Ist von Ertrag und Aufwand, Ergebnis,
+Rest zum Aufwandbudget und das Kostenziel des Projekts – gerechnet wie die Kostenstelle des Projekts in hocX, jeder Betrag
+nur als Platzhalter an den KI-Anbieter.
+
+Titel **interner** Projekte gehen im Klartext an den KI-Anbieter (Namen von Personen und Firmen darin ersetzt
+hocX wie überall). **Vertrauliche** Projekte kommen nur nach Bestätigung je Frage dazu (siehe
+[Vertrauliche Inhalte](#vertraulich)), und ihr Titel geht auch dann nur als Platzhalter wie «[Projekt 1]» hinaus –
+in deiner Frage ebenso, sofern du das Projekt in hocX siehst. Beschreibung, Ort und Schlagwörter eines bestätigten vertraulichen
+Projekts gehen wie andere vertrauliche Inhalte pseudonymisiert mit. Steht der Titel eines vertraulichen Projekts,
+das du nicht siehst, in einem anderen internen Text (z. B. einer Pendenz), erkennt hocX ihn dort nicht.
+
 ### Termine {#termine-daten}
 
 Zu Terminen liest der Assistent seit 1.19 alle Felder, die du in der Terminansicht siehst: Datum und
@@ -262,7 +285,7 @@ Datenschutz).
 Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation **Vertrauliche Inhalte mit
 Bestätigung je Frage** eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem
 Faktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen – Protokolle,
-Termine, Pendenzen und seit 1.19 auch vertrauliche Dateien (deren Text). Dann zeigt
+Termine, Pendenzen und seit 1.19 auch vertrauliche Dateien (deren Text) und Projekte. Dann zeigt
 der Assistent nach der Antwort die Karte **Mit vertraulichen Inhalten fragen?** (Schloss-Symbol, ein
 Hauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit **Betroffene Objekte
 anzeigen** auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf **Mit vertraulichen Inhalten fragen** stellt die Frage erneut
@@ -389,7 +412,8 @@ Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht be
   pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.
 - **Pseudonymisierung (immer an):** Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen
   (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, die Einträge von
-  Listen, für die eine Abgabe läuft (z. B. Sponsoren, als «[Eintrag 1]»), E-Mail-Adressen,
+  Listen, für die eine Abgabe läuft (z. B. Sponsoren, als «[Eintrag 1]»), Titel vertraulicher Projekte, die du
+  siehst (als «[Projekt 1]»), E-Mail-Adressen,
   Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und
   AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten
   Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der

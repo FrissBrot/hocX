@@ -560,7 +560,25 @@
    "part": 2
   },
   {
-   "id": "assistent#termine-daten#20",
+   "id": "assistent#projekte-daten#20",
+   "page": "benutzer/assistent/",
+   "anchor": "projekte-daten",
+   "page_title": "KI-Assistent",
+   "heading": "Projekte",
+   "text": "Seit 1.19 kennt der Assistent die Projekte eurer Organisation (Lager, Anlässe, Aufträge) – wenn ihr die\nFunktion Projekte habt und du das Recht «Projekte ansehen» hast. Er sieht genau die Projekte, die du in hocX\nsiehst: ein Projekt mit Kreis nur, wenn du im Kreis bist, es leitest oder Projekte verwaltest. So beantwortet er\nFragen wie «Welche Projekte laufen gerade?», «Welche Projekte leite ich?», «Was ist beim Sommerlager noch\noffen?» oder «Welche Termine hat das Jubiläum?»: je Projekt Nummer, Titel, Art, Status, Zeitraum, Ort, Leitung\nund Stellvertretung, dazu die verknüpften Termine, Protokolle, Pendenzen (offen und erledigt) und Dateien –\njeweils nur, was du im jeweiligen Bereich ebenfalls sehen darfst und eure Organisation für Datenfragen\nfreigegeben hat. Den Kunden nennt er nur mit dem Recht «Geschäftspartner sehen». Zeiterfassung liest er nie.\nMit Fragen zu Finanzzahlen, Leserecht für Finanzen und Buchhaltung beantwortet er auch «Wie steht das\nBudget vom Lager?»: je Buch für das aktuelle Geschäftsjahr Budget und Ist von Ertrag und Aufwand, Ergebnis,\nRest zum Aufwandbudget und das Kostenziel des Projekts – gerechnet wie die Kostenstelle des Projekts in hocX, jeder Betrag\nnur ",
+   "part": 0
+  },
+  {
+   "id": "assistent#projekte-daten#21",
+   "page": "benutzer/assistent/",
+   "anchor": "projekte-daten",
+   "page_title": "KI-Assistent",
+   "heading": "Projekte",
+   "text": "als Platzhalter an den KI-Anbieter.\nTitel interner Projekte gehen im Klartext an den KI-Anbieter (Namen von Personen und Firmen darin ersetzt\nhocX wie überall). Vertrauliche Projekte kommen nur nach Bestätigung je Frage dazu (siehe\nVertrauliche Inhalte), und ihr Titel geht auch dann nur als Platzhalter wie «[Projekt 1]» hinaus –\nin deiner Frage ebenso, sofern du das Projekt in hocX siehst.",
+   "part": 1
+  },
+  {
+   "id": "assistent#termine-daten#22",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -569,7 +587,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#21",
+   "id": "assistent#meine-aufgaben#23",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -578,16 +596,16 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#22",
+   "id": "assistent#vertraulich#24",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
    "heading": "Vertrauliche Inhalte",
-   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen – Protokolle,\nTermine, Pendenzen und seit 1.19 auch vertrauliche Dateien (deren Text). Dann zeigt\nder Assistent nach der Antwort die Karte Mit vertraulichen Inhalten fragen? (Schloss-Symbol, ein\nHauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit Betroffene Objekte\nanzeigen auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
+   "text": "Vertrauliche Inhalte bleiben standardmässig draussen. Hat eure Organisation Vertrauliche Inhalte mit\nBestätigung je Frage eingeschaltet und darfst du selbst vertrauliche Inhalte sehen (mit zweitem\nFaktor angemeldet), prüft hocX bei jeder Datenfrage, ob vertrauliche Inhalte dazukämen – Protokolle,\nTermine, Pendenzen und seit 1.19 auch vertrauliche Dateien (deren Text) und Projekte. Dann zeigt\nder Assistent nach der Antwort die Karte Mit vertraulichen Inhalten fragen? (Schloss-Symbol, ein\nHauptknopf). Die Liste dieser Inhalte (Titel anonymisiert) klappst du mit Betroffene Objekte\nanzeigen auf. Auf dem Smartphone bleibt der Knopf über der Eingabezeile sichtbar. Erst ein Klick auf Mit vertraulichen Inhalten fragen stellt die Frage erneut\nmit diesen Inhalten – ebenfalls pseudonymisiert. Jede solche Bestätigung wird im Protokoll eurer\nOrganisation festgehalten (ohne Inhalt) und zählt als neue Frage.",
    "part": 0
   },
   {
-   "id": "assistent#import#23",
+   "id": "assistent#import#25",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -596,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#24",
+   "id": "assistent#import#26",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -605,7 +623,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#25",
+   "id": "assistent#einschalten#27",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -614,7 +632,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#26",
+   "id": "assistent#einschalten#28",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -623,7 +641,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#27",
+   "id": "assistent#kontingent#29",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -632,7 +650,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#28",
+   "id": "assistent#pakete#30",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -641,7 +659,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#29",
+   "id": "assistent#pakete#31",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -650,7 +668,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#30",
+   "id": "assistent#monatsgrenze#32",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -659,30 +677,30 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#31",
-   "page": "benutzer/assistent/",
-   "anchor": "datenschutz",
-   "page_title": "KI-Assistent",
-   "heading": "Datenschutz",
-   "text": "- Nur Hilfe (Fragen zu euren Daten aus): An den Anbieter gehen nur die Frage (pseudonymisiert,\n siehe unten), der Bereich der Seite (z. B. «Pendenzen»), die Sprache und Auszüge aus dieser Hilfe.\n Keine Namen, keine Inhalte eurer Organisation, keine Kennung von Person oder Organisation.\n- Mit Fragen zu euren Daten: Zusätzlich gehen Auszüge aus den Inhalten, die der Assistent für die\n Frage nachliest (Titel, Datum, Status, Textauszüge, Zahlen), an den Anbieter – nur was die fragende\n Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer\n pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.\n- Pseudonymisierung (immer an): Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen\n (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, die Einträge von\n Listen, für die eine Abgabe läuft (z. B. Sponsoren, als «[Eintrag 1]»), E-Mail-Adressen,\n Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und\n AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort setzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie ",
-   "part": 0
-  },
-  {
-   "id": "assistent#datenschutz#32",
-   "page": "benutzer/assistent/",
-   "anchor": "datenschutz",
-   "page_title": "KI-Assistent",
-   "heading": "Datenschutz",
-   "text": "nie. Das gilt für eure Frage und für alle Daten, die der\n Assistent liest. Kalenderdaten, Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verla",
-   "part": 1
-  },
-  {
    "id": "assistent#datenschutz#33",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "uf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
+   "text": "- Nur Hilfe (Fragen zu euren Daten aus): An den Anbieter gehen nur die Frage (pseudonymisiert,\n siehe unten), der Bereich der Seite (z. B. «Pendenzen»), die Sprache und Auszüge aus dieser Hilfe.\n Keine Namen, keine Inhalte eurer Organisation, keine Kennung von Person oder Organisation.\n- Mit Fragen zu euren Daten: Zusätzlich gehen Auszüge aus den Inhalten, die der Assistent für die\n Frage nachliest (Titel, Datum, Status, Textauszüge, Zahlen), an den Anbieter – nur was die fragende\n Person sehen darf, höchstens «intern» (vertraulich nur nach Bestätigung je Frage), immer\n pseudonymisiert. Kennungen von Personen und der Name der Organisation gehen nie mit.\n- Pseudonymisierung (immer an): Bevor etwas an den Anbieter geht, ersetzt hocX Namen von Personen\n (auch erfasste Übernamen), den Namen eurer Organisation und von Partnerorganisationen, die Einträge von\n Listen, für die eine Abgabe läuft (z. B. Sponsoren, als «[Eintrag 1]»), Titel vertraulicher Projekte, die du\n siehst (als «[Projekt 1]»), E-Mail-Adressen,\n Telefonnummern, Adressen mit PLZ/Ort, Geldbeträge und Kennnummern (IBAN/Konto, Mitglieder- und\n AHV-Nummer) durch Platzhalter wie «[Person 1]» oder «[Betrag 1]». In der Antwort s",
+   "part": 0
+  },
+  {
+   "id": "assistent#datenschutz#34",
+   "page": "benutzer/assistent/",
+   "anchor": "datenschutz",
+   "page_title": "KI-Assistent",
+   "heading": "Datenschutz",
+   "text": "etzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der\n Assistent liest. Kalenderdaten, Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protoko",
+   "part": 1
+  },
+  {
+   "id": "assistent#datenschutz#35",
+   "page": "benutzer/assistent/",
+   "anchor": "datenschutz",
+   "page_title": "KI-Assistent",
+   "heading": "Datenschutz",
+   "text": "llen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
    "part": 2
   },
   {
