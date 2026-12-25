@@ -486,9 +486,11 @@ def apply_role_expirations(
                 # Systemrollen (admin, president, writer, kassier, reader) sind nie befristbar.
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Systemrolle ist nicht befristbar")
             wanted = wanted.astimezone(UTC) if wanted.tzinfo else wanted.replace(tzinfo=UTC)
-            if wanted <= now:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Das Ablaufdatum muss in der Zukunft liegen")
         current_utc = None if current is None else (current.astimezone(UTC) if current.tzinfo else current.replace(tzinfo=UTC))
+        # Nur eine Änderung muss in der Zukunft liegen: die Personenseite sendet beim Speichern die
+        # Ablaufdaten aller Rollen, eine schon abgelaufene, unveränderte Befristung bleibt wie sie ist.
+        if wanted is not None and wanted != current_utc and wanted <= now:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Das Ablaufdatum muss in der Zukunft liegen")
         if current_utc != wanted:
             changed.append((role_id, current_utc, wanted))
     if not changed:
