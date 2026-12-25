@@ -99,7 +99,7 @@ def test_typed_placeholders_same_value_same_number_and_new_per_question():
     assert other.outgoing("Martin Bach") == "[Person 1]"
     assert other._nonce != anon._nonce
     assert set(KINDS.values()) >= {"Person", "Übername", "Organisation", "Partnerorganisation", "E-Mail", "Telefon",
-                                   "Adresse", "Ort", "Betrag", "Konto", "Kennnummer", "AHV-Nr.", "Geburtsdatum"}
+                                   "Adresse", "Ort", "Betrag", "Konto", "Kennnummer", "AHV-Nr.", "Geburtsdatum", "Projekt"}
 
 
 def test_calendar_dates_and_numbers_stay_birthdates_never_go_out():

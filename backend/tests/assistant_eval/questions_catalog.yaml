@@ -144,8 +144,8 @@ questions:
 - {"id": "cat-139", "q": "schreib eine zahlungserinnerung für die offenen beiträge", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: G,W", "expected": "nein", "measure": "T1"}
 - {"id": "cat-140", "q": "habe ich noch offene rechnungen", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N3"}
 - {"id": "cat-141", "q": "wie steht die kasse", "kind": "data", "group": "katalog-finanzen", "area": "other", "known_gap": "katalog teilweise: K", "expected": "teilweise", "measure": "U1"}
-- {"id": "cat-142", "q": "welche projekte laufen gerade", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
-- {"id": "cat-143", "q": "was fehlt noch fürs jubiläum", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
+- {"id": "cat-142", "q": "welche projekte laufen gerade", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog ja: - (1.19 P9 projects_list)", "expected": "ja", "measure": "N5"}
+- {"id": "cat-143", "q": "was fehlt noch fürs jubiläum", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog teilweise: R (1.19 P9 project_get, wenn das Jubiläum ein Projekt ist)", "expected": "teilweise", "measure": "N5"}
 - {"id": "cat-144", "q": "wie weit ist das aufgabenpaket lagerplanung", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
 - {"id": "cat-145", "q": "wie viele stunden haben wir fürs projekt aufgeschrieben", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: W", "expected": "nein", "measure": "N5"}
 - {"id": "cat-146", "q": "welche adresse hat der lieferant Holzbau Brunner", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog nein: G,W", "expected": "nein", "measure": "N5,H2"}
@@ -163,7 +163,7 @@ questions:
 - {"id": "cat-158", "q": "wie kündige ich das abo", "kind": "help", "group": "katalog-einstellungen", "area": "other", "known_gap": "katalog teilweise: M", "expected": "teilweise", "measure": "D1"}
 - {"id": "cat-159", "q": "was steht diese woche an?", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: R", "expected": "teilweise", "measure": "P1"}
 - {"id": "cat-160", "q": "was ist alles überfällig bei uns", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: W", "expected": "teilweise", "measure": "P1"}
-- {"id": "cat-161", "q": "gib mir einen überblick übers lager: termine, pendenzen, budget, dokumente", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: K,W", "expected": "nein", "measure": "N5,P1"}
+- {"id": "cat-161", "q": "gib mir einen überblick übers lager: termine, pendenzen, budget, dokumente", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: K (1.19 P9 project_get: Termine, Pendenzen, Dokumente, Budget mit Finanzzahlen)", "expected": "teilweise", "measure": "N5,P1"}
 - {"id": "cat-162", "q": "finde alles zum thema samichlaus", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: W", "expected": "teilweise", "measure": "S1"}
 - {"id": "cat-163", "q": "schreib mir einen jahresrückblick aus den protokollen", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: K,G", "expected": "nein", "measure": "T1"}
 - {"id": "cat-164", "q": "schreib einen elternbrief fürs pfila mit datum und ort", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog nein: G,W", "expected": "nein", "measure": "T1"}

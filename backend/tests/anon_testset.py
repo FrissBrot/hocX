@@ -45,6 +45,8 @@ KNOWN = KnownEntities(
     entries=("Bäckerei Hubacher", "Garage Zollinger GmbH", "Café Seeblick"),
     # Geschäftspartner als strukturiertes Feld (1.19, Lieferant einer Rechnung): derselbe Platzhalter wie im Text
     partner_refs=((21, "R", "holzbau schmid ag", "Holzbau Schmid AG"), (22, "P", ("bp", 1), "Regula Imboden")),
+    # Titel vertraulicher Projekte, die die fragende Person sieht (1.19, P9); interne Projekttitel gehören nicht dazu
+    projects=((31, "Umbau Villa Sonnenhalde"), (32, "Fusion mit Nachbarabteilung")),
 )
 
 CASES: list[tuple[str, list[str], list[str]]] = [
@@ -111,6 +113,12 @@ CASES: list[tuple[str, list[str], list[str]]] = [
     ("Sponsoren anfragen: Garage Zollinger GmbH und café seeblick.", ["Garage Zollinger GmbH", "café seeblick"],
      ["Sponsoren anfragen"]),
     ("Die Garage Zollinger zahlt das Inserat, Zelte bringt die Gruppe.", ["Garage Zollinger"], ["Inserat", "Zelte", "Gruppe"]),
+    # ── Vertrauliche Projekte (1.19, P9) ────────────────────────────────
+    ("Beim Umbau Villa Sonnenhalde fehlt noch die Offerte.", ["Umbau Villa Sonnenhalde"], ["fehlt noch die Offerte"]),
+    ("Was ist bei der fusion mit nachbarabteilung offen? Das Sommerlager läuft.", ["fusion mit nachbarabteilung"],
+     ["Sommerlager läuft", "offen"]),
+    # Interner Projekttitel bleibt Klartext, die Person darin nicht
+    ("Projekt Jubiläumsfest mit Vreni Zbinden als Leitung.", ["Vreni Zbinden"], ["Projekt Jubiläumsfest", "Leitung"]),
     # ── Geburtsdaten ────────────────────────────────────────────────────
     ("Anna, geb. 14.03.1990, Jahrgang 1990.", ["Anna", "14.03.1990", "Jahrgang 1990"], []),
     ("Neues Mitglied: geboren am 2. Juli 2011.", ["2. Juli 2011"], ["Neues Mitglied"]),

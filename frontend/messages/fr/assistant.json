@@ -127,7 +127,7 @@
       "access": "Accès d’autres personnes",
       "photos": "Photos",
       "submissions": "Dépôts",
-      "projects": "Projets et lots de tâches",
+      "projects": "Projets",
       "finance_items": "Factures et écritures individuelles",
       "settings": "Paramètres et abonnement"
     },
@@ -348,7 +348,8 @@
     "events": "Rendez-vous",
     "files": "Fichier",
     "lists": "Liste",
-    "stats": "Statistique"
+    "stats": "Statistique",
+    "projects": "Projet"
   },
   "numbers": {
     "title": {

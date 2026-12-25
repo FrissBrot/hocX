@@ -17,7 +17,9 @@ AVAILABLE_AREAS: tuple[str, ...] = ("protocols", "photos", "todos", "events", "f
 # ``area_*``-Spalte und erscheint nie in der Connector-Oberfläche.
 # «people» und «access» (1.19): Personen-Stammdaten bzw. Zugriffe anderer Personen, nur Kanal assistant,
 # Recht nur als Lesenachweis (``context.READ_PROOF_PERMISSIONS``), nie im gekürzten Benutzer.
-TOOL_AREAS: tuple[str, ...] = (*AVAILABLE_AREAS, "finance", "people", "access")
+# «projects» (1.19, P9): Projekte, nur Kanal assistant (der Connector hat keinen Bereich und keine Pseudonymisierung
+# der Titel); Recht ``projects.read`` im gekürzten Benutzer des Assistenten.
+TOOL_AREAS: tuple[str, ...] = (*AVAILABLE_AREAS, "finance", "people", "access", "projects")
 
 # Lese-Allowlist (Plan 4.1, Schritt 7): alles andere fällt immer weg - insbesondere manage/edit,
 # finances.*, fines.*, reports.personal, participants.*, settings.*, access.*, data.export und
@@ -42,6 +44,8 @@ AREA_PERMISSION: dict[str, P] = {
     # 1.19: Personenseite bzw. «Logins & Rollen» - beide nur als Lesenachweis (assistant_context.area_denial)
     "people": P.PARTICIPANTS_READ,
     "access": P.ACCESS_MANAGE,
+    # 1.19 (P9): Projekte wie in der App (Recht, Kreis, Stufe), nur Kanal assistant
+    "projects": P.PROJECTS_READ,
 }
 
 # Fotoquellen, die über den Connector wählbar sind (Bilder). submission_upload stammt von

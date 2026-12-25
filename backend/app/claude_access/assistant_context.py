@@ -63,9 +63,15 @@ ATTENDANCE_PROOFS: frozenset[str] = frozenset({P.ATTENDANCE_MANAGE.value})
 # beiden Sichten der Rolle ``hocx_assistant`` (1780), nie die Finanz-Basistabellen. Nie fines.*,
 # participants.*, meetings.read_drafts, settings.*, data.export. ``meetings.edit`` (Listen) gilt nur als
 # Lesenachweis (``read_proofs``, Paket W), nie im gekürzten Benutzer.
+# 1.19 (P9): ``projects.read`` - Werkzeuge ``projects_list``/``project_get`` (Sicht wie die App: Kreis, Leitung,
+# Stufe); ``projects.manage`` gilt nur als Lesenachweis für «alle Kreise» (``PROJECT_SCOPE_PROOFS``), nie im gekürzten
+# Benutzer (es ist ein Schreibrecht).
 ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset(
-    {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value}
+    {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value, P.PROJECTS_READ.value}
 )
+# Projekte (1.19, P9): wer Projekte verwaltet, sieht in der App alle Kreise (``project_service.scope_for``) - im
+# Assistenten nur als Lesenachweis für diese Sicht (``sources/projects.scope``), nie als Recht eines Werkzeugs.
+PROJECT_SCOPE_PROOFS: frozenset[str] = frozenset({P.PROJECTS_MANAGE.value})
 # Bildtext im Bereich Dateien (Entscheid 22.12.2026, 1.19): erkannten Text von Bildern aus Dateien liest der
 # Assistent nur, wenn die Person Fotos sehen darf (wie in der App). ``photos.read`` gilt dafür nur als
 # Lesenachweis (``read_proofs``, geprüft in ``sources/files._verify_ocr_images``), nie im gekürzten Benutzer -
@@ -75,7 +81,8 @@ IMAGE_TEXT_PROOFS: frozenset[str] = frozenset({P.PHOTOS_READ.value})
 # 1.19: «people» (Personen-Stammdaten, Lesenachweis participants.read) und «access» (Zugriffe anderer
 # Personen, Lesenachweis access.manage mit MFA-Nachweis) - beide folgen den Rechten der Person in der App,
 # kein eigener Org-Bereich (``settings_service.data_access``)
-ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance", "people", "access")
+# 1.19 (P9): «projects» folgt ebenfalls den Rechten der Person (projects.read, Abo-Funktion «projects»)
+ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance", "people", "access", "projects")
 ASSISTANT_BUDGET = Budget(response_chars=6_000, list_rows=15)
 # Stufe L («Gründlicher», Plan 2.2): Listen bis 30 Zeilen; die Zeichen wachsen mit, sonst kürzte ``emit``
 # eine Liste mit 30 Zeilen wieder ab (Deckel der Eingabe-Tokens von L: 150'000)
@@ -309,7 +316,7 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], k
                        mfa_verified=bool(full_user.mfa_verified))
         level = CONFIDENTIAL_LEVEL
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
-    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS | ATTENDANCE_PROOFS
+    proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS | ATTENDANCE_PROOFS | PROJECT_SCOPE_PROOFS
                        if full_user.can(P(permission)))
     if not full_user.mfa_verified:
         # Zugriffe anderer Personen nur aus einer Sitzung mit zweitem Faktor (access.manage verlangt MFA)

@@ -119,7 +119,7 @@ ROUTER_SYSTEM = (
     "group (nur für path=data wichtig): todos = Pendenzen; protocols = Protokolle, Beschlüsse, was besprochen wurde; "
     "events = Termine, Anwesenheit einzelner Termine; files = Dateien und deren Inhalt; lists = Listen; stats = Zahlen, "
     "Statistik, Vergleiche über Zeiträume; finance = Finanzzahlen (Ergebnis, Ertrag, Aufwand, offene oder überfällige "
-    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt); people = andere Personen und Mitglieder (Eintritt, Austritt, "
+    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt); projects = Projekte, Lager, Anlässe und Aufträge als Ganzes (welche laufen, was beim Projekt noch offen ist, Budget eines Projekts); people = andere Personen und Mitglieder (Eintritt, Austritt, "
     "Gruppe, Funktion); access = was eine ANDERE Person sehen oder bearbeiten darf, wer etwas darf; mixed = mehreres "
     "oder unklar. path=access nur für den EIGENEN Zugriff («warum sehe ich …»); «Kann [Person 3] … sehen?», «Wer darf …?» "
     "ist path=data mit group=access. «Was muss ich bis wann erledigen/abgeben?» ist path=data mit group=todos. BEREICH DER SEITE (fester Code wie files, todos, "
@@ -553,7 +553,7 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
     # ANON (1.17): die Frage geht nur pseudonymisiert an den Anbieter (Namen, Organisation, Kontakt-
     # angaben, Beträge, Kennnummern -> «[Person 1]» …); lokale Suche in der Hilfe mit dem Original.
     # Bekannte Daten vor der Reservierung laden (nur lesend, App-Rolle).
-    anon = Pseudonymizer(known=load_known_entities(db, user.current_tenant_id))
+    anon = Pseudonymizer(known=load_known_entities(db, user.current_tenant_id, viewer=user))
     account = _open_account(db, user, platform)
     try:
         result = _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started,
