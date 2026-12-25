@@ -1785,6 +1785,14 @@ auch eine automatische Sperre zur manuellen Stufe 5) und aufhebbar - jeweils mit
 (`security-block`); jedes Setzen/Verlängern/Aufheben erzeugt ein Ereignis `block.set`/`block.clear`
 (gekürztes Subjekt, Admin, ab 1.6 Vorfall) und einen Audit-Eintrag.
 
+**Sperren überleben Neustarts (1.19):** Redis läuft flüchtig (tmpfs, ohne Snapshot). Aktive Sperren und
+der Wiederholungszähler (7 Tage) liegen deshalb zusätzlich in `auth_source_block`/`auth_block_history`
+(Migration 2160, nur Pseudonyme, RLS nur Systemkontext). Nach einem Redis-Neustart bzw. Deploy lädt
+der erste Login bzw. die Sperren-Seite die aktiven Sperren automatisch nach (Merker `authsync:blocks`,
+höchstens alle 5 Minuten ein Abgleich). Aufheben (Konsole, `cli unblock`) löscht in der DB und in Redis.
+Nicht dauerhaft (bewusst): der Zähler «Abgewiesen», die Strike-Zähler (24 h) und die kurzzeitige
+Abweisung bei kritischem Risiko. Abgelaufene Zeilen löscht der Job `auth_security_maintenance`.
+
 **Konsole › Sicherheit (1.6):** *Sperren* zeigt die Abwehrleiter (Stufen 1-3 zählen bewusst **Ereignisse** der letzten 24 h -
 Fehlversuche, wegen Grenzen abgewiesene Versuche, Zusatzprüfungen -, nicht Quellen, weil es dafür nur
 gleitende Redis-Zähler je Quelle ohne Übersicht gibt; 4-5 aktive Sperren), Karten mit Countdown und Zähler «Abgewiesen» (Redis `authblock:hits:*`) und den
