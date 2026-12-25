@@ -157,6 +157,22 @@ def finance_vat(db: Session, ctx: ToolContext, *, book: uuid.UUID | None, month_
     ]
 
 
+_VAT_SETTLED_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, vat_settled_until
+    FROM public.v_assistant_finance_vat_settled
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+    """
+)
+
+
+def finance_vat_settled(db: Session, ctx: ToolContext, *, book: uuid.UUID | None) -> dict[uuid.UUID, tuple[str, str, str]]:
+    """«MWST abgerechnet bis» je Buch (Sicht ``v_assistant_finance_vat_settled``, Migration 2210; nur Bücher mit Datum):
+    Buch-ID → (Name, Währung, Datum JJJJ-MM-TT)."""
+    rows = db.execute(_VAT_SETTLED_SQL, {"book": book}).mappings().all()
+    return {row["book_public_id"]: (row["book_name"], row["currency"], row["vat_settled_until"].isoformat()) for row in rows}
+
+
 # --- Lieferantenrechnungen (1.19 GP6, Sicht v_assistant_finance_payables aus Migration 2100) --------------------
 
 @dataclass(frozen=True)

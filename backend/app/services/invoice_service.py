@@ -70,6 +70,18 @@ class InvoiceError(ValueError):
 
 # --- kleine Hilfen -----------------------------------------------------------------------------
 
+def _require_vat_open(db: Session, invoice: Invoice, on: date) -> None:
+    """«MWST abgerechnet bis» (2210): kein neuer MWST-wirksamer Beleg (Ausstellung, Gutschrift) mit Datum in der schon
+    abgerechneten Periode - klare Ablehnung statt stiller Umdatierung (Entscheid Nutzer 25.12.2026)."""
+    from app.services import fiscal_year_service
+
+    until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
+    if until is not None:
+        raise InvoiceError(
+            f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet. Wähle ein Datum danach.", code="vat_period_settled"
+        )
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -631,6 +643,7 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
     _refresh_recipient_snapshot(db, invoice)
     # Rangfolge: ausdrücklich übergebenes Datum > im Entwurf geplantes Datum > heute.
     issue = issue_date or invoice.draft_issue_date or date.today()
+    _require_vat_open(db, invoice, issue)
     # Beträge mit dem Rechnungsdatum festlegen (1.19 MW: gültiger Steuersatz, Nummer/Konto/Rundung des Buchs als
     # Schnappschuss; ohne MWST unverändert Summe der Positionen). Danach eingefroren (HX006).
     _apply_amounts(db, invoice, lines, issue)
@@ -1125,6 +1138,7 @@ def credit_invoice(
     if not (reason or "").strip():
         raise InvoiceError("Für eine Gutschrift ist ein Grund nötig.", code="reason_required")
     when = credit_date or date.today()
+    _require_vat_open(db, invoice, when)
     book = _book(db, invoice.tenant_id, invoice.book_id)
     if book.method == "double":
         _ensure_opened(db, invoice, actor_user_id, when)
@@ -1217,7 +1231,11 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
         raise InvoiceError("Mit Zahlung ist nur eine Gutschrift möglich, kein Storno.", code="has_payment")
     if not (reason or "").strip():
         raise InvoiceError("Für ein Storno ist ein Grund nötig.", code="reason_required")
-    when = cancel_date or date.today()
+    # Stornodatum in einer abgeschlossenen bzw. MWST-abgerechneten Periode: Gegenbuchung am ersten offenen Tag danach
+    # (wie beim Jahresabschluss); die MWST-Auswertung zählt das Storno dann in der offenen Periode.
+    from app.services import fiscal_year_service
+
+    when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, cancel_date or date.today())
     book = _book(db, invoice.tenant_id, invoice.book_id)
     plain_issue = (invoice.ledger_entry_id is not None and invoice.opening_entry_id is None
                    and not any(row.ledger_entry_id for row in payments_of(db, invoice.id)))

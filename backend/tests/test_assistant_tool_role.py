@@ -144,7 +144,9 @@ _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_ass
                   # 1.19 (Migration 2170): Geschäftspartner, Zahler, offene Forderungen je Partner
                   "v_assistant_business_partner", "v_assistant_partner_payer_link", "v_assistant_partner_receivable",
                   # 1.19 (Migration 2190, P9): Kostenstelle eines Projekts
-                  "v_assistant_project_finance", "v_assistant_project_cost_target")
+                  "v_assistant_project_finance", "v_assistant_project_cost_target",
+                  # 1.19 (Migration 2210): «MWST abgerechnet bis» je Buch
+                  "v_assistant_finance_vat_settled")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
 # (0371), und der Assistent erbte es 1620; die Werkzeug-Phase nutzt es dort aber nicht.

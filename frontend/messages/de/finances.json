@@ -475,7 +475,11 @@
     "vat_report_range": "Zeitraum ungültig: das Ende liegt vor dem Beginn oder der Zeitraum ist länger als drei Jahre.",
     "supplier_invoice_payment": "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen.",
     "invoice_payment": "Diese Buchung gehört zu einer Rechnungszahlung; bitte über den Bankabgleich bzw. die Rechnung rückgängig machen.",
-    "total_not_positive": "Der Zahlbetrag ist 0.00 (oder kleiner). Eine Rechnung braucht einen positiven Betrag – Positionen prüfen; für eine Gratis-Leistung keine Rechnung ausstellen."
+    "total_not_positive": "Der Zahlbetrag ist 0.00 (oder kleiner). Eine Rechnung braucht einen positiven Betrag – Positionen prüfen; für eine Gratis-Leistung keine Rechnung ausstellen.",
+    "vat_period_settled": "Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».",
+    "vat_settled_future": "«MWST abgerechnet bis» darf nicht in der Zukunft liegen.",
+    "vat_settled_requires_vat": "«MWST abgerechnet bis» gibt es nur für Bücher mit MWST.",
+    "vat_settled_invalid": "Das Datum ist ungültig."
   },
   "locked": {
     "label": "Gesperrte Buchung",
@@ -1521,7 +1525,11 @@
       "numberPlaceholder": "CHE-123.456.789 MWST",
       "payableRounding": "Rundung auf 5 Rappen",
       "rateOptionNone": "{label} – an diesem Datum kein Satz",
-      "rateDateHint": "Satz massgebend am {date} (Leistungsdatum, sonst Rechnungsdatum)."
+      "rateDateHint": "Satz massgebend am {date} (Leistungsdatum, sonst Rechnungsdatum).",
+      "settledUntil": "MWST abgerechnet bis",
+      "settledUntilHelp": "Bis zu diesem Tag hast du die MWST mit der ESTV abgerechnet. Rechnungen, Gutschriften, Lieferantenrechnungen sowie Skonto und Abschreibungen mit einem Datum bis zu diesem Tag sind dann gesperrt; Storno und Rückbuchungen bucht hocX am ersten Tag danach. Ein früheres Datum oder ein leeres Feld verlangt eine erneute Bestätigung.",
+      "settledUntilFuture": "Das Datum darf nicht in der Zukunft liegen.",
+      "settledUntilLowered": "Du lockerst die Sperre einer schon abgerechneten MWST-Periode. Beim Speichern bestätigst du das erneut."
     },
     "serviceDate": "Leistungsdatum",
     "serviceDateHint": "Optional. Erscheint auf der Rechnung, wenn gesetzt.",
@@ -1557,7 +1565,8 @@
       "withoutVat": "Ohne MWST",
       "rules": "Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum (abgezogen). Rundungen auf 5 Rappen sind kein Umsatz.",
       "noFiling": "hocX weist die MWST aus, erstellt aber keine Abrechnung für die Steuerverwaltung.",
-      "loadFailed": "Die MWST-Auswertung konnte nicht geladen werden."
+      "loadFailed": "Die MWST-Auswertung konnte nicht geladen werden.",
+      "settledUntil": "MWST abgerechnet bis {date}: in diesem Zeitraum entstehen keine neuen MWST-Belege mehr."
     },
     "linesTotal": "Total Positionen"
   },
@@ -2486,7 +2495,8 @@
       "write_off_not_rest": "Abgeschrieben wird der ganze Restbetrag.",
       "reason_required": "Bitte einen Grund angeben.",
       "date_in_future": "Das Datum liegt in der Zukunft.",
-      "date_before_invoice": "Das Datum liegt vor dem Rechnungsdatum."
+      "date_before_invoice": "Das Datum liegt vor dem Rechnungsdatum.",
+      "vat_period_settled": "Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis»."
     },
     "vatDeclaredTitle": "Vorsteuer laut Beleg",
     "vatDeclaredHelp": "Leer lassen, damit hocX rechnet. Steht auf dem Beleg ein anderer Betrag, hier eintragen – erlaubt sind wenige Rappen Abweichung (höchstens 5 Rp. bzw. 1 Rp. je Zeile).",

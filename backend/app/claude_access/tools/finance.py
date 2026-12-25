@@ -178,15 +178,16 @@ def _rate_label(rate_bp: int | None) -> str:
     description=(
         "Von hocX gerechnete Mehrwertsteuer der Kundenrechnungen je Satz im Zeitraum (ganze Monate): Umsatz netto, "
         "Steuer und Total je Satz, nach Rechnungsdatum, abzüglich Gutschriften und Storno; mit Lieferantenrechnungen "
-        "auch die Vorsteuer je Satz. Nur Summen, keine Rechnungen oder Personen; keine MWST-Abrechnung. Beträge als "
-        "Platzhalter [Betrag n]."
+        "auch die Vorsteuer je Satz, und bis wann die MWST laut Organisation abgerechnet ist. Nur Summen, keine "
+        "Rechnungen oder Personen; keine MWST-Abrechnung. Beträge als Platzhalter [Betrag n]."
     ),
     assistant_description=(
         "MWST je Satz (hocX rechnet): Umsatz netto, Steuer und Total je Satz für ganze Monate month_from..month_to "
         "(JJJJ-MM; Quartal = drei Monate, Semester = sechs). Für «wie viel MWST im 1. Quartal», «Umsatz zum Normalsatz "
         "im Semester», «wie viel Vorsteuer aus Lieferantenrechnungen» (vorsteuer, vorsteuer_saetze). Beträge kommen als "
-        "[Betrag n] (unverändert übernehmen), Anzahlen in zahlen. hocX erstellt keine MWST-Abrechnung und rechnet keine "
-        "Zahllast."
+        "[Betrag n] (unverändert übernehmen), Anzahlen in zahlen. abgerechnet_bis je Buch: bis zu diesem Tag hat die "
+        "Organisation die MWST abgerechnet (dort keine neuen Belege mehr; fehlt es, ist nichts festgehalten); für «bis "
+        "wann ist die MWST abgerechnet». hocX erstellt keine MWST-Abrechnung und rechnet keine Zahllast."
     ),
 )
 def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
@@ -203,6 +204,7 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
     with_input = principal.user.has_feature("business_partners", write=False)
     input_rows = source.finance_input_vat(db, principal, book=args.book, month_from=start, month_to=end) if with_input else []
 
+    settled = source.finance_vat_settled(db, principal, book=args.book)
     by_book: dict[uuid.UUID, dict[str, Any]] = {}
     for row in rows:
         entry = by_book.setdefault(row.book_public_id, {
@@ -216,6 +218,9 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
             "name": row.book_name, "currency": row.currency, "rates": {}, "input": {},
         })
         entry["input"][row.rate_bp] = entry["input"].get(row.rate_bp, 0) + row.captured_vat_rappen - row.reduced_vat_rappen
+    for book_public_id, (name, currency, until) in settled.items():
+        # auch ohne Umsatz im Zeitraum: «bis wann ist die MWST abgerechnet» beantworten
+        by_book.setdefault(book_public_id, {"name": name, "currency": currency, "rates": {}, "input": {}})["settled"] = until
 
     buecher = []
     for entry in by_book.values():
@@ -235,6 +240,8 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
             "total": _amount(masker, net_total + vat_total, currency),
             "zahlen": {"saetze": len(ordered)},
         }
+        if entry.get("settled"):
+            book_entry["abgerechnet_bis"] = entry["settled"]
         if with_input:
             inputs = sorted(entry["input"].items(), key=lambda item: -item[0])
             book_entry["vorsteuer_saetze"] = [{"satz": _rate_label(rate_bp), "vorsteuer": _amount(masker, vat, currency)}

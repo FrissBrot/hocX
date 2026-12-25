@@ -475,7 +475,11 @@
     "vat_report_range": "Periodo non valido: la fine precede l’inizio o il periodo supera tre anni.",
     "supplier_invoice_payment": "Questa registrazione appartiene a una fattura fornitore; annullare lì il pagamento.",
     "invoice_payment": "Questa registrazione appartiene al pagamento di una fattura; annullarla tramite la riconciliazione bancaria o sulla fattura.",
-    "total_not_positive": "L’importo da pagare è 0.00 (o inferiore). Una fattura richiede un importo positivo – verificare le posizioni; non emettere una fattura per una prestazione gratuita."
+    "total_not_positive": "L’importo da pagare è 0.00 (o inferiore). Una fattura richiede un importo positivo – verificare le posizioni; non emettere una fattura per una prestazione gratuita.",
+    "vat_period_settled": "Il periodo IVA di questa data è già conteggiato. Scegli una data dopo «IVA conteggiata fino al».",
+    "vat_settled_future": "«IVA conteggiata fino al» non può essere nel futuro.",
+    "vat_settled_requires_vat": "«IVA conteggiata fino al» esiste solo per i libri con IVA.",
+    "vat_settled_invalid": "La data non è valida."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -1521,7 +1525,11 @@
       "numberPlaceholder": "CHE-123.456.789 IVA",
       "payableRounding": "Arrotondamento a 5 centesimi",
       "rateOptionNone": "{label} – nessuna aliquota a questa data",
-      "rateDateHint": "Aliquota determinante al {date} (data della prestazione, altrimenti data della fattura)."
+      "rateDateHint": "Aliquota determinante al {date} (data della prestazione, altrimenti data della fattura).",
+      "settledUntil": "IVA conteggiata fino al",
+      "settledUntilHelp": "Fino a questo giorno hai conteggiato l’IVA con l’AFC. Fatture, note di credito, fatture dei fornitori nonché sconti e ammortamenti con data fino a questo giorno sono quindi bloccati; hocX registra storni e riaccrediti il primo giorno successivo. Una data precedente o un campo vuoto richiede una nuova conferma.",
+      "settledUntilFuture": "La data non può essere nel futuro.",
+      "settledUntilLowered": "Stai allentando il blocco di un periodo IVA già conteggiato. Lo confermerai di nuovo al salvataggio."
     },
     "serviceDate": "Data della prestazione",
     "serviceDateHint": "Facoltativo. Appare sulla fattura se indicato.",
@@ -1557,7 +1565,8 @@
       "withoutVat": "Senza IVA",
       "rules": "Le fatture contano secondo la data della fattura, note di credito e annullamenti secondo la loro data (dedotti). Gli arrotondamenti a 5 centesimi non sono cifra d’affari.",
       "noFiling": "hocX indica l’IVA ma non allestisce un rendiconto per l’amministrazione fiscale.",
-      "loadFailed": "Non è stato possibile caricare la valutazione IVA."
+      "loadFailed": "Non è stato possibile caricare la valutazione IVA.",
+      "settledUntil": "IVA conteggiata fino al {date}: in questo periodo non nascono più nuovi documenti IVA."
     },
     "linesTotal": "Totale posizioni"
   },
@@ -2486,7 +2495,8 @@
       "write_off_not_rest": "Viene ammortizzato l’intero importo residuo.",
       "reason_required": "Indicare un motivo.",
       "date_in_future": "La data è nel futuro.",
-      "date_before_invoice": "La data precede la data della fattura."
+      "date_before_invoice": "La data precede la data della fattura.",
+      "vat_period_settled": "Il periodo IVA di questa data è già conteggiato. Scegli una data dopo «IVA conteggiata fino al»."
     },
     "vatDeclaredTitle": "Imposta precedente secondo giustificativo",
     "vatDeclaredHelp": "Lasciare vuoto perché hocX calcoli. Se il giustificativo indica un altro importo, inserirlo qui – sono ammessi pochi centesimi di differenza (al massimo 5 ct. o 1 ct. per riga).",

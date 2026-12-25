@@ -545,6 +545,7 @@ def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
 
         if fiscal_year_service.closed_year_for(db, book.id, invoice.invoice_date) is not None:
             raise SupplierInvoiceError("Das Geschäftsjahr des Rechnungsdatums ist abgeschlossen.", code="fiscal_year_closed")
+    _require_vat_open(db, invoice, invoice.invoice_date)
     _refresh_snapshot(db, invoice)
     duplicate = find_duplicate(db, invoice)
     if duplicate is not None:
@@ -705,6 +706,17 @@ def _money_account(db: Session, invoice: SupplierInvoice, finance_account_public
     if account is None or account.book_id != invoice.book_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
     return account
+
+
+def _require_vat_open(db: Session, invoice: SupplierInvoice, on: date) -> None:
+    """«MWST abgerechnet bis» (2210): keine Erfassung und keine Minderung (Skonto/Abschreibung) mit Datum in der schon
+    abgerechneten Periode - klare Ablehnung statt stiller Umdatierung (Entscheid Nutzer 25.12.2026)."""
+    from app.services import fiscal_year_service
+
+    until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
+    if until is not None:
+        raise SupplierInvoiceError(f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet. Wähle ein Datum danach.",
+                                   code="vat_period_settled", params={"date": until.isoformat()})
 
 
 def _require_open_year(db: Session, invoice: SupplierInvoice, on: date) -> None:
@@ -889,6 +901,7 @@ def add_reduction(
 
     if on > swiss_today():
         raise SupplierInvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
+    _require_vat_open(db, invoice, on)
     _ensure_opened(db, invoice, actor_user_id, on)
     money, reduced = amounts_by_kind(db, invoice.id)
     parts, vat, groups = reduction_shares(db, invoice, reduced + amount_rappen)
@@ -969,7 +982,10 @@ def reverse_payment(
     original_entry = db.get(LedgerEntry, payment.ledger_entry_id) if payment.ledger_entry_id else None
     if original_entry is not None and fiscal_year_service.closed_year_for(db, invoice.book_id, original_entry.entry_date) is not None:
         raise SupplierInvoiceError("Das Geschäftsjahr der Buchung ist abgeschlossen.", code="year_closed")
-    reverse_on = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, today)
+    if payment.kind == "payment":
+        reverse_on = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, today)
+    else:  # Rückbuchung einer Minderung ändert die Vorsteuer: nie in eine abgerechnete MWST-Periode (2210)
+        reverse_on = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, today)
     clean = _clean_text(note, max_len=REASON_MAX, code="note")
     new_ids: list[int] = []
     for tx in txs:
@@ -1049,7 +1065,8 @@ def cancel(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, reason:
     clean = _clean_text(reason, max_len=REASON_MAX, code="reason")
     if not clean:
         raise SupplierInvoiceError("Für ein Storno ist ein Grund nötig.", code="reason_required")
-    when = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, today)
+    # Storno mindert die Vorsteuer: nie in ein abgeschlossenes Jahr oder eine abgerechnete MWST-Periode (2210)
+    when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, today)
     if invoice.ledger_entry_id is not None:
         original = db.get(LedgerEntry, invoice.ledger_entry_id)
         rows = list(db.scalars(select(LedgerLine).where(LedgerLine.entry_id == original.id).order_by(LedgerLine.id)))
