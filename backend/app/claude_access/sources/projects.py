@@ -189,7 +189,9 @@ def linked(db: Session, principal: ToolContext, project_id: int, area: str) -> L
     ids = sorted(allowed)
     if area == "events":
         rows = db.execute(select(Event.public_id, Event.title, Event.event_date, Event.is_cancelled)
-                          .where(Event.public_id.in_(ids)).order_by(Event.event_date, Event.id))
+                          .where(Event.public_id.in_(ids), Event.tenant_id == principal.tenant_id,
+                                 principal.clearance.allows(Event))  # Stufe zusätzlich zur Prüfung oben
+                          .order_by(Event.event_date, Event.id))
         items = [Linked(area, row.public_id, row.title or "", row.event_date, "abgesagt" if row.is_cancelled else None) for row in rows]
     elif area == "protocols":
         rows = db.execute(select(Protocol.public_id, Protocol.title, Protocol.protocol_number, Protocol.protocol_date)

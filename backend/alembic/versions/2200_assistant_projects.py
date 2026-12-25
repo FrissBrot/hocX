@@ -1,7 +1,7 @@
 """KI-Assistent: Projekte (hocX 1.19, Paket P9, Register PR-02)
 
-Revision ID: 2190_assistant_projects
-Revises: 2180_assistant_business_partners
+Revision ID: 2200_assistant_projects
+Revises: 2190_finance_open_items
 Create Date: 2026-12-25
 
 Werkzeuge ``projects_list``/``project_get`` (Kanal assistant). Die Werkzeug-Rolle ``hocx_assistant`` liest dafür:
@@ -31,8 +31,8 @@ Datenänderung, keine neue Tabelle, kein neues Recht.
 
 from alembic import op
 
-revision = "2190_assistant_projects"
-down_revision = "2180_assistant_business_partners"
+revision = "2200_assistant_projects"
+down_revision = "2190_finance_open_items"
 branch_labels = None
 depends_on = None
 

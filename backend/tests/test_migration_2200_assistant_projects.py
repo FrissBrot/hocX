@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2190_assistant_projects.
+"""Deploy-naher Migrationstest für 2200_assistant_projects.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Daten in den Tabellen, die die Migration berührt (``project`` gibt es erst ab 2000 - der Seed legt Mandant und
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2190_assistant_projects"
+REVISION = "2200_assistant_projects"
 ROLE = "hocx_assistant"
 VIEWS = ("v_assistant_project_finance", "v_assistant_project_cost_target")
 
@@ -60,7 +60,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2190") as (url, engine):
+    with deploy_db("m2200") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
