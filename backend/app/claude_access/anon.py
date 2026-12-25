@@ -174,6 +174,10 @@ class KnownEntities:
     places: tuple[tuple[str, str], ...] = ()
     birthdates: tuple[date, ...] = ()
     entries: tuple[str, ...] = ()
+    # Geschäftspartner (1.19, Werkzeuge mit Partnerbezug, z. B. Lieferantenrechnungen): interne Partner-ID ->
+    # (Typ, Schlüssel, Klartext) desselben Platzhalters, den die Texterkennung vergibt (Firma = «R» mit dem Namen,
+    # Person = «P» mit ("bp", id), Mitglied = «P» mit der Konto-ID). Anonymisierte Partner fehlen.
+    partner_refs: tuple[tuple[int, str, Any, str], ...] = ()
 
 
 # Höchstens so viele Bezeichnungen je Mandant (A14): Obergrenze gegen Ausreisser (Regex und Kosten je Frage)
@@ -295,6 +299,7 @@ def load_known_entities(db, tenant_id: int) -> KnownEntities:
     from app.models.partner_entities import BusinessPartner
 
     partner_people: list[tuple] = []
+    partner_refs: list[tuple[int, str, Any, str]] = []
     for row in db.execute(
         select(BusinessPartner.id, BusinessPartner.kind, BusinessPartner.name, BusinessPartner.first_name, BusinessPartner.last_name,
                BusinessPartner.street, BusinessPartner.building_number, BusinessPartner.address_extra, BusinessPartner.postal_code,
@@ -305,8 +310,10 @@ def load_known_entities(db, tenant_id: int) -> KnownEntities:
     ):
         if row.kind == "organization" and row.name:
             partners.append(row.name)
+            partner_refs.append((row.id, "R", _fold(row.name), _nfc(row.name)))
         elif row.first_name or row.last_name:
             partner_people.append((("bp", row.id), row.first_name or "", row.last_name or "", None, None))
+            partner_refs.append((row.id, "P", ("bp", row.id), f"{_nfc(row.first_name)} {_nfc(row.last_name)}".strip()))
         street = f"{row.street or ''} {row.building_number or ''}".strip()
         if row.street:
             addresses.append(street)
@@ -314,9 +321,17 @@ def load_known_entities(db, tenant_id: int) -> KnownEntities:
             addresses.append(row.address_extra)
         if row.postal_code or row.town:
             places.append((row.postal_code or "", row.town or ""))
+    # Mitglieds-Partner: Name aus dem Konto (schon in ``people``), Platzhalter derselben Person
+    member_names = {row[0]: (row[3] or f"{row[1] or ''} {row[2] or ''}".strip()) for row in people}
+    for partner_id, member_user_id in db.execute(
+        select(BusinessPartner.id, BusinessPartner.member_user_id)
+        .where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id.is_not(None)).limit(50000)
+    ):
+        partner_refs.append((partner_id, "P", member_user_id, member_names.get(member_user_id, "")))
     people = people + tuple(partner_people)
     return KnownEntities(people=people, organisations=tuple(organisations), partners=tuple(partners), addresses=tuple(addresses),
-                         places=tuple(places), birthdates=tuple(births), entries=tuple(_list_entry_labels(db, tenant_id)))
+                         places=tuple(places), birthdates=tuple(births), entries=tuple(_list_entry_labels(db, tenant_id)),
+                         partner_refs=tuple(partner_refs))
 
 
 def _birth_forms(day: date) -> list[str]:
@@ -374,6 +389,7 @@ class Pseudonymizer:
     _delivered: set[tuple[str, int]] = field(default_factory=set, repr=False)
     _names: dict[int, str] = field(default_factory=dict, repr=False)
     _nicknames: dict[int, str] = field(default_factory=dict, repr=False)
+    _partner_refs: dict[int, tuple[str, Any, str]] = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
         self._token = re.compile(re.escape(_OPEN + self._nonce) + r"([A-Z])(\d+)" + re.escape(_CLOSE))
@@ -413,7 +429,8 @@ class Pseudonymizer:
             for variant in _org_variants(name):
                 self._add(variant, _Entry("O", _fold(name), _nfc(name)))
         for name in known.partners:
-            for variant in _org_variants(name):
+            # Auch ohne Rechtsform («Holzbau Schmid» für «Holzbau Schmid AG», Lieferanten 1.19)
+            for variant in _entry_variants(name):
                 self._add(variant, _Entry("R", _fold(name), _nfc(name)))
         for address in known.addresses:
             self._add(address, _Entry("A", _fold(address), _nfc(address)))
@@ -431,6 +448,7 @@ class Pseudonymizer:
         for label in known.entries:
             for variant in _entry_variants(label):
                 self._add(variant, _Entry("X", _fold(label), _nfc(label)))
+        self._partner_refs = {partner_id: (kind, key, value) for partner_id, kind, key, value in known.partner_refs}
         self._birth_iso = frozenset(day.isoformat() for day in known.birthdates)
         self._towns = SWISS_TOWNS | frozenset(_fold(town) for _zip, town in known.places if town)
         if self._entries:
@@ -474,6 +492,20 @@ class Pseudonymizer:
         if person_id is None:
             return "[Person]"
         return self.token("P", person_id, self._names.get(person_id, ""))
+
+    def partner(self, partner_id: int | None) -> str | None:
+        """Platzhalter eines Geschäftspartners aus einem strukturierten Feld (z. B. Lieferant einer Rechnung):
+        derselbe wie für den Namen im Text (Firma ``[Partnerorganisation n]``, Person ``[Person n]``). Unbekannt
+        (anonymisiert, fremd) -> None; der Name geht dann nie hinaus."""
+        if partner_id is None:
+            return None
+        ref = self._partner_refs.get(partner_id)
+        if ref is None:
+            return None
+        kind, key, value = ref
+        if kind == "P":
+            return self.token("P", key, self._names.get(key) or value or "")
+        return self.token(kind, key, value)
 
     def amount(self, value: Any, unit: str | None) -> str | None:
         """Geldbetrag aus einem Zahlenfeld (Listen-Spalte mit Währung) als Platzhalter."""

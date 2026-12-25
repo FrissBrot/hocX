@@ -2283,10 +2283,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Finanzzahlen beantwortet der KI-Assistent nur, wenn die Organisation es eigens einschaltet (Standard aus). Dann gehen ausschliesslich von hocX gerechnete Summen und Anzahlen hinaus, jeder Geldbetrag als Platzhalter – nie Einzelbuchungen, Personen, Rechnungsnummern oder IBAN. Der Assistent liest dafür nur Aggregat-Sichten (auch für die MWST je Satz), nie die Finanztabellen",
-        "en": "The AI assistant answers questions about financial figures only if the organisation turns this on separately (off by default). Then only totals and counts computed by hocX leave the system, every amount of money as a placeholder – never individual entries, people, invoice numbers or IBANs. For this the assistant reads only aggregate views (also for VAT by rate), never the finance tables",
-        "fr": "L’assistant IA ne répond aux questions sur les chiffres financiers que si l’organisation l’active expressément (désactivé par défaut). Seuls des totaux et des nombres calculés par hocX sortent alors, chaque montant sous forme d’espace réservé – jamais d’écritures individuelles, de personnes, de numéros de facture ou d’IBAN. Pour cela, l’assistant ne lit que des vues agrégées (aussi pour la TVA par taux), jamais les tables financières",
-        "it": "L’assistente IA risponde a domande sui dati finanziari solo se l’organizzazione lo attiva espressamente (disattivato di default). Allora escono solo totali e conteggi calcolati da hocX, ogni importo come segnaposto – mai singole registrazioni, persone, numeri di fattura o IBAN. A tale scopo l’assistente legge solo viste aggregate (anche per l’IVA per aliquota), mai le tabelle finanziarie"
+        "de": "Finanzzahlen beantwortet der KI-Assistent nur, wenn die Organisation es eigens einschaltet (Standard aus). Dann gehen ausschliesslich von hocX gerechnete Summen und Anzahlen hinaus, jeder Geldbetrag als Platzhalter; einzeln nur Lieferantenrechnungen mit Status, Daten und Beträgen, der Lieferant als Platzhalter – nie Einzelbuchungen, Namen, Adressen, Rechnungsnummern, Referenzen oder IBAN. Der Assistent liest dafür nur eigene Sichten ohne diese Angaben (auch für MWST und Vorsteuer je Satz), nie die Finanztabellen",
+        "en": "The AI assistant answers questions about financial figures only if the organisation turns this on separately (off by default). Then only totals and counts computed by hocX leave the system, every amount of money as a placeholder; individually only supplier invoices with status, dates and amounts, the supplier as a placeholder – never individual entries, names, addresses, invoice numbers, references or IBANs. For this the assistant reads only its own views without these details (also for VAT and input tax by rate), never the finance tables",
+        "fr": "L’assistant IA ne répond aux questions financières que si l’organisation l’active expressément (désactivé par défaut). Seuls sortent alors des totaux et nombres calculés par hocX, chaque montant comme espace réservé ; individuellement seulement les factures fournisseurs (statut, dates, montants), le fournisseur comme espace réservé – jamais d’écritures, noms, adresses, numéros de facture, références ou IBAN. L’assistant ne lit que ses propres vues sans ces données (aussi TVA et impôt préalable par taux), jamais les tables financières",
+        "it": "L’assistente IA risponde a domande finanziarie solo se l’organizzazione lo attiva espressamente (disattivato di default). Escono allora solo totali e conteggi calcolati da hocX, ogni importo come segnaposto; singolarmente solo le fatture dei fornitori (stato, date, importi), il fornitore come segnaposto – mai registrazioni, nomi, indirizzi, numeri di fattura, riferimenti o IBAN. L’assistente legge solo viste proprie senza questi dati (anche IVA e imposta precedente per aliquota), mai le tabelle finanziarie"
       },
       "evidence": [
         {
@@ -2323,6 +2323,21 @@
           "type": "test",
           "path": "backend/tests/test_assistant_tool_role.py",
           "test": "test_tool_role_reads_only_finance_views_not_base_tables"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/2160_assistant_supplier_invoices.py",
+          "symbol": "v_assistant_supplier_invoice"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/anon.py",
+          "symbol": "def partner"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_supplier_invoices.py",
+          "test": "test_supplier_invoices_filters_amounts_and_anon"
         }
       ]
     },

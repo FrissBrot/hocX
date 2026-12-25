@@ -102,7 +102,9 @@ _SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT)
 GLOBAL_LEASE_SECONDS = 240
 # Pfad der «Gefilterten Liste» je Zähl-Werkzeug (fest, relativ zur App)
 CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/events", "stats_overview": "/statistics",
-                              "finance_numbers": "/finances/reports", "finance_vat": "/finances/invoices"}
+                              "finance_numbers": "/finances/reports", "finance_vat": "/finances/invoices",
+                              "finance_payables": "/finances/supplier-invoices",
+                              "finance_supplier_invoices": "/finances/supplier-invoices"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
 _NUMBER_PLACEHOLDER = re.compile(r"\{\s*(z\d{1,3})\.([a-z0-9_.]{1,80})\s*\}")
 # Satzende: nicht nach einer Zahl mit Punkt («21. März», «1. Traktandum» bleiben ein Satz)
@@ -146,8 +148,10 @@ DATA_SYSTEM = (
     "Leiterlisten und Protokolle, die als Datei (Word, PDF, Tabelle) abgelegt sind -> file_text_search mit einem "
     "Stichwort (z. B. «Gruppe», «Einteilung»), dann file_get_text; Finanzzahlen (Ergebnis, "
     "Ertrag, Aufwand je Geschäftsjahr, offene/überfällige Rechnungen, bezahlte Beiträge, Kontoauszüge zur Prüfung, "
-    "Saldo je Geldkonto) -> finance_numbers; Mehrwertsteuer je Satz in einem Quartal/Semester/Zeitraum -> finance_vat "
-    "(beide nur wenn angeboten); wann eine Person ein- oder ausgetreten ist, ob sie noch Mitglied ist, in welcher "
+    "Saldo je Geldkonto) -> finance_numbers; Mehrwertsteuer und Vorsteuer je Satz in einem Quartal/Semester/Zeitraum -> "
+    "finance_vat; was wir Lieferanten insgesamt schulden -> finance_payables; einzelne Lieferantenrechnungen (welche "
+    "fällig/überfällig, bei welchem Lieferanten, Skonto, bezahlt, zur Freigabe) -> finance_supplier_invoices (alle nur "
+    "wenn angeboten); wann eine Person ein- oder ausgetreten ist, ob sie noch Mitglied ist, in welcher "
     "Gruppe/Stufe/Funktion -> person_get ZUERST (Protokolle höchstens ergänzend); ob eine Person etwas sehen oder "
     "bearbeiten darf, was sie darf, welche Rollen sie hat -> person_access; wer einen Bereich sehen oder bearbeiten "
     "darf -> access_who (alle drei nur wenn angeboten). Findet ein Werkzeug "
@@ -159,10 +163,10 @@ DATA_SYSTEM = (
     "date_from/date_to des Sitzungsdatums als Platzhalter {{z1.anwesenheit.anwesend}}, sonst lass die Anwesenheit weg. "
     "Nicht die ganze Teilnehmerliste abschreiben.\n"
     "3. Zahlen rechnet hocX. Bei jeder Frage nach einer Anzahl, Summe oder Quote rufe ein Zähl-Werkzeug auf (todo_stats, "
-    "attendance_stats, stats_overview, finance_numbers, finance_vat; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
+    "attendance_stats, stats_overview, finance_numbers, finance_vat, finance_payables, finance_supplier_invoices; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
     "{{Kennung.Feld}} aus dessen Block «zahlen», z. B. {{z1.ueberfaellig}} oder {{z2.anwesenheit.anwesend}}. Schreibe nie "
     "eine Zahl selbst und zähle nie Zeilen; hocX entfernt freie Zahlen. number_card: Kennung dieses Blocks (z. B. z1), "
-    "sonst leer. Geldbeträge von finance_numbers und finance_vat (Ergebnis, Ertrag, Aufwand, Summen, Saldo) kommen bereits als "
+    "sonst leer. Geldbeträge der finance_-Werkzeuge (Ergebnis, Ertrag, Aufwand, Summen, Saldo) kommen bereits als "
     "Platzhalter [Betrag n] - übernimm sie unverändert; nur Anzahlen stehen im Block «zahlen» ({{Kennung.Feld}}).\n"
     "4. sources: Kennungen (q1, q2 …) der Zeilen, auf die sich die Antwort stützt (höchstens {max_sources}). Nenne im "
     "Text Titel und Datum der Fundstelle (z. B. Protokoll und Sitzungsdatum), aber nie Links, Pfade oder Kennungen.\n"
@@ -293,6 +297,8 @@ def offered_tools(principal: AssistantPrincipal, group: str | None) -> dict[str,
 
     def usable(spec: ToolSpec) -> bool:
         if spec.area is not None and principal.area_denial(spec.area) is not None:
+            return False
+        if any(not principal.user.has_feature(code, write=False) for code in spec.features):
             return False
         if spec.permission is not None and spec.permission.value in READ_PROOF_PERMISSIONS:
             return spec.permission.value in principal.read_proofs
