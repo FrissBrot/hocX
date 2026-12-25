@@ -511,6 +511,19 @@ questions:
            {tool: person_get, args: {person: $person}}, {tool: person_get, args: {person: $person}}],
    sources: ["people:Personenseite"]}
 
+# ── 1.19 Feinschliff nach dem echten Lauf vom 25.12.2026 (Token-Diät, Werkzeugwahl) ─────────────────────────────
+# Ungültiger Parameter: hocX nennt die erlaubten, das Modell korrigiert sich (echter Lauf: todo_stats mit status)
+- {id: de-tune-01, q: "Wie viele Pendenzen sind gerade in Arbeit?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: todo_stats, args: {status: in_progress}}, {tool: todo_stats, args: {}}],
+   number: {field: in_arbeit, truth: todos.in_arbeit}}
+# Schleife: derselbe Aufruf zweimal wird nicht nochmals ausgeführt, die Zahl kommt aus dem ersten
+- {id: de-tune-02, q: "Wie viele Pendenzen sind überfällig? Bitte nochmals nachsehen.", kind: data, group: zahlen, ci: true,
+   steps: [{tool: todo_stats, args: {}}, {tool: todo_stats, args: {}}], number: {field: ueberfaellig, truth: todos.ueberfaellig}}
+# Werkzeug ausserhalb der ersten Auswahl (Einordnung «events», Antwort im Protokoll): wird ausgeführt
+- {id: de-tune-03, q: "Wann kommt der Samichlaus?", kind: data, group: beschluesse, ci: true,
+   steps: [{tool: events_list, args: {query: "Samichlaus"}}, {tool: protocols_list, args: {}}, {tool: protocol_search, args: {query: "Samichlaus"}}],
+   sources: ["protocols@2026-11-11"]}
+
 # ── Français ───────────────────────────────────────────────────────────────
 - {id: fr-01, lang: fr, q: "Comment créer une nouvelle tâche ?", kind: help, search_de: "Pendenz erfassen neu", group: hilfe, ci: true}
 - {id: fr-02, lang: fr, q: "Comment modifier mon mot de passe ?", kind: help, search_de: "Passwort ändern", group: hilfe}
