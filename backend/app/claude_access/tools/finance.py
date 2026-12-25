@@ -539,8 +539,7 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
         if member_id is None or not with_invoicing:
             # Ohne Rechnungsstellung gibt es keine Zahler-Zuordnung (wie /finance/payers)
             data = {**base, "zahlen": {"zahler": 0}, "zahler": []}
-            if member_id is None:
-                data["hinweis"] = PARTNER_UNKNOWN
+            data["hinweis"] = PARTNER_UNKNOWN if member_id is None else "Ohne Rechnungsstellung gibt es keine Zahler-Zuordnung."
             return Output(data=data, area="finance")
         links = source.payer_links(db, principal, member_user_id=member_id)
         rows = {row.partner_id: row for partner_id in {link.partner_id for link in links}
@@ -561,13 +560,14 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
     else:
         partners = source.business_partners(db, principal, role=args.role, include_archived=args.include_archived)
 
-    ids = [row.partner_id for row in partners]
+    # Offene Posten je Partner und Währung - Summen in der Datenbank (ohne Obergrenze), hocX rechnet
+    scope = None if args.partner is None else [row.partner_id for row in partners]
     receivables: dict[int, list] = {}
     if with_invoicing:
-        for item in source.partner_receivables(db, principal, ids):
+        for item in source.partner_receivables(db, principal, scope, today):
             receivables.setdefault(item.partner_id, []).append(item)
     payables: dict[int, list] = {}
-    for item in source.supplier_invoices(db, principal, statuses=source.SUPPLIER_OPEN_STATUSES):
+    for item in source.partner_payables(db, principal, scope, today):
         payables.setdefault(item.partner_id, []).append(item)
     if args.only_open:
         partners = [row for row in partners if receivables.get(row.partner_id) or payables.get(row.partner_id)]
@@ -575,10 +575,8 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
     page = partners[offset:offset + args.limit]
     links_by_partner: dict[int, list] = {}
     if with_invoicing and page:
-        wanted = {row.partner_id for row in page}
-        for link in source.payer_links(db, principal, partner_id=page[0].partner_id if len(page) == 1 else None):
-            if link.partner_id in wanted:
-                links_by_partner.setdefault(link.partner_id, []).append(link)
+        for link in source.payer_links(db, principal, partner_ids=[row.partner_id for row in page]):
+            links_by_partner.setdefault(link.partner_id, []).append(link)
 
     items = []
     for row in page:
@@ -596,21 +594,17 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
                                   for link in links_by_partner.get(row.partner_id, [])][:principal.budget.list_rows]
             own = receivables.get(row.partner_id, [])
             if own:
-                overdue = [r for r in own if r.due_date is not None and r.due_date < today]
                 item["forderungen"] = {
-                    "zahlen": {"offen": len(own), "ueberfaellig": len(overdue)},
-                    "summen": [{"waehrung": currency,
-                                "offen": _amount(masker, sum(r.open_rappen for r in own if r.currency == currency), currency),
-                                "ueberfaellig": _amount(masker, sum(r.open_rappen for r in overdue if r.currency == currency), currency)}
-                               for currency in dict.fromkeys(r.currency for r in own)],
+                    "zahlen": {"offen": sum(r.open_count for r in own), "ueberfaellig": sum(r.overdue_count for r in own)},
+                    "summen": [{"waehrung": r.currency, "offen": _amount(masker, r.open_rappen, r.currency),
+                                "ueberfaellig": _amount(masker, r.overdue_rappen, r.currency)} for r in own],
                 }
         owed = payables.get(row.partner_id, [])
         if owed:
             item["lieferantenrechnungen"] = {
-                "zahlen": {"offen": len(owed)},
-                "summen": [{"waehrung": currency,
-                            "offen": _amount(masker, sum(r.open_rappen for r in owed if r.currency == currency), currency)}
-                           for currency in dict.fromkeys(r.currency for r in owed)],
+                "zahlen": {"offen": sum(r.open_count for r in owed), "ueberfaellig": sum(r.overdue_count for r in owed)},
+                "summen": [{"waehrung": r.currency, "offen": _amount(masker, r.open_rappen, r.currency),
+                            "ueberfaellig": _amount(masker, r.overdue_rappen, r.currency)} for r in owed],
             }
         items.append(item)
     data = {**base, "zahlen": {"treffer": len(partners), "angezeigt": len(items)}, "partner": items,

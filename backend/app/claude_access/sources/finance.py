@@ -390,43 +390,69 @@ _PAYER_SQL = text(
     """
     SELECT partner_id, member_user_id, status, valid_from, valid_to
     FROM public.v_assistant_partner_payer_link
-    WHERE (CAST(:partner AS bigint) IS NULL OR partner_id = CAST(:partner AS bigint))
+    WHERE (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
       AND (CAST(:member AS bigint) IS NULL OR member_user_id = CAST(:member AS bigint))
     ORDER BY link_id DESC
-    LIMIT 500
+    LIMIT 2000
     """
 )
 
 
-def payer_links(db: Session, ctx: ToolContext, *, partner_id: int | None = None, member_user_id: int | None = None) -> list[PayerLinkRow]:
-    """Zahler-Zuordnungen (ohne abgelehnte) eines Partners bzw. Mitglieds."""
-    rows = db.execute(_PAYER_SQL, {"partner": partner_id, "member": member_user_id}).mappings().all()
+def payer_links(db: Session, ctx: ToolContext, *, partner_ids: list[int] | None = None,
+                member_user_id: int | None = None) -> list[PayerLinkRow]:
+    """Zahler-Zuordnungen (ohne abgelehnte) dieser Partner bzw. eines Mitglieds."""
+    rows = db.execute(_PAYER_SQL, {"partners": partner_ids, "member": member_user_id}).mappings().all()
     return [PayerLinkRow(partner_id=int(row["partner_id"]), member_user_id=int(row["member_user_id"]), status=row["status"],
                          valid_from=row["valid_from"], valid_to=row["valid_to"]) for row in rows]
 
 
 @dataclass(frozen=True)
-class ReceivableRow:
+class PartnerOpenRow:
     partner_id: int
     currency: str
-    due_date: date | None
+    open_count: int
     open_rappen: int
+    overdue_count: int
+    overdue_rappen: int
 
 
+# Offene Kundenrechnungen je Partner und Währung (Total − bezahlt, gestellt/teilbezahlt), überfällig = fällig vor heute
 _RECEIVABLE_SQL = text(
     """
-    SELECT partner_id, currency, due_date, open_rappen
+    SELECT partner_id, currency, COUNT(*) AS open_count, COALESCE(SUM(open_rappen), 0) AS open_rappen,
+           COUNT(*) FILTER (WHERE due_date < CAST(:today AS date)) AS overdue_count,
+           COALESCE(SUM(open_rappen) FILTER (WHERE due_date < CAST(:today AS date)), 0) AS overdue_rappen
     FROM public.v_assistant_partner_receivable
-    WHERE partner_id = ANY(CAST(:partners AS bigint[]))
-    LIMIT :max_rows
+    WHERE (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
+    GROUP BY partner_id, currency
+    """
+)
+# Offene Lieferantenrechnungen je Partner und Währung (wie SupplierInvoiceRow.open_rappen für offen/teilbezahlt)
+_PAYABLE_BY_PARTNER_SQL = text(
+    """
+    SELECT partner_id, currency, COUNT(*) AS open_count, COALESCE(SUM(total_rappen - paid_rappen), 0) AS open_rappen,
+           COUNT(*) FILTER (WHERE due_date < CAST(:today AS date)) AS overdue_count,
+           COALESCE(SUM(total_rappen - paid_rappen) FILTER (WHERE due_date < CAST(:today AS date)), 0) AS overdue_rappen
+    FROM public.v_assistant_supplier_invoice
+    WHERE status IN ('open', 'partially_paid')
+      AND (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
+    GROUP BY partner_id, currency
     """
 )
 
 
-def partner_receivables(db: Session, ctx: ToolContext, partner_ids: list[int]) -> list[ReceivableRow]:
-    """Offene Kundenrechnungen (gestellt/teilbezahlt) dieser Partner: Fälligkeit und offener Betrag (Total − bezahlt)."""
-    if not partner_ids:
-        return []
-    rows = db.execute(_RECEIVABLE_SQL, {"partners": partner_ids, "max_rows": MAX_SUPPLIER_ROWS}).mappings().all()
-    return [ReceivableRow(partner_id=int(row["partner_id"]), currency=row["currency"], due_date=row["due_date"],
-                          open_rappen=int(row["open_rappen"])) for row in rows]
+def _open_rows(db: Session, sql, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
+    rows = db.execute(sql, {"partners": partner_ids, "today": today}).mappings().all()
+    return [PartnerOpenRow(partner_id=int(row["partner_id"]), currency=row["currency"], open_count=int(row["open_count"]),
+                           open_rappen=int(row["open_rappen"]), overdue_count=int(row["overdue_count"]),
+                           overdue_rappen=int(row["overdue_rappen"])) for row in rows]
+
+
+def partner_receivables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
+    """Offene Kundenrechnungen je Partner und Währung (Summen in der Datenbank, ohne Obergrenze; None = alle Partner)."""
+    return _open_rows(db, _RECEIVABLE_SQL, partner_ids, today)
+
+
+def partner_payables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
+    """Offene Lieferantenrechnungen je Partner und Währung (nicht archivierte Bücher, wie finance_payables)."""
+    return _open_rows(db, _PAYABLE_BY_PARTNER_SQL, partner_ids, today)
