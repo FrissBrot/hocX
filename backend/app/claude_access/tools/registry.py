@@ -40,6 +40,9 @@ class ToolSpec:
     # Eigene, kürzere Beschreibung für den KI-Assistenten (1.18): wann welches Werkzeug, mit Beispielen;
     # statisch im Code wie ``description``. Ohne Angabe gilt ``description``.
     assistant_description: str | None = None
+    # Abo-Funktionen, die gebucht sein müssen (mindestens lesend, wie ``require_feature(..., write=False)`` der App);
+    # ohne sie wird das Werkzeug weder angeboten noch ausgeführt (1.19, z. B. Lieferantenrechnungen)
+    features: tuple[str, ...] = ()
 
     def offered_to(self, channel: str) -> bool:
         return channel in self.channels
@@ -53,7 +56,8 @@ TOOLS: dict[str, ToolSpec] = {}
 
 def tool(*, name: str, title: str, description: str, input_model: type[BaseModel], area: str | None = None,
          permission: P | None = None, overview: bool = False, group: str | None = None,
-         channels: tuple[str, ...] = ("connector",), assistant_description: str | None = None) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+         channels: tuple[str, ...] = ("connector",), assistant_description: str | None = None,
+         features: tuple[str, ...] = ()) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     if not overview and (area is None or permission is None):
         raise ValueError(f"Werkzeug {name}: Bereich und Berechtigung sind Pflicht")
     if area is not None and area not in TOOL_AREAS:
@@ -73,12 +77,18 @@ def tool(*, name: str, title: str, description: str, input_model: type[BaseModel
     if input_model.model_config.get("extra") != "forbid":
         raise ValueError(f"Werkzeug {name}: Eingabemodell braucht extra='forbid'")
 
+    from app.core.features_generated import F
+
+    known_features = {feature.value for feature in F}
+    if any(code not in known_features for code in features):
+        raise ValueError(f"Werkzeug {name}: unbekannte Abo-Funktion in {features}")
+
     def decorate(handler: Callable[..., Any]) -> Callable[..., Any]:
         if name in TOOLS:
             raise ValueError(f"Werkzeug doppelt registriert: {name}")
         TOOLS[name] = ToolSpec(name=name, title=title, description=description, area=area, permission=permission,
                                input_model=input_model, handler=handler, overview=overview, channels=frozenset(channels),
-                               group=group, assistant_description=assistant_description)
+                               group=group, assistant_description=assistant_description, features=tuple(features))
         return handler
 
     return decorate

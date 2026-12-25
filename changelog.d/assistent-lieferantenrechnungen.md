@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Assistent kennt die Lieferantenrechnungen einzeln.** Mit «Fragen zu Finanzzahlen», Leserecht Finanzen und der Funktion Geschäftspartner beantwortet der Assistent Fragen wie «Welche Lieferantenrechnungen muss ich diese Woche zahlen?», «Welche sind überfällig?», «Wo können wir noch Skonto abziehen?» oder «Welche warten auf die Freigabe?»: je Rechnung Status, Freigabe, Rechnungsdatum, Fälligkeit, Betrag, Vorsteuer, bezahlt, Skonto, Abschreibung, offen und die Skonto-Bedingung (gilt sie heute noch, Zahlbetrag mit Skonto), zu einer Rechnung auch die Zahlungen. Alle Beträge rechnet hocX wie in der Liste; der Lieferant geht nur als Platzhalter an den KI-Anbieter, Adresse, IBAN, Nummern und Referenzen nie. Fragen zur MWST nennen zusätzlich die Vorsteuer je Satz wie die Auswertung «Vorsteuer». Die Summen der offenen Posten zählen die Fälligkeit jetzt nach Schweizer Datum wie die Kacheln der App.

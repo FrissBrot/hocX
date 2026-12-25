@@ -2521,5 +2521,12 @@
     "vatReportReduced": "Riduzioni",
     "vatReportEmpty": "Nessuna imposta precedente nel periodo.",
     "vatReportTotal": "Imposta precedente totale"
+  },
+  "postingAccounts": {
+    "loadFailed": "Non è stato possibile caricare i conti o le categorie. Ricaricare la pagina.",
+    "none_income": "Questo libro non ha ancora una categoria di ricavo.",
+    "none_expense": "Questo libro non ha ancora una categoria di costo.",
+    "none_any": "Questo libro non ha ancora una categoria di ricavo o di costo.",
+    "createLink": "Crea categoria"
   }
 }

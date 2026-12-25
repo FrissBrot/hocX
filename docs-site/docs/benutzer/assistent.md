@@ -126,8 +126,8 @@ Ist die Funktion eingeschaltet, liest der Assistent für eine Frage die nötigen
 Dateien, seit 1.19 auch der erkannte Text von Bildern aus Dateien) – immer mit **deinen Rechten**: Was du in hocX nicht siehst, sieht auch der Assistent nicht.
 Entwürfe, Bussen, Abgaben, Fotos, Kontaktdaten und Abmeldegründe liest er nie. **Finanzzahlen** liest
 er nur, wenn eure Organisation den eigenen Schalter **Fragen zu Finanzzahlen** eingeschaltet hat und
-du Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen, nie einzelne Buchungen,
-Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
+du Leserecht für Finanzen hast – und dann nur als Summen und Anzahlen (dazu einzelne Lieferantenrechnungen
+mit dem Lieferanten als Platzhalter), nie einzelne Buchungen, Rechnungsnummern oder IBAN (siehe **Finanzzahlen** unten).
 
 - **Fortschritt:** Während der Assistent nachliest, zeigt er Schritte wie «Liest Pendenzen (24)» oder
   «Sucht in Protokollen …». **Abbrechen** beendet die Frage nach dem laufenden Schritt; eine
@@ -209,6 +209,31 @@ Antwort wieder eingesetzt; **einzelne Buchungen, Namen, Rechnungsnummern und IBA
 hocX. Zählungen (z. B. «7 offene Rechnungen») stehen wie sonst in einer Zahlen-Karte mit dem Knopf zur
 gefilterten Ansicht. Bedienungsfragen («Wie stelle ich eine Rechnung?») beantwortet die Hilfe ohne
 diesen Schalter.
+
+Zur **Mehrwertsteuer** nennt der Assistent je Satz und Zeitraum (ganze Monate, z. B. ein Quartal) Umsatz, Steuer
+und Total der Kundenrechnungen und – mit Lieferantenrechnungen – die **Vorsteuer** je Satz, gerechnet wie unter
+*Kasse › Lieferantenrechnungen › Vorsteuer*. Eine MWST-Abrechnung oder Zahllast rechnet er nicht.
+
+**Lieferantenrechnungen** (seit 1.19, mit den Funktionen Finanzen und Geschäftspartner): Der Assistent beantwortet
+Fragen wie «Welche Lieferantenrechnungen muss ich diese Woche zahlen?», «Welche sind überfällig?», «Wo können wir
+noch Skonto abziehen?», «Welche warten auf die Freigabe?» oder «Haben wir die Rechnung von [Lieferant] bezahlt?».
+Je Rechnung kennt er den Status (Entwurf, offen, teilweise bezahlt, bezahlt, storniert), ob sie freigegeben ist,
+Rechnungsdatum und Fälligkeit, Betrag, Vorsteuer, bezahlt, abgezogenes Skonto, Abschreibung und den offenen
+Betrag, die Skonto-Bedingung (Satz und letzter Tag, ob Skonto heute noch gilt und den Zahlbetrag mit Skonto)
+und ob die Rechnung schon in einem Zahlungsauftrag steht; zu einer einzelnen Rechnung auch die Zahlungen,
+Skonti und Abschreibungen mit Datum. Alle Beträge rechnet hocX wie in der Liste unter *Kasse ›
+Lieferantenrechnungen*. Der **Lieferant** geht nur als Platzhalter an den KI-Anbieter (eine Firma als
+«[Partnerorganisation 1]», eine Person als «[Person 1]»); Adresse, IBAN, Referenzen, eure interne Nummer und die
+Rechnungsnummer des Lieferanten, Mitteilungen und Notizen liest der Assistent nie.
+
+**Geschäftspartner und Zahler** (seit 1.19, mit der Funktion Geschäftspartner und dem Recht «Geschäftspartner sehen»):
+Fragen wie «Wer zahlt die Rechnungen für [Name]?», «Für wen zahlt dieser Partner?», «Welche Kunden schulden uns noch
+Geld?» oder «Welchen Lieferanten schulden wir noch etwas?» beantwortet der Assistent je Partner mit Art (Firma oder
+Person, Mitglied), Rollen (Debitor, Kreditor, Kunde, Lieferant), Status, den Zahler-Zuordnungen (bestätigt,
+vorgeschlagen, beendet, mit gültig ab/bis) und – mit Rechnungsstellung – den offenen und überfälligen Rechnungen an
+den Partner sowie den offenen Lieferantenrechnungen (Anzahl und Betrag, gerechnet von hocX). Partner und Mitglieder
+gehen nur als Platzhalter an den KI-Anbieter; Namen, Adressen, E-Mail, IBAN, Partnernummern und Notizen liest der
+Assistent nie.
 
 ### Termine {#termine-daten}
 

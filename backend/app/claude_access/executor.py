@@ -108,6 +108,8 @@ def run_tool(db, ctx: ToolContext, name: str, arguments: dict | None, *, log: Lo
             denial = ctx.area_denial(spec.area)
             if denial is not None:
                 raise policy.ToolDenied(denial)
+        if any(not ctx.user.has_feature(code, write=False) for code in spec.features):
+            raise policy.ToolDenied("feature_missing")
         if spec.permission is not None:
             if spec.permission.value in READ_PROOF_PERMISSIONS:
                 # Lesenachweis aus der vollen Rolle (1.17, Paket W: Listen), nie im gekürzten Benutzer

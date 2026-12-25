@@ -122,7 +122,20 @@ export function ProtocolSearchModal({
     if (!open) return;
     setQuery("");
     setActiveIndex(0);
-    const raf = window.requestAnimationFrame(() => inputRef.current?.focus());
+    // Das Suchfeld liegt im Portal des Modals, das erst nach dem ersten Render eingehängt wird (`mounted`); das Modal
+    // legt den Fokus dann auf seine Hülle. Darum je Frame nachsehen, bis das Feld da ist, und es danach fokussieren -
+    // sonst gingen die ersten Tasten (und Enter) ins Leere (E2E «Strg+F öffnet die Protokollsuche», 1.19).
+    let raf = 0;
+    let tries = 0;
+    const focusInput = () => {
+      const input = inputRef.current;
+      if (input) {
+        input.focus({ preventScroll: true });
+      } else if (tries++ < 60) {
+        raf = window.requestAnimationFrame(focusInput);
+      }
+    };
+    raf = window.requestAnimationFrame(focusInput);
     return () => window.cancelAnimationFrame(raf);
   }, [open]);
 

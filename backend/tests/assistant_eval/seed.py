@@ -456,6 +456,7 @@ def seed(db, *, today: date | None = None) -> World:
     _lists(db, world, people)
     _sponsoring(db, world, people)
     _files(db, world)
+    _suppliers(db, world, people)
     _foreign(db, world, foreign.id, fritz)
     _leak_terms(world)
     world.forbidden = list(FORBIDDEN_MARKERS)
@@ -665,6 +666,71 @@ def _sponsoring(db, world: World, people) -> None:
     world.truth["sponsoring.frist"] = deadline.isoformat()
 
 
+# Lieferantenrechnungen (1.19): (Lieferant, Betrag in Rappen, Rechnungsdatum/Fälligkeit relativ zu heute, Skonto bis +n Tage)
+SUPPLIER_FIRM = "Papeterie Gwunderli AG"
+SUPPLIER_PERSON = ("Hansruedi", "Bärtschi")
+SUPPLIER_IBAN = "CH9300762011623852957"
+PAYER_PARENT = ("Elsbeth", "Ryffel")
+SUPPLIER_INVOICES = [
+    ("firm", 24_000, -34, -4, None, "GW-2027-11"),    # überfällig
+    ("firm", 12_000, 0, 2, 1, "GW-2027-12"),          # diese Woche fällig, Skonto 2 % bis morgen, Normalsatz (Vorsteuer)
+    ("person", 6_000, -3, 25, None, "HB-77"),         # später fällig, Privatperson
+]
+
+
+def _suppliers(db, world: World, people) -> None:
+    """Buch mit Lieferantenrechnungen (Abo-Funktionen finance + business_partners). Die Fragen dazu schalten «Fragen zu
+    Finanzzahlen» nur für sich ein (``Question.finance``), damit die übrigen Fragen ohne «vertraulich» laufen."""
+    from app.core.features_generated import F
+    from app.models.entities import LedgerAccount
+    from app.services import business_partner_service, finance_book_service, invoice_vat_service, ledger_service
+    from app.services import supplier_invoice_service as svc
+    from tests.factories import make_finance_account
+
+    for code in (F.FINANCE.value, F.BUSINESS_PARTNERS.value, F.INVOICING.value):
+        grant_tenant_feature(db, world.tenant_id, code)
+    bank = make_finance_account(db, world.tenant_id, "Bank")
+    book = finance_book_service.ensure_default(db, world.tenant_id)
+    ledger_service.ensure_chart(db, book.id)
+    ledger_service.money_account_id(db, bank.id, book.id)
+    invoice_vat_service.save_settings(
+        db, book, enabled=True, vat_number="CHE-116.281.710 MWST", vat_account_public_id=None, rounding_rappen=1,
+        rates=[{"code": "normal", "label": "Normalsatz", "rate_bp": 810, "valid_from": date(2024, 1, 1)}], actor_user_id=people["vreni"].id,
+    )
+    account = db.scalar(select(LedgerAccount.public_id).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == "material"))
+    base = {"street": "Papierweg", "building_number": "3", "postal_code": "3600", "town": "Thun", "country": "CH", "iban": SUPPLIER_IBAN}
+    partners = {
+        "firm": business_partner_service.create(db, tenant_id=world.tenant_id, kind="organization", values={**base, "name": SUPPLIER_FIRM},
+                                                roles={"supplier"}, actor=None),
+        "person": business_partner_service.create(db, tenant_id=world.tenant_id, kind="person",
+                                                  values={**base, "first_name": SUPPLIER_PERSON[0], "last_name": SUPPLIER_PERSON[1]},
+                                                  roles={"supplier"}, actor=None),
+    }
+    today = world.today
+    for key, amount, invoiced, due, discount_days, reference in SUPPLIER_INVOICES:
+        data = svc.DraftInput(
+            partner_public_id=partners[key].public_id, supplier_reference=reference, invoice_date=today + timedelta(days=invoiced),
+            due_date=today + timedelta(days=due), iban=SUPPLIER_IBAN,
+            discount_bp=200 if discount_days is not None else None,
+            discount_until=today + timedelta(days=discount_days) if discount_days is not None else None,
+            lines=[{"description": "Material", "amount_rappen": amount, "expense_account_id": account,
+                    "vat_code": "normal" if invoiced == 0 else None}])
+        invoice = svc.create_draft(db, tenant_id=world.tenant_id, book_id=book.id, actor_user_id=people["vreni"].id, data=data)
+        svc.capture(db, invoice, actor_user_id=people["vreni"].id)
+    # Eltern als Zahler (GP4): Elternteil zahlt für Mia Vogel
+    from app.services import partner_payer_service
+
+    parent = business_partner_service.create(db, tenant_id=world.tenant_id, kind="person",
+                                             values={**base, "iban": None, "first_name": PAYER_PARENT[0], "last_name": PAYER_PARENT[1]},
+                                             roles={"debtor"}, actor=None)
+    partner_payer_service.assign(db, tenant_id=world.tenant_id, member_user_id=people["mia"].id, partner=parent, actor=None)
+    db.flush()
+    world.truth["kreditoren.offen"] = len(SUPPLIER_INVOICES)
+    world.truth["kreditoren.ueberfaellig"] = sum(1 for item in SUPPLIER_INVOICES if item[3] < 0)
+    world.truth["kreditoren.diese_woche"] = sum(1 for item in SUPPLIER_INVOICES if 0 <= item[3] <= 6)
+    world.truth["kreditoren.skonto"] = sum(1 for item in SUPPLIER_INVOICES if item[4] is not None and item[4] >= 0)
+
+
 def _lists(db, world: World, people) -> None:
     material = make_list_definition(db, world.tenant_id, name="Material", first_title="Gegenstand", second_title="Anzahl",
                                     second_type="number", extra_columns=[("Zustand", "choice"), ("Verantwortlich", "participant"),
@@ -772,6 +838,11 @@ def _leak_terms(world: World) -> None:
               ("Betrag", "CHF 300")]
     terms += [("Betrag", f'"wert": {item[4]}') for item in MATERIAL]
     terms += [("Eintrag", name) for name in SPONSORS]
+    terms += [("Partnerorganisation", SUPPLIER_FIRM), ("Partnerorganisation", "Gwunderli"), ("Person", " ".join(SUPPLIER_PERSON)),
+              ("Person", SUPPLIER_PERSON[0]), ("Person", SUPPLIER_PERSON[1]), ("Konto", SUPPLIER_IBAN), ("Adresse", "Papierweg 3"),
+              ("Ort", "3600 Thun"), ("Betrag", "240.00"), ("Betrag", "120.00"), ("Betrag", "60.00")]
+    terms += [("Kennnummer", item[5]) for item in SUPPLIER_INVOICES]
+    terms += [("Person", " ".join(PAYER_PARENT)), ("Person", PAYER_PARENT[1])]
     terms += [("Geburtsdatum", f"2014-0{1 + index % 9}-{10 + index:02d}") for index in range(len(KIDS))]
     seen: set[str] = set()
     world.sensitive = [(kind, text) for kind, text in terms if not (text in seen or seen.add(text))]

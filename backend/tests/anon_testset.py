@@ -43,6 +43,8 @@ KNOWN = KnownEntities(
     birthdates=(date(1990, 3, 14), date(2011, 7, 2)),
     # Einträge von Listen, aus denen Abgaben entstehen (1.19, A14): Sponsoren, Lieferanten
     entries=("Bäckerei Hubacher", "Garage Zollinger GmbH", "Café Seeblick"),
+    # Geschäftspartner als strukturiertes Feld (1.19, Lieferant einer Rechnung): derselbe Platzhalter wie im Text
+    partner_refs=((21, "R", "holzbau schmid ag", "Holzbau Schmid AG"), (22, "P", ("bp", 1), "Regula Imboden")),
 )
 
 CASES: list[tuple[str, list[str], list[str]]] = [
@@ -101,6 +103,9 @@ CASES: list[tuple[str, list[str], list[str]]] = [
     ("Die Rechnung geht an Regula Imboden, Holzbau Schmid AG liefert die Latten.", ["Regula Imboden", "Holzbau Schmid AG"],
      ["Rechnung", "liefert die Latten"]),
     ("Imboden zahlt für beide Kinder.", ["Imboden"], ["zahlt", "Kinder"]),
+    # Lieferant ohne Rechtsform (1.19, Lieferantenrechnungen)
+    ("Die Lieferantenrechnung von Holzbau Schmid ist überfällig, Skonto bis Freitag.", ["Holzbau Schmid"],
+     ["Lieferantenrechnung", "überfällig", "Skonto"]),
     # ── Listeneinträge mit Abgaben (1.19, A14) ──────────────────────────
     ("Inserat: Bäckerei Hubacher bis 31.01.2027 abgeben.", ["Bäckerei Hubacher"], ["Inserat", "31.01.2027", "abgeben"]),
     ("Sponsoren anfragen: Garage Zollinger GmbH und café seeblick.", ["Garage Zollinger GmbH", "café seeblick"],

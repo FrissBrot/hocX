@@ -2521,5 +2521,12 @@
     "vatReportReduced": "Réductions",
     "vatReportEmpty": "Aucun impôt préalable dans la période.",
     "vatReportTotal": "Impôt préalable total"
+  },
+  "postingAccounts": {
+    "loadFailed": "Les comptes ou catégories n’ont pas pu être chargés. Veuillez recharger la page.",
+    "none_income": "Ce livre n’a pas encore de catégorie de produits.",
+    "none_expense": "Ce livre n’a pas encore de catégorie de charges.",
+    "none_any": "Ce livre n’a pas encore de catégorie de produits ou de charges.",
+    "createLink": "Créer une catégorie"
   }
 }

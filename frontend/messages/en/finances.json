@@ -2521,5 +2521,12 @@
     "vatReportReduced": "Reductions",
     "vatReportEmpty": "No input tax in this period.",
     "vatReportTotal": "Total input tax"
+  },
+  "postingAccounts": {
+    "loadFailed": "The accounts or categories could not be loaded. Please reload the page.",
+    "none_income": "This book has no income category yet.",
+    "none_expense": "This book has no expense category yet.",
+    "none_any": "This book has no income or expense category yet.",
+    "createLink": "Create category"
   }
 }

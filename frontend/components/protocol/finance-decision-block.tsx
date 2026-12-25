@@ -17,7 +17,10 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
+import { categoryLabel } from "@/components/finances/ledger-labels";
+import { PostingAccountsHint } from "@/components/finances/posting-accounts-hint";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { loadPostingAccounts } from "@/lib/finances/posting-accounts";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatMoney } from "@/lib/utils/format";
 import type { FinanceDecisionRead, LedgerAccountChart, LedgerAccountNode } from "@/types/api";
@@ -49,6 +52,7 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
   const [state, setState] = useState<"loading" | "ready" | "hidden">("loading");
   const [modalOpen, setModalOpen] = useState(false);
   const [chart, setChart] = useState<LedgerAccountChart | null>(null);
+  const [chartState, setChartState] = useState<"error" | "empty" | null>(null);
   const [draftAccount, setDraftAccount] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftAmount, setDraftAmount] = useState("");
@@ -78,17 +82,22 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
   const ensureChart = useCallback(async () => {
     if (chart) return;
     try {
-      setChart(await browserApiFetch<LedgerAccountChart>("/api/finance/ledger-accounts"));
+      // Ohne Buchhaltung (nur Kassenbuch) die Kategorien des Buchs (1.19: vorher 403 → «Keine Ergebnisse»)
+      const accounts = await loadPostingAccounts();
+      setChart({ accounts });
+      setChartState(accounts.some((n) => (n.kind === "income" || n.kind === "expense") && !n.is_archived) ? null : "empty");
     } catch {
       setChart({ accounts: [] });
+      setChartState("error");
     }
   }, [chart]);
 
   const budgetable = (chart?.accounts ?? []).filter(
     (node) => (node.kind === "income" || node.kind === "expense") && !node.is_archived,
   );
+  // Kassenbuch-Kategorien ab Werk haben keinen eigenen Namen, nur die Vorlage (template_key)
   const accountLabel = (node: LedgerAccountNode) =>
-    `${node.number ? `${node.number} ` : ""}${node.name ?? ""}`.trim() || (node.number ?? "—");
+    `${node.number ? `${node.number} ` : ""}${categoryLabel(node, t)}`.trim() || (node.number ?? "—");
 
   function openCreate() {
     setDraftAccount(null);
@@ -302,6 +311,7 @@ export function FinanceDecisionBlock({ elementId, canManage = false, canRead = t
                 placeholder={t("decision.accountPlaceholder")}
               />
             </label>
+            <PostingAccountsHint state={chartState} kind="any" />
             <label className="field-stack">
               <span className="field-label">{t("decision.titleLabel")}</span>
               <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} maxLength={200} autoFocus />

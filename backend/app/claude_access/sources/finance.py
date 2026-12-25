@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -186,3 +187,272 @@ def finance_payables(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = 
                     metric=row["metric"], item_count=int(row["item_count"]), sum_rappen=int(row["sum_rappen"]))
         for row in rows
     ]
+
+
+# --- Lieferantenrechnungen einzeln (1.19, Sichten aus Migration 2160) ---------------------------------------------
+
+# Status der Rechnung -> Gruppe des Filters (wie die Filter der Liste in der App, ``finance_supplier_invoices._FILTERS``)
+SUPPLIER_OPEN_STATUSES: tuple[str, ...] = ("open", "partially_paid")
+# Höchstens so viele Rechnungen je Abfrage (Summen und Anzahlen über alle Treffer; eine Organisation hat weit weniger)
+MAX_SUPPLIER_ROWS = 5000
+
+
+@dataclass(frozen=True)
+class SupplierInvoiceRow:
+    public_id: uuid.UUID
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    status: str
+    approved: bool
+    partner_id: int
+    partner_public_id: uuid.UUID
+    invoice_date: date | None
+    due_date: date | None
+    cancelled_on: date | None
+    total_rappen: int
+    vat_rappen: int
+    paid_rappen: int
+    money_rappen: int
+    discount_rappen: int
+    write_off_rappen: int
+    last_paid_on: date | None
+    discount_bp: int | None
+    discount_until: date | None
+    in_payment_order: bool
+
+    @property
+    def open_rappen(self) -> int:
+        """Offen wie in der App (``supplier_invoice_service.open_rappen``; Entwurf: ganzer Betrag, Storno: 0)."""
+        if self.status == "cancelled":
+            return 0
+        if self.status == "draft":
+            return self.total_rappen
+        return self.total_rappen - self.paid_rappen
+
+    def discount_available(self, today: date) -> int:
+        """Skonto, das heute noch gilt - dieselbe Regel wie ``supplier_invoice_service.skonto_for`` (nur offen, noch
+        nichts bezahlt oder gemindert, spätestens am letzten Skonto-Tag), Betrag aus ``supplier_invoice_math``."""
+        from app.services import supplier_invoice_math
+
+        if self.discount_bp is None or self.discount_until is None or today > self.discount_until:
+            return 0
+        if self.status != "open" or self.paid_rappen != 0:
+            return 0
+        return supplier_invoice_math.discount_rappen(self.total_rappen, self.discount_bp)
+
+
+_SUPPLIER_SQL = text(
+    """
+    SELECT public_id, book_public_id, book_name, currency, status, approved, partner_id, partner_public_id,
+           invoice_date, due_date, cancelled_on, total_rappen, vat_rappen, paid_rappen, money_rappen, discount_rappen,
+           write_off_rappen, last_paid_on, discount_bp, discount_until, in_payment_order
+    FROM public.v_assistant_supplier_invoice
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+      AND (CAST(:partner AS uuid) IS NULL OR partner_public_id = CAST(:partner AS uuid))
+      AND (CAST(:invoice AS uuid) IS NULL OR public_id = CAST(:invoice AS uuid))
+      AND status = ANY(CAST(:statuses AS text[]))
+    ORDER BY due_date ASC NULLS LAST, invoice_id DESC
+    LIMIT :max_rows
+    """
+)
+
+
+def supplier_invoices(db: Session, ctx: ToolContext, *, statuses: tuple[str, ...], book: uuid.UUID | None = None,
+                      partner: uuid.UUID | None = None, invoice: uuid.UUID | None = None) -> list[SupplierInvoiceRow]:
+    """Lieferantenrechnungen mit diesen Status (nach Fälligkeit, wie die Liste der App). Die Sicht scopt selbst auf den
+    gebundenen Mandanten und liefert keine Namen, Adressen, IBAN, Nummern oder Referenzen."""
+    rows = db.execute(_SUPPLIER_SQL, {"book": book, "partner": partner, "invoice": invoice, "statuses": list(statuses),
+                                      "max_rows": MAX_SUPPLIER_ROWS}).mappings().all()
+    return [
+        SupplierInvoiceRow(
+            public_id=row["public_id"], book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
+            status=row["status"], approved=bool(row["approved"]), partner_id=int(row["partner_id"]),
+            partner_public_id=row["partner_public_id"], invoice_date=row["invoice_date"], due_date=row["due_date"],
+            cancelled_on=row["cancelled_on"], total_rappen=int(row["total_rappen"]), vat_rappen=int(row["vat_rappen"]),
+            paid_rappen=int(row["paid_rappen"]), money_rappen=int(row["money_rappen"]), discount_rappen=int(row["discount_rappen"]),
+            write_off_rappen=int(row["write_off_rappen"]), last_paid_on=row["last_paid_on"],
+            discount_bp=None if row["discount_bp"] is None else int(row["discount_bp"]), discount_until=row["discount_until"],
+            in_payment_order=bool(row["in_payment_order"]),
+        )
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
+class SupplierPaymentRow:
+    paid_on: date
+    kind: str  # payment | discount | write_off
+    amount_rappen: int
+    is_reversal: bool
+
+
+_SUPPLIER_PAYMENT_SQL = text(
+    """
+    SELECT paid_on, kind, amount_rappen, is_reversal
+    FROM public.v_assistant_supplier_invoice_payment
+    WHERE invoice_public_id = CAST(:invoice AS uuid)
+    ORDER BY paid_on, payment_id
+    LIMIT 200
+    """
+)
+
+
+def supplier_invoice_payments(db: Session, ctx: ToolContext, invoice: uuid.UUID) -> list[SupplierPaymentRow]:
+    """Zahlungen, Skonto, Abschreibungen und Rückbuchungen einer Rechnung (Datum, Art, Betrag; ohne Geldkonto)."""
+    rows = db.execute(_SUPPLIER_PAYMENT_SQL, {"invoice": invoice}).mappings().all()
+    return [SupplierPaymentRow(paid_on=row["paid_on"], kind=row["kind"], amount_rappen=int(row["amount_rappen"]),
+                               is_reversal=bool(row["is_reversal"])) for row in rows]
+
+
+@dataclass(frozen=True)
+class InputVatRow:
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    rate_bp: int
+    captured_vat_rappen: int
+    reduced_vat_rappen: int
+
+
+_INPUT_VAT_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, rate_bp, captured_vat_rappen, reduced_vat_rappen
+    FROM public.v_assistant_finance_input_vat
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+      AND month >= CAST(:month_from AS date) AND month <= CAST(:month_to AS date)
+    ORDER BY book_name, month, rate_bp DESC
+    """
+)
+
+
+def finance_input_vat(db: Session, ctx: ToolContext, *, book: uuid.UUID | None, month_from, month_to) -> list[InputVatRow]:
+    """Vorsteuer je (Buch, Monat, Satz) aus Lieferantenrechnungen im Monatsbereich (Regel wie
+    ``supplier_invoice_service.input_vat_report``). Nur Aggregate."""
+    rows = db.execute(_INPUT_VAT_SQL, {"book": book, "month_from": month_from, "month_to": month_to}).mappings().all()
+    return [InputVatRow(book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
+                        rate_bp=int(row["rate_bp"]), captured_vat_rappen=int(row["captured_vat_rappen"]),
+                        reduced_vat_rappen=int(row["reduced_vat_rappen"])) for row in rows]
+
+
+# --- Geschäftspartner, Zahler, offene Forderungen (1.19, Sichten aus Migration 2170) -----------------------------
+
+MAX_PARTNER_ROWS = 5000
+
+
+@dataclass(frozen=True)
+class PartnerRow:
+    partner_id: int
+    public_id: uuid.UUID
+    kind: str  # person | organization
+    is_member: bool
+    member_user_id: int | None
+    status: str  # active | archived
+    anonymized: bool
+    roles: tuple[str, ...]
+
+
+_PARTNER_SQL = text(
+    """
+    SELECT partner_id, public_id, kind, is_member, member_user_id, status, anonymized, roles
+    FROM public.v_assistant_business_partner
+    WHERE (CAST(:partner AS bigint) IS NULL OR partner_id = CAST(:partner AS bigint))
+      AND (CAST(:public_id AS uuid) IS NULL OR public_id = CAST(:public_id AS uuid))
+      AND (CAST(:role AS text) IS NULL OR CAST(:role AS text) = ANY(roles))
+      AND (CAST(:include_archived AS boolean) OR status = 'active')
+    ORDER BY partner_id
+    LIMIT :max_rows
+    """
+)
+
+
+def business_partners(db: Session, ctx: ToolContext, *, partner_id: int | None = None, public_id: uuid.UUID | None = None,
+                      role: str | None = None, include_archived: bool = False) -> list[PartnerRow]:
+    """Geschäftspartner des gebundenen Mandanten ohne Namen, Adressen, E-Mail, IBAN oder Notizen (nur Art, Rollen,
+    Status); den Namen setzt das Werkzeug als ANON-Platzhalter."""
+    rows = db.execute(_PARTNER_SQL, {"partner": partner_id, "public_id": public_id, "role": role,
+                                     "include_archived": include_archived, "max_rows": MAX_PARTNER_ROWS}).mappings().all()
+    return [PartnerRow(partner_id=int(row["partner_id"]), public_id=row["public_id"], kind=row["kind"], is_member=bool(row["is_member"]),
+                       member_user_id=None if row["member_user_id"] is None else int(row["member_user_id"]), status=row["status"],
+                       anonymized=bool(row["anonymized"]), roles=tuple(row["roles"] or ())) for row in rows]
+
+
+@dataclass(frozen=True)
+class PayerLinkRow:
+    partner_id: int
+    member_user_id: int
+    status: str  # suggested | confirmed | ended
+    valid_from: date | None
+    valid_to: date | None
+
+
+_PAYER_SQL = text(
+    """
+    SELECT partner_id, member_user_id, status, valid_from, valid_to
+    FROM public.v_assistant_partner_payer_link
+    WHERE (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
+      AND (CAST(:member AS bigint) IS NULL OR member_user_id = CAST(:member AS bigint))
+    ORDER BY link_id DESC
+    LIMIT 2000
+    """
+)
+
+
+def payer_links(db: Session, ctx: ToolContext, *, partner_ids: list[int] | None = None,
+                member_user_id: int | None = None) -> list[PayerLinkRow]:
+    """Zahler-Zuordnungen (ohne abgelehnte) dieser Partner bzw. eines Mitglieds."""
+    rows = db.execute(_PAYER_SQL, {"partners": partner_ids, "member": member_user_id}).mappings().all()
+    return [PayerLinkRow(partner_id=int(row["partner_id"]), member_user_id=int(row["member_user_id"]), status=row["status"],
+                         valid_from=row["valid_from"], valid_to=row["valid_to"]) for row in rows]
+
+
+@dataclass(frozen=True)
+class PartnerOpenRow:
+    partner_id: int
+    currency: str
+    open_count: int
+    open_rappen: int
+    overdue_count: int
+    overdue_rappen: int
+
+
+# Offene Kundenrechnungen je Partner und Währung (Total − bezahlt, gestellt/teilbezahlt), überfällig = fällig vor heute
+_RECEIVABLE_SQL = text(
+    """
+    SELECT partner_id, currency, COUNT(*) AS open_count, COALESCE(SUM(open_rappen), 0) AS open_rappen,
+           COUNT(*) FILTER (WHERE due_date < CAST(:today AS date)) AS overdue_count,
+           COALESCE(SUM(open_rappen) FILTER (WHERE due_date < CAST(:today AS date)), 0) AS overdue_rappen
+    FROM public.v_assistant_partner_receivable
+    WHERE (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
+    GROUP BY partner_id, currency
+    """
+)
+# Offene Lieferantenrechnungen je Partner und Währung (wie SupplierInvoiceRow.open_rappen für offen/teilbezahlt)
+_PAYABLE_BY_PARTNER_SQL = text(
+    """
+    SELECT partner_id, currency, COUNT(*) AS open_count, COALESCE(SUM(total_rappen - paid_rappen), 0) AS open_rappen,
+           COUNT(*) FILTER (WHERE due_date < CAST(:today AS date)) AS overdue_count,
+           COALESCE(SUM(total_rappen - paid_rappen) FILTER (WHERE due_date < CAST(:today AS date)), 0) AS overdue_rappen
+    FROM public.v_assistant_supplier_invoice
+    WHERE status IN ('open', 'partially_paid')
+      AND (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
+    GROUP BY partner_id, currency
+    """
+)
+
+
+def _open_rows(db: Session, sql, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
+    rows = db.execute(sql, {"partners": partner_ids, "today": today}).mappings().all()
+    return [PartnerOpenRow(partner_id=int(row["partner_id"]), currency=row["currency"], open_count=int(row["open_count"]),
+                           open_rappen=int(row["open_rappen"]), overdue_count=int(row["overdue_count"]),
+                           overdue_rappen=int(row["overdue_rappen"])) for row in rows]
+
+
+def partner_receivables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
+    """Offene Kundenrechnungen je Partner und Währung (Summen in der Datenbank, ohne Obergrenze; None = alle Partner)."""
+    return _open_rows(db, _RECEIVABLE_SQL, partner_ids, today)
+
+
+def partner_payables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
+    """Offene Lieferantenrechnungen je Partner und Währung (nicht archivierte Bücher, wie finance_payables)."""
+    return _open_rows(db, _PAYABLE_BY_PARTNER_SQL, partner_ids, today)

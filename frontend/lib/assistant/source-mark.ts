@@ -75,6 +75,18 @@ export function peekSourceMark(pathname: string): SourceMark | null {
   }
 }
 
+/** Eine schon verbrauchte Stelle zurücklegen (unverändert, mit ihrem Zeitpunkt): die Zielseite wurde neu eingehängt,
+ * bevor die Markierung sichtbar blieb (``SourceMarkLayer``). */
+export function restoreSourceMark(mark: SourceMark): void {
+  try {
+    // Nie eine neuere Stelle (Klick auf eine andere Quelle) überschreiben, nur auf derselben Seite
+    if (window.sessionStorage.getItem(KEY) !== null || pathnameOf(mark.path) !== window.location.pathname) return;
+    window.sessionStorage.setItem(KEY, JSON.stringify(mark));
+  } catch {
+    // ohne sessionStorage keine zweite Chance
+  }
+}
+
 export function clearSourceMark(): void {
   try {
     window.sessionStorage.removeItem(KEY);

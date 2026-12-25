@@ -8,16 +8,22 @@ import { FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { categoryLabel } from "@/components/finances/ledger-labels";
+import { PostingAccountsHint } from "@/components/finances/posting-accounts-hint";
 import { browserApiFetch } from "@/lib/api/client";
+import { loadPostingAccounts } from "@/lib/finances/posting-accounts";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { roleName } from "@/lib/permissions";
 import { useToast } from "@/contexts/toast-context";
-import type { DuesType, LedgerAccountChart, LedgerAccountNode, RoleRead, StructuredListDefinition } from "@/types/api";
+import type { DuesType, LedgerAccountNode, RoleRead, StructuredListDefinition } from "@/types/api";
 
 type AssignMode = "list" | "role";
 
-function accountLabel(account: LedgerAccountNode): string {
-  const name = account.name ?? "";
+type TFunc = (key: string, values?: Record<string, string | number>) => string;
+
+function accountLabel(account: LedgerAccountNode, t: TFunc): string {
+  // Kassenbuch-Kategorien ab Werk haben keinen eigenen Namen, nur die Vorlage (template_key)
+  const name = categoryLabel(account, t);
   if (account.number && name) return `${account.number} ${name}`;
   return name || account.number || "";
 }
@@ -53,13 +59,22 @@ export function DuesTypeEditor({
   const [saving, setSaving] = useState(false);
 
   const [incomeAccounts, setIncomeAccounts] = useState<LedgerAccountNode[]>([]);
+  const [accountsState, setAccountsState] = useState<"error" | "empty" | null>(null);
   const [lists, setLists] = useState<StructuredListDefinition[]>([]);
   const [roles, setRoles] = useState<RoleRead[]>([]);
 
   useEffect(() => {
-    browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
-      .then((chart) => setIncomeAccounts((chart?.accounts ?? []).filter((a) => a.kind === "income" && !a.is_group && !a.is_archived)))
-      .catch(() => setIncomeAccounts([]));
+    // Ohne Buchhaltung (nur Kassenbuch) die Ertrags-Kategorien des Buchs (1.19: vorher 403 → «Keine Ergebnisse»)
+    loadPostingAccounts(bk)
+      .then((accounts) => {
+        const income = accounts.filter((a) => a.kind === "income" && !a.is_group && !a.is_archived);
+        setIncomeAccounts(income);
+        setAccountsState(income.length ? null : "empty");
+      })
+      .catch(() => {
+        setIncomeAccounts([]);
+        setAccountsState("error");
+      });
     browserApiFetch<StructuredListDefinition[]>("/api/lists").then((data) => setLists(data ?? [])).catch(() => setLists([]));
     browserApiFetch<RoleRead[]>("/api/roles").then((data) => setRoles(data ?? [])).catch(() => setRoles([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,12 +132,13 @@ export function DuesTypeEditor({
           <SearchableSelect
             options={incomeAccounts}
             getId={(account) => account.id}
-            getLabel={accountLabel}
+            getLabel={(account) => accountLabel(account, t)}
             value={incomeId}
             onChange={(account) => setIncomeId(account?.id ?? null)}
             placeholder={t("dues.typeIncomeAccountPlaceholder")}
           />
         </label>
+        <PostingAccountsHint state={accountsState} kind="income" />
 
         <fieldset className="dues-assign-fieldset">
           <legend className="field-label">{t("dues.assignment")}</legend>

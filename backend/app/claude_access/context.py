@@ -29,7 +29,9 @@ ToolChannel = Literal["connector", "assistant"]
 # Rechte, die nur als Lesenachweis gelten (siehe ToolContext.read_proofs)
 # 1.19: participants.read (Personen-Stammdaten), participants.manage (Rollen auf der Personenseite) und
 # access.manage (Zugriffe anderer Personen; nur mit MFA-Nachweis der Sitzung, build_assistant_principal)
-READ_PROOF_PERMISSIONS: frozenset[str] = frozenset({"meetings.edit", "participants.read", "participants.manage", "access.manage"})
+# 1.19 (KI-Werkzeuge für Neuheiten): partners.read (Geschäftspartner und Zahler, Werkzeug ``finance_partners``)
+READ_PROOF_PERMISSIONS: frozenset[str] = frozenset({"meetings.edit", "participants.read", "participants.manage", "access.manage",
+                                                    "partners.read"})
 TOOL_CHANNELS: tuple[str, ...] = ("connector", "assistant")
 
 
