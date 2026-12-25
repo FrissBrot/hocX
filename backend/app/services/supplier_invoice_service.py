@@ -757,7 +757,7 @@ def add_payment(
     if finance_account.book_id != invoice.book_id or finance_account.tenant_id != invoice.tenant_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
     _require_open_year(db, invoice, paid_on)
-    _ensure_opened(db, invoice, actor_user_id)
+    _ensure_opened(db, invoice, actor_user_id, paid_on)
     split_json = None
     if ledger.is_double(invoice):
         tx = FinanceTransaction(
@@ -889,7 +889,7 @@ def add_reduction(
 
     if on > swiss_today():
         raise SupplierInvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
-    _ensure_opened(db, invoice, actor_user_id)
+    _ensure_opened(db, invoice, actor_user_id, on)
     money, reduced = amounts_by_kind(db, invoice.id)
     parts, vat, groups = reduction_shares(db, invoice, reduced + amount_rappen)
     entry_id = None
@@ -916,12 +916,17 @@ def add_reduction(
     return row
 
 
-def _ensure_opened(db: Session, invoice: SupplierInvoice, actor_user_id: int | None) -> None:
-    """Doppisches Buch: eine noch im Kassenbuch erfasste, offene Rechnung zuerst als Kreditor eröffnen (idempotent)."""
+def _ensure_opened(db: Session, invoice: SupplierInvoice, actor_user_id: int | None, on: date | None = None) -> None:
+    """Doppisches Buch: eine noch im Kassenbuch erfasste, offene Rechnung zuerst als Kreditor eröffnen (idempotent).
+    ``on``: Datum der auslösenden Zahlung/Minderung; weicht die Eröffnung auf den Umstelltag aus, nie später als diese
+    (``min(on, heute)``, wie ``invoice_service._ensure_opened``)."""
     if ledger.is_double(invoice):
         return
+    from app.core.swiss_date import swiss_today
+
+    switch = None if on is None else min(on, swiss_today())
     try:
-        ledger.open_invoice(db, invoice, actor_user_id=actor_user_id)
+        ledger.open_invoice(db, invoice, actor_user_id=actor_user_id, switch_date=switch)
     except LedgerSyncError as exc:
         raise SupplierInvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
 

@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import cycle_bounds, format_cycle_name, get_cycle_year
 from app.core.lock_ids import FISCAL_YEAR_LOCK_NAMESPACE
+from app.core.swiss_date import swiss_today
 from app.models.entities import CycleConfig, FinanceAccount, FinanceTransaction, FiscalYear
 
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id): Geschäftsjahre eines Mandanten anlegen (Register: core/lock_ids.py)
@@ -335,10 +336,11 @@ def opening_date(db: Session, tenant_id: int, book_id: int, document_date: date 
     Belegdatum (Rechnungsdatum), solange es nicht gesperrt ist (``locked_until``: Geschäftsjahr offen und MWST-Periode
     nicht abgerechnet). Sonst der Tag der Umstellung (``switch_date``, Standard heute: beim Einschalten der Umstelltag,
     beim Einmal-Job und beim Nachholen vor Zahlung/Gutschrift/Rückgängig der Tag der Ausführung - eine frühere Umstellung
-    ist nicht gespeichert und läge selbst in einer womöglich abgerechneten Periode). So fallen Ertrag/Aufwand und MWST nie
+    ist nicht gespeichert und läge selbst in einer womöglich abgerechneten Periode; beim Nachholen vor einer
+    rückdatierten Zahlung/Gutschrift deren Datum, damit die Eröffnung nie nach ihr liegt). So fallen Ertrag/Aufwand und MWST nie
     in eine gesperrte Vorperiode. Ist auch der Umstelltag gesperrt (vorzeitiger Jahresabschluss), gilt der erste offene
     Tag danach (``booking_date_in_open_year``)."""
-    switch = switch_date or date.today()
+    switch = switch_date or swiss_today()
     if document_date is not None:
         until = locked_until(db, book_id)
         if until is None or document_date > until:

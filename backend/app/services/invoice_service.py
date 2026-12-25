@@ -37,6 +37,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.swiss_date import swiss_today
 from app.documents.locking import lock_row
 from app.models.entities import (
     AppUser,
@@ -801,7 +802,7 @@ def add_payment(
     if account is None or account.book_id != invoice.book_id:
         raise InvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
     if book.method == "double":
-        _ensure_opened(db, invoice, actor_user_id)
+        _ensure_opened(db, invoice, actor_user_id, paid_on)
 
     tx_ids, entry_id, split = _book_payment(
         db, invoice, account=account, amount_rappen=amount_rappen, paid_on=paid_on,
@@ -1052,13 +1053,17 @@ def reverse_payment(
     return reversal
 
 
-def _ensure_opened(db: Session, invoice: Invoice, actor_user_id: int | None) -> None:
+def _ensure_opened(db: Session, invoice: Invoice, actor_user_id: int | None, on: date | None = None) -> None:
     """Doppisches Buch: eine noch nicht eröffnete Rechnung (Kassenbuch-Zeit) zuerst eröffnen (``invoice_ledger``). Bei
-    «Rückgängig» sind die Gegenbuchungen schon geschrieben, gehören aber noch keiner Zeile: eröffnet wird der Stand davor."""
+    «Rückgängig» sind die Gegenbuchungen schon geschrieben, gehören aber noch keiner Zeile: eröffnet wird der Stand davor.
+    ``on``: Datum der auslösenden Zahlung/Gutschrift. Muss die Eröffnung auf den Umstelltag ausweichen (Rechnungsdatum
+    gesperrt), dann nie später als diese Buchung (``min(on, heute)``, gesperrte Tage hebt ``opening_date`` an) - sonst
+    stünden Debitoren dazwischen negativ und eine rückdatierte Gutschrift minderte die MWST vor ihrer Buchung."""
     if invoice_ledger.has_booking(invoice) or invoice.status in ("draft", "cancelled"):
         return
+    switch = None if on is None else min(on, swiss_today())
     try:
-        invoice_ledger.open_invoice(db, invoice, actor_user_id=actor_user_id)
+        invoice_ledger.open_invoice(db, invoice, actor_user_id=actor_user_id, switch_date=switch)
     except invoice_ledger.LedgerSyncError as exc:
         raise InvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
 
@@ -1122,7 +1127,7 @@ def credit_invoice(
     when = credit_date or date.today()
     book = _book(db, invoice.tenant_id, invoice.book_id)
     if book.method == "double":
-        _ensure_opened(db, invoice, actor_user_id)
+        _ensure_opened(db, invoice, actor_user_id, when)
     vat_split, rounding_split = _credit_vat_split(db, invoice, amount_rappen)
     entry_id: int | None = None
     if book.method == "double":

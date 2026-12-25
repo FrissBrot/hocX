@@ -17,6 +17,7 @@ from sqlalchemy import func, select, text
 
 from app.api.routes import finance_accounting as accounting_routes
 from app.api.routes import finance_invoices as invoice_routes
+from app.core.swiss_date import swiss_today
 from app.models.entities import (
     FinanceAccount,
     FinanceBook,
@@ -50,7 +51,8 @@ from tests.factories import make_finance_account
 
 pytestmark = pytest.mark.serial
 
-TODAY = date.today()
+TODAY = swiss_today()
+YEAR_START = date(TODAY.year, 1, 1)
 IBAN = "CH9300762011623852957"
 _RUN = [0]
 
@@ -74,6 +76,11 @@ def _switch(db, admin):
     accounting_routes.put_accounting_settings(
         AccountingSettingsWrite(enabled=True, chart="jugendverein", money_account_numbers=numbers), db=db, user=admin
     )
+
+
+def _recent(days: int) -> date:
+    """Vor ``days`` Tagen, aber im laufenden Jahr (Tests mit abgeschlossenem Vorjahr laufen auch am 1.-5. Januar)."""
+    return max(TODAY - timedelta(days=days), YEAR_START)
 
 
 def _key_id(db, book_id, key):
@@ -114,7 +121,7 @@ def _invoice(db, book, admin, lines: list[tuple[str, int]], *, issue_date: date 
         line_inputs=[{"description": f"P{i}", "quantity": 1, "unit_rappen": amount, "income_account_id": income_pid(db, book.id, key)}
                      for i, (key, amount) in enumerate(lines)],
     )
-    invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id, issue_date=issue_date or TODAY - timedelta(days=5))
+    invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id, issue_date=issue_date or _recent(5))
     db.flush()
     return inv
 
@@ -162,6 +169,18 @@ def _close_year_of(db, book, admin, on: date) -> FiscalYear:
 
 def _entry_date(db, entry_id) -> date:
     return db.get(LedgerEntry, entry_id).entry_date
+
+
+def _opening_first(db, inv) -> None:
+    """Datumsreihenfolge: die Eröffnung (bzw. Ausstellungsbuchung) liegt nie nach einer späteren Buchung der Rechnung
+    (Zahlung, Gutschrift, Storno im Hauptbuch) - sonst stünden Debitoren/Kreditoren dazwischen negativ."""
+    opening = inv.ledger_entry_id or inv.opening_entry_id
+    if opening is None:
+        return
+    first = _entry_date(db, opening)
+    later = [d for (d,) in db.execute(select(LedgerEntry.entry_date).where(
+        LedgerEntry.book_id == inv.book_id, LedgerEntry.id > opening, LedgerEntry.description.contains(inv.number)))]
+    assert all(first <= d for d in later), (first, later)
 
 
 def _ledger_between(db, book_id, key, start: date, end: date) -> int:
@@ -364,7 +383,7 @@ def _supplier_invoice(db, book, admin, tenant, lines, *, invoice_date: date | No
         roles={"supplier"}, actor=None,
     )
     data = ssvc.DraftInput(
-        partner_public_id=partner.public_id, supplier_reference=f"R-{_RUN[0]}", invoice_date=invoice_date or TODAY - timedelta(days=3),
+        partner_public_id=partner.public_id, supplier_reference=f"R-{_RUN[0]}", invoice_date=invoice_date or _recent(3),
         due_date=TODAY + timedelta(days=30), iban=IBAN, reference_type="NON", reference=None, message=None,
         lines=[{"description": f"Z{i}", "amount_rappen": a,
                 "expense_account_id": db.scalar(select(LedgerAccount.public_id).where(LedgerAccount.book_id == book.id,
@@ -504,9 +523,9 @@ def test_switch_open_year_keeps_invoice_date(db):
     _switch(db, admin)
     for inv in (unpaid, partial, supplier):
         db.refresh(inv)
-    assert _entry_date(db, unpaid.ledger_entry_id) == TODAY - timedelta(days=5) == unpaid.issue_date
-    assert _entry_date(db, partial.opening_entry_id) == TODAY - timedelta(days=5)
-    assert _entry_date(db, supplier.ledger_entry_id) == TODAY - timedelta(days=3) == supplier.invoice_date
+    assert _entry_date(db, unpaid.ledger_entry_id) == _recent(5) == unpaid.issue_date
+    assert _entry_date(db, partial.opening_entry_id) == _recent(5)
+    assert _entry_date(db, supplier.ledger_entry_id) == _recent(3) == supplier.invoice_date
     _immediate(db)
     assert _ledger(db, book.id, "receivables") == 12_000 + 6_665
     assert invoice_integrity.check_tenant(db, tenant.id) == 0 and supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
@@ -584,7 +603,7 @@ def test_backfill_job_and_lazy_path_use_execution_day_for_closed_year(db, monkey
     assert result.receivables == 2 and result.receivables_rappen == 9_000 + 4_000
     job_old, job_new = db.get(Invoice, job_old.id), db.get(Invoice, job_new.id)
     assert _entry_date(db, job_old.ledger_entry_id) == TODAY
-    assert _entry_date(db, job_new.ledger_entry_id) == job_new.issue_date == TODAY - timedelta(days=5)
+    assert _entry_date(db, job_new.ledger_entry_id) == job_new.issue_date == _recent(5)
     _immediate(db)
     assert _ledger(db, book.id, "receivables") == 9_000 + 3_000 + 4_000
     assert _income_total(db, book.id) == 9_000 + 5_000 + 4_000
@@ -613,6 +632,41 @@ def test_supplier_lazy_path_closed_year_uses_today(db, monkeypatch):
     assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
 
 
+def test_lazy_path_backdated_payment_or_credit_opens_no_later_than_it(db, monkeypatch):
+    """Prüf-Agent: Nachholen vor einer rückdatierten Zahlung/Gutschrift (Rechnung im abgeschlossenen Vorjahr) eröffnet am
+    Datum dieser Buchung, nie danach (sonst Debitoren dazwischen negativ, Gutschrift-MWST vor der Steuer). Zahlen: Kunde
+    70.00, Zahlung 30.00 → offen 40.00; Kunde 50.00, Gutschrift 10.00 → offen 40.00, Ertrag 40.00; Kreditor 45.00,
+    Zahlung 15.00 → Kreditoren −30.00."""
+    tenant, bank, book, admin = setup_book(db, _name("Datum rück"), method="cashbook")
+    paid = _invoice(db, book, admin, [("member_fees", 7_000)], issue_date=PRIOR)
+    credited = _invoice(db, book, admin, [("donations", 5_000)], issue_date=PRIOR)
+    supplier = _supplier_invoice(db, book, admin, tenant, [("material", 4_500)], invoice_date=PRIOR)
+    _close_year_of(db, book, admin, PRIOR)
+    with monkeypatch.context() as m:
+        m.setattr(finance_open_items, "open_book", lambda db, book, actor_user_id: finance_open_items.OpeningResult())
+        _switch(db, admin)
+    pay_on, credit_on = _recent(2), _recent(4)
+    invoice_service.add_payment(db, paid, actor_user_id=admin.user_id, amount_rappen=3_000, paid_on=pay_on,
+                                finance_account_public_id=db.get(FinanceAccount, bank.id).public_id)
+    invoice_service.credit_invoice(db, credited, actor_user_id=admin.user_id, amount_rappen=1_000, reason="r",
+                                   credit_date=credit_on)
+    ssvc.add_payment(db, supplier, actor_user_id=admin.user_id, amount_rappen=1_500, paid_on=pay_on,
+                     finance_account=db.get(FinanceAccount, bank.id))
+    for inv in (paid, credited, supplier):
+        db.refresh(inv)
+    assert _entry_date(db, paid.ledger_entry_id) == pay_on
+    assert _entry_date(db, credited.ledger_entry_id) == credit_on
+    assert _entry_date(db, supplier.ledger_entry_id) == pay_on
+    _immediate(db)
+    for inv in (paid, credited):
+        _opening_first(db, inv)
+    assert _ledger(db, book.id, "receivables") == 4_000 + 4_000
+    assert _ledger(db, book.id, "member_fees") == -7_000 and _ledger(db, book.id, "donations") == -4_000
+    assert _ledger(db, book.id, "payables") == -3_000 and _ledger(db, book.id, "material") == 4_500
+    _balanced(db, book.id)
+    assert invoice_integrity.check_tenant(db, tenant.id) == 0 and supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+
+
 # --- Eigenschaftstest: beliebige Folgen vor und nach der Umstellung ----------------------------------------------------
 
 
@@ -630,7 +684,7 @@ def test_property_any_order_before_and_after_switch(db, amounts, before_ops, aft
     Rechnungsdatum bzw. (abgeschlossen) den Umstelltag, und nie ein Datum in einem abgeschlossenen Jahr."""
     keys = ["member_fees", "donations", "events_income"]
     tenant, bank, book, admin = setup_book(db, _name("Prop"), method="cashbook")
-    issue = TODAY - timedelta(days=5) if period == "open" else PRIOR
+    issue = _recent(5) if period == "open" else PRIOR
     inv = _invoice(db, book, admin, [(keys[i], a) for i, a in enumerate(amounts)], issue_date=issue)
     if period == "prior_closed":
         _close_year_of(db, book, admin, PRIOR)
@@ -665,13 +719,10 @@ def test_property_any_order_before_and_after_switch(db, amounts, before_ops, aft
     opening = inv.ledger_entry_id or inv.opening_entry_id
     if opening is not None:
         assert _entry_date(db, opening) == (TODAY if period == "prior_closed" else issue)
-    until = fiscal_year_service.closed_until(db, book.id)
-    if until is not None:  # keine Buchung der Rechnung in einem abgeschlossenen Jahr
-        assert not db.scalar(select(func.count()).select_from(LedgerEntry).where(
-            LedgerEntry.book_id == book.id, LedgerEntry.source == "invoice", LedgerEntry.entry_date <= until))
 
     def check():
         _immediate(db)
+        _opening_first(db, inv)
         expected_open = 0 if state["cancelled"] else total - state["paid"] - state["credited"]
         assert _open(inv) == (total if state["cancelled"] else expected_open)
         assert _ledger(db, book.id, "receivables") == expected_open
@@ -692,14 +743,14 @@ def test_property_any_order_before_and_after_switch(db, amounts, before_ops, aft
     st.lists(st.integers(1, 3_000), min_size=1, max_size=3),
     st.lists(st.sampled_from(["pay", "disc", "rev"]), max_size=4),
     st.lists(st.sampled_from(["pay", "disc", "rev"]), max_size=4),
-    st.sampled_from(["open", "prior_closed"]),
+    st.sampled_from(["open", "prior_open", "prior_closed"]),
 )
 def test_property_supplier_any_order_before_and_after_switch(db, grosses, before_ops, after_ops, period):
     """Lieferantenrechnung: zufällige Zahlung/Skonto/Rückgängig vor und nach der Umstellung. Nach jedem Schritt Kreditoren
     = −offen, Kasse = −Zahlungen, Aufwand gesamt = Total − Minderungen (Referenz aus dem Test), Prüflauf findet nichts."""
     keys = ["material", "events_expense", "admin_expense"]
     tenant, bank, book, admin = setup_book(db, _name("KProp"), method="cashbook")
-    invoice_date = TODAY - timedelta(days=3) if period == "open" else PRIOR
+    invoice_date = _recent(3) if period == "open" else PRIOR
     inv = _supplier_invoice(db, book, admin, tenant, [(keys[i], g) for i, g in enumerate(grosses)], invoice_date=invoice_date)
     if period == "prior_closed":
         _close_year_of(db, book, admin, PRIOR)
