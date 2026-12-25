@@ -565,6 +565,9 @@ class AdminTenantService:
         # sichtbar und wird unten nachgeführt. Reihenfolge überall Plan -> Mandant.
         # Wird der Plan empfohlen, auch den bisher empfohlenen Plan mitsperren - alle in Code-Reihenfolge
         # wie _lock_plans_shared, sonst gegenseitiges Warten mit einem gleichzeitigen Planwechsel.
+        unknown = set(payload.feature_codes) - set(db.scalars(select(Feature.code).where(Feature.code.in_(payload.feature_codes))).all())
+        if unknown:
+            raise ValueError(f"Unbekanntes Feature: {', '.join(sorted(unknown))}")
         locked = Plan.code == code if not payload.is_featured else or_(Plan.code == code, Plan.is_featured.is_(True))
         db.execute(select(Plan.code).where(locked).order_by(Plan.code).with_for_update()).all()
         plan = db.scalar(select(Plan).where(Plan.code == code).execution_options(populate_existing=True))
