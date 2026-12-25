@@ -68,7 +68,8 @@ export function InvoiceA4Preview({
   const t = useTranslations("finances.invoices");
   const locale = useLocale();
   const money = (rp: number | null) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
-  const amountDisplay = totalRappen == null ? "–" : (totalRappen / 100).toFixed(2);
+  // 0.00 ist kein gültiger QR-Betrag: Vorschau zeigt «–» statt eines Zahlteils mit 0.00 (1.19)
+  const amountDisplay = totalRappen == null || totalRappen <= 0 ? "–" : (totalRappen / 100).toFixed(2);
   const initials = (creditor.name || "")
     .split(/\s+/)
     .filter(Boolean)

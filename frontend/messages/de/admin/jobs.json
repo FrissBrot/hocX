@@ -460,6 +460,14 @@
       "finance_payables_consistency": {
         "title": "Prüfung der Lieferantenrechnungen",
         "description": "Rechnet täglich je Organisation jede erfasste Lieferantenrechnung aus ihren Zeilen nach (Vorsteuer, Zahlungen, Buchungen auf Aufwand, Vorsteuer und Kreditoren). Ein Fund lässt den Lauf fehlschlagen; korrigiert wird nichts."
+      },
+      "finance_receivables_consistency": {
+        "title": "Prüfung der Debitoren",
+        "description": "Prüft täglich je Organisation jede ausgestellte Rechnung: Debitoren = offener Betrag, Ertrag, Steuer und Rundung wie die Rechnung, Zahlungsbuchungen vollständig und unverändert. Ein Fund lässt den Lauf fehlschlagen; korrigiert wird nichts."
+      },
+      "finance_opening_backfill": {
+        "title": "Eröffnung offener Posten (einmalig)",
+        "description": "Bucht nach dem Update einmalig offene Kunden- und Lieferantenrechnungen aus der Kassenbuch-Zeit als Debitoren bzw. Kreditoren nach (nur der offene Teil), für Bücher mit doppelter Buchhaltung. Danach leere Läufe."
       }
     },
     "kpis": {

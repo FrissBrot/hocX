@@ -473,7 +473,9 @@
     "vat_account_in_use": "This account is the VAT tax account and stays in place.",
     "vat_inconsistent": "The VAT details of the invoice are inconsistent. Please reload.",
     "vat_report_range": "Invalid period: the end is before the start or the period is longer than three years.",
-    "supplier_invoice_payment": "This posting belongs to a supplier invoice; please undo the payment there."
+    "supplier_invoice_payment": "This posting belongs to a supplier invoice; please undo the payment there.",
+    "invoice_payment": "This entry belongs to an invoice payment; please undo it via bank reconciliation or on the invoice.",
+    "total_not_positive": "The amount payable is 0.00 (or less). An invoice needs a positive amount – check the items; do not issue an invoice for a free service."
   },
   "locked": {
     "label": "Locked entry",
@@ -487,7 +489,9 @@
     "reversed": "This entry has been reversed.",
     "reversal": "Reversal entry: cannot be changed. Deleting it undoes the reversal.",
     "transfer": "This entry belongs to a transfer between books. Please reverse the transfer (both entries).",
-    "supplierPayment": "Payment of a supplier invoice – undo it on the invoice"
+    "supplierPayment": "Payment of a supplier invoice – undo it on the invoice",
+    "invoicePayment": "Payment of invoice {number} – undo it via bank reconciliation or on the invoice",
+    "invoicePaymentPlain": "Payment of an invoice – undo it via bank reconciliation or on the invoice"
   },
   "readOnlyBanner": "Finances are read-only in your plan: accounts, entries and fines remain visible, changes are locked.",
   "provisionalHelpTopic": "provisional balance",
@@ -2517,5 +2521,12 @@
     "vatReportReduced": "Reductions",
     "vatReportEmpty": "No input tax in this period.",
     "vatReportTotal": "Total input tax"
+  },
+  "postingAccounts": {
+    "loadFailed": "The accounts or categories could not be loaded. Please reload the page.",
+    "none_income": "This book has no income category yet.",
+    "none_expense": "This book has no expense category yet.",
+    "none_any": "This book has no income or expense category yet.",
+    "createLink": "Create category"
   }
 }

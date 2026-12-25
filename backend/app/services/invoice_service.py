@@ -8,8 +8,12 @@ Buchungslogik (Entscheid Nutzer 15.12.2026, Rappen-Integer):
 * **Buchhaltung an** (``method = 'double'``): Ausstellen bucht «Debitoren an Ertrag»
   (``ledger_entry.source = 'invoice'``), die Zahlung «Bank an Debitoren» (einfache Buchung mit
   Kategorie ``receivables``, dank F1). Gutschrift/Storno buchen spiegelbildlich.
-* Beim Einschalten der Buchhaltung bucht hocX offene Rechnungen einmal als Debitoren nach
-  (``backfill_open_receivables``, idempotent, auditiert).
+* Beim Einschalten der Buchhaltung (Kassenbuch → doppelt) eröffnet hocX offene Rechnungen als Debitoren
+  (``backfill_open_receivables`` → ``invoice_ledger.open_invoice``: ohne Zahlung die Ausstellungsbuchung, sonst nur der
+  offene Teil; idempotent, auditiert). Bestand vor 1.19 holt der Einmal-Job ``finance_opening_backfill`` nach; jede
+  Änderung einer noch nicht eröffneten Rechnung im doppischen Buch eröffnet sie zuerst. «Rückgängig» einer Kassenbuch-
+  Zahlung im doppischen Buch bucht die Wiedereröffnung (Debitoren an Ertrag) - Rechenweg in ``invoice_ledger``.
+* Alle Kassenbuch-Buchungen einer Zahlung stehen in ``invoice_payment.booking_ids`` (Sperrgrund ``invoice_payment``).
 
 Empfängerwege (1.19 GP3): Mitglied (``recipient_user_id``), Geschäftspartner (``partner_id``) oder eingetippte
 Dritt-Adresse - genau einer (``ck_invoice_one_recipient``). Die Adresse wird beim Ausstellen frisch aus dem
@@ -48,7 +52,7 @@ from app.models.entities import (
     TenantOrganizationDetails,
 )
 from app.models.partner_entities import BusinessPartner
-from app.services import invoice_math, invoice_vat_service, journal_service, public_id_service, qr_bill
+from app.services import invoice_ledger, invoice_math, invoice_vat_service, journal_service, public_id_service, qr_bill
 from app.services.journal_service import _ResolvedLine
 
 MESSAGE_MAX = 140
@@ -681,7 +685,9 @@ def _refresh_recipient_snapshot(db: Session, invoice: Invoice) -> None:
             invoice.recipient_snapshot = _recipient_snapshot_for_user(db, invoice.tenant_id, user)
 
 
-def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, actor_user_id: int) -> None:
+def _book_issue(
+    db: Session, invoice: Invoice, lines: list[InvoiceLine], *, actor_user_id: int | None, entry_date: date | None = None,
+) -> None:
     # Kostenstelle «Projekt» (1.19 P3): das Projekt des Rechnungskopfs gilt für alle Ertragszeilen (wie der Termin).
     # invoice_line.project_id hat seit 2030 einen FK, wird beim Buchen aber (noch) nicht gelesen - erst die
     # Verrechnung (P8) setzt es; bis dahin schreibt es kein Weg.
@@ -719,8 +725,8 @@ def _book_issue(db: Session, invoice: Invoice, lines: list[InvoiceLine], *, acto
         # Aufrundung = Ertrag (Haben), Abrundung = Erlösminderung (Soll); ohne Termin/Projekt
         resolved.append(_rounding_line(db, invoice, debit_rappen=max(-rounding, 0), credit_rappen=max(rounding, 0)))
     entry = journal_service._write_entry(
-        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id,
-        entry_date=invoice.issue_date, description=f"Rechnung {invoice.number}", source="invoice", resolved=resolved,
+        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id or None,
+        entry_date=entry_date or invoice.issue_date, description=f"Rechnung {invoice.number}", source="invoice", resolved=resolved,
     )
     invoice.ledger_entry_id = entry.id
 
@@ -794,6 +800,8 @@ def add_payment(
     account = public_id_service.get_by_public_id(db, FinanceAccount, finance_account_public_id, tenant_id=invoice.tenant_id)
     if account is None or account.book_id != invoice.book_id:
         raise InvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
+    if book.method == "double":
+        _ensure_opened(db, invoice, actor_user_id)
 
     tx_ids, entry_id, split = _book_payment(
         db, invoice, account=account, amount_rappen=amount_rappen, paid_on=paid_on,
@@ -806,6 +814,7 @@ def add_payment(
         # Kassenbuch (1.19 MW3): gebuchte Aufteilung und alle Buchungen der Zahlung (Prüflauf, Rückgängig)
         booked_split=split_to_json(split) if split is not None else None,
         transaction_ids=tx_ids if split is not None else None,
+        booking_ids=list(tx_ids),  # Sperrgrund «invoice_payment» (2190)
     )
     db.add(payment)
     db.flush()
@@ -983,19 +992,26 @@ def _post_split(db: Session, invoice: Invoice, *, account_id: int, split: dict, 
 
 def reverse_payment(
     db: Session, payment: InvoicePayment, invoice: Invoice, *, reverse_on: date, actor_user_id: int,
-    reversal_tx_ids: list[int], note: str,
+    reversal_tx_ids: list[int], note: str, mirror_tx_ids: list[int] | None = None,
 ) -> InvoicePayment:
     """Gegen-Zahlung (negativ) zu einer Zahlung; die Rechnung wird wieder offen. Die Buchungen der Zahlung storniert
     der Aufrufer spiegelbildlich (``reversal_tx_ids``). Im Kassenbuch (fortlaufende Aufteilung, 1.19 MW3) bucht hocX
     zusätzlich die **Neuaufteilung** (Summe 0) zwischen Ertrags-, Steuer- und Rundungskonto, so dass danach gebucht =
-    Sollwert des verbleibenden Zahlungsbetrags gilt - auch wenn nicht die letzte Zahlung rückgängig gemacht wird."""
+    Sollwert des verbleibenden Zahlungsbetrags gilt - auch wenn nicht die letzte Zahlung rückgängig gemacht wird.
+
+    ``mirror_tx_ids``: ALLE Gegenbuchungen der Buchungen dieser Zahlung (Sperrgrund, ``booking_ids`` der Rückbuchung). Im
+    doppischen Buch bucht hocX danach den Ausgleich auf den Soll-Stand: war die Zahlung eine Kassenbuch-Zahlung (vor der
+    Umstellung), ist das die Wiedereröffnung «Debitoren an Ertrag» (``invoice_ledger``), sonst nichts."""
     invoice = lock_row(db, invoice)
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    if book.method == "double":
+        _ensure_opened(db, invoice, actor_user_id)
     reversal = InvoicePayment(
         tenant_id=payment.tenant_id, invoice_id=payment.invoice_id, amount_rappen=-int(payment.amount_rappen),
         paid_on=reverse_on, source=payment.source, auto=False, reversed_payment_id=payment.id, note=note,
-        created_by=actor_user_id,
+        created_by=actor_user_id or None,
     )
-    book = _book(db, invoice.tenant_id, invoice.book_id)
+    correction_ids: list[int] = []
     if book.method == "cashbook" and invoice.payable_rounding_rappen is not None and payment.source != "credit":
         splits = dict((p.id, split) for p, split in payment_splits(db, invoice))
         original = splits.get(payment.id)
@@ -1013,18 +1029,47 @@ def reverse_payment(
                 money_account = first.account_id if first is not None else None
                 if money_account is None:
                     raise InvoiceError("Geldkonto der Zahlung nicht gefunden.", code="finance_account_not_found")
-                tx_ids += _post_split(db, invoice, account_id=money_account, split=correction, when=reverse_on,
-                                      label="Neuaufteilung")
+                correction_ids = _post_split(db, invoice, account_id=money_account, split=correction, when=reverse_on,
+                                             label="Neuaufteilung")
+                tx_ids += correction_ids
             reversal.booked_split = split_to_json(split_plus(split_minus(_empty_split(), original), correction))
             # Buchungsliste nur, wenn auch die Zahlung ihre Buchungen kennt (ab 2080); bei Altzahlungen (2060-2080) sind die
             # Spiegelbuchungen nicht eindeutig zuzuordnen - dann prüft der Prüflauf nur den Sollwert, nicht die Liste.
             reversal.transaction_ids = tx_ids if payment.transaction_ids else None
+    booking = list(dict.fromkeys([*(mirror_tx_ids if mirror_tx_ids is not None else reversal_tx_ids), *correction_ids]))
+    reversal.booking_ids = booking or None
     db.add(reversal)
     db.flush()
     _recompute_status(db, invoice)
     invoice.updated_by = actor_user_id
     db.flush()
+    if book.method == "double":
+        reversal.ledger_entry_id = _sync(
+            db, invoice, when=reverse_on, description=invoice_ledger.REOPEN_TEXT.format(number=invoice.number),
+            actor_user_id=actor_user_id, as_opening=True,
+        )
+        db.flush()
     return reversal
+
+
+def _ensure_opened(db: Session, invoice: Invoice, actor_user_id: int | None) -> None:
+    """Doppisches Buch: eine noch nicht eröffnete Rechnung (Kassenbuch-Zeit) zuerst eröffnen (``invoice_ledger``). Bei
+    «Rückgängig» sind die Gegenbuchungen schon geschrieben, gehören aber noch keiner Zeile: eröffnet wird der Stand davor."""
+    if invoice_ledger.has_booking(invoice) or invoice.status in ("draft", "cancelled"):
+        return
+    try:
+        invoice_ledger.open_invoice(db, invoice, actor_user_id=actor_user_id)
+    except invoice_ledger.LedgerSyncError as exc:
+        raise InvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
+
+
+def _sync(db: Session, invoice: Invoice, *, when: date, description: str, actor_user_id: int | None,
+          as_opening: bool) -> int | None:
+    try:
+        return invoice_ledger.book_delta(db, invoice, entry_date=when, description=description,
+                                         actor_user_id=actor_user_id, as_opening=as_opening)
+    except invoice_ledger.LedgerSyncError as exc:
+        raise InvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
 
 
 def _settled_rappen(db: Session, invoice_id: int, *, credits: bool | None = None) -> int:
@@ -1076,6 +1121,8 @@ def credit_invoice(
         raise InvoiceError("Für eine Gutschrift ist ein Grund nötig.", code="reason_required")
     when = credit_date or date.today()
     book = _book(db, invoice.tenant_id, invoice.book_id)
+    if book.method == "double":
+        _ensure_opened(db, invoice, actor_user_id)
     vat_split, rounding_split = _credit_vat_split(db, invoice, amount_rappen)
     entry_id: int | None = None
     if book.method == "double":
@@ -1106,7 +1153,7 @@ def _credit_vat_split(db: Session, invoice: Invoice, amount_rappen: int) -> tupl
     return groups, rounding
 
 
-def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: date, actor_user_id: int) -> int:
+def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: date, actor_user_id: int | None) -> int:
     """«Ertrag an Debitoren» für den Gutschriftbetrag, über die Ertragskonten der Positionen verteilt."""
     from app.services.invoice_math import allocate_rappen
 
@@ -1150,7 +1197,7 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
         )
     )
     entry = journal_service._write_entry(
-        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id, entry_date=when,
+        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id or None, entry_date=when,
         description=f"Gutschrift Rechnung {invoice.number}", source="reversal", resolved=resolved,
     )
     return entry.id
@@ -1167,35 +1214,56 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
         raise InvoiceError("Für ein Storno ist ein Grund nötig.", code="reason_required")
     when = cancel_date or date.today()
     book = _book(db, invoice.tenant_id, invoice.book_id)
-    if book.method == "double" and invoice.ledger_entry_id is not None:
-        _book_credit(db, invoice, amount_rappen=invoice.total_rappen, when=when, actor_user_id=actor_user_id)
+    plain_issue = (invoice.ledger_entry_id is not None and invoice.opening_entry_id is None
+                   and not any(row.ledger_entry_id for row in payments_of(db, invoice.id)))
+    if book.method == "double" and plain_issue:
+        invoice.cancel_entry_id = _book_credit(db, invoice, amount_rappen=invoice.total_rappen, when=when, actor_user_id=actor_user_id)
     invoice.status = "cancelled"
     invoice.cancelled_on = when  # Stornodatum (MWST-Auswertung im Zeitraum, 1.19 MW2)
     invoice.cancel_reason = reason.strip()
     invoice.updated_by = actor_user_id
     db.flush()
+    if book.method == "double" and not plain_issue:
+        # eröffnete/wiedereröffnete Rechnung (bzw. nie gebuchte): Ausgleich auf den Soll-Stand «storniert» = alles 0
+        invoice.cancel_entry_id = _sync(db, invoice, when=when, description=invoice_ledger.CANCEL_TEXT.format(number=invoice.number),
+                                        actor_user_id=actor_user_id, as_opening=False)
+        db.flush()
     return invoice
 
 
-# --- Nachbuchen offener Rechnungen beim Einschalten der Buchhaltung ----------------------------
+# --- Eröffnen offener Rechnungen beim Einschalten der Buchhaltung -----------------------------
 
-def backfill_open_receivables(db: Session, *, tenant_id: int, book_id: int, actor_user_id: int) -> int:
-    """Bucht offene, bereits ausgestellte Rechnungen eines Buchs einmalig als «Debitoren an Ertrag»
-    nach (idempotent: nur Rechnungen ohne ``ledger_entry_id``). Gibt die Anzahl zurück."""
+def backfill_open_receivables(
+    db: Session, *, tenant_id: int, book_id: int, actor_user_id: int | None, failed: list[str] | None = None,
+) -> tuple[int, int]:
+    """Eröffnet alle noch nicht gebuchten Rechnungen eines doppischen Buchs (``invoice_ledger.open_invoice``, idempotent).
+    Rückgabe (Anzahl eröffnet, gebuchter Debitoren-Ausgleich in Rappen). Rechnungen mit widersprüchlichen Rohdaten werden
+    übersprungen und in ``failed`` (Nummern) gemeldet."""
     invoices = list(
         db.scalars(
             select(Invoice).where(
-                Invoice.tenant_id == tenant_id,
-                Invoice.book_id == book_id,
-                Invoice.status.in_(("issued", "partially_paid")),
-                Invoice.ledger_entry_id.is_(None),
-            )
+                Invoice.tenant_id == tenant_id, Invoice.book_id == book_id,
+                Invoice.status.in_(("issued", "partially_paid", "paid", "credited")),
+                Invoice.ledger_entry_id.is_(None), Invoice.opening_entry_id.is_(None),
+            ).order_by(Invoice.id)
         )
     )
-    count = 0
+    count = amount = 0
+    rid = invoice_ledger.receivables_id(db, book_id)
     for invoice in invoices:
-        _book_issue(db, invoice, lines_of(db, invoice.id), actor_user_id=actor_user_id)
-        count += 1
+        invoice = lock_row(db, invoice)
+        try:
+            before = invoice_ledger.receivable(invoice_ledger.current_state(db, invoice), rid)
+            opened = invoice_ledger.open_invoice(db, invoice, actor_user_id=actor_user_id)
+        except invoice_ledger.LedgerSyncError:
+            # Prüf-Agent M2: eine nicht zuordenbare Altzahlung (Buchung gelöscht) darf nicht das ganze Buch sperren.
+            # Vor jeder Buchung erkannt (nichts geschrieben); die Rechnung meldet der Prüflauf, eine spätere Aktion lehnt ab.
+            if failed is not None:
+                failed.append(invoice.number or str(invoice.id))
+            continue
+        if opened is not None:
+            count += 1
+            amount += invoice_ledger.receivable(invoice_ledger.current_state(db, invoice), rid) - before
     if count:
         db.flush()
-    return count
+    return count, amount

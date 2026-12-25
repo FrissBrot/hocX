@@ -133,6 +133,8 @@ class EnableResult:
     # Vorlagen-Konten mit neuer Nummer (template_key, alt, neu) und Nummern-Konflikte (template_key, Nummer)
     renumbered: list[tuple[str, str | None, str | None]] = field(default_factory=list)
     conflicts: list[tuple[str, str]] = field(default_factory=list)
+    # 1.19 (Altfehler): beim Wechsel Kassenbuch → doppelt eröffnete offene Posten (finance_open_items.OpeningResult)
+    opened: dict | None = None
 
 
 def update_settings(
@@ -191,9 +193,22 @@ def update_settings(
                 result.numbered += 1
         # Methode/Kontenrahmen des Buchs ist ab FB die Wahrheit.
         if book is not None:
+            switching = book.method != "double" or book.opening_due
             book.method = "double"
             book.chart = chart
             book.updated_by = actor_user_id
+            db.flush()
+            if switching:
+                # Offene Kunden- und Lieferantenrechnungen als Debitoren/Kreditoren eröffnen (nur der offene Teil,
+                # 1.19 Altfehler: früher nie aufgerufen). Widersprüchliche Rohdaten: ganzer Wechsel abgelehnt.
+                from app.services import finance_open_items
+                from app.services.invoice_ledger import LedgerSyncError
+
+                try:
+                    opened = finance_open_items.open_book(db, book, actor_user_id=actor_user_id)
+                except LedgerSyncError as exc:
+                    raise LedgerError("Offene Posten widersprüchlich", code="open_items_inconsistent") from exc
+                result.opened = opened.details()
         db.flush()
     if settings is None:
         settings = TenantFinanceSettings(tenant_id=tenant_id)

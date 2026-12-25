@@ -460,6 +460,14 @@
       "finance_payables_consistency": {
         "title": "Contrôle des factures fournisseurs",
         "description": "Recalcule chaque jour, pour chaque organisation, chaque facture fournisseur saisie à partir de ses lignes (impôt préalable, paiements, écritures de charges, d’impôt préalable et de créanciers). Une anomalie fait échouer le passage ; rien n’est corrigé."
+      },
+      "finance_receivables_consistency": {
+        "title": "Contrôle des débiteurs",
+        "description": "Contrôle chaque jour, par organisation, chaque facture émise : débiteurs = montant ouvert, produits, taxe et arrondi comme sur la facture, écritures de paiement complètes et inchangées. Une anomalie fait échouer le passage ; rien n’est corrigé."
+      },
+      "finance_opening_backfill": {
+        "title": "Ouverture des postes ouverts (unique)",
+        "description": "Après la mise à jour, comptabilise une seule fois les factures clients et fournisseurs ouvertes de la période du livre de caisse comme débiteurs ou créanciers (part ouverte uniquement), pour les livres en comptabilité double. Ensuite, passages vides."
       }
     },
     "kpis": {

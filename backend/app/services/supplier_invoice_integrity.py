@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.models.entities import FinanceTransaction, LedgerAccount, LedgerLine
 from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoiceLine, SupplierInvoicePayment
 from app.services import invoice_math
+from app.services import supplier_invoice_ledger as ledger
 from app.services import supplier_invoice_math as math
 
 
@@ -109,7 +110,7 @@ def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
             back = _entry_sums(db, invoice.cancel_entry_id, invoice.tenant_id)
             if back != {"payables": total, "vat": -vat, "other": -net, "vat_cost_center": False}:
                 return False
-    elif invoice.cancel_entry_id is not None:
+    elif invoice.cancel_entry_id is not None and invoice.opening_entry_id is None:
         return False
     payables_id = db.scalar(select(LedgerAccount.id).where(LedgerAccount.book_id == invoice.book_id,
                                                            LedgerAccount.template_key == "payables"))
@@ -164,7 +165,24 @@ def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
         if any(tx.account_id != payment.finance_account_id or tx.book_id != invoice.book_id for tx in txs):
             return False
         tx_sum = sum(_rappen(tx.amount) for tx in txs)
-        if invoice.ledger_entry_id is not None:
+        original = by_id.get(payment.reversed_payment_id) if payment.reversed_payment_id is not None else None
+        if (original is not None and original.booked_split is not None and payment.booked_split is None
+                and ledger.is_double(invoice)):
+            # Rückbuchung einer Kassenbuch-Zeile nach der Eröffnung (2190): Geld genau gespiegelt, Minderung ohne Buchung;
+            # die Wiedereröffnung (Buchung der Zeile) prüft der Soll-/Ist-Vergleich unten
+            if is_money:
+                mirrored = sorted(tx.reversal_of_id or 0 for tx in txs)
+                if mirrored != sorted(original.transaction_ids or []) or tx_sum != -amount:
+                    return False
+                money += amount
+            else:
+                if txs:
+                    return False
+                reduced += amount
+            if payment.ledger_entry_id is None:
+                return False
+            continue
+        if payment.booked_split is None and ledger.is_double(invoice):
             if payment.booked_split is not None:
                 return False
             if is_money:
@@ -214,9 +232,13 @@ def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
             reduced += amount
     if money + reduced != paid:
         return False
-    if invoice.ledger_entry_id is None and payments:
+    if not ledger.is_double(invoice) and payments:
         target = math.effective_cashbook_target(money, reduced, [int(line.net_rappen) for line in lines], vat)
         if (booked_parts, booked_vat) != target:
+            return False
+    if ledger.is_double(invoice):
+        # Kreditoren, Aufwand je Zeile und Vorsteuer = Soll-Stand (wegunabhängig, auch nach Eröffnung/Wiedereröffnung)
+        if ledger.current_state(db, invoice) != ledger.target_state(db, invoice):
             return False
     return True
 

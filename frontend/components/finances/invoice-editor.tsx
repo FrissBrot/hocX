@@ -190,7 +190,9 @@ export function InvoiceEditor({
   const linesValid =
     lines.length > 0 &&
     lines.every((line) => line.description.trim() !== "" && line.income_account_id !== null && lineAmount(line) !== null && (lineAmount(line) ?? 0) >= 0);
-  const formValid = recipientValid && linesValid && total > 0;
+  // Zahlbetrag 0.00 (alle Positionen gratis bzw. auf 0.00 gerundet): keine QR-Rechnung möglich, klare Meldung (1.19)
+  const zeroTotal = linesValid && total + payableRounding(total) <= 0;
+  const formValid = recipientValid && linesValid && total > 0 && !zeroTotal;
 
   // Gläubiger/Konto: aus dem gespeicherten Stand (Snapshot), sonst aus den Buch-Einstellungen.
   const creditorIbanRaw = current?.account || settings?.effective_iban || "";
@@ -707,6 +709,10 @@ export function InvoiceEditor({
         {issueError ? (
           <span className="invoice-issue-error" role="alert">
             {issueError}
+          </span>
+        ) : zeroTotal ? (
+          <span className="invoice-issue-error" role="status">
+            {t("errors.total_not_positive")}
           </span>
         ) : null}
         <button type="button" className="button-ghost" onClick={onCancel}>

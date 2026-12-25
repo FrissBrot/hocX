@@ -473,7 +473,9 @@
     "vat_account_in_use": "Das Konto ist das Steuerkonto der MWST und bleibt bestehen.",
     "vat_inconsistent": "Die MWST-Angaben der Rechnung sind widersprüchlich. Bitte neu laden.",
     "vat_report_range": "Zeitraum ungültig: das Ende liegt vor dem Beginn oder der Zeitraum ist länger als drei Jahre.",
-    "supplier_invoice_payment": "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen."
+    "supplier_invoice_payment": "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen.",
+    "invoice_payment": "Diese Buchung gehört zu einer Rechnungszahlung; bitte über den Bankabgleich bzw. die Rechnung rückgängig machen.",
+    "total_not_positive": "Der Zahlbetrag ist 0.00 (oder kleiner). Eine Rechnung braucht einen positiven Betrag – Positionen prüfen; für eine Gratis-Leistung keine Rechnung ausstellen."
   },
   "locked": {
     "label": "Gesperrte Buchung",
@@ -487,7 +489,9 @@
     "reversed": "Diese Buchung ist storniert.",
     "reversal": "Storno-Buchung: lässt sich nicht ändern. Löschen macht das Storno rückgängig.",
     "transfer": "Diese Buchung gehört zu einer buchübergreifenden Umbuchung. Bitte die Umbuchung stornieren (beide Buchungen).",
-    "supplierPayment": "Zahlung einer Lieferantenrechnung – über die Rechnung rückgängig machen"
+    "supplierPayment": "Zahlung einer Lieferantenrechnung – über die Rechnung rückgängig machen",
+    "invoicePayment": "Zahlung der Rechnung {number} – über den Bankabgleich bzw. die Rechnung rückgängig machen",
+    "invoicePaymentPlain": "Zahlung einer Rechnung – über den Bankabgleich bzw. die Rechnung rückgängig machen"
   },
   "readOnlyBanner": "Finanzen sind in deinem Abo nur noch lesbar: Konten, Buchungen und Bussen bleiben sichtbar, Ändern ist gesperrt.",
   "provisionalHelpTopic": "provisorischer Saldo",
@@ -2517,5 +2521,12 @@
     "vatReportReduced": "Minderungen",
     "vatReportEmpty": "Keine Vorsteuer im Zeitraum.",
     "vatReportTotal": "Vorsteuer total"
+  },
+  "postingAccounts": {
+    "loadFailed": "Die Konten bzw. Kategorien liessen sich nicht laden. Bitte die Seite neu laden.",
+    "none_income": "Im Buch gibt es noch keine Ertrags-Kategorie.",
+    "none_expense": "Im Buch gibt es noch keine Aufwand-Kategorie.",
+    "none_any": "Im Buch gibt es noch keine Ertrags- oder Aufwand-Kategorie.",
+    "createLink": "Kategorie anlegen"
   }
 }
