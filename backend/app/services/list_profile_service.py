@@ -929,6 +929,10 @@ def record_succession(db: Session, actor, list_id: uuid.UUID, entry_id: uuid.UUI
     from app.services.list_service import ListService
 
     tenant_id = actor.current_tenant_id
+    if on_date <= date.min:
+        # Der Vorgänger endet am Vortag (D-1): vor dem kleinsten Datum gäbe es OverflowError, und zwar
+        # erst nach dem Speichern der Liste. Darum vor jeder Änderung ablehnen.
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "succession_date_invalid", "Das Datum des Wechsels ist ungültig.")
     definition = _definition_visible_by_public(db, actor, list_id)
     if not definition.show_in_profile:
         raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "list_not_profile", "Diese Liste erscheint nicht im Profil.")

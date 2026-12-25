@@ -726,3 +726,18 @@ def test_recorrecting_a_closed_row_clears_stale_manual_from(db, org):
     assert out.valid_from == date(2024, 1, 1)  # nicht der alte manual-Wert
     db.refresh(running)
     assert running.manual_valid_from is None and running.valid_from == date(2024, 1, 1)
+
+
+def test_succession_with_earliest_possible_date_is_rejected_cleanly(db, org):
+    """Nachtlauf 2026-12-25: «seit unbekannt» (nach dem Einschalten) lässt jedes Datum zu; 0001-01-01
+    liess `on_date - 1 Tag` mit OverflowError (500) scheitern, nachdem die Liste schon gespeichert war.
+    Erwartet: 422, Liste und Journal unverändert."""
+    _enable(db, org)
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.record_succession(
+            list_id=org.commissions.public_id, entry_id=org.finance.public_id,
+            payload=AssignmentSuccessionCreate(from_user=org.anna.public_id, to_user=org.beat.public_id, on_date=date.min),
+            db=db, user=org.editor,
+        )
+    assert exc.value.status_code == 422 and _code(exc) == "succession_date_invalid"
+    assert db.get(ListEntry, org.finance.id).values_json["k2"]["participant_ids"] == [org.anna.id]
