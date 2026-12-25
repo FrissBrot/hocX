@@ -279,9 +279,17 @@ __all__ += [
 ]
 
 from app.models.legal_entities import DpaVersion, LegalNoticeAck, PrivacyBreach, PrivacyBreachTenant, Subprocessor, SubprocessorListState, SubprocessorNoticeRecord, TenantDpaAcceptance  # noqa: E402 - Migration 0331, 0332, 0430, 0431, 0545
-from app.models.auth_security_entities import AuthEvent, AuthKnownDevice, AuthSession, SecurityIncident, SecurityIncidentActivity  # noqa: E402 - Migration 0206, 0282
+from app.models.auth_security_entities import (  # noqa: E402 - Migration 0206, 0282, 2160
+    AuthBlockHistory,
+    AuthEvent,
+    AuthKnownDevice,
+    AuthSession,
+    AuthSourceBlock,
+    SecurityIncident,
+    SecurityIncidentActivity,
+)
 
-__all__ += ["AuthEvent", "AuthKnownDevice", "AuthSession", "SecurityIncident", "SecurityIncidentActivity"]
+__all__ += ["AuthBlockHistory", "AuthEvent", "AuthKnownDevice", "AuthSession", "AuthSourceBlock", "SecurityIncident", "SecurityIncidentActivity"]
 
 from app.models.backup_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0115
     BackupContent,
