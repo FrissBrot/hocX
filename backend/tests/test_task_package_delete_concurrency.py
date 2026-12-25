@@ -31,12 +31,23 @@ def _session() -> Session:
     return session
 
 
-def _wait_until_blocked(timeout: float = 10.0) -> bool:
+def _wait_until_blocked(pids: dict[str, int], future, timeout: float = 30.0) -> bool:
+    """Wartet auf den Zustand «die Lösch-Sitzung wartet auf eine Sperre» statt auf ein Zeitfenster: genau deren Backend
+    (``pids["delete"]``, vom Thread vor dem Löschen gemeldet), nicht irgendeine wartende Verbindung. Endet der Thread
+    vorher (Fehler oder ohne zu warten fertig), sofort False. pg_stat_activity ist je Transaktion ein fester
+    Schnappschuss - deshalb schliesst die Probe nach jeder Abfrage ihre Transaktion (sonst sähe sie den Wartezustand nie,
+    wenn die erste Abfrage vor dem Blockieren kam: Ursache des Ausreissers auf int ea812d7e9)."""
     deadline = time.monotonic() + timeout
     with engine.connect() as probe:
         while time.monotonic() < deadline:
-            if probe.scalar(text("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()")):
+            if future.done():
+                return False
+            pid = pids.get("delete")
+            if pid is not None and probe.scalar(
+                text("SELECT wait_event_type = 'Lock' FROM pg_stat_activity WHERE pid = :pid"), {"pid": pid}
+            ):
                 return True
+            probe.rollback()
             time.sleep(0.05)
     return False
 
@@ -58,8 +69,11 @@ def test_delete_package_all_waits_for_running_sync():
         setup.commit()
         tenant_id, package_id = tenant.id, package.id
 
+    pids: dict[str, int] = {}
+
     def delete_request() -> str | None:
         with _session() as db:
+            pids["delete"] = db.scalar(text("SELECT pg_backend_pid()"))
             try:
                 packages.delete_package(db, db.get(TaskPackage, package_id), mode="all", today=TODAY)
             except Exception as exc:  # Befund festhalten statt den Thread sterben zu lassen
@@ -73,7 +87,7 @@ def test_delete_package_all_waits_for_running_sync():
             packages.sync_package(first, first.get(TaskPackage, package_id), today=TODAY, commit=False)
             first.flush()
             future = pool.submit(delete_request)
-            assert _wait_until_blocked(), "Löschen wartet nicht auf den Abgleich"
+            assert _wait_until_blocked(pids, future), f"Löschen wartet nicht auf den Abgleich ({future.done() and future.result()})"
             first.commit()
             error = future.result(timeout=30)
 
