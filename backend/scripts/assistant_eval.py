@@ -88,7 +88,29 @@ def _estimate(args) -> int:
     pause = args.pause if args.pause is not None else 12.0
     print(f"Fragen {len(questions)} (Daten {data}, Hilfe/sonst {other}); geschätzter Einkauf CHF {cost:.2f}; "
           f"Dauer mit Pause {pause:.0f} s rund {round(len(questions) * (pause + 5) / 60)} Minuten")
+    _estimate_prompt(harness)
     return 0
+
+
+def _estimate_prompt(harness) -> None:
+    """1.19 (Token-Diät): fester Teil je Modellaufruf der Werkzeug-Schleife (Systemtext und Werkzeugbeschreibungen) je
+    Gruppe der Einordnung - für eine Person mit allen Bereichen und Rechten, ohne Datenbank. Dazu kommen je Runde die
+    Frage und die Werkzeugergebnisse (die zeigt der Offline-Lauf: «Eingabe-Tokens je Datenfrage»)."""
+    import json as json_module
+
+    from app.assistant import data_service
+    from app.claude_access.tools.registry import tools_for
+
+    every = tools_for("assistant")
+    system = len(data_service.DATA_SYSTEM.format(today="2026-12-25", weekday="Freitag", language="de",
+                                                 max_sources=data_service.MAX_SOURCES))
+    print(f"Fester Teil je Werkzeug-Aufruf (Tokens geschätzt, Zeichen/{harness.CHARS_PER_TOKEN}): Systemtext "
+          f"{harness.estimate_tokens(system)}")
+    for group in (*data_service.PRESENT_EXTRA, "mixed"):
+        shown = data_service.presented_tools(every, group if group != "mixed" else None)
+        tools = len(json_module.dumps(data_service.tool_definitions(shown), ensure_ascii=False))
+        print(f"  {group:<10} {len(shown):>2} Werkzeuge {harness.estimate_tokens(tools):>5} + Systemtext = "
+              f"{harness.estimate_tokens(tools + system):>5}")
 
 
 def main() -> int:

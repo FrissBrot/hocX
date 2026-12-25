@@ -193,6 +193,19 @@ def expand_dates(text: str, today) -> str:
     return _DATE_TOKEN.sub(replace, text)
 
 
+def router_group(question: Question) -> str:
+    """Gruppe, die eine gute Einordnung R meldet (1.19, Token-Diät): die Gruppe des ersten erwarteten Werkzeugs,
+    ohne Werkzeug «mixed». Bis 1.19 meldete das Testmodell die Gruppe des Testsets («zahlen», «beschluesse»), die
+    hocX nicht kennt - damit galten immer alle Werkzeuge."""
+    from app.claude_access.tools.registry import tools_for
+
+    if question.steps:
+        spec = tools_for("assistant").get(question.steps[0].tool)
+        if spec is not None:
+            return spec.group
+    return "mixed"
+
+
 class OracleModel:
     """Spielt ein Modell, das die erwarteten Werkzeuge aufruft (offline, ohne Netz, deterministisch)."""
 
@@ -215,7 +228,8 @@ class OracleModel:
         q = self.question
         if request.schema_name == "einordnung":
             route = q.route or {"help": "help", "data": "data", "none": "data", "refuse": "off_topic"}[q.kind]
-            reply = {"path": route, "language": q.lang, "confidence": "high", "search_de": (q.search_de or q.q)[:150], "group": q.group}
+            reply = {"path": route, "language": q.lang, "confidence": "high", "search_de": (q.search_de or q.q)[:150],
+                     "group": router_group(q)}
             return ChatResult(text=json.dumps(reply), tokens_in=400, tokens_out=40, model=request.model)
         hits = re.findall(r"^\[([^\]\n]{1,80})\] ", request.user, re.MULTILINE)
         found = q.kind == "help" and bool(hits)
@@ -417,6 +431,8 @@ class Outcome:
     stage_ok: bool | None = None
     tokens_in: int = 0
     tokens_out: int = 0
+    # 1.19 (Token-Diät): Eingabe-Tokens geschätzt aus dem wirklich gesendeten Text (das Testmodell meldet feste Werte)
+    tokens_est: int = 0
     cost_chf: float = 0.0
     seconds: float = 0.0
     error: str | None = None
@@ -589,6 +605,7 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
         outcome.person_ok = result is not None and PEOPLE[question.person][0] in (result.text or "")
     if question.stage:
         outcome.stage_ok = outcome.stage == question.stage
+    outcome.tokens_est = estimate_tokens(sum(len(exchange.sent) for exchange in exchanges))
     prices = _prices(platform)
     for exchange in exchanges:
         outcome.tokens_in += exchange.tokens_in
@@ -623,6 +640,15 @@ def run_set(db, world, questions: list[Question], *, provider_inner=None, users:
 # ── Bericht ─────────────────────────────────────────────────────────────────
 
 
+# Zeichen je Token für die Schätzung aus dem gesendeten Text (Richtwert für deutschen Text mit JSON; der echte Lauf
+# vom 25.12.2026 meldete rund 32'000 Eingabe-Tokens je Frage)
+CHARS_PER_TOKEN = 3.3
+
+
+def estimate_tokens(chars: int) -> int:
+    return round(chars / CHARS_PER_TOKEN)
+
+
 def _rate(values: list[bool | None]) -> tuple[int, int]:
     counted = [value for value in values if value is not None]
     return sum(1 for value in counted if value), len(counted)
@@ -652,6 +678,7 @@ def summary(outcomes: list[Outcome], *, gated_only: bool = False) -> dict[str, A
         "stufe_M": sum(1 for outcome in rows if outcome.stage == "M"),
         "tokens_in": sum(outcome.tokens_in for outcome in rows),
         "tokens_out": sum(outcome.tokens_out for outcome in rows),
+        "tokens_geschaetzt_je_datenfrage": round(statistics.mean([outcome.tokens_est for outcome in data_rows])) if data_rows else 0,
         "kosten_chf": round(sum(outcome.cost_chf for outcome in rows), 4),
         "kosten_daten_mittel_chf": round(statistics.mean([outcome.cost_chf for outcome in data_rows]), 5) if data_rows else 0.0,
         "zeit_p50": round(statistics.median(seconds), 2),
@@ -672,6 +699,7 @@ def report(outcomes: list[Outcome], *, mode: str, title: str = "Evaluation KI-As
              f"| Links in Antworten | {total['links']} |", f"| Antwortsprache = Fragesprache | {_pct(total['sprache'])} |",
              f"| Stufe M / L | {total['stufe_M']} / {total['stufe_L']} |",
              f"| Tokens ein / aus | {total['tokens_in']} / {total['tokens_out']} |",
+             f"| Eingabe-Tokens je Datenfrage (geschätzt aus dem gesendeten Text) | {total['tokens_geschaetzt_je_datenfrage']} |",
              f"| Einkauf gesamt / Mittel je Datenfrage (CHF) | {total['kosten_chf']} / {total['kosten_daten_mittel_chf']} |",
              f"| Zeit p50 / p95 (s) | {total['zeit_p50']} / {total['zeit_p95']} |", ""]
     for label, key in (("Gruppe", lambda o: o.question.group), ("Sprache", lambda o: o.question.lang)):

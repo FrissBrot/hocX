@@ -282,12 +282,65 @@ def can_confirm(user: CurrentUser, access: settings_service.DataAccess) -> bool:
 # ── Werkzeuge ────────────────────────────────────────────────────────────────
 
 
-def _strip_titles(schema: Any) -> Any:
-    if isinstance(schema, dict):
-        return {key: _strip_titles(value) for key, value in schema.items() if key != "title"}
+# Schemafelder, die an den Anbieter nicht mitgehen (1.19, Token-Diät): hocX prüft die Eingabe ohnehin mit dem
+# Pydantic-Modell des Werkzeugs (``executor.run_tool``) und meldet Fehler mit den erlaubten Werten
+_SCHEMA_DROP = frozenset({"title", "minLength", "maxLength", "pattern"})
+
+
+def _compact_schema(schema: Any) -> Any:
+    """JSON-Schema eines Werkzeugs kurz: ohne Titel und Längen-/Musterregeln, ``anyOf [X, null]`` als X,
+    ohne Standardwerte «nichts» (None/False). Aufzählungen, Formate und Zahlengrenzen bleiben."""
     if isinstance(schema, list):
-        return [_strip_titles(item) for item in schema]
-    return schema
+        return [_compact_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    variants = schema.get("anyOf")
+    if isinstance(variants, list):
+        real = [item for item in variants if item != {"type": "null"}]
+        if len(real) == 1 and len(real) < len(variants):
+            merged = {key: value for key, value in schema.items() if key != "anyOf"}
+            schema = {**real[0], **merged}
+    result = {}
+    for key, value in schema.items():
+        if key == "properties" and isinstance(value, dict):
+            # Feldnamen nie filtern (ein Feld dürfte «title» oder «pattern» heissen), nur ihre Schemas kürzen
+            result[key] = {name: _compact_schema(item) for name, item in value.items()}
+            continue
+        if key in _SCHEMA_DROP:
+            continue
+        if key == "default" and (value is None or value is False):
+            continue
+        result[key] = value if key in ("enum", "required") else _compact_schema(value)
+    return result
+
+
+# Werkzeuge, die je Gruppe der Einordnung zusätzlich zu den eigenen angeboten werden (1.19, Token-Diät): die
+# naheliegenden Ausweichwege aus dem echten Lauf vom 25.12.2026 (Beschlüsse, die als Termine eingeordnet wurden,
+# Pendenzen als Dateien, Listen als Dateien). Ruft das Modell trotzdem ein anderes erlaubtes Werkzeug auf oder
+# liefert die erste Runde nichts, bekommt es ab der nächsten Runde alle (``_Presented``).
+PRESENT_EXTRA: dict[str, tuple[str, ...]] = {
+    "todos": ("protocol_search", "file_text_search"),
+    "protocols": ("todos_list", "events_list", "file_text_search", "file_get_text"),
+    "events": ("protocol_search", "todos_list", "file_text_search"),
+    "files": ("protocol_search", "todos_list", "lists_search"),
+    "lists": ("file_text_search", "file_get_text", "todos_list"),
+    "stats": ("todo_stats", "list_get", "lists_search", "events_list", "protocols_list"),
+    "finance": ("projects_list", "project_get"),
+    "people": ("protocol_search", "lists_search", "list_get"),
+    "access": ("person_get",),
+    "projects": ("todos_list", "events_list", "protocol_search"),
+}
+
+
+def presented_tools(offered: dict[str, ToolSpec], group: str | None) -> dict[str, ToolSpec]:
+    """Teilmenge von ``offered``, deren Beschreibungen das Modell in der ersten Runde bekommt: die Werkzeuge der
+    Gruppe und ihre Ausweichwege. Ohne Gruppe (``mixed``/unbekannt) oder ohne passendes Werkzeug alle. Rechte
+    ändern sich dadurch nicht - ausgeführt wird jedes Werkzeug aus ``offered`` (``run_tool`` prüft trotzdem)."""
+    if not group or group not in PRESENT_EXTRA:
+        return dict(offered)
+    wanted = set(PRESENT_EXTRA[group])
+    subset = {name: spec for name, spec in offered.items() if spec.group == group or name in wanted}
+    return subset if any(spec.group == group for spec in subset.values()) else dict(offered)
 
 
 def offered_tools(principal: AssistantPrincipal, group: str | None) -> dict[str, ToolSpec]:
@@ -318,7 +371,7 @@ def tool_definitions(specs: dict[str, ToolSpec]) -> list[dict[str, Any]]:
     """Beschreibungen statisch aus der Registry (nie aus Organisationsdaten)."""
     return [
         {"type": "function", "function": {"name": spec.name, "description": spec.assistant_description or spec.description,
-                                          "parameters": _strip_titles(spec.input_model.model_json_schema())}}
+                                          "parameters": _compact_schema(spec.input_model.model_json_schema())}}
         for spec in specs.values()
     ]
 
@@ -775,6 +828,49 @@ def _offer_objects(db: Session, user: CurrentUser, ids: list[uuid.UUID], preview
 # ── Schleife ─────────────────────────────────────────────────────────────────
 
 
+# Schleifen-Abbruch (1.19): derselbe Aufruf (Werkzeug und Angaben) wird nicht nochmals ausgeführt; ein Such- oder
+# Listenwerkzeug höchstens MAX_SAME_TOOL-mal je Frage (echter Lauf 25.12.: 5x events_list, 5x todo_stats). Abrufe
+# einzelner Objekte (``*_get``, ``file_get_text``) zählen nicht, sie holen jedes Mal etwas anderes.
+MAX_SAME_TOOL = 3
+REPEATED_CALL = ("[hocX] Diesen Aufruf (gleiches Werkzeug, gleiche Angaben) hast du schon gemacht, das Ergebnis steht "
+                 "oben. Nimm ein anderes Werkzeug oder andere Angaben - oder antworte jetzt mit dem JSON.")
+TOOL_EXHAUSTED = ("[hocX] Dieses Werkzeug hast du für diese Frage schon {count}-mal aufgerufen. Nimm ein anderes Werkzeug "
+                  "(z. B. protocol_search, file_text_search, todos_list) - oder antworte jetzt mit dem JSON.")
+
+
+def _call_key(name: str, raw_arguments: str, defaults: dict[str, Any] | None = None) -> str:
+    try:
+        arguments = json.loads(raw_arguments or "{}")
+    except ValueError:
+        return f"{name}:{raw_arguments}"
+    if isinstance(arguments, dict):
+        # Angaben gleich dem Standardwert des Felds (oder leer) zählen wie fehlende
+        defaults = defaults or {}
+        arguments = {key: value for key, value in arguments.items()
+                     if value not in (None, "", []) and not (key in defaults and defaults[key] == value)}
+    return f"{name}:{json.dumps(arguments, sort_keys=True, ensure_ascii=False)}"
+
+
+def _defaults(spec: ToolSpec | None) -> dict[str, Any]:
+    if spec is None:
+        return {}
+    return {key: field.default for key, field in spec.input_model.model_fields.items() if not field.is_required()}
+
+
+def repeat_guard(seen: set[str], counts: dict[str, int], name: str, raw_arguments: str,
+                 spec: ToolSpec | None = None) -> str | None:
+    """Hinweis statt Ausführung, wenn der Aufruf eine Schleife wäre; sonst None (und der Aufruf ist vermerkt)."""
+    key = _call_key(name, raw_arguments, _defaults(spec))
+    if key in seen:
+        return REPEATED_CALL
+    single = name.endswith("_get") or name == "file_get_text"
+    if not single and counts.get(name, 0) >= MAX_SAME_TOOL:
+        return TOOL_EXHAUSTED.format(count=counts[name])
+    seen.add(key)
+    counts[name] = counts.get(name, 0) + 1
+    return None
+
+
 @dataclass
 class _State:
     """Zustand einer Datenfrage (nur im Speicher)."""
@@ -887,7 +983,13 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
         # Ohne klare Einordnung: der Bereich der Seite (fester Code, nie Inhalt) bestimmt, welche Werkzeuge zuerst kommen
         group = area
     offered = offered_tools(principal, group if group in GROUPS else None)
-    definitions = tool_definitions(offered)
+    # Token-Diät (1.19): zuerst nur die Werkzeuge der Gruppe und ihre Ausweichwege beschreiben (echter Lauf 25.12.: rund
+    # 8'000 Tokens Werkzeugbeschreibungen in jedem Aufruf); erweitert, sobald das Modell ein anderes erlaubtes Werkzeug
+    # ruft oder eine Runde nichts lieferte
+    presented = presented_tools(offered, group if group in GROUPS else None)
+    definitions = tool_definitions(presented)
+    seen_calls: set[str] = set()
+    tool_counts: dict[str, int] = {}
     shadow: AssistantPrincipal | None = None
     if not confidential and can_confirm(user, access):
         # Stille Nachprüfung (ohne Modell): welche vertraulichen Objekte kämen mit Bestätigung dazu?
@@ -983,8 +1085,22 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                 state.messages.append({"role": "assistant", "content": reply.text[:2000] or None, "tool_calls": [
                     {"id": call.id, "type": "function", "function": {"name": call.name or "unknown", "arguments": call.arguments}}
                     for call in reply.tool_calls]})
+                round_delivered = False
                 for call in reply.tool_calls:
                     check_cancel()
+                    guard = (repeat_guard(seen_calls, tool_counts, call.name, call.arguments, offered[call.name])
+                             if call.name in offered else None)
+                    if guard is not None:
+                        # Schleife: nicht nochmals ausführen (zählt wie ein ungültiger Aufruf, zwei hintereinander beenden)
+                        state.tool_calls += 1
+                        state.invalid_streak += 1
+                        state.messages.append({"role": "tool", "tool_call_id": call.id, "content": guard})
+                        progress("tool", group=offered[call.name].group, count=None)
+                        continue
+                    if call.name in offered and call.name not in presented:
+                        # Erlaubtes Werkzeug ausserhalb der ersten Auswahl: ausführen und ab jetzt beschreiben
+                        presented[call.name] = offered[call.name]
+                        definitions = tool_definitions(presented)
                     outcome = _call_tool(tool_db, principal, offered, call.name, call.arguments)
                     state.tool_calls += 1
                     _audit_access_lookups(db, user, principal)
@@ -995,6 +1111,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     if outcome.ok:
                         delivered_sources.append(list(dict.fromkeys(_DELIVERED_SOURCE.findall(outcome.text))))
                         delivered_blocks.append(list(dict.fromkeys(_DELIVERED_BLOCK.findall(outcome.text))))
+                        round_delivered = round_delivered or bool(delivered_sources[-1] or delivered_blocks[-1])
                     spec = offered.get(call.name)
                     progress("tool", group=spec.group if spec is not None else None, count=len(outcome.object_ids) if outcome.ok else None)
                     if outcome.ok and shadow is not None and preview_db is not None:
@@ -1002,6 +1119,10 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                         if extra.ok:
                             seen = set(outcome.object_ids) | set(withheld)
                             withheld.extend(item for item in extra.object_ids if item not in seen)
+                if not round_delivered and len(presented) < len(offered):
+                    # Nichts gefunden mit der Auswahl: ab der nächsten Runde alle erlaubten Werkzeuge
+                    presented = dict(offered)
+                    definitions = tool_definitions(presented)
                 if state.invalid_streak >= MAX_INVALID_STREAK:
                     unfinished = True
             if not unfinished:

@@ -11,6 +11,7 @@ Läuft synchron in einem Thread (eigene DB-Session je Aufruf, wie eine Anfrage d
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -26,6 +27,31 @@ from app.core.rate_limit import LimiterUnavailable
 from app.core.security import require_permission
 
 _logger = logging.getLogger("hocx.claude_access")
+
+
+def invalid_arguments_message(spec: ToolSpec, exc: ValidationError) -> str:
+    """Fehlermeldung einer ungültigen Eingabe mit dem Weg zurück (1.19): unbekannte Parameter mit der Liste der
+    erlaubten, falsche Werte mit den erlaubten Werten. Alles statisch aus dem Eingabemodell - nie der gesendete Wert."""
+    fields, unknown, hints = [], [], []
+    for error in exc.errors():
+        # Parametername kann vom Modell stammen (unbekannter Parameter): nur Wortzeichen, gekürzt
+        name = re.sub(r"[^\w.]", "", ".".join(str(part) for part in error.get("loc", ())))[:40] or "Parameter"
+        if error.get("type") == "extra_forbidden":
+            unknown.append(name)
+            continue
+        fields.append(name)
+        expected = (error.get("ctx") or {}).get("expected")
+        if error.get("type") in ("literal_error", "enum") and isinstance(expected, str) and len(expected) <= 200:
+            hints.append(f"{name}: erlaubt {expected}")
+    parts = []
+    if fields:
+        parts.append(f"Ungültige Eingabe: {', '.join(sorted(set(fields))[:10])}.")
+    if hints:
+        parts.append("; ".join(sorted(set(hints))[:5]) + ".")
+    if unknown:
+        allowed = ", ".join(spec.input_model.model_fields) or "keine"
+        parts.append(f"Unbekannter Parameter: {', '.join(sorted(set(unknown))[:10])} (erlaubt: {allowed}).")
+    return " ".join(parts) or "Ungültige Eingabe: Parameter."
 
 
 @dataclass
@@ -123,8 +149,7 @@ def run_tool(db, ctx: ToolContext, name: str, arguments: dict | None, *, log: Lo
         try:
             args = spec.input_model.model_validate(arguments or {})
         except ValidationError as exc:
-            fields = sorted({".".join(str(part) for part in error.get("loc", ())) for error in exc.errors()})[:10]
-            raise policy.ToolDenied("invalid_arguments", f"Ungültige Eingabe: {', '.join(fields) or 'Parameter'}.") from None
+            raise policy.ToolDenied("invalid_arguments", invalid_arguments_message(spec, exc)) from None
         limit = getattr(args, "limit", None)
         if isinstance(limit, int) and limit > ctx.budget.list_rows:
             # Listenlänge je Kanal (Assistent höchstens 15 Zeilen; Connector 50 = Höchstwert, unverändert)

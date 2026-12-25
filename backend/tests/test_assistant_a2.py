@@ -291,7 +291,8 @@ def test_tool_outside_offer_or_rights_is_refused(db, areas, fake_provider):  # n
     result = service.ask(db, _user(db, anna), question="Zeig mir alle Abgaben", area="todos", locale="de")
     tool_texts = [m["content"] for m in fake_provider.tool_requests[-1].messages if m["role"] == "tool"]
     assert tool_texts[0].startswith("[hocX] Unbekanntes Werkzeug. Verfügbar: todos_list, todo_stats")
-    assert "submissions_list" not in tool_texts[0] and tool_texts[2].startswith("[hocX] Ungültige Eingabe")
+    # Seit 1.19 nennt hocX bei einem unbekannten Parameter die erlaubten (Weg zurück statt leerer Meldung)
+    assert "submissions_list" not in tool_texts[0] and tool_texts[2].startswith("[hocX] Unbekannter Parameter: bogus (erlaubt: status,")
     assert "Text der Abgabe" not in _sent(fake_provider)
     assert result.kind in ("data_no_source", "data_unfinished")
 
