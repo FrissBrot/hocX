@@ -11,8 +11,11 @@ Buchungslogik (Rappen-Integer, Rechenkern ``supplier_invoice_math``):
   Buchung «Kreditoren an Bank» (Kategorie ``payables``). Storno bucht die Erfassung spiegelbildlich zurück.
 * **Buchhaltung aus** (Kassenbuch): Erfassen bucht nichts (offener Posten). Die Zahlung bucht «Aufwand an Bank» je Zeile
   (+ Vorsteuer), **fortlaufend** aufgeteilt wie die Kundenrechnungen (1.19 MW3): ``Sollwert(bezahlt nachher) − bisher``.
-* Massgebend ist, ob die Rechnung eine Erfassungs-Buchung hat (``ledger_entry_id``), nicht die heutige Methode des Buchs -
-  so bleibt die Kreditoren-Buchung auch nach einem späteren Wechsel der Methode richtig.
+* Massgebend ist, ob die Rechnung eine Erfassungs- oder Eröffnungsbuchung hat (``supplier_invoice_ledger.is_double``),
+  nicht die heutige Methode des Buchs. Nach dem Wechsel Kassenbuch → doppelt eröffnet hocX offene Rechnungen als
+  Kreditoren (nur der offene Teil, 1.19 Altfehler; beim Umstellen, für den Bestand im Einmal-Job
+  ``finance_opening_backfill`` und spätestens vor der nächsten Zahlung/Minderung). «Rückgängig» einer Kassenbuch-Zahlung
+  danach bucht die Wiedereröffnung «Aufwand an Kreditoren».
 
 Vier-Augen (Konzept GP6, Marktanalyse 5.2 «optional, keine Selbstfreigabe»): Schalter je Buch
 (``supplier_four_eyes``, Standard aus). Aus: Erfassen gibt die Rechnung zugleich frei. An: eine **andere** Person mit
@@ -55,7 +58,9 @@ from app.models.supplier_invoice_entities import (
     SupplierInvoicePayment,
 )
 from app.services import invoice_vat_service, journal_service, public_id_service, qr_bill
+from app.services import supplier_invoice_ledger as ledger
 from app.services import supplier_invoice_math as math
+from app.services.invoice_ledger import LedgerSyncError
 from app.services.journal_service import _ResolvedLine
 
 MAX_LINES = 100
@@ -752,8 +757,9 @@ def add_payment(
     if finance_account.book_id != invoice.book_id or finance_account.tenant_id != invoice.tenant_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
     _require_open_year(db, invoice, paid_on)
+    _ensure_opened(db, invoice, actor_user_id)
     split_json = None
-    if invoice.ledger_entry_id is not None:
+    if ledger.is_double(invoice):
         tx = FinanceTransaction(
             account_id=finance_account.id, book_id=invoice.book_id, amount=_decimal(-amount_rappen),
             description=f"Zahlung Lieferantenrechnung {invoice.number}", transaction_date=paid_on,
@@ -821,7 +827,7 @@ def _reduction_entry(
         resolved.append(_ResolvedLine(account=_input_vat_account(db, invoice), debit_rappen=max(-vat, 0),
                                       credit_rappen=max(vat, 0), currency=invoice.currency, text=None, event_internal_id=None))
     return journal_service._write_entry(
-        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id or 0, entry_date=on, description=description[:200],
+        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id or None, entry_date=on, description=description[:200],
         source="reversal" if reversal_of_entry_id else "invoice", resolved=resolved,
         reversal_of_entry_id=reversal_of_entry_id, reversal_reason=reversal_reason,
     ).id
@@ -883,13 +889,14 @@ def add_reduction(
 
     if on > swiss_today():
         raise SupplierInvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
+    _ensure_opened(db, invoice, actor_user_id)
     money, reduced = amounts_by_kind(db, invoice.id)
     parts, vat, groups = reduction_shares(db, invoice, reduced + amount_rappen)
     entry_id = None
     tx_ids: list[int] = []
     split_json = None
     label = "Skonto" if kind == "discount" else "Abschreibung"
-    if invoice.ledger_entry_id is not None:
+    if ledger.is_double(invoice):
         entry_id = _reduction_entry(db, invoice, amount=amount_rappen, parts=parts, vat=vat, on=on, actor_user_id=actor_user_id,
                                     description=f"{label} Lieferantenrechnung {invoice.number}")
     else:
@@ -907,6 +914,16 @@ def add_reduction(
     _set_paid(invoice, int(invoice.paid_rappen) + amount_rappen, actor_user_id)
     db.flush()
     return row
+
+
+def _ensure_opened(db: Session, invoice: SupplierInvoice, actor_user_id: int | None) -> None:
+    """Doppisches Buch: eine noch im Kassenbuch erfasste, offene Rechnung zuerst als Kreditor eröffnen (idempotent)."""
+    if ledger.is_double(invoice):
+        return
+    try:
+        ledger.open_invoice(db, invoice, actor_user_id=actor_user_id)
+    except LedgerSyncError as exc:
+        raise SupplierInvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
 
 
 def _set_paid(invoice: SupplierInvoice, paid: int, actor_user_id: int | None) -> None:
@@ -931,7 +948,14 @@ def reverse_payment(
         raise SupplierInvoiceError("Diese Zahlung ist schon rückgängig gemacht.", code="already_reversed")
     if invoice.status not in ("partially_paid", "paid"):
         raise SupplierInvoiceError("Die Rechnung hat keine Zahlung.", code="not_reversible")
+    _ensure_opened(db, invoice, actor_user_id)
+    # Kassenbuch-Zeile (vor der Eröffnung) auf einer inzwischen doppisch geführten Rechnung: Geld zurück wie gebucht, danach
+    # Ausgleich auf den Soll-Stand (Wiedereröffnung «Aufwand an Kreditoren»); eine Minderung bewegt kein Geld (keine
+    # Gegenbuchung ihrer Neuaufteilung - die Eröffnung hat sie schon berücksichtigt).
+    reopen = ledger.is_double(invoice) and payment.booked_split is not None
     txs = [db.get(FinanceTransaction, tid) for tid in payment.transaction_ids]
+    if reopen and payment.kind != "payment":
+        txs = []
     for tx in txs:
         if tx is None:
             raise SupplierInvoiceError("Buchung der Zahlung fehlt.", code="transaction_missing")
@@ -955,6 +979,7 @@ def reverse_payment(
         new_ids.append(reversal.id)
     entry_id = None
     red_split = red_groups = None
+    money_now, reduced_now_all = amounts_by_kind(db, invoice.id)
     if payment.kind != "payment":
         # Rückbuchung einer Minderung wegunabhängig: Sollwert der danach noch geltenden Minderungen − gespeichert
         _money, reduced_now = amounts_by_kind(db, invoice.id)
@@ -965,7 +990,16 @@ def reverse_payment(
                                         actor_user_id=actor_user_id, description=f"Storno {original_entry.description}",
                                         reversal_of_entry_id=original_entry.id, reversal_reason=(clean or "Storno")[:200])
     split_json = None
-    if invoice.ledger_entry_id is None and (payment.booked_split is not None or payment.kind != "payment"):
+    if reopen:
+        money_after = money_now - (int(payment.amount_rappen) if payment.kind == "payment" else 0)
+        reduced_after = reduced_now_all - (int(payment.amount_rappen) if payment.kind != "payment" else 0)
+        try:
+            diff = ledger.delta(db, invoice, money=money_after, reduced=reduced_after, extra_tx_ids=tuple(new_ids))
+            entry_id = ledger.book_delta(db, invoice, diff, entry_date=reverse_on,
+                                         description=ledger.REOPEN_TEXT.format(number=invoice.number), actor_user_id=actor_user_id)
+        except LedgerSyncError as exc:
+            raise SupplierInvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
+    elif not ledger.is_double(invoice) and (payment.booked_split is not None or payment.kind != "payment"):
         positions = [line.position for line in lines_of(db, invoice.id)]
         orig_parts, orig_vat = _split_from_json(payment.booked_split, positions)
         money, reduced = amounts_by_kind(db, invoice.id)
@@ -990,6 +1024,8 @@ def reverse_payment(
     db.flush()
     _set_paid(invoice, int(invoice.paid_rappen) - int(payment.amount_rappen), actor_user_id)
     db.flush()
+    # Prüf-Agent M1: im Kassenbuch voll bezahlt, nach der Umstellung rückgängig -> wieder offen: sofort als Kreditor eröffnen
+    _ensure_opened(db, invoice, actor_user_id)
     return reversal_payment
 
 
@@ -1025,6 +1061,15 @@ def cancel(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, reason:
             reversal_of_entry_id=original.id, reversal_reason=clean[:200],
         )
         invoice.cancel_entry_id = entry.id
+    elif invoice.opening_entry_id is not None:
+        # eröffnete Rechnung: Ausgleich auf «storniert» (alles 0)
+        try:
+            diff = ledger.delta(db, invoice, cancelled=True)
+            invoice.cancel_entry_id = ledger.book_delta(db, invoice, diff, entry_date=when,
+                                                        description=ledger.CANCEL_TEXT.format(number=invoice.number),
+                                                        actor_user_id=actor_user_id)
+        except LedgerSyncError as exc:
+            raise SupplierInvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
     invoice.status = "cancelled"
     invoice.cancelled_on = when
     invoice.cancel_reason = clean

@@ -161,7 +161,7 @@ def put_accounting_settings(
     except SQLAlchemyError as exc:
         db.rollback()
         raise _db_error(exc, "Accounting settings could not be saved") from exc
-    if result.changed or result.added or result.grouped or result.numbered or result.renumbered:
+    if result.changed or result.added or result.grouped or result.numbered or result.renumbered or result.opened:
         audit.log(
             db, action="finance_accounting.switched", actor=user, entity_type="tenant", entity_id=tenant_id,
             details={
@@ -169,6 +169,7 @@ def put_accounting_settings(
                 "accounts_added": result.added, "accounts_grouped": result.grouped, "money_numbered": result.numbered,
                 "renumbered": [{"template_key": key, "old": old, "new": new} for key, old, new in result.renumbered],
                 "conflicts": [{"template_key": key, "number": number} for key, number in result.conflicts],
+                **({"opened": result.opened} if result.opened else {}),
             },
             commit=False,
         )

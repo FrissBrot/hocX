@@ -473,7 +473,9 @@
     "vat_account_in_use": "Ce compte est le compte d’impôt de la TVA et est conservé.",
     "vat_inconsistent": "Les indications TVA de la facture sont contradictoires. Veuillez recharger.",
     "vat_report_range": "Période invalide : la fin précède le début ou la période dépasse trois ans.",
-    "supplier_invoice_payment": "Cette écriture appartient à une facture fournisseur ; veuillez y annuler le paiement."
+    "supplier_invoice_payment": "Cette écriture appartient à une facture fournisseur ; veuillez y annuler le paiement.",
+    "invoice_payment": "Cette écriture appartient au paiement d’une facture ; veuillez l’annuler via le rapprochement bancaire ou sur la facture.",
+    "total_not_positive": "Le montant à payer est de 0.00 (ou moins). Une facture nécessite un montant positif – vérifiez les positions ; n’émettez pas de facture pour une prestation gratuite."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -487,7 +489,9 @@
     "reversed": "Cette écriture a été extournée.",
     "reversal": "Écriture d'extourne : ne peut pas être modifiée. La supprimer annule l'extourne.",
     "transfer": "Cette écriture fait partie d’un transfert entre livres. Veuillez annuler le transfert (les deux écritures).",
-    "supplierPayment": "Paiement d’une facture fournisseur – à annuler sur la facture"
+    "supplierPayment": "Paiement d’une facture fournisseur – à annuler sur la facture",
+    "invoicePayment": "Paiement de la facture {number} – à annuler via le rapprochement bancaire ou sur la facture",
+    "invoicePaymentPlain": "Paiement d’une facture – à annuler via le rapprochement bancaire ou sur la facture"
   },
   "readOnlyBanner": "Les finances sont en lecture seule dans votre abonnement : comptes, écritures et amendes restent visibles, les modifications sont bloquées.",
   "provisionalHelpTopic": "solde provisoire",

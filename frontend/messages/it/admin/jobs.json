@@ -460,6 +460,14 @@
       "finance_payables_consistency": {
         "title": "Verifica delle fatture fornitori",
         "description": "Ricalcola ogni giorno, per ogni organizzazione, ogni fattura fornitore registrata dalle sue righe (imposta precedente, pagamenti, registrazioni su costi, imposta precedente e creditori). Un’anomalia fa fallire l’esecuzione; non viene corretto nulla."
+      },
+      "finance_receivables_consistency": {
+        "title": "Controllo dei debitori",
+        "description": "Controlla ogni giorno, per organizzazione, ogni fattura emessa: debitori = importo aperto, ricavi, imposta e arrotondamento come in fattura, registrazioni di pagamento complete e invariate. Un riscontro fa fallire l’esecuzione; nulla viene corretto."
+      },
+      "finance_opening_backfill": {
+        "title": "Apertura delle partite aperte (una tantum)",
+        "description": "Dopo l’aggiornamento registra una sola volta le fatture clienti e fornitori aperte del periodo del libro cassa come debitori o creditori (solo la parte aperta), per i libri in partita doppia. In seguito esecuzioni vuote."
       }
     },
     "kpis": {
