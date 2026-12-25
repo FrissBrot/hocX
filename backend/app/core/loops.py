@@ -665,7 +665,7 @@ async def finance_receivables_consistency_loop() -> None:
 
 async def finance_opening_backfill_loop() -> None:
     """Einmal-Job 1.19 (services/finance_open_items.py): offene Posten des Bestands nach Kassenbuch → doppelt eröffnen
-    (Bücher mit opening_due aus Migration 2160); danach leere Läufe."""
+    (Bücher mit opening_due aus Migration 2170); danach leere Läufe."""
     from app.services import finance_open_items
 
     await run_advisory_locked_loop(

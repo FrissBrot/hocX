@@ -12,7 +12,7 @@ Je ausgestellte Rechnung, direkt auf den Rohdaten:
    (Netto − Anteil der Gutschriften, ``invoice_ledger.target_state``) - unabhängig vom Weg (vor/nach der Umstellung).
 4. Kassenbuch: keine Debitoren-Bewegung.
 
-Altbestand: ein Storno vor 2160 ohne verknüpfte Storno-Buchung wird nur unter 1. geprüft.
+Altbestand: ein Storno vor 2170 ohne verknüpfte Storno-Buchung wird nur unter 1. geprüft.
 """
 
 from __future__ import annotations

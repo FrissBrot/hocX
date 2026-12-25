@@ -71,7 +71,7 @@ LOCK_TRANSFER = "transfer_leg"
 # änder-/lösch-/stornierbar - sonst liefen Rechnung (bezahlt) und Kreditoren/Aufwand auseinander; nur über die Rechnung
 # («Zahlung rückgängig») bzw. den Bankabgleich.
 LOCK_SUPPLIER_PAYMENT = "supplier_invoice_payment"
-# 1.19 Altfehler (2160): Buchung einer Kundenzahlung an eine Rechnung (inkl. Rückbuchung, Neuaufteilung, Altbestand über
+# 1.19 Altfehler (2170): Buchung einer Kundenzahlung an eine Rechnung (inkl. Rückbuchung, Neuaufteilung, Altbestand über
 # finance_transaction_id). Einzeln nicht änder-/lösch-/stornierbar - sonst liefen Rechnung (bezahlt) und Kasse/Debitoren
 # auseinander; rückgängig nur über den Bankabgleich bzw. die Rechnung.
 LOCK_INVOICE_PAYMENT = "invoice_payment"
@@ -516,7 +516,7 @@ class FinanceRepository:
 
     @staticmethod
     def _invoice_payment_tx_ids(db: Session, ids: list[int]) -> dict[int, str | None]:
-        """IDs aus ``ids``, die zu einer Kundenzahlung gehören (2160), mit der Rechnungsnummer als Hinweis."""
+        """IDs aus ``ids``, die zu einer Kundenzahlung gehören (2170), mit der Rechnungsnummer als Hinweis."""
         from app.models.entities import Invoice, InvoicePayment
 
         if not ids:
@@ -704,7 +704,7 @@ class FinanceRepository:
                 code=LOCK_SUPPLIER_PAYMENT,
             )
         if self._invoice_payment_tx_ids(db, [tx.id]):
-            # 1.19 (2160): Kundenzahlung nur über den Bankabgleich bzw. die Rechnung rückgängig machen
+            # 1.19 (2170): Kundenzahlung nur über den Bankabgleich bzw. die Rechnung rückgängig machen
             raise FinanceConflictError(
                 "Diese Buchung gehört zu einer Rechnungszahlung; bitte dort rückgängig machen.", code=LOCK_INVOICE_PAYMENT,
             )

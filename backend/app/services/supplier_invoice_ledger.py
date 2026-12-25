@@ -25,7 +25,7 @@ from app.models.entities import FinanceBook, FinanceTransaction, LedgerAccount, 
 from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoiceLine, SupplierInvoicePayment
 from app.services.invoice_ledger import Key, LedgerSyncError, _add
 
-OPENING_TEXT = "Eröffnung Lieferantenrechnung {number}"  # fester Text: Migration 2160 verknüpft darüber neu
+OPENING_TEXT = "Eröffnung Lieferantenrechnung {number}"  # fester Text: Migration 2170 verknüpft darüber neu
 REOPEN_TEXT = "Wiedereröffnung Lieferantenrechnung {number}"
 CANCEL_TEXT = "Storno Lieferantenrechnung {number}"
 

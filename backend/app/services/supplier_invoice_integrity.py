@@ -168,7 +168,7 @@ def invoice_consistent(db: Session, invoice: SupplierInvoice) -> bool:
         original = by_id.get(payment.reversed_payment_id) if payment.reversed_payment_id is not None else None
         if (original is not None and original.booked_split is not None and payment.booked_split is None
                 and ledger.is_double(invoice)):
-            # Rückbuchung einer Kassenbuch-Zeile nach der Eröffnung (2160): Geld genau gespiegelt, Minderung ohne Buchung;
+            # Rückbuchung einer Kassenbuch-Zeile nach der Eröffnung (2170): Geld genau gespiegelt, Minderung ohne Buchung;
             # die Wiedereröffnung (Buchung der Zeile) prüft der Soll-/Ist-Vergleich unten
             if is_money:
                 mirrored = sorted(tx.reversal_of_id or 0 for tx in txs)

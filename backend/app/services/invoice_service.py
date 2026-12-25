@@ -814,7 +814,7 @@ def add_payment(
         # Kassenbuch (1.19 MW3): gebuchte Aufteilung und alle Buchungen der Zahlung (Prüflauf, Rückgängig)
         booked_split=split_to_json(split) if split is not None else None,
         transaction_ids=tx_ids if split is not None else None,
-        booking_ids=list(tx_ids),  # Sperrgrund «invoice_payment» (2160)
+        booking_ids=list(tx_ids),  # Sperrgrund «invoice_payment» (2170)
     )
     db.add(payment)
     db.flush()

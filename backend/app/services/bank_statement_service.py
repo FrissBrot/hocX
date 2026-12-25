@@ -568,7 +568,7 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
         if invoice is not None:
             own = set(payment.transaction_ids or [])
             reversal_tx_ids = [reversed_ids[t] for t in reversed_ids if t in own]
-            # Sperrgrund (2160): Gegenbuchungen ALLER Buchungen der Zahlung (ohne Überzahlungs-Rest) gehören zur Rückbuchung
+            # Sperrgrund (2170): Gegenbuchungen ALLER Buchungen der Zahlung (ohne Überzahlungs-Rest) gehören zur Rückbuchung
             booking = set(payment.booking_ids or []) | own | ({payment.finance_transaction_id} if payment.finance_transaction_id else set())
             mirror_tx_ids = [reversed_ids[t] for t in reversed_ids if t in booking]
             reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, invoice.book_id, today)
