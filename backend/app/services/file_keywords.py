@@ -61,11 +61,16 @@ def bulk_update(
     tatsächlich geänderter Dateien zurück (Papierkorb blendet das ORM ohnehin aus)."""
     add_list = normalize_keywords(add)
     remove_keys = {keyword.casefold() for keyword in normalize_keywords(remove)}
-    files = db.scalars(
-        select(StoredFile).where(StoredFile.tenant_id == tenant_id, StoredFile.public_id.in_(file_ids))
+    ids = db.scalars(
+        select(StoredFile.id).where(StoredFile.tenant_id == tenant_id, StoredFile.public_id.in_(file_ids)).order_by(StoredFile.id)
     ).all()
     updated = 0
-    for stored_file in files:
+    # Zeilen in fester Reihenfolge sperren und frisch lesen (wie bulk_update_tags): zwei gleichzeitige
+    # Sammelaktionen mischten sonst beide den alten Stand, das zuerst committete Schlagwort ging verloren.
+    for stored_file_id in ids:
+        stored_file = db.get(StoredFile, stored_file_id, with_for_update={"key_share": True}, populate_existing=True)
+        if stored_file is None:
+            continue
         current = list(stored_file.keywords or [])
         merged = [keyword for keyword in current if keyword.casefold() not in remove_keys]
         merged = normalize_keywords([*merged, *(keyword for keyword in add_list if keyword.casefold() not in remove_keys)])
