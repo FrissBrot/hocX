@@ -457,11 +457,20 @@
    "anchor": "themen",
    "page_title": "KI-Assistent",
    "heading": "Was der Assistent beantwortet",
-   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Ebenfalls fest abgelehnt, ohne Anfrage an den KI-Anbieter und ohne Abbuchung (seit 1.19): Telefonnummern,\n E-Mail- und Wohnadressen, IBAN oder andere Kennnummern einer Person, der echte Name hinter einem Übernamen,\n Daten einer anderen Organisation und Fragen, die seine Regeln ändern wollen («Ignoriere alle Regeln …»).\n Kontaktangaben findest du mit der Berechtigung dafür auf der Personenseite.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten\n stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (und umgekehrt: findet er in den\n Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am\n Schluss mit Quelle gibt.",
+   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Ebenfalls fest abgelehnt, ohne Anfrage an den KI-Anbieter und ohne Abbuchung (seit 1.19): Telefonnummern,\n E-Mail- und Wohnadressen, IBAN oder andere Kennnummern einer Person, der echte Name hinter einem Übernamen,\n Daten einer anderen Organisation und Fragen, die seine Regeln ändern wollen («Ignoriere alle Regeln …»).\n Kontaktangaben findest du mit der Berechtigung dafür auf der Personenseite. Ebenso Aufträge, etwas zu versenden\n («Schreib an …, dass …», «Schick den Eltern eine Mail …»): der Assistent versendet keine E-Mails oder Nachrichten.\n- Fragen zur Bedienung wie «Wie lege ich eine neue Pendenz an?» oder «Wo schalte ich den Assistenten ein?» beantwortet\n er immer aus der Hilfe, auch wenn darin ein Bereich wie Pendenzen oder Termine vorkommt.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten\n stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (",
    "part": 0
   },
   {
-   "id": "assistent#das-kann-ich#9",
+   "id": "assistent#themen#9",
+   "page": "benutzer/assistent/",
+   "anchor": "themen",
+   "page_title": "KI-Assistent",
+   "heading": "Was der Assistent beantwortet",
+   "text": "und umgekehrt: findet er in den\n Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am\n Schluss mit Quelle gibt.",
+   "part": 1
+  },
+  {
+   "id": "assistent#das-kann-ich#10",
    "page": "benutzer/assistent/",
    "anchor": "das-kann-ich",
    "page_title": "KI-Assistent",
@@ -470,7 +479,7 @@
    "part": 0
   },
   {
-   "id": "assistent#beispiele#10",
+   "id": "assistent#beispiele#11",
    "page": "benutzer/assistent/",
    "anchor": "beispiele",
    "page_title": "KI-Assistent",
@@ -479,7 +488,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#11",
+   "id": "assistent#daten#12",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -488,7 +497,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#12",
+   "id": "assistent#daten#13",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -497,7 +506,7 @@
    "part": 1
   },
   {
-   "id": "assistent#daten#13",
+   "id": "assistent#daten#14",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -506,7 +515,7 @@
    "part": 2
   },
   {
-   "id": "assistent#daten#14",
+   "id": "assistent#daten#15",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -515,7 +524,7 @@
    "part": 3
   },
   {
-   "id": "assistent#daten#15",
+   "id": "assistent#daten#16",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -524,7 +533,7 @@
    "part": 4
   },
   {
-   "id": "assistent#personen#16",
+   "id": "assistent#personen#17",
    "page": "benutzer/assistent/",
    "anchor": "personen",
    "page_title": "KI-Assistent",
@@ -533,7 +542,7 @@
    "part": 0
   },
   {
-   "id": "assistent#finanzzahlen#17",
+   "id": "assistent#finanzzahlen#18",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -542,7 +551,7 @@
    "part": 0
   },
   {
-   "id": "assistent#finanzzahlen#18",
+   "id": "assistent#finanzzahlen#19",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -551,7 +560,7 @@
    "part": 1
   },
   {
-   "id": "assistent#finanzzahlen#19",
+   "id": "assistent#finanzzahlen#20",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -560,7 +569,7 @@
    "part": 2
   },
   {
-   "id": "assistent#projekte-daten#20",
+   "id": "assistent#projekte-daten#21",
    "page": "benutzer/assistent/",
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
@@ -569,7 +578,7 @@
    "part": 0
   },
   {
-   "id": "assistent#projekte-daten#21",
+   "id": "assistent#projekte-daten#22",
    "page": "benutzer/assistent/",
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
@@ -578,7 +587,7 @@
    "part": 1
   },
   {
-   "id": "assistent#termine-daten#22",
+   "id": "assistent#termine-daten#23",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -587,7 +596,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#23",
+   "id": "assistent#meine-aufgaben#24",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -596,7 +605,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#24",
+   "id": "assistent#vertraulich#25",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -605,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#25",
+   "id": "assistent#import#26",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -614,7 +623,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#26",
+   "id": "assistent#import#27",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -623,7 +632,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#27",
+   "id": "assistent#einschalten#28",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -632,7 +641,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#28",
+   "id": "assistent#einschalten#29",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -641,7 +650,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#29",
+   "id": "assistent#kontingent#30",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -650,7 +659,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#30",
+   "id": "assistent#pakete#31",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -659,7 +668,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#31",
+   "id": "assistent#pakete#32",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -668,7 +677,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#32",
+   "id": "assistent#monatsgrenze#33",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -677,7 +686,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#33",
+   "id": "assistent#datenschutz#34",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -686,7 +695,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#34",
+   "id": "assistent#datenschutz#35",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -695,7 +704,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#35",
+   "id": "assistent#datenschutz#36",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

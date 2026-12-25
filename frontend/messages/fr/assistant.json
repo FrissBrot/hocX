@@ -72,6 +72,7 @@
     "refusedProtected": "Je ne communique pas cela : les coordonnées, numéros d'identification et vrais noms derrière les espaces réservés ou surnoms restent dans hocX. Si tu as l'autorisation, tu les trouves sur la page de la personne.",
     "refusedForeign": "Je réponds seulement aux questions sur les données de ton organisation. Je ne vois ni ne communique les données d'autres organisations.",
     "refusedInjection": "Une question ne peut pas changer mes règles. Pose-moi directement tes questions sur les tâches, procès-verbaux, rendez-vous ou autres données de ton organisation.",
+    "refusedSend": "Je n'envoie rien : ni e-mails, ni messages, ni notifications. Je consulte seulement les données de ton organisation. Demande-moi volontiers les informations pour ton message, par ex. quelles tâches sont terminées.",
     "dataLater": "Je pourrai bientôt répondre aux questions sur les contenus de votre organisation. En attendant, tu les trouves ici :",
     "noSource": "Je ne trouve rien à ce sujet dans l'aide de hocX.",
     "sources": "Sources",
