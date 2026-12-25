@@ -208,3 +208,63 @@ def test_settings_expose_reminder_after_days(db):
     book.reminder_after_days = [14, 28]
     db.flush()
     assert routes.get_invoice_settings(book=None, db=db, user=admin).reminder_after_days == [14, 28]
+
+
+# --- Dateiname im Content-Disposition-Header ---------------------------------------------------
+
+@pytest.mark.parametrize("prefix", ["€-", 'R"x', "R\r\nX: 1", "Ж"])
+def test_invoice_pdf_filename_is_header_safe(db, monkeypatch, prefix):
+    """Das Nummern-Präfix ist freier Text (max. 16 Zeichen). Es landet im Dateinamen der PDF-Antwort:
+    Zeichen ausserhalb von Latin-1 lassen die Antwort mit UnicodeEncodeError (500) scheitern, Anführungszeichen
+    und Zeilenumbrüche brechen den Header auf."""
+    from app.documents import invoice_pdf
+
+    tenant, book, admin = _setup(db, "Dateiname")
+    read = _draft(db, book, admin)
+    book.invoice_prefix = prefix
+    db.flush()
+    routes.issue_invoice(read.id, sch.IssueRequest(), db=db, user=admin)
+    assert _invoice(db, read).number.startswith(prefix)
+    monkeypatch.setattr(invoice_pdf, "render_invoice_pdf", lambda _db, _invoice: (b"%PDF-1.4", "sha"))
+
+    response = routes.invoice_pdf_route(read.id, db=db, user=admin)
+
+    disposition = response.headers["content-disposition"]
+    assert "\r" not in disposition and "\n" not in disposition
+    assert disposition.count('"') == 2
+    disposition.encode("latin-1")
+
+
+def test_invoice_dispatch_with_line_break_in_prefix_does_not_loop_forever(db, monkeypatch):
+    """Ein Zeilenumbruch im Nummern-Präfix landet im Betreff/Anhangnamen: ``EmailMessage`` lehnt das mit
+    ValueError ab, die Zeile bliebe «queued» und liefe bei jedem Durchlauf erneut in einen Fehler."""
+    from app.documents import invoice_pdf
+    from app.models.entities import InvoiceDelivery
+    from app.notifications import email_transport, invoice_dispatch
+
+    tenant, book, admin = _setup(db, "Versand")
+    read = _draft(db, book, admin)
+    book.invoice_prefix = "R\nX-"
+    db.flush()
+    routes.issue_invoice(read.id, sch.IssueRequest(), db=db, user=admin)
+    invoice = _invoice(db, read)
+    delivery = InvoiceDelivery(tenant_id=tenant.id, invoice_id=invoice.id, channel="email", to_address="pia@example.org")
+    db.add(delivery)
+    db.flush()
+    monkeypatch.setattr(invoice_pdf, "render_invoice_pdf", lambda _db, _invoice: (b"%PDF-1.4", invoice.pdf_sha256))
+    config = email_transport.EmailConfig(
+        host="localhost", port=25, security="none", username=None, password=None,
+        from_address="hocx@example.org", from_name="hocX", link_base_url=None,
+    )
+    sent = []
+    monkeypatch.setattr(email_transport, "send", lambda cfg, email: sent.append(email_transport._message(cfg, email)))
+
+    assert invoice_dispatch._send_one(db, config, delivery) == "sent"
+    assert delivery.status == "sent" and len(sent) == 1
+    assert "\n" not in sent[0]["Subject"]
+
+
+def test_settings_reject_control_characters_in_prefix():
+    with pytest.raises(ValueError):
+        sch.InvoiceSettingsWrite(invoice_prefix="R\nX-")
+    assert sch.InvoiceSettingsWrite(invoice_prefix="Ü-€").invoice_prefix == "Ü-€"
