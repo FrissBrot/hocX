@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import cycle_bounds, format_cycle_name, get_cycle_year
 from app.core.lock_ids import FISCAL_YEAR_LOCK_NAMESPACE
+from app.core.swiss_date import swiss_today
 from app.models.entities import CycleConfig, FinanceAccount, FinanceTransaction, FiscalYear
 
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id): Geschäftsjahre eines Mandanten anlegen (Register: core/lock_ids.py)
@@ -315,6 +316,36 @@ def booking_date_in_open_year(db: Session, tenant_id: int, book_id: int, today: 
     on = until + timedelta(days=1)
     ensure_years(db, tenant_id, book_id, upto=on, today=today)
     return on
+
+
+def locked_until(db: Session, book_id: int) -> date | None:
+    """Letzter Tag, bis zu dem ein Buch für nachträgliche Ertrags-/Aufwands- und MWST-Buchungen gesperrt ist.
+
+    Gesperrt ist ein Tag, wenn sein Geschäftsjahr abgeschlossen ist ODER seine MWST-Periode schon abgerechnet ist.
+    hocX kennt keine MWST-Abrechnung (Entscheid 22.12.2026, ``invoice_vat_service``: nur Ausweis und Auswertung je
+    Zeitraum, abgerechnet wird ausserhalb) und deshalb kein Kennzeichen «Periode abgerechnet»; massgebend ist heute
+    allein der Jahresabschluss (``closed_until``). Kommt ein solches Kennzeichen dazu (z. B. «MWST abgerechnet bis» je
+    Buch), gehört es hierher (Maximum beider Daten)."""
+    return closed_until(db, book_id)
+
+
+def opening_date(db: Session, tenant_id: int, book_id: int, document_date: date | None,
+                 switch_date: date | None = None) -> date:
+    """Datum der Eröffnungsbuchung eines offenen Postens beim Wechsel Kassenbuch → doppelt (Entscheid Nutzer 25.12.2026).
+
+    Belegdatum (Rechnungsdatum), solange es nicht gesperrt ist (``locked_until``: Geschäftsjahr offen und MWST-Periode
+    nicht abgerechnet). Sonst der Tag der Umstellung (``switch_date``, Standard heute: beim Einschalten der Umstelltag,
+    beim Einmal-Job und beim Nachholen vor Zahlung/Gutschrift/Rückgängig der Tag der Ausführung - eine frühere Umstellung
+    ist nicht gespeichert und läge selbst in einer womöglich abgerechneten Periode; beim Nachholen vor einer
+    rückdatierten Zahlung/Gutschrift deren Datum, damit die Eröffnung nie nach ihr liegt). So fallen Ertrag/Aufwand und MWST nie
+    in eine gesperrte Vorperiode. Ist auch der Umstelltag gesperrt (vorzeitiger Jahresabschluss), gilt der erste offene
+    Tag danach (``booking_date_in_open_year``)."""
+    switch = switch_date or swiss_today()
+    if document_date is not None:
+        until = locked_until(db, book_id)
+        if until is None or document_date > until:
+            return document_date
+    return booking_date_in_open_year(db, tenant_id, book_id, switch)
 
 
 def count_for_cycle(db: Session, cycle_config_id: int) -> int:

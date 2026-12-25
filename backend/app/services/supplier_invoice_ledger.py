@@ -144,10 +144,12 @@ def book_delta(db: Session, invoice: SupplierInvoice, diff: dict[Key, int], *, e
     return entry.id
 
 
-def open_invoice(db: Session, invoice: SupplierInvoice, *, actor_user_id: int | None) -> int | None:
+def open_invoice(db: Session, invoice: SupplierInvoice, *, actor_user_id: int | None,
+                 switch_date: date | None = None) -> int | None:
     """Erfasste Lieferantenrechnung im doppischen Buch als Kreditor eröffnen (idempotent). Ohne Zahlung/Minderung die
     normale Erfassungsbuchung (``ledger_entry_id``), sonst der Ausgleich auf den Soll-Stand (``opening_entry_id``). Ganz
-    bezahlt oder storniert: nichts (nichts offen). Datum: Rechnungsdatum, in einem abgeschlossenen Jahr der erste offene Tag."""
+    bezahlt oder storniert: nichts (nichts offen). Datum: ``fiscal_year_service.opening_date`` (Rechnungsdatum, solange
+    Geschäftsjahr und MWST-Periode offen sind, sonst der Umstelltag ``switch_date``, Standard heute)."""
     from app.services import fiscal_year_service
 
     if invoice.status in ("draft", "cancelled", "paid") or is_double(invoice):
@@ -156,7 +158,7 @@ def open_invoice(db: Session, invoice: SupplierInvoice, *, actor_user_id: int | 
         return None
     if payables_id(db, invoice.book_id) is None:
         return None
-    on = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, invoice.invoice_date or date.today())
+    on = fiscal_year_service.opening_date(db, invoice.tenant_id, invoice.book_id, invoice.invoice_date, switch_date)
     if not _rows(db, invoice):
         entry = _book_capture_on(db, invoice, actor_user_id=actor_user_id, entry_date=on)
         invoice.ledger_entry_id = entry

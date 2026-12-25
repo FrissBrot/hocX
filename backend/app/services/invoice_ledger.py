@@ -268,17 +268,18 @@ def is_double(db: Session, invoice: Invoice) -> bool:
     return db.scalar(select(FinanceBook.method).where(FinanceBook.id == invoice.book_id)) == "double"
 
 
-def open_invoice(db: Session, invoice: Invoice, *, actor_user_id: int | None) -> int | None:
+def open_invoice(db: Session, invoice: Invoice, *, actor_user_id: int | None, switch_date: date | None = None) -> int | None:
     """Rechnung im doppischen Buch eröffnen, falls sie noch keine Debitoren-Buchung hat (idempotent).
 
     Ohne Zahlungen/Gutschriften: die normale Ausstellungsbuchung «Debitoren an Ertrag» (``ledger_entry_id``). Sonst der
     Ausgleich auf den Soll-Stand (nur der offene Teil, ``opening_entry_id``). Eine im Kassenbuch schon ganz beglichene
-    Rechnung bleibt unberührt (nichts offen). Datum: Rechnungsdatum, in einem abgeschlossenen Jahr der erste offene Tag."""
+    Rechnung bleibt unberührt (nichts offen). Datum: ``fiscal_year_service.opening_date`` (Rechnungsdatum, solange
+    Geschäftsjahr und MWST-Periode offen sind, sonst der Umstelltag ``switch_date``, Standard heute)."""
     from app.services import fiscal_year_service, invoice_service
 
     if invoice.status in ("draft", "cancelled") or has_booking(invoice) or not is_double(db, invoice):
         return None
-    on = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, invoice.issue_date or date.today())
+    on = fiscal_year_service.opening_date(db, invoice.tenant_id, invoice.book_id, invoice.issue_date, switch_date)
     rows = rows_of(db, invoice)
     if not rows:
         invoice_service._book_issue(db, invoice, lines_of(db, invoice), actor_user_id=actor_user_id, entry_date=on)
