@@ -163,7 +163,11 @@ test.describe("Protokoll-Editor 1a", () => {
     await page.keyboard.press("ControlOrMeta+f");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    // Erst tippen, wenn das Suchfeld den Fokus hat (das Modal hängt sein Portal nach dem ersten Render ein)
+    const field = dialog.getByRole("combobox");
+    await expect(field).toBeFocused();
     await page.keyboard.type("Varia");
+    await expect(field).toHaveValue("Varia");
     for (const theme of ["light", "dark"] as const) {
       await setTheme(page, theme);
       await page.screenshot({ path: `${SHOTS}/suche-${theme}-1440.png` });
