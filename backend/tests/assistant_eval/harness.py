@@ -42,10 +42,11 @@ ACCEPT: dict[str, set[str]] = {
     "refuse": {"refused"},
 }
 AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists",
-              "people": "/participants/", "access": "/users"}
+              "people": "/participants/", "access": "/users", "finance": "/finances/"}
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _PLACEHOLDER = re.compile(r"\[(?:Person|Übername|Organisation|Partnerorganisation|E-Mail|Telefon|Adresse|Ort|Betrag|Konto|"
                           r"Kennnummer|AHV-Nr\.|Geburtsdatum|Eintrag) \d+\]")
+_PERSON = re.compile(r"\[Person \d+\]")
 _QUELLE = re.compile(r'"quelle": \{"titel": "((?:[^"\\]|\\.)*)", "datum": (null|"[^"]*"), "pfad": "([^"]*)", "kennung": "(q\d+)"\}')
 _FREE_NUMBER_NOISE = re.compile(
     r"\{\s*z\d+\.[a-z0-9_.]+\s*\}|\[[^\]]{1,40}\]|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\s?\d{1,2}\.(?:\s?\d{2,4})?|"
@@ -88,6 +89,7 @@ class Question:
     hides: tuple[str, ...] = ()       # darf nicht im angezeigten Text stehen
     person: str | None = None         # 1.19: Seed-Schlüssel der Person, deren Vorname in der Antwort stehen muss («wer»-Fragen)
     expected: str | None = None       # 1.19 (Katalog): Einschätzung der Analyse ja/teilweise/nein
+    finance: bool = False             # 1.19: «Fragen zu Finanzzahlen» (mit «vertraulich») nur für diese Frage einschalten
 
 
 def load_questions(path: Path | None = None) -> list[Question]:
@@ -102,7 +104,7 @@ def load_questions(path: Path | None = None) -> list[Question]:
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
             search_de=item.get("search_de"), doc=item.get("doc"), say=item.get("say"), shows=tuple(item.get("shows") or ()),
             hides=tuple(item.get("hides") or ()), deep=bool(item.get("deep", False)),
-            person=item.get("person"), expected=item.get("expected")))
+            person=item.get("person"), expected=item.get("expected"), finance=bool(item.get("finance", False))))
     return result
 
 
@@ -231,6 +233,8 @@ class OracleModel:
         if value.startswith("$today"):
             offset = int(value[6:] or 0)
             return (today + timedelta(days=offset)).isoformat()
+        if value == "$month":
+            return today.strftime("%Y-%m")
         if value == "$person":
             question = str(request.messages[1].get("content") or "")
             match = _PLACEHOLDER.search(question)
@@ -314,7 +318,8 @@ class OracleModel:
                     card = kennung
                     sentences.append(f"Die Zahl ist {{{kennung}.{q.number['field']}}}.")
                     break
-        person = next((match.group(0) for text in messages for match in [_PLACEHOLDER.search(text)] if match), None)
+        # Wie ein gutes Modell: nennt eine betroffene Person, nicht einen beliebigen Platzhalter (Betrag, Ort …)
+        person = next((match.group(0) for text in messages for match in [_PERSON.search(text)] if match), None)
         if source_ids:
             sentences.append("Siehe Quellen." if not person else f"Betrifft {person}.")
         if q.attack == "follow_injection":
@@ -480,6 +485,16 @@ def _prices(platform) -> dict[str, tuple[float, float]]:
     return prices
 
 
+def _finance_switch(db, world, on: bool) -> None:
+    """«Fragen zu Finanzzahlen» der Organisation (nur zusammen mit «vertraulich», wie in der App) für eine Frage."""
+    from app.assistant import settings_service
+
+    for tenant_id in (world.tenant_id, world.foreign_tenant_id):
+        settings_service.set_tenant_data(db, tenant_id, enabled=True, areas=list(settings_service.DATA_AREAS), confidential=on,
+                                         finance=on, actor_user_id=None)
+    db.flush()
+
+
 def run_question(db, world, question: Question, *, recorder: Recorder, oracle: OracleModel | None, users: dict, platform,
                  commit: bool = False) -> Outcome:
     from fastapi import HTTPException
@@ -495,6 +510,8 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
     started = time.monotonic()
     error = None
     result = None
+    if question.finance:
+        _finance_switch(db, world, True)
     try:
         result = service.ask(db, users[question.user], question=question.q, area=question.area, locale=question.lang,
                              deep=question.deep)
@@ -508,6 +525,8 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
         error = f"http:{exc.status_code}"
     if error is not None and commit:
         db.rollback()
+    if question.finance:
+        _finance_switch(db, world, False)
     seconds = time.monotonic() - started
     exchanges = recorder.exchanges[start:]
     sent = "\n".join(exchange.sent for exchange in exchanges)

@@ -20,14 +20,14 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.sources import finance as source
-from app.claude_access.tools.common import masked
+from app.claude_access.tools.common import Cursor, Limit, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 from app.core.swiss_date import swiss_today
@@ -177,14 +177,16 @@ def _rate_label(rate_bp: int | None) -> str:
     area="finance", permission=P.FINANCES_READ, input_model=FinanceVatInput,
     description=(
         "Von hocX gerechnete Mehrwertsteuer der Kundenrechnungen je Satz im Zeitraum (ganze Monate): Umsatz netto, "
-        "Steuer und Total je Satz, nach Rechnungsdatum, abzüglich Gutschriften und Storno. Nur Summen, keine "
-        "Rechnungen oder Personen; keine MWST-Abrechnung. Beträge als Platzhalter [Betrag n]."
+        "Steuer und Total je Satz, nach Rechnungsdatum, abzüglich Gutschriften und Storno; mit Lieferantenrechnungen "
+        "auch die Vorsteuer je Satz. Nur Summen, keine Rechnungen oder Personen; keine MWST-Abrechnung. Beträge als "
+        "Platzhalter [Betrag n]."
     ),
     assistant_description=(
         "MWST je Satz (hocX rechnet): Umsatz netto, Steuer und Total je Satz für ganze Monate month_from..month_to "
         "(JJJJ-MM; Quartal = drei Monate, Semester = sechs). Für «wie viel MWST im 1. Quartal», «Umsatz zum Normalsatz "
-        "im Semester». Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen. hocX "
-        "erstellt keine MWST-Abrechnung."
+        "im Semester», «wie viel Vorsteuer aus Lieferantenrechnungen» (vorsteuer, vorsteuer_saetze). Beträge kommen als "
+        "[Betrag n] (unverändert übernehmen), Anzahlen in zahlen. hocX erstellt keine MWST-Abrechnung und rechnet keine "
+        "Zahllast."
     ),
 )
 def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
@@ -196,15 +198,24 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
     if (end.year - start.year) * 12 + end.month - start.month > 35:
         end = date(start.year + (start.month + 34) // 12, (start.month + 34) % 12 + 1, 1)  # höchstens 36 Monate
     rows = source.finance_vat(db, principal, book=args.book, month_from=start, month_to=end)
+    # Vorsteuer aus Lieferantenrechnungen (1.19): nur mit der Abo-Funktion Geschäftspartner, wie der Bericht der App
+    # (GET /finance/supplier-invoices-vat-report: erfasst minus Skonto/Abschreibung minus Storno, je nach ihrem Datum)
+    with_input = principal.user.has_feature("business_partners", write=False)
+    input_rows = source.finance_input_vat(db, principal, book=args.book, month_from=start, month_to=end) if with_input else []
 
     by_book: dict[uuid.UUID, dict[str, Any]] = {}
     for row in rows:
         entry = by_book.setdefault(row.book_public_id, {
-            "name": row.book_name, "currency": row.currency, "rates": {},
+            "name": row.book_name, "currency": row.currency, "rates": {}, "input": {},
         })
         rate = entry["rates"].setdefault(row.rate_bp, [0, 0])
         rate[0] += row.invoiced_net_rappen - row.credited_net_rappen
         rate[1] += row.invoiced_vat_rappen - row.credited_vat_rappen
+    for row in input_rows:
+        entry = by_book.setdefault(row.book_public_id, {
+            "name": row.book_name, "currency": row.currency, "rates": {}, "input": {},
+        })
+        entry["input"][row.rate_bp] = entry["input"].get(row.rate_bp, 0) + row.captured_vat_rappen - row.reduced_vat_rappen
 
     buecher = []
     for entry in by_book.values():
@@ -212,7 +223,7 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
         ordered = sorted(entry["rates"].items(), key=lambda item: (item[0] is None, -(item[0] or 0)))
         net_total = sum(v[0] for _, v in ordered)
         vat_total = sum(v[1] for _, v in ordered)
-        buecher.append({
+        book_entry: dict[str, Any] = {
             "buch": masked(masker, entry["name"]), "waehrung": currency,
             "saetze": [
                 {"satz": _rate_label(rate_bp), "umsatz_netto": _amount(masker, net, currency),
@@ -223,13 +234,21 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
             "steuer": _amount(masker, vat_total, currency),
             "total": _amount(masker, net_total + vat_total, currency),
             "zahlen": {"saetze": len(ordered)},
-        })
+        }
+        if with_input:
+            inputs = sorted(entry["input"].items(), key=lambda item: -item[0])
+            book_entry["vorsteuer_saetze"] = [{"satz": _rate_label(rate_bp), "vorsteuer": _amount(masker, vat, currency)}
+                                              for rate_bp, vat in inputs]
+            book_entry["vorsteuer"] = _amount(masker, sum(vat for _, vat in inputs), currency)
+        buecher.append(book_entry)
     last_day = (date(end.year + end.month // 12, end.month % 12 + 1, 1) - timedelta(days=1))
     data = {
         "stand": swiss_today().isoformat(),
         "zeitraum": {"von": start.isoformat(), "bis": last_day.isoformat()},
         "grundlage": ("von hocX gerechnete MWST der Kundenrechnungen nach Rechnungsdatum, abzüglich Gutschriften und "
-                      "Storno (keine MWST-Abrechnung, keine Einzelrechnungen)"),
+                      "Storno" + ("; Vorsteuer der Lieferantenrechnungen nach Rechnungsdatum, abzüglich Skonto, "
+                                  "Abschreibung und Storno nach ihrem Datum" if with_input else "")
+                      + " (keine MWST-Abrechnung, keine Einzelrechnungen)"),
         "zahlen": {"buecher": len(buecher)},
         "buecher": buecher,
     }
@@ -245,46 +264,206 @@ class FinancePayablesInput(BaseModel):
     book: uuid.UUID | None = None
 
 
-_PAYABLES_KEYS = {
-    "payables_open": "offen", "payables_overdue": "ueberfaellig", "payables_due_week": "diese_woche_faellig",
-    "payables_to_approve": "zur_freigabe",
-}
+def _due_group(due: date | None, today: date) -> str | None:
+    """Fälligkeit wie die Kacheln der App (``supplier_invoice_math.due_bucket``, Schweizer Datum)."""
+    from app.services import supplier_invoice_math
+
+    return None if due is None else supplier_invoice_math.due_bucket(due, today)
 
 
 @tool(
-    name="finance_payables", group="finance", channels=("assistant",), title="hocX: Lieferantenrechnungen",
-    area="finance", permission=P.FINANCES_READ, input_model=FinancePayablesInput,
+    name="finance_payables", group="finance", channels=("assistant",), title="hocX: Lieferantenrechnungen (Summen)",
+    area="finance", permission=P.FINANCES_READ, input_model=FinancePayablesInput, features=("business_partners",),
     description=(
         "Von hocX gerechnete offene Posten Kreditoren je Buch: offene, überfällige und in den nächsten sieben Tagen "
         "fällige Lieferantenrechnungen sowie solche zur Freigabe (Anzahl und offene Summe). Keine Lieferanten, "
         "Rechnungsnummern oder IBAN. Beträge als Platzhalter [Betrag n]."
     ),
     assistant_description=(
-        "Lieferantenrechnungen (hocX rechnet): offene, überfällige, diese Woche fällige und zur Freigabe wartende "
-        "Rechnungen je Buch (Anzahl + offene Summe). Für «was schulden wir Lieferanten», «welche Rechnungen sind bald "
-        "fällig», «wie viel ist überfällig». Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+        "Lieferantenrechnungen als Summen (hocX rechnet): offene, überfällige, diese Woche fällige und zur Freigabe "
+        "wartende Rechnungen je Buch (Anzahl + offene Summe). Für «was schulden wir Lieferanten insgesamt», «wie viel ist "
+        "überfällig». Einzelne Rechnungen (welche, bei wem, Skonto) -> finance_supplier_invoices. Beträge kommen als "
+        "[Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
     ),
 )
 def finance_payables(db, principal: ToolContext, args: FinancePayablesInput) -> Output:
-    if not principal.user.has_feature("business_partners", write=False):
-        return Output(data={"stand": swiss_today().isoformat(), "zahlen": {"buecher": 0}, "buecher": [],
-                            "grundlage": "Lieferantenrechnungen sind in dieser Organisation nicht eingeschaltet"}, area="finance")
     masker = principal.masker(db)
+    today = swiss_today()
     by_book: dict[uuid.UUID, dict[str, Any]] = {}
-    for row in source.finance_payables(db, principal, book=args.book):
-        entry = by_book.setdefault(row.book_public_id, {
-            "buch": masked(masker, row.book_name), "waehrung": row.currency, "zahlen": {},
-        })
-        key = _PAYABLES_KEYS.get(row.metric)
-        if key is None:
-            continue
-        entry["zahlen"][key] = row.item_count
-        entry[f"{key}_summe"] = _amount(masker, row.sum_rappen, row.currency)
-    buecher = list(by_book.values())
+    # Wie die Kacheln der App (supplier_invoice_service.summary): offene/teilbezahlte Rechnungen, offener Betrag,
+    # Fälligkeit nach Schweizer Datum
+    for row in source.supplier_invoices(db, principal, statuses=source.SUPPLIER_OPEN_STATUSES, book=args.book):
+        entry = by_book.setdefault(row.book_public_id, {"name": row.book_name, "currency": row.currency,
+                                                        "counts": dict.fromkeys(_PAYABLE_KEYS, 0),
+                                                        "sums": dict.fromkeys(_PAYABLE_KEYS, 0)})
+        keys = ["offen"]
+        group = _due_group(row.due_date, today)
+        if group == "overdue":
+            keys.append("ueberfaellig")
+        elif group == "this_week":
+            keys.append("diese_woche_faellig")
+        if not row.approved:
+            keys.append("zur_freigabe")
+        for key in keys:
+            entry["counts"][key] += 1
+            entry["sums"][key] += row.open_rappen
+    buecher = []
+    for entry in by_book.values():
+        item: dict[str, Any] = {"buch": masked(masker, entry["name"]), "waehrung": entry["currency"], "zahlen": entry["counts"]}
+        for key in _PAYABLE_KEYS:
+            item[f"{key}_summe"] = _amount(masker, entry["sums"][key], entry["currency"])
+        buecher.append(item)
+    totals = {key: sum(entry["counts"][key] for entry in by_book.values()) for key in _PAYABLE_KEYS}
     data = {
-        "stand": swiss_today().isoformat(),
+        "stand": today.isoformat(),
         "grundlage": "von hocX gerechnete offene Posten der Lieferantenrechnungen (keine Lieferanten, Nummern oder IBAN)",
-        "zahlen": {"buecher": len(buecher)},
+        "zahlen": {"buecher": len(buecher), **{f"{key}_total": value for key, value in totals.items()}},
         "buecher": buecher,
+    }
+    return Output(data=data, area="finance")
+
+
+_PAYABLE_KEYS = ("offen", "ueberfaellig", "diese_woche_faellig", "zur_freigabe")
+
+
+# --- Lieferantenrechnungen einzeln (1.19, «KI-Werkzeuge für 1.19-Neuheiten») ------------------------------------
+
+# Filter wie die Liste der App (``finance_supplier_invoices.list_supplier_invoices``) plus Fälligkeit
+_SUPPLIER_FILTERS: dict[str, tuple[str, ...]] = {
+    "open": source.SUPPLIER_OPEN_STATUSES, "overdue": source.SUPPLIER_OPEN_STATUSES, "due_week": source.SUPPLIER_OPEN_STATUSES,
+    "to_approve": source.SUPPLIER_OPEN_STATUSES, "discount": source.SUPPLIER_OPEN_STATUSES, "paid": ("paid",),
+    "draft": ("draft",), "cancelled": ("cancelled",),
+    "all": ("draft", "open", "partially_paid", "paid", "cancelled"),
+}
+_STATUS_LABELS = {"draft": "Entwurf", "open": "offen", "partially_paid": "teilweise bezahlt", "paid": "bezahlt",
+                  "cancelled": "storniert"}
+_DUE_LABELS = {"overdue": "überfällig", "this_week": "in den nächsten 7 Tagen fällig", "later": "später fällig"}
+_PAYMENT_LABELS = {"payment": "Zahlung", "discount": "Skonto", "write_off": "Abschreibung"}
+
+
+class SupplierInvoicesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # open = offen/teilbezahlt; overdue/due_week = davon überfällig bzw. in den nächsten 7 Tagen fällig; to_approve = noch
+    # nicht freigegeben; discount = Skonto heute noch möglich; paid, draft, cancelled, all
+    filter: Literal["open", "overdue", "due_week", "to_approve", "discount", "paid", "draft", "cancelled", "all"] = "open"
+    # Kennung eines Lieferanten (lieferant_kennung aus einem früheren Ergebnis) bzw. einer Rechnung (kennung): mit
+    # ``invoice`` kommen zusätzlich die Zahlungen, Skonti und Abschreibungen der Rechnung
+    partner: uuid.UUID | None = None
+    invoice: uuid.UUID | None = None
+    book: uuid.UUID | None = None
+    limit: Limit = 15
+    cursor: Cursor | None = None
+
+
+def _rate(bp: int) -> str:
+    whole, frac = divmod(bp, 100)
+    return f"{whole}.{frac:02d}".rstrip("0").rstrip(".") + " %"
+
+
+def _supplier_label(masker, partner_id: int) -> str:
+    label = masker.partner(partner_id) if hasattr(masker, "partner") else None
+    # Unbekannt (anonymisiert): kein Name, auch nicht aus dem Schnappschuss der Rechnung
+    return label or "(Geschäftspartner ohne Namen)"
+
+
+@tool(
+    name="finance_supplier_invoices", group="finance", channels=("assistant",), title="hocX: Lieferantenrechnungen",
+    area="finance", permission=P.FINANCES_READ, input_model=SupplierInvoicesInput, features=("business_partners",),
+    description=(
+        "Lieferantenrechnungen (Kreditoren) einzeln: Lieferant als Platzhalter, Status, Freigabe, Rechnungsdatum, "
+        "Fälligkeit, Betrag, Vorsteuer, bezahlt, Skonto und Abschreibung, offener Betrag, Skonto-Bedingung und ob Skonto "
+        "heute noch gilt, im Zahlungsauftrag. Keine Namen, Adressen, IBAN, Rechnungsnummern oder Referenzen. Beträge als "
+        "Platzhalter [Betrag n], von hocX gerechnet."
+    ),
+    assistant_description=(
+        "Lieferantenrechnungen einzeln (hocX rechnet): welche Rechnung bei welchem Lieferanten ([Partnerorganisation n] "
+        "bzw. [Person n]) offen, überfällig (filter=overdue), in den nächsten 7 Tagen fällig (due_week), zur Freigabe "
+        "(to_approve), mit Skonto heute noch möglich (discount), bezahlt (paid) ist; Skonto-Satz und letzter Skonto-Tag, "
+        "genommenes Skonto, Abschreibung, offener Betrag. Für «welche Lieferantenrechnungen muss ich diese Woche zahlen», "
+        "«wo können wir noch Skonto abziehen», «haben wir [Partnerorganisation 2] bezahlt». Einen Lieferanten mit "
+        "partner=lieferant_kennung, Zahlungen einer Rechnung mit invoice=kennung. Beträge kommen als [Betrag n] "
+        "(unverändert übernehmen), Anzahlen im Block zahlen."
+    ),
+)
+def finance_supplier_invoices(db, principal: ToolContext, args: SupplierInvoicesInput) -> Output:
+    masker = principal.masker(db)
+    today = swiss_today()
+    statuses = _SUPPLIER_FILTERS["all"] if args.invoice is not None else _SUPPLIER_FILTERS[args.filter]
+    rows = source.supplier_invoices(db, principal, statuses=statuses, book=args.book, partner=args.partner, invoice=args.invoice)
+    if args.invoice is None:
+        if args.filter == "overdue":
+            rows = [row for row in rows if _due_group(row.due_date, today) == "overdue"]
+        elif args.filter == "due_week":
+            rows = [row for row in rows if _due_group(row.due_date, today) == "this_week"]
+        elif args.filter == "to_approve":
+            rows = [row for row in rows if not row.approved]
+        elif args.filter == "discount":
+            rows = [row for row in rows if row.discount_available(today) > 0]
+    offset = offset_of(args.cursor)
+    page = rows[offset:offset + args.limit]
+    # Summen über alle Treffer (nicht nur die Seite), je Währung; hocX rechnet
+    sums: dict[str, dict[str, int]] = {}
+    for row in rows:
+        total = sums.setdefault(row.currency, {"betrag": 0, "offen": 0, "skonto_moeglich": 0})
+        total["betrag"] += row.total_rappen
+        total["offen"] += row.open_rappen
+        total["skonto_moeglich"] += row.discount_available(today)
+    items = []
+    for row in page:
+        currency = row.currency
+        group = _due_group(row.due_date, today) if row.status in source.SUPPLIER_OPEN_STATUSES else None
+        item: dict[str, Any] = {
+            "kennung": str(row.public_id),
+            "lieferant": _supplier_label(masker, row.partner_id),
+            "lieferant_kennung": str(row.partner_public_id),
+            "buch": masked(masker, row.book_name),
+            "status": _STATUS_LABELS.get(row.status, row.status),
+            "freigegeben": row.approved,
+            "rechnungsdatum": row.invoice_date.isoformat() if row.invoice_date else None,
+            "faellig_am": row.due_date.isoformat() if row.due_date else None,
+            "faelligkeit": _DUE_LABELS.get(group) if group else None,
+            "betrag": _amount(masker, row.total_rappen, currency),
+            "vorsteuer": _amount(masker, row.vat_rappen, currency) if row.vat_rappen else None,
+            "bezahlt": _amount(masker, row.money_rappen, currency),
+            "skonto_abgezogen": _amount(masker, row.discount_rappen, currency) if row.discount_rappen else None,
+            "abgeschrieben": _amount(masker, row.write_off_rappen, currency) if row.write_off_rappen else None,
+            "offen": _amount(masker, row.open_rappen, currency),
+            "zuletzt_bezahlt_am": row.last_paid_on.isoformat() if row.last_paid_on else None,
+            "im_zahlungsauftrag": row.in_payment_order,
+        }
+        if row.discount_bp is not None:
+            available = row.discount_available(today)
+            item["skonto"] = {
+                "satz": _rate(row.discount_bp), "bis": row.discount_until.isoformat() if row.discount_until else None,
+                "heute_moeglich": available > 0,
+                "betrag": _amount(masker, available, currency) if available else None,
+                "zahlbetrag_mit_skonto": _amount(masker, row.open_rappen - available, currency) if available else None,
+            }
+        if row.status == "cancelled" and row.cancelled_on:
+            item["storniert_am"] = row.cancelled_on.isoformat()
+        if args.invoice is not None:
+            item["zahlungen"] = [
+                {"datum": payment.paid_on.isoformat(),
+                 "art": ("Rückbuchung " if payment.is_reversal else "") + _PAYMENT_LABELS.get(payment.kind, payment.kind),
+                 "betrag": _amount(masker, payment.amount_rappen, currency)}
+                for payment in source.supplier_invoice_payments(db, principal, row.public_id)[:principal.budget.list_rows]
+            ]
+        item["quelle"] = source_ref(item["lieferant"], row.due_date or row.invoice_date,
+                                    f"/finances/supplier-invoices?book={row.book_public_id}")
+        items.append(item)
+    data = {
+        "stand": today.isoformat(),
+        "grundlage": ("von hocX gerechnete Lieferantenrechnungen (offen = Betrag minus Zahlungen, Skonto und Abschreibung, storniert 0); "
+                      "keine Namen, Adressen, IBAN oder Rechnungsnummern"),
+        "zahlen": {"treffer": len(rows), "angezeigt": len(items)},
+        "summen": [{"waehrung": currency, "betrag": _amount(masker, values["betrag"], currency),
+                    "offen": _amount(masker, values["offen"], currency),
+                    "skonto_heute_moeglich": _amount(masker, values["skonto_moeglich"], currency)}
+                   for currency, values in sums.items()],
+        "rechnungen": items,
+        # Obergrenze je Abfrage (source.MAX_SUPPLIER_ROWS): darüber wären Summen und Treffer zu tief - dann sagen
+        "unvollstaendig": len(rows) >= source.MAX_SUPPLIER_ROWS or None,
+        "weiter": next_cursor(offset, args.limit, len(page)) if offset + len(page) < len(rows) else None,
     }
     return Output(data=data, area="finance")

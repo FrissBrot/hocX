@@ -48,7 +48,7 @@ CONNECTOR_TOOLS = {
 }
 ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats", "events_list", "event_get", "files_search", "file_get_text",
                    "protocol_search", "file_text_search", "attendance_stats", "stats_overview", "lists_search", "list_get",
-                   "finance_numbers", "finance_vat", "finance_payables",
+                   "finance_numbers", "finance_vat", "finance_payables", "finance_supplier_invoices",
                    # 1.19: Personen und Zugriffe (nur Assistent, Lesenachweise)
                    "person_get", "person_access", "access_who"}
 # Attribute, die nur der Connector-Principal hat - Werkzeuge und Quellen nutzen den ToolContext
