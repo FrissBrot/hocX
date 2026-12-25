@@ -58,6 +58,10 @@ async function openWithFile(onImported = vi.fn(), onUndo = vi.fn()) {
     if (!element) throw new Error("no input");
     return element;
   });
+  // Das Modal öffnet erst nach geladenem Format (ausserhalb von act); sein Rücksetz-Effekt beim Öffnen
+  // (ColumnMappingModal, useEffect [open]) muss gelaufen sein, sonst verwirft er die gleich gewählte Datei
+  // (CI-Ausreisser 25.12.: Dialog blieb bei «Datei wählen»). Ausstehende Effekte zuerst abarbeiten.
+  await act(async () => {});
   await act(async () => {
     fireEvent.change(input, { target: { files: [new File(["x"], "termine.csv", { type: "text/csv" })] } });
   });
