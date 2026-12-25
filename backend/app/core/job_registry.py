@@ -177,6 +177,12 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Lieferantenrechnungen (1.19 GP6): Aufstellung, Zahlungen und Buchungen jeder Kreditorenrechnung täglich nachrechnen;
     # ein Fund lässt den Lauf fehlschlagen, korrigiert wird nichts (services/supplier_invoice_integrity.py)
     _loop("finance_payables_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # Kundenrechnungen (1.19 Altfehler): Debitoren je Rechnung = offen, Zahlungsbuchungen vollständig und unverändert;
+    # ein Fund lässt den Lauf fehlschlagen, korrigiert wird nichts (services/invoice_integrity.py)
+    _loop("finance_receivables_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # Einmal-Job 1.19 (Migration 2160): offene Posten der Bücher mit opening_due als Debitoren/Kreditoren eröffnen; danach
+    # leere Läufe (services/finance_open_items.py)
+    _loop("finance_opening_backfill", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
     # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),

@@ -20,6 +20,8 @@ const CONFLICT_CODES = new Set([
   "vat_account_in_use", "vat_inconsistent",
   // 1.19 GP6: Buchung einer Zahlung an eine Lieferantenrechnung
   "supplier_invoice_payment",
+  // 1.19 (Altfehler): Buchung einer Kundenzahlung an eine Rechnung
+  "invoice_payment",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set([
@@ -29,6 +31,8 @@ const INVALID_CODES = new Set([
   "vat_rate_not_valid", "vat_not_enabled", "vat_rate_duplicate", "vat_rate_invalid", "vat_rate_label_invalid", "vat_rate_code_invalid",
   // 1.19 MW2: Zeitraum der MWST-Auswertung
   "vat_report_range",
+  // 1.19 (Altfehler): Zahlbetrag 0.00 bzw. negativ - klare Meldung statt «ungültig»
+  "total_not_positive",
 ]);
 /** Codes der Bussen-Aktionen (FineDeleteError, TodoFineError), unabhängig vom HTTP-Status übersetzt. */
 const FINE_CODES = new Set(["no_account", "protocol_closed", "no_open_protocol", "reason_required", "foreign_currency_account"]);
@@ -84,5 +88,7 @@ export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | 
   if (tx.locked_reason === "transfer_leg") return t("locked.transfer");
   // 1.19 GP6: Zahlung einer Lieferantenrechnung - nur über die Rechnung bzw. den Bankabgleich rückgängig
   if (tx.locked_reason === "supplier_invoice_payment") return t("locked.supplierPayment");
+  // 1.19 (Altfehler): Zahlung einer Kundenrechnung - nur über den Bankabgleich bzw. die Rechnung rückgängig
+  if (tx.locked_reason === "invoice_payment") return detail ? t("locked.invoicePayment", { number: detail }) : t("locked.invoicePaymentPlain");
   return t("locked.fine", { name: detail });
 }

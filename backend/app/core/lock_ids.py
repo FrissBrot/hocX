@@ -258,6 +258,11 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Lieferantenrechnungen (1.19 GP6, Migration 2100, services/supplier_invoice_service.py): täglich die Invarianten der
     # Kreditoren (Zeilen, Vorsteuer, Zahlungen, Buchungen) je Mandant prüfen und melden, nie korrigieren.
     "finance_payables_consistency": 202602090,
+    # Finanz-Altfehler (1.19, Migration 2160): Debitoren und Zahlungsbuchungen der Kundenrechnungen täglich prüfen, nie
+    # korrigieren (services/invoice_integrity.py); Einmal-Job: offene Posten des Bestands nach Kassenbuch → doppelt
+    # eröffnen (services/finance_open_items.py, Erledigt-Markierung finance_book.opening_due).
+    "finance_receivables_consistency": 202602160,
+    "finance_opening_backfill": 202602161,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

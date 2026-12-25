@@ -1,0 +1,6 @@
+---
+rubrik: Behoben
+---
+- **Buchhaltung einschalten: offene Rechnungen werden eröffnet.** Wer vom Kassenbuch auf die doppelte Buchhaltung umstellte, bekam offene Kundenrechnungen nicht als Debitoren und offene Lieferantenrechnungen nicht als Kreditoren gebucht; eine spätere Zahlung buchte dann «Bank an Debitoren» ohne Gegenstück und der Ertrag fehlte. Jetzt eröffnet hocX beim Einschalten den noch offenen Teil jeder Rechnung (gleiche Zahlen wie bei einer von Anfang an doppisch geführten Rechnung), auch nach Teilzahlung, Gutschrift oder Skonto. «Rückgängig» einer Zahlung aus der Kassenbuch-Zeit bucht die Rechnung wieder als offen. Der neue Tageslauf «Prüfung der Debitoren» rechnet jede Rechnung nach (Debitoren = offener Betrag, Ertrag wie die Rechnung, Zahlungsbuchungen vollständig).
+- **Zahlungsbuchungen von Rechnungen gesperrt.** Die Kassenbuch-Buchungen einer Kundenzahlung liessen sich ändern oder löschen, Rechnung und Kasse liefen dann auseinander. Sie tragen jetzt ein Schloss («Zahlung der Rechnung …») wie Zahlungen von Lieferantenrechnungen; rückgängig nur über den Bankabgleich bzw. die Rechnung.
+- **Zahlbetrag 0.00.** Eine Rechnung, deren Zahlbetrag 0.00 ergäbe, zeigt im Editor eine klare Meldung statt eines Zahlteils mit 0.00; ein Beitragslauf überspringt Mitglieder mit Betrag 0.00, statt einen Fehler zu protokollieren.

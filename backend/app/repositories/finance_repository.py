@@ -71,6 +71,10 @@ LOCK_TRANSFER = "transfer_leg"
 # änder-/lösch-/stornierbar - sonst liefen Rechnung (bezahlt) und Kreditoren/Aufwand auseinander; nur über die Rechnung
 # («Zahlung rückgängig») bzw. den Bankabgleich.
 LOCK_SUPPLIER_PAYMENT = "supplier_invoice_payment"
+# 1.19 Altfehler (2160): Buchung einer Kundenzahlung an eine Rechnung (inkl. Rückbuchung, Neuaufteilung, Altbestand über
+# finance_transaction_id). Einzeln nicht änder-/lösch-/stornierbar - sonst liefen Rechnung (bezahlt) und Kasse/Debitoren
+# auseinander; rückgängig nur über den Bankabgleich bzw. die Rechnung.
+LOCK_INVOICE_PAYMENT = "invoice_payment"
 
 
 def to_rappen(amount: Decimal | float | int | None) -> int:
@@ -477,6 +481,8 @@ class FinanceRepository:
                 locks.setdefault(tx.id, (LOCK_TRANSFER, str(tx.transfer_group)))
         for tx_id in self._supplier_payment_tx_ids(db, ids):
             locks.setdefault(tx_id, (LOCK_SUPPLIER_PAYMENT, None))
+        for tx_id, number in self._invoice_payment_tx_ids(db, ids).items():
+            locks.setdefault(tx_id, (LOCK_INVOICE_PAYMENT, number))
         for tx in transactions:
             if tx.reversal_of_id is not None:
                 locks.setdefault(tx.id, (LOCK_REVERSAL, None))
@@ -506,6 +512,25 @@ class FinanceRepository:
         found: set[int] = set()
         for tx_ids in db.scalars(select(SupplierInvoicePayment.transaction_ids).where(SupplierInvoicePayment.transaction_ids.overlap(list(wanted)))):
             found |= wanted & set(tx_ids or [])
+        return found
+
+    @staticmethod
+    def _invoice_payment_tx_ids(db: Session, ids: list[int]) -> dict[int, str | None]:
+        """IDs aus ``ids``, die zu einer Kundenzahlung gehören (2160), mit der Rechnungsnummer als Hinweis."""
+        from app.models.entities import Invoice, InvoicePayment
+
+        if not ids:
+            return {}
+        wanted = set(ids)
+        found: dict[int, str | None] = {}
+        rows = db.execute(
+            select(InvoicePayment.booking_ids, InvoicePayment.finance_transaction_id, Invoice.number)
+            .join(Invoice, Invoice.id == InvoicePayment.invoice_id)
+            .where(InvoicePayment.booking_ids.overlap(list(wanted)) | InvoicePayment.finance_transaction_id.in_(wanted))
+        )
+        for booking_ids, first_id, number in rows:
+            for tx_id in wanted & (set(booking_ids or []) | ({first_id} if first_id else set())):
+                found.setdefault(tx_id, number)
         return found
 
     def _links(self, db: Session, transactions: list[FinanceTransaction]) -> dict[int, dict[str, uuid.UUID | None]]:
@@ -678,6 +703,11 @@ class FinanceRepository:
                 "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen.",
                 code=LOCK_SUPPLIER_PAYMENT,
             )
+        if self._invoice_payment_tx_ids(db, [tx.id]):
+            # 1.19 (2160): Kundenzahlung nur über den Bankabgleich bzw. die Rechnung rückgängig machen
+            raise FinanceConflictError(
+                "Diese Buchung gehört zu einer Rechnungszahlung; bitte dort rückgängig machen.", code=LOCK_INVOICE_PAYMENT,
+            )
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx.id)) is not None:
             raise FinanceConflictError("Diese Buchung ist schon storniert.", code="already_reversed")
         # Bussen-Buchung (Einzug oder Rückerstattung) direkt prüfen: in einem abgeschlossenen Jahr
@@ -772,6 +802,8 @@ class FinanceRepository:
             message = "Diese Buchung gehört zu einer buchübergreifenden Umbuchung; bitte die Umbuchung stornieren (beide Beine)."
         elif reason == LOCK_SUPPLIER_PAYMENT:
             message = "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen."
+        elif reason == LOCK_INVOICE_PAYMENT:
+            message = "Diese Buchung gehört zu einer Rechnungszahlung; bitte dort rückgängig machen."
         elif reason == LOCK_PROTOCOL:
             message = "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden."
         elif reason == LOCK_TODO_FINE:

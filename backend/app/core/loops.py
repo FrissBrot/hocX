@@ -648,6 +648,26 @@ async def finance_payables_consistency_loop() -> None:
     )
 
 
+async def finance_receivables_consistency_loop() -> None:
+    """Kundenrechnungen (1.19 Altfehler, services/invoice_integrity.py): tägliche Nachrechnung der Debitoren und
+    Zahlungsbuchungen je Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
+    from app.services import invoice_integrity
+
+    await run_advisory_locked_loop(
+        name="finance_receivables_consistency", interval_seconds=24 * 60 * 60, task=invoice_integrity.run_consistency_job
+    )
+
+
+async def finance_opening_backfill_loop() -> None:
+    """Einmal-Job 1.19 (services/finance_open_items.py): offene Posten des Bestands nach Kassenbuch → doppelt eröffnen
+    (Bücher mit opening_due aus Migration 2160); danach leere Läufe."""
+    from app.services import finance_open_items
+
+    await run_advisory_locked_loop(
+        name="finance_opening_backfill", interval_seconds=24 * 60 * 60, task=finance_open_items.run_backfill_job
+    )
+
+
 async def finance_project_consistency_loop() -> None:
     """Projekt-Kostenstelle (1.19 P3, services/project_finance_service.py): tägliche Prüfung der Invarianten
     je Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
@@ -857,6 +877,8 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     finance_project_consistency_loop,
     finance_vat_consistency_loop,
     finance_payables_consistency_loop,
+    finance_receivables_consistency_loop,
+    finance_opening_backfill_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

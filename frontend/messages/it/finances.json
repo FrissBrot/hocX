@@ -473,7 +473,9 @@
     "vat_account_in_use": "Questo conto è il conto d’imposta dell’IVA e resta.",
     "vat_inconsistent": "I dati IVA della fattura sono contraddittori. Ricaricare.",
     "vat_report_range": "Periodo non valido: la fine precede l’inizio o il periodo supera tre anni.",
-    "supplier_invoice_payment": "Questa registrazione appartiene a una fattura fornitore; annullare lì il pagamento."
+    "supplier_invoice_payment": "Questa registrazione appartiene a una fattura fornitore; annullare lì il pagamento.",
+    "invoice_payment": "Questa registrazione appartiene al pagamento di una fattura; annullarla tramite la riconciliazione bancaria o sulla fattura.",
+    "total_not_positive": "L’importo da pagare è 0.00 (o inferiore). Una fattura richiede un importo positivo – verificare le posizioni; non emettere una fattura per una prestazione gratuita."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -487,7 +489,9 @@
     "reversed": "Questa registrazione è stata stornata.",
     "reversal": "Registrazione di storno: non può essere modificata. Eliminarla annulla lo storno.",
     "transfer": "Questa registrazione fa parte di un trasferimento tra libri. Annulla il trasferimento (entrambe le registrazioni).",
-    "supplierPayment": "Pagamento di una fattura fornitore – annullarlo sulla fattura"
+    "supplierPayment": "Pagamento di una fattura fornitore – annullarlo sulla fattura",
+    "invoicePayment": "Pagamento della fattura {number} – annullarlo tramite la riconciliazione bancaria o sulla fattura",
+    "invoicePaymentPlain": "Pagamento di una fattura – annullarlo tramite la riconciliazione bancaria o sulla fattura"
   },
   "readOnlyBanner": "Nel tuo abbonamento le finanze sono solo in lettura: conti, registrazioni e multe restano visibili, le modifiche sono bloccate.",
   "provisionalHelpTopic": "saldo provvisorio",

@@ -225,6 +225,9 @@ Fahre mit der Maus darüber (oder tippe darauf), um den Grund zu sehen:
   Korrigiere einen Fehler mit einem [Storno](#storno).
 - **Geschäftsjahr abgeschlossen**: Korrektur nur per [Storno](#storno).
 - **Storniert** bzw. **Storno**: die Buchung ist schon korrigiert bzw. selbst die Gegenbuchung.
+- **Zahlung einer Rechnung** bzw. **Zahlung einer Lieferantenrechnung**: Die Buchung ist beim Erfassen einer Zahlung
+  entstanden (von Hand oder im Bankabgleich). Mache die Zahlung im Bankabgleich bzw. in der Rechnung rückgängig, dann
+  bleiben Rechnung und Kasse stimmig.
 
 ## Bussen einkassieren, löschen, wiedereröffnen {#bussen-einkassieren}
 
@@ -298,7 +301,7 @@ Bussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonte
 
 ## Buchhaltung einschalten {#buchhaltung-einschalten}
 
-Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision. Unter **Einstellungen › Finanzen › Buchhaltung** schaltest du die doppelte Buchhaltung ein. Der zweistufige Dialog fragt zuerst nach einem Kontenrahmen (Jugendorganisation oder Organisation allgemein) und danach nach den Kontonummern für deine Geldkonten aus dem Kassenbuch. Danach erscheinen unter **Kasse** die Reiter **Kontenplan**, **Journal** und **Berichte**. Das Kassenbuch bleibt unverändert; ausgeschaltet ändert sich nichts. Rechnungen werden mit Buchhaltung beim Ausstellen gebucht, nicht erst bei der Zahlung. Das Einschalten steht im Audit-Log.
+Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beispiel für die Revision. Unter **Einstellungen › Finanzen › Buchhaltung** schaltest du die doppelte Buchhaltung ein. Der zweistufige Dialog fragt zuerst nach einem Kontenrahmen (Jugendorganisation oder Organisation allgemein) und danach nach den Kontonummern für deine Geldkonten aus dem Kassenbuch. Danach erscheinen unter **Kasse** die Reiter **Kontenplan**, **Journal** und **Berichte**. Das Kassenbuch bleibt unverändert; ausgeschaltet ändert sich nichts. Rechnungen werden mit Buchhaltung beim Ausstellen gebucht, nicht erst bei der Zahlung. Beim Einschalten bucht hocX offene Rechnungen aus der Kassenbuch-Zeit automatisch nach: Kundenrechnungen als **Debitoren**, Lieferantenrechnungen als **Kreditoren**, jeweils nur der noch offene Teil (was schon bezahlt ist, steht bereits als Ertrag bzw. Aufwand im Kassenbuch). Die Buchung heisst «Eröffnung Rechnung …» und trägt das Rechnungsdatum (liegt es in einem abgeschlossenen Geschäftsjahr, den ersten offenen Tag). Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.
 
 ## Kontenplan {#kontenplan}
 

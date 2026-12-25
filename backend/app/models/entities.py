@@ -2585,6 +2585,8 @@ class FinanceBook(Base):
     vat_rounding_rappen: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
     # Vier-Augen bei Lieferantenrechnungen (1.19 GP6, 2100): eine andere Person gibt frei, bevor bezahlt wird
     supplier_four_eyes: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Einmal-Job finance_opening_backfill (2160): offene Posten dieses doppischen Buchs noch zu eröffnen (Bestand vor 1.19)
+    opening_due: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -3439,6 +3441,10 @@ class Invoice(Base):
     message: Mapped[str | None] = mapped_column(Text)
     event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
     ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
+    # 2160 (Altfehler 1.19): Eröffnung des offenen Teils nach Kassenbuch → doppelt (finance_open_items) und Storno-Buchung;
+    # beide einmal gesetzt fest (Guard HX006)
+    opening_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
+    cancel_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
     cancel_reason: Mapped[str | None] = mapped_column(Text)
     pdf_sha256: Mapped[str | None] = mapped_column(Text)
     reminder_level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
@@ -3540,6 +3546,10 @@ class InvoicePayment(Base):
     # bzw. der Rückbuchung inkl. Neuaufteilung. Danach fest. NULL = doppelte Buchhaltung, Gutschrift oder Altbestand.
     booked_split: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     transaction_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
+    # 2160: ALLE Kassenbuch-Buchungen der Zahlung bzw. Rückbuchung (inkl. Gegen- und Neuaufteilungsbuchungen) - Sperrgrund
+    # «invoice_payment» und Prüflauf finance_receivables_consistency. Einmal gesetzt fest. NULL = Gutschrift bzw. Altbestand,
+    # dessen Aufteilung sich nicht eindeutig zuordnen liess (dann ist nur finance_transaction_id gesperrt).
+    booking_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
 
 
 class InvoiceDelivery(Base):

@@ -61,7 +61,7 @@ from app.models.entities import (
     UserRole,
 )
 from app.models.partner_entities import BusinessPartner
-from app.services import invoice_service, list_columns, partner_payer_service, public_id_service
+from app.services import invoice_math, invoice_service, list_columns, partner_payer_service, public_id_service
 
 ISSUE_BATCH = 50          # Portionsgrösse des Ausstell-Jobs (Spezifikation F5)
 RUNS_PER_TICK = 5         # höchstens so viele Läufe je Tick anstossen
@@ -639,6 +639,13 @@ def _issue_item(db: Session, run: DuesRun, item: DuesRunItem) -> str:
     if not run.is_followup and _already_issued(db, run.tenant_id, item.fiscal_year_id, item.dues_type_id, item.user_id):
         item.excluded = True
         item.exclude_reason = "already_invoiced"
+        db.flush()
+        return "skipped"
+    amount = int(item.amount_rappen)
+    if amount + invoice_math.payable_rounding_rappen(max(amount, 0)) <= 0:
+        # Zahlbetrag 0.00 (Beitrag erlassen bzw. auf 0.00 gerundet): keine Rechnung mit QR 0.00, kein Fehler (1.19)
+        item.excluded = True
+        item.exclude_reason = "zero_amount"
         db.flush()
         return "skipped"
     member = db.get(AppUser, item.user_id)

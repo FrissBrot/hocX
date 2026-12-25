@@ -460,6 +460,14 @@
       "finance_payables_consistency": {
         "title": "Supplier invoice check",
         "description": "Recalculates every recorded supplier invoice of each organisation daily from its lines (input tax, payments, postings to expense, input tax and payables). A finding makes the run fail; nothing is corrected."
+      },
+      "finance_receivables_consistency": {
+        "title": "Receivables check",
+        "description": "Checks every issued invoice daily per organisation: receivables = open amount, income, tax and rounding as on the invoice, payment entries complete and unchanged. A finding makes the run fail; nothing is corrected."
+      },
+      "finance_opening_backfill": {
+        "title": "Opening of open items (one-off)",
+        "description": "After the update, books open customer and supplier invoices from the cash-book period once as receivables or payables (open part only), for books with double-entry accounting. Empty runs afterwards."
       }
     },
     "kpis": {
