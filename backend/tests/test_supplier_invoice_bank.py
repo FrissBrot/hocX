@@ -9,6 +9,7 @@ import pytest
 from lxml import etree
 from sqlalchemy import func, select, text
 
+from app.core.swiss_date import swiss_today
 from app.models.entities import BankStatementImport, BankStatementLine, FinanceAccount, FinanceTransaction, LedgerAccount, LedgerLine
 from app.schemas.payment_order import PaymentOrderCreate
 from app.services import bank_match, bank_statement_service, business_partner_service, payment_order_service
@@ -21,7 +22,7 @@ pytestmark = pytest.mark.serial
 IBAN = "CH9300762011623852957"
 QR_IBAN = "CH4431999123000889012"
 QRR = "210000000003139471430009017"
-TODAY = date.today()
+TODAY = swiss_today()  # wie der Dienst (Schweizer Datum, nicht UTC)
 
 
 def _immediate(db):
