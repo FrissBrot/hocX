@@ -5,7 +5,7 @@
   (``supplier_invoice_ledger.open_invoice``) - nur der offene Teil, gleiche Rechnung wie eine von Anfang an doppisch
   geführte Rechnung. Idempotent. Aufgerufen beim Einschalten der Buchhaltung (``accounting_service.update_settings``).
 * ``run_backfill_job`` (Einmal-Job ``finance_opening_backfill``, Entscheid Nutzer 23.12.2026 «beim Update automatische
-  Nachbuchung für Bestand», keine Bereinigungs-Knöpfe): Bücher mit ``opening_due`` (gesetzt von Migration 2170) je
+  Nachbuchung für Bestand», keine Bereinigungs-Knöpfe): Bücher mit ``opening_due`` (gesetzt von Migration 2190) je
   Mandant eröffnen, Markierung zurücksetzen, Zähler ins Audit (``finance.opening_backfilled``). Ein Buch mit
   widersprüchlichen Rohdaten bleibt markiert (Lauf schlägt fehl, Fehlerprotokoll); der Prüflauf
   ``finance_receivables_consistency`` zeigt die betroffenen Rechnungen.

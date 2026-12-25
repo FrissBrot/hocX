@@ -34,7 +34,7 @@ from app.models.entities import FinanceBook, FinanceTransaction, Invoice, Invoic
 
 Key = tuple[int, int | None, int | None]  # (Hauptbuchkonto, Termin, Projekt)
 
-OPENING_TEXT = "Eröffnung Rechnung {number}"  # fester Text: Migration 2170 verknüpft darüber neu
+OPENING_TEXT = "Eröffnung Rechnung {number}"  # fester Text: Migration 2190 verknüpft darüber neu
 REOPEN_TEXT = "Wiedereröffnung Rechnung {number}"
 CANCEL_TEXT = "Storno Rechnung {number}"
 OPEN_STATUSES = ("issued", "partially_paid")

@@ -1,7 +1,7 @@
 """Finanz-Altfehler: Eröffnung offener Posten, Sperrgrund Kundenzahlungen (1.19, Entscheid Nutzer 23.12.2026)
 
-Revision ID: 2170_finance_open_items
-Revises: 2160_auth_block_persist
+Revision ID: 2190_finance_open_items
+Revises: 2180_assistant_business_partners
 Create Date: 2026-12-25
 
 Drei Altfehler aus der GP6-Analyse, «in 1.19 beheben, beim Update automatische Nachbuchung für den Bestand»:
@@ -46,8 +46,8 @@ from pathlib import Path
 from alembic import op
 from sqlalchemy import text
 
-revision = "2170_finance_open_items"
-down_revision = "2160_auth_block_persist"
+revision = "2190_finance_open_items"
+down_revision = "2180_assistant_business_partners"
 branch_labels = None
 depends_on = None
 
@@ -80,7 +80,7 @@ _INVOICE_MARKER = "           OR NEW.rounding_account_id IS DISTINCT FROM OLD.ro
 INVOICE_GUARD = INVOICE_GUARD_2060.replace(
     _INVOICE_MARKER,
     _INVOICE_MARKER
-    + "           -- 2170: Eröffnungs- und Storno-Buchung nur einmal setzen\n"
+    + "           -- 2190: Eröffnungs- und Storno-Buchung nur einmal setzen\n"
     + "           OR (OLD.opening_entry_id IS NOT NULL AND NEW.opening_entry_id IS DISTINCT FROM OLD.opening_entry_id)\n"
     + "           OR (OLD.cancel_entry_id IS NOT NULL AND NEW.cancel_entry_id IS DISTINCT FROM OLD.cancel_entry_id)\n",
 )

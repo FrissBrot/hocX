@@ -180,7 +180,7 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Kundenrechnungen (1.19 Altfehler): Debitoren je Rechnung = offen, Zahlungsbuchungen vollständig und unverändert;
     # ein Fund lässt den Lauf fehlschlagen, korrigiert wird nichts (services/invoice_integrity.py)
     _loop("finance_receivables_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
-    # Einmal-Job 1.19 (Migration 2170): offene Posten der Bücher mit opening_due als Debitoren/Kreditoren eröffnen; danach
+    # Einmal-Job 1.19 (Migration 2190): offene Posten der Bücher mit opening_due als Debitoren/Kreditoren eröffnen; danach
     # leere Läufe (services/finance_open_items.py)
     _loop("finance_opening_backfill", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,

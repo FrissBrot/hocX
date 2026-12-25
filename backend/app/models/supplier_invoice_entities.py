@@ -62,7 +62,7 @@ class SupplierInvoice(Base):
     discount_until: Mapped[date | None] = mapped_column(Date)
     ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id"))
     cancel_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id"))
-    # 2170: Eröffnung des offenen Teils nach Kassenbuch → doppelt (finance_open_items); danach Kreditoren-Weg wie erfasst
+    # 2190: Eröffnung des offenen Teils nach Kassenbuch → doppelt (finance_open_items); danach Kreditoren-Weg wie erfasst
     opening_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id"))
     cancel_reason: Mapped[str | None] = mapped_column(Text)
     cancelled_on: Mapped[date | None] = mapped_column(Date)
