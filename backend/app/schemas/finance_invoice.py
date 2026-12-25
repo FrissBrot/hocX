@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 InvoiceStatus = Literal["draft", "issued", "partially_paid", "paid", "cancelled", "credited"]
 ReferenceType = Literal["QRR", "SCOR", "NON"]
@@ -244,6 +244,14 @@ class InvoiceSettingsWrite(BaseModel):
     qr_iban: Annotated[str, StringConstraints(strip_whitespace=True, max_length=34)] | None = None
     invoice_prefix: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] | None = None
     payment_terms_days: Annotated[int, Field(ge=0, le=365)] = 30
+
+    @field_validator("invoice_prefix")
+    @classmethod
+    def _prefix_printable(cls, value: str | None) -> str | None:
+        # Das Präfix steckt in Rechnungsnummer, Dateiname und Mail-Betreff: keine Steuerzeichen
+        if value is not None and not value.isprintable():
+            raise ValueError("Das Präfix darf keine Steuerzeichen oder Zeilenumbrüche enthalten.")
+        return value
 
 
 class MyInvoiceRead(BaseModel):
