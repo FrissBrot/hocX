@@ -11,6 +11,7 @@ import { ProjectPicker } from "@/components/finances/booking-project-select";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { categoryLabel } from "@/components/finances/ledger-labels";
+import { PostingAccountsHint } from "@/components/finances/posting-accounts-hint";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
@@ -28,6 +29,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
+import { loadPostingAccounts } from "@/lib/finances/posting-accounts";
 import { parseAmountToRappen } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type {
@@ -35,7 +37,6 @@ import type {
   InputVatReport,
   FinanceBook,
   FinanceReceipt,
-  LedgerAccountChart,
   LedgerAccountNode,
   PaymentOrderListResponse,
   PaymentReferenceType,
@@ -446,6 +447,7 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [partners, setPartners] = useState<PartnerOption[]>([]);
   const [accountsChart, setAccountsChart] = useState<LedgerAccountNode[]>([]);
+  const [accountsState, setAccountsState] = useState<"error" | "empty" | null>(null);
   const [settings, setSettings] = useState<SupplierInvoiceSettingsRead | null>(null);
   const [receipts, setReceipts] = useState<FinanceReceipt[]>([]);
   const [file, setFile] = useState<File | null>(null);
@@ -490,11 +492,19 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
         setPartners([...merged.values()].sort((a, b) => a.display_name.localeCompare(b.display_name)));
       })
       .catch(() => setPartners([]));
-    browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
-      .then((chart) => setAccountsChart((chart?.accounts ?? []).filter((a) => !a.is_group && !a.is_archived && !a.is_money_account
-        && (a.kind === "expense" || a.kind === "asset" || a.kind === "clearing")
-        && !["receivables", "payables", "equity", "opening", "vat_input", "vat_payable", "rounding_difference"].includes(a.template_key ?? ""))))
-      .catch(() => setAccountsChart([]));
+    // Ohne Buchhaltung (nur Kassenbuch) die Aufwand-Kategorien des Buchs (1.19: vorher 403 → «Keine Ergebnisse»)
+    loadPostingAccounts(bk)
+      .then((accounts) => {
+        const usable = accounts.filter((a) => !a.is_group && !a.is_archived && !a.is_money_account
+          && (a.kind === "expense" || a.kind === "asset" || a.kind === "clearing")
+          && !["receivables", "payables", "equity", "opening", "vat_input", "vat_payable", "rounding_difference"].includes(a.template_key ?? ""));
+        setAccountsChart(usable);
+        setAccountsState(usable.some((a) => a.kind === "expense") ? null : "empty");
+      })
+      .catch(() => {
+        setAccountsChart([]);
+        setAccountsState("error");
+      });
     browserApiFetch<SupplierInvoiceSettingsRead>(bk("/api/finance/supplier-invoices/settings")).then(setSettings).catch(() => setSettings(null));
     if (invoice) {
       browserApiFetch<FinanceReceipt[]>(`/api/finance/supplier-invoices/${invoice.id}/receipts`).then(setReceipts).catch(() => setReceipts([]));
@@ -789,6 +799,7 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
               </div>
             ))}
             <button type="button" className="button-secondary" onClick={() => setLines((cur) => [...cur, newLine()])}>{t("supplierInvoices.addLine")}</button>
+            <PostingAccountsHint state={accountsState} kind="expense" />
           </div>
 
           <p className={`si-control num ${total === null ? "" : sumMatches ? "si-control-ok" : "si-control-diff"}`} aria-live="polite">
