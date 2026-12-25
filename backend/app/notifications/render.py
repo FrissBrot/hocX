@@ -67,6 +67,9 @@ class Rendered:
     subject: str
     text: str
     html: str
+    # Anhänge (1.19, Roadmap D: Kalenderdatei, Protokoll-PDF) - der Versand-Loop gibt sie weiter;
+    # erlaubte Typen und Grösse prüft email_transport.
+    attachments: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -1471,6 +1474,141 @@ def render_setup_desktop_link(
     )
 
 
+# ── Roadmap D (1.19): Erinnerung, Einladung/Protokoll, neue Abgaben ──────────
+# Gerüst aus D0; die Lader (events.reminder_items_for, meetings.items_for,
+# submissions.received_items_for) liefern die Einträge. Inhalte höchstens «intern» (Kanal mail):
+# ein vertraulicher Eintrag macht die ganze Mail neutral (render_confidential, dispatch).
+
+
+def _rsvp_buttons(lang: str, item: dict) -> tuple[str, list[str]]:
+    """Knöpfe «Ich komme» / «Ich komme nicht» (persönlicher Link aus D1, auch ohne Login). Öffnen
+    ändert nichts - die Seite verlangt eine Bestätigung (Mail-Scanner)."""
+    links = item.get("rsvp_links") or {}
+    yes, no = links.get("yes"), links.get("no")
+    if not yes or not no:
+        return "", []
+    labels = text(lang, "email.eventReminder.comeButton"), text(lang, "email.eventReminder.notComeButton")
+    html = _button(labels[0], yes) + _button(labels[1], no)
+    return html, [f"{labels[0]}: {yes}", f"{labels[1]}: {no}"]
+
+
+def _reminder_row(lang: str, item: dict) -> Row:
+    if item.get("confidential"):
+        return Row(title=text(lang, "email.eventReminder.confidentialRow"))
+    days = int(item.get("days") or 0)
+    right = text(lang, "email.eventReminder.tomorrow") if days == 1 else text(lang, "email.eventReminder.inDays", count=days)
+    return Row(title=str(item.get("title") or ""), sub=_event_when(item), right=right, right_muted=True)
+
+
+def render_event_reminder(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Erinnerung an Termine (Art event.reminder): mehrere Termine am selben Morgen in einer Mail,
+    nie mit Namen anderer Personen."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.eventReminder.intro", tenant=tenant_name)
+    rows = [_reminder_row(lang, item) for item in items]
+    html_parts = [_kicker(text(lang, "email.eventReminder.kicker")), _title(text(lang, "email.eventReminder.title")), _greeting(greeting, intro), _rows(rows)]
+    plain = [greeting, "", intro, "", *[f"- {row.title} ({row.sub})" if row.sub else f"- {row.title}" for row in rows], ""]
+    if len(items) == 1:
+        buttons, lines = _rsvp_buttons(lang, items[0])
+        if buttons:
+            html_parts.append(buttons)
+            plain += [*lines, ""]
+    if base_url and can_login:
+        button = text(lang, "email.eventReminder.openButton")
+        html_parts.append(_button(button, f"{base_url}/"))
+        plain += [f"{button}: {base_url}/", ""]
+    return _finish(
+        subject=_plural(lang, "email.eventReminder.subject", len(items), tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
+def render_meeting_mail(
+    *, lang: str, group: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Einladung (meeting.invitation) bzw. Protokoll (meeting.protocol) aus dem Versand-Dialog: je
+    Versand eine Mail (Gruppe je Versand), der Freitext des Absenders nur als Text (escaped)."""
+    brand = brand or Brand(tenant_name)
+    item = items[-1]
+    protocol = group == "meeting.protocol"
+    part = "Protocol" if protocol else "Invitation"
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, f"email.meeting.intro{part}", tenant=tenant_name)
+    title = str(item.get("title") or "")
+    html_parts = [_kicker(text(lang, f"email.meeting.kicker{part}")), _title(title or text(lang, f"email.meeting.title{part}")), _greeting(greeting, intro)]
+    plain = [greeting, "", intro, ""]
+    when = _event_when(item)
+    if when:
+        html_parts.append(_p(escape(when), size=14, color=MUTED))
+        plain += [when, ""]
+    if item.get("draft"):
+        note = text(lang, "email.meeting.draftNote")
+        html_parts.append(_box(escape(note), background=AMBER_SOFT, color=AMBER))
+        plain += [note, ""]
+    message = str(item.get("message") or "").strip()
+    if message:
+        html_parts.append(_box(escape(message).replace("\n", "<br>")))
+        plain += [message, ""]
+    agenda = [str(entry) for entry in item.get("agenda") or [] if str(entry).strip()]
+    if agenda:
+        html_parts.append(_rows([Row(title=entry) for entry in agenda], heading=text(lang, "email.meeting.agendaHeading")))
+        plain += [text(lang, "email.meeting.agendaHeading"), *[f"- {entry}" for entry in agenda], ""]
+    if not protocol:
+        buttons, lines = _rsvp_buttons(lang, item)
+        if buttons:
+            html_parts.append(buttons)
+            plain += [*lines, ""]
+    for flag, key in (("pdf_attached", "email.meeting.pdfAttached"), ("ics_attached", "email.meeting.icsAttached")):
+        if item.get(flag):
+            note = text(lang, key)
+            html_parts.append(_p(escape(note), size=13, color=MUTED))
+            plain += [note, ""]
+    url = item.get("url")
+    if url and base_url and can_login:
+        button = text(lang, f"email.meeting.openButton{part}")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    subject = text(lang, f"email.meeting.subject{part}", tenant=tenant_name, title=title)
+    rendered = _finish(
+        subject=subject, brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+    attachments = tuple(item.get("attachments") or ())
+    return Rendered(subject=rendered.subject, text=rendered.text, html=rendered.html, attachments=attachments) if attachments else rendered
+
+
+def render_submission_received(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Neue Abgaben (submission.received): nur Titel der Abgabe und Anzahl - nie Dateinamen, Inhalte
+    oder Namen der Einreichenden."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.arrivals.intro", tenant=tenant_name)
+    rows = [
+        Row(title=str(item.get("title") or "") or text(lang, "email.arrivals.neutralTitle"),
+            right=_plural(lang, "email.arrivals.count", int(item.get("count") or 0)), right_muted=True)
+        for item in items
+    ]
+    total = sum(int(item.get("count") or 0) for item in items)
+    html_parts = [_kicker(text(lang, "email.arrivals.kicker")), _title(text(lang, "email.arrivals.title")), _greeting(greeting, intro), _rows(rows)]
+    plain = [greeting, "", intro, "", *[f"- {row.title}: {row.right}" for row in rows], ""]
+    if base_url and can_login:
+        button = text(lang, "email.arrivals.openButton")
+        html_parts.append(_button(button, f"{base_url}/submission-assignments"))
+        plain += [f"{button}: {base_url}/submission-assignments", ""]
+    return _finish(
+        subject=_plural(lang, "email.arrivals.subject", total, tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 # ── Vertraulich (1.16, K7): neutraler Hinweis statt Inhalt ───────────────────
 
 
@@ -1515,6 +1653,10 @@ FINE_RENDERERS = {
     "claude.admin": render_claude_admin,
     "setup.reminder": render_setup_reminder,
     "setup.desktop_link": render_setup_desktop_link,
+    "event.reminder": render_event_reminder,
+    "meeting.invitation": lambda **kwargs: render_meeting_mail(group="meeting.invitation", **kwargs),
+    "meeting.protocol": lambda **kwargs: render_meeting_mail(group="meeting.protocol", **kwargs),
+    "submission.received": render_submission_received,
 }
 
 

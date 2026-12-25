@@ -20,8 +20,8 @@ from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
 from app.services import tenant_locale
 from app.notifications import is_deferred
-from app.notifications import account, claude, cloud_import, delivery_status, email_transport, events, exports, fines, integrations, mail_logo, platform, setup, submissions, todos
-from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS
+from app.notifications import account, claude, cloud_import, delivery_status, email_transport, events, exports, fines, integrations, mail_logo, meetings, platform, setup, submissions, todos
+from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS, base_group
 from app.services import notification_classification
 from app.notifications.render import Brand, render, render_confidential
 
@@ -79,6 +79,11 @@ ITEM_LOADERS = {
     "event.declined": events.items_for,
     "claude.connection": claude.person_items_for,
     "claude.admin": claude.admin_items_for,
+    # Roadmap D (1.19)
+    "event.reminder": events.reminder_items_for,
+    "meeting.invitation": meetings.items_for,
+    "meeting.protocol": meetings.items_for,
+    "submission.received": submissions.received_items_for,
 }
 
 
@@ -111,7 +116,7 @@ def recipient_block_reason(person: Participant | None, tenant_id: int, group: st
         # F-292: eine Freitext-Adresse (Personen ohne Login, ältere Daten) scheiterte erst im Versand
         # mit Fehlversuchen; jetzt übersprungen wie ohne Adresse
         return "invalid_email"
-    if not person.login_enabled and not person.notify_without_login and group not in GROUPS_WITHOUT_LOGIN:
+    if not person.login_enabled and not person.notify_without_login and (base_group(group) if group else None) not in GROUPS_WITHOUT_LOGIN:
         return "no_login"
     return None
 
@@ -161,8 +166,11 @@ def _count_failed_attempt(db: Session, tenant_id: int, recipient_id: int, group:
         _logger.warning("Fehlversuch für Empfänger %s nicht gezählt", recipient_id, exc_info=True)
 
 
-def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: int, recipient_id: int, group: str) -> str:
-    rows = _due_rows(db, tenant_id, recipient_id, group)
+def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: int, recipient_id: int, group_key: str) -> str:
+    rows = _due_rows(db, tenant_id, recipient_id, group_key)
+    # Gruppe je Vorgang («meeting.invitation#<Versand>», publish(group_suffix=...)): eine eigene Mail,
+    # Lader und Texte der Katalog-Gruppe
+    group = base_group(group_key)
     if not rows:
         return "none"
     person = db.get(Participant, recipient_id)
@@ -222,6 +230,7 @@ def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: 
     try:
         email_transport.send(config, email_transport.OutgoingEmail(
             to=target or person.email.strip(), subject=rendered.subject, text=rendered.text, html=rendered.html, organisation=brand.name,
+            attachments=rendered.attachments,
         ))
     except email_transport.EmailError as exc:
         _fail(rows, str(exc))

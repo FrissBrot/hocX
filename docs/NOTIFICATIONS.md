@@ -59,6 +59,19 @@ weitere Kanäle. Code: `backend/app/notifications/`, Migrationen `0170_notificat
 | `platform.dpa_published` (1.10, entfällt nach Annahme) | `platform_notices` (Pflicht, `settings.manage`) | `platform.dpa` | – |
 | `platform.privacy_breach` (1.10, je Verein) | `platform_notices` (Pflicht, `settings.manage`) | `platform.privacy_breach` | – |
 
+| `event.reminder` (1.19, Roadmap D2) | `event_reminders` | `event.reminder` | – |
+| `event.invitation` (1.19, D3) | `meeting_mail` | `meeting.invitation#<Versand>` | – |
+| `protocol.sent` (1.19, D3) | `meeting_mail` | `meeting.protocol#<Versand>` | – |
+| `submission.received` (1.19, D4) | `submission_arrivals` (`submissions.read`) | `submission.received` | 10 Minuten bzw. 18:00 |
+
+**Versandzeitpunkt und Gruppe je Vorgang (1.19, Roadmap D0):** `publish(..., deliver_after=<Zeitpunkt>)`
+legt einen festen Versandzeitpunkt fest (nie früher als die Wartezeit der Art; z. B. die gesammelte
+Abgaben-Meldung um 18:00 über `core/swiss_date.next_swiss_time`). `publish(..., group_suffix=<Vorgang>)`
+speichert die Gruppe als `<gruppe>#<vorgang>`: je Vorgang (Versand einer Einladung) eine eigene Mail, die
+nie mit einer anderen verschmilzt; Lader (`ITEM_LOADERS`) und Texte gelten für die Katalog-Gruppe
+(`catalog.base_group`). Anhänge reicht ein Renderer über `Rendered.attachments` an den Versand weiter.
+Zeit-Helfer in Schweizer Zeit (Sommerzeit): `swiss_datetime`, `next_swiss_time`, `swiss_time_reached`.
+
 Kategorien schalten Personen im Profil (Reiter «Benachrichtigungen») ein oder aus; Standard ist ein.
 Die Kategorie `account` ist Pflicht (`configurable=False`): sie erscheint nicht in den Einstellungen und
 erreicht die Person immer. Einladungen (`account.invite`) gehen auch an Konten ohne Login

@@ -280,6 +280,24 @@
     "platform_package_rejected": {
       "title": "Paket-Anfrage abgelehnt: {title}",
       "sub": "Bei Fragen wendet euch an den Betreiber eurer hocX-Instanz."
+    },
+    "event_reminder": {
+      "title": "Erinnerung: {confidential, select, yes {vertraulicher Termin} other {{title}}}",
+      "sub": "Bald ist es so weit – gib deine Rückmeldung, falls noch offen."
+    },
+    "event_invitation": {
+      "title": "Einladung: {confidential, select, yes {vertraulicher Termin} other {{title}}}",
+      "sub": "Eine Einladung aus deiner Organisation."
+    },
+    "protocol_sent": {
+      "title": "Protokoll: «{title}»",
+      "confidential": "Neues Protokoll (vertraulich)",
+      "sub": "Das Protokoll wurde dir zugestellt."
+    },
+    "submission_received": {
+      "title": "{count, plural, one {Neue Abgabe zu «{title}»} other {Neue Abgaben zu «{title}»}}",
+      "confidential": "Neue Abgaben (vertraulich)",
+      "sub": "Ansehen unter «Abgaben»."
     }
   }
 }

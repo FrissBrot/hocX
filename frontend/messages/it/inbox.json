@@ -280,6 +280,24 @@
     "platform_package_rejected": {
       "title": "Richiesta di pacchetto rifiutata: {title}",
       "sub": "Per domande rivolgetevi al gestore della vostra istanza hocX."
+    },
+    "event_reminder": {
+      "title": "Promemoria: {confidential, select, yes {appuntamento confidenziale} other {{title}}}",
+      "sub": "Manca poco – rispondi se non l’hai ancora fatto."
+    },
+    "event_invitation": {
+      "title": "Invito: {confidential, select, yes {appuntamento confidenziale} other {{title}}}",
+      "sub": "Un invito dalla tua organizzazione."
+    },
+    "protocol_sent": {
+      "title": "Verbale: «{title}»",
+      "confidential": "Nuovo verbale (confidenziale)",
+      "sub": "Il verbale ti è stato inviato."
+    },
+    "submission_received": {
+      "title": "{count, plural, one {Nuova consegna per «{title}»} other {Nuove consegne per «{title}»}}",
+      "confidential": "Nuove consegne (confidenziale)",
+      "sub": "Vedile sotto «Consegne»."
     }
   }
 }

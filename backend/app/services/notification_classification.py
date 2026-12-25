@@ -259,6 +259,10 @@ def _subjects_protocol(notification) -> list[tuple[str, str, Any]]:
     return [("protocol", "id", notification.subject_id)]
 
 
+def _subjects_assignment(notification) -> list[tuple[str, str, Any]]:
+    return [("submission_assignment", "id", notification.subject_id)]
+
+
 # Art → Objekte, deren Stufe die Mitteilung trägt (Mail und Postfach)
 KIND_SUBJECTS = {
     "todo.assigned": _subjects_todo,
@@ -272,6 +276,11 @@ KIND_SUBJECTS = {
     "event.rescheduled": _subjects_event,
     "event.declined": _subjects_event,
     "protocol.unpublished": _subjects_protocol,
+    # Roadmap D (1.19)
+    "event.reminder": _subjects_event,
+    "event.invitation": _subjects_event,
+    "protocol.sent": _subjects_protocol,
+    "submission.received": _subjects_assignment,
 }
 
 
@@ -333,6 +342,10 @@ MAIL_LINKS: dict[str, tuple[str, str | None]] = {
     "submission.withdrawn": ("/submission-assignments", None),
     "event.rescheduled": ("/", None),
     "event.declined": ("/events", None),
+    "event.reminder": ("/", None),
+    "meeting.invitation": ("/", None),
+    "meeting.protocol": ("/protocols", None),
+    "submission.received": ("/submission-assignments", None),
 }
 
 

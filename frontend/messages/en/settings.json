@@ -87,6 +87,18 @@
         "publication": {
           "label": "Publishing",
           "hint": "When hocX withdraws something you published because the content of a protocol or the context of a file may no longer be public. Only in hocX."
+        },
+        "event_reminders": {
+          "label": "Meeting reminders",
+          "hint": "A few days before meetings and events you are invited to (unless you declined). Your organisation decides when."
+        },
+        "meeting_mail": {
+          "label": "Invitations and minutes",
+          "hint": "When someone in your organisation sends you an invitation or minutes from hocX. Without e-mail you only get them in hocX."
+        },
+        "submission_arrivals": {
+          "label": "New submissions",
+          "hint": "When new submissions arrive for a submission you review or manage – right away or collected at 18:00, depending on the submission. Only the number, never file names."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",

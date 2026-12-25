@@ -1,0 +1,44 @@
+{
+  "email": {
+    "eventReminder": {
+      "kicker": "Promemoria",
+      "title": "Manca poco",
+      "intro": "Un promemoria degli appuntamenti di {tenant} a cui sei invitato/a.",
+      "subjectOne": "{tenant}: promemoria di un appuntamento",
+      "subjectOther": "{tenant}: promemoria di {count} appuntamenti",
+      "tomorrow": "domani",
+      "inDays": "tra {count} giorni",
+      "openButton": "Vedi in hocX",
+      "comeButton": "Vengo",
+      "notComeButton": "Non vengo",
+      "confidentialRow": "Appuntamento confidenziale – dettagli in hocX"
+    },
+    "meeting": {
+      "kickerInvitation": "Invito",
+      "kickerProtocol": "Verbale",
+      "titleInvitation": "Invito",
+      "titleProtocol": "Nuovo verbale",
+      "introInvitation": "Sei invitato/a a un appuntamento di {tenant}.",
+      "introProtocol": "Ti è stato inviato un verbale di {tenant}.",
+      "subjectInvitation": "{tenant}: invito – {title}",
+      "subjectProtocol": "{tenant}: verbale – {title}",
+      "draftNote": "Bozza da rivedere – il verbale non è ancora concluso.",
+      "agendaHeading": "Trattande",
+      "pdfAttached": "Il verbale è allegato in PDF.",
+      "icsAttached": "Il file del calendario è allegato.",
+      "openButtonInvitation": "Vedi l’appuntamento in hocX",
+      "openButtonProtocol": "Apri il verbale in hocX"
+    },
+    "arrivals": {
+      "kicker": "Consegne",
+      "title": "Nuove consegne",
+      "intro": "Presso {tenant} sono arrivate nuove consegne.",
+      "subjectOne": "{tenant}: una nuova consegna",
+      "subjectOther": "{tenant}: {count} nuove consegne",
+      "countOne": "1 nuova",
+      "countOther": "{count} nuove",
+      "neutralTitle": "Consegna – vedi in hocX",
+      "openButton": "Vedi le consegne"
+    }
+  }
+}

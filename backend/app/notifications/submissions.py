@@ -82,3 +82,9 @@ def items_for(db: Session, notifications: list[Notification], recipient_id: int,
             "url": f"{base_url}/submission-assignments" if base_url else None,
         }
     return items
+
+
+def received_items_for(db: Session, notifications: list[Notification], recipient_id: int, **_) -> dict[int, dict]:
+    """Neue Abgaben (``submission.received``, Roadmap D4). Gerüst aus D0: bis die Meldung gebaut ist,
+    gilt jeder Eintrag als überholt (fail-closed, nichts geht hinaus)."""
+    return {}
