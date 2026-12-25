@@ -1068,7 +1068,7 @@ def create_plan(
 
 @router.put("/plans/{code}", response_model=AdminPlanRead)
 def upsert_plan(
-    code: str,
+    code: Annotated[str, PathParam(pattern=r"^[a-z0-9_]+$", max_length=64)],
     payload: AdminPlanWrite,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
@@ -1106,7 +1106,7 @@ def create_storage_package(
 
 @router.put("/storage-packages/{code}", response_model=AdminStoragePackageRead)
 def upsert_storage_package(
-    code: str,
+    code: Annotated[str, PathParam(pattern=r"^[a-z0-9_]+$", max_length=64)],
     payload: AdminStoragePackageWrite,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
