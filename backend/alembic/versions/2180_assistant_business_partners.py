@@ -1,7 +1,7 @@
 """KI-Assistent: Geschäftspartner, Zahler und offene Forderungen (hocX 1.19, «KI-Werkzeuge für 1.19-Neuheiten»)
 
-Revision ID: 2170_assistant_business_partners
-Revises: 2160_assistant_supplier_invoices
+Revision ID: 2180_assistant_business_partners
+Revises: 2170_assistant_supplier_invoices
 Create Date: 2026-12-25
 
 Geschäftspartner (GP1), Rechnung an Partner (GP3) und Zahler-Zuordnung (GP4) für das Werkzeug ``finance_partners``. Drei
@@ -20,8 +20,8 @@ Reine Sichten, keine Datenänderung, keine neue Tabelle, kein neues Recht.
 
 from alembic import op
 
-revision = "2170_assistant_business_partners"
-down_revision = "2160_assistant_supplier_invoices"
+revision = "2180_assistant_business_partners"
+down_revision = "2170_assistant_supplier_invoices"
 branch_labels = None
 depends_on = None
 

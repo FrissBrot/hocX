@@ -2046,10 +2046,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Sperren bei gehäuften Fehlversuchen, ohne die Inhaberin auf bekannten Geräten auszusperren",
-        "en": "Blocks after repeated failed attempts, without locking the owner out on known devices",
-        "fr": "Blocages après des échecs répétés, sans exclure la titulaire sur ses appareils connus",
-        "it": "Blocchi dopo ripetuti tentativi falliti, senza escludere la titolare sui dispositivi noti"
+        "de": "Sperren bei gehäuften Fehlversuchen, ohne die Inhaberin auf bekannten Geräten auszusperren; aktive Sperren und ihre Wiederholungen bleiben über Neustarts und Updates erhalten",
+        "en": "Blocks after repeated failed attempts, without locking the owner out on known devices; active blocks and their repetitions survive restarts and updates",
+        "fr": "Blocages après des échecs répétés, sans exclure la titulaire sur ses appareils connus ; les blocages actifs et leurs répétitions sont conservés lors des redémarrages et des mises à jour",
+        "it": "Blocchi dopo ripetuti tentativi falliti, senza escludere la titolare sui dispositivi noti; i blocchi attivi e le loro ripetizioni restano validi dopo riavvii e aggiornamenti"
       },
       "evidence": [
         {
@@ -2061,6 +2061,16 @@
           "type": "test",
           "path": "backend/tests/test_auth_hardening.py",
           "test": "test_T6_known_device_still_logs_in_after_a_lockout_attack"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_blocks_persist.py",
+          "test": "test_manual_block_survives_redis_restart_and_keeps_its_fields"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_blocks_persist.py",
+          "test": "test_escalation_counts_on_after_redis_restart"
         }
       ]
     },
@@ -2326,7 +2336,7 @@
         },
         {
           "type": "code",
-          "path": "backend/alembic/versions/2160_assistant_supplier_invoices.py",
+          "path": "backend/alembic/versions/2170_assistant_supplier_invoices.py",
           "symbol": "v_assistant_supplier_invoice"
         },
         {
@@ -2341,7 +2351,7 @@
         },
         {
           "type": "code",
-          "path": "backend/alembic/versions/2170_assistant_business_partners.py",
+          "path": "backend/alembic/versions/2180_assistant_business_partners.py",
           "symbol": "v_assistant_business_partner"
         },
         {

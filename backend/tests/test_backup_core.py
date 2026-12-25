@@ -302,7 +302,6 @@ def test_lifting_or_shortening_an_active_protection_counts_as_reducing():
     assert svc.reduces_protection(legacy, protected=True, until=date(2026, 12, 10), now=now) is True
     assert svc.reduces_protection(legacy, protected=True, until=date(2026, 12, 30), now=now) is False
     with pytest.raises(svc.BackupAdminError) as exc:
-        # set_protection prüft gegen die echte Uhr: Schutz muss heute noch wirken (feste Frist 24.12.2026 lief ab)
-        svc.set_protection(None, point(protected_until=datetime.now(UTC) + timedelta(days=30)), protected=False, until=None,
-                           reason=None)
+        # Schutz noch wirksam gegenüber der echten Uhr (set_protection prüft mit «jetzt»)
+        svc.set_protection(None, point(protected_until=datetime.now(UTC) + timedelta(days=30)), protected=False, until=None, reason=None)
     assert exc.value.code == "protection_step_up_required"

@@ -1,7 +1,7 @@
 """KI-Assistent: Lieferantenrechnungen einzeln und Vorsteuer je Satz (hocX 1.19, «KI-Werkzeuge für 1.19-Neuheiten»)
 
-Revision ID: 2160_assistant_supplier_invoices
-Revises: 2150_supplier_invoice_discount
+Revision ID: 2170_assistant_supplier_invoices
+Revises: 2160_auth_block_persist
 Create Date: 2026-12-25
 
 Neue Regel des Nutzers (24.12.2026): jede neue Funktion ist für den Assistenten zugänglich. Für die Lieferantenrechnungen
@@ -26,8 +26,8 @@ Reine Sichten, keine Datenänderung, keine neue Tabelle, kein neues Recht.
 
 from alembic import op
 
-revision = "2160_assistant_supplier_invoices"
-down_revision = "2150_supplier_invoice_discount"
+revision = "2170_assistant_supplier_invoices"
+down_revision = "2160_auth_block_persist"
 branch_labels = None
 depends_on = None
 
