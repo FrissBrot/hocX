@@ -20,6 +20,13 @@ from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
 _STATUS_TEXT = {"open": "offen", "submitted": "eingereicht", "closed": "abgeschlossen"}
+# Meldung bei neuen Abgaben (1.19 D4)
+_NOTIFY_TEXT = {"off": "aus", "instant": "sofort", "daily": "täglich um 18:00"}
+
+
+def _new_since_yesterday(db, principal: ToolContext, rows) -> dict[int, int]:
+    """Neue saubere Dateien der letzten 24 Stunden je Abgabe (Zahl rechnet hocX)."""
+    return source.new_file_counts_24h(db, principal, rows)
 
 
 class SubmissionsListInput(BaseModel):
@@ -34,15 +41,18 @@ def _masker(db, principal: ToolContext):
     name="submissions_list", group="submissions", title="hocX: Abgaben auflisten", area="submissions", permission=P.SUBMISSIONS_READ,
     input_model=SubmissionsListInput,
     description=(
-        "Listet die Abgaben (Aufträge der Abgabebox), die diese Verbindung einzeln freigibt: ID, Titel, Frist, aktiv. "
+        "Listet die Abgaben (Aufträge der Abgabebox), die diese Verbindung einzeln freigibt: ID, Titel, Frist, aktiv, "
+        "neue Dateien der letzten 24 Stunden (Zahl) und Meldung bei neuen Abgaben (aus/sofort/täglich um 18:00). "
         "Inhalte der Abgaben stammen oft von Personen ausserhalb des Vereins. Details liefert submission_get."
     ),
 )
 def submissions_list(db, principal: ToolContext, args: SubmissionsListInput) -> Output:
     rows = source.selected(db, principal)
     masker = _masker(db, principal)
+    fresh = _new_since_yesterday(db, principal, rows)
     items = [{"id": str(row.public_id), "titel": masker.mask(row.title) if masker else row.title,
-              "frist": row.deadline.isoformat() if row.deadline else None, "aktiv": bool(row.is_active)} for row in rows]
+              "frist": row.deadline.isoformat() if row.deadline else None, "aktiv": bool(row.is_active),
+              "neue_dateien_24h": fresh.get(row.id, 0), "meldung_neue_abgaben": _NOTIFY_TEXT.get(row.notify_mode, "aus")} for row in rows]
     return Output(data={"abgaben": items, "namen_maskiert": masker is not None}, area="submissions",
                   items=[("submissions", row.public_id) for row in rows])
 
@@ -67,7 +77,8 @@ class SubmissionGetInput(BaseModel):
     name="submission_get", group="submissions", title="hocX: Abgabe ansehen", area="submissions", permission=P.SUBMISSIONS_READ,
     input_model=SubmissionGetInput,
     description=(
-        "Liefert eine freigegebene Abgabe: Elemente (Bezeichnung, Zeitfenster, Status, Eingang) mit ihren Dateien "
+        "Liefert eine freigegebene Abgabe: neue Dateien der letzten 24 Stunden, Meldung bei neuen Abgaben, "
+        "Elemente (Bezeichnung, Zeitfenster, Status, Eingang) mit ihren Dateien "
         "(ID, Name, Typ). Keine Personen- oder Kontaktangaben. Eine Datei liefert submission_file_get."
     ),
 )
@@ -86,6 +97,8 @@ def submission_get(db, principal: ToolContext, args: SubmissionGetInput) -> Outp
     ]
     return Output(
         data={"id": str(assignment.public_id), "titel": masked(masker, assignment.title), "frist": assignment.deadline.isoformat() if assignment.deadline else None,
+              "neue_dateien_24h": _new_since_yesterday(db, principal, [assignment]).get(assignment.id, 0),
+              "meldung_neue_abgaben": _NOTIFY_TEXT.get(assignment.notify_mode, "aus"),
               "elemente": items, "namen_maskiert": masker is not None},
         area="submissions",
         items=[("submissions", assignment.public_id)] + [("submissions", file_id) for file_id in sorted(fetchable, key=str)],

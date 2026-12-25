@@ -4219,6 +4219,12 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationM
         # «Nur intern» oder «intern und über einen Link» (Migration 0980); intern ohne persönlichen Link
         CheckConstraint("access_mode IN ('internal', 'link')", name="ck_submission_assignment_access_mode"),
         CheckConstraint("access_mode = 'link' OR owner_access = 'off'", name="ck_submission_assignment_internal_owner_access"),
+        # Meldung bei neuen Abgaben (1.19 D4, Migration 2210)
+        CheckConstraint("notify_mode IN ('off', 'instant', 'daily')", name="ck_submission_assignment_notify_mode"),
+        CheckConstraint(
+            "jsonb_typeof(notify_recipient_ids) = 'array' AND jsonb_array_length(notify_recipient_ids) <= 100",
+            name="ck_submission_assignment_notify_recipients",
+        ),
         Index("idx_submission_assignment_tenant_active", "tenant_id", "is_active"),
         Index("idx_submission_assignment_list_definition", "list_definition_id"),
         Index("idx_submission_assignment_cycle_config", "cycle_config_id"),
@@ -4284,6 +4290,12 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationM
     )
     # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Meldung bei neuen Abgaben (1.19 D4, Migration 2210, notifications/submissions.py): off · instant ·
+    # daily (18:00 Ortszeit); bestimmte Empfänger als interne Konto-IDs (leer = Prüfer bzw. Verwaltung);
+    # Cursor = ab wann gemeldet wird (Einschalten setzt jetzt, ältere Eingänge nie)
+    notify_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'off'"), default="off")
+    notify_recipient_ids: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
+    notify_cursor_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SubmissionManualElement(Base, TimestampMixin, UpdatedAtMixin):
@@ -4422,6 +4434,7 @@ class SubmissionUploadFile(Base, TimestampMixin):
         UniqueConstraint("upload_id", "sort_index", name="uq_submission_upload_file_sort"),
         Index("idx_submission_upload_file_upload", "upload_id"),
         Index("idx_submission_upload_file_stored_file", "stored_file_id"),
+        Index("idx_submission_upload_file_arrival_open", "upload_id", postgresql_where=text("arrival_notified_at IS NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -4440,6 +4453,8 @@ class SubmissionUploadFile(Base, TimestampMixin):
     album_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Über den persönlichen Link zurückgezogen (0181): zählt nicht mehr, wiederherstellbar
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Meldung bei neuen Abgaben (1.19 D4, Migration 2210): schon gemeldet bzw. bewusst übergangen
+    arrival_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class OverloadRejection(Base):

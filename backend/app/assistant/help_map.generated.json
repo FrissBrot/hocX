@@ -589,6 +589,42 @@
    }
   },
   {
+   "id": "submissions.notify",
+   "kind": "action",
+   "route": "/submission-assignments",
+   "permission": "submissions.manage",
+   "feature": "abgabebox",
+   "permission_label": {
+    "de": "Abgaben verwalten",
+    "en": "Manage submissions",
+    "fr": "Gérer les dépôts",
+    "it": "Gestire le consegne"
+   },
+   "title": {
+    "de": "Bei neuen Abgaben melden",
+    "en": "Notify about new submissions",
+    "fr": "Signaler les nouveaux dépôts",
+    "it": "Segnala nuove consegne"
+   },
+   "hint": {
+    "de": "Im Formular einer Abgabe festlegen, ob und wann hocX neue Abgaben meldet (sofort oder täglich um 18:00) und an wen.",
+    "en": "In a submission's form, choose whether and when hocX reports new submissions (right away or daily at 18:00) and to whom.",
+    "fr": "Dans le formulaire d'un dépôt, choisir si et quand hocX signale les nouveaux dépôts (immédiatement ou chaque jour à 18:00) et à qui.",
+    "it": "Nel modulo di una consegna, scegliere se e quando hocX segnala le nuove consegne (subito o ogni giorno alle 18:00) e a chi."
+   },
+   "keywords": {
+    "de": "meldung benachrichtigung neue abgaben eingang",
+    "en": "notify new submissions arrival",
+    "fr": "signaler nouveaux dépôts arrivée",
+    "it": "segnalare nuove consegne arrivo"
+   },
+   "docs": {
+    "page": "benutzer/abgabebox/",
+    "anchor": "melden",
+    "title": "Abgabebox"
+   }
+  },
+  {
    "id": "finances",
    "kind": "page",
    "route": "/finances",

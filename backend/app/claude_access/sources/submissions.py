@@ -90,6 +90,18 @@ def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uui
 register_verifier("submissions", verify)
 
 
+def new_file_counts_24h(db: Session, principal: ToolContext, assignments) -> dict[int, int]:
+    """Meldung bei neuen Abgaben (1.19 D4): neue Dateien der letzten 24 Stunden je Abgabe, nur bis zur
+    Freigabestufe der Verbindung und ohne gelöschte/zurückgezogene (wie ``verify``). Nur Zahlen."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.notifications.submissions import new_file_counts
+
+    return new_file_counts(
+        db, [row.id for row in assignments], since=datetime.now(UTC) - timedelta(hours=24), file_filter=principal.clearance.allows(StoredFile),
+    )
+
+
 def get_assignment(db: Session, principal: ToolContext, assignment_id: uuid.UUID) -> SubmissionAssignment:
     row = next((item for item in selected(db, principal) if item.public_id == assignment_id), None)
     if row is None:

@@ -20,6 +20,8 @@ SubmissionSortOrder = Literal["alphabetical", "date", "proximity"]
 SubmissionAutoClose = Literal["never", "first_upload", "max_files"]
 # Wie eingereicht wird (Migration 0980)
 SubmissionAccessMode = Literal["internal", "link"]
+# Meldung bei neuen Abgaben (1.19 D4): aus · sofort (10 min gebündelt) · täglich 18:00
+SubmissionNotifyMode = Literal["off", "instant", "daily"]
 
 # 0 = aktueller Zyklus, -1 = vorheriger usw. (siehe SubmissionAssignment.cycle_offsets)
 CycleOffset = Annotated[int, Field(ge=-20, le=0)]
@@ -152,6 +154,10 @@ class SubmissionAssignmentCreate(SubmissionAssignmentBase):
     file_visibility: SubmissionFileVisibility | None = None
     # Elemente einer Einzelabgabe (0198); None = ein Standard-Element mit Titel und Stichtag
     manual_elements: list[SubmissionManualElementWrite] | None = Field(default=None, max_length=MAX_MANUAL_ELEMENTS)
+    # Meldung bei neuen Abgaben (1.19 D4, Migration 2210): neue Abgaben «täglich» (Entscheid R14);
+    # bestimmte Empfänger (Konten mit Leserecht), leer = Prüfer bzw. Verwaltung (R13)
+    notify_mode: SubmissionNotifyMode = "daily"
+    notify_recipients: list[uuid.UUID] | None = Field(default=None, max_length=100)
 
 
 class SubmissionAssignmentUpdate(BaseModel):
@@ -194,6 +200,9 @@ class SubmissionAssignmentUpdate(BaseModel):
     file_visibility: SubmissionFileVisibility | None = None
     # None = Elemente der Einzelabgabe unverändert; fehlende werden entfernt (samt Einreichungen)
     manual_elements: list[SubmissionManualElementWrite] | None = Field(default=None, max_length=MAX_MANUAL_ELEMENTS)
+    # None = Meldung bei neuen Abgaben unverändert (1.19 D4); [] = wieder Prüfer bzw. Verwaltung
+    notify_mode: SubmissionNotifyMode | None = None
+    notify_recipients: list[uuid.UUID] | None = Field(default=None, max_length=100)
 
 
 class SubmissionAssignmentRead(PublicIdModel, SubmissionAssignmentBase):
@@ -209,6 +218,10 @@ class SubmissionAssignmentRead(PublicIdModel, SubmissionAssignmentBase):
     link_state: Literal["ok", "expired", "unassigned"] = "unassigned"
     # Prüfer des Auftrags (öffentliche Konto-IDs, Migration 0195)
     reviewer_ids: list[uuid.UUID] = Field(default_factory=list)
+    # Meldung bei neuen Abgaben (1.19 D4): Häufigkeit und bestimmte Empfänger (öffentliche Konto-IDs,
+    # gesetzt von der Route; leer = Prüfer bzw. Verwaltung)
+    notify_mode: SubmissionNotifyMode = "off"
+    notify_recipients: list[uuid.UUID] = Field(default_factory=list)
     # Kontext-Freigabe des Auftrags (Migration 0196); «default» = Standard des Moduls
     file_visibility: SubmissionFileVisibility = Field(default_factory=SubmissionFileVisibility)
     # Alle Elemente abgegeben oder geschlossen (Reiter «Abgeschlossen», Migration 0182)
