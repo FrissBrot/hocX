@@ -98,6 +98,11 @@ def _folded(text: str) -> str:
     return "".join(char for char in unicodedata.normalize("NFKD", (text or "").casefold()) if not unicodedata.combining(char))
 
 
+def _entry_text(entry, keys: list[str]) -> str:
+    """Gefalteter Text der Textzellen eines Eintrags (nur die übergebenen, also gezeigten Spalten)."""
+    return _folded(" ".join(str(((entry.values_json or {}).get(key) or {}).get("text_value") or "") for key in keys))
+
+
 def _stem(word: str) -> str:
     for ending in ("en", "es", "er", "n", "s", "e"):
         if word.endswith(ending) and len(word) - len(ending) >= 4:
@@ -167,12 +172,8 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
         words = [_stem(_folded(word)) for word in terms(resolve_query(db, principal, "protocols", args.query))]
         content = source.get(db, principal, args.list_id, offset=0, limit=QUERY_SCAN)
         text_keys = [column.key for column in content.columns if column.value_type == "text"]
-
-        def hit(entry) -> bool:
-            folded = _folded(" ".join(str(((entry.values_json or {}).get(key) or {}).get("text_value") or "") for key in text_keys))
-            return all(word in folded for word in words)
-
-        found = [entry for entry in content.entries if hit(entry)]
+        found = [entry for entry in content.entries
+                 if all(word in _entry_text(entry, text_keys) for word in words)]
         matches = len(found)
         content = dataclasses.replace(content, entries=found[offset:offset + args.limit])
     else:
