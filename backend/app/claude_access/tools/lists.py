@@ -11,6 +11,7 @@ Personen, Beträge und Kennnummern als Felder erkennt.
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 import uuid
 from typing import Annotated
@@ -60,19 +61,53 @@ def lists_search(db, principal: ToolContext, args: ListsSearchInput) -> Output:
     variants = variant_groups(db, principal, words, args.query, "protocols") if words else {}
     rows = source.search(db, principal, query, offset=offset, limit=args.limit,
                          words=[variants.get(word, [word]) for word in words] or None)
+    hint = None
+    if query and not rows and offset == 0:
+        # 1.19 (echter Lauf 25.12.): das Modell sucht oft nach dem Inhalt («Funkgeräte»), query trifft aber nur
+        # Listennamen - dann alle Listen (dieselbe Sicht wie ohne query) mit Hinweis statt einer leeren Antwort
+        rows = source.search(db, principal, None, offset=0, limit=args.limit, words=None)
+        hint = ("Kein Listenname passt zur Suche (query sucht nur im Namen der Liste). Hier alle Listen: wähle die passende "
+                "(z. B. Material, Ämtli, Mitglieder) und lies den Inhalt mit list_get.") if rows else None
     counts = source.entry_counts(db, [row.id for row in rows])
     masker = principal.masker(db) if principal.mask_names_for("protocols") else None
     items = [{"id": str(row.public_id), "name": masked(masker, row.name), "eintraege": counts.get(row.id, 0),
               "quelle": source_ref(masked(masker, row.name), None, f"/lists?open={row.public_id}")} for row in rows]
-    return Output(data={"listen": items, "next_cursor": next_cursor(offset, args.limit, len(items))}, area="protocols")
+    data = {"listen": items, "next_cursor": next_cursor(offset, args.limit, len(items))}
+    if hint:
+        data["hinweis"] = hint
+    return Output(data=data, area="protocols")
 
 
 class ListGetInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     list_id: uuid.UUID
+    # 1.19: nur Einträge, deren Textzellen alle Wörter enthalten (lange Listen sprengten sonst die Antwortlänge)
+    query: SearchText | None = None
     cursor: Cursor | None = None
     limit: Annotated[int, Field(ge=1, le=50)] = 15
+
+
+# Höchstens so viele Einträge durchsucht ``list_get`` mit query (Listen einer Organisation sind weit kleiner)
+QUERY_SCAN = 500
+
+
+def _folded(text: str) -> str:
+    import unicodedata
+
+    return "".join(char for char in unicodedata.normalize("NFKD", (text or "").casefold()) if not unicodedata.combining(char))
+
+
+def _entry_text(entry, keys: list[str]) -> str:
+    """Gefalteter Text der Textzellen eines Eintrags (nur die übergebenen, also gezeigten Spalten)."""
+    return _folded(" ".join(str(((entry.values_json or {}).get(key) or {}).get("text_value") or "") for key in keys))
+
+
+def _stem(word: str) -> str:
+    for ending in ("en", "es", "er", "n", "s", "e"):
+        if word.endswith(ending) and len(word) - len(ending) >= 4:
+            return word[: -len(ending)]
+    return word
 
 
 def _cell(column, value: dict, content: source.ListContent, masker, names: dict[int, str]):
@@ -124,12 +159,25 @@ def _cell(column, value: dict, content: source.ListContent, masker, names: dict[
     ),
     assistant_description=(
         "Inhalt einer Liste (list_id aus lists_search): Spalten und Einträge. Die Anzahl Einträge zählt hocX "
-        "(Zahlenblock, z. B. {z1.eintraege}); nie selbst Zeilen zählen."
+        "(Zahlenblock, z. B. {z1.eintraege}); nie selbst Zeilen zählen. Nach einem bestimmten Eintrag fragen "
+        "(«Wer ist für die Funkgeräte verantwortlich?») -> query mit 1 bis 2 Wörtern (nur Einträge mit diesen Wörtern)."
     ),
 )
 def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
     offset = offset_of(args.cursor)
-    content = source.get(db, principal, args.list_id, offset=offset, limit=args.limit)
+    matches: int | None = None
+    if args.query:
+        # Platzhalter auflösen bzw. Klarnamen ablehnen wie lists_search; gesucht wird lokal in den Textzellen der
+        # erlaubten Spalten (dieselben, die ausgegeben werden)
+        words = [_stem(_folded(word)) for word in terms(resolve_query(db, principal, "protocols", args.query))]
+        content = source.get(db, principal, args.list_id, offset=0, limit=QUERY_SCAN)
+        text_keys = [column.key for column in content.columns if column.value_type == "text"]
+        found = [entry for entry in content.entries
+                 if all(word in _entry_text(entry, text_keys) for word in words)]
+        matches = len(found)
+        content = dataclasses.replace(content, entries=found[offset:offset + args.limit])
+    else:
+        content = source.get(db, principal, args.list_id, offset=offset, limit=args.limit)
     masker = principal.masker(db) if principal.mask_names_for("protocols") else None
     names = source.person_names(db, principal, content.person_ids) if masker is None else {}
     columns = [{"id": str(column.public_id), "titel": masked(masker, column.title), "typ": column.value_type} for column in content.columns]
@@ -153,4 +201,8 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
             "spalten": columns, "spalten_ausgelassen": content.hidden_columns,
             "eintraege_gesamt": content.entry_count, "zahlen": {"eintraege": content.entry_count},
             "next_cursor": next_cursor(offset, args.limit, len(entries)), "eintraege": entries}
+    if matches is not None:
+        data["treffer_suche"] = matches
+        if not matches:
+            data["hinweis"] = "Kein Eintrag enthält alle Suchwörter; ohne query liefert list_get alle Einträge."
     return Output(data=data, area="protocols")

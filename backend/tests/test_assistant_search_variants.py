@@ -37,7 +37,9 @@ def test_lists_search_finds_sponsoring_for_sponsoren(db, club):  # noqa: F811
     definition = make_list_definition(db, club["tenant"].id, name="Sponsoring 2027", first_title="Firma")
     found = _payload(_run(db, _assistant(db, club["anna"]), "lists_search", {"query": "Sponsoren"}))["listen"]
     assert [item["id"] for item in found] == [str(definition.public_id)]
-    assert _payload(_run(db, _assistant(db, club["anna"]), "lists_search", {"query": "Zelte"}))["listen"] == []
+    # Kein Listenname passt: seit 1.19 alle Listen mit Hinweis statt leer (das Modell suchte oft nach dem Inhalt)
+    other = _payload(_run(db, _assistant(db, club["anna"]), "lists_search", {"query": "Zelte"}))
+    assert "hinweis" in other and str(definition.public_id) in [item["id"] for item in other["listen"]]
 
 
 def test_protocol_search_uses_builtin_and_tenant_synonyms(db, club):  # noqa: F811

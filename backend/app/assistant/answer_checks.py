@@ -65,3 +65,64 @@ def contradicts(final: dict[str, Any] | None, delivered_calls: list[list[str]]) 
     proposed = final.get("sources") if isinstance(final.get("sources"), list) else []
     delivered = {key for call in delivered_calls for key in call}
     return bool(delivered.intersection(str(item) for item in proposed)) and denies(str(final.get("answer") or ""))
+
+
+# ── «Nichts gefunden» statt Halluzination (1.19) ────────────────────────────────────────────────────────────
+# Echter Lauf 25.12.2026: «Welche Datei beschreibt den Kanutag?», «Wer hat die Pendenz zur Vereinsfahne?» - die
+# Werkzeuge lieferten Zeilen, aber keine zum Thema; das Modell antwortete trotzdem mit einer davon. Hat die (deutsche)
+# Frage ein Thema-Wort und kommt keines davon in irgendeinem Werkzeugergebnis vor, ist das keine Datenantwort.
+_WORD = re.compile(r"[^\W\d_][\w\-]*", re.UNICODE)
+# Allgemeine Nomen der Fragen (kein Thema): Bereiche, Zeit, Personen, Fragewörter am Satzanfang
+_GENERIC = frozenset("""
+pendenz pendenzen aufgabe aufgaben protokoll protokolle sitzung sitzungen termin termine anlass anlässe datei dateien
+dokument dokumente liste listen eintrag einträge frage fragen jahr jahre monat monate woche wochen tag tage heute
+person personen leute mitglied mitglieder organisation verein gruppe gruppen leitung leitende vorstand thema themen
+zahl zahlen anzahl summe stand info infos details übersicht projekt projekte budget kosten abgabe abgaben frist fristen
+tagen wochen monaten jahren stunden minuten
+januar februar märz april juni august september oktober november dezember montag dienstag mittwoch donnerstag
+freitag samstag sonntag morgen abend nachmittag
+beschluss beschlüsse inhalt inhalte text was wer wie wo wann welche welcher welches wieso warum gibt bitte hocx
+""".split())
+
+
+def _fold_text(text: str) -> str:
+    import unicodedata
+
+    return "".join(char for char in unicodedata.normalize("NFKD", (text or "").casefold()) if not unicodedata.combining(char))
+
+
+# Zusammengesetzte allgemeine Nomen («Vorstandssitzung», «Materialliste»): der Titel steht oft nicht im Ergebnis
+_GENERIC_ENDINGS = ("sitzung", "sitzungen", "versammlung", "hock", "protokoll", "protokolle", "liste", "listen", "termin",
+                    "termine", "pendenz", "pendenzen", "datei", "dateien")
+
+
+def topic_words(sent_question: str) -> list[str]:
+    """Thema-Wörter einer deutschen Frage: gross geschriebene Wörter ab 5 Buchstaben ausser dem ersten Wort, ohne
+    allgemeine Nomen und ohne Platzhalter (Namen gehen als «[Person 3]» hinaus und zählen nicht)."""
+    text = re.sub(r"\[[^\[\]\n]{1,60}\]", " ", sent_question or "")
+    words = _WORD.findall(text)
+    return [word for index, word in enumerate(words)
+            if index > 0 and word[:1].isupper() and len(word) >= 5 and word.casefold() not in _GENERIC
+            and not _fold_text(word).endswith(_GENERIC_ENDINGS)]
+
+
+def _stem(folded: str) -> str:
+    for ending in ("en", "es", "er", "n", "s", "e"):
+        if folded.endswith(ending) and len(folded) - len(ending) >= 4:
+            return folded[: -len(ending)]
+    return folded
+
+
+def topic_missing(sent_question: str, tool_texts: list[str], lang: str) -> bool:
+    """True, wenn die Frage (nur Deutsch: die Daten sind deutsch, übersetzte Fragen träfen nie) Thema-Wörter hat
+    und keines in einem Werkzeugergebnis vorkommt."""
+    if lang != "de":
+        return False
+    words = topic_words(sent_question)
+    if not words:
+        return False
+    haystack = _fold_text("\n".join(tool_texts))
+    if "[eintrag " in haystack:
+        # Listeneinträge gehen als Platzhalter hinaus (A14): ob das Thema darin steht, kann hocX hier nicht sehen
+        return False
+    return not any(_stem(_fold_text(word)) in haystack for word in words)
