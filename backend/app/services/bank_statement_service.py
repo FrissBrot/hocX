@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -293,6 +293,20 @@ def _book_overpayment_remainder(
     return tx
 
 
+def _discount_date(db: Session, line: BankStatementLine, invoice) -> date | None:
+    """Datum des Skontos einer Bankzahlung: Valuta; liegt sie in einer abgerechneten MWST-Periode («MWST abgerechnet
+    bis», 2210), der erste Tag danach (Entgeltsminderung in der laufenden Abrechnung). None = noch nicht buchbar (der Tag
+    danach liegt in der Zukunft)."""
+    from app.services import fiscal_year_service
+
+    on = line.value_date or line.booking_date or swiss_today()
+    until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
+    if until is None:
+        return on
+    after = until + timedelta(days=1)
+    return after if after <= swiss_today() else None
+
+
 def _book_supplier_payment(
     db: Session, line: BankStatementLine, invoice, *, auto: bool, actor_user_id: int | None, discount_rappen: int = 0,
 ) -> None:
@@ -309,6 +323,11 @@ def _book_supplier_payment(
     account = db.get(FinanceAccount, line.finance_account_id)
     if account is None:
         raise BankStatementError("Geldkonto nicht gefunden.", code="finance_account_not_found")
+    discount_on = _discount_date(db, line, invoice) if discount_rappen > 0 else None
+    if discount_rappen > 0 and discount_on is None:
+        # vor jeder Buchung: kein halber Stand (Zahlung ohne Skonto)
+        raise BankStatementError("Die MWST ist bis heute abgerechnet; das Skonto lässt sich erst morgen buchen.",
+                                 code="supplier_vat_period_settled")
     try:
         payment, tx_ids = supplier_invoice_service.add_payment(
             db, invoice, actor_user_id=actor_user_id, amount_rappen=-int(line.amount_rappen),
@@ -326,7 +345,7 @@ def _book_supplier_payment(
             try:
                 discount = supplier_invoice_service.add_reduction(
                     db, invoice, kind="discount", actor_user_id=actor_user_id, amount_rappen=discount_rappen,
-                    on=line.value_date or line.booking_date or swiss_today(), source="bank",
+                    on=discount_on, source="bank",
                 )
             except supplier_invoice_service.SupplierInvoiceError as exc:
                 raise BankStatementError(str(exc), code=f"supplier_{exc.code}") from exc
@@ -473,6 +492,8 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
             discount = int(suggestion.get("discount_rappen") or 0)
             if invoice.status not in ("open", "partially_paid") or -line.amount_rappen + discount > invoice.total_rappen - invoice.paid_rappen:
                 continue
+            if discount > 0 and _discount_date(db, line, invoice) is None:
+                continue  # Skonto erst nach der abgerechneten MWST-Periode buchbar: Zeile bleibt Vorschlag
             _book_supplier_payment(db, line, invoice, auto=True, actor_user_id=actor_user_id, discount_rappen=discount)
             booked += 1
             continue

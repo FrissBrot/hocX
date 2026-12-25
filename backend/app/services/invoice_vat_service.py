@@ -227,6 +227,12 @@ def set_settled_until(db: Session, book: FinanceBook, value: date | None, *, tod
     """«MWST abgerechnet bis» setzen (2210). Nicht in der Zukunft, nur für Bücher mit MWST (pflichtig oder mit
     MWST-Rechnungen). Gibt (vorher, nachher) zurück; ob es eine Lockerung ist (früheres Datum oder aufheben), prüft die
     Route vorher (``is_lowering``) für die frische Bestätigung."""
+    from app.services import fiscal_year_service
+
+    # Exklusive Sperre je Buch (wie der Jahresabschluss): der Trigger hocx_vat_settled_guard wartet darauf, damit kein
+    # paralleler Beleg mit dem alten Stand durchrutscht
+    fiscal_year_service._lock(db, book.id)
+    db.refresh(book, ["vat_settled_until"])
     before = book.vat_settled_until
     if value is not None:
         if value > today:

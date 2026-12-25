@@ -87,11 +87,14 @@ export function InvoiceSettingsModal({
   // «MWST abgerechnet bis» (2210): bis zu diesem Tag keine neuen MWST-wirksamen Belege
   const [settledUntil, setSettledUntil] = useState("");
   const [settledBefore, setSettledBefore] = useState("");
+  // Laden fehlgeschlagen: nicht speichern (sonst gingen leere Felder als «aufheben» an den Server)
+  const [loadFailed, setLoadFailed] = useState(false);
   const [liabilityAccounts, setLiabilityAccounts] = useState<LedgerAccountNode[]>([]);
 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
+    setLoadFailed(false);
     browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"))
       .then((data) => {
         setQrIban(data?.qr_iban ?? "");
@@ -107,7 +110,7 @@ export function InvoiceSettingsModal({
         setSettledUntil(data?.vat?.settled_until ?? "");
         setSettledBefore(data?.vat?.settled_until ?? "");
       })
-      .catch(() => undefined)
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
     browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
       .then((chart) =>
@@ -146,7 +149,7 @@ export function InvoiceSettingsModal({
   const termsInvalid = terms.trim() === "" || !Number.isInteger(termsValue) || termsValue < 0 || termsValue > 365;
 
   async function save() {
-    if (termsInvalid || vatInvalid) return;
+    if (termsInvalid || vatInvalid || loadFailed) return;
     setSaving(true);
     try {
       const saved = await browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"), {
@@ -187,6 +190,7 @@ export function InvoiceSettingsModal({
         <p className="muted">{t("invoices.loading")}</p>
       ) : (
         <>
+          {loadFailed ? <StatusBanner tone="error" message={t("invoices.settingsLoadFailed")} /> : null}
           {ibanType === "none" ? (
             <StatusBanner tone="warning" message={t("invoices.settingsNoIban")} />
           ) : (
@@ -344,7 +348,7 @@ export function InvoiceSettingsModal({
               {t("invoices.close")}
             </button>
             {canWrite ? (
-              <button type="button" className="button-primary" onClick={save} disabled={saving || termsInvalid || vatInvalid} data-help-id="finances.invoices.settings">
+              <button type="button" className="button-primary" onClick={save} disabled={saving || termsInvalid || vatInvalid || loadFailed} data-help-id="finances.invoices.settings">
                 {t("invoices.save")}
               </button>
             ) : null}

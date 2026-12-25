@@ -358,6 +358,17 @@ def _fiscal_year(db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID
     return fy
 
 
+def _require_vat_open(db: Session, book_id: int, issue: date) -> None:
+    """«MWST abgerechnet bis» (2210): ein Lauf mit Rechnungsdatum in der abgerechneten Periode würde jeden Posten
+    einzeln scheitern lassen - einmal klar ablehnen (beim Anlegen und vor dem Ausstellen)."""
+    from app.services import fiscal_year_service
+
+    until = fiscal_year_service.vat_settled_for(db, book_id, issue)
+    if until is not None:
+        raise DuesError(f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet. Wähle ein Rechnungsdatum danach.",
+                        code="vat_period_settled")
+
+
 def _resolve_types(db: Session, tenant_id: int, book_id: int, public_ids: list[uuid.UUID]) -> list[DuesType]:
     if not public_ids:
         raise DuesError("Mindestens eine Beitragsart nötig.", code="no_dues_types")
@@ -389,6 +400,7 @@ def create_run(
     fy = _fiscal_year(db, tenant_id, book_id, fiscal_year_public_id)
     types = _resolve_types(db, tenant_id, book_id, dues_type_public_ids)
     issue = issue_date or date.today()
+    _require_vat_open(db, book_id, issue)
     due = due_date or (issue + timedelta(days=int(book.payment_terms_days or 30)))
 
     run = DuesRun(
@@ -520,6 +532,8 @@ def request_issue(db: Session, run: DuesRun, *, actor_user_id: int, preview_hash
     run = lock_row(db, run)
     if run.status not in ("ready", "draft"):
         raise DuesError("Dieser Lauf wird bereits ausgestellt oder ist abgeschlossen.", code="not_ready")
+    if run.issue_date is not None:
+        _require_vat_open(db, run.book_id, run.issue_date)
     # Zahler-Zuordnung seit der Vorschau geändert (GP4): Zeilen nachführen, neue Prüfung verlangen. Der
     # Aufrufer committet diesen Stand vor der 409, damit die neue Vorschau sichtbar ist.
     if refresh_payers(db, run):

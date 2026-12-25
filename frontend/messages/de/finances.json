@@ -1401,6 +1401,7 @@
     "settingsTitle": "Rechnungs-Einstellungen",
     "settingsSaved": "Einstellungen gespeichert.",
     "settingsSaveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
+    "settingsLoadFailed": "Die Einstellungen konnten nicht geladen werden. Schliesse den Dialog und versuche es erneut.",
     "settingsNoIban": "Ohne QR-IBAN wird die Referenz als SCOR erzeugt. Für einen QR-Einzahlschein eine QR-IBAN hinterlegen.",
     "settingsQrIban": "QR-IBAN erkannt: Rechnungen erhalten eine QR-Referenz (QRR).",
     "settingsPlainIban": "Normale IBAN: Rechnungen erhalten eine Creditor Reference (SCOR).",
@@ -1828,7 +1829,9 @@
       "no_invoicing": "Das Rechnungsmodul ist nicht eingeschaltet.",
       "category_required": "Bitte eine Kategorie wählen.",
       "invoice_not_open": "Die Rechnung ist nicht offen.",
-      "invoice_settled": "Die Rechnung ist bereits beglichen."
+      "invoice_settled": "Die Rechnung ist bereits beglichen.",
+      "vat_period_settled": "Die MWST-Periode dieses Datums ist schon abgerechnet.",
+      "supplier_vat_period_settled": "Die MWST ist bis heute abgerechnet; das Skonto dieser Zahlung lässt sich erst ab morgen buchen."
     }
   },
   "reminders": {
@@ -2496,7 +2499,7 @@
       "reason_required": "Bitte einen Grund angeben.",
       "date_in_future": "Das Datum liegt in der Zukunft.",
       "date_before_invoice": "Das Datum liegt vor dem Rechnungsdatum.",
-      "vat_period_settled": "Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis»."
+      "vat_period_settled": "Die MWST-Periode dieses Datums ist schon abgerechnet («MWST abgerechnet bis»). Lieferantenrechnungen, Skonto und Abschreibungen mit einem Datum bis zu diesem Tag lassen sich nicht mehr erfassen."
     },
     "vatDeclaredTitle": "Vorsteuer laut Beleg",
     "vatDeclaredHelp": "Leer lassen, damit hocX rechnet. Steht auf dem Beleg ein anderer Betrag, hier eintragen – erlaubt sind wenige Rappen Abweichung (höchstens 5 Rp. bzw. 1 Rp. je Zeile).",

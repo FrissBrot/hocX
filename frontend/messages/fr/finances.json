@@ -1401,6 +1401,7 @@
     "settingsTitle": "Paramètres des factures",
     "settingsSaved": "Paramètres enregistrés.",
     "settingsSaveFailed": "Les paramètres n'ont pas pu être enregistrés.",
+    "settingsLoadFailed": "Les paramètres n’ont pas pu être chargés. Ferme la boîte de dialogue et réessaie.",
     "settingsNoIban": "Sans QR-IBAN, la référence est créée en SCOR. Ajoutez une QR-IBAN pour un bulletin QR.",
     "settingsQrIban": "QR-IBAN détectée : les factures reçoivent une référence QR (QRR).",
     "settingsPlainIban": "IBAN normale : les factures reçoivent une Creditor Reference (SCOR).",
@@ -1828,7 +1829,9 @@
       "no_invoicing": "Le module de facturation n'est pas activé.",
       "category_required": "Veuillez choisir une catégorie.",
       "invoice_not_open": "La facture n'est pas ouverte.",
-      "invoice_settled": "La facture est déjà réglée."
+      "invoice_settled": "La facture est déjà réglée.",
+      "vat_period_settled": "La période TVA de cette date est déjà décomptée.",
+      "supplier_vat_period_settled": "La TVA est décomptée jusqu’à aujourd’hui ; l’escompte de ce paiement ne peut être comptabilisé qu’à partir de demain."
     }
   },
   "reminders": {
@@ -2496,7 +2499,7 @@
       "reason_required": "Veuillez indiquer un motif.",
       "date_in_future": "La date est dans le futur.",
       "date_before_invoice": "La date est antérieure à la date de facture.",
-      "vat_period_settled": "La période TVA de cette date est déjà décomptée. Choisis une date après « TVA décomptée jusqu’au »."
+      "vat_period_settled": "La période TVA de cette date est déjà décomptée (« TVA décomptée jusqu’au »). Les factures fournisseurs, escomptes et amortissements datés jusqu’à ce jour ne peuvent plus être saisis."
     },
     "vatDeclaredTitle": "Impôt préalable selon justificatif",
     "vatDeclaredHelp": "Laisser vide pour que hocX calcule. Si le justificatif indique un autre montant, saisissez-le ici – quelques centimes d’écart sont admis (au plus 5 ct. ou 1 ct. par ligne).",

@@ -31,13 +31,21 @@ APP_ROLE = "hocx_app"
 TOOL_ROLE = "hocx_assistant"
 VIEW = "v_assistant_finance_vat_settled"
 
-_GUARD = """
+FISCAL_YEAR_LOCK = 909100074  # FISCAL_YEAR_LOCK_NAMESPACE (core/lock_ids.py), zweiter Schlüssel = Buch
+
+# Absicherung: neue MWST-Belege (Ausstellung, Gutschrift, Erfassung, Skonto/Abschreibung, Storno) mit Datum ≤ Sperre
+# ablehnen, ebenso das Verschieben eines solchen Datums in die Sperre (oder heraus). Die geteilte Advisory-Sperre je Buch
+# (wie HX001 beim Jahresabschluss) verhindert, dass ein Beleg durchrutscht, während die Sperre gesetzt wird:
+# ``invoice_vat_service.set_settled_until`` nimmt sie exklusiv.
+_GUARD = f"""
 CREATE OR REPLACE FUNCTION public.hocx_vat_settled_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
     v_until date;
     v_book bigint;
+    v_days date[] := ARRAY[]::date[];
     v_day date;
+    v_vat_row boolean;
 BEGIN
     IF TG_TABLE_NAME = 'invoice' OR TG_TABLE_NAME = 'supplier_invoice' THEN
         v_book := NEW.book_id;
@@ -46,45 +54,54 @@ BEGIN
     ELSE
         SELECT i.book_id INTO v_book FROM supplier_invoice i WHERE i.id = NEW.invoice_id;
     END IF;
+    IF v_book IS NULL THEN
+        RETURN NEW;
+    END IF;
+    PERFORM pg_advisory_xact_lock_shared({FISCAL_YEAR_LOCK}, v_book::integer);
     SELECT b.vat_settled_until INTO v_until FROM finance_book b WHERE b.id = v_book;
     IF v_until IS NULL THEN
         RETURN NEW;
     END IF;
-    v_day := NULL;
-    IF TG_TABLE_NAME = 'invoice' THEN
+    IF TG_TABLE_NAME = 'invoice' OR TG_TABLE_NAME = 'supplier_invoice' THEN
         IF NEW.status <> 'draft' AND (TG_OP = 'INSERT' OR OLD.status = 'draft') THEN
-            v_day := NEW.issue_date;
-        ELSIF NEW.status = 'cancelled' AND (TG_OP = 'INSERT' OR OLD.status <> 'cancelled') THEN
-            v_day := NEW.cancelled_on;
+            IF TG_TABLE_NAME = 'invoice' THEN
+                v_days := v_days || NEW.issue_date;
+            ELSE
+                v_days := v_days || NEW.invoice_date;
+            END IF;
         END IF;
-    ELSIF TG_TABLE_NAME = 'supplier_invoice' THEN
-        IF NEW.status <> 'draft' AND (TG_OP = 'INSERT' OR OLD.status = 'draft') THEN
-            v_day := NEW.invoice_date;
-        ELSIF NEW.status = 'cancelled' AND (TG_OP = 'INSERT' OR OLD.status <> 'cancelled') THEN
-            v_day := NEW.cancelled_on;
-        END IF;
-    ELSIF TG_TABLE_NAME = 'invoice_payment' THEN
-        IF TG_OP = 'INSERT' AND NEW.source = 'credit' THEN
-            v_day := NEW.paid_on;
+        IF NEW.status = 'cancelled' AND (TG_OP = 'INSERT' OR OLD.status <> 'cancelled') THEN
+            v_days := v_days || NEW.cancelled_on;
         END IF;
     ELSE
-        IF TG_OP = 'INSERT' AND NEW.kind <> 'payment' THEN
-            v_day := NEW.paid_on;
+        -- MWST-Beleg: Gutschrift (invoice_payment.source = 'credit') bzw. Minderung (supplier_invoice_payment.kind <>
+        -- 'payment'); getrennt abgefragt, weil PL/pgSQL beide Seiten eines OR auswertet (Spalte fehlt je Tabelle)
+        IF TG_TABLE_NAME = 'invoice_payment' THEN
+            v_vat_row := NEW.source = 'credit';
+        ELSE
+            v_vat_row := NEW.kind <> 'payment';
+        END IF;
+        IF v_vat_row AND TG_OP = 'INSERT' THEN
+            v_days := v_days || NEW.paid_on;
+        ELSIF v_vat_row AND NEW.paid_on IS DISTINCT FROM OLD.paid_on THEN
+            v_days := v_days || NEW.paid_on || OLD.paid_on;
         END IF;
     END IF;
-    IF v_day IS NOT NULL AND v_day <= v_until THEN
-        RAISE EXCEPTION 'vat_period_settled' USING ERRCODE = 'HX015';
-    END IF;
+    FOREACH v_day IN ARRAY v_days LOOP
+        IF v_day IS NOT NULL AND v_day <= v_until THEN
+            RAISE EXCEPTION 'vat_period_settled' USING ERRCODE = 'HX015';
+        END IF;
+    END LOOP;
     RETURN NEW;
 END
 $$
-"""
+"""  # sql-ok: feste Lock-ID
 
 _TRIGGERS = (
     ("invoice", "trg_invoice_vat_settled", "INSERT OR UPDATE"),
-    ("invoice_payment", "trg_invoice_payment_vat_settled", "INSERT"),
+    ("invoice_payment", "trg_invoice_payment_vat_settled", "INSERT OR UPDATE"),
     ("supplier_invoice", "trg_supplier_invoice_vat_settled", "INSERT OR UPDATE"),
-    ("supplier_invoice_payment", "trg_supplier_invoice_payment_vat_settled", "INSERT"),
+    ("supplier_invoice_payment", "trg_supplier_invoice_payment_vat_settled", "INSERT OR UPDATE"),
 )
 
 _VIEW_SQL = f"""

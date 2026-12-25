@@ -715,7 +715,8 @@ def _require_vat_open(db: Session, invoice: SupplierInvoice, on: date) -> None:
 
     until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
     if until is not None:
-        raise SupplierInvoiceError(f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet. Wähle ein Datum danach.",
+        raise SupplierInvoiceError(f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet; Belege bis zu diesem Tag "
+                                   "lassen sich nicht mehr erfassen.",
                                    code="vat_period_settled", params={"date": until.isoformat()})
 
 

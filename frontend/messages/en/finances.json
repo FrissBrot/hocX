@@ -1401,6 +1401,7 @@
     "settingsTitle": "Invoice settings",
     "settingsSaved": "Settings saved.",
     "settingsSaveFailed": "The settings could not be saved.",
+    "settingsLoadFailed": "The settings could not be loaded. Close the dialog and try again.",
     "settingsNoIban": "Without a QR-IBAN the reference is created as SCOR. Add a QR-IBAN for a QR payment slip.",
     "settingsQrIban": "QR-IBAN detected: invoices get a QR reference (QRR).",
     "settingsPlainIban": "Plain IBAN: invoices get a Creditor Reference (SCOR).",
@@ -1828,7 +1829,9 @@
       "no_invoicing": "The invoicing module is not enabled.",
       "category_required": "Please choose a category.",
       "invoice_not_open": "The invoice is not open.",
-      "invoice_settled": "The invoice is already settled."
+      "invoice_settled": "The invoice is already settled.",
+      "vat_period_settled": "The VAT period of this date has already been settled.",
+      "supplier_vat_period_settled": "VAT is settled up to today; the discount of this payment can only be booked from tomorrow."
     }
   },
   "reminders": {
@@ -2496,7 +2499,7 @@
       "reason_required": "Please give a reason.",
       "date_in_future": "The date is in the future.",
       "date_before_invoice": "The date is before the invoice date.",
-      "vat_period_settled": "The VAT period of this date has already been settled. Choose a date after «VAT settled until»."
+      "vat_period_settled": "The VAT period of this date has already been settled («VAT settled until»). Supplier invoices, discounts and write-offs dated up to this day can no longer be recorded."
     },
     "vatDeclaredTitle": "Input tax as on the receipt",
     "vatDeclaredHelp": "Leave empty to let hocX calculate. If the receipt shows a different amount, enter it here – a few centimes of difference are allowed (at most 5 ct. or 1 ct. per line).",

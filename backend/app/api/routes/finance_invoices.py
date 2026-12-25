@@ -318,7 +318,10 @@ def put_invoice_settings(payload: sch.InvoiceSettingsWrite, book: Annotated[uuid
     from app.services import qr_bill
     tenant_id = user.current_tenant_id
     book_id = _resolve_book_id(db, tenant_id, book, create=True)
-    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id))
+    # Zeilensperre: «vorher» für die Lockerungsprüfung und das Schreiben sehen denselben Stand (parallele Änderungen
+    # können sonst ein späteres Datum ohne Bestätigung zurücksetzen, Security-Review 2210)
+    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id)
+                          .with_for_update().execution_options(populate_existing=True))
     if book_row is None:
         raise HTTPException(status_code=404, detail="Book not found")
     settled_sent = payload.vat is not None and "settled_until" in payload.vat.model_fields_set

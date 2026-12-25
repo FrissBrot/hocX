@@ -185,9 +185,12 @@ def test_db_guard_is_the_backstop(db):
     sup_draft = _invoice(db, book, admin, firm, [(5_000, None)], ref="T-1", inv_date=EARLY, due=TODAY + timedelta(days=30), capture=False)
     sup = _invoice(db, book, admin, firm, [(10_810, "normal")], ref="T-2", inv_date=EARLY, due=TODAY + timedelta(days=30))
     _settle(db, admin, LOCK)
+    credit = invoice_service.credit_invoice(db, early, actor_user_id=admin.user_id, amount_rappen=200, reason="r",
+                                            credit_date=LOCK + timedelta(days=1))
+    db.flush()
     conn = db.connection()
     ids = {"t": tenant.id, "draft": draft.id, "early": early.id, "sdraft": sup_draft.id, "sup": sup.id, "d": LOCK,
-           "ok": LOCK + timedelta(days=1)}
+           "ok": LOCK + timedelta(days=1), "credit": credit.id}
     cases = [
         "UPDATE invoice SET status = 'issued', issue_date = :d WHERE id = :draft",
         "INSERT INTO invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source) VALUES (:t, :early, 100, :d, 'credit')",
@@ -196,11 +199,14 @@ def test_db_guard_is_the_backstop(db):
         "INSERT INTO supplier_invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, kind, source) "
         "VALUES (:t, :sup, 100, :d, 'discount', 'manual')",
         "UPDATE supplier_invoice SET status = 'cancelled', cancelled_on = :d, cancel_reason = 'x' WHERE id = :sup",
+        # Gutschrift nachträglich in die Sperre verschieben
+        "UPDATE invoice_payment SET paid_on = :d WHERE id = :credit",
     ]
     for sql in cases:
         conn.execute(text("SAVEPOINT guard"))
-        with pytest.raises(DBAPIError) as exc:
+        with pytest.raises(DBAPIError, match="vat_period_settled") as exc:
             conn.execute(text(sql), ids)
+            pytest.fail(f"nicht abgelehnt: {sql}")
         conn.execute(text("ROLLBACK TO SAVEPOINT guard"))
         assert "vat_period_settled" in str(exc.value), sql
     # Gegenprobe: am Tag nach der Sperre nimmt der Trigger die Gutschrift an (sonstige Prüfungen unverändert)
@@ -259,6 +265,29 @@ def test_supplier_payment_reversal_not_shifted(db):
     assert reversal.paid_on == TODAY
 
 
+def test_bank_discount_date_and_dues_run_check(db):
+    """Bank-Skonto (Prüf-Agent): Valuta in der Sperre → erster Tag danach; Sperre bis heute → noch nicht buchbar (Zeile
+    bleibt Vorschlag). Beitragslauf mit Rechnungsdatum in der Sperre: einmal klar abgelehnt."""
+    from types import SimpleNamespace
+
+    from app.services import bank_statement_service, dues_service
+
+    tenant, _bank, book, admin = _book(db, _name("Bank"))
+    firm = _partner(db, tenant.id, name="Druckerei Sperrtal AG")
+    sup = _invoice(db, book, admin, firm, [(10_810, "normal")], ref="B-1", inv_date=EARLY, due=TODAY + timedelta(days=30))
+    line = SimpleNamespace(value_date=LOCK, booking_date=None)
+    assert bank_statement_service._discount_date(db, line, sup) == LOCK  # ohne Sperre: Valuta
+    _settle(db, admin, LOCK)
+    assert bank_statement_service._discount_date(db, line, sup) == LOCK + timedelta(days=1)
+    assert bank_statement_service._discount_date(db, SimpleNamespace(value_date=TODAY, booking_date=None), sup) == TODAY
+    with pytest.raises(dues_service.DuesError) as exc:
+        dues_service._require_vat_open(db, book.id, LOCK)
+    assert exc.value.code == "vat_period_settled"
+    dues_service._require_vat_open(db, book.id, LOCK + timedelta(days=1))
+    _settle(db, admin, TODAY)
+    assert bank_statement_service._discount_date(db, SimpleNamespace(value_date=TODAY, booking_date=None), sup) is None
+
+
 # --- Eröffnung (Regel aus PR #697) mit MWST-Sperre ---------------------------------------------------------------------
 
 
@@ -290,7 +319,7 @@ _OPS = st.lists(st.tuples(st.sampled_from(["issue", "credit", "cancel", "capture
                           st.integers(-25, 9)), min_size=1, max_size=6)
 
 
-@settings(max_examples=12, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow])
+@settings(max_examples=20, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow])
 @given(_OPS, st.integers(0, 15))
 def test_property_settled_period_is_frozen(db, ops, lock_back):
     """Zufällige Belege mit Datum relativ zur Sperre (−25..+9 Tage): Datum ≤ Sperre → neuer Beleg abgelehnt
@@ -317,7 +346,7 @@ def test_property_settled_period_is_frozen(db, ops, lock_back):
                                                credit_date=max(on, customers[-1].issue_date))
             elif op == "cancel" and customers[0].status == "issued" and int(customers[0].paid_rappen) == 0:
                 done = invoice_service.cancel_invoice(db, customers[0], actor_user_id=admin.user_id, reason="x", cancel_date=on)
-                assert done.cancelled_on > lock
+                assert done.cancelled_on == (on if on > lock else lock + timedelta(days=1))  # nur verschoben, wenn gesperrt
             elif op == "capture":
                 suppliers.append(_invoice(db, book, admin, firm, [(5_405, "normal")], ref=f"P-{_RUN[0]}-{index + 1}", inv_date=on,
                                           due=TODAY + timedelta(days=30)))
@@ -326,10 +355,10 @@ def test_property_settled_period_is_frozen(db, ops, lock_back):
                                                     amount_rappen=50, on=on))
             elif op == "reverse" and reductions:
                 row = svc.reverse_payment(db, reductions.pop(), actor_user_id=admin.user_id, today=TODAY, note="x")
-                assert row.paid_on > lock
+                assert row.paid_on == (TODAY if TODAY > lock else lock + timedelta(days=1))
             elif op == "sup_cancel" and suppliers[0].status == "open" and int(suppliers[0].paid_rappen) == 0:
                 done = svc.cancel(db, suppliers[0], actor_user_id=admin.user_id, reason="x", today=TODAY)
-                assert done.cancelled_on > lock
+                assert done.cancelled_on == (TODAY if TODAY > lock else lock + timedelta(days=1))
             else:
                 db.execute(text("RELEASE SAVEPOINT op"))
                 continue

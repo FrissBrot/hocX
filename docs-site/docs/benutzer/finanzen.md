@@ -461,6 +461,8 @@ Ist eure Organisation mehrwertsteuerpflichtig, schaltest du unter **Rechnungen �
 
 - Rechnungen und Gutschriften mit einem Datum bis zu diesem Tag lehnt hocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»). Dasselbe gilt für Lieferantenrechnungen (Rechnungsdatum) sowie Skonto und Abschreibungen.
 - Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.
+- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.
+- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.
 - Zahlungen sind keine MWST-Belege und bleiben möglich.
 - Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).
 
