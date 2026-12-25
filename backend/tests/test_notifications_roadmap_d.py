@@ -191,7 +191,7 @@ def test_swiss_time_reached():
 # ── Mailtexte: alle Sprachen, keine rohen Schlüssel, nichts Fremdes ──────────
 
 
-@pytest.mark.parametrize("lang", SUPPORTED_LOCALES)
+@pytest.mark.parametrize("lang", sorted(SUPPORTED_LOCALES))
 def test_mail_skeletons_render_in_every_language(lang):
     base = dict(lang=lang, recipient_name="Anna", tenant_name="Muster", base_url="https://app.example.com", can_login=True)
     reminder = render.render(group="event.reminder", items=[{"title": "Höck", "date": "2027-03-19", "start_time": "19:30", "location": "Pfarreiheim", "days": 2,
