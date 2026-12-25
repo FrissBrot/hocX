@@ -676,7 +676,8 @@ def test_property_reductions_any_order_same_result_both_methods(db, grosses, ops
             rest = svc.open_rappen(inv)
             if op == "pay" and rest > 1:
                 rows.append(svc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=rest // 2, paid_on=TODAY, finance_account=acc)[0])
-            elif op == "disc" and rest > 1:
+            elif op == "disc" and rest > 1 and svc.math.discount_rappen(inv.total_rappen, 2_000) > 0:
+                # Skonto-Obergrenze 20 % kann bei Kleinstbeträgen 0 sein (z. B. Total 0.02): dann kein Skonto möglich
                 rows.append(svc.add_reduction(db, inv, kind="discount", actor_user_id=admin.user_id,
                                               amount_rappen=min(rest // 3 or 1, svc.math.discount_rappen(inv.total_rappen, 2_000)), on=TODAY))
             elif op == "rev" and rows:

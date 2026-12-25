@@ -221,17 +221,20 @@ def _relink_entries(conn) -> None:
         "   AND e.description = :prefix || i.number)"
     ), {"prefix": SUPPLIER_OPENING_PREFIX})
     # Storno: «Gutschrift Rechnung <Nr.>» (Ausstellung gespiegelt) bzw. «Storno Rechnung <Nr.>» (eröffnete Rechnung), die
-    # keiner Gutschrift-Zeile gehört
+    # keiner Gutschrift-Zeile gehört, nach der Ausstellung liegt und kein Journal-Storno ist (der trüge reversal_of_entry_id;
+    # Security-Review: eine von Hand erfasste und stornierte «Gutschrift Rechnung X» darf nicht verknüpft werden)
     for prefix in (CANCEL_PREFIX, CANCEL_DELTA_PREFIX):
         conn.execute(text(
             "UPDATE invoice i SET cancel_entry_id = ("
             "  SELECT e.id FROM ledger_entry e WHERE e.book_id = i.book_id AND e.tenant_id = i.tenant_id "
             "   AND e.source IN ('reversal', 'invoice') AND e.description = :prefix || i.number "
+            "   AND e.reversal_of_entry_id IS NULL AND e.id > COALESCE(i.ledger_entry_id, i.opening_entry_id) "
             "   AND NOT EXISTS (SELECT 1 FROM invoice_payment p WHERE p.ledger_entry_id = e.id) ORDER BY e.id DESC LIMIT 1) "
             "WHERE i.status = 'cancelled' AND i.cancel_entry_id IS NULL AND i.number IS NOT NULL "
             "  AND (i.ledger_entry_id IS NOT NULL OR i.opening_entry_id IS NOT NULL) AND EXISTS ("
             "  SELECT 1 FROM ledger_entry e WHERE e.book_id = i.book_id AND e.tenant_id = i.tenant_id "
             "   AND e.source IN ('reversal', 'invoice') AND e.description = :prefix || i.number "
+            "   AND e.reversal_of_entry_id IS NULL AND e.id > COALESCE(i.ledger_entry_id, i.opening_entry_id) "
             "   AND NOT EXISTS (SELECT 1 FROM invoice_payment p WHERE p.ledger_entry_id = e.id))"
         ), {"prefix": prefix})
 
@@ -245,6 +248,9 @@ def upgrade() -> None:
     op.execute("ALTER TABLE public.supplier_invoice ADD COLUMN opening_entry_id bigint REFERENCES public.ledger_entry(id)")
     op.execute("ALTER TABLE public.invoice_payment ADD COLUMN booking_ids bigint[]")
     op.execute("CREATE INDEX idx_invoice_payment_booking_ids ON public.invoice_payment USING gin (booking_ids)")
+    # Sperrgrund-Abfrage je Buchungsliste (booking_ids && … OR finance_transaction_id IN …): beide Seiten mit Index
+    op.execute("CREATE INDEX IF NOT EXISTS idx_invoice_payment_finance_tx ON public.invoice_payment (finance_transaction_id) "
+               "WHERE finance_transaction_id IS NOT NULL")
     op.execute("ALTER TABLE public.finance_book ADD COLUMN opening_due boolean NOT NULL DEFAULT false")
     op.execute(INVOICE_GUARD)
     op.execute(SUPPLIER_GUARD)
@@ -270,6 +276,7 @@ def downgrade() -> None:
     op.execute(_M2150.GUARD_FN)
     op.execute(INVOICE_GUARD_2060)
     op.execute("ALTER TABLE public.finance_book DROP COLUMN IF EXISTS opening_due")
+    op.execute("DROP INDEX IF EXISTS public.idx_invoice_payment_finance_tx")
     op.execute("DROP INDEX IF EXISTS public.idx_invoice_payment_booking_ids")
     op.execute("ALTER TABLE public.invoice_payment DROP COLUMN IF EXISTS booking_ids")
     op.execute("ALTER TABLE public.supplier_invoice DROP COLUMN IF EXISTS opening_entry_id")
