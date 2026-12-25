@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.sources import finance as source
-from app.claude_access.tools.common import Cursor, Limit, masked, next_cursor, offset_of, source_ref
+from app.claude_access.tools.common import Cursor, Limit, TagText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 from app.core.swiss_date import swiss_today
@@ -466,4 +466,153 @@ def finance_supplier_invoices(db, principal: ToolContext, args: SupplierInvoices
         "unvollstaendig": len(rows) >= source.MAX_SUPPLIER_ROWS or None,
         "weiter": next_cursor(offset, args.limit, len(page)) if offset + len(page) < len(rows) else None,
     }
+    return Output(data=data, area="finance")
+
+
+# --- Geschäftspartner, Zahler und offene Posten je Partner (1.19, «KI-Werkzeuge für 1.19-Neuheiten») -------------
+
+_KIND_LABELS = {"organization": "Firma/Organisation", "person": "Person"}
+_ROLE_LABELS = {"debtor": "Debitor", "creditor": "Kreditor", "customer": "Kunde", "supplier": "Lieferant"}
+_PAYER_LABELS = {"suggested": "vorgeschlagen", "confirmed": "bestätigt", "ended": "beendet"}
+PARTNER_UNKNOWN = ("Der Partner bzw. die Person im Filter ist unbekannt (nur Platzhalter aus dieser Unterhaltung oder eine "
+                   "Kennung); es wurde nichts gefunden.")
+
+
+class PartnersInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Ein Partner: Platzhalter aus dieser Unterhaltung («[Partnerorganisation 2]», «[Person 3]») oder seine Kennung
+    partner: TagText | None = None
+    # Wer zahlt für dieses Mitglied: Platzhalter einer Person («[Person 3]»)
+    member: TagText | None = None
+    role: Literal["debtor", "creditor", "customer", "supplier"] | None = None
+    # Nur Partner mit offenen Kundenrechnungen oder offenen Lieferantenrechnungen
+    only_open: bool = False
+    include_archived: bool = False
+    limit: Limit = 15
+    cursor: Cursor | None = None
+
+
+def _partner_id_of(masker, principal: ToolContext, db, value: str) -> int | None:
+    try:
+        public_id = uuid.UUID(value.strip())
+    except ValueError:
+        public_id = None
+    if public_id is not None:
+        rows = source.business_partners(db, principal, public_id=public_id, include_archived=True)
+        return rows[0].partner_id if rows else None
+    resolve = getattr(masker, "partner_for_label", None)
+    return resolve(value) if resolve is not None else None
+
+
+def _payer_entry(link, label: str) -> dict[str, Any]:
+    return {"status": _PAYER_LABELS.get(link.status, link.status), "ab": link.valid_from.isoformat() if link.valid_from else None,
+            "bis": link.valid_to.isoformat() if link.valid_to else None, **{"wer": label}}
+
+
+@tool(
+    name="finance_partners", group="finance", channels=("assistant",), title="hocX: Geschäftspartner",
+    area="finance", permission=P.PARTNERS_READ, input_model=PartnersInput, features=("business_partners",),
+    description=(
+        "Geschäftspartner (Debitoren, Kreditoren, Kunden, Lieferanten, Eltern als Zahler) als Platzhalter: Art, Rollen, "
+        "Status, für welche Mitglieder ein Partner zahlt bzw. wer für ein Mitglied zahlt, offene und überfällige "
+        "Kundenrechnungen und offene Lieferantenrechnungen je Partner (Anzahl, Summe). Nie Namen, Adressen, E-Mail, "
+        "IBAN, Nummern oder Notizen. Beträge als Platzhalter [Betrag n], von hocX gerechnet."
+    ),
+    assistant_description=(
+        "Geschäftspartner (hocX rechnet): wer zahlt für [Person n] (member=«[Person n]»; Eltern als Zahler), für wen "
+        "zahlt ein Partner, was schuldet uns ein Partner (offene/überfällige Rechnungen) und was schulden wir ihm "
+        "(offene Lieferantenrechnungen). Einen Partner mit partner=Platzhalter oder kennung, nur Partner mit offenen "
+        "Posten mit only_open=true, Rolle mit role (debtor, creditor, customer, supplier). Partner kommen als "
+        "[Partnerorganisation n] bzw. [Person n]; Beträge als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+    ),
+)
+def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
+    masker = principal.masker(db)
+    today = swiss_today()
+    with_invoicing = principal.user.has_feature("invoicing", write=False)
+    base = {"stand": today.isoformat(),
+            "grundlage": "von hocX gerechnete Zahler und offene Posten je Geschäftspartner (keine Namen, Adressen, IBAN oder Nummern)"}
+
+    if args.member is not None:
+        member_id = masker.person_for_label(args.member)
+        if member_id is None or not with_invoicing:
+            # Ohne Rechnungsstellung gibt es keine Zahler-Zuordnung (wie /finance/payers)
+            data = {**base, "zahlen": {"zahler": 0}, "zahler": []}
+            if member_id is None:
+                data["hinweis"] = PARTNER_UNKNOWN
+            return Output(data=data, area="finance")
+        links = source.payer_links(db, principal, member_user_id=member_id)
+        rows = {row.partner_id: row for partner_id in {link.partner_id for link in links}
+                for row in source.business_partners(db, principal, partner_id=partner_id, include_archived=True)}
+        payers = [{**_payer_entry(link, _supplier_label(masker, link.partner_id)),
+                   "kennung": str(rows[link.partner_id].public_id) if link.partner_id in rows else None}
+                  for link in links if link.partner_id in rows][:principal.budget.list_rows]
+        confirmed = sum(1 for link in links if link.status == "confirmed")
+        data = {**base, "mitglied": masker.label(member_id), "selbstzahler": confirmed == 0,
+                "zahlen": {"zahler": len(payers), "bestaetigt": confirmed}, "zahler": payers}
+        return Output(data=data, area="finance")
+
+    if args.partner is not None:
+        partner_id = _partner_id_of(masker, principal, db, args.partner)
+        if partner_id is None:
+            return Output(data={**base, "hinweis": PARTNER_UNKNOWN, "zahlen": {"treffer": 0}, "partner": []}, area="finance")
+        partners = source.business_partners(db, principal, partner_id=partner_id, include_archived=True)
+    else:
+        partners = source.business_partners(db, principal, role=args.role, include_archived=args.include_archived)
+
+    ids = [row.partner_id for row in partners]
+    receivables: dict[int, list] = {}
+    if with_invoicing:
+        for item in source.partner_receivables(db, principal, ids):
+            receivables.setdefault(item.partner_id, []).append(item)
+    payables: dict[int, list] = {}
+    for item in source.supplier_invoices(db, principal, statuses=source.SUPPLIER_OPEN_STATUSES):
+        payables.setdefault(item.partner_id, []).append(item)
+    if args.only_open:
+        partners = [row for row in partners if receivables.get(row.partner_id) or payables.get(row.partner_id)]
+    offset = offset_of(args.cursor)
+    page = partners[offset:offset + args.limit]
+    links_by_partner: dict[int, list] = {}
+    if with_invoicing and page:
+        wanted = {row.partner_id for row in page}
+        for link in source.payer_links(db, principal, partner_id=page[0].partner_id if len(page) == 1 else None):
+            if link.partner_id in wanted:
+                links_by_partner.setdefault(link.partner_id, []).append(link)
+
+    items = []
+    for row in page:
+        item: dict[str, Any] = {
+            "partner": _supplier_label(masker, row.partner_id),
+            "kennung": str(row.public_id),
+            "art": "Mitglied" if row.is_member else _KIND_LABELS.get(row.kind, row.kind),
+            "rollen": [_ROLE_LABELS.get(role, role) for role in row.roles],
+            "status": "archiviert" if row.status == "archived" else "aktiv",
+        }
+        if row.anonymized:
+            item["status"] = "anonymisiert"
+        if with_invoicing:
+            item["zahlt_fuer"] = [_payer_entry(link, masker.label(link.member_user_id))
+                                  for link in links_by_partner.get(row.partner_id, [])][:principal.budget.list_rows]
+            own = receivables.get(row.partner_id, [])
+            if own:
+                overdue = [r for r in own if r.due_date is not None and r.due_date < today]
+                item["forderungen"] = {
+                    "zahlen": {"offen": len(own), "ueberfaellig": len(overdue)},
+                    "summen": [{"waehrung": currency,
+                                "offen": _amount(masker, sum(r.open_rappen for r in own if r.currency == currency), currency),
+                                "ueberfaellig": _amount(masker, sum(r.open_rappen for r in overdue if r.currency == currency), currency)}
+                               for currency in dict.fromkeys(r.currency for r in own)],
+                }
+        owed = payables.get(row.partner_id, [])
+        if owed:
+            item["lieferantenrechnungen"] = {
+                "zahlen": {"offen": len(owed)},
+                "summen": [{"waehrung": currency,
+                            "offen": _amount(masker, sum(r.open_rappen for r in owed if r.currency == currency), currency)}
+                           for currency in dict.fromkeys(r.currency for r in owed)],
+            }
+        items.append(item)
+    data = {**base, "zahlen": {"treffer": len(partners), "angezeigt": len(items)}, "partner": items,
+            "weiter": next_cursor(offset, args.limit, len(page)) if offset + len(page) < len(partners) else None}
     return Output(data=data, area="finance")

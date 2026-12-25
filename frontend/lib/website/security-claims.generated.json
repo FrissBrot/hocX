@@ -2301,10 +2301,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Finanzzahlen beantwortet der KI-Assistent nur, wenn die Organisation es eigens einschaltet (Standard aus). Dann gehen ausschliesslich von hocX gerechnete Summen und Anzahlen hinaus, jeder Geldbetrag als Platzhalter; einzeln nur Lieferantenrechnungen mit Status, Daten und Beträgen, der Lieferant als Platzhalter – nie Einzelbuchungen, Namen, Adressen, Rechnungsnummern, Referenzen oder IBAN. Der Assistent liest dafür nur eigene Sichten ohne diese Angaben (auch für MWST und Vorsteuer je Satz), nie die Finanztabellen",
-        "en": "The AI assistant answers questions about financial figures only if the organisation turns this on separately (off by default). Then only totals and counts computed by hocX leave the system, every amount of money as a placeholder; individually only supplier invoices with status, dates and amounts, the supplier as a placeholder – never individual entries, names, addresses, invoice numbers, references or IBANs. For this the assistant reads only its own views without these details (also for VAT and input tax by rate), never the finance tables",
-        "fr": "L’assistant IA ne répond aux questions financières que si l’organisation l’active expressément (désactivé par défaut). Seuls sortent alors des totaux et nombres calculés par hocX, chaque montant comme espace réservé ; individuellement seulement les factures fournisseurs (statut, dates, montants), le fournisseur comme espace réservé – jamais d’écritures, noms, adresses, numéros de facture, références ou IBAN. L’assistant ne lit que ses propres vues sans ces données (aussi TVA et impôt préalable par taux), jamais les tables financières",
-        "it": "L’assistente IA risponde a domande finanziarie solo se l’organizzazione lo attiva espressamente (disattivato di default). Escono allora solo totali e conteggi calcolati da hocX, ogni importo come segnaposto; singolarmente solo le fatture dei fornitori (stato, date, importi), il fornitore come segnaposto – mai registrazioni, nomi, indirizzi, numeri di fattura, riferimenti o IBAN. L’assistente legge solo viste proprie senza questi dati (anche IVA e imposta precedente per aliquota), mai le tabelle finanziarie"
+        "de": "Finanzzahlen beantwortet der KI-Assistent nur, wenn die Organisation es eigens einschaltet (Standard aus). Dann gehen ausschliesslich von hocX gerechnete Summen und Anzahlen hinaus, jeder Geldbetrag als Platzhalter; einzeln nur Lieferantenrechnungen und Geschäftspartner (Zahler, offene Posten) mit Status, Daten und Beträgen, Partner als Platzhalter – nie Einzelbuchungen, Namen, Adressen, Rechnungsnummern, Referenzen oder IBAN. Der Assistent liest dafür nur eigene Sichten ohne diese Angaben (auch für MWST und Vorsteuer je Satz), nie die Finanztabellen",
+        "en": "The AI assistant answers questions about financial figures only if the organisation turns this on separately (off by default). Then only totals and counts computed by hocX leave the system, every amount of money as a placeholder; individually only supplier invoices and business partners (payers, open items) with status, dates and amounts, partners as placeholders – never individual entries, names, addresses, invoice numbers, references or IBANs. For this the assistant reads only its own views without these details (also for VAT and input tax by rate), never the finance tables",
+        "fr": "L’assistant IA ne répond aux questions financières que si l’organisation l’active expressément (désactivé par défaut). Seuls sortent alors des totaux et nombres calculés par hocX, chaque montant comme espace réservé ; individuellement seulement factures fournisseurs et partenaires (payeurs, postes ouverts), partenaires comme espaces réservés – jamais d’écritures, noms, adresses, numéros de facture, références ou IBAN. L’assistant ne lit que ses propres vues sans ces données (aussi TVA et impôt préalable par taux), jamais les tables financières",
+        "it": "L’assistente IA risponde a domande finanziarie solo se l’organizzazione lo attiva espressamente (disattivato di default). Escono allora solo totali e conteggi calcolati da hocX, ogni importo come segnaposto; singolarmente solo fatture fornitori e partner (pagatori, partite aperte), partner come segnaposto – mai registrazioni, nomi, indirizzi, numeri di fattura, riferimenti o IBAN. L’assistente legge solo viste proprie senza questi dati (anche IVA e imposta precedente per aliquota), mai le tabelle finanziarie"
       },
       "evidence": [
         {
@@ -2356,6 +2356,16 @@
           "type": "test",
           "path": "backend/tests/test_assistant_supplier_invoices.py",
           "label": "test_supplier_invoices_filters_amounts_and_anon"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/2170_assistant_business_partners.py",
+          "label": "v_assistant_business_partner"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_partners.py",
+          "label": "test_partner_receivables_and_payers_anonymised"
         }
       ]
     },

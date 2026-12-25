@@ -138,14 +138,17 @@ def test_tool_role_cannot_write_app_tables(db):
 # Die Werkzeug-Rolle liest NUR die beiden Aggregat-Sichten, nie die Finanz-Basistabellen.
 _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_assistant_finance_vat", "v_assistant_finance_payables",
                   # 1.19 (Migration 2160): Lieferantenrechnungen einzeln, Zahlungen, Vorsteuer
-                  "v_assistant_supplier_invoice", "v_assistant_supplier_invoice_payment", "v_assistant_finance_input_vat")
+                  "v_assistant_supplier_invoice", "v_assistant_supplier_invoice_payment", "v_assistant_finance_input_vat",
+                  # 1.19 (Migration 2170): Geschäftspartner, Zahler, offene Forderungen je Partner
+                  "v_assistant_business_partner", "v_assistant_partner_payer_link", "v_assistant_partner_receivable")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
 # (0371), und der Assistent erbte es 1620; die Werkzeug-Phase nutzt es dort aber nicht.
 _FINANCE_BASE_TABLES = ("invoice", "invoice_payment", "ledger_line", "ledger_entry", "ledger_account",
                         "finance_book", "fiscal_year", "dues_run", "dues_run_item",
                         "bank_statement_line", "bank_statement_import",
-                        "supplier_invoice", "supplier_invoice_line", "supplier_invoice_payment")
+                        "supplier_invoice", "supplier_invoice_line", "supplier_invoice_payment",
+                        "business_partner", "business_partner_role", "partner_payer_link")
 
 
 @pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_app und von dort per SET ROLE auf hocx_assistant")

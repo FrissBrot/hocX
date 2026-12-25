@@ -333,3 +333,100 @@ def finance_input_vat(db: Session, ctx: ToolContext, *, book: uuid.UUID | None, 
     return [InputVatRow(book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
                         rate_bp=int(row["rate_bp"]), captured_vat_rappen=int(row["captured_vat_rappen"]),
                         reduced_vat_rappen=int(row["reduced_vat_rappen"])) for row in rows]
+
+
+# --- Geschäftspartner, Zahler, offene Forderungen (1.19, Sichten aus Migration 2170) -----------------------------
+
+MAX_PARTNER_ROWS = 5000
+
+
+@dataclass(frozen=True)
+class PartnerRow:
+    partner_id: int
+    public_id: uuid.UUID
+    kind: str  # person | organization
+    is_member: bool
+    member_user_id: int | None
+    status: str  # active | archived
+    anonymized: bool
+    roles: tuple[str, ...]
+
+
+_PARTNER_SQL = text(
+    """
+    SELECT partner_id, public_id, kind, is_member, member_user_id, status, anonymized, roles
+    FROM public.v_assistant_business_partner
+    WHERE (CAST(:partner AS bigint) IS NULL OR partner_id = CAST(:partner AS bigint))
+      AND (CAST(:public_id AS uuid) IS NULL OR public_id = CAST(:public_id AS uuid))
+      AND (CAST(:role AS text) IS NULL OR CAST(:role AS text) = ANY(roles))
+      AND (CAST(:include_archived AS boolean) OR status = 'active')
+    ORDER BY partner_id
+    LIMIT :max_rows
+    """
+)
+
+
+def business_partners(db: Session, ctx: ToolContext, *, partner_id: int | None = None, public_id: uuid.UUID | None = None,
+                      role: str | None = None, include_archived: bool = False) -> list[PartnerRow]:
+    """Geschäftspartner des gebundenen Mandanten ohne Namen, Adressen, E-Mail, IBAN oder Notizen (nur Art, Rollen,
+    Status); den Namen setzt das Werkzeug als ANON-Platzhalter."""
+    rows = db.execute(_PARTNER_SQL, {"partner": partner_id, "public_id": public_id, "role": role,
+                                     "include_archived": include_archived, "max_rows": MAX_PARTNER_ROWS}).mappings().all()
+    return [PartnerRow(partner_id=int(row["partner_id"]), public_id=row["public_id"], kind=row["kind"], is_member=bool(row["is_member"]),
+                       member_user_id=None if row["member_user_id"] is None else int(row["member_user_id"]), status=row["status"],
+                       anonymized=bool(row["anonymized"]), roles=tuple(row["roles"] or ())) for row in rows]
+
+
+@dataclass(frozen=True)
+class PayerLinkRow:
+    partner_id: int
+    member_user_id: int
+    status: str  # suggested | confirmed | ended
+    valid_from: date | None
+    valid_to: date | None
+
+
+_PAYER_SQL = text(
+    """
+    SELECT partner_id, member_user_id, status, valid_from, valid_to
+    FROM public.v_assistant_partner_payer_link
+    WHERE (CAST(:partner AS bigint) IS NULL OR partner_id = CAST(:partner AS bigint))
+      AND (CAST(:member AS bigint) IS NULL OR member_user_id = CAST(:member AS bigint))
+    ORDER BY link_id DESC
+    LIMIT 500
+    """
+)
+
+
+def payer_links(db: Session, ctx: ToolContext, *, partner_id: int | None = None, member_user_id: int | None = None) -> list[PayerLinkRow]:
+    """Zahler-Zuordnungen (ohne abgelehnte) eines Partners bzw. Mitglieds."""
+    rows = db.execute(_PAYER_SQL, {"partner": partner_id, "member": member_user_id}).mappings().all()
+    return [PayerLinkRow(partner_id=int(row["partner_id"]), member_user_id=int(row["member_user_id"]), status=row["status"],
+                         valid_from=row["valid_from"], valid_to=row["valid_to"]) for row in rows]
+
+
+@dataclass(frozen=True)
+class ReceivableRow:
+    partner_id: int
+    currency: str
+    due_date: date | None
+    open_rappen: int
+
+
+_RECEIVABLE_SQL = text(
+    """
+    SELECT partner_id, currency, due_date, open_rappen
+    FROM public.v_assistant_partner_receivable
+    WHERE partner_id = ANY(CAST(:partners AS bigint[]))
+    LIMIT :max_rows
+    """
+)
+
+
+def partner_receivables(db: Session, ctx: ToolContext, partner_ids: list[int]) -> list[ReceivableRow]:
+    """Offene Kundenrechnungen (gestellt/teilbezahlt) dieser Partner: Fälligkeit und offener Betrag (Total − bezahlt)."""
+    if not partner_ids:
+        return []
+    rows = db.execute(_RECEIVABLE_SQL, {"partners": partner_ids, "max_rows": MAX_SUPPLIER_ROWS}).mappings().all()
+    return [ReceivableRow(partner_id=int(row["partner_id"]), currency=row["currency"], due_date=row["due_date"],
+                          open_rappen=int(row["open_rappen"])) for row in rows]

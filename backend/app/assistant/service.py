@@ -119,7 +119,7 @@ ROUTER_SYSTEM = (
     "group (nur für path=data wichtig): todos = Pendenzen; protocols = Protokolle, Beschlüsse, was besprochen wurde; "
     "events = Termine, Anwesenheit einzelner Termine; files = Dateien und deren Inhalt; lists = Listen; stats = Zahlen, "
     "Statistik, Vergleiche über Zeiträume; finance = Finanzzahlen (Ergebnis, Ertrag, Aufwand, offene oder überfällige "
-    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto); people = andere Personen und Mitglieder (Eintritt, Austritt, "
+    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt); people = andere Personen und Mitglieder (Eintritt, Austritt, "
     "Gruppe, Funktion); access = was eine ANDERE Person sehen oder bearbeiten darf, wer etwas darf; mixed = mehreres "
     "oder unklar. path=access nur für den EIGENEN Zugriff («warum sehe ich …»); «Kann [Person 3] … sehen?», «Wer darf …?» "
     "ist path=data mit group=access. «Was muss ich bis wann erledigen/abgeben?» ist path=data mit group=todos. BEREICH DER SEITE (fester Code wie files, todos, "
