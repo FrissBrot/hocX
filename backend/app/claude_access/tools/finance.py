@@ -454,7 +454,7 @@ def finance_supplier_invoices(db, principal: ToolContext, args: SupplierInvoices
         items.append(item)
     data = {
         "stand": today.isoformat(),
-        "grundlage": ("von hocX gerechnete Lieferantenrechnungen (offen = Betrag minus Zahlungen, Skonto und Abschreibung); "
+        "grundlage": ("von hocX gerechnete Lieferantenrechnungen (offen = Betrag minus Zahlungen, Skonto und Abschreibung, storniert 0); "
                       "keine Namen, Adressen, IBAN oder Rechnungsnummern"),
         "zahlen": {"treffer": len(rows), "angezeigt": len(items)},
         "summen": [{"waehrung": currency, "betrag": _amount(masker, values["betrag"], currency),
@@ -462,6 +462,8 @@ def finance_supplier_invoices(db, principal: ToolContext, args: SupplierInvoices
                     "skonto_heute_moeglich": _amount(masker, values["skonto_moeglich"], currency)}
                    for currency, values in sums.items()],
         "rechnungen": items,
+        # Obergrenze je Abfrage (source.MAX_SUPPLIER_ROWS): darüber wären Summen und Treffer zu tief - dann sagen
+        "unvollstaendig": len(rows) >= source.MAX_SUPPLIER_ROWS or None,
         "weiter": next_cursor(offset, args.limit, len(page)) if offset + len(page) < len(rows) else None,
     }
     return Output(data=data, area="finance")
