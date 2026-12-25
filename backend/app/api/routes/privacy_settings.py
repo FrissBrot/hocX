@@ -42,9 +42,11 @@ class PrivacySettingsWrite(BaseModel):
     @field_validator("privacy_notice_url")
     @classmethod
     def _https_only(cls, value: str | None) -> str | None:
-        if value is None or value.strip() == "":
+        if value is None:
             return value
         value = value.strip()
+        if value == "":
+            return value
         parsed = urlparse(value)
         if parsed.scheme != "https" or not parsed.hostname or any(ch.isspace() for ch in value):
             raise ValueError("Link muss mit https:// beginnen")
