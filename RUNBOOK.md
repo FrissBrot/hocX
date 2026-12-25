@@ -1789,7 +1789,8 @@ auch eine automatische Sperre zur manuellen Stufe 5) und aufhebbar - jeweils mit
 der Wiederholungszähler (7 Tage) liegen deshalb zusätzlich in `auth_source_block`/`auth_block_history`
 (Migration 2160, nur Pseudonyme, RLS nur Systemkontext). Nach einem Redis-Neustart bzw. Deploy lädt
 der erste Login bzw. die Sperren-Seite die aktiven Sperren automatisch nach (Merker `authsync:blocks`,
-höchstens alle 5 Minuten ein Abgleich). Aufheben (Konsole, `cli unblock`) löscht in der DB und in Redis.
+höchstens alle 5 Minuten ein Abgleich, nur ein Prozess zugleich). Aufheben (Konsole, `cli unblock`) löscht in der DB und in Redis; danach setzt
+der Anmeldeschutz dieselbe Quelle 2 Minuten lang nicht automatisch neu (Grabstein gegen Wettläufe).
 Nicht dauerhaft (bewusst): der Zähler «Abgewiesen», die Strike-Zähler (24 h) und die kurzzeitige
 Abweisung bei kritischem Risiko. Abgelaufene Zeilen löscht der Job `auth_security_maintenance`.
 

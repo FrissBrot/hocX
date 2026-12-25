@@ -69,6 +69,19 @@ _FILL_LUA = (
     "if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end "
     "if redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2], 'NX') then return 1 end return 0"
 )
+# Automatische Sperre: 0 = eben aufgehoben (Grabstein), 2 = es gibt schon eine Sperre (z. B. eine
+# gleichzeitig gesetzte manuelle - nie überschreiben), 1 = gesetzt
+_SET_UNLESS_CLEARED_LUA = (
+    "if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end "
+    "if redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2], 'NX') then return 1 end return 2"
+)
+# Nur ein Prozess lädt nach einem Neustart aus der DB (Security-Review: kein Ansturm je Login)
+_SYNC_LOCK = "authsync:blocks:lock"
+SYNC_LOCK_SECONDS = 30
+# Fehlerprotokoll bei DB-Ausfall höchstens einmal je Minute (nicht je Login)
+_DB_ERROR_NOTED = "authsync:blocks:db-error"
+# Obergrenze des Nachladens; wird sie erreicht, steht es im Fehlerprotokoll
+SYNC_MAX_ROWS = 50_000
 _logger = logging.getLogger(__name__)
 MAX_AUTOMATIC_MINUTES = 24 * 60
 MAX_MANUAL_MINUTES = 30 * 24 * 60
@@ -150,9 +163,11 @@ def _row_block(row) -> Block:
     )
 
 
-def _db_save(block: Block) -> None:
+def _db_save(block: Block, *, replace_active: bool = True) -> bool:
+    """Zeile schreiben. ``replace_active`` False (automatische Sperre): eine noch aktive Sperre
+    derselben Quelle (z. B. gleichzeitig manuell gesetzt) bleibt unverändert - dann False."""
     with system_session("auth:blocks") as db:
-        db.execute(
+        result = db.execute(
             text(
                 "INSERT INTO auth_source_block (subject, scope, stage, manual, reason, minutes, repeat_count, admin_id, incident_id, "
                 "created_at, until, updated_at) VALUES (:subject, :scope, :stage, :manual, :reason, :minutes, :repeat, :admin_id, "
@@ -161,6 +176,7 @@ def _db_save(block: Block) -> None:
                 "reason = EXCLUDED.reason, minutes = EXCLUDED.minutes, repeat_count = EXCLUDED.repeat_count, "
                 "admin_id = EXCLUDED.admin_id, incident_id = EXCLUDED.incident_id, created_at = EXCLUDED.created_at, "
                 "until = EXCLUDED.until, updated_at = now()"
+                + ("" if replace_active else " WHERE auth_source_block.until <= now()")
             ),
             {
                 "subject": block.subject, "scope": block.scope, "stage": block.stage, "manual": block.manual, "reason": block.reason,
@@ -169,6 +185,7 @@ def _db_save(block: Block) -> None:
             },
         )
         db.commit()
+    return bool(result.rowcount)
 
 
 def _db_delete(subject: str) -> Block | None:
@@ -184,8 +201,11 @@ def _db_delete(subject: str) -> Block | None:
 def _db_active() -> list[Block]:
     with system_session("auth:blocks") as db:
         rows = db.execute(
-            text(f"SELECT {_BLOCK_COLUMNS} FROM auth_source_block WHERE until > now() ORDER BY until DESC LIMIT 5000")  # sql-ok: feste Spaltenliste
+            text(f"SELECT {_BLOCK_COLUMNS} FROM auth_source_block WHERE until > now() ORDER BY until DESC LIMIT :limit"),  # sql-ok: feste Spaltenliste
+            {"limit": SYNC_MAX_ROWS},
         ).all()
+    if len(rows) >= SYNC_MAX_ROWS:
+        _record_db_error(RuntimeError(f"Login-Sperren: mehr als {SYNC_MAX_ROWS} aktive Sperren, kürzeste nicht nachgeladen"))
     return [_row_block(row) for row in rows]
 
 
@@ -216,7 +236,12 @@ def purge(db: Session) -> dict[str, int]:
 
 def _record_db_error(exc: Exception) -> None:
     """Fehler des DB-Wegs ins Fehlerprotokoll (ausserhalb der Anfrage-Session). Best effort."""
-    _logger.warning("Login-Sperren: Datenbank nicht erreichbar (%s)", type(exc).__name__)
+    _logger.warning("Login-Sperren: Datenbank-Weg gescheitert (%s)", type(exc).__name__)
+    try:
+        if not get_redis_sync().set(_DB_ERROR_NOTED, "1", nx=True, ex=60):
+            return
+    except redis_sync.RedisError:
+        pass
     try:
         from app.core.error_log import record_system_error
 
@@ -231,11 +256,16 @@ def _ensure_synced(client: redis_sync.Redis) -> None:
     der Datenbank nach Redis laden. Redis-Fehler gehen an den Aufrufer (wie bisher)."""
     if client.exists(_SYNCED):
         return
+    # Nur der Gewinner fragt die DB; alle anderen arbeiten mit dem Redis-Stand weiter (nach einem
+    # Neustart höchstens die Dauer einer Abfrage lang ohne die nachgeladenen Sperren).
+    if not client.set(_SYNC_LOCK, "1", nx=True, ex=SYNC_LOCK_SECONDS):
+        return
     try:
         active = _db_active()
     except Exception as exc:  # noqa: BLE001 - DB weg: Redis-Stand gilt weiter, kurz später erneut versuchen
-        _record_db_error(exc)
         client.set(_SYNCED, "retry", ex=SYNC_RETRY_SECONDS)
+        client.delete(_SYNC_LOCK)
+        _record_db_error(exc)
         return
     now = int(time.time())
     pipe = client.pipeline(transaction=False)
@@ -244,13 +274,14 @@ def _ensure_synced(client: redis_sync.Redis) -> None:
         if ttl > 0:
             pipe.eval(_FILL_LUA, 2, f"{_PREFIX}{block.subject}", f"{_CLEARED}{block.subject}", json.dumps(block.__dict__), ttl)
     pipe.set(_SYNCED, "1", ex=SYNC_SECONDS)
+    pipe.delete(_SYNC_LOCK)
     pipe.execute()
 
 
 def resync() -> None:
     """Abgleich sofort erzwingen (Start, CLI, Tests: simulierter Redis-Neustart)."""
     client = get_redis_sync()
-    client.delete(_SYNCED)
+    client.delete(_SYNCED, _SYNC_LOCK)
     _ensure_synced(client)
 
 
@@ -304,15 +335,12 @@ def get(subject: str) -> Block | None:
     return block if block.until > time.time() else None
 
 
-def _store(block: Block, *, require_db: bool = True) -> None:
-    """Datenbank zuerst (überlebt den Neustart), dann Redis (schneller Lesepfad). ``require_db``
-    False (automatische Sperre im Login): scheitert die DB, gilt die Sperre trotzdem in Redis."""
-    try:
-        _db_save(block)
-    except Exception as exc:
-        if require_db:
-            raise
-        _record_db_error(exc)
+def _store(block: Block, *, event_reason: str, admin_id: int | None, tenant_id: int | None = None) -> None:
+    """Manuelle Sperre: Datenbank zuerst (überlebt den Neustart), dann das Ereignis ``block.set`` -
+    die Sperre wirkt ab hier spätestens mit dem nächsten Abgleich, auch wenn Redis gleich scheitert
+    (Security-Review: keine wirksame Sperre ohne Spur) -, dann Redis (schneller Lesepfad)."""
+    _db_save(block)
+    _event("block.set", block, reason=event_reason, admin_id=admin_id, tenant_id=tenant_id)
     _store_redis(block)
 
 
@@ -385,10 +413,32 @@ def strike(ip: str | None, *, reason: str, tenant_id: int | None = None) -> Bloc
     minutes = durations[min(repeat - 1, len(durations) - 1)]
     now = int(time.time())
     block = Block(subject=subject, scope=scope, until=now + minutes * 60, reason=reason, manual=False, stage=4, created=now, minutes=minutes, repeat=repeat)
+    # DB zuerst; scheitert sie, gilt die Sperre trotzdem in Redis (Login-Schutz vor Dauerhaftigkeit)
     try:
-        _store(block, require_db=False)
+        persisted_block = _db_save(block, replace_active=False)
+    except Exception as exc:  # noqa: BLE001 - DB weg: Sperre nur in Redis, Fehlerprotokoll
+        _record_db_error(exc)
+        persisted_block = False
+    else:
+        if not persisted_block:
+            return None   # aktive Sperre derselben Quelle besteht schon (DB)
+    try:
+        outcome = int(get_redis_sync().eval(
+            _SET_UNLESS_CLEARED_LUA, 2, f"{_PREFIX}{subject}", f"{_CLEARED}{subject}", json.dumps(block.__dict__), max(1, minutes * 60),
+        ))
     except redis_sync.RedisError as exc:
         note_backend_error(exc)
+        outcome = 1 if persisted_block else 2   # mit DB-Zeile wirkt sie nach dem nächsten Abgleich
+    if outcome == 2:
+        return None
+    if outcome == 0:
+        # Eben aufgehoben (Grabstein): nicht gleich wieder sperren und die DB-Zeile zurücknehmen,
+        # sonst käme die Sperre nach Ablauf des Grabsteins über den Abgleich zurück.
+        if persisted_block:
+            try:
+                _db_delete(subject)
+            except Exception as exc:  # noqa: BLE001 - Fehlerprotokoll; Zeile läuft mit der Sperre ab
+                _record_db_error(exc)
         return None
     _event("block.set", block, reason=reason, admin_id=None, tenant_id=tenant_id)
     return block
@@ -424,8 +474,7 @@ def set_manual(
         subject=subject, scope=scope, until=now + minutes * 60, reason=reason.strip()[:200], manual=True, stage=5,
         created=now, minutes=minutes, admin_id=admin_id, incident_id=incident_id,
     )
-    _store(block)
-    _event("block.set", block, reason="manual", admin_id=admin_id)
+    _store(block, event_reason="manual", admin_id=admin_id)
     return block
 
 
@@ -445,25 +494,32 @@ def extend(subject: str, *, minutes: int, reason: str, admin_id: int) -> Block |
         subject=current.subject, scope=current.scope, until=until, reason=reason.strip()[:200], manual=True, stage=5,
         created=now, minutes=max(1, (until - now) // 60), admin_id=admin_id, incident_id=current.incident_id,
     )
-    _store(block)
-    _event("block.set", block, reason="extend", admin_id=admin_id)
+    _store(block, event_reason="extend", admin_id=admin_id)
     return block
 
 
 def clear(subject: str, *, admin_id: int | None = None) -> bool:
-    """Sperre aufheben - in der Datenbank zuerst (sonst käme sie beim nächsten Abgleich zurück),
-    dann in Redis mit Grabstein gegen einen gleichzeitig laufenden Abgleich."""
-    stored = _db_delete(subject)
+    """Sperre aufheben. Reihenfolge gegen Wettläufe (Security-Review): Grabstein zuerst (ein
+    gleichzeitiger Abgleich bzw. eine gleichzeitige automatische Sperre schreibt dann nicht mehr nach
+    Redis und nimmt ihre DB-Zeile zurück), dann die Datenbank (sonst käme die Sperre beim nächsten
+    Abgleich zurück), dann Redis. Scheitert Redis nach der DB, entsteht das Ereignis trotzdem."""
     client = get_redis_sync()
-    pipe = client.pipeline(transaction=True)
-    pipe.set(f"{_CLEARED}{subject}", "1", ex=CLEARED_SECONDS)
-    pipe.getdel(f"{_PREFIX}{subject}")
-    pipe.delete(f"{_HITS}{subject}")
-    _tomb, raw, _hits = pipe.execute()
+    client.set(f"{_CLEARED}{subject}", "1", ex=CLEARED_SECONDS)
+    stored = _db_delete(subject)
+    reason = "manual" if admin_id else "cli"
+    try:
+        pipe = client.pipeline(transaction=True)
+        pipe.getdel(f"{_PREFIX}{subject}")
+        pipe.delete(f"{_HITS}{subject}")
+        raw, _hits = pipe.execute()
+    except redis_sync.RedisError:
+        if stored is not None and stored.until > time.time():
+            _event("block.clear", stored, reason=reason, admin_id=admin_id)
+        raise
     removed = bool(raw) or (stored is not None and stored.until > time.time())
     if removed:
         block = Block.from_json(raw) if raw else stored
-        _event("block.clear", block, reason="manual" if admin_id else "cli", admin_id=admin_id)
+        _event("block.clear", block, reason=reason, admin_id=admin_id)
     return removed
 
 

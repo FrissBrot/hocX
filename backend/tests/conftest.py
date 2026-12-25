@@ -70,15 +70,16 @@ def _flush_auth_counters() -> None:
         rate_limit.local_window.clear()
     except Exception:  # noqa: BLE001 - ohne Redis (reine Unit-Tests) gibt es nichts zu leeren
         pass
-    try:
-        from sqlalchemy import text
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError, ProgrammingError
 
+    try:
         # 1.19: Sperren liegen zusätzlich in der DB (blocks.py) - sonst lüde der Abgleich sie zurück
         with _owner_engine().begin() as connection:
             connection.execute(text("SELECT set_config('app.rls_system', 'tests:flush_auth', true)"))
             connection.execute(text("DELETE FROM auth_source_block"))
             connection.execute(text("DELETE FROM auth_block_history"))
-    except Exception:  # noqa: BLE001 - ohne DB bzw. vor der Migration gibt es nichts zu leeren
+    except (OperationalError, ProgrammingError):  # ohne DB bzw. vor der Migration gibt es nichts zu leeren
         pass
 
 

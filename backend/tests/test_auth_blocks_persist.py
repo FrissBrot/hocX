@@ -20,7 +20,7 @@ from tests.test_security_admin_16 import _admin, _client, _login
 def _restart_redis() -> None:
     """Simulierter Redis-Neustart (tmpfs): alle Sperr-/Zählerschlüssel und der Abgleich-Merker weg."""
     client = get_redis_sync()
-    for pattern in ("authblock:*", "authsec:*", "ratelimit:*", blocks._SYNCED):
+    for pattern in ("authblock:*", "authsec:*", "ratelimit:*", "authsync:*"):
         keys = list(client.scan_iter(pattern, count=1000))
         if keys:
             client.delete(*keys)
@@ -208,3 +208,98 @@ def test_block_until_in_db_matches_redis_ttl():
     blocks.resync()
     ttl = get_redis_sync().ttl(f"{blocks._PREFIX}{block.subject}")
     assert block.until - int(time.time()) - 5 <= ttl <= block.until - int(time.time()) + 1
+
+
+def test_redis_down_is_still_fail_closed_through_the_sync_path(monkeypatch):
+    """Redis weg: der neue Abgleich wirft nicht ins Leere - is_blocked liefert wie bisher None, die
+    Notgrenzen in guard.py weisen unbekannte Geräte mit 503 ab (End-to-End: test_auth_hardening T15)."""
+    import redis as redis_sync
+
+    class Down:
+        def __getattr__(self, _name):
+            def fail(*_args, **_kwargs):
+                raise redis_sync.exceptions.ConnectionError("Redis weg")
+            return fail
+
+    called = []
+    monkeypatch.setattr(blocks, "get_redis_sync", lambda: Down())
+    monkeypatch.setattr(blocks, "_db_active", lambda: called.append(1) or [])
+    assert blocks.is_blocked("198.51.100.150") is None
+    assert not called   # ohne Redis keine DB-Abfrage je Login
+
+
+def test_db_down_during_sync_keeps_redis_blocks_and_retries_later(monkeypatch):
+    block = blocks.set_manual(ip="198.51.100.151", minutes=30, reason="DB weg", admin_id=None)
+    get_redis_sync().delete(blocks._SYNCED)
+    recorded = []
+    monkeypatch.setattr(blocks, "_record_db_error", lambda exc: recorded.append(exc))
+
+    def down():
+        raise RuntimeError("DB weg")
+
+    monkeypatch.setattr(blocks, "_db_active", down)
+    assert blocks.is_blocked("198.51.100.151").subject == block.subject
+    assert get_redis_sync().get(blocks._SYNCED) in ("retry", b"retry") and recorded
+    assert not get_redis_sync().exists(blocks._SYNC_LOCK)
+    # Innerhalb der Wartezeit fragt kein weiterer Login die DB
+    recorded.clear()
+    blocks.is_blocked("198.51.100.151")
+    assert not recorded
+
+
+def test_only_one_process_loads_after_restart(monkeypatch):
+    blocks.set_manual(ip="198.51.100.152", minutes=30, reason="Ansturm", admin_id=None)
+    _restart_redis()
+    get_redis_sync().set(blocks._SYNC_LOCK, "1", ex=30)   # ein anderer Prozess lädt gerade
+    called = []
+    monkeypatch.setattr(blocks, "_db_active", lambda: called.append(1) or [])
+    blocks.is_blocked("198.51.100.152")
+    assert not called
+
+
+def test_strike_right_after_clear_does_not_reblock_or_leave_a_db_row(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "auth_block_strikes", 1)
+    first = blocks.strike("192.0.2.160", reason="source_hard")
+    assert blocks.clear(first.subject)
+    assert blocks.strike("192.0.2.160", reason="source_hard") is None
+    assert _db_row(first.subject) is None
+    blocks.resync()
+    assert blocks.is_blocked("192.0.2.160") is None
+
+
+def test_strike_never_overwrites_an_active_manual_block(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "auth_block_strikes", 1)
+    manual = blocks.set_manual(ip="192.0.2.161", minutes=600, reason="Manuell", admin_id=None)
+    # Wettlauf nachstellen: Redis kennt die manuelle Sperre (noch) nicht
+    get_redis_sync().delete(f"{blocks._PREFIX}{manual.subject}")
+    assert blocks.strike("192.0.2.161", reason="source_hard") is None
+    row = _db_row(manual.subject)
+    assert row["manual"] and row["reason"] == "Manuell"
+
+
+def test_clear_with_redis_failing_after_db_still_records_the_event(db, monkeypatch):
+    import redis as redis_sync
+
+    block = blocks.set_manual(ip="198.51.100.153", minutes=30, reason="Spur", admin_id=None)
+    recorded = []
+    monkeypatch.setattr(blocks, "_event", lambda event_type, blk, **kw: recorded.append((event_type, blk.subject)))
+    real = blocks.get_redis_sync
+
+    class Flaky:
+        def __init__(self):
+            self._client = real()
+
+        def __getattr__(self, name):
+            if name == "pipeline":
+                raise redis_sync.exceptions.ConnectionError("Redis weg")
+            return getattr(self._client, name)
+
+    monkeypatch.setattr(blocks, "get_redis_sync", lambda: Flaky())
+    with pytest.raises(redis_sync.exceptions.ConnectionError):
+        blocks.clear(block.subject)
+    assert recorded == [("block.clear", block.subject)]
+    assert _db_row(block.subject) is None
