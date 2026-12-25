@@ -226,6 +226,15 @@ Lieferantenrechnungen*. Der **Lieferant** geht nur als Platzhalter an den KI-Anb
 «[Partnerorganisation 1]», eine Person als «[Person 1]»); Adresse, IBAN, Referenzen, eure interne Nummer und die
 Rechnungsnummer des Lieferanten, Mitteilungen und Notizen liest der Assistent nie.
 
+**Geschäftspartner und Zahler** (seit 1.19, mit der Funktion Geschäftspartner und dem Recht «Geschäftspartner sehen»):
+Fragen wie «Wer zahlt die Rechnungen für [Name]?», «Für wen zahlt dieser Partner?», «Welche Kunden schulden uns noch
+Geld?» oder «Welchen Lieferanten schulden wir noch etwas?» beantwortet der Assistent je Partner mit Art (Firma oder
+Person, Mitglied), Rollen (Debitor, Kreditor, Kunde, Lieferant), Status, den Zahler-Zuordnungen (bestätigt,
+vorgeschlagen, beendet, mit gültig ab/bis) und – mit Rechnungsstellung – den offenen und überfälligen Rechnungen an
+den Partner sowie den offenen Lieferantenrechnungen (Anzahl und Betrag, gerechnet von hocX). Partner und Mitglieder
+gehen nur als Platzhalter an den KI-Anbieter; Namen, Adressen, E-Mail, IBAN, Partnernummern und Notizen liest der
+Assistent nie.
+
 ### Termine {#termine-daten}
 
 Zu Terminen liest der Assistent seit 1.19 alle Felder, die du in der Terminansicht siehst: Datum und

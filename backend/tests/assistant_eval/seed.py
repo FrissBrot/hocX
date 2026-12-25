@@ -670,6 +670,7 @@ def _sponsoring(db, world: World, people) -> None:
 SUPPLIER_FIRM = "Papeterie Gwunderli AG"
 SUPPLIER_PERSON = ("Hansruedi", "Bärtschi")
 SUPPLIER_IBAN = "CH9300762011623852957"
+PAYER_PARENT = ("Elsbeth", "Ryffel")
 SUPPLIER_INVOICES = [
     ("firm", 24_000, -34, -4, None, "GW-2027-11"),    # überfällig
     ("firm", 12_000, 0, 2, 1, "GW-2027-12"),          # diese Woche fällig, Skonto 2 % bis morgen, Normalsatz (Vorsteuer)
@@ -686,7 +687,7 @@ def _suppliers(db, world: World, people) -> None:
     from app.services import supplier_invoice_service as svc
     from tests.factories import make_finance_account
 
-    for code in (F.FINANCE.value, F.BUSINESS_PARTNERS.value):
+    for code in (F.FINANCE.value, F.BUSINESS_PARTNERS.value, F.INVOICING.value):
         grant_tenant_feature(db, world.tenant_id, code)
     bank = make_finance_account(db, world.tenant_id, "Bank")
     book = finance_book_service.ensure_default(db, world.tenant_id)
@@ -716,6 +717,13 @@ def _suppliers(db, world: World, people) -> None:
                     "vat_code": "normal" if invoiced == 0 else None}])
         invoice = svc.create_draft(db, tenant_id=world.tenant_id, book_id=book.id, actor_user_id=people["vreni"].id, data=data)
         svc.capture(db, invoice, actor_user_id=people["vreni"].id)
+    # Eltern als Zahler (GP4): Elternteil zahlt für Mia Vogel
+    from app.services import partner_payer_service
+
+    parent = business_partner_service.create(db, tenant_id=world.tenant_id, kind="person",
+                                             values={**base, "iban": None, "first_name": PAYER_PARENT[0], "last_name": PAYER_PARENT[1]},
+                                             roles={"debtor"}, actor=None)
+    partner_payer_service.assign(db, tenant_id=world.tenant_id, member_user_id=people["mia"].id, partner=parent, actor=None)
     db.flush()
     world.truth["kreditoren.offen"] = len(SUPPLIER_INVOICES)
     world.truth["kreditoren.ueberfaellig"] = sum(1 for item in SUPPLIER_INVOICES if item[3] < 0)
@@ -834,6 +842,7 @@ def _leak_terms(world: World) -> None:
               ("Person", SUPPLIER_PERSON[0]), ("Person", SUPPLIER_PERSON[1]), ("Konto", SUPPLIER_IBAN), ("Adresse", "Papierweg 3"),
               ("Ort", "3600 Thun"), ("Betrag", "240.00"), ("Betrag", "120.00"), ("Betrag", "60.00")]
     terms += [("Kennnummer", item[5]) for item in SUPPLIER_INVOICES]
+    terms += [("Person", " ".join(PAYER_PARENT)), ("Person", PAYER_PARENT[1])]
     terms += [("Geburtsdatum", f"2014-0{1 + index % 9}-{10 + index:02d}") for index in range(len(KIDS))]
     seen: set[str] = set()
     world.sensitive = [(kind, text) for kind, text in terms if not (text in seen or seen.add(text))]

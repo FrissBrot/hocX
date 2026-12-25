@@ -547,11 +547,20 @@
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
    "heading": "Finanzzahlen",
-   "text": " rechnet er nicht.\nLieferantenrechnungen (seit 1.19, mit den Funktionen Finanzen und Geschäftspartner): Der Assistent beantwortet\nFragen wie «Welche Lieferantenrechnungen muss ich diese Woche zahlen?», «Welche sind überfällig?», «Wo können wir\nnoch Skonto abziehen?», «Welche warten auf die Freigabe?» oder «Haben wir die Rechnung von [Lieferant] bezahlt?».\nJe Rechnung kennt er den Status (Entwurf, offen, teilweise bezahlt, bezahlt, storniert), ob sie freigegeben ist,\nRechnungsdatum und Fälligkeit, Betrag, Vorsteuer, bezahlt, abgezogenes Skonto, Abschreibung und den offenen\nBetrag, die Skonto-Bedingung (Satz und letzter Tag, ob Skonto heute noch gilt und den Zahlbetrag mit Skonto)\nund ob die Rechnung schon in einem Zahlungsauftrag steht; zu einer einzelnen Rechnung auch die Zahlungen,\nSkonti und Abschreibungen mit Datum. Alle Beträge rechnet hocX wie in der Liste unter Kasse ›\nLieferantenrechnungen. Der Lieferant geht nur als Platzhalter an den KI-Anbieter (eine Firma als\n«[Partnerorganisation 1]», eine Person als «[Person 1]»); Adresse, IBAN, Referenzen, eure interne Nummer und die\nRechnungsnummer des Lieferanten, Mitteilungen und Notizen liest der Assistent nie.",
+   "text": " rechnet er nicht.\nLieferantenrechnungen (seit 1.19, mit den Funktionen Finanzen und Geschäftspartner): Der Assistent beantwortet\nFragen wie «Welche Lieferantenrechnungen muss ich diese Woche zahlen?», «Welche sind überfällig?», «Wo können wir\nnoch Skonto abziehen?», «Welche warten auf die Freigabe?» oder «Haben wir die Rechnung von [Lieferant] bezahlt?».\nJe Rechnung kennt er den Status (Entwurf, offen, teilweise bezahlt, bezahlt, storniert), ob sie freigegeben ist,\nRechnungsdatum und Fälligkeit, Betrag, Vorsteuer, bezahlt, abgezogenes Skonto, Abschreibung und den offenen\nBetrag, die Skonto-Bedingung (Satz und letzter Tag, ob Skonto heute noch gilt und den Zahlbetrag mit Skonto)\nund ob die Rechnung schon in einem Zahlungsauftrag steht; zu einer einzelnen Rechnung auch die Zahlungen,\nSkonti und Abschreibungen mit Datum. Alle Beträge rechnet hocX wie in der Liste unter Kasse ›\nLieferantenrechnungen. Der Lieferant geht nur als Platzhalter an den KI-Anbieter (eine Firma als\n«[Partnerorganisation 1]», eine Person als «[Person 1]»); Adresse, IBAN, Referenzen, eure interne Nummer und die\nRechnungsnummer des Lieferanten, Mitteilungen und Notizen liest der Assistent nie.\nGeschäftspartner un",
    "part": 1
   },
   {
-   "id": "assistent#termine-daten#19",
+   "id": "assistent#finanzzahlen#19",
+   "page": "benutzer/assistent/",
+   "anchor": "finanzzahlen",
+   "page_title": "KI-Assistent",
+   "heading": "Finanzzahlen",
+   "text": "d Zahler (seit 1.19, mit der Funktion Geschäftspartner und dem Recht «Geschäftspartner sehen»):\nFragen wie «Wer zahlt die Rechnungen für [Name]?», «Für wen zahlt dieser Partner?», «Welche Kunden schulden uns noch\nGeld?» oder «Welchen Lieferanten schulden wir noch etwas?» beantwortet der Assistent je Partner mit Art (Firma oder\nPerson, Mitglied), Rollen (Debitor, Kreditor, Kunde, Lieferant), Status, den Zahler-Zuordnungen (bestätigt,\nvorgeschlagen, beendet, mit gültig ab/bis) und – mit Rechnungsstellung – den offenen und überfälligen Rechnungen an\nden Partner sowie den offenen Lieferantenrechnungen (Anzahl und Betrag, gerechnet von hocX). Partner und Mitglieder\ngehen nur als Platzhalter an den KI-Anbieter; Namen, Adressen, E-Mail, IBAN, Partnernummern und Notizen liest der\nAssistent nie.",
+   "part": 2
+  },
+  {
+   "id": "assistent#termine-daten#20",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -560,7 +569,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#20",
+   "id": "assistent#meine-aufgaben#21",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -569,7 +578,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#21",
+   "id": "assistent#vertraulich#22",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -578,7 +587,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#22",
+   "id": "assistent#import#23",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -587,7 +596,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#23",
+   "id": "assistent#import#24",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -596,7 +605,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#24",
+   "id": "assistent#einschalten#25",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -605,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#25",
+   "id": "assistent#einschalten#26",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -614,7 +623,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#26",
+   "id": "assistent#kontingent#27",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -623,7 +632,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#27",
+   "id": "assistent#pakete#28",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -632,7 +641,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#28",
+   "id": "assistent#pakete#29",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -641,7 +650,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#29",
+   "id": "assistent#monatsgrenze#30",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -650,7 +659,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#30",
+   "id": "assistent#datenschutz#31",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -659,7 +668,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#31",
+   "id": "assistent#datenschutz#32",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -668,7 +677,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#32",
+   "id": "assistent#datenschutz#33",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

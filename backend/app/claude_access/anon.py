@@ -507,6 +507,29 @@ class Pseudonymizer:
             return self.token("P", key, self._names.get(key) or value or "")
         return self.token(kind, key, value)
 
+    def partner_for_label(self, label: str | None) -> int | None:
+        """Interne Partner-ID zu einem gesendeten Platzhalter eines Geschäftspartners («[Partnerorganisation 2]», «[Person
+        3]» eines Partners oder Mitglieds-Partners) oder einem internen Token; sonst None (nie zu einem Namen)."""
+        raw = (label or "").strip()
+        internal = self._token.fullmatch(raw)
+        if internal is not None:
+            kind, number = internal.group(1), int(internal.group(2))
+        else:
+            match = _VISIBLE.fullmatch(raw) or _BARE.fullmatch(raw)
+            if match is None:
+                return None
+            kind, number = _LABEL_TO_KIND.get(match.group(1).casefold()), int(match.group(2))
+            if (kind, number) not in self._delivered:
+                return None
+        if kind not in ("R", "P"):
+            return None
+        key = next((slot_key for (slot_kind, slot_key), slot_number in self._numbers.items()
+                    if slot_kind == kind and slot_number == number), None)
+        if key is None:
+            return None
+        return next((partner_id for partner_id, (ref_kind, ref_key, _value) in self._partner_refs.items()
+                     if ref_kind == kind and ref_key == key), None)
+
     def amount(self, value: Any, unit: str | None) -> str | None:
         """Geldbetrag aus einem Zahlenfeld (Listen-Spalte mit Währung) als Platzhalter."""
         if value is None:
