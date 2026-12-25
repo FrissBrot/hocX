@@ -60,6 +60,8 @@ def invoice_consistent(db: Session, invoice: Invoice, book: FinanceBook, seen: s
     rid = invoice_ledger.receivables_id(db, invoice.book_id)
     if book.method != "double":
         return invoice_ledger.receivable(current, rid) == 0
+    if book.opening_due and not invoice_ledger.has_booking(invoice):
+        return True  # Bestand wartet auf den Einmal-Job finance_opening_backfill (kein Fehlalarm direkt nach dem Update)
     legacy_cancel = invoice.status == "cancelled" and invoice.cancel_entry_id is None and invoice_ledger.has_booking(invoice)
     if legacy_cancel:
         return True

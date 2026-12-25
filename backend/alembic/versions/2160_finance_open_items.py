@@ -53,6 +53,7 @@ depends_on = None
 
 # Texte der Eröffnungs-/Storno-Buchungen (gleich wie im Dienst finance_open_items / invoice_service)
 OPENING_PREFIX = "Eröffnung Rechnung "
+REOPEN_PREFIX = "Wiedereröffnung Rechnung "
 SUPPLIER_OPENING_PREFIX = "Eröffnung Lieferantenrechnung "
 CANCEL_PREFIX = "Gutschrift Rechnung "
 CANCEL_DELTA_PREFIX = "Storno Rechnung "
@@ -212,6 +213,15 @@ def _relink_entries(conn) -> None:
         "  SELECT 1 FROM ledger_entry e WHERE e.book_id = i.book_id AND e.tenant_id = i.tenant_id AND e.source = 'invoice' "
         "   AND e.description = :prefix || i.number)"
     ), {"prefix": OPENING_PREFIX})
+    # Wiedereröffnung (Rückgängig einer Kassenbuch-Zahlung) als Eröffnung einer Rechnung ohne Ausstellungsbuchung
+    conn.execute(text(
+        "UPDATE invoice i SET opening_entry_id = ("
+        "  SELECT e.id FROM ledger_entry e WHERE e.book_id = i.book_id AND e.tenant_id = i.tenant_id AND e.source = 'invoice' "
+        "   AND e.description = :prefix || i.number ORDER BY e.id LIMIT 1) "
+        "WHERE i.opening_entry_id IS NULL AND i.ledger_entry_id IS NULL AND i.number IS NOT NULL AND EXISTS ("
+        "  SELECT 1 FROM ledger_entry e WHERE e.book_id = i.book_id AND e.tenant_id = i.tenant_id AND e.source = 'invoice' "
+        "   AND e.description = :prefix || i.number)"
+    ), {"prefix": REOPEN_PREFIX})
     conn.execute(text(
         "UPDATE supplier_invoice i SET opening_entry_id = ("
         "  SELECT e.id FROM ledger_entry e WHERE e.book_id = i.book_id AND e.tenant_id = i.tenant_id AND e.source = 'invoice' "

@@ -48,7 +48,7 @@ class OpeningResult:
 
     def details(self) -> dict:
         return {"receivables": self.receivables, "receivables_rappen": self.receivables_rappen,
-                "payables": self.payables, "payables_rappen": self.payables_rappen}
+                "payables": self.payables, "payables_rappen": self.payables_rappen, "skipped": list(self.failed)}
 
 
 def open_book(db: Session, book: FinanceBook, *, actor_user_id: int | None) -> OpeningResult:
@@ -59,7 +59,7 @@ def open_book(db: Session, book: FinanceBook, *, actor_user_id: int | None) -> O
         return result
     try:
         count, amount = invoice_service.backfill_open_receivables(
-            db, tenant_id=book.tenant_id, book_id=book.id, actor_user_id=actor_user_id
+            db, tenant_id=book.tenant_id, book_id=book.id, actor_user_id=actor_user_id, failed=result.failed
         )
     except invoice_service.InvoiceError as exc:  # z. B. Steuer-/Rundungskonto fehlt: wie widersprüchlich behandeln
         raise LedgerSyncError(str(exc), code=exc.code) from exc
@@ -75,6 +75,9 @@ def open_book(db: Session, book: FinanceBook, *, actor_user_id: int | None) -> O
         invoice = lock_row(db, invoice)
         try:
             opened = supplier_invoice_ledger.open_invoice(db, invoice, actor_user_id=actor_user_id)
+        except LedgerSyncError:
+            result.failed.append(invoice.number or str(invoice.id))  # wie bei Kundenrechnungen: überspringen, Prüflauf meldet
+            continue
         except SupplierInvoiceError as exc:
             raise LedgerSyncError(str(exc), code=exc.code) from exc
         if opened is not None:

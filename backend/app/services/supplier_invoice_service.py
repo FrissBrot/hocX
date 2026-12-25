@@ -1024,6 +1024,8 @@ def reverse_payment(
     db.flush()
     _set_paid(invoice, int(invoice.paid_rappen) - int(payment.amount_rappen), actor_user_id)
     db.flush()
+    # Prüf-Agent M1: im Kassenbuch voll bezahlt, nach der Umstellung rückgängig -> wieder offen: sofort als Kreditor eröffnen
+    _ensure_opened(db, invoice, actor_user_id)
     return reversal_payment
 
 

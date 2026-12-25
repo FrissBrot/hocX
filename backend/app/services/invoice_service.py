@@ -1233,9 +1233,12 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
 
 # --- Eröffnen offener Rechnungen beim Einschalten der Buchhaltung -----------------------------
 
-def backfill_open_receivables(db: Session, *, tenant_id: int, book_id: int, actor_user_id: int | None) -> tuple[int, int]:
+def backfill_open_receivables(
+    db: Session, *, tenant_id: int, book_id: int, actor_user_id: int | None, failed: list[str] | None = None,
+) -> tuple[int, int]:
     """Eröffnet alle noch nicht gebuchten Rechnungen eines doppischen Buchs (``invoice_ledger.open_invoice``, idempotent).
-    Rückgabe (Anzahl eröffnet, eröffneter Debitoren-Betrag in Rappen). Widersprüchliche Rohdaten: ``LedgerSyncError``."""
+    Rückgabe (Anzahl eröffnet, gebuchter Debitoren-Ausgleich in Rappen). Rechnungen mit widersprüchlichen Rohdaten werden
+    übersprungen und in ``failed`` (Nummern) gemeldet."""
     invoices = list(
         db.scalars(
             select(Invoice).where(
@@ -1249,8 +1252,16 @@ def backfill_open_receivables(db: Session, *, tenant_id: int, book_id: int, acto
     rid = invoice_ledger.receivables_id(db, book_id)
     for invoice in invoices:
         invoice = lock_row(db, invoice)
-        before = invoice_ledger.receivable(invoice_ledger.current_state(db, invoice), rid)
-        if invoice_ledger.open_invoice(db, invoice, actor_user_id=actor_user_id) is not None:
+        try:
+            before = invoice_ledger.receivable(invoice_ledger.current_state(db, invoice), rid)
+            opened = invoice_ledger.open_invoice(db, invoice, actor_user_id=actor_user_id)
+        except invoice_ledger.LedgerSyncError:
+            # Prüf-Agent M2: eine nicht zuordenbare Altzahlung (Buchung gelöscht) darf nicht das ganze Buch sperren.
+            # Vor jeder Buchung erkannt (nichts geschrieben); die Rechnung meldet der Prüflauf, eine spätere Aktion lehnt ab.
+            if failed is not None:
+                failed.append(invoice.number or str(invoice.id))
+            continue
+        if opened is not None:
             count += 1
             amount += invoice_ledger.receivable(invoice_ledger.current_state(db, invoice), rid) - before
     if count:

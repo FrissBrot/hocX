@@ -379,6 +379,45 @@ def test_cancel_opened_supplier_invoice_after_all_reversed(db):
     assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
 
 
+def test_supplier_paid_in_cashbook_then_undo_after_switch_is_opened(db):
+    """Prüf-Agent M1: voll bezahlt im Kassenbuch, Umstellung, Rückgängig → sofort als Kreditor eröffnet (100.00)."""
+    tenant, bank, book, admin = setup_book(db, _name("Kred bezahlt"), method="cashbook")
+    inv = _supplier_invoice(db, book, admin, tenant, [("material", 6_000), ("events_expense", 4_000)])
+    acc = db.get(FinanceAccount, bank.id)
+    p1, _ = ssvc.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=10_000, paid_on=TODAY, finance_account=acc)
+    _switch(db, admin)
+    db.refresh(inv)
+    assert inv.status == "paid" and not supplier_invoice_ledger.is_double(inv)
+    ssvc.reverse_payment(db, p1, actor_user_id=admin.user_id, today=TODAY, note="x")
+    _immediate(db)
+    assert supplier_invoice_ledger.is_double(inv) and inv.status == "open"
+    assert _ledger(db, book.id, "payables") == -10_000 and _cash(db, bank.id) == 0
+    assert _ledger(db, book.id, "material") == 6_000 and _ledger(db, book.id, "events_expense") == 4_000
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+
+
+def test_unresolvable_legacy_payment_does_not_block_switch(db):
+    """Prüf-Agent M2: Altzahlung ohne zuordenbare Buchung (Buchung gelöscht) - Umstellung geht, Rechnung wird gemeldet."""
+    tenant, bank, book, admin = setup_book(db, _name("Unzuordenbar"), method="cashbook")
+    broken = _invoice(db, book, admin, [("member_fees", 5_000)])
+    payment, tx_ids = _pay(db, broken, bank, admin, 5_000)
+    fine = _invoice(db, book, admin, [("member_fees", 3_000)])
+    # Altbestand nachbilden (1.18: keine Aufteilung gespeichert, Kassenbuch-Buchung gelöscht → finance_transaction_id NULL)
+    db.execute(text("ALTER TABLE invoice_payment DISABLE TRIGGER trg_invoice_payment_split_check"))
+    db.execute(text("UPDATE invoice_payment SET booking_ids = NULL, booked_split = NULL, transaction_ids = NULL WHERE id = :p"),
+               {"p": payment.id})
+    db.execute(text("ALTER TABLE invoice_payment ENABLE TRIGGER trg_invoice_payment_split_check"))
+    db.execute(text("DELETE FROM finance_transaction WHERE id = ANY(:t)"), {"t": tx_ids})
+    db.expire_all()
+    _switch(db, admin)
+    db.refresh(fine)
+    assert fine.ledger_entry_id is not None
+    audit = db.execute(text("SELECT details_json FROM audit_log WHERE tenant_id = :t AND action = 'finance_accounting.switched'"),
+                       {"t": tenant.id}).scalar()
+    assert audit["opened"]["skipped"] == [broken.number] and audit["opened"]["receivables"] == 1
+    assert invoice_integrity.check_tenant(db, tenant.id) == 1  # gemeldet, nicht still übergangen
+
+
 # --- Eigenschaftstest: beliebige Folgen vor und nach der Umstellung ----------------------------------------------------
 
 
