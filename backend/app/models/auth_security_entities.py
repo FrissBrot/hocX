@@ -139,3 +139,34 @@ class SecurityIncidentActivity(Base):
     from_value: Mapped[str | None] = mapped_column(Text)
     to_value: Mapped[str | None] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(Text)
+
+
+class AuthSourceBlock(Base):
+    """Aktive Login-Sperre (Migration 2160, 1.19): dauerhafte Kopie des Redis-Schlüssels, damit
+    Sperren einen Neustart überleben. Nur Pseudonyme; Schreiben nur über app.auth_security.blocks."""
+
+    __tablename__ = "auth_source_block"
+
+    subject: Mapped[str] = mapped_column(Text, primary_key=True)
+    scope: Mapped[str] = mapped_column(Text, nullable=False)
+    stage: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    manual: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    repeat_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # bewusst ohne Fremdschlüssel (siehe Migration 2160)
+    admin_id: Mapped[int | None] = mapped_column(BigInteger)
+    incident_id: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    until: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AuthBlockHistory(Base):
+    """Wiederholungszähler der Login-Sperren je Pseudonym, 7 Tage ab der letzten Sperre (Migration 2160)."""
+
+    __tablename__ = "auth_block_history"
+
+    subject: Mapped[str] = mapped_column(Text, primary_key=True)
+    repeat_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
