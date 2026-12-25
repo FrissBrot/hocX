@@ -66,6 +66,14 @@ const AREA_EXAMPLES = { protocols: ["0", "1"], todos: ["0", "1"], events: ["0", 
 /** 1.19 (QW1): Seiten der durchsuchten Bereiche bei «nichts gefunden». */
 const TOPIC_PATHS: Record<string, string> = { todos: "/todos", protocols: "/protocols", events: "/events", files: "/files", lists: "/lists" };
 const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none", "access_admin_only"] as const;
+// Feste Ablehnungen (Hinweis «notice» der Antwort): Rechts-/Steuerberatung, geschützte Angaben, fremde Organisation,
+// Versuch, die Regeln zu ändern (1.19, lokal in hocX erkannt, ohne KI-Aufruf)
+const REFUSED_TEXT: Record<string, "answer.refusedAdvice" | "answer.refusedProtected" | "answer.refusedForeign" | "answer.refusedInjection"> = {
+  advice: "answer.refusedAdvice",
+  protected: "answer.refusedProtected",
+  foreign: "answer.refusedForeign",
+  injection: "answer.refusedInjection",
+};
 const AREAS = ["protocols", "todos", "events", "files", "lists", "stats", "projects"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
 const PLACEHOLDER_AREAS = ["protocols", "todos", "events", "files", "lists"] as const;
@@ -670,7 +678,7 @@ export function AssistantPanel({
     const fixed =
       answer.kind === "greeting" ? t("answer.greeting")
         : answer.kind === "capabilities" ? t(answer.capabilities?.data ? "answer.capabilities" : "answer.capabilitiesHelpOnly")
-        : answer.kind === "refused" ? t(answer.notice === "advice" ? "answer.refusedAdvice" : "answer.refused")
+        : answer.kind === "refused" ? t(answer.notice && Object.hasOwn(REFUSED_TEXT, answer.notice) ? REFUSED_TEXT[answer.notice] : "answer.refused")
           : answer.kind === "data_later" ? t("answer.dataLater")
             : answer.kind === "data_paused" ? t("answer.dataPaused")
               : answer.kind === "no_source" ? t("answer.noSource")

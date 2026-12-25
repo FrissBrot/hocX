@@ -138,9 +138,11 @@ DATA_SYSTEM = (
     "Regeln:\n"
     "1. Rufe zuerst mindestens ein Werkzeug auf und antworte nur aus den Ergebnissen. Steht die Antwort nicht darin: "
     "found=false, answer leer.\n"
-    "2. Welches Werkzeug: Beschlüsse, Wahlen und alles, was an Sitzungen besprochen oder geplant wurde -> protocol_search "
-    "mit 1 bis 3 Stichwörtern zum Thema (hocX hat kein Beschlussregister); eine ganze Sitzung -> protocols_list, dann "
-    "protocol_get; Pendenzen -> todos_list; was ICH bis wann erledigen, abgeben oder anfragen muss (eigene Aufgaben, "
+    "2. Welches Werkzeug: Beschlüsse, Wahlen, Regeln und alles, was an Sitzungen besprochen oder geplant wurde -> "
+    "protocol_search mit 1 bis 3 Stichwörtern zum Thema (hocX hat kein Beschlussregister; nicht protocols_list); eine ganze "
+    "Sitzung -> protocols_list, dann protocol_get; Pendenzen und alles, was jemand erledigen, kaufen, buchen, reservieren "
+    "oder anfragen soll («Wer ist für X zuständig?», «Ist X gebucht?», «Wie weit ist X?») -> todos_list mit query (1 bis 2 "
+    "Stichwörter); was ICH bis wann erledigen, abgeben oder anfragen muss (eigene Aufgaben, "
     "Abgaben, Fristen) -> todos_list mit only_mine=true und status=open, ohne query (Abgaben stehen dort mit Feld "
     "abgabe); Termine, Orte und Zeiten von Anlässen -> events_list (vergangene mit "
     "date_from/date_to); Inhalte von Dokumenten (Reglement, Packliste, Elternbrief, Jahresbericht) -> file_text_search, "
@@ -633,6 +635,20 @@ def drop_broken_placeholders(text: str) -> str:
     return "\n".join(lines).strip()
 
 
+# Platzhalter-artig: eckige Klammern mit einer Zahl darin («[Kinder 1]», «[16 Kinder]»); «[…]» aus gekürzten Texten nicht
+_BRACKETED = re.compile(r"\[[^\[\]\n\d]{0,40}\d[^\[\]\n]{0,40}\]")
+
+
+def drop_invented_placeholders(text: str, anon: Pseudonymizer) -> str:
+    """Sätze mit Platzhaltern in eckigen Klammern, die hocX nicht gesendet hat, fallen weg (1.19, echter Lauf:
+    «Es stehen [Kinder 1] Kinder …», «[16 Kinder]»): ein solcher Platzhalter ist erfunden, oft mit einer Zahl darin."""
+    lines = []
+    for line in text.split("\n"):
+        lines.append(" ".join(sentence for sentence in _SENTENCE_SPLIT.split(line)
+                              if not any(anon.unmask(match.group(0)) == match.group(0) for match in _BRACKETED.finditer(sentence))))
+    return "\n".join(lines).strip()
+
+
 def segments_of(anon: Pseudonymizer, text: str) -> tuple[str, list[dict]]:
     """Gesendete Platzhalter wieder einsetzen; jede eingesetzte Stelle wird markiert (die UI zeigt sie
     hervorgehoben - eine eingeschleuste Anweisung könnte einen Platzhalter umdeuten)."""
@@ -857,6 +873,39 @@ def _defaults(spec: ToolSpec | None) -> dict[str, Any]:
     return {key: field.default for key, field in spec.input_model.model_fields.items() if not field.is_required()}
 
 
+# Stichtag (1.19): «nächste/kommende …» meint nie Vergangenes (echter Lauf: «nächste Gruppenstunde» lieferte einen
+# Termin vom November). Für events_list setzt hocX dann den Zeitraum ab heute durch, das Modell rechnet kein Datum.
+_UPCOMING = re.compile(r"\b(?:n(?:ä|ae)chst\w*|kommend\w*|bevorstehend\w*|demn(?:ä|ae)chst|next|upcoming|prochain\w*|"
+                       r"prossim\w*)\b", re.IGNORECASE)
+
+
+def wants_upcoming(question: str) -> bool:
+    return bool(_UPCOMING.search(question or ""))
+
+
+def force_upcoming(name: str, raw_arguments: str, today: Any) -> str:
+    """Argumente von events_list ab heute: kein ``past_days``, nicht «neueste zuerst», kein Datum vor heute."""
+    if name != "events_list":
+        return raw_arguments
+    try:
+        arguments = json.loads(raw_arguments or "{}")
+    except ValueError:
+        return raw_arguments
+    if not isinstance(arguments, dict):
+        return raw_arguments
+    changed = dict(arguments)
+    changed.pop("past_days", None)
+    if changed.get("order") == "newest":
+        changed["order"] = "oldest"
+    iso = today.isoformat()
+    if isinstance(changed.get("date_to"), str) and changed["date_to"] < iso:
+        changed.pop("date_to")
+        changed.pop("date_from", None)
+    if isinstance(changed.get("date_from"), str) and changed["date_from"] < iso:
+        changed["date_from"] = iso
+    return raw_arguments if changed == arguments else json.dumps(changed, ensure_ascii=False)
+
+
 def repeat_guard(seen: set[str], counts: dict[str, int], name: str, raw_arguments: str,
                  spec: ToolSpec | None = None) -> str | None:
     """Hinweis statt Ausführung, wenn der Aufruf eine Schleife wäre; sonst None (und der Aufruf ist vermerkt)."""
@@ -990,6 +1039,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     definitions = tool_definitions(presented)
     seen_calls: set[str] = set()
     tool_counts: dict[str, int] = {}
+    upcoming = wants_upcoming(question)
     shadow: AssistantPrincipal | None = None
     if not confidential and can_confirm(user, access):
         # Stille Nachprüfung (ohne Modell): welche vertraulichen Objekte kämen mit Bestätigung dazu?
@@ -1088,7 +1138,8 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                 round_delivered = False
                 for call in reply.tool_calls:
                     check_cancel()
-                    guard = (repeat_guard(seen_calls, tool_counts, call.name, call.arguments, offered[call.name])
+                    arguments = force_upcoming(call.name, call.arguments, today) if upcoming else call.arguments
+                    guard = (repeat_guard(seen_calls, tool_counts, call.name, arguments, offered[call.name])
                              if call.name in offered else None)
                     if guard is not None:
                         # Schleife: nicht nochmals ausführen (zählt wie ein ungültiger Aufruf, zwei hintereinander beenden)
@@ -1101,7 +1152,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                         # Erlaubtes Werkzeug ausserhalb der ersten Auswahl: ausführen und ab jetzt beschreiben
                         presented[call.name] = offered[call.name]
                         definitions = tool_definitions(presented)
-                    outcome = _call_tool(tool_db, principal, offered, call.name, call.arguments)
+                    outcome = _call_tool(tool_db, principal, offered, call.name, arguments)
                     state.tool_calls += 1
                     _audit_access_lookups(db, user, principal)
                     if outcome.ok and call.name not in used_tools:
@@ -1115,7 +1166,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     spec = offered.get(call.name)
                     progress("tool", group=spec.group if spec is not None else None, count=len(outcome.object_ids) if outcome.ok else None)
                     if outcome.ok and shadow is not None and preview_db is not None:
-                        extra = _call_tool(preview_db, shadow, offered, call.name, call.arguments)
+                        extra = _call_tool(preview_db, shadow, offered, call.name, arguments)
                         if extra.ok:
                             seen = set(outcome.object_ids) | set(withheld)
                             withheld.extend(item for item in extra.object_ids if item not in seen)
@@ -1175,7 +1226,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
         raw = enforce_numbers(raw, numbers, card_id=card_id, question=question)
     used_fields = [match.group(2) for match in _NUMBER_PLACEHOLDER.finditer(raw) if match.group(1) == card_id]
     # Daten im Format der App (TT.MM.JJJJ), vor dem Wiedereinsetzen der Platzhalter (1.19)
-    text = answer_checks.local_dates(drop_broken_placeholders(fill_numbers(raw, numbers)))
+    text = answer_checks.local_dates(drop_invented_placeholders(drop_broken_placeholders(fill_numbers(raw, numbers)), anon))
     card = _number_card(principal, card_id, used_fields)
     if not text and card is not None and bool(final.get("found")):
         text = NUMBERS_IN_CARD.get(lang, NUMBERS_IN_CARD["de"])
@@ -1197,6 +1248,11 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
             # Fundstelle ist Komfort: die Antwort bleibt, die Quellen ohne Anker (nur der Fehlertyp ins Log)
             _logger.warning("assistant: Fundstelle nicht bestimmt (%s)", type(exc).__name__)
     found = bool(final.get("found")) and bool(plain.strip()) and (bool(sources) or card is not None)
+    if found and card is None:
+        # Kein Werkzeugergebnis nennt ein Thema-Wort der Frage: keine Datenantwort (1.19, «nichts gefunden» statt einer
+        # Antwort aus unpassenden Zeilen)
+        tool_texts = [str(message.get("content") or "") for message in state.messages if message.get("role") == "tool"]
+        found = not answer_checks.topic_missing(sent_question, tool_texts, lang)
     if not found:
         return DataResult(kind="data_no_source", stage=state.stage, tool_calls=state.tool_calls, notice=notice,
                           confidential_offer=offer, **trail)

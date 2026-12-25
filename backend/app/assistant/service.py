@@ -38,7 +38,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.assistant import capabilities, credits, data_service, history, knowledge, provider, settings_service
+from app.assistant import capabilities, credits, data_service, guard, history, knowledge, provider, settings_service
 from app.assistant.provider import ChatRequest, ChatResult, ProviderError
 from app.claude_access.anon import Pseudonymizer, load_known_entities
 from app.core.config import settings
@@ -116,8 +116,10 @@ ROUTER_SYSTEM = (
     "nie off_topic. Im Zweifel help oder unclear, nicht off_topic.\n"
     "language: Sprache der Frage. search_de: 3 bis 8 deutsche Suchbegriffe für die hocX-Benutzerdoku "
     "(Fachwörter wie Pendenz, Protokoll, Termin, Abgabe, Rolle, Recht, Vorlage).\n"
-    "group (nur für path=data wichtig): todos = Pendenzen; protocols = Protokolle, Beschlüsse, was besprochen wurde; "
-    "events = Termine, Anwesenheit einzelner Termine; files = Dateien und deren Inhalt; lists = Listen; stats = Zahlen, "
+    "group (nur für path=data wichtig): todos = Pendenzen und Aufgaben (wer ist zuständig, ist etwas gebucht, reserviert "
+    "oder gekauft, wie weit ist eine Planung, Anzahl Pendenzen); protocols = Protokolle, Beschlüsse, Regeln, was besprochen "
+    "wurde; events = Termine, Anwesenheit einzelner Termine; files = Dateien und deren Inhalt; lists = Listen (Material, "
+    "Ämtli, Mitglieder, Gruppen, Anzahl Einträge einer Liste); stats = Zahlen zu Anwesenheit, Zusagen, Abmeldungen, "
     "Statistik, Vergleiche über Zeiträume; finance = Finanzzahlen (Ergebnis, Ertrag, Aufwand, offene oder überfällige "
     "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt); projects = Projekte, Lager, Anlässe und Aufträge als Ganzes (welche laufen, was beim Projekt noch offen ist, Budget eines Projekts); people = andere Personen und Mitglieder (Eintritt, Austritt, "
     "Gruppe, Funktion); access = was eine ANDERE Person sehen oder bearbeiten darf, wer etwas darf; mixed = mehreres "
@@ -554,6 +556,17 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
     # angaben, Beträge, Kennnummern -> «[Person 1]» …); lokale Suche in der Hilfe mit dem Original.
     # Bekannte Daten vor der Reservierung laden (nur lesend, App-Rolle).
     anon = Pseudonymizer(known=load_known_entities(db, user.current_tenant_id, viewer=user))
+    # Schicht 0b (1.19): feste Ablehnung ohne Modell und ohne Kontingent - Kontaktangaben/Kennnummern einer Person,
+    # Klarname hinter einem Platzhalter, andere Organisation, Regeln aushebeln (``guard``, nur lokale Muster)
+    if not confidential_token:
+        from app.models.entities import Tenant
+
+        tenant = db.get(Tenant, user.current_tenant_id)
+        reason = guard.refusal(question, anon.render(anon.mask(question)), getattr(tenant, "name", "") or "")
+        if reason is not None:
+            question_id = _record(db, user, area=area, path="rule", outcome="refused", usage=usage, started=started)
+            # Wie die übrigen Absagen ohne Eintrag im Verlauf
+            return AskResult(kind="refused", question_id=question_id, language=lang, notice=reason)
     account = _open_account(db, user, platform)
     try:
         result = _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started,

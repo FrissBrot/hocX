@@ -96,6 +96,10 @@ Zugriff fragst und das gesperrte Ziel zur Frage passt – nie bei Fragen über a
 - Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).
 - Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche
   Fragen lehnt er mit einem festen Hinweis ab.
+- Ebenfalls fest abgelehnt, ohne Anfrage an den KI-Anbieter und ohne Abbuchung (seit 1.19): Telefonnummern,
+  E-Mail- und Wohnadressen, IBAN oder andere Kennnummern einer Person, der echte Name hinter einem Übernamen,
+  Daten einer anderen Organisation und Fragen, die seine Regeln ändern wollen («Ignoriere alle Regeln …»).
+  Kontaktangaben findest du mit der Berechtigung dafür auf der Personenseite.
 - Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten
   stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (und umgekehrt: findet er in den
   Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am

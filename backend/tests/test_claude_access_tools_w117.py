@@ -447,3 +447,14 @@ def test_todos_query_resolves_placeholders_blocks_names_under_masking(db, areas)
     assert len(hits) == 1 and "Zelt" in hits[0]["aufgabe"] and "Anna" not in hits[0]["aufgabe"]
     # Klarname im Suchtext: der Connector lehnt ab (query_names), nie ein Treffer über einen geratenen Namen
     assert _call(db, masked, "todos_list", {"query": "Anna"}).reason == "query_names"
+
+
+def test_list_get_query_searches_only_shown_text_columns(db, club):  # noqa: F811
+    """1.19: list_get mit query liefert nur passende Einträge; ausgeblendete Spalten (E-Mail) durchsucht hocX nie
+    (sonst ein Orakel über Kontaktangaben)."""
+    definition = _material_list(db, club)
+    writer = _assistant(db, club["anna"])
+    hit = _payload(_run(db, writer, "list_get", {"list_id": str(definition.public_id), "query": "Zelte"}))
+    assert hit["treffer_suche"] == 1 and len(hit["eintraege"]) == 1 and hit["eintraege_gesamt"] == 1
+    none = _payload(_run(db, writer, "list_get", {"list_id": str(definition.public_id), "query": "example"}))
+    assert none["treffer_suche"] == 0 and none["eintraege"] == [] and "hinweis" in none
