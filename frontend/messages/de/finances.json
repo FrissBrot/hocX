@@ -2517,5 +2517,12 @@
     "vatReportReduced": "Minderungen",
     "vatReportEmpty": "Keine Vorsteuer im Zeitraum.",
     "vatReportTotal": "Vorsteuer total"
+  },
+  "postingAccounts": {
+    "loadFailed": "Die Konten bzw. Kategorien liessen sich nicht laden. Bitte die Seite neu laden.",
+    "none_income": "Im Buch gibt es noch keine Ertrags-Kategorie.",
+    "none_expense": "Im Buch gibt es noch keine Aufwand-Kategorie.",
+    "none_any": "Im Buch gibt es noch keine Ertrags- oder Aufwand-Kategorie.",
+    "createLink": "Kategorie anlegen"
   }
 }
