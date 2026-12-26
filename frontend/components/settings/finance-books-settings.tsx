@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { MethodSwitchModal } from "@/components/settings/finance-method-switch";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +30,7 @@ const METHODS: Method[] = ["cashbook", "double"];
  * setzen, archivieren). Rechte mandantenweit (finances.manage). Spiegelt den Server-Fetch-/
  * `browserApiFetch`-/`reloadForSession`-Pfad der übrigen Finanzeinstellungen.
  */
-export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initialBooks: FinanceBook[]; readOnly?: boolean }) {
+export function FinanceBooksSettings({ initialBooks, readOnly = false, accountingEnabled = false }: { initialBooks: FinanceBook[]; readOnly?: boolean; accountingEnabled?: boolean }) {
   const t = useTranslations("finances");
   const tCommon = useTranslations("common");
   const showToast = useToast();
@@ -37,6 +38,8 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
   const [books, setBooks] = useState(initialBooks);
   const [showCreate, setShowCreate] = useState(false);
   const [renaming, setRenaming] = useState<FinanceBook | null>(null);
+  // Methode umstellen (1.19 C3): weiteres Buch Kassenbuch -> doppelt, nur bei eingeschalteter Buchhaltung
+  const [switching, setSwitching] = useState<FinanceBook | null>(null);
   const [draft, setDraft] = useState<{ name: string; method: Method; chart: Chart; currency: string }>({
     name: "", method: "cashbook", chart: "verein", currency: "",
   });
@@ -223,6 +226,9 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
     const items = [
       { label: t("books.rename"), onClick: () => { setRenaming(book); setRenameName(book.name); } },
       ...(book.is_default || book.is_archived ? [] : [{ label: t("books.setDefault"), onClick: () => void setDefault(book) }]),
+      ...(accountingEnabled && !book.is_default && !book.is_archived && book.method === "cashbook"
+        ? [{ label: t("books.methodSwitch.menu"), onClick: () => setSwitching(book) }]
+        : []),
       ...(book.is_default
         ? []
         : [{ label: book.is_archived ? t("books.unarchive") : t("books.archive"), onClick: () => void toggleArchive(book), danger: !book.is_archived }]),
@@ -258,6 +264,13 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false }: { initi
       <p className="muted finance-books-help">{t("books.tableHelp")}</p>
       {createModal}
       {renameModal}
+      {canWrite ? (
+        <MethodSwitchModal
+          book={switching}
+          onClose={() => setSwitching(null)}
+          onDone={() => { setSwitching(null); void reload(); reloadForSession("/tenant-settings/finance"); }}
+        />
+      ) : null}
     </ProfileSection>
   );
 }
