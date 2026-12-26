@@ -11,6 +11,10 @@ Je ausgestellte Rechnung, direkt auf den Rohdaten:
 3. Doppisches Buch mit Ausstellungs- oder Eröffnungsbuchung: Ertrag je Konto/Termin/Projekt, Steuer und Rundung = Soll-Stand
    (Netto − Anteil der Gutschriften, ``invoice_ledger.target_state``) - unabhängig vom Weg (vor/nach der Umstellung).
 4. Kassenbuch: keine Debitoren-Bewegung.
+5. Mahngebühren (1.19 M2): ``invoice.fees_rappen`` = Summe der Belastungen/Erlasse, ``fees_paid_rappen`` = Summe der
+   Gebührenanteile der Zahlungen (0 ≤ bezahlt ≤ belastet), ``paid_rappen`` = Zahlungen + Gutschriften; im Kassenbuch hat
+   keine Gebühr eine Hauptbuch-Buchung, der Gebührenanteil einer Kassenbuch-Zahlung ist genau eine Einnahme auf
+   «Mahngebühren»; Rückbuchung = Spiegelbild der Zahlung (Rechnungs- und Gebührenanteil).
 
 Altbestand: ein Storno vor 2190 ohne verknüpfte Storno-Buchung wird nur unter 1. geprüft.
 """
@@ -35,8 +39,38 @@ def _rappen(amount) -> int:
     return int((Decimal(amount) * 100).to_integral_value())
 
 
+def _fees_consistent(db: Session, invoice: Invoice, book: FinanceBook, rows: list) -> bool:
+    fees = invoice_ledger.fees_of(db, invoice)
+    net = sum(int(f.amount_rappen) for f in fees)
+    paid = sum(int(r.fee_rappen or 0) for r in rows)
+    settled = sum(int(r.amount_rappen) for r in rows)
+    if int(invoice.fees_rappen) != net or int(invoice.fees_paid_rappen) != paid or not 0 <= paid <= net:
+        return False
+    if invoice.status not in ("draft",) and int(invoice.paid_rappen) != max(settled, 0):
+        return False
+    accounts = {f.ledger_account_id for f in fees}
+    if len(accounts) > 1:
+        return False
+    by_id = {r.id: r for r in rows}
+    for row in rows:
+        if row.reversed_payment_id is not None:
+            original = by_id.get(row.reversed_payment_id)
+            if original is None or int(original.fee_rappen or 0) != -int(row.fee_rappen or 0):
+                return False
+        if book.method != "double" and int(row.fee_rappen or 0) != 0 and row.booking_ids is not None:
+            fee_txs = [tx for tx in db.scalars(select(FinanceTransaction).where(FinanceTransaction.id.in_(list(row.booking_ids))))
+                       if tx.category_id in accounts]
+            if sum(_rappen(tx.amount) for tx in fee_txs) != int(row.fee_rappen):
+                return False
+    if book.method != "double" and any(f.ledger_entry_id is not None for f in fees):
+        return False
+    return True
+
+
 def invoice_consistent(db: Session, invoice: Invoice, book: FinanceBook, seen: set[int]) -> bool:
     rows = invoice_ledger.rows_of(db, invoice)
+    if not _fees_consistent(db, invoice, book, rows):
+        return False
     for row in rows:
         if row.source == "credit":
             if row.booking_ids or row.finance_transaction_id is not None:
@@ -51,7 +85,7 @@ def invoice_consistent(db: Session, invoice: Invoice, book: FinanceBook, seen: s
         txs = list(db.scalars(select(FinanceTransaction).where(FinanceTransaction.id.in_(ids or [0]))))
         if len(txs) != len(ids) or any(tx.book_id != invoice.book_id for tx in txs):
             return False
-        if sum(_rappen(tx.amount) for tx in txs) != int(row.amount_rappen):
+        if sum(_rappen(tx.amount) for tx in txs) != int(row.amount_rappen) + int(row.fee_rappen or 0):
             return False
         if row.finance_transaction_id is not None and row.finance_transaction_id not in ids:
             return False

@@ -78,14 +78,15 @@ def _book_entry(by_book: dict, masker, public_id, name: str, currency: str) -> d
         "Personen, Rechnungsnummern oder IBAN): Ergebnis/Ertrag/Aufwand je Geschäftsjahr und Buch, offene und "
         "überfällige Rechnungen (Anzahl, Summe), bezahlte Beiträge je Lauf (Anzahl, Summe), Kontoauszüge offen zur "
         "Prüfung (Anzahl), Saldo je Geldkonto, Mahnwesen (vorgeschlagene und laufende Mahnungen je Stufe, Rechnungen mit "
-        "Mahnsperre). Beträge kommen als Platzhalter [Betrag n], Anzahlen im Block zahlen."
+        "Mahnsperre, offene Mahngebühren). Offene Summen enthalten offene Mahngebühren. Beträge kommen als Platzhalter "
+        "[Betrag n], Anzahlen im Block zahlen."
     ),
     assistant_description=(
         "Finanzzahlen (hocX rechnet): Ergebnis/Ertrag/Aufwand je Geschäftsjahr, offene/überfällige Rechnungen "
         "(Anzahl + Summe), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung (Anzahl), Saldo je Geldkonto. "
         "Für «wie steht die Kasse», «wie viel ist noch offen/überfällig», «Ergebnis/Gewinn/Verlust letztes Jahr», "
-        "«wie viele Beiträge sind bezahlt», «wie viele Mahnungen sind offen/laufen», «welche Rechnungen sind gesperrt» "
-        "(mahnwesen; Stufe 1 = Erinnerung). Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+        "«wie viele Beiträge sind bezahlt», «wie viele Mahnungen sind offen/laufen», «welche Rechnungen sind gesperrt», "
+        "«wie viel Mahngebühren sind offen» (mahnwesen; Stufe 1 = Erinnerung; offene Summen enthalten Mahngebühren). Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
     ),
 )
 def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Output:
@@ -145,6 +146,10 @@ def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Ou
             if row.metric == "blocked":
                 counts["mahnsperre"] = row.item_count
                 mahn["gesperrt_summe"] = _amount(masker, row.sum_rappen, row.currency)
+            elif row.metric == "fees_open":
+                # Mahngebühren (1.19 M2): offene Gebühren (in den offenen Summen enthalten)
+                counts["rechnungen_mit_offenen_mahngebuehren"] = row.item_count
+                mahn["mahngebuehren_offen"] = _amount(masker, row.sum_rappen, row.currency)
             else:
                 key = "vorgeschlagen" if row.metric == "reminders_proposed" else "versendet_frist_laeuft"
                 counts[f"mahnungen_{key}_stufe_{row.level}"] = row.item_count
@@ -644,7 +649,8 @@ def _payer_entry(link, label: str) -> dict[str, Any]:
     description=(
         "Geschäftspartner (Debitoren, Kreditoren, Kunden, Lieferanten, Eltern als Zahler) als Platzhalter: Art, Rollen, "
         "Status, für welche Mitglieder ein Partner zahlt bzw. wer für ein Mitglied zahlt, offene und überfällige "
-        "Kundenrechnungen und offene Lieferantenrechnungen je Partner (Anzahl, Summe). Nie Namen, Adressen, E-Mail, "
+        "Kundenrechnungen (inkl. offener Mahngebühren, davon_mahngebuehren) und offene Lieferantenrechnungen je Partner "
+        "(Anzahl, Summe). Nie Namen, Adressen, E-Mail, "
         "IBAN, Nummern oder Notizen. Beträge als Platzhalter [Betrag n], von hocX gerechnet."
     ),
     assistant_description=(
@@ -726,7 +732,9 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
                 item["forderungen"] = {
                     "zahlen": {"offen": sum(r.open_count for r in own), "ueberfaellig": sum(r.overdue_count for r in own)},
                     "summen": [{"waehrung": r.currency, "offen": _amount(masker, r.open_rappen, r.currency),
-                                "ueberfaellig": _amount(masker, r.overdue_rappen, r.currency)} for r in own],
+                                "ueberfaellig": _amount(masker, r.overdue_rappen, r.currency),
+                                **({"davon_mahngebuehren": _amount(masker, r.fees_open_rappen, r.currency)}
+                                   if r.fees_open_rappen else {})} for r in own],
                 }
         owed = payables.get(row.partner_id, [])
         if owed:

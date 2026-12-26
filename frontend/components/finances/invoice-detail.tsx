@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { ratePercent } from "@/components/finances/vat-format";
@@ -52,6 +53,7 @@ export function InvoiceDetail({
   const locale = useLocale();
   const showToast = useToast();
   const confirm = useConfirm();
+  const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const money = (rp: number | null | undefined) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
   const vat = invoice.vat ?? null;
 
@@ -83,6 +85,11 @@ export function InvoiceDetail({
   const canCancel = status === "issued";
   const canPdf = status !== "draft";
   const openPositive = invoice.open_rappen > 0;
+  // Mahngebühren (1.19): belastet − erlassen, davon bezahlt; offene Gebühren stecken in open_rappen
+  const fees = invoice.fees_rappen ?? 0;
+  const feesPaid = invoice.fees_paid_rappen ?? 0;
+  const feesOpen = fees - feesPaid;
+  const canWaive = (status === "issued" || status === "partially_paid") && feesOpen > 0;
   const pastDue = invoice.due_date ? invoice.due_date < todayIso() : false;
   const overdue = !!invoice.due_date && openPositive && (status === "issued" || status === "partially_paid") && pastDue;
 
@@ -102,7 +109,7 @@ export function InvoiceDetail({
     setModal("pay");
   }
   function openCredit() {
-    setCreditAmount((invoice.open_rappen / 100).toFixed(2));
+    setCreditAmount((Math.max(0, invoice.open_rappen - feesOpen) / 100).toFixed(2));  // Gutschrift nur auf die Rechnung, nicht auf Gebühren
     setCreditReason("");
     setCreditDate(todayIso());
     setModal("credit");
@@ -165,6 +172,19 @@ export function InvoiceDetail({
     void run(
       () => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/cancel`, { method: "POST", body: JSON.stringify({ reason: cancelReason.trim() }) }),
       "invoices.cancelled"
+    );
+  }
+
+  async function waiveFees() {
+    const reason = await requestReason({
+      title: t("invoices.fees.waiveTitle"),
+      description: t("invoices.fees.waiveDescription", { amount: money(feesOpen) }),
+      confirmLabel: t("invoices.fees.waive"),
+    });
+    if (!reason) return;
+    void run(
+      () => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/fees/waive`, { method: "POST", body: JSON.stringify({ reason }) }),
+      "invoices.fees.waived"
     );
   }
 
@@ -236,6 +256,11 @@ export function InvoiceDetail({
               {t("invoices.reminderBlock.open")}
             </button>
           ) : null}
+          {canWrite && canWaive ? (
+            <button type="button" className="button-secondary button-ghost" onClick={() => void waiveFees()} disabled={busy}>
+              {t("invoices.fees.waive")}
+            </button>
+          ) : null}
           {canWrite && canCredit ? (
             <button type="button" className="button-secondary" onClick={openCredit} disabled={busy}>
               {t("invoices.credit")}
@@ -267,7 +292,8 @@ export function InvoiceDetail({
           </div>
           <div className="invoice-detail-tiles">
             <StatTile label={t("invoices.total")} value={money(invoice.total_rappen)} />
-            <StatTile label={t("invoices.paid")} value={money(invoice.paid_rappen)} />
+            {fees ? <StatTile label={t("invoices.fees.tile")} value={money(fees)} /> : null}
+            <StatTile label={t("invoices.paid")} value={money(invoice.paid_rappen + feesPaid)} />
             <StatTile label={t("invoices.open")} value={money(invoice.open_rappen)} />
           </div>
         </div>
@@ -397,7 +423,7 @@ export function InvoiceDetail({
         {vat ? <p className="field-help">{t("invoices.vat.numberOnInvoice", { number: vat.vat_number })}</p> : null}
 
         <h3 className="invoice-detail-subtitle">{t("invoices.history")}</h3>
-        {invoice.payments.length === 0 && invoice.deliveries.length === 0 ? (
+        {invoice.payments.length === 0 && invoice.deliveries.length === 0 && (invoice.fees ?? []).length === 0 ? (
           <p className="muted">{t("invoices.noHistory")}</p>
         ) : (
           <ul className="invoice-history">
@@ -410,11 +436,23 @@ export function InvoiceDetail({
                 </span>
               </li>
             ))}
+            {(invoice.fees ?? []).map((fee) => (
+              <li key={`f-${fee.id}`} className="invoice-history-item">
+                <span className="invoice-history-when num">{formatDate(fee.fee_on)}</span>
+                <span>
+                  {fee.kind === "charge"
+                    ? t("invoices.fees.historyCharge", { amount: money(fee.amount_rappen), level: fee.level ?? 0 })
+                    : t("invoices.fees.historyWaiver", { amount: money(-fee.amount_rappen) })}
+                  {fee.reason ? ` – ${fee.reason}` : ""}
+                </span>
+              </li>
+            ))}
             {invoice.payments.map((payment) => (
               <li key={`p-${payment.id}`} className="invoice-history-item">
                 <span className="invoice-history-when num">{formatDate(payment.paid_on)}</span>
                 <span>
-                  {payment.source === "credit" ? t("invoices.historyCredit", { amount: money(payment.amount_rappen) }) : t("invoices.historyPayment", { amount: money(payment.amount_rappen) })}
+                  {payment.source === "credit" ? t("invoices.historyCredit", { amount: money(payment.amount_rappen) }) : t("invoices.historyPayment", { amount: money(payment.amount_rappen + (payment.fee_rappen ?? 0)) })}
+                  {payment.fee_rappen ? ` (${t("invoices.fees.historyFeePart", { amount: money(payment.fee_rappen) })})` : ""}
                   {payment.note ? ` – ${payment.note}` : ""}
                 </span>
               </li>
@@ -423,6 +461,7 @@ export function InvoiceDetail({
         )}
       </section>
 
+      {reasonDialog}
       <Modal open={modal === "block"} title={t("invoices.reminderBlock.title")} onClose={() => setModal("none")}
         footer={<div className="modal-actions">
           <button type="button" className="button-ghost" onClick={() => setModal("none")}>{t("invoices.reminderBlock.cancel")}</button>

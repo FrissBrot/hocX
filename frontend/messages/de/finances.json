@@ -679,7 +679,8 @@
       "pfila_misc": "Diverses",
       "vat_payable": "Geschuldete MWST",
       "rounding_difference": "Rundungsdifferenzen",
-      "vat_input": "Vorsteuer"
+      "vat_input": "Vorsteuer",
+      "dunning_fees": "Mahngebühren"
     },
     "title": "Kategorien",
     "description": "Jede Buchung gehört zu einer Kategorie. Daraus entstehen die Auswertung je Jahr und später die Buchhaltung.",
@@ -1619,6 +1620,16 @@
       "activeUntil": "Mahnsperre bis {date}: {reason}",
       "clear": "Sperre aufheben",
       "viaPartner": "Mahnsperre über den Zahler: {reason}"
+    },
+    "fees": {
+      "tile": "Mahngebühren",
+      "waive": "Gebühren erlassen",
+      "waiveTitle": "Mahngebühren erlassen",
+      "waiveDescription": "Die offenen Mahngebühren von {amount} werden erlassen. Bereits bezahlte Gebühren bleiben.",
+      "waived": "Gebühren erlassen.",
+      "historyCharge": "Mahngebühr {amount} (Stufe {level})",
+      "historyWaiver": "Gebühren erlassen: {amount}",
+      "historyFeePart": "davon Gebühren {amount}"
     }
   },
   "myInvoices": {
@@ -1845,13 +1856,13 @@
       "supplier_reference": "Referenz einer Lieferantenrechnung",
       "supplier_iban_amount": "IBAN und Betrag einer Lieferantenrechnung",
       "supplier_amount_differs": "Lieferantenrechnung, Betrag weicht ab",
-      "supplier_double": "Lieferantenrechnung schon bezahlt (Doppelzahlung?)"
+      "supplier_double": "Lieferantenrechnung schon bezahlt (Doppelzahlung?)",
+      "reference_without_fees": "Referenz passt, Rechnungsbetrag ohne Mahngebühr bezahlt"
     },
     "autoMatchLabel": "Zahlungen automatisch buchen",
     "autoMatchHelp": "Eindeutige Treffer (Referenz passt, Betrag stimmt) werden beim Import automatisch gebucht. Alles andere kommt zur Kasse. Jede Auto-Buchung lässt sich rückgängig machen.",
     "autoReminderLabel": "Erinnerungen automatisch senden",
     "autoReminderHelp": "Überfällige Rechnungen werden automatisch per E-Mail erinnert. Ausgeschaltet schlägt hocX die Erinnerungen nur vor; die Kasse sendet sie mit einem Klick.",
-    "noFeesNote": "Erinnerungen enthalten keine Gebühren.",
     "pickInvoiceTitle": "Andere Rechnung wählen",
     "pickInvoiceHint": "Zahlung über {amount} einer offenen Rechnung zuordnen.",
     "pickInvoiceSearch": "Nach Nummer oder Name suchen",
@@ -1976,7 +1987,9 @@
       "balanceIncomplete": "Die Saldo-Kontrolle ist unvollständig, weil Zeilen Fehler haben.",
       "errorRows": "{count, plural, one {# Zeile hat einen Fehler und wird nicht eingelesen (alle unten aufgeführt).} other {# Zeilen haben Fehler und werden nicht eingelesen (alle unten aufgeführt).}}",
       "similar": "{count, plural, one {Zu # Zeile gibt es auf diesem Konto schon eine Buchung mit gleichem Datum und Betrag (z. B. aus camt) – mögliches Duplikat, bitte prüfen.} other {Zu # Zeilen gibt es auf diesem Konto schon Buchungen mit gleichem Datum und Betrag (z. B. aus camt) – mögliche Duplikate, bitte prüfen.}}"
-    }
+    },
+    "stageFee": "Gebühr {kind} (CHF, leer = keine)",
+    "feesNote": "Mahngebühren sind freiwillig (Standard: keine) und ohne MWST. Eine Gebühr wird beim Versand der Stufe auf die Rechnung geschlagen; Zahlungen tilgen zuerst die Gebühren."
   },
   "reminders": {
     "tab": "Erinnerungen",
@@ -2010,7 +2023,8 @@
     "blockedBadge": "gesperrt",
     "printForPost": "Briefe drucken ({count})",
     "letter": "Schreiben",
-    "printFailed": "Die Briefe konnten nicht erstellt werden."
+    "printFailed": "Die Briefe konnten nicht erstellt werden.",
+    "feeBadge": "+ Gebühr {amount}"
   },
   "journal": {
     "lead": "Alle Buchungen nach Soll und Haben.",

@@ -569,14 +569,14 @@ def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str
     roles = roles_of(db, [partner.id]).get(partner.id, [])
     invoice_rows = db.execute(
         text(
-            "SELECT id, number, issue_date, due_date, total_rappen, paid_rappen, currency, status, reference"
-            " FROM invoice WHERE tenant_id = :t AND partner_id = :p AND status <> 'draft' ORDER BY issue_date NULLS LAST, id"
+            "SELECT id, number, issue_date, due_date, total_rappen, paid_rappen, fees_rappen, fees_paid_rappen, currency, status,"
+            " reference FROM invoice WHERE tenant_id = :t AND partner_id = :p AND status <> 'draft' ORDER BY issue_date NULLS LAST, id"
         ),
         {"t": partner.tenant_id, "p": partner.id},
     ).mappings().all()
     payment_rows = db.execute(
         text(
-            "SELECT i.number, p.paid_on, p.amount_rappen, i.currency, p.source FROM invoice_payment p"
+            "SELECT i.number, p.paid_on, p.amount_rappen + p.fee_rappen AS amount_rappen, i.currency, p.source FROM invoice_payment p"
             " JOIN invoice i ON i.id = p.invoice_id AND i.tenant_id = p.tenant_id"
             " WHERE i.tenant_id = :t AND i.partner_id = :p AND i.status <> 'draft' ORDER BY p.paid_on, p.id"
         ),
@@ -603,6 +603,7 @@ def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str
         "invoices": [
             {"number": r["number"], "issue_date": r["issue_date"], "due_date": r["due_date"],
              "total": int(r["total_rappen"]) / 100, "paid": int(r["paid_rappen"]) / 100,
+             "fees": int(r["fees_rappen"]) / 100, "fees_paid": int(r["fees_paid_rappen"]) / 100,
              "currency": r["currency"], "status": r["status"], "reference": r["reference"]}
             for r in invoice_rows
         ],

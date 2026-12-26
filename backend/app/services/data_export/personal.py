@@ -240,14 +240,16 @@ def collect(
         {"number": r["number"], "issue_date": r["issue_date"], "due_date": r["due_date"],
          "total": float(r["total_rappen"]) / 100 if r["total_rappen"] is not None else None,
          "paid": float(r["paid_rappen"]) / 100 if r["paid_rappen"] is not None else None,
+         "fees": float(r["fees_rappen"]) / 100, "fees_paid": float(r["fees_paid_rappen"]) / 100,
          "currency": r["currency"], "status": r["status"], "reference": r["reference"]}
         for r in _rows(db, """
-            SELECT number, issue_date, due_date, total_rappen, paid_rappen, currency, status, reference
+            SELECT number, issue_date, due_date, total_rappen, paid_rappen, fees_rappen, fees_paid_rappen, currency, status, reference
             FROM invoice WHERE tenant_id = :tenant_id AND id = ANY(:ids)
             ORDER BY issue_date NULLS LAST, id
         """, invoice_params)
     ] + [
-        {"number": None, "issue_date": issue_date, "due_date": None, "total": None, "paid": None, "currency": currency,
+        {"number": None, "issue_date": issue_date, "due_date": None, "total": None, "paid": None, "fees": None,
+         "fees_paid": None, "currency": currency,
          "status": "paid" if status == "paid" else "issued", "reference": None}
         for issue_date, status, currency in concerning
     ]
@@ -256,7 +258,7 @@ def collect(
          "amount": float(r["amount_rappen"]) / 100 if r["amount_rappen"] is not None else None,
          "currency": r["currency"], "source": r["source"]}
         for r in _rows(db, """
-            SELECT i.number, p.paid_on, p.amount_rappen, i.currency, p.source
+            SELECT i.number, p.paid_on, p.amount_rappen + p.fee_rappen AS amount_rappen, i.currency, p.source
             FROM invoice_payment p JOIN invoice i ON i.id = p.invoice_id AND i.tenant_id = p.tenant_id
             WHERE i.tenant_id = :tenant_id AND i.id = ANY(:ids)
             ORDER BY p.paid_on, p.id
@@ -784,7 +786,7 @@ _SECTIONS: dict[str, list[str]] = {
     "payer_links": ["direction", "other", "status", "source", "valid_from", "valid_to"],
     "projects": ["number", "title", "role", "status", "start_date", "end_date"],
     "time_entries": ["date", "project", "activity", "minutes", "rounded_minutes", "billable", "status", "description"],
-    "invoices": ["number", "issue_date", "due_date", "total", "paid", "currency", "status", "reference"],
+    "invoices": ["number", "issue_date", "due_date", "total", "paid", "fees", "fees_paid", "currency", "status", "reference"],
     "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
     "invoice_reminders": ["number", "level", "status", "created_at", "sent_at"],
     "todos": ["task", "due_date", "status", "completed_at", "protocol", "notes"],

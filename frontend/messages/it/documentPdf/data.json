@@ -392,7 +392,9 @@
       "entry_number": "Registrazione n.",
       "account": "Conto",
       "debit": "Dare",
-      "credit": "Avere"
+      "credit": "Avere",
+      "fees": "Spese di sollecito",
+      "fees_paid": "Spese pagate"
     },
     "file": {
       "workbook": "Rapporto dati",

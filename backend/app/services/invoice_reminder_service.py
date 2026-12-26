@@ -1,4 +1,4 @@
-"""Zahlungserinnerungen für überfällige Rechnungen (F6, 1.18), buch-fähig, **ohne Gebühren**.
+"""Zahlungserinnerungen für überfällige Rechnungen (F6, 1.18), buch-fähig.
 
 Der Job ``finance_reminders`` (täglich ab 06:00 Europe/Zurich) legt je überfällige Rechnung und je
 Stufe einen Vorschlag (``invoice_reminder``) an. Die Stufen und ihre Tage kommen aus dem Buch
@@ -6,6 +6,10 @@ Stufe einen Vorschlag (``invoice_reminder``) an. Die Stufen und ihre Tage kommen
 
 1.19 M-a (Entscheide M1/M3/M6): bis drei Stufen, jede versendete Mahnung setzt eine neue Frist (``due_on``), die nächste
 Stufe kommt erst danach; Mahnsperre je Rechnung bzw. je Geschäftspartner unterdrückt Vorschlag und Versand.
+
+1.19 M2: optionale Gebühr je Stufe (``finance_book.reminder_fees_rappen``, Standard keine). Sie wird belastet, sobald die
+Mahnung als versendet gilt (E-Mail eingereiht, automatisch oder «per Post»), höchstens einmal je Mahnung
+(``invoice_service.charge_reminder_fee``).
 
 * ``suggest`` (Standard): Vorschlag (``mode='manual'``). Die Kasse sieht «n Erinnerungen bereit» und
   sendet sie gesammelt mit einem Klick.
@@ -23,6 +27,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.documents.locking import lock_row
@@ -121,7 +126,7 @@ def _suppressed(db: Session, invoice: Invoice, now: datetime) -> bool:
         select(InvoicePayment.id).where(
             InvoicePayment.invoice_id == invoice.id,
             InvoicePayment.source == "bank",
-            InvoicePayment.amount_rappen > 0,
+            InvoicePayment.amount_rappen + InvoicePayment.fee_rappen > 0,  # auch reine Gebührenzahlung (1.19 M2)
             InvoicePayment.created_at >= since,
         )
     )
@@ -200,18 +205,26 @@ def scan(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         )
         db.add(reminder)
         db.flush()
-        if mode == "auto":
-            delivery = _enqueue_delivery(db, invoice)
-            if delivery is not None:
-                reminder.delivery_id = delivery.id
+        if mode == "auto" and ((invoice.recipient_snapshot or {}).get("email") or "").strip():
+            # Gebühr und Versand gemeinsam (Sicherungspunkt): scheitert die Gebühr, bleibt die Mahnung Vorschlag
+            savepoint = db.begin_nested()
+            try:
+                charge_fee(db, invoice, reminder, actor_user_id=None, on=today)
+                delivery = _enqueue_delivery(db, invoice)
+                reminder.delivery_id = delivery.id if delivery is not None else None
                 reminder.status = "sent"
                 reminder.sent_at = now
                 reminder.due_on = deadline(book, today)
+                savepoint.commit()
                 counts["auto_sent"] += 1
-            else:
-                counts["proposed"] += 1  # keine E-Mail-Adresse: bleibt Vorschlag (Kasse druckt)
+            except (ReminderError, SQLAlchemyError) as exc:  # nächste Rechnung; Fehler sichtbar im Fehlerprotokoll
+                savepoint.rollback()
+                from app.core.error_log import record_system_error
+
+                record_system_error(db, exc=exc, tenant_id=invoice.tenant_id)
+                counts["proposed"] += 1
         else:
-            counts["proposed"] += 1
+            counts["proposed"] += 1  # Vorschlag; ohne E-Mail-Adresse druckt die Kasse
     db.commit()
     return counts
 
@@ -260,10 +273,18 @@ def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid
         if blocked(db, invoice, now.date()):
             result["skipped"] += 1  # inzwischen gesperrt: Vorschlag bleibt, wird nicht versendet
             continue
-        delivery = _enqueue_delivery(db, invoice)
-        if delivery is None:
+        if not ((invoice.recipient_snapshot or {}).get("email") or "").strip():
             result["skipped"] += 1
             continue
+        savepoint = db.begin_nested()  # vor dem Versand: das Schreiben zeigt die Gebühr; scheitert sie, bleibt der Vorschlag
+        try:
+            charge_fee(db, invoice, reminder, actor_user_id=actor_user_id, on=now.date())
+        except ReminderError:
+            savepoint.rollback()
+            result["skipped"] += 1
+            continue
+        savepoint.commit()
+        delivery = _enqueue_delivery(db, invoice)
         book = db.get(FinanceBook, invoice.book_id)
         reminder.delivery_id = delivery.id
         reminder.status = "sent"
@@ -290,12 +311,35 @@ def mark_sent_by_post(db: Session, *, tenant_id: int, reminder_public_id: uuid.U
     if blocked(db, invoice, now.date()):
         raise ReminderError("Für diese Rechnung gilt eine Mahnsperre.", code="blocked")
     book = db.get(FinanceBook, invoice.book_id)
+    charge_fee(db, invoice, reminder, actor_user_id=actor_user_id, on=now.date())
     reminder.status = "sent"
     reminder.sent_at = now
     reminder.due_on = deadline(book, now.date()) if book is not None else None
     reminder.created_by = reminder.created_by or actor_user_id
     db.flush()
     return reminder
+
+
+def charge_fee(db: Session, invoice: Invoice, reminder: InvoiceReminder, *, actor_user_id: int | None, on) -> None:
+    """Gebühr der Stufe belasten (1.19 M2); fachliche Fehler als ``ReminderError`` (Route 409/422, Job: bleibt Vorschlag)."""
+    from app.services import invoice_service
+
+    try:
+        invoice_service.charge_reminder_fee(db, invoice, reminder, actor_user_id=actor_user_id, on=on)
+    except invoice_service.InvoiceError as exc:
+        raise ReminderError(str(exc), code=f"fee_{exc.code}") from exc
+
+
+def stage_fee(book: FinanceBook | None, level: int) -> int:
+    """Gebühr einer Stufe laut Buch (0 = keine), für Vorschau und Liste."""
+    from app.services import invoice_math
+
+    if book is None:
+        return 0
+    try:
+        return invoice_math.stage_fee_rappen(list(book.reminder_fees_rappen or []), int(level))
+    except ValueError:
+        return 0
 
 
 def stage_count(book: FinanceBook | None) -> int:

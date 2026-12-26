@@ -39,6 +39,7 @@ from app.models.entities import (
     InvoiceDelivery,
     InvoiceLine,
     InvoicePayment,
+    InvoiceReminder,
     LedgerAccount,
     PersonContact,
 )
@@ -197,6 +198,10 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
     address_visible = _address_visible(invoice, user)
     lines = invoice_service.lines_of(db, invoice.id)
     payments = invoice_service.payments_of(db, invoice.id)
+    fees = invoice_service.fees_of(db, invoice.id)
+    reminder_ids = [f.reminder_id for f in fees if f.reminder_id is not None]
+    levels = dict(db.execute(select(InvoiceReminder.id, InvoiceReminder.level).where(
+        InvoiceReminder.id.in_(reminder_ids), InvoiceReminder.tenant_id == invoice.tenant_id)).all()) if reminder_ids else {}
     deliveries = list(
         db.scalars(select(InvoiceDelivery).where(InvoiceDelivery.invoice_id == invoice.id).order_by(InvoiceDelivery.id))
     )
@@ -218,7 +223,14 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         currency=invoice.currency,
         total_rappen=invoice.total_rappen,
         paid_rappen=invoice.paid_rappen,
-        open_rappen=invoice.total_rappen - invoice.paid_rappen,
+        open_rappen=invoice_service.open_from_columns(invoice),
+        fees_rappen=int(invoice.fees_rappen or 0),
+        fees_paid_rappen=int(invoice.fees_paid_rappen or 0),
+        fees=[
+            sch.InvoiceFeeRead(id=f.public_id, kind=f.kind, amount_rappen=int(f.amount_rappen), fee_on=f.fee_on,
+                               level=levels.get(f.reminder_id), reason=f.reason, created_at=f.created_at)
+            for f in fees
+        ],
         issue_date=invoice.issue_date,
         due_date=invoice.due_date,
         draft_issue_date=invoice.draft_issue_date,
@@ -247,7 +259,7 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         payments=[
             sch.InvoicePaymentRead(
                 id=p.public_id, amount_rappen=p.amount_rappen, paid_on=p.paid_on, source=p.source,
-                auto=p.auto, note=p.note, created_at=p.created_at,
+                auto=p.auto, note=p.note, created_at=p.created_at, fee_rappen=int(p.fee_rappen or 0),
             )
             for p in payments
         ],
@@ -459,7 +471,7 @@ def list_invoices(
         sch.InvoiceListItem(
             id=inv.public_id, number=inv.number, status=inv.status,
             recipient_name=inv.recipient_snapshot.get("name", ""), currency=inv.currency,
-            total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
+            total_rappen=inv.total_rappen, open_rappen=invoice_service.open_from_columns(inv),
             issue_date=inv.issue_date, due_date=inv.due_date,
             overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < swiss_today()),
             delivery_channel=_delivery_channel(inv, channels.get(inv.id), member_partners),
@@ -550,7 +562,8 @@ def _delivery_channel(inv: Invoice, last_channel: str | None, member_partners: s
 
 def _summary(db: Session, tenant_id: int, book_id: int) -> sch.InvoiceSummary:
     base = select(
-        func.count(), func.coalesce(func.sum(Invoice.total_rappen - Invoice.paid_rappen), 0)
+        func.count(), func.coalesce(func.sum(
+            Invoice.total_rappen - Invoice.paid_rappen + Invoice.fees_rappen - Invoice.fees_paid_rappen), 0)
     ).where(Invoice.tenant_id == tenant_id, Invoice.book_id == book_id)
     open_count, open_sum = db.execute(
         base.where(Invoice.status.in_(("issued", "partially_paid")))
@@ -814,6 +827,28 @@ def cancel_invoice(invoice_id: uuid.UUID, payload: sch.CancelRequest,
     return _read(db, user, invoice)
 
 
+@router.post("/finance/invoices/{invoice_id}/fees/waive", response_model=sch.InvoiceRead)
+def waive_fees(invoice_id: uuid.UUID, payload: sch.WaiveFeesRequest,
+               db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Offene Mahngebühren erlassen (1.19 M2): Grund Pflicht, auditiert; doppelt mit Gegenbuchung."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        row = invoice_service.waive_fees(db, invoice, actor_user_id=user.user_id, reason=payload.reason)
+        audit.log(db, action="finance_invoice.fees_waived", actor=user, entity_type="invoice",
+                  entity_id=invoice.id, details={"amount_rappen": -int(row.amount_rappen)}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
 @router.get("/finance/invoices/{invoice_id}/pdf")
 def invoice_pdf_route(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_READ)
@@ -900,8 +935,6 @@ def print_invoices(payload: sch.PrintRequest, book: Annotated[uuid.UUID | None, 
 
 
 def _reminder_pair(db: Session, user: CurrentUser, reminder_id: uuid.UUID):
-    from app.models.entities import InvoiceReminder
-
     reminder = public_id_service.get_by_public_id(db, InvoiceReminder, reminder_id, tenant_id=user.current_tenant_id)
     invoice = db.get(Invoice, reminder.invoice_id) if reminder is not None else None
     if reminder is None or invoice is None or invoice.tenant_id != user.current_tenant_id or reminder.status == "cancelled":
@@ -939,7 +972,6 @@ def print_reminders_for_post(payload: sch.ReminderPrintRequest, db: Session = De
     """Sammel-PDF für den Briefversand (Entscheid M4): je ausgewählte Erinnerung ohne E-Mail-Empfänger das Mahnschreiben
     und die Originalrechnung. Nur für die Kasse mit zweitem Faktor wie der Sammeldruck, protokolliert ohne Namen."""
     from app.documents import reminder_pdf
-    from app.models.entities import InvoiceReminder
     from app.services import invoice_reminder_service
 
     require_permission(user, P.FINANCES_MANAGE)
@@ -968,6 +1000,12 @@ def print_reminders_for_post(payload: sch.ReminderPrintRequest, db: Session = De
     now = datetime.now(invoice_reminder_service.TZ)
     for reminder, invoice in pairs:
         if reminder.status == "proposed":
+            try:
+                # Gebühr der Stufe (1.19 M2) vor dem Rendern: der Brief nennt sie und den neuen offenen Betrag
+                invoice_reminder_service.charge_fee(db, invoice, reminder, actor_user_id=user.user_id, on=now.date())
+            except invoice_reminder_service.ReminderError as exc:
+                db.rollback()
+                raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
             reminder.status, reminder.sent_at = "sent", now
             reminder.due_on = invoice_reminder_service.deadline(db.get(FinanceBook, invoice.book_id), now.date())
             reminder.created_by = reminder.created_by or user.user_id
@@ -1026,7 +1064,7 @@ def my_invoices(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
         out.append(
             sch.MyInvoiceRead(
                 id=inv.public_id, number=inv.number, status=inv.status, currency=inv.currency,
-                total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
+                total_rappen=inv.total_rappen, open_rappen=invoice_service.open_from_columns(inv),
                 issue_date=inv.issue_date, due_date=inv.due_date, paid_on=paid_on,
             )
         )
