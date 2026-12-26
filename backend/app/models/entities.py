@@ -3451,7 +3451,7 @@ class Invoice(Base):
         Index("uq_invoice_number", "tenant_id", "number", unique=True, postgresql_where=text("number IS NOT NULL")),
         Index("uq_invoice_reference", "tenant_id", "reference", unique=True, postgresql_where=text("reference IS NOT NULL")),
         CheckConstraint(
-            "status IN ('draft','issued','partially_paid','paid','cancelled','credited')",
+            "status IN ('draft','issued','partially_paid','paid','cancelled','credited','written_off')",
             name="ck_invoice_status",
         ),
         CheckConstraint("currency IN ('CHF','EUR')", name="ck_invoice_currency"),
@@ -3580,7 +3580,7 @@ class InvoicePayment(Base):
     __tablename__ = "invoice_payment"
     __table_args__ = (
         Index("idx_invoice_payment_invoice", "invoice_id", "paid_on"),
-        CheckConstraint("source IN ('manual','bank','credit')", name="ck_invoice_payment_source"),
+        CheckConstraint("source IN ('manual','bank','credit','write_off')", name="ck_invoice_payment_source"),
         CheckConstraint("amount_rappen <> 0 OR fee_rappen <> 0", name="ck_invoice_payment_amount"),
         CheckConstraint(
             "fee_rappen = 0 OR (source <> 'credit' AND ((fee_rappen > 0 AND amount_rappen >= 0) "

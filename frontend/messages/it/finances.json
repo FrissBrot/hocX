@@ -680,7 +680,8 @@
       "vat_payable": "IVA dovuta",
       "rounding_difference": "Differenze di arrotondamento",
       "vat_input": "Imposta precedente",
-      "dunning_fees": "Spese di sollecito"
+      "dunning_fees": "Spese di sollecito",
+      "bad_debt": "Perdite su debitori"
     },
     "title": "Categorie",
     "description": "Ogni registrazione appartiene a una categoria. Ne derivano l'analisi annuale e, in seguito, la contabilità.",
@@ -1313,7 +1314,8 @@
       "partially_paid": "Parzialmente pagata",
       "paid": "Pagata",
       "cancelled": "Annullata",
-      "credited": "Nota di credito"
+      "credited": "Nota di credito",
+      "written_off": "Registrata come perdita"
     },
     "overdue": "Scaduta",
     "new": "Nuova fattura",
@@ -1484,7 +1486,7 @@
     "issueBlockedHint": "Emissione non possibile: controlla il destinatario e almeno una posizione.",
     "searchPlaceholder": "Cerca numero o persona",
     "searchClear": "Cancella la ricerca",
-    "filterCancelledCredited": "Annullate/Accreditate",
+    "filterCancelledCredited": "Annullate/Accreditate/In perdita",
     "colDispatch": "Invio",
     "colActions": "Azioni",
     "actionOpen": "Apri",
@@ -1593,7 +1595,7 @@
       "colNet": "Cifra d’affari netta",
       "colVat": "IVA",
       "colTotal": "Totale",
-      "colCredited": "di cui dedotto (note di credito, annullamenti)",
+      "colCredited": "di cui dedotto (note di credito, annullamenti, perdite)",
       "loading": "Caricamento …",
       "empty": "Nessuna fattura con IVA in questo periodo.",
       "sum": "Totale",
@@ -1630,6 +1632,21 @@
       "historyCharge": "Spese di sollecito {amount} (livello {level})",
       "historyWaiver": "Spese condonate: {amount}",
       "historyFeePart": "di cui spese {amount}"
+    },
+    "writeOff": {
+      "open": "Registrare come perdita",
+      "title": "Registrare come perdita",
+      "description": "L’importo aperto di {amount} (fattura e spese di sollecito) viene registrato come perdita su debitori; l’IVA viene ridotta proporzionalmente. La registrazione può essere stornata.",
+      "confirm": "Registrare",
+      "stepUp": "Conferma la registrazione della perdita o lo storno con il tuo secondo fattore.",
+      "done": "Registrata come perdita.",
+      "reverse": "Stornare la perdita",
+      "reverseTitle": "Stornare la perdita",
+      "reverseDescription": "La fattura sarà di nuovo aperta; la perdita e la riduzione IVA vengono stornate.",
+      "reversed": "Perdita stornata.",
+      "history": "Registrata come perdita: {amount}",
+      "historyReversed": "Perdita stornata: {amount}",
+      "tile": "In perdita"
     }
   },
   "myInvoices": {
@@ -1857,7 +1874,8 @@
       "supplier_iban_amount": "IBAN e importo di una fattura fornitore",
       "supplier_amount_differs": "Fattura fornitore, importo diverso",
       "supplier_double": "Fattura fornitore già pagata (doppio pagamento?)",
-      "reference_without_fees": "Riferimento corretto, importo della fattura pagato senza le spese di sollecito"
+      "reference_without_fees": "Riferimento corretto, importo della fattura pagato senza le spese di sollecito",
+      "reference_written_off": "Riferimento corretto, la fattura è registrata come perdita (stornare prima la perdita)"
     },
     "autoMatchLabel": "Contabilizza i pagamenti automaticamente",
     "autoMatchHelp": "Le corrispondenze chiare (riferimento corretto, importo esatto) vengono contabilizzate automaticamente all'importazione. Il resto va alla cassa. Ogni registrazione automatica può essere annullata.",

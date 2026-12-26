@@ -232,7 +232,7 @@ export function InvoicesView({
                   {
                     value: "cancelled_credited",
                     label: t("invoices.filterCancelledCredited"),
-                    count: (summary.status_counts?.cancelled ?? 0) + (summary.status_counts?.credited ?? 0),
+                    count: (summary.status_counts?.cancelled ?? 0) + (summary.status_counts?.credited ?? 0) + (summary.status_counts?.written_off ?? 0),
                   },
                 ]}
                 value={filter}

@@ -72,7 +72,7 @@ def invoice_consistent(db: Session, invoice: Invoice, book: FinanceBook, seen: s
     if not _fees_consistent(db, invoice, book, rows):
         return False
     for row in rows:
-        if row.source == "credit":
+        if row.source in ("credit", "write_off"):
             if row.booking_ids or row.finance_transaction_id is not None:
                 return False
             continue

@@ -73,6 +73,7 @@ export const HELP_TARGETS = {
   "profile.contact": { kind: "action", route: "/profile" },
   "finances.invoices": { kind: "page", route: "/finances/invoices" },
   "finances.invoices.new": { kind: "action", route: "/finances/invoices" },
+  "finances.invoices.write_off": { kind: "action", route: "/finances/invoices" },
   "finances.invoices.settings": { kind: "action", route: "/finances/invoices" },
   "finances.invoices.vat_report": { kind: "action", route: "/finances/invoices" },
   "finances.invoices.service_date": { kind: "action", route: "/finances/invoices" },

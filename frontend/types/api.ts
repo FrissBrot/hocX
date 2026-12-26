@@ -3226,7 +3226,7 @@ export type FinanceBook = {
 };
 
 // Rechnungen mit QR (F4, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).
-export type InvoiceStatus = "draft" | "issued" | "partially_paid" | "paid" | "cancelled" | "credited";
+export type InvoiceStatus = "draft" | "issued" | "partially_paid" | "paid" | "cancelled" | "credited" | "written_off";
 export type InvoiceReferenceType = "QRR" | "SCOR" | "NON";
 
 export type InvoiceAddress = {
@@ -3468,6 +3468,8 @@ export type InvoiceRead = {
   fees_rappen?: number;
   fees_paid_rappen?: number;
   fees?: InvoiceFee[];
+  /** «Als Verlust ausbuchen» möglich (1.19): offen und letzte Mahnstufe versendet. */
+  write_off_allowed?: boolean;
   lines: InvoiceLine[];
   payments: InvoicePayment[];
   deliveries: InvoiceDelivery[];

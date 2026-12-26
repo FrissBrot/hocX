@@ -78,7 +78,8 @@ def _book_entry(by_book: dict, masker, public_id, name: str, currency: str) -> d
         "Personen, Rechnungsnummern oder IBAN): Ergebnis/Ertrag/Aufwand je Geschäftsjahr und Buch, offene und "
         "überfällige Rechnungen (Anzahl, Summe), bezahlte Beiträge je Lauf (Anzahl, Summe), Kontoauszüge offen zur "
         "Prüfung (Anzahl), Saldo je Geldkonto, Mahnwesen (vorgeschlagene und laufende Mahnungen je Stufe, Rechnungen mit "
-        "Mahnsperre, offene Mahngebühren). Offene Summen enthalten offene Mahngebühren. Beträge kommen als Platzhalter "
+        "Mahnsperre, offene Mahngebühren, als Verlust ausgebuchte Rechnungen). Offene Summen enthalten offene "
+        "Mahngebühren. Beträge kommen als Platzhalter "
         "[Betrag n], Anzahlen im Block zahlen."
     ),
     assistant_description=(
@@ -86,7 +87,9 @@ def _book_entry(by_book: dict, masker, public_id, name: str, currency: str) -> d
         "(Anzahl + Summe), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung (Anzahl), Saldo je Geldkonto. "
         "Für «wie steht die Kasse», «wie viel ist noch offen/überfällig», «Ergebnis/Gewinn/Verlust letztes Jahr», "
         "«wie viele Beiträge sind bezahlt», «wie viele Mahnungen sind offen/laufen», «welche Rechnungen sind gesperrt», "
-        "«wie viel Mahngebühren sind offen» (mahnwesen; Stufe 1 = Erinnerung; offene Summen enthalten Mahngebühren). Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+        "«wie viel Mahngebühren sind offen», «wie viel haben wir als Verlust ausgebucht» (mahnwesen; Stufe 1 = "
+        "Erinnerung; offene Summen enthalten Mahngebühren). Beträge kommen als [Betrag n] (unverändert übernehmen), "
+        "Anzahlen in zahlen."
     ),
 )
 def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Output:
@@ -146,6 +149,10 @@ def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Ou
             if row.metric == "blocked":
                 counts["mahnsperre"] = row.item_count
                 mahn["gesperrt_summe"] = _amount(masker, row.sum_rappen, row.currency)
+            elif row.metric == "written_off":
+                # Als Verlust ausgebucht (1.19 M7): Anzahl Rechnungen und ausgebuchter Betrag (inkl. Gebühren)
+                counts["als_verlust_ausgebucht"] = row.item_count
+                mahn["als_verlust_ausgebucht_summe"] = _amount(masker, row.sum_rappen, row.currency)
             elif row.metric == "fees_open":
                 # Mahngebühren (1.19 M2): offene Gebühren (in den offenen Summen enthalten)
                 counts["rechnungen_mit_offenen_mahngebuehren"] = row.item_count
@@ -649,7 +656,8 @@ def _payer_entry(link, label: str) -> dict[str, Any]:
     description=(
         "Geschäftspartner (Debitoren, Kreditoren, Kunden, Lieferanten, Eltern als Zahler) als Platzhalter: Art, Rollen, "
         "Status, für welche Mitglieder ein Partner zahlt bzw. wer für ein Mitglied zahlt, offene und überfällige "
-        "Kundenrechnungen (inkl. offener Mahngebühren, davon_mahngebuehren) und offene Lieferantenrechnungen je Partner "
+        "Kundenrechnungen (inkl. offener Mahngebühren, davon_mahngebuehren), als Verlust ausgebuchte Rechnungen und "
+        "offene Lieferantenrechnungen je Partner "
         "(Anzahl, Summe). Nie Namen, Adressen, E-Mail, "
         "IBAN, Nummern oder Notizen. Beträge als Platzhalter [Betrag n], von hocX gerechnet."
     ),
@@ -701,6 +709,10 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
     if with_invoicing:
         for item in source.partner_receivables(db, principal, scope, today):
             receivables.setdefault(item.partner_id, []).append(item)
+    write_offs: dict[int, list] = {}
+    if with_invoicing:
+        for item in source.partner_write_offs(db, principal, scope):
+            write_offs.setdefault(item.partner_id, []).append(item)
     payables: dict[int, list] = {}
     for item in source.partner_payables(db, principal, scope, today):
         payables.setdefault(item.partner_id, []).append(item)
@@ -736,6 +748,12 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
                                 **({"davon_mahngebuehren": _amount(masker, r.fees_open_rappen, r.currency)}
                                    if r.fees_open_rappen else {})} for r in own],
                 }
+        lost = write_offs.get(row.partner_id, [])
+        if lost:
+            item["als_verlust_ausgebucht"] = {
+                "zahlen": {"rechnungen": sum(r.invoice_count for r in lost)},
+                "summen": [{"waehrung": r.currency, "betrag": _amount(masker, r.written_off_rappen, r.currency)} for r in lost],
+            }
         owed = payables.get(row.partner_id, [])
         if owed:
             item["lieferantenrechnungen"] = {

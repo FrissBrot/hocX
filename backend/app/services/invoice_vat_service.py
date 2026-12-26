@@ -450,7 +450,7 @@ def vat_report(db: Session, book: FinanceBook, date_from: date, date_to: date) -
     credit_count = 0
     credits = db.execute(
         select(InvoicePayment.vat_breakdown).join(Invoice, Invoice.id == InvoicePayment.invoice_id)
-        .where(*base, InvoicePayment.tenant_id == book.tenant_id, InvoicePayment.source == "credit",
+        .where(*base, InvoicePayment.tenant_id == book.tenant_id, InvoicePayment.source.in_(("credit", "write_off")),
                InvoicePayment.vat_breakdown.is_not(None),
                InvoicePayment.paid_on >= date_from, InvoicePayment.paid_on <= date_to)
     ).scalars().all()
@@ -608,7 +608,7 @@ def _credits_consistent(db: Session, invoice: Invoice) -> bool:
     from app.models.entities import InvoicePayment
 
     credits = list(db.scalars(
-        select(InvoicePayment).where(InvoicePayment.invoice_id == invoice.id, InvoicePayment.source == "credit")
+        select(InvoicePayment).where(InvoicePayment.invoice_id == invoice.id, InvoicePayment.source.in_(("credit", "write_off")))
         .order_by(InvoicePayment.created_at, InvoicePayment.id)
     ))
     before = 0

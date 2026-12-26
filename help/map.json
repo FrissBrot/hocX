@@ -1706,6 +1706,30 @@
       }
     },
     {
+      "id": "finances.invoices.write_off",
+      "kind": "action",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.writeOff.open",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "erinnerungen"
+      },
+      "hint": {
+        "de": "Nach der letzten Mahnung den offenen Betrag einer Rechnung mit Grund als Verlust ausbuchen.",
+        "en": "After the final reminder, write off the open amount of an invoice as a loss, with a reason.",
+        "fr": "Après le dernier rappel, comptabiliser le montant ouvert d’une facture comme perte, avec un motif.",
+        "it": "Dopo l’ultimo sollecito, registrare l’importo aperto di una fattura come perdita, con un motivo."
+      },
+      "keywords": {
+        "de": "verlust ausbuchen debitorenverlust abschreiben uneinbringlich",
+        "en": "write off loss bad debt uncollectible",
+        "fr": "perte comptabiliser créance irrécouvrable",
+        "it": "perdita registrare credito inesigibile"
+      }
+    },
+    {
       "id": "finances.invoices.settings",
       "kind": "action",
       "route": "/finances/invoices",

@@ -971,7 +971,7 @@ def payment_splits(db: Session, invoice: Invoice) -> list[tuple[InvoicePayment, 
     order, by_income = invoice_vat_service.net_by_income(lines_of(db, invoice.id))
     weights = [by_income[a] for a in order]
     payments = list(db.scalars(
-        select(InvoicePayment).where(InvoicePayment.invoice_id == invoice.id, InvoicePayment.source != "credit")
+        select(InvoicePayment).where(InvoicePayment.invoice_id == invoice.id, InvoicePayment.source.not_in(REDUCTION_SOURCES))
         .order_by(InvoicePayment.id)
     ))
     by_id: dict[int, dict] = {}
@@ -1043,6 +1043,9 @@ def reverse_payment(
     doppischen Buch bucht hocX danach den Ausgleich auf den Soll-Stand: war die Zahlung eine Kassenbuch-Zahlung (vor der
     Umstellung), ist das die Wiedereröffnung «Debitoren an Ertrag» (``invoice_ledger``), sonst nichts."""
     invoice = lock_row(db, invoice)
+    if invoice.status == "written_off":
+        # Ausbuchung (1.19 M7) zuerst stornieren - sonst stünde nach dem Rückgängig ein Betrag offen, der schon als Verlust gilt
+        raise InvoiceError("Die Rechnung ist als Verlust ausgebucht; zuerst die Ausbuchung stornieren.", code="written_off")
     book = _book(db, invoice.tenant_id, invoice.book_id)
     if book.method == "double":
         _ensure_opened(db, invoice, actor_user_id)
@@ -1054,7 +1057,7 @@ def reverse_payment(
         fee_rappen=-int(payment.fee_rappen or 0),
     )
     correction_ids: list[int] = []
-    if book.method == "cashbook" and invoice.payable_rounding_rappen is not None and payment.source != "credit":
+    if book.method == "cashbook" and invoice.payable_rounding_rappen is not None and payment.source not in REDUCTION_SOURCES:
         splits = dict((p.id, split) for p, split in payment_splits(db, invoice))
         original = splits.get(payment.id)
         if original is not None:
@@ -1118,14 +1121,29 @@ def _sync(db: Session, invoice: Invoice, *, when: date, description: str, actor_
         raise InvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
 
 
+# Minderungen (ohne Geldfluss): Gutschrift und - ab 1.19 M7 - Ausbuchung als Verlust. Beide mindern Steuer und Rundung im
+# Verhältnis der Rechnung mit derselben kumulierten Formel (gemeinsamer Zähler «bisher gemindert»); die Gutschrift mindert
+# den Ertrag, die Ausbuchung bucht den Nettoanteil (und offene Gebühren) als Debitorenverlust.
+REDUCTION_SOURCES = ("credit", "write_off")
+
+
 def _settled_rappen(db: Session, invoice_id: int, *, credits: bool | None = None) -> int:
-    """Summe der Zahlungen und Gutschriften; ``credits`` True/False = nur Gutschriften bzw. nur Zahlungen."""
+    """Summe der Zahlungen und Minderungen (Rechnungsanteil); ``credits`` True/False = nur Minderungen (Gutschriften und
+    Ausbuchungen) bzw. nur Zahlungen."""
     query = select(func.coalesce(func.sum(InvoicePayment.amount_rappen), 0)).where(InvoicePayment.invoice_id == invoice_id)
     if credits is True:
-        query = query.where(InvoicePayment.source == "credit")
+        query = query.where(InvoicePayment.source.in_(REDUCTION_SOURCES))
     elif credits is False:
-        query = query.where(InvoicePayment.source != "credit")
+        query = query.where(InvoicePayment.source.not_in(REDUCTION_SOURCES))
     return int(db.scalar(query) or 0)
+
+
+def written_off_rappen(db: Session, invoice_id: int) -> int:
+    """Netto ausgebuchter Betrag (Rechnung + Gebühren) nach Ausbuchungen und deren Storno."""
+    return int(db.scalar(
+        select(func.coalesce(func.sum(InvoicePayment.amount_rappen + InvoicePayment.fee_rappen), 0))
+        .where(InvoicePayment.invoice_id == invoice_id, InvoicePayment.source == "write_off")
+    ) or 0)
 
 
 def _has_credit(db: Session, invoice_id: int) -> bool:
@@ -1149,6 +1167,10 @@ def _recompute_status(db: Session, invoice: Invoice) -> None:
         return
     status = status_for(invoice.total_rappen, settled, has_credit=_has_credit(db, invoice.id))
     fees_open = int(invoice.fees_rappen) - int(invoice.fees_paid_rappen)
+    if written_off_rappen(db, invoice.id) > 0:
+        # Als Verlust ausgebucht (1.19 M7): Endzustand bis zum Storno der Ausbuchung
+        invoice.status = "written_off"
+        return
     # Mahngebühren (1.19 M2): beglichen erst, wenn auch keine Gebühr mehr offen ist; eine nur an Gebühren gegangene Zahlung
     # macht die Rechnung teilbezahlt.
     if status in ("paid", "credited") and fees_open > 0:
@@ -1493,6 +1515,178 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
                                         actor_user_id=actor_user_id, as_opening=False)
         db.flush()
     return invoice
+
+
+# --- Als Verlust ausbuchen (1.19 M7) ------------------------------------------------------------------------------
+#
+# Entscheid Nutzer 26.12.2026 (M7 B): nach der letzten Mahnstufe «Als Verlust ausbuchen» mit Pflichtgrund, Storno möglich.
+# Ausgebucht wird der ganze offene Betrag (Rechnung + Gebühren) als Zeile ``invoice_payment`` mit ``source='write_off'``
+# (``amount_rappen`` = Rechnungsanteil, ``fee_rappen`` = Gebühren). MWST: die Ausbuchung ist eine Entgeltsminderung (Art. 41
+# MWSTG) - Steuer und Rundung gehen wie bei einer Gutschrift anteilig zurück (gleiche kumulierte Formel, Aufteilung je Satz
+# in ``vat_breakdown`` für die MWST-Auswertung im Ausbuchungsdatum; gesperrt in der abgerechneten MWST-Periode). Doppelt:
+# «Debitorenverlust (Netto + Gebühren), Steuer, Rundung an Debitoren»; Kassenbuch: nur Status (nie Einnahme gewesen).
+# Storno = Spiegelbild, die Rechnung ist wieder offen.
+
+BAD_DEBT_TEMPLATE_KEY = "bad_debt"
+_BAD_DEBT_NUMBERS = ("395", "396", "397", "398", "399", "3950", "3951", "3952")
+
+
+def ensure_bad_debt_account(db: Session, book: FinanceBook) -> LedgerAccount:
+    """Aufwandkonto «Debitorenverluste» (Vorlagen-Schlüssel ``bad_debt``): beim ersten Ausbuchen angelegt (Nummer 395 bzw.
+    die nächste freie, unter «Aufwand», falls das Buch einen Kontenrahmen hat), danach wiederverwendet. Systemkonto."""
+    from app.services import ledger_service
+
+    existing = db.scalar(
+        select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == BAD_DEBT_TEMPLATE_KEY)
+    )
+    if existing is not None:
+        if existing.is_archived:
+            existing.is_archived = False
+        return existing
+    used = set(db.scalars(
+        select(LedgerAccount.number).where(
+            LedgerAccount.book_id == book.id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
+        )
+    ))
+    number = next((n for n in _BAD_DEBT_NUMBERS if n not in used), None)
+    max_sort = db.scalar(
+        select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.book_id == book.id, LedgerAccount.kind == "expense")
+    ) or 0
+    account = LedgerAccount(
+        tenant_id=book.tenant_id, book_id=book.id, kind="expense", name=None, number=number,
+        template_key=BAD_DEBT_TEMPLATE_KEY, sort_index=int(max_sort) + 1, is_system=True,
+        parent_id=ledger_service.template_group_id(db, book.id, "expense"),
+    )
+    db.add(account)
+    db.flush()
+    return account
+
+
+def last_stage_sent(db: Session, invoice: Invoice) -> bool:
+    """Letzte Mahnstufe des Buchs (bzw. eine höhere) ist versendet - Voraussetzung für «Als Verlust ausbuchen»."""
+    from app.models.entities import InvoiceReminder
+    from app.services import invoice_reminder_service
+
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    last = invoice_reminder_service.stage_count(book)
+    return db.scalar(select(InvoiceReminder.id).where(
+        InvoiceReminder.invoice_id == invoice.id, InvoiceReminder.tenant_id == invoice.tenant_id,
+        InvoiceReminder.status == "sent", InvoiceReminder.level >= last,
+    ).limit(1)) is not None
+
+
+def _require_ledger_clean(db: Session, invoice: Invoice) -> None:
+    """Vor einem Ausgleich über ``_sync``: der Ist-Stand muss dem Soll entsprechen, sonst würde die Buchung eine fremde
+    Abweichung still mitkorrigieren (Qualitätsregel Finanzen 8: nie still korrigieren)."""
+    try:
+        diff = invoice_ledger.delta(db, invoice)
+    except invoice_ledger.LedgerSyncError as exc:
+        raise InvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code=exc.code) from exc
+    if diff:
+        raise InvoiceError("Die Buchungen dieser Rechnung sind widersprüchlich.", code="ledger_inconsistent")
+
+
+def write_off_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason: str, on: date | None = None) -> InvoicePayment:
+    """Offenen Betrag (Rechnung + Gebühren) als Verlust ausbuchen. Nur offene Rechnungen nach der letzten Mahnstufe."""
+    invoice = lock_row(db, invoice)
+    if invoice.status not in ("issued", "partially_paid"):
+        raise InvoiceError("Nur offene Rechnungen lassen sich ausbuchen.", code="not_writable_off")
+    reason = (reason or "").strip()
+    if len(reason) < 3:
+        raise InvoiceError("Für die Ausbuchung ist ein Grund nötig.", code="reason_required")
+    if not last_stage_sent(db, invoice):
+        raise InvoiceError("Ausbuchen erst nach der letzten Mahnung.", code="last_reminder_missing")
+    principal_open = int(invoice.total_rappen) - _settled_rappen(db, invoice.id)
+    fees_open = fees_net_rappen(db, invoice.id) - fees_paid_rappen(db, invoice.id)
+    if principal_open < 0 or fees_open < 0 or principal_open + fees_open <= 0:
+        raise InvoiceError("Es ist nichts offen.", code="nothing_open")
+    when = on or swiss_today()
+    if when > swiss_today():
+        raise InvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
+    if invoice.issue_date is not None and when < invoice.issue_date:
+        raise InvoiceError("Das Datum liegt vor dem Rechnungsdatum.", code="date_before_issue")
+    from app.services import fiscal_year_service
+
+    if fiscal_year_service.closed_year_for(db, invoice.book_id, when) is not None:
+        # auch im Kassenbuch (dort greift kein Hauptbuch-Trigger): kein Beleg in einem abgeschlossenen Jahr
+        raise InvoiceError("Das Geschäftsjahr dieses Datums ist abgeschlossen.", code="fiscal_year_closed")
+    # wie die Gutschrift immer (der Sperr-Trigger zählt jede Ausbuchung als MWST-Beleg): klare Meldung statt DB-Fehler
+    _require_vat_open(db, invoice, when)
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    # Konto auch im Kassenbuch (Kategorie ohne Buchung): nach einer Umstellung auf doppelt braucht der Soll-Stand es
+    ensure_bad_debt_account(db, book)
+    if book.method == "double":
+        _ensure_opened(db, invoice, actor_user_id, when)
+        _require_ledger_clean(db, invoice)
+    vat_split, rounding_split = _credit_vat_split(db, invoice, principal_open) if principal_open > 0 else (None, None)
+    row = InvoicePayment(
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=principal_open, fee_rappen=fees_open, paid_on=when,
+        source="write_off", note=reason, created_by=actor_user_id, vat_breakdown=vat_split, payable_rounding_rappen=rounding_split,
+    )
+    db.add(row)
+    db.flush()
+    _recompute_status(db, invoice)
+    invoice.updated_by = actor_user_id
+    db.flush()
+    if book.method == "double":
+        row.ledger_entry_id = _sync(db, invoice, when=when, description=f"Debitorenverlust Rechnung {invoice.number}",
+                                    actor_user_id=actor_user_id, as_opening=False)
+        db.flush()
+    return row
+
+
+def reverse_write_off(db: Session, invoice: Invoice, *, actor_user_id: int, reason: str, on: date | None = None) -> InvoicePayment:
+    """Storno einer Ausbuchung: Spiegelbild (Rechnungs- und Gebührenanteil, MWST-Aufteilung), die Rechnung ist wieder offen.
+    Datum: ``on`` bzw. heute, in einem abgeschlossenen Jahr oder einer abgerechneten MWST-Periode der erste offene Tag danach."""
+    from app.services import fiscal_year_service
+
+    invoice = lock_row(db, invoice)
+    if invoice.status != "written_off":
+        raise InvoiceError("Die Rechnung ist nicht ausgebucht.", code="not_written_off")
+    reason = (reason or "").strip()
+    if len(reason) < 3:
+        raise InvoiceError("Für das Storno ist ein Grund nötig.", code="reason_required")
+    rows = payments_of(db, invoice.id)
+    reversed_ids = {r.reversed_payment_id for r in rows if r.reversed_payment_id is not None}
+    original = next((r for r in sorted(rows, key=lambda r: r.id, reverse=True)
+                     if r.source == "write_off" and r.reversed_payment_id is None and r.id not in reversed_ids), None)
+    if original is None:
+        raise InvoiceError("Keine Ausbuchung gefunden.", code="not_written_off")
+    requested = on or swiss_today()
+    if requested > swiss_today():
+        raise InvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
+    if requested < original.paid_on:
+        raise InvoiceError("Das Storno liegt vor der Ausbuchung.", code="date_before_write_off")
+    when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, requested)
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    # Im Kassenbuch ausgebucht und danach auf doppelt umgestellt: die Rechnung hat noch keine Debitoren-Buchung (beim
+    # Umstellen nicht eröffnet, weil nichts offen war) - der Ausgleich unten wird dann ihre Eröffnung.
+    opening = book.method == "double" and not invoice_ledger.has_booking(invoice)
+    if book.method == "double" and not opening:
+        _require_ledger_clean(db, invoice)
+    vat_split, rounding_split = (None, None)
+    if original.vat_breakdown is not None:
+        # Spiegelbild der Ausbuchung (sie war die letzte Minderung: danach ist die Rechnung geschlossen)
+        vat_split = [{"rate_bp": g["rate_bp"], "net_rappen": -int(g["net_rappen"]), "vat_rappen": -int(g["vat_rappen"])}
+                     for g in original.vat_breakdown]
+        rounding_split = -int(original.payable_rounding_rappen or 0) if original.payable_rounding_rappen is not None else None
+    reversal = InvoicePayment(
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=-int(original.amount_rappen),
+        fee_rappen=-int(original.fee_rappen or 0), paid_on=when, source="write_off", reversed_payment_id=original.id,
+        note=reason, created_by=actor_user_id, vat_breakdown=vat_split, payable_rounding_rappen=rounding_split,
+    )
+    db.add(reversal)
+    db.flush()
+    _recompute_status(db, invoice)
+    invoice.updated_by = actor_user_id
+    db.flush()
+    if book.method == "double":
+        description = (invoice_ledger.OPENING_TEXT.format(number=invoice.number) if opening
+                       else f"Storno Debitorenverlust Rechnung {invoice.number}")
+        reversal.ledger_entry_id = _sync(db, invoice, when=when, description=description,
+                                         actor_user_id=actor_user_id, as_opening=opening)
+        db.flush()
+    return reversal
 
 
 # --- Eröffnen offener Rechnungen beim Einschalten der Buchhaltung -----------------------------

@@ -11,6 +11,8 @@ Anfang an doppisch geführte Rechnung hätte (Rappen-Integer, Schlüssel = Konto
 * Debitoren = offener Betrag (Total − Zahlungen − Gutschriften); storniert: 0,
 * Ertrag je Konto = −(Netto je Konto − Anteil aller Gutschriften), Steuer und Rundung ebenso (Gutschriften mit
   derselben Formel wie ``invoice_service._book_credit``: ab MWST/Rundung kumuliert, Altbestand je Gutschrift verteilt).
+* Ausbuchung als Verlust (1.19 M7, ``source='write_off'``): Steuer und Rundung wie eine Gutschrift (gemeinsamer Zähler
+  der Minderungen), Ertrag unverändert, «Debitorenverluste» (mit Termin/Projekt) = Nettoanteil + ausgebuchte Gebühren.
 * Mahngebühren (1.19 M2): «Mahngebühren» = −(belastet − erlassen), Debitoren zusätzlich + (belastet − erlassen − mit
   Zahlungen getilgt); storniert: 0. Der Ist-Stand liest die Gebührenbuchungen (``invoice_fee.ledger_entry_id``) und die
   Gebühren-Einnahmen des Kassenbuchs aus ``booking_ids``.
@@ -62,6 +64,13 @@ class LedgerSyncError(ValueError):
 
 def _rappen(amount) -> int:
     return int((Decimal(amount) * 100).to_integral_value())
+
+
+REDUCTION_SOURCES = ("credit", "write_off")  # wie invoice_service.REDUCTION_SOURCES (Minderungen ohne Geldfluss)
+
+
+def bad_debt_id(db: Session, book_id: int) -> int | None:
+    return db.scalar(select(LedgerAccount.id).where(LedgerAccount.book_id == book_id, LedgerAccount.template_key == "bad_debt"))
 
 
 def receivables_id(db: Session, book_id: int) -> int | None:
@@ -123,15 +132,25 @@ def target_state(db: Session, invoice: Invoice, rows: list[InvoicePayment] | Non
     vat = int(invoice.vat_rappen or 0)
     rounding = int(invoice.payable_rounding_rappen or 0)
     before = 0
+    bad_debt = 0
     for row in rows:
-        if row.source != "credit":
+        if row.source not in REDUCTION_SOURCES:
             continue
         parts, vat_part, rnd_part = credit_split(invoice, weights, int(row.amount_rappen), before)
-        for account, part in zip(order, parts):
-            income[account] -= part
+        if row.source == "credit":
+            for account, part in zip(order, parts):
+                income[account] -= part
+        else:
+            # Ausbuchung (1.19 M7): Ertrag bleibt, Nettoanteil und Gebühren gehen auf «Debitorenverluste»
+            bad_debt += sum(parts) + int(row.fee_rappen or 0)
         vat -= vat_part
         rounding -= rnd_part
         before += int(row.amount_rappen)
+    if bad_debt:
+        bad_id = bad_debt_id(db, invoice.book_id)
+        if bad_id is None:
+            raise LedgerSyncError("Konto Debitorenverluste fehlt.", code="account_missing")
+        _add(state, (bad_id, invoice.event_id, invoice.project_id), bad_debt)
     for account, amount in income.items():
         _add(state, (account, invoice.event_id, invoice.project_id), -amount)
     if vat:
@@ -212,7 +231,7 @@ def current_state(db: Session, invoice: Invoice, rows: list[InvoicePayment] | No
     tx_ids: list[int] = list(extra_tx_ids)
     running = 0
     for row in rows:
-        if row.source == "credit":
+        if row.source in REDUCTION_SOURCES:
             continue
         if row.booking_ids is not None:
             tx_ids += list(row.booking_ids)
