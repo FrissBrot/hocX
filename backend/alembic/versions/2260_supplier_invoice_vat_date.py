@@ -1,7 +1,7 @@
 """MWST-Datum der Lieferantenrechnung
 
-Revision ID: 2250_supplier_invoice_vat_date
-Revises: 2240_event_rsvp_token
+Revision ID: 2260_supplier_invoice_vat_date
+Revises: 2250_event_reminders
 Create Date: 2026-12-26
 
 Entscheid Nutzer 26.12.2026: eine Lieferantenrechnung, deren Rechnungsdatum in einer gesperrten Periode liegt
@@ -26,8 +26,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "2250_supplier_invoice_vat_date"
-down_revision = "2240_event_rsvp_token"
+revision = "2260_supplier_invoice_vat_date"
+down_revision = "2250_event_reminders"
 branch_labels = None
 depends_on = None
 

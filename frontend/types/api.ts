@@ -6144,7 +6144,7 @@ export type SupplierInvoice = {
   supplier_reference: string | null;
   invoice_date: string | null;
   due_date: string | null;
-  /** MWST-Datum (2250): erfasst gespeichert, im Entwurf Vorschau; shifted = Rechnungsdatum lag in einer gesperrten Periode. */
+  /** MWST-Datum (2260): erfasst gespeichert, im Entwurf Vorschau; shifted = Rechnungsdatum lag in einer gesperrten Periode. */
   vat_date?: string | null;
   vat_date_shifted?: boolean;
   currency: string;
@@ -6258,7 +6258,7 @@ export type SupplierInvoiceSettingsRead = {
   vat_enabled: boolean;
   vat_rates: { code: string; label: string; rate_bp: number }[];
   method: string;
-  /** Gesperrt bis (Jahresabschluss bzw. «MWST abgerechnet bis», 2250). */
+  /** Gesperrt bis (Jahresabschluss bzw. «MWST abgerechnet bis», 2260). */
   locked_until?: string | null;
 };
 

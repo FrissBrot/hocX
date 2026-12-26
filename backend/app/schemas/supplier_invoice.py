@@ -116,7 +116,7 @@ class SupplierInvoiceRead(BaseModel):
     supplier_reference: str | None
     invoice_date: date | None
     due_date: date | None
-    # MWST-Datum (2250): erfasst = gespeichert; Entwurf = Vorschau beim Erfassen. shifted = Rechnungsdatum gesperrt
+    # MWST-Datum (2260): erfasst = gespeichert; Entwurf = Vorschau beim Erfassen. shifted = Rechnungsdatum gesperrt
     vat_date: date | None = None
     vat_date_shifted: bool = False
     currency: str
@@ -214,7 +214,7 @@ class SupplierInvoiceSettingsRead(BaseModel):
     vat_enabled: bool
     vat_rates: list[SupplierVatRate]
     method: str
-    # Gesperrt bis (2250): Jahresabschluss bzw. «MWST abgerechnet bis»; Rechnungsdatum bis dahin -> MWST-Datum = Tag danach
+    # Gesperrt bis (2260): Jahresabschluss bzw. «MWST abgerechnet bis»; Rechnungsdatum bis dahin -> MWST-Datum = Tag danach
     locked_until: date | None = None
 
 

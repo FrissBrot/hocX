@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2250_supplier_invoice_vat_date (MWST-Datum der Lieferantenrechnung, 1.19).
+"""Deploy-naher Migrationstest für 2260_supplier_invoice_vat_date (MWST-Datum der Lieferantenrechnung, 1.19).
 
 Schritt direkt vor dieser Migration (wie 2150: die Lieferantenrechnungen gibt es erst seit 2100, ein Seed auf dem Stand
 v1.18.0 hätte keine Zeile) mit einer erfassten, teilbezahlten Lieferantenrechnung, einem Skonto und einem Entwurf; dann
@@ -17,7 +17,7 @@ from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgra
 
 pytestmark = pytest.mark.serial
 
-BEFORE = "2240_event_rsvp_token"
+BEFORE = "2250_event_reminders"
 IBAN = "CH9300762011623852957"
 DAY = date(date.today().year, 1, 10)
 _SEED = SeedColumns()
@@ -88,7 +88,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_with_supplier_data_downgrade_and_upgrade_again():
-    with deploy_db("m2250") as (url, engine):
+    with deploy_db("m2260") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BEFORE, _seed)
         _assert_upgraded(engine, ids)

@@ -236,7 +236,7 @@ class SupplierInvoiceRow:
     discount_bp: int | None
     discount_until: date | None
     in_payment_order: bool
-    vat_date: date | None = None  # MWST-Datum (2250)
+    vat_date: date | None = None  # MWST-Datum (2260)
 
     @property
     def open_rappen(self) -> int:

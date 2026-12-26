@@ -537,7 +537,7 @@ def vat_date_for(db: Session, invoice: SupplierInvoice) -> date:
     until = fiscal_year_service.locked_until(db, invoice.book_id)
     if until is None or invoice.invoice_date > until:
         # nicht gesperrt: geteilte Sperre je Buch und erneut prüfen - ein paralleler Abschluss bzw. «MWST abgerechnet bis»
-        # kann sonst zwischen Prüfung und Buchung durchrutschen (Security-Review 2250)
+        # kann sonst zwischen Prüfung und Buchung durchrutschen (Security-Review 2260)
         fiscal_year_service.lock_shared(db, invoice.book_id)
         until = fiscal_year_service.locked_until(db, invoice.book_id)
         if until is None or invoice.invoice_date > until:
@@ -589,7 +589,7 @@ def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
         invoice.input_vat_account_id = None
     if book.method == "double":
         _payables_account(db, book.id)  # vor dem Statuswechsel prüfen (kein halber Stand)
-    # MWST-Datum (2250, Entscheid Nutzer 26.12.2026): Rechnungsdatum, ausser es liegt in einer gesperrten Periode
+    # MWST-Datum (2260, Entscheid Nutzer 26.12.2026): Rechnungsdatum, ausser es liegt in einer gesperrten Periode
     # (abgeschlossenes Jahr, «MWST abgerechnet bis») - dann der erste offene Tag danach. Erfassen statt ablehnen.
     invoice.vat_date = vat_date_for(db, invoice)
     now = _now()
@@ -924,7 +924,7 @@ def add_reduction(
 
     if on > swiss_today():
         raise SupplierInvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
-    # Minderung in einer gesperrten Periode (Jahresabschluss, «MWST abgerechnet bis», 2250): wie das MWST-Datum der
+    # Minderung in einer gesperrten Periode (Jahresabschluss, «MWST abgerechnet bis», 2260): wie das MWST-Datum der
     # Rechnung am ersten offenen Tag danach (Entgeltsminderung in der laufenden Abrechnung); liegt der noch in der
     # Zukunft (Sperre bis heute), erst ab morgen möglich
     shifted = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, on)

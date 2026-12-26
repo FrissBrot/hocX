@@ -210,7 +210,7 @@ def test_db_guard_is_the_backstop(db):
             pytest.fail(f"nicht abgelehnt: {sql}")
         conn.execute(text("ROLLBACK TO SAVEPOINT guard"))
         assert "vat_period_settled" in str(exc.value), sql
-    # MWST-Datum einer erfassten Lieferantenrechnung ist unveränderlich (2250, HX006)
+    # MWST-Datum einer erfassten Lieferantenrechnung ist unveränderlich (2260, HX006)
     conn.execute(text("SAVEPOINT guard"))
     with pytest.raises(DBAPIError, match="supplier_invoice_immutable"):
         conn.execute(text("UPDATE supplier_invoice SET vat_date = vat_date + 1 WHERE id = :sup"), ids)
@@ -496,7 +496,7 @@ def test_assistant_finance_vat_shows_settled_date(db):
 
 
 def test_assistant_supplier_vat_date_and_input_vat(db):
-    """Assistent (2250): finance_supplier_invoices nennt mwst_datum nur bei Verschiebung; die Vorsteuer in finance_vat zählt
+    """Assistent (2260): finance_supplier_invoices nennt mwst_datum nur bei Verschiebung; die Vorsteuer in finance_vat zählt
     nach MWST-Datum wie der Bericht der App (Rechnung 108.10 mit Rechnungsdatum LOCK → Vorsteuer 8.10 am LOCK+1)."""
     tenant, _bank, book, admin = _book(db, _name("KI MWST-Datum"))
     firm = _partner(db, tenant.id, name="Seilerei Spätfeld AG")

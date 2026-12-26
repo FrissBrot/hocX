@@ -36,7 +36,7 @@ class SupplierInvoice(Base):
     supplier_reference: Mapped[str | None] = mapped_column(Text)
     supplier_reference_key: Mapped[str | None] = mapped_column(Text)
     invoice_date: Mapped[date | None] = mapped_column(Date)
-    # MWST-Datum (2250): Rechnungsdatum, oder - liegt es in einer gesperrten Periode (Jahresabschluss, «MWST abgerechnet
+    # MWST-Datum (2260): Rechnungsdatum, oder - liegt es in einer gesperrten Periode (Jahresabschluss, «MWST abgerechnet
     # bis») - der erste offene Tag danach; massgebend für Aufwand-/Vorsteuerbuchung und Vorsteuer-Auswertung
     vat_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date)

@@ -432,7 +432,7 @@ def finance_supplier_invoices(db, principal: ToolContext, args: SupplierInvoices
             "status": _STATUS_LABELS.get(row.status, row.status),
             "freigegeben": row.approved,
             "rechnungsdatum": row.invoice_date.isoformat() if row.invoice_date else None,
-            # MWST-Datum (2250): nur wenn es vom Rechnungsdatum abweicht (Rechnungsdatum lag in einer gesperrten Periode)
+            # MWST-Datum (2260): nur wenn es vom Rechnungsdatum abweicht (Rechnungsdatum lag in einer gesperrten Periode)
             "mwst_datum": row.vat_date.isoformat() if row.vat_date and row.vat_date != row.invoice_date else None,
             "faellig_am": row.due_date.isoformat() if row.due_date else None,
             "faelligkeit": _DUE_LABELS.get(group) if group else None,
