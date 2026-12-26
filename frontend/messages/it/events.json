@@ -493,6 +493,21 @@
       "late": "R",
       "excused": "G",
       "absent": "N"
+    },
+    "byLink": "tramite link",
+    "rsvpLink": {
+      "label": "Consenti iscrizione/disiscrizione tramite link",
+      "help": "Le persone invitate ricevono un link personale nel promemoria e nell’invito – anche senza login. Vale fino al termine d’iscrizione o all’inizio dell’evento e scade 7 giorni dopo l’evento.",
+      "confidential": "Agli eventi confidenziali non si può mai rispondere tramite link.",
+      "active": "{count, plural, =0 {Nessun link ancora inviato} one {# link attivo} other {# link attivi}}",
+      "answered": "{count, plural, =0 {nessuna risposta tramite link} one {# risposta tramite link} other {# risposte tramite link}}",
+      "revoke": "Ritira i link",
+      "revokeConfirm": "Ritirare tutti i link personali di questo evento? Smettono subito di funzionare. Nuovi link arrivano con il prossimo promemoria o invito.",
+      "revoked": "Link ritirati",
+      "summaryLabel": "Tramite link",
+      "summaryOn": "consentito",
+      "summaryOff": "disattivato",
+      "summaryConfidential": "mai (confidenziale)"
     }
   },
   "classification": {

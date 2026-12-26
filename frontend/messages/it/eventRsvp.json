@@ -1,0 +1,40 @@
+{
+  "title": "Iscriviti o disiscriviti",
+  "loading": "Caricamento dell’evento …",
+  "invalid": "Questo link non è più valido.",
+  "invalidHint": "Riceverai un nuovo link con il prossimo promemoria o invito.",
+  "failed": "Non ha funzionato. Riprova più tardi.",
+  "rateLimited": "Troppi tentativi. Attendi qualche minuto.",
+  "greeting": "Ciao {name}",
+  "greetingNeutral": "Ciao",
+  "question": "Vieni?",
+  "timeRange": "{start} – {end}",
+  "deadline": "Termine d’iscrizione: {at}",
+  "accept": "Vengo",
+  "decline": "Non vengo",
+  "confirmAccept": "Conferma la presenza",
+  "confirmDecline": "Conferma l’assenza",
+  "confirmHint": "La tua risposta conta solo dopo la conferma.",
+  "reasonLabel": "Motivo (facoltativo)",
+  "reasons": {
+    "none": "Senza indicazione",
+    "work": "Lavoro/scuola",
+    "holiday": "Vacanze",
+    "health": "Malattia/infortunio",
+    "other": "Altro"
+  },
+  "accepted": "Sei iscritto/a.",
+  "declined": "Ti sei disiscritto/a.",
+  "declinedLate": "Ti sei disiscritto/a (dopo il termine).",
+  "change": "Modifica risposta",
+  "cancel": "Annulla",
+  "saved": "Risposta salvata",
+  "state": {
+    "cancelled": "Questo evento è stato annullato.",
+    "started": "L’evento è già iniziato – non è più possibile rispondere.",
+    "deadline": "Non è più possibile rispondere · il termine d’iscrizione era il {at}. Per domande rivolgiti alla direzione dell’evento.",
+    "closed": "Le presenze di questo evento sono chiuse – non è più possibile rispondere."
+  },
+  "privacy": "Questo link è solo tuo. Non inoltrare l’e-mail – chi ha il link può rispondere al tuo posto. La tua risposta è visibile alla direzione e a chi registra le presenze.",
+  "poweredBy": "Realizzato con hocX"
+}

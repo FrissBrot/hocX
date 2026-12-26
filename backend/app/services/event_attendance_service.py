@@ -643,6 +643,10 @@ def on_event_rescheduled(db: Session, event: Event, previous_date: date, previou
     Commit). Abgeschlossene Termine bleiben unverändert. Liefert die Zahl zurückgesetzter Zeilen."""
     if (event.event_date, event.start_time) == (previous_date, previous_start) or event.attendance_closed_at is not None:
         return 0
+    from app.services import event_rsvp_link_service
+
+    # Persönliche Links (1.19 D1): Ablauf folgt dem neuen Datum
+    event_rsvp_link_service.on_event_rescheduled(db, event)
     affected: list[int] = []
     for row in rows_for(db, event):
         if row.rsvp is None:
@@ -682,6 +686,8 @@ class Summary:
     late: int = 0
     excused: int = 0
     absent: int = 0
+    # davon per persönlichem Link geantwortet (1.19 D1, Kanal «link»)
+    via_link: int = 0
 
 
 def summaries(db: Session, tenant_id: int, event_ids: Iterable[int]) -> dict[int, Summary]:
@@ -690,7 +696,7 @@ def summaries(db: Session, tenant_id: int, event_ids: Iterable[int]) -> dict[int
         return {}
     result: dict[int, Summary] = {}
     rows = db.execute(
-        select(EventAttendance.event_id, EventAttendance.rsvp, EventAttendance.status, EventAttendance.expected)
+        select(EventAttendance.event_id, EventAttendance.rsvp, EventAttendance.status, EventAttendance.expected, EventAttendance.rsvp_channel)
         .where(EventAttendance.tenant_id == tenant_id, EventAttendance.event_id.in_(ids), EventAttendance.no_longer_invited.is_(False))
     ).all()
     for row in rows:
@@ -702,6 +708,8 @@ def summaries(db: Session, tenant_id: int, event_ids: Iterable[int]) -> dict[int
             summary.declined += 1
         else:
             summary.open += 1
+        if row.rsvp is not None and row.rsvp_channel == "link":
+            summary.via_link += 1
         if row.status in STATUSES:
             setattr(summary, row.status, getattr(summary, row.status) + 1)
     return result
@@ -720,6 +728,8 @@ def summary_of(rows: Iterable) -> Summary:
             summary.declined += 1
         else:
             summary.open += 1
+        if row.rsvp is not None and row.rsvp_channel == "link":
+            summary.via_link += 1
         if row.status in STATUSES:
             setattr(summary, row.status, getattr(summary, row.status) + 1)
     return summary

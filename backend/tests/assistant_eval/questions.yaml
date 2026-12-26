@@ -275,6 +275,10 @@ questions:
 - {id: de-stat-08, q: "Wie viele Kinder waren 2026 an den Terminen anwesend?", kind: data, group: zahlen,
    steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31"}}],
    number: {field: anwesend, truth: attendance.2026.anwesend}}
+# 1.19 D1: Rückmeldungen über den persönlichen Link (Zahl von hocX)
+- {id: de-stat-20, q: "Wie viele haben sich 2026 per Link an- oder abgemeldet?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31"}}],
+   number: {field: davon_per_link, truth: attendance.2026.davon_per_link}}
 - {id: de-stat-09, q: "Wie hoch war die Zusagequote 2026?", kind: data, group: zahlen, ci: true,
    steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31"}}],
    number: {field: quote_zugesagt_prozent, truth: attendance.2026.quote_zugesagt_prozent}}

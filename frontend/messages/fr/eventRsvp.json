@@ -1,0 +1,40 @@
+{
+  "title": "S’inscrire ou se désinscrire",
+  "loading": "Chargement de l’événement …",
+  "invalid": "Ce lien n’est plus valable.",
+  "invalidHint": "Tu recevras un nouveau lien avec le prochain rappel ou la prochaine invitation.",
+  "failed": "Cela n’a pas fonctionné. Réessaie plus tard.",
+  "rateLimited": "Trop de tentatives. Attends quelques minutes.",
+  "greeting": "Bonjour {name}",
+  "greetingNeutral": "Bonjour",
+  "question": "Viens-tu ?",
+  "timeRange": "{start} – {end}",
+  "deadline": "Clôture des inscriptions : {at}",
+  "accept": "Je viens",
+  "decline": "Je ne viens pas",
+  "confirmAccept": "Confirmer ma venue",
+  "confirmDecline": "Confirmer mon absence",
+  "confirmHint": "Ta réponse ne compte qu’une fois confirmée.",
+  "reasonLabel": "Motif (facultatif)",
+  "reasons": {
+    "none": "Sans indication",
+    "work": "Travail/école",
+    "holiday": "Vacances",
+    "health": "Maladie/accident",
+    "other": "Autre"
+  },
+  "accepted": "Tu es inscrit·e.",
+  "declined": "Tu es désinscrit·e.",
+  "declinedLate": "Tu es désinscrit·e (après le délai).",
+  "change": "Modifier la réponse",
+  "cancel": "Annuler",
+  "saved": "Réponse enregistrée",
+  "state": {
+    "cancelled": "Cet événement a été annulé.",
+    "started": "L’événement a déjà commencé – il n’est plus possible de répondre.",
+    "deadline": "Il n’est plus possible de répondre · la clôture des inscriptions était le {at}. Pour toute question, adresse-toi à la direction de l’événement.",
+    "closed": "Les présences de cet événement sont clôturées – il n’est plus possible de répondre."
+  },
+  "privacy": "Ce lien t’appartient. Ne transfère pas l’e-mail – toute personne qui a le lien peut répondre à ta place. Ta réponse est visible pour la direction et les personnes qui saisissent les présences.",
+  "poweredBy": "Propulsé par hocX"
+}

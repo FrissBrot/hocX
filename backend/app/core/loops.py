@@ -584,13 +584,17 @@ async def event_attendance_sync_loop() -> None:
     """Anwesenheit pro Termin (1.16): Listen offener Termine mit Anwesenheit nachführen (Eintritt,
     Austritt, Rollen, Kreise, Vorgaben). Lesende Routen schreiben nie; sie zeigen fehlende
     Eingeladene bis dahin virtuell."""
-    from app.services import event_attendance_service
+    from app.services import event_attendance_service, event_rsvp_link_service
     from app.services.event_service import swiss_today
 
     await run_advisory_locked_loop(
         name="event_attendance_sync",
         interval_seconds=15 * 60,
-        task=lambda db: event_attendance_service.sync_open_events(db, today=swiss_today()),
+        task=lambda db: {
+            "events": event_attendance_service.sync_open_events(db, today=swiss_today()),
+            # Persönliche An-/Abmelde-Links (1.19 D1): widerrufene/abgelaufene nach 30 Tagen löschen
+            "rsvp_tokens": event_rsvp_link_service.cleanup(db),
+        },
     )
 
 

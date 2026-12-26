@@ -6,10 +6,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1336 (Plattform-Admin: 267)
+- Routen gesamt: 1339 (Plattform-Admin: 267)
 - Mandanten-Routen mit Rechteprüfung: 918
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
-- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
+- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 52
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
@@ -19,6 +19,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 - `DELETE /api/events/{event_id}/attendance/guests/{participant_id}` (event_attendance.remove_guest)
 - `POST /api/events/{event_id}/attendance/mark-present` (event_attendance.mark_open_present)
 - `POST /api/events/{event_id}/attendance/reopen` (event_attendance.reopen_attendance)
+- `POST /api/events/{event_id}/attendance/rsvp-links/revoke` (event_attendance.revoke_rsvp_links)
 - `PUT /api/events/{event_id}/attendance/settings` (event_attendance.put_attendance_settings)
 - `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` (event_attendance.set_rsvp_on_behalf)
 - `POST /api/events/{event_id}/attendance/{participant_id}/status` (event_attendance.set_attendance_status)
@@ -169,6 +170,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `POST /api/public/event-rsvp/answer` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
+| `POST /api/public/event-rsvp/view` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
 | `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -499,6 +502,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/events/{event_id}/attendance/guests/{participant_id}` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/mark-present` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/reopen` | je nach Fall: attendance.manage |
+| `POST /api/events/{event_id}/attendance/rsvp-links/revoke` | je nach Fall: attendance.manage |
 | `PUT /api/events/{event_id}/attendance/settings` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/{participant_id}/status` | je nach Fall: attendance.manage |
@@ -1008,6 +1012,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `POST /api/public/event-rsvp/answer` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
+| `POST /api/public/event-rsvp/view` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
 | `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |

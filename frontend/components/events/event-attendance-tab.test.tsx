@@ -55,6 +55,10 @@ function makeData(overrides: Partial<EventAttendance> = {}): EventAttendance {
     me: null,
     protocols: [],
     contact: null,
+    rsvp_link_enabled: true,
+    rsvp_link_available: true,
+    rsvp_link_confidential: false,
+    rsvp_link_active: 0,
     ...overrides,
   };
 }
@@ -117,6 +121,39 @@ describe("EventAttendanceTab", () => {
     expect(screen.getByRole("switch", { name: "Anwesenheit erfassen" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
     expect(screen.queryByText("Gilt nur für diesen Termin.")).toBeNull();
+  });
+
+  it("An-/Abmelden per Link: Schalter, Zahl der Links, «Links zurückziehen» mit Bestätigung, vertraulich gesperrt", async () => {
+    const first = renderTab(makeData({ rsvp_link_active: 2, counts: { invited: 3, accepted: 1, declined: 1, open: 1, present: 0, late: 0, excused: 0, absent: 0, via_link: 1 } }));
+    expect(screen.getByText("erlaubt")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    const toggle = screen.getByRole("switch", { name: "An-/Abmelden per Link erlauben" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/2 aktive Links/)).toBeInTheDocument();
+    expect(screen.getByText(/1 Antwort per Link/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Links zurückziehen" }));
+    const dialog = await screen.findByRole("dialog");
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Links zurückziehen" }));
+    });
+    expect(apiFetch).toHaveBeenCalledWith("/api/events/e-1/attendance/rsvp-links/revoke", { method: "POST", body: undefined });
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    expect(apiFetch).toHaveBeenCalledWith("/api/events/e-1/attendance/settings", { method: "PUT", body: JSON.stringify({ rsvp_link_enabled: false }) });
+    first.unmount();
+
+    renderTab(makeData({ rsvp_link_confidential: true, rsvp_link_available: false }));
+    expect(screen.getByText("nie (vertraulich)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    expect(screen.getByRole("switch", { name: "An-/Abmelden per Link erlauben" })).toBeDisabled();
+    expect(screen.getByText("Vertrauliche Termine lassen sich nie per Link beantworten.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Links zurückziehen" })).toBeNull();
+  });
+
+  it("Antwort per Link ist in der Liste vermerkt", () => {
+    renderTab(makeData({ rows: [row("Anna", { rsvp: "accepted", rsvp_channel: "link" })] }));
+    expect(screen.getByText("per Link")).toBeInTheDocument();
   });
 
   it("ab Beginn: vier Knöpfe je Zeile, ein Tab-Halt, Pfeile wandern, Klick setzt und löscht den Status", async () => {

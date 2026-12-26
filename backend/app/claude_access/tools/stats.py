@@ -33,7 +33,9 @@ def _rate(part: int, total: int) -> float | None:
 
 def _summary(summary) -> dict:
     return {"eingeladen": summary.invited, "zugesagt": summary.accepted, "abgemeldet": summary.declined, "offen": summary.open,
-            "anwesend": summary.present, "verspaetet": summary.late, "entschuldigt": summary.excused, "abwesend": summary.absent}
+            "anwesend": summary.present, "verspaetet": summary.late, "entschuldigt": summary.excused, "abwesend": summary.absent,
+            # 1.19 D1: davon über den persönlichen Link (ohne Login) zu- oder abgesagt
+            "davon_per_link": summary.via_link}
 
 
 # Längster relativer Zeitraum (Tage) für past_days
@@ -65,7 +67,8 @@ class AttendanceStatsInput(BaseModel):
     ),
     assistant_description=(
         "Anwesenheit an Terminen zählen (hocX rechnet): Summe in zahlen (eingeladen, zugesagt, abgemeldet, offen, "
-        "anwesend, verspaetet, entschuldigt, abwesend, termine, quote_zugesagt_prozent, quote_anwesend_prozent) und "
+        "anwesend, verspaetet, entschuldigt, abwesend, davon_per_link = Rückmeldungen über den Link aus der Mail, termine, "
+        "quote_zugesagt_prozent, quote_anwesend_prozent) und "
         "je Termin. Für «wie viele waren an Terminen, Gruppenstunden oder im Lager anwesend/eingeladen/entschuldigt», "
         "Zusagequoten. Zeitraum: date_from/date_to (ein Jahr: 2026-01-01 bis 2026-12-31) oder past_days. Sitzungen "
         "(Protokolle) zählt stats_overview."

@@ -779,6 +779,9 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
     # (tenant.attendance_list_visible_to_invited, «wie bisher»), True/False überschreibt sie. Server
     # erzwingt es in routes/event_attendance._read (list_visible_effective).
     attendance_list_visible: Mapped[bool | None] = mapped_column(Boolean)
+    # An-/Abmelden per Link (1.19 D1, Migration 2210, services/event_rsvp_link_service.py): Schalter je
+    # Termin, Standard an (R1); vertrauliche Termine erzwingt der Dienst aus.
+    rsvp_link_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     attendance_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attendance_closed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     # Herkunft (1.17, Migration 1410): Protokoll, in dem der Termin über «Termin verknüpfen › Neuen
@@ -846,6 +849,33 @@ class EventAttendance(Base):
     no_longer_invited: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+class EventRsvpToken(Base):
+    """Persönlicher Link einer eingeladenen Person auf einen Termin (1.19 D1, Migration 2210,
+    services/event_rsvp_link_service.py). Nur der SHA-256-Hash wird gespeichert; der Klartext steht nur
+    in der Mail (``/termin#token=…``)."""
+
+    __tablename__ = "event_rsvp_token"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_event_rsvp_token_hash"),
+        ForeignKeyConstraint(["tenant_id", "event_id"], ["event.tenant_id", "event.id"], ondelete="CASCADE", name="fk_event_rsvp_token_event"),
+        ForeignKeyConstraint(["tenant_id", "participant_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_event_rsvp_token_participant"),
+        CheckConstraint("char_length(token_hash) = 64", name="ck_event_rsvp_token_hash"),
+        Index("idx_event_rsvp_token_tenant", "tenant_id"),
+        Index("idx_event_rsvp_token_event", "event_id", "participant_id"),
+        Index("idx_event_rsvp_token_participant", "tenant_id", "participant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    event_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    participant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class EventAttendanceReason(Base):

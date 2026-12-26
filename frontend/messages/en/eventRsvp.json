@@ -1,0 +1,40 @@
+{
+  "title": "Respond to event",
+  "loading": "Loading event …",
+  "invalid": "This link is no longer valid.",
+  "invalidHint": "You will get a new link with the next reminder or invitation.",
+  "failed": "That didn’t work. Please try again later.",
+  "rateLimited": "Too many attempts. Please wait a few minutes.",
+  "greeting": "Hello {name}",
+  "greetingNeutral": "Hello",
+  "question": "Are you coming?",
+  "timeRange": "{start} – {end}",
+  "deadline": "Registration deadline: {at}",
+  "accept": "I’m coming",
+  "decline": "I’m not coming",
+  "confirmAccept": "Confirm attendance",
+  "confirmDecline": "Confirm absence",
+  "confirmHint": "Your answer only counts once you confirm it.",
+  "reasonLabel": "Reason (optional)",
+  "reasons": {
+    "none": "Not specified",
+    "work": "Work/school",
+    "holiday": "Holiday",
+    "health": "Illness/accident",
+    "other": "Other"
+  },
+  "accepted": "You’re registered.",
+  "declined": "You’ve declined.",
+  "declinedLate": "You’ve declined (after the deadline).",
+  "change": "Change answer",
+  "cancel": "Cancel",
+  "saved": "Answer saved",
+  "state": {
+    "cancelled": "This event has been cancelled.",
+    "started": "The event has already started – responding is no longer possible.",
+    "deadline": "Responding is no longer possible · the registration deadline was {at}. If you have questions, contact the event’s leaders.",
+    "closed": "Attendance for this event is closed – responding is no longer possible."
+  },
+  "privacy": "This link is yours alone. Don’t forward the email – anyone with the link can respond for you. Your answer is visible to the leaders and to whoever records attendance.",
+  "poweredBy": "Powered by hocX"
+}

@@ -493,6 +493,21 @@
       "late": "V",
       "excused": "E",
       "absent": "U"
+    },
+    "byLink": "per Link",
+    "rsvpLink": {
+      "label": "An-/Abmelden per Link erlauben",
+      "help": "Eingeladene erhalten in Erinnerung und Einladung einen persönlichen Link – auch ohne Login. Er gilt bis zum Anmeldeschluss bzw. Terminbeginn und läuft 7 Tage nach dem Termin ab.",
+      "confidential": "Vertrauliche Termine lassen sich nie per Link beantworten.",
+      "active": "{count, plural, =0 {Noch keine Links verschickt} one {# aktiver Link} other {# aktive Links}}",
+      "answered": "{count, plural, =0 {noch keine Antwort per Link} one {# Antwort per Link} other {# Antworten per Link}}",
+      "revoke": "Links zurückziehen",
+      "revokeConfirm": "Alle persönlichen Links dieses Termins zurückziehen? Sie gelten sofort nicht mehr. Neue Links kommen mit der nächsten Erinnerung oder Einladung.",
+      "revoked": "Links zurückgezogen",
+      "summaryLabel": "Per Link",
+      "summaryOn": "erlaubt",
+      "summaryOff": "aus",
+      "summaryConfidential": "nie (vertraulich)"
     }
   },
   "classification": {

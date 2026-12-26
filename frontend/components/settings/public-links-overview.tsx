@@ -44,7 +44,9 @@ function partnerOf(link: PublicLinkItem): string | null {
 // über DELETE /api/share-links/{id}. Andere Arten verwalten ihre Seiten (Abgabe-Links hängen an
 // Aufträgen, Einladungen an Personen, Partner-Links verwaltet die Partner-Organisation).
 // Partner-Links auf eigene Alben darf der Album-Besitzer widerrufen (share_link_service.can_manage)
-const REVOCABLE = new Set(["share_files", "share_album", "share_album_partner"]);
+// Persönliche Termin-Links (1.19 D1): eine Zeile je Termin, «Widerrufen» zieht alle Links des Termins
+// zurück (POST /api/events/{id}/attendance/rsvp-links/revoke, Recht wie im Termin-Dialog)
+const REVOCABLE = new Set(["share_files", "share_album", "share_album_partner", "event_rsvp"]);
 // Link-Arten, bei denen sich hier ein Ablaufdatum setzen lässt (eigene Freigabe- und Abgabe-Links).
 // Kalender-Abos, Partner-Freigaben und Partner-Links haben bewusst keine Frist bzw. gehören nicht uns.
 const EXPIRY_SETTABLE = new Set(["share_files", "share_album", "submission_link"]);
@@ -164,7 +166,8 @@ export function PublicLinksOverview({
   async function revoke(link: PublicLinkItem) {
     setBusy(link.id);
     try {
-      await browserApiFetch(`/api/share-links/${link.id}`, { method: "DELETE" });
+      if (link.kind === "event_rsvp") await browserApiFetch(`/api/events/${link.id}/attendance/rsvp-links/revoke`, { method: "POST" });
+      else await browserApiFetch(`/api/share-links/${link.id}`, { method: "DELETE" });
       setLinks((current) => current.filter((item) => !(item.kind === link.kind && item.id === link.id)));
       setConfirming(null);
       showToast(t("revoked", { name: link.label || "—" }), "success");

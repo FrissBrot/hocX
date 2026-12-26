@@ -1003,6 +1003,20 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   line-height: var(--leading-snug);
 }
 
+/* An-/Abmelden per Link (1.19 D1): Schalter mit Hinweis, darunter Zahl der Links und «Links zurückziehen» */
+.event-att-link {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.event-att-link-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .event-att-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
