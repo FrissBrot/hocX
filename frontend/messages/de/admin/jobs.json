@@ -468,6 +468,10 @@
       "finance_opening_backfill": {
         "title": "Eröffnung offener Posten (einmalig)",
         "description": "Bucht nach dem Update einmalig offene Kunden- und Lieferantenrechnungen aus der Kassenbuch-Zeit als Debitoren bzw. Kreditoren nach (nur der offene Teil), für Bücher mit doppelter Buchhaltung. Danach leere Läufe."
+      },
+      "event_reminders": {
+        "title": "Erinnerungen an Sitzungen",
+        "description": "Alle 30 Minuten, wirkt ab 07:00: legt Erinnerungen für Termine an, die in den von der Organisation gewählten Tagen stattfinden (je Termin und Zeitpunkt einmal)."
       }
     },
     "kpis": {

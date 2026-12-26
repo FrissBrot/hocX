@@ -213,6 +213,18 @@ def attendance_rows(db: Session, principal: ToolContext, event: Event) -> list[t
     ).all()]
 
 
+def reminder_info(db: Session, principal: ToolContext, event: Event) -> dict:
+    """Erinnerung an den Termin (1.19 D2): Zustand, Zeitpunkte (Tage vorher), nächste Erinnerung -
+    hocX rechnet das Datum. Nur Einstellungen, keine Personen."""
+    from app.core.swiss_date import swiss_today
+    from app.models import Tenant
+    from app.notifications import event_reminders
+
+    info = event_reminders.next_reminder(db.get(Tenant, principal.tenant_id), event, today=swiss_today())
+    text = {"org_off": "aus (Organisation)", "event_off": "für diesen Termin aus", "on": "an", "none": "keine (ohne Anwesenheit, abgesagt oder abgeschlossen)"}
+    return {"zustand": text[info["state"]], "tage_vorher": info["days"] if info["state"] == "on" else [], "naechste": info["next"]}
+
+
 def attendance_summary(db: Session, principal: ToolContext, event: Event):
     """Zahlen zur Rückmeldung/Anwesenheit eines Termins (wie ``attendance_stats``)."""
     from app.services import event_attendance_service

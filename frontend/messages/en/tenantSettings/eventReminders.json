@@ -1,0 +1,18 @@
+{
+  "eventReminders": {
+    "title": "Meeting reminders",
+    "description": "hocX reminds all invitees except those who declined of events with attendance – from 07:00 on the chosen day. Anyone who hasn’t responded can accept or decline straight away. Each person chooses in their notifications whether by e-mail or only in hocX.",
+    "enabled": "Send reminders",
+    "timesLabel": "When",
+    "dayOption": "{count, plural, one {# day before} other {# days before}}",
+    "add": "Add time",
+    "remove": "Remove “{label}”",
+    "max": "At most three times.",
+    "save": "Save",
+    "saved": "Saved",
+    "saveFailed": "Could not be saved.",
+    "loadFailed": "Settings could not be loaded.",
+    "emailOff": "E-mail sending is not set up on this platform yet – until then reminders only appear in hocX.",
+    "lateHint": "Events created after the reminder morning get no late reminder. Switch off single events in the event under “Attendance”."
+  }
+}

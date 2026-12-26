@@ -283,14 +283,15 @@ class EventGetInput(BaseModel):
     description=(
         "Ein Termin mit allen Feldern (event_id aus events_list): Organisation, Leitung, Teilnehmende und Spezialrollen "
         "(Platzhalter), Ort, Zeiten, Beschreibung, Programm, Zusatzfelder, Zyklus, Anmeldeschluss; Zahlen zur Anwesenheit "
-        "in zahlen. Rückmeldung und Anwesenheit je Person nur mit dem Recht «Anwesenheit führen»."
+        "in zahlen, Erinnerung (an/aus, Tage vorher, nächste). Rückmeldung und Anwesenheit je Person nur mit dem Recht «Anwesenheit führen»."
     ),
     assistant_description=(
         "Alle Felder eines Termins (event_id aus events_list): Teilnehmende, Spezialrollen, ganzer Text von Beschreibung "
         "und Programm, Zusatzfelder, Zahlen zur Anwesenheit (zahlen: eingeladen, zugesagt, abgemeldet, offen, anwesend …) "
         "und - nur wenn freigegeben - Rückmeldung/Anwesenheit je Person. Für «wer nimmt teil», «wie viele haben zugesagt», "
-        "«was steht im Programm» zu einem bestimmten Termin. zahlen.anwesenheit.davon_per_link = Rückmeldungen über den "
-        "persönlichen Link aus der Mail; termin.anmelden_per_link = An-/Abmelden per Link für diesen Termin erlaubt."
+        "«was steht im Programm», «wann wird an den Termin erinnert» (Feld erinnerung) zu einem bestimmten Termin. "
+        "zahlen.anwesenheit.davon_per_link = Rückmeldungen über den persönlichen Link aus der Mail; termin.anmelden_per_link = "
+        "An-/Abmelden per Link für diesen Termin erlaubt."
     ),
 )
 def event_get(db, principal: ToolContext, args: EventGetInput) -> Output:
@@ -311,6 +312,8 @@ def event_get(db, principal: ToolContext, args: EventGetInput) -> Output:
     if event.rsvp_deadline_hours is not None:
         numbers["abmeldefrist_stunden_vor_beginn"] = int(event.rsvp_deadline_hours)
     data: dict = {"termin": {**{key: value for key, value in item.items() if key != "quelle"}, **roles}}
+    # Erinnerung (1.19 D2): wann hocX an den Termin erinnert (Datum rechnet hocX)
+    data["termin"]["erinnerung"] = source.reminder_info(db, principal, event)
     if count_names:
         data["termin"]["zusatzzahlen"] = count_names
     if numbers:

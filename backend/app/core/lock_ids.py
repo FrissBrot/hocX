@@ -263,6 +263,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # eröffnen (services/finance_open_items.py, Erledigt-Markierung finance_book.opening_due).
     "finance_receivables_consistency": 202602190,
     "finance_opening_backfill": 202602191,
+    # Erinnerungen an Sitzungen/Termine (1.19 D2, notifications/event_reminders.py): ab 07:00 Ortszeit
+    # je Termin, Abstand und Zeitpunkt einmal. 202602250 nach der Migrationsnummer.
+    "event_reminders": 202602250,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

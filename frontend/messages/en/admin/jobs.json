@@ -468,6 +468,10 @@
       "finance_opening_backfill": {
         "title": "Opening of open items (one-off)",
         "description": "After the update, books open customer and supplier invoices from the cash-book period once as receivables or payables (open part only), for books with double-entry accounting. Empty runs afterwards."
+      },
+      "event_reminders": {
+        "title": "Meeting reminders",
+        "description": "Every 30 minutes, effective from 07:00: creates reminders for events taking place in the number of days the organisation chose (once per event and time)."
       }
     },
     "kpis": {

@@ -1650,3 +1650,22 @@
   gap: var(--space-3);
 }
 .finance-accounting-money-number { width: 120px; text-align: right; }
+
+/* Erinnerungen an Sitzungen (1.19 D2): Liste der Zeitpunkte */
+.event-reminder-times {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-reminder-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}

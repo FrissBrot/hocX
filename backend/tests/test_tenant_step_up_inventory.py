@@ -61,6 +61,7 @@ NO_STEP_UP = {
     "documents.update_document_settings": _SETTINGS,
     "dpa.acknowledge_subprocessor_notice": _WORKFLOW,
     "event_field_config.put_event_field_config": _SETTINGS,
+    "event_field_config.put_event_reminder_settings": _SETTINGS,
     "finance_accounting.put_accounting_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
     "finance_bank.put_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
     "finance_supplier_invoices.put_settings": "Vier-Augen-Schalter Lieferantenrechnungen; frische Bestätigung über finance_confirm (finance.supplier_four_eyes)",

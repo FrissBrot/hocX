@@ -494,6 +494,16 @@
       "excused": "E",
       "absent": "U"
     },
+    "reminder": {
+      "label": "Reminder",
+      "on": "On",
+      "off": "No reminder for this event",
+      "orgOff": "Reminders are switched off for the organisation (Settings › Events).",
+      "next": "hocX reminds {days} days before, the next one on {date}.",
+      "noneLeft": "hocX reminds {days} days before; no reminder is left for this event.",
+      "eventOff": "Invitees get no reminder for this event.",
+      "none": "No reminder (event cancelled or attendance closed)."
+    },
     "byLink": "via link",
     "rsvpLink": {
       "label": "Allow responding via link",

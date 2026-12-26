@@ -64,6 +64,11 @@ export type EventAttendance = {
    * Organisation) und der daraus wirksame Wert für den Schalter. */
   attendance_list_visible: boolean | null;
   attendance_list_visible_effective: boolean;
+  /** Erinnerung an den Termin (1.19 D2): Schalter am Termin und was gilt */
+  reminders_off?: boolean;
+  reminder_state?: "org_off" | "event_off" | "on" | "none";
+  reminder_days?: number[];
+  reminder_next?: string | null;
   counts: AttendanceCounts;
   rows: AttendanceRow[];
   me: AttendanceRow | null;
