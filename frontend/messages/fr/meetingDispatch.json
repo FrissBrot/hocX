@@ -52,5 +52,8 @@
   "loadFailed": "L’envoi n’a pas pu être préparé.",
   "openInvitation": "Envoyer l’invitation",
   "openProtocol": "Envoyer le procès-verbal",
-  "offerAfterFinish": "Envoyer maintenant"
+  "offerAfterFinish": "Envoyer maintenant",
+  "rsvp": "Insérer les boutons « Je viens / Je ne viens pas »",
+  "rsvpUnavailable": "Boutons de réponse : impossibles pour ce rendez-vous (lien désactivé, délai passé ou confidentiel)",
+  "previewRsvp": "Avec les boutons « Je viens » / « Je ne viens pas » pour qui n’a pas répondu"
 }

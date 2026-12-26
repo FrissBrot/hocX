@@ -43,8 +43,8 @@ export function sendableRecipients(recipients: Recipient[], excluded: Set<string
 }
 
 /** Body für POST …/dispatch/send (nur erlaubte Optionen je Art). */
-export function dispatchPayload(kind: DispatchKind, state: { subject: string; body: string; agenda: boolean; ics: boolean; pdf: boolean; excluded: Set<string> }, test = false) {
-  const options = kind === "invitation" ? { agenda: state.agenda, ics: state.ics } : { pdf: state.pdf };
+export function dispatchPayload(kind: DispatchKind, state: { subject: string; body: string; agenda: boolean; ics: boolean; rsvp?: boolean; pdf: boolean; excluded: Set<string> }, test = false) {
+  const options = kind === "invitation" ? { agenda: state.agenda, ics: state.ics, rsvp: state.rsvp ?? false } : { pdf: state.pdf };
   return { subject: state.subject.trim(), body: state.body, options, excluded: [...state.excluded], test };
 }
 
@@ -60,6 +60,7 @@ export function DispatchDialog({ kind, targetId, open, onClose }: { kind: Dispat
   const [body, setBody] = useState("");
   const [agenda, setAgenda] = useState(true);
   const [ics, setIcs] = useState(true);
+  const [rsvp, setRsvp] = useState(true);
   const [pdf, setPdf] = useState(true);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -71,6 +72,7 @@ export function DispatchDialog({ kind, targetId, open, onClose }: { kind: Dispat
       setSubject(value.default_subject);
       setPdf(value.pdf_available);
       setAgenda(value.agenda.length > 0);
+      setRsvp(value.rsvp_available);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -89,7 +91,7 @@ export function DispatchDialog({ kind, targetId, open, onClose }: { kind: Dispat
     try {
       const result = await browserApiFetch<{ recipient_count: number }>(`${base}/send`, {
         method: "POST",
-        body: JSON.stringify(dispatchPayload(kind, { subject, body, agenda, ics, pdf, excluded }, test)),
+        body: JSON.stringify(dispatchPayload(kind, { subject, body, agenda, ics, rsvp, pdf, excluded }, test)),
       });
       showToast(test ? t("testSent") : t("sent", { count: result.recipient_count }), "success");
       if (test) await load();
@@ -161,6 +163,10 @@ export function DispatchDialog({ kind, targetId, open, onClose }: { kind: Dispat
             <input type="checkbox" checked={ics} disabled={preview.confidential} onChange={(event) => setIcs(event.target.checked)} />
             <span>{t("ics")}</span>
           </label>
+          <label className="checkbox-row">
+            <input type="checkbox" checked={rsvp} disabled={!preview.rsvp_available} onChange={(event) => setRsvp(event.target.checked)} />
+            <span>{preview.rsvp_available ? t("rsvp") : t("rsvpUnavailable")}</span>
+          </label>
         </div>
       ) : (
         <div className="field-stack">
@@ -220,6 +226,7 @@ export function DispatchDialog({ kind, targetId, open, onClose }: { kind: Dispat
             <ol className="dispatch-preview-agenda">{preview.agenda.map((item) => <li key={item}>{item}</li>)}</ol>
           ) : null}
           {kind === "invitation" && ics ? <p className="field-help">{t("previewIcs")}</p> : null}
+          {kind === "invitation" && rsvp && preview.rsvp_available ? <p className="field-help">{t("previewRsvp")}</p> : null}
           {kind === "protocol" && pdf && preview.pdf_available ? <p className="field-help">{t("previewPdf")}</p> : null}
         </>
       )}

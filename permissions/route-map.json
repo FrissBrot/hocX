@@ -2314,6 +2314,12 @@
       "handler": "dashboard.get_dashboard",
       "note": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget"
     },
+    "POST /api/dispatches/{dispatch_id}/retry": {
+      "handler": "meeting_dispatch.retry_dispatch",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "GET /api/document-assets": {
       "handler": "document_studio.list_document_assets",
       "requires": [
@@ -3175,6 +3181,18 @@
       "handler": "events.event_delete_impact",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "GET /api/events/{event_id}/dispatch/preview": {
+      "handler": "meeting_dispatch.preview_invitation",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/dispatch/send": {
+      "handler": "meeting_dispatch.send_invitation",
+      "requires": [
+        "meetings.read"
       ]
     },
     "POST /api/events/{event_id}/hitobito/relink": {
@@ -7124,6 +7142,18 @@
     },
     "GET /api/protocols/{protocol_id}/deletion-preview": {
       "handler": "protocols.preview_protocol_deletion",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/dispatch/preview": {
+      "handler": "meeting_dispatch.preview_protocol",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/dispatch/send": {
+      "handler": "meeting_dispatch.send_protocol",
       "requires": [
         "meetings.edit"
       ]

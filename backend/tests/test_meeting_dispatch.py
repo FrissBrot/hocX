@@ -240,3 +240,20 @@ def test_agenda_only_for_people_who_may_read_the_protocol(db, org, monkeypatch):
     assert service.agenda_for(db, protocol, _user(db, org["reader"])) == []
     # Leitung ohne Leserecht auf den Entwurf: keine Traktanden in der Vorschau
     assert service.preview_invitation(db, org["event"], _user(db, org["reader"])).agenda == []
+
+
+def test_invitation_rsvp_buttons_only_for_open_invitees(db, org, sent, monkeypatch):
+    """D1-Knöpfe in der Einladung: nur wer noch nicht geantwortet hat; Link im Fragment."""
+    from app.services import event_rsvp_link_service
+
+    _enable_email(db)
+    monkeypatch.setattr(event_rsvp_link_service, "_invited", lambda db_, event_, participant_id: True)
+    row = db.scalar(select(EventAttendance).where(EventAttendance.event_id == org["event"].id, EventAttendance.participant_id == org["writer"].id))
+    row.rsvp = "accepted"
+    db.flush()
+    assert service.preview_invitation(db, org["event"], _user(db, org["admin"])).rsvp_available
+    service.send(db, _user(db, org["admin"]), event=org["event"], subject="Höck", body="", options={"rsvp": True}, excluded=set())
+    _deliver(db)
+    by_to = {mail.to: mail for mail in sent}
+    assert "#token=" in by_to["reader@versand.example"].text and "answer=no" in by_to["reader@versand.example"].text
+    assert "#token=" not in by_to["writer@versand.example"].text

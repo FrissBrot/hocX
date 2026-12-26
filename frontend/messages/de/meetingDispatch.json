@@ -52,5 +52,8 @@
   "loadFailed": "Versand konnte nicht vorbereitet werden.",
   "openInvitation": "Einladung senden",
   "openProtocol": "Protokoll versenden",
-  "offerAfterFinish": "Jetzt versenden"
+  "offerAfterFinish": "Jetzt versenden",
+  "rsvp": "Knöpfe «Ich komme / Ich komme nicht» einfügen",
+  "rsvpUnavailable": "Knöpfe An-/Abmelden: für diesen Termin nicht möglich (Link aus, Frist vorbei oder vertraulich)",
+  "previewRsvp": "Mit Knöpfen «Ich komme» / «Ich komme nicht» für alle ohne Antwort"
 }

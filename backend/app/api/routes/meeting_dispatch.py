@@ -139,7 +139,7 @@ def preview_invitation(event_id: uuid.UUID, db: Session = Depends(get_db), user:
     confidential = not notification_classification.shows_details(preview.level)
     return DispatchPreviewRead(
         kind="invitation", title=event.title, event_date=event.event_date, confidential=confidential, draft=False,
-        recipients=_recipients(preview), agenda=preview.agenda, rsvp_available=False,
+        recipients=_recipients(preview), agenda=preview.agenda, rsvp_available=preview.rsvp_available,
         default_subject=event.title[: service.MAX_SUBJECT], email_enabled=_email_enabled(db),
         history=_history(db, service.history(db, user.current_tenant_id, event_id=event.id)),
     )

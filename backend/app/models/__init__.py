@@ -454,6 +454,6 @@ from app.models.import_batch_entities import ImportBatch  # noqa: E402 - Import-
 __all__ += ["ImportBatch"]
 
 
-from app.models.meeting_dispatch_entities import MeetingDispatch, MeetingDispatchRecipient  # noqa: E402 - Versand Einladung/Protokoll, Migration 2240
+from app.models.meeting_dispatch_entities import MeetingDispatch, MeetingDispatchRecipient  # noqa: E402 - Versand Einladung/Protokoll, Migration 2260
 
 __all__ += ["MeetingDispatch", "MeetingDispatchRecipient"]

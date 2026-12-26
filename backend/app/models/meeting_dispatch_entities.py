@@ -1,4 +1,4 @@
-"""Einladung und Protokoll versenden (1.19, Roadmap D3, Migration 2240_meeting_dispatch).
+"""Einladung und Protokoll versenden (1.19, Roadmap D3, Migration 2260_meeting_dispatch).
 
 Schreiben nur über ``services/meeting_dispatch_service.py``; versendet wird über die
 Benachrichtigungs-Warteschlange (Arten ``event.invitation``/``protocol.sent``, je Versand eine Gruppe).

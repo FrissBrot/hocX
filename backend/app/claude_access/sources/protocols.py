@@ -170,7 +170,7 @@ def render_markdown(db: Session, principal: ToolContext, protocol: Protocol, tem
 
 def dispatch_info(db: Session, principal: ToolContext, *, protocol_id: int | None = None, event_id: int | None = None, kind: str) -> dict | None:
     """Versand aus hocX (1.19 D3): wann zuletzt und an wie viele Personen - nur Zahlen, keine Namen,
-    kein Betreff/Text (die Werkzeug-Rolle liest nur diese Spalten, Migration 2240)."""
+    kein Betreff/Text (die Werkzeug-Rolle liest nur diese Spalten, Migration 2260)."""
     from app.models import MeetingDispatch
 
     query = select(MeetingDispatch.created_at, MeetingDispatch.recipient_count).where(

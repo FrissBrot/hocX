@@ -52,5 +52,8 @@
   "loadFailed": "Sending could not be prepared.",
   "openInvitation": "Send invitation",
   "openProtocol": "Send minutes",
-  "offerAfterFinish": "Send now"
+  "offerAfterFinish": "Send now",
+  "rsvp": "Insert “I’m coming / I’m not coming” buttons",
+  "rsvpUnavailable": "Respond buttons: not possible for this event (link off, deadline passed or confidential)",
+  "previewRsvp": "With “I’m coming” / “I’m not coming” buttons for everyone who hasn’t responded"
 }

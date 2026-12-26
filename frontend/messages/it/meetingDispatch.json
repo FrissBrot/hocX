@@ -52,5 +52,8 @@
   "loadFailed": "Impossibile preparare l’invio.",
   "openInvitation": "Invia invito",
   "openProtocol": "Invia verbale",
-  "offerAfterFinish": "Invia ora"
+  "offerAfterFinish": "Invia ora",
+  "rsvp": "Inserisci i pulsanti «Vengo / Non vengo»",
+  "rsvpUnavailable": "Pulsanti di risposta: non possibili per questo appuntamento (link disattivato, termine scaduto o confidenziale)",
+  "previewRsvp": "Con i pulsanti «Vengo» / «Non vengo» per chi non ha ancora risposto"
 }

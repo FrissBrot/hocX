@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1341 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 920
+- Routen gesamt: 1346 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 925
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 52
@@ -395,6 +395,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/cycle-configs/{cycle_config_id}/delete-impact` | templates.manage |
 | `POST /api/cycle-configs/{cycle_config_id}/primary` | templates.manage |
 | `GET /api/dashboard` | eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget |
+| `POST /api/dispatches/{dispatch_id}/retry` | meetings.read |
 | `GET /api/document-assets` | meetings.read |
 | `POST /api/document-assets` | settings.manage |
 | `POST /api/document-assets/merge-duplicates` | settings.manage |
@@ -510,6 +511,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/events/{event_id}/attendance/{participant_id}/status` | je nach Fall: attendance.manage |
 | `PUT /api/events/{event_id}/classification` | meetings.edit |
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
+| `GET /api/events/{event_id}/dispatch/preview` | meetings.read |
+| `POST /api/events/{event_id}/dispatch/send` | meetings.read |
 | `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `GET /api/events/{event_id}/origin` | meetings.read |
@@ -984,6 +987,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/cycle-events` | meetings.read |
 | `POST /api/protocols/{protocol_id}/delete` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/deletion-preview` | meetings.edit |
+| `GET /api/protocols/{protocol_id}/dispatch/preview` | meetings.edit |
+| `POST /api/protocols/{protocol_id}/dispatch/send` | meetings.edit |
 | `PUT /api/protocols/{protocol_id}/element-order` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/elements` | meetings.read |
 | `POST /api/protocols/{protocol_id}/elements` | meetings.edit |

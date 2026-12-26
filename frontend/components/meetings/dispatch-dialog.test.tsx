@@ -16,7 +16,7 @@ describe("Versand-Dialog (1.19 D3)", () => {
 
   it("schickt nur Abwahlen und die Optionen der Art, nie Adressen", () => {
     const state = { subject: " Höck ", body: "Text", agenda: true, ics: false, pdf: true, excluded: new Set(["c"]) };
-    expect(dispatchPayload("invitation", state)).toEqual({ subject: "Höck", body: "Text", options: { agenda: true, ics: false }, excluded: ["c"], test: false });
+    expect(dispatchPayload("invitation", state)).toEqual({ subject: "Höck", body: "Text", options: { agenda: true, ics: false, rsvp: false }, excluded: ["c"], test: false });
     expect(dispatchPayload("protocol", state, true).options).toEqual({ pdf: true });
   });
 });

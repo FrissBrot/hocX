@@ -58,6 +58,7 @@ class Preview:
     pdf_available: bool = False
     pdf_reason: str | None = None
     agenda: list[str] = field(default_factory=list)
+    rsvp_available: bool = False
 
 
 # ── Rechte ───────────────────────────────────────────────────────────────────
@@ -233,8 +234,11 @@ def agenda_for(db: Session, protocol: Protocol | None, reader: CurrentUser | Non
 def preview_invitation(db: Session, event: Event, sender: CurrentUser | None = None) -> Preview:
     protocol = event_protocol(db, event)
     level = event_level(db, event)
+    from app.services import event_rsvp_link_service
+
     return Preview(kind="invitation", level=level, draft=False, candidates=invitation_candidates(db, event),
-                   agenda=agenda_for(db, protocol, sender) if notification_classification.shows_details(level) else [])
+                   agenda=agenda_for(db, protocol, sender) if notification_classification.shows_details(level) else [],
+                   rsvp_available=event_rsvp_link_service.link_available(event) and event_rsvp_link_service.can_respond(event))
 
 
 def preview_protocol(db: Session, protocol: Protocol) -> Preview:
@@ -264,7 +268,8 @@ def _options(kind: str, raw: dict[str, Any], preview: Preview) -> dict[str, bool
         return {
             "agenda": bool(raw.get("agenda")) and allowed and bool(preview.agenda),
             "ics": bool(raw.get("ics")) and allowed,
-            "rsvp": bool(raw.get("rsvp")),
+            # Knöpfe An-/Abmelden (D1): nur wenn der Termin Links erlaubt (der Lader prüft je Person)
+            "rsvp": bool(raw.get("rsvp", True)) and allowed and preview.rsvp_available,
         }
     return {"pdf": bool(raw.get("pdf")) and preview.pdf_available and not preview.draft}
 

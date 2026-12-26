@@ -72,6 +72,18 @@ def items_for(db: Session, notifications: list, recipient_id: int, *, base_url: 
                 content = ics([event], tenant_name=tenant.name if tenant else "hocX").encode("utf-8")
                 attachments.append(Attachment(filename="termin.ics", content=content, content_type="text/calendar"))
                 item["ics_attached"] = True
+            if details and options.get("rsvp") and not dispatch.is_test:
+                # Knöpfe «Ich komme / Ich komme nicht» (D1) nur für Offene; Schalter/Stufe/Frist prüft der Dienst
+                from app.models import EventAttendance
+                from app.services import event_rsvp_link_service
+
+                answered = db.scalar(select(EventAttendance.rsvp).where(
+                    EventAttendance.tenant_id == event.tenant_id, EventAttendance.event_id == event.id, EventAttendance.participant_id == recipient_id,
+                ))
+                if answered is None:
+                    links = event_rsvp_link_service.mail_links(db, event, recipient_id, base_url)
+                    if links:
+                        item["rsvp_links"] = links
             item["url"] = f"{base_url}/" if base_url else None
         else:
             protocol = db.get(Protocol, dispatch.protocol_id)
