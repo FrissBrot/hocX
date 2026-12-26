@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
 from app.documents import invoice_pdf
-from app.models.entities import Invoice, InvoiceDelivery, TenantOrganizationDetails
+from app.models.entities import FinanceBook, Invoice, InvoiceDelivery, TenantOrganizationDetails
 from app.notifications import delivery_status, email_transport
 from app.notifications.dispatch import tenant_brand
 
@@ -46,6 +46,25 @@ _BODY = {
           "Payable jusqu'au {due}. Merci.\n\n{org}",
     "it": "Buongiorno\n\nin allegato la fattura {number} di {currency} {amount}.\n"
           "Pagabile entro il {due}. Grazie.\n\n{org}",
+}
+
+
+_REMINDER_SUBJECT = {
+    "de": "{title}: Rechnung {number}", "en": "{title}: invoice {number}",
+    "fr": "{title} : facture {number}", "it": "{title}: fattura {number}",
+}
+_REMINDER_BODY = {
+    "de": "Guten Tag\n\nfür die Rechnung {number} ist noch {currency} {amount} offen. Bitte bezahlen Sie den Betrag bis "
+          "{due}. Im Anhang finden Sie das Schreiben mit Zahlteil und die Rechnung. Haben Sie in den letzten Tagen bezahlt, "
+          "betrachten Sie diese Nachricht als gegenstandslos.\n\n{org}",
+    "en": "Hello\n\n{currency} {amount} is still due for invoice {number}. Please pay by {due}. Attached are the letter "
+          "with payment slip and the invoice. If you have paid in the last few days, please disregard this message.\n\n{org}",
+    "fr": "Bonjour\n\nil reste {currency} {amount} à payer pour la facture {number}. Merci de régler ce montant d'ici au "
+          "{due}. Vous trouverez en annexe le courrier avec bulletin et la facture. Si vous avez payé ces derniers jours, "
+          "veuillez ne pas tenir compte de ce message.\n\n{org}",
+    "it": "Buongiorno\n\nper la fattura {number} sono ancora aperti {currency} {amount}. Vi preghiamo di pagare entro il "
+          "{due}. In allegato la lettera con polizza e la fattura. Se avete pagato negli ultimi giorni, considerate questo "
+          "messaggio come non avvenuto.\n\n{org}",
 }
 
 
@@ -75,6 +94,11 @@ def _send_one(db: Session, config: email_transport.EmailConfig, delivery: Invoic
         delivery.error_code = "no_address"
         return "failed"
 
+    # Erinnerung/Mahnung (1.19 M-b): Mahnschreiben mit offenem Rest und neuer Frist, Originalrechnung als Anhang
+    from app.models.entities import InvoiceReminder
+
+    reminder = db.scalar(select(InvoiceReminder).where(InvoiceReminder.delivery_id == delivery.id,
+                                                       InvoiceReminder.tenant_id == invoice.tenant_id))
     pdf_bytes, sha = invoice_pdf.render_invoice_pdf(db, invoice)
     if invoice.pdf_sha256 and sha != invoice.pdf_sha256:
         # Determinismus-Schutz: das neu gerenderte PDF weicht vom ausgestellten ab -> nicht senden.
@@ -100,9 +124,33 @@ def _send_one(db: Session, config: email_transport.EmailConfig, delivery: Invoic
     subject = _SUBJECT.get(lang, _SUBJECT["de"]).format(**fields)
     text = _BODY.get(lang, _BODY["de"]).format(**fields)
     filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
+    attachments = [email_transport.Attachment(filename=filename, content=pdf_bytes)]
+    if reminder is not None:
+        from app.documents import reminder_pdf
+        from app.services import invoice_reminder_service
+
+        try:
+            letter, _letter_sha = reminder_pdf.render(db, reminder, invoice)
+        except reminder_pdf.ReminderPdfError:
+            delivery.status = "cancelled"  # inzwischen beglichen: keine Mahnung mehr
+            return "cancelled"
+        kind = invoice_reminder_service.stage_kind(reminder.level, invoice_reminder_service.stage_count(
+            db.get(FinanceBook, invoice.book_id)))
+        rest = reminder_pdf.open_rappen(db, invoice)
+        reminder_fields = {**fields, "amount": _amount_str(rest),
+                           "due": reminder.due_on.strftime("%d.%m.%Y") if reminder.due_on else due,
+                           "title": reminder_pdf._TITLES.get(lang, reminder_pdf._TITLES["de"])[kind]}
+        subject = _REMINDER_SUBJECT.get(lang, _REMINDER_SUBJECT["de"]).format(**reminder_fields)
+        text = _REMINDER_BODY.get(lang, _REMINDER_BODY["de"]).format(**reminder_fields)
+        if len(letter) + len(pdf_bytes) > email_transport.MAX_ATTACHMENT_BYTES:
+            delivery.status = "failed"
+            delivery.error_code = "pdf_too_large"
+            return "failed"
+        attachments = [email_transport.Attachment(filename=f"{reminder_fields['title']}-{filename}", content=letter),
+                       *attachments]
     email = email_transport.OutgoingEmail(
         to=to_address, subject=subject, text=text, html=f"<pre>{text}</pre>", organisation=brand.name,
-        attachments=(email_transport.Attachment(filename=filename, content=pdf_bytes),),
+        attachments=tuple(attachments),
     )
     try:
         email_transport.send(send_config, email)

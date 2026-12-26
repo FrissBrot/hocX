@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1351 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 930
+- Routen gesamt: 1353 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 932
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 52
+- Routen, die Dateiinhalt ausliefern: 54
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -64,6 +64,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/events/{event_id}/receipts-export` | finance_receipts.export_event_receipts | finances.read |
 | `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/invoices/print` | finance_invoices.print_invoices | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `POST /api/finance/invoices/reminders/post-print` | finance_invoices.print_reminders_for_post | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `GET /api/finance/invoices/reminders/{reminder_id}/pdf` | finance_invoices.reminder_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `GET /api/finance/invoices/{invoice_id}/pdf` | finance_invoices.invoice_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `POST /api/finance/payment-orders/{order_id}/pain001` | finance_payment_orders.export_pain001 | finances.manage · je nach Fall: participants.contact_details · Feature finance |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
@@ -655,9 +657,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/invoices/print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `GET /api/finance/invoices/recipients` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/reminders` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/invoices/reminders/post-print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `POST /api/finance/invoices/reminders/send` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/reminders/{reminder_id}/cancel` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/reminders/{reminder_id}/mark-sent` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/reminders/{reminder_id}/pdf` | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
 | `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/vat-report` | finances.read · Feature invoicing (lesen) |

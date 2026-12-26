@@ -1,0 +1,106 @@
+"""Mahnschreiben (1.19 M-b, Entscheid M5): Brief mit Stufe, Rechnungsnummer, ursprünglichem Betrag, bereits bezahlt,
+**offenem Rest** und neuer Frist, mit QR-Zahlteil über den offenen Rest (gleiche Referenz wie die Rechnung). Nutzt die
+Typst-Vorlage der Rechnung (``invoice_pdf``): die Positionen sind die Zeilen «Rechnung …» und «bereits bezahlt», das Total ist
+der offene Rest. Beträge nur in Rappen (Qualitätsregel Finanzen); der offene Rest kommt aus den Zahlungen
+(``invoice_service.payments_of``), nie aus einem gespeicherten Feld.
+"""
+from __future__ import annotations
+
+import io
+
+from sqlalchemy.orm import Session
+
+from app.documents import invoice_pdf
+from app.models.entities import FinanceBook, Invoice, InvoiceReminder
+from app.services import invoice_reminder_service, invoice_service, qr_bill
+
+_TITLES = {
+    "de": {"reminder": "Zahlungserinnerung", "dunning_first": "1. Mahnung", "dunning_last": "Letzte Mahnung"},
+    "en": {"reminder": "Payment reminder", "dunning_first": "1st reminder", "dunning_last": "Final reminder"},
+    "fr": {"reminder": "Rappel de paiement", "dunning_first": "1er rappel", "dunning_last": "Dernier rappel"},
+    "it": {"reminder": "Promemoria di pagamento", "dunning_first": "1° sollecito", "dunning_last": "Ultimo sollecito"},
+}
+_TEXTS = {
+    "de": {"invoice": "Rechnung {number} vom {date}", "paid": "Bereits bezahlt", "open": "Offener Betrag",
+           "deadline": "Bitte bezahlen bis", "message": "Wir bitten Sie, den offenen Betrag bis {date} zu bezahlen. "
+           "Haben Sie in den letzten Tagen bezahlt, betrachten Sie dieses Schreiben als gegenstandslos."},
+    "en": {"invoice": "Invoice {number} of {date}", "paid": "Already paid", "open": "Amount due",
+           "deadline": "Please pay by", "message": "Please pay the amount due by {date}. If you have paid in the last "
+           "few days, please disregard this letter."},
+    "fr": {"invoice": "Facture {number} du {date}", "paid": "Déjà payé", "open": "Montant ouvert",
+           "deadline": "Merci de payer d’ici au", "message": "Nous vous prions de régler le montant ouvert d’ici au {date}. "
+           "Si vous avez payé ces derniers jours, veuillez ne pas tenir compte de ce courrier."},
+    "it": {"invoice": "Fattura {number} del {date}", "paid": "Già pagato", "open": "Importo aperto",
+           "deadline": "Si prega di pagare entro il", "message": "Vi preghiamo di pagare l’importo aperto entro il {date}. "
+           "Se avete pagato negli ultimi giorni, considerate questa lettera come non avvenuta."},
+}
+
+
+class ReminderPdfError(ValueError):
+    def __init__(self, message: str, *, code: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def open_rappen(db: Session, invoice: Invoice) -> int:
+    return int(invoice.total_rappen) - sum(int(p.amount_rappen) for p in invoice_service.payments_of(db, invoice.id))
+
+
+def build_data(db: Session, reminder: InvoiceReminder, invoice: Invoice) -> dict:
+    """Daten der Vorlage: wie die Rechnung, Positionen = Rechnungsbetrag und bereits bezahlt, Total und QR = offener Rest."""
+    rest = open_rappen(db, invoice)
+    if rest <= 0:
+        raise ReminderPdfError("Die Rechnung ist beglichen.", code="invoice_settled")
+    data = invoice_pdf._build_data(db, invoice)
+    lang = (invoice.recipient_snapshot.get("language") or "de")[:2]
+    texts, titles = _TEXTS.get(lang, _TEXTS["de"]), _TITLES.get(lang, _TITLES["de"])
+    book = db.get(FinanceBook, invoice.book_id)
+    kind = invoice_reminder_service.stage_kind(reminder.level, invoice_reminder_service.stage_count(book))
+    issue = invoice.issue_date
+    deadline = reminder.due_on
+    paid = int(invoice.total_rappen) - rest
+    # QR über den offenen Rest, sonst wie die Rechnung (gleiche Referenz, Gläubiger, Schuldner, Mitteilung)
+    creditor, debtor = invoice.creditor_snapshot, invoice.recipient_snapshot
+    has_debtor = bool(debtor.get("street") and debtor.get("postal_code") and debtor.get("town"))
+    data["qr_payload"] = qr_bill.build_qr_payload(qr_bill.QrBill(
+        iban=creditor["iban"], creditor=invoice_pdf._qr_address(creditor), currency=invoice.currency, amount_rappen=rest,
+        reference_type=invoice.reference_type, reference=invoice.reference or "",
+        debtor=invoice_pdf._qr_address(debtor) if has_debtor else None, message=invoice.message or "",
+    ))
+    data["amount"] = invoice_pdf._amount_display(rest)
+    letter = data["letter"]
+    letter["title"] = titles[kind]
+    letter["dates_line"] = (f"{texts['deadline']}: {deadline.strftime('%d.%m.%Y')}" if deadline else letter["dates_line"])
+    letter["lines"] = [
+        {"description": texts["invoice"].format(number=invoice.number or "", date=issue.strftime("%d.%m.%Y") if issue else ""),
+         "quantity": "1", "unit": invoice_pdf._amount_display(int(invoice.total_rappen)),
+         "amount": invoice_pdf._amount_display(int(invoice.total_rappen))},
+        *([{"description": texts["paid"], "quantity": "", "unit": "",
+            "amount": invoice_pdf._signed_amount_display(-paid)}] if paid else []),
+    ]
+    letter["headings"] = {**letter["headings"], "total": texts["open"]}
+    letter["total"] = invoice_pdf._amount_display(rest)
+    letter["message"] = texts["message"].format(date=deadline.strftime("%d.%m.%Y")) if deadline else ""
+    letter.pop("vat", None)
+    letter.pop("rounding", None)
+    return data
+
+
+def render(db: Session, reminder: InvoiceReminder, invoice: Invoice) -> tuple[bytes, str]:
+    return invoice_pdf.compile_pdf(build_data(db, reminder, invoice))
+
+
+def render_many(db: Session, pairs: list[tuple[InvoiceReminder, Invoice]]) -> bytes:
+    """Sammel-PDF (Entscheid M4) für den Briefversand: je Mahnschreiben gefolgt von der Originalrechnung."""
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter()
+    for reminder, invoice in pairs:
+        letter, _sha = render(db, reminder, invoice)
+        original, _sha2 = invoice_pdf.render_invoice_pdf(db, invoice)
+        for blob in (letter, original):
+            for page in PdfReader(io.BytesIO(blob)).pages:
+                writer.add_page(page)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()

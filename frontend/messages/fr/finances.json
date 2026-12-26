@@ -1890,7 +1890,10 @@
     "markSent": "Envoyé par la poste",
     "markedSent": "Enregistré comme envoyé par la poste.",
     "markSentFailed": "N’a pas pu être enregistré.",
-    "blockedBadge": "bloqué"
+    "blockedBadge": "bloqué",
+    "printForPost": "Imprimer les lettres ({count})",
+    "letter": "Courrier",
+    "printFailed": "Les lettres n’ont pas pu être créées."
   },
   "journal": {
     "lead": "Toutes les écritures par débit et crédit.",

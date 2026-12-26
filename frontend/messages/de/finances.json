@@ -1890,7 +1890,10 @@
     "markSent": "Per Post versendet",
     "markedSent": "Als per Post versendet festgehalten.",
     "markSentFailed": "Konnte nicht festgehalten werden.",
-    "blockedBadge": "gesperrt"
+    "blockedBadge": "gesperrt",
+    "printForPost": "Briefe drucken ({count})",
+    "letter": "Schreiben",
+    "printFailed": "Die Briefe konnten nicht erstellt werden."
   },
   "journal": {
     "lead": "Alle Buchungen nach Soll und Haben.",

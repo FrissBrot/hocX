@@ -420,3 +420,11 @@ class VatReportRead(BaseModel):
 
 
 InvoiceSettingsRead.model_rebuild()
+
+
+
+class ReminderPrintRequest(BaseModel):
+    """Sammel-PDF der Mahnschreiben für den Briefversand (1.19 M-b)."""
+
+    model_config = ConfigDict(extra="forbid")
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=500)

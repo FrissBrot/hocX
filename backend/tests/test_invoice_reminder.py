@@ -366,3 +366,60 @@ def test_block_validation_and_partner_rights(db):
     with pytest.raises(HTTPException) as exc:
         routes.set_partner_reminder_block(partner.public_id, ReminderBlockWrite(reason="x"), db=db, user=cashier)
     assert exc.value.status_code == 403  # ohne Recht «Geschäftspartner verwalten»
+
+
+# ── 1.19 M-b: Mahnschreiben (offener Rest, QR, Frist), Versand, Sammel-PDF ──────────────────────────────
+
+def test_reminder_letter_shows_open_rest_and_qr_amount_by_hand(db):
+    """Rechnung 120.00, bezahlt 45.50 -> offener Rest 74.50 im Brief und im QR-Zahlteil (Betrag im SPC-Payload)."""
+    from app.documents import reminder_pdf
+    from app.services import invoice_service
+
+    tenant, bank, book, admin = setup_book(db, "Rem Brief")
+    inv = make_open_invoice(db, book, admin, amount_rappen=12_000, overdue_days=12)
+    invoice_service.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=4_550, paid_on=_at().date(),
+                                finance_account_public_id=bank.public_id)
+    rem.scan(db, now=_at())
+    reminder = _reminders(db, inv.id)[0]
+    rem.send_proposed(db, tenant_id=tenant.id, reminder_public_ids=[reminder.public_id], actor_user_id=admin.user_id)
+    db.refresh(reminder)
+    data = reminder_pdf.build_data(db, reminder, inv)
+    assert data["letter"]["title"] == "Zahlungserinnerung"
+    assert data["letter"]["total"] == "74.50" and data["amount"] == "74.50"
+    payload_lines = [x.strip() for x in data["qr_payload"].splitlines()]
+    assert "74.50" in payload_lines and "120.00" not in payload_lines
+    assert reminder.due_on.strftime("%d.%m.%Y") in data["letter"]["dates_line"]
+    pdf, _sha = reminder_pdf.render(db, reminder, inv)
+    assert pdf.startswith(b"%PDF")
+    both = reminder_pdf.render_many(db, [(reminder, inv)])
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    assert len(PdfReader(BytesIO(both)).pages) >= 2  # Brief + Originalrechnung
+    # beglichen -> kein Mahnschreiben
+    invoice_service.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=7_450, paid_on=_at().date(),
+                                finance_account_public_id=bank.public_id)
+    with pytest.raises(reminder_pdf.ReminderPdfError):
+        reminder_pdf.build_data(db, reminder, inv)
+
+
+def test_dispatch_sends_reminder_letter_and_original(db, monkeypatch):
+    from app.notifications import email_transport, invoice_dispatch
+
+    tenant, bank, book, admin = setup_book(db, "Rem Versand")
+    inv = make_open_invoice(db, book, admin, amount_rappen=4_995, overdue_days=12)
+    rem.scan(db, now=_at())
+    reminder = _reminders(db, inv.id)[0]
+    rem.send_proposed(db, tenant_id=tenant.id, reminder_public_ids=[reminder.public_id], actor_user_id=admin.user_id)
+    db.refresh(reminder)
+    delivery = db.get(InvoiceDelivery, reminder.delivery_id)
+    sent = []
+    monkeypatch.setattr(email_transport, "send", lambda config, email: sent.append(email))
+    config = email_transport.EmailConfig(host="localhost", port=25, security="none", username=None, password=None,
+                                         from_address="noreply@example.org", from_name="hocX", link_base_url=None)
+    assert invoice_dispatch._send_one(db, config, delivery) == "sent"
+    email = sent[0]
+    assert email.subject.startswith("Zahlungserinnerung") and "49.95" in email.text
+    assert reminder.due_on.strftime("%d.%m.%Y") in email.text
+    assert len(email.attachments) == 2 and email.attachments[0].filename.startswith("Zahlungserinnerung")

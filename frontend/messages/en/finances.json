@@ -1890,7 +1890,10 @@
     "markSent": "Sent by post",
     "markedSent": "Recorded as sent by post.",
     "markSentFailed": "Could not be recorded.",
-    "blockedBadge": "blocked"
+    "blockedBadge": "blocked",
+    "printForPost": "Print letters ({count})",
+    "letter": "Letter",
+    "printFailed": "The letters could not be created."
   },
   "journal": {
     "lead": "All entries by debit and credit.",

@@ -1890,7 +1890,10 @@
     "markSent": "Inviato per posta",
     "markedSent": "Registrato come inviato per posta.",
     "markSentFailed": "Non è stato possibile registrarlo.",
-    "blockedBadge": "bloccato"
+    "blockedBadge": "bloccato",
+    "printForPost": "Stampa lettere ({count})",
+    "letter": "Lettera",
+    "printFailed": "Non è stato possibile creare le lettere."
   },
   "journal": {
     "lead": "Tutte le registrazioni per dare e avere.",

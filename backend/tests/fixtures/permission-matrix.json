@@ -2636,6 +2636,14 @@
         "kassier"
       ]
     },
+    "POST /api/finance/invoices/reminders/post-print": {
+      "handler": "finance_invoices.print_reminders_for_post",
+      "allowed": [
+        "admin",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "POST /api/finance/invoices/reminders/send": {
       "handler": "finance_bank.send_reminders",
       "allowed": [
@@ -2656,6 +2664,16 @@
         "admin",
         "kassier"
       ]
+    },
+    "GET /api/finance/invoices/reminders/{reminder_id}/pdf": {
+      "handler": "finance_invoices.reminder_pdf_route",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
     },
     "GET /api/finance/invoices/settings": {
       "handler": "finance_invoices.get_invoice_settings",

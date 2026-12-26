@@ -513,6 +513,8 @@ In den Einstellungen des Bankabgleichs legt ihr je Buch die **Anzahl Stufen** fe
 
 **Mahnsperre:** Bei einer offenen Rechnung setzt ihr mit **Mahnsperre** einen Grund (z. B. vereinbarte Ratenzahlung) und optional ein Datum **Gesperrt bis und mit**; solange schlägt hocX für diese Rechnung keine Erinnerung vor und versendet keine. **Sperre aufheben** hebt sie wieder auf. Eine Sperre lässt sich auch für einen Geschäftspartner als Zahler setzen (Recht «Geschäftspartner verwalten»); sie gilt dann für alle seine Rechnungen, und die Rechnung zeigt «Mahnsperre über den Zahler». Gesperrte Vorschläge tragen in der Liste den Hinweis **gesperrt** und werden nicht versendet. Hat ein Empfänger keine E-Mail-Adresse, haltet ihr mit **Per Post versendet** fest, dass ihr die Erinnerung per Brief geschickt habt; damit gilt die neue Frist und die nächste Stufe wird möglich.
 
+**Mahnschreiben:** Per E-Mail verschickt hocX ein eigenes **Schreiben** (Zahlungserinnerung, 1. Mahnung oder Letzte Mahnung) mit Rechnungsbetrag, bereits bezahltem Betrag, **offenem Betrag** und der neuen Frist, mit QR-Zahlteil über den offenen Betrag; die Originalrechnung hängt an. In der Liste öffnet **Schreiben** das PDF; **Briefe drucken** erstellt für die ausgewählten Erinnerungen an Empfänger ohne E-Mail ein Sammel-PDF (je Schreiben und Originalrechnung) für den Briefversand – mit zweitem Faktor, wie der Sammeldruck der Rechnungen.
+
 ## Kassenübergabe {#kassenuebergabe}
 
 Wenn der Kassier wechselt oder der Revisor die Kasse prüft, hält der **Kassenübergabe-Assistent** den Stand fest. Ihr findet ihn unter **Kasse › Kassenübergabe**.
