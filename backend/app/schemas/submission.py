@@ -154,7 +154,7 @@ class SubmissionAssignmentCreate(SubmissionAssignmentBase):
     file_visibility: SubmissionFileVisibility | None = None
     # Elemente einer Einzelabgabe (0198); None = ein Standard-Element mit Titel und Stichtag
     manual_elements: list[SubmissionManualElementWrite] | None = Field(default=None, max_length=MAX_MANUAL_ELEMENTS)
-    # Meldung bei neuen Abgaben (1.19 D4, Migration 2210): neue Abgaben «täglich» (Entscheid R14);
+    # Meldung bei neuen Abgaben (1.19 D4, Migration 2220): neue Abgaben «täglich» (Entscheid R14);
     # bestimmte Empfänger (Konten mit Leserecht), leer = Prüfer bzw. Verwaltung (R13)
     notify_mode: SubmissionNotifyMode = "daily"
     notify_recipients: list[uuid.UUID] | None = Field(default=None, max_length=100)

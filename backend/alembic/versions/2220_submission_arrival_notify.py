@@ -9,8 +9,8 @@
 - ``submission_upload_file.arrival_notified_at``: Datei schon gemeldet (je Datei genau einmal; im
   Virenscan erst, wenn sauber).
 
-Revision ID: 2210_submission_arrival_notify
-Revises: 2200_assistant_projects
+Revision ID: 2220_submission_arrival_notify
+Revises: 2210_assistant_models_gemma
 Create Date: 2026-12-26
 """
 
@@ -18,8 +18,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision = "2210_submission_arrival_notify"
-down_revision = "2200_assistant_projects"
+revision = "2220_submission_arrival_notify"
+down_revision = "2210_assistant_models_gemma"
 branch_labels = None
 depends_on = None
 

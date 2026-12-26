@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2210_submission_arrival_notify.
+"""Deploy-naher Migrationstest für 2220_submission_arrival_notify.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2210_submission_arrival_notify"
+REVISION = "2220_submission_arrival_notify"
 
 
 def _seed(engine) -> dict:
@@ -24,13 +24,13 @@ def _seed(engine) -> dict:
         def q(sql: str, **params):
             return conn.execute(text(sql), params).scalar()
 
-        tenant = q("INSERT INTO tenant (name) VALUES ('Migration Org 2210') RETURNING id")
+        tenant = q("INSERT INTO tenant (name) VALUES ('Migration Org 2220') RETURNING id")
         assignment = q(
             "INSERT INTO submission_assignment (tenant_id, title, public_slug, source_type, owner_access) "
-            "VALUES (:t, 'Lageranmeldung', 'm2210-lager', 'manual', 'off') RETURNING id", t=tenant,
+            "VALUES (:t, 'Lageranmeldung', 'm2220-lager', 'manual', 'off') RETURNING id", t=tenant,
         )
         upload = q("INSERT INTO submission_upload (assignment_id, status, submitted_at) VALUES (:a, 'submitted', now()) RETURNING id", a=assignment)
-        stored = q("INSERT INTO stored_file (tenant_id, original_name, storage_path) VALUES (:t, 'anmeldung.pdf', 'm2210/a.pdf') RETURNING id", t=tenant)
+        stored = q("INSERT INTO stored_file (tenant_id, original_name, storage_path) VALUES (:t, 'anmeldung.pdf', 'm2220/a.pdf') RETURNING id", t=tenant)
         upload_file = q("INSERT INTO submission_upload_file (upload_id, stored_file_id) VALUES (:u, :f) RETURNING id", u=upload, f=stored)
     return {"tenant": tenant, "assignment": assignment, "upload_file": upload_file}
 
@@ -49,7 +49,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2210") as (url, engine):
+    with deploy_db("m2220") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
