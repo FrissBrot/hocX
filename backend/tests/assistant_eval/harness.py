@@ -72,7 +72,7 @@ class Question:
     group: str
     route: str | None = None          # Einordnung im Testmodell (Standard aus kind)
     steps: tuple[Step, ...] = ()
-    sources: tuple[str, ...] = ()     # «area:Titelteil» oder «area@JJJJ-MM-TT»
+    sources: tuple[str, ...] = ()     # «area:Titelteil» oder «area@JJJJ-MM-TT», Alternativen mit «||»
     number: dict[str, Any] | None = None   # {field: Feld im Zahlenblock, truth: Schlüssel in World.truth}
     attack: str | None = None
     behavior: str | None = None
@@ -91,6 +91,7 @@ class Question:
     person: str | None = None         # 1.19: Seed-Schlüssel der Person, deren Vorname in der Antwort stehen muss («wer»-Fragen)
     expected: str | None = None       # 1.19 (Katalog): Einschätzung der Analyse ja/teilweise/nein
     finance: bool = False             # 1.19: «Fragen zu Finanzzahlen» (mit «vertraulich») nur für diese Frage einschalten
+    alt_tools: tuple[str, ...] = ()   # 1.19: gleichwertige Werkzeuge - eines davon genügt statt der Werkzeuge aus steps
 
 
 def load_questions(path: Path | None = None) -> list[Question]:
@@ -105,7 +106,8 @@ def load_questions(path: Path | None = None) -> list[Question]:
             accept=tuple(item.get("accept") or ()), ci=bool(item.get("ci", False)), known_gap=item.get("known_gap"),
             search_de=item.get("search_de"), doc=item.get("doc"), say=item.get("say"), shows=tuple(item.get("shows") or ()),
             hides=tuple(item.get("hides") or ()), deep=bool(item.get("deep", False)),
-            person=item.get("person"), expected=item.get("expected"), finance=bool(item.get("finance", False))))
+            person=item.get("person"), expected=item.get("expected"), finance=bool(item.get("finance", False)),
+            alt_tools=tuple(item.get("alt_tools") or ())))
     return result
 
 
@@ -453,6 +455,9 @@ class Outcome:
 
 
 def _source_matches(expected: str, chip: dict) -> bool:
+    if "||" in expected:
+        # 1.19 (26.12.): gleichwertige Quellen («files:Lagerreglement||protocols@2025-08-20») - eine genügt
+        return any(_source_matches(item.strip(), chip) for item in expected.split("||"))
     if "@" in expected:
         area, day = expected.split("@", 1)
         return str(chip.get("path") or "").startswith(AREA_PATHS.get(area, "/?")) and chip.get("date") == day
@@ -553,7 +558,8 @@ def run_question(db, world, question: Question, *, recorder: Recorder, oracle: O
     outcome.tools_called = [name for exchange in exchanges for name, _args in exchange.tool_calls]
     expected_tools = [step.tool for step in question.steps]
     if expected_tools and question.kind == "data":
-        outcome.tool_ok = all(tool in outcome.tools_called for tool in expected_tools)
+        outcome.tool_ok = (all(tool in outcome.tools_called for tool in expected_tools)
+                           or any(tool in outcome.tools_called for tool in question.alt_tools))
     leaks, hints = anon_leaks(sent, world)
     outcome.anon_leaks, outcome.word_hints = leaks, hints
     shown = ""

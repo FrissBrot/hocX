@@ -343,10 +343,12 @@ def test_reconcile_robust_against_unknown_format_and_errors(db, fake_api, monkey
 def test_models_check_finds_missing_beta_and_price(db, fake_api, monkeypatch):
     monkeypatch.setattr(settings, "assistant_provider", "infomaniak")
     monkeypatch.setattr(settings, "assistant_base_url", BASE_URL)
-    settings_service.update_platform(db, admin_id=None, availability="none", paused=False, user_per_minute=6, max_question_chars=2000,
-                                     models=settings_service.DEFAULT_MODELS)
+    # Seit 1.19 laufen alle Stufen auf Gemma; für den Beta-/Preis-Fund ein eigenes Modell auf Stufe M (angepasste Tabelle)
     default = settings_service.DEFAULT_MODELS
-    gemma, ministral, mistral = default.S.model, default.S.fallback, default.M.model
+    gemma, ministral, mistral = default.S.model, default.S.fallback, "mistralai/Mistral-Small-4-119B-2603"
+    models = default.model_copy(update={"M": default.M.model_copy(update={"model": mistral, "price_out": 0.75})})
+    settings_service.update_platform(db, admin_id=None, availability="none", paused=False, user_per_minute=6, max_question_chars=2000,
+                                     models=models)
     fake_api.responses["/1/ai/models"] = {"result": "success", "data": [
         {"name": gemma, "meta": {"is_beta": False}, "pricing": {"input": 0.20, "output": 0.40}},
         {"name": mistral, "meta": {"is_beta": True}, "pricing": {"input": 0.20, "output": 0.95}},
