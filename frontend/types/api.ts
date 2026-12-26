@@ -6061,9 +6061,10 @@ export type BankCsvPreview = {
   valid_count: number;
   error_count: number;
   known_count: number;
+  similar_count: number;
   credits_rappen: number;
   debits_rappen: number;
-  balance_check: "ok" | "mismatch" | "unavailable";
+  balance_check: "ok" | "mismatch" | "incomplete" | "unavailable";
   opening_rappen: number | null;
   closing_rappen: number | null;
 };

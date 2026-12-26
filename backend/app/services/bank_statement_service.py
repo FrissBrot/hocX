@@ -9,6 +9,7 @@ gescoped (Mandantentrennung). Vollautomatik bucht **nur** ``exact`` und nie buch
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
 from types import SimpleNamespace
 from datetime import date, datetime, timedelta, timezone
@@ -106,6 +107,15 @@ def import_statement(
     )
 
 
+def _account_currency(db: Session, account: FinanceAccount) -> str:
+    """ISO-Währung der Zeilen: Kontowährung, wenn sie ein ISO-Code ist, sonst die des Buchs."""
+    label = (account.currency_label or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{3}", label):
+        return label
+    book = db.get(FinanceBook, account.book_id)
+    return (book.currency if book is not None else "CHF")[:3]
+
+
 def _reject_duplicate_file(db: Session, tenant_id: int, sha: str) -> None:
     existing = db.scalar(
         select(BankStatementImport).where(
@@ -127,13 +137,32 @@ def import_csv(
     sha = camt.file_sha256(data)
     _reject_duplicate_file(db, tenant_id, sha)
     csv_statement.require_complete(statement)
-    lines = csv_statement.to_lines(statement, (finance_account.currency_label or "CHF")[:3])
+    lines = csv_statement.to_lines(statement, _account_currency(db, finance_account))
     dates = sorted(line["booking_date"] for line in lines if line.get("booking_date"))
     return import_parsed(
         db, tenant_id=tenant_id, finance_account=finance_account, actor_user_id=actor_user_id, sha=sha, fmt="csv",
         message_id=None, period_from=dates[0] if dates else None, period_to=dates[-1] if dates else None, lines=lines,
         has_invoicing=has_invoicing,
     )
+
+
+def similar_line_count(db: Session, finance_account_id: int, lines: list[dict]) -> int:
+    """Zeilen, zu denen es auf dem Konto schon eine Zeile mit gleichem Datum und Betrag gibt, aber mit anderer Kennung
+    (z. B. aus einem camt-Auszug oder vor einer Zuordnungsänderung): mögliche Doppelte, die Kasse bestätigt."""
+    refs = {_bank_ref(line, finance_account_id) for line in lines}
+    existing: dict[tuple, int] = {}
+    for booking_date, amount in db.execute(select(BankStatementLine.booking_date, BankStatementLine.amount_rappen).where(
+        BankStatementLine.finance_account_id == finance_account_id, BankStatementLine.bank_ref.not_in(refs) if refs else True,
+    )):
+        key = (booking_date.isoformat() if booking_date else "", int(amount))
+        existing[key] = existing.get(key, 0) + 1
+    count = 0
+    for line in lines:
+        key = (line.get("booking_date") or "", int(line.get("amount_rappen") or 0))
+        if existing.get(key, 0) > 0:
+            existing[key] -= 1
+            count += 1
+    return count
 
 
 def known_line_count(db: Session, finance_account_id: int, lines: list[dict]) -> int:

@@ -1883,7 +1883,8 @@
         "amount_missing": "Betrag fehlt",
         "amount_zero": "Betrag 0",
         "amount_both": "Gutschrift und Belastung",
-        "balance_invalid": "Saldo unlesbar"
+        "balance_invalid": "Saldo unlesbar",
+        "credit_negative": "Gutschrift negativ"
       },
       "importLabel": "{count, plural, one {# Zeile einlesen} other {# Zeilen einlesen}}",
       "imported": "{lines, plural, one {# Zeile eingelesen.} other {# Zeilen eingelesen.}}",
@@ -1903,8 +1904,13 @@
         "tabular_unsupported_format": "Die Datei ist keine gültige Excel-Datei.",
         "tabular_busy": "Der Server ist gerade ausgelastet. Bitte gleich nochmals versuchen.",
         "duplicate_import": "Diese Datei wurde bereits eingelesen.",
-        "generic": "Der Kontoauszug konnte nicht eingelesen werden."
-      }
+        "generic": "Der Kontoauszug konnte nicht eingelesen werden.",
+        "issues_unconfirmed": "Bitte die Hinweise der Vorschau zuerst bestätigen."
+      },
+      "acceptIssues": "Hinweise geprüft – trotzdem einlesen (fehlerhafte Zeilen werden ausgelassen)",
+      "balanceIncomplete": "Die Saldo-Kontrolle ist unvollständig, weil Zeilen Fehler haben.",
+      "errorRows": "{count, plural, one {# Zeile hat einen Fehler und wird nicht eingelesen (alle unten aufgeführt).} other {# Zeilen haben Fehler und werden nicht eingelesen (alle unten aufgeführt).}}",
+      "similar": "{count, plural, one {Zu # Zeile gibt es auf diesem Konto schon eine Buchung mit gleichem Datum und Betrag (z. B. aus camt) – mögliches Duplikat, bitte prüfen.} other {Zu # Zeilen gibt es auf diesem Konto schon Buchungen mit gleichem Datum und Betrag (z. B. aus camt) – mögliche Duplikate, bitte prüfen.}}"
     }
   },
   "reminders": {

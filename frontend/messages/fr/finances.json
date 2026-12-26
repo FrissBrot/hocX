@@ -1883,7 +1883,8 @@
         "amount_missing": "Montant manquant",
         "amount_zero": "Montant 0",
         "amount_both": "Crédit et débit",
-        "balance_invalid": "Solde illisible"
+        "balance_invalid": "Solde illisible",
+        "credit_negative": "Crédit négatif"
       },
       "importLabel": "{count, plural, one {Importer # ligne} other {Importer # lignes}}",
       "imported": "{lines, plural, one {# ligne importée.} other {# lignes importées.}}",
@@ -1903,8 +1904,13 @@
         "tabular_unsupported_format": "Le fichier n’est pas un fichier Excel valide.",
         "tabular_busy": "Le serveur est occupé. Veuillez réessayer dans un instant.",
         "duplicate_import": "Ce fichier a déjà été importé.",
-        "generic": "Le relevé n’a pas pu être importé."
-      }
+        "generic": "Le relevé n’a pas pu être importé.",
+        "issues_unconfirmed": "Veuillez d’abord confirmer les remarques de l’aperçu."
+      },
+      "acceptIssues": "Remarques vérifiées – importer quand même (les lignes en erreur sont ignorées)",
+      "balanceIncomplete": "Le contrôle du solde est incomplet car des lignes ont des erreurs.",
+      "errorRows": "{count, plural, one {# ligne a une erreur et ne sera pas importée (toutes listées ci-dessous).} other {# lignes ont des erreurs et ne seront pas importées (toutes listées ci-dessous).}}",
+      "similar": "{count, plural, one {Pour # ligne, il existe déjà une écriture de même date et montant sur ce compte (p. ex. camt) – doublon possible, à vérifier.} other {Pour # lignes, il existe déjà des écritures de même date et montant sur ce compte (p. ex. camt) – doublons possibles, à vérifier.}}"
     }
   },
   "reminders": {

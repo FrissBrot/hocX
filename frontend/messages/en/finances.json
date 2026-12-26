@@ -1883,7 +1883,8 @@
         "amount_missing": "Amount missing",
         "amount_zero": "Amount 0",
         "amount_both": "Credit and debit",
-        "balance_invalid": "Balance unreadable"
+        "balance_invalid": "Balance unreadable",
+        "credit_negative": "Negative credit"
       },
       "importLabel": "{count, plural, one {Import # row} other {Import # rows}}",
       "imported": "{lines, plural, one {# row imported.} other {# rows imported.}}",
@@ -1903,8 +1904,13 @@
         "tabular_unsupported_format": "The file is not a valid Excel file.",
         "tabular_busy": "The server is busy. Please try again shortly.",
         "duplicate_import": "This file has already been imported.",
-        "generic": "The bank statement could not be imported."
-      }
+        "generic": "The bank statement could not be imported.",
+        "issues_unconfirmed": "Please confirm the notes of the preview first."
+      },
+      "acceptIssues": "Notes checked – import anyway (rows with errors are skipped)",
+      "balanceIncomplete": "The balance check is incomplete because rows have errors.",
+      "errorRows": "{count, plural, one {# row has an error and will not be imported (all listed below).} other {# rows have errors and will not be imported (all listed below).}}",
+      "similar": "{count, plural, one {For # row there is already an entry with the same date and amount on this account (e.g. from camt) – possible duplicate, please check.} other {For # rows there are already entries with the same date and amount on this account (e.g. from camt) – possible duplicates, please check.}}"
     }
   },
   "reminders": {

@@ -18,7 +18,7 @@ const preview = {
     { row_number: 2, booking_date: "2026-11-02", value_date: null, amount_rappen: 4995, balance_rappen: 104995, text: "Beitrag", reference: "", counterparty: "", errors: [] },
     { row_number: 3, booking_date: null, value_date: null, amount_rappen: 100, balance_rappen: null, text: "x", reference: "", counterparty: "", errors: ["date_invalid"] },
   ],
-  valid_count: 1, error_count: 1, known_count: 0, credits_rappen: 4995, debits_rappen: 0, balance_check: "ok", opening_rappen: 100000, closing_rappen: 104995,
+  valid_count: 1, error_count: 1, known_count: 0, similar_count: 0, credits_rappen: 4995, debits_rappen: 0, balance_check: "ok", opening_rappen: 100000, closing_rappen: 104995,
 };
 
 describe("CSV-Kontoauszug (1.19 C4)", () => {
@@ -31,6 +31,10 @@ describe("CSV-Kontoauszug (1.19 C4)", () => {
     expect(await screen.findByText(/Gemerkte Zuordnung verwendet/)).toBeInTheDocument();
     expect(screen.getByText(/Anfangssaldo/)).toBeInTheDocument();
     expect(screen.getByText("Datum ungültig")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "1 Zeile einlesen" })).toBeInTheDocument();
+    // Fehlerhafte Zeile: Einlesen erst nach bewusster Bestätigung der Hinweise
+    const importButton = screen.getByRole("button", { name: "1 Zeile einlesen" });
+    expect(importButton).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /trotzdem einlesen/ }));
+    expect(importButton).not.toBeDisabled();
   });
 });

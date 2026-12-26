@@ -22,8 +22,12 @@ const DATE_FORMAT_KEYS: Record<string, string> = {
 const KNOWN_ERRORS = new Set([
   "booking_date_required", "amount_required", "no_valid_rows", "options_invalid", "header_missing", "too_many_rows",
   "tabular_encoding", "tabular_too_large", "tabular_empty", "tabular_unreadable", "tabular_too_many_columns",
-  "tabular_xls_unsupported", "tabular_unsupported_format", "tabular_busy", "duplicate_import",
+  "tabular_xls_unsupported", "tabular_unsupported_format", "tabular_busy", "duplicate_import", "issues_unconfirmed",
 ]);
+
+function issuesOf(preview: BankCsvPreview): boolean {
+  return preview.error_count > 0 || preview.similar_count > 0 || preview.balance_check === "mismatch" || preview.balance_check === "incomplete";
+}
 
 /**
  * Kontoauszug als CSV oder Excel (1.19 C4, Mockup Nr. 92): Spalten zuordnen (gemerkt je Geldkonto), Datumsformat und
@@ -39,6 +43,9 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
   const [dateFormat, setDateFormat] = useState<string | null>(null);
   const [decimal, setDecimal] = useState<string | null>(null);
   const [remember, setRemember] = useState(true);
+  // Hinweise (fehlerhafte Zeilen, Saldo geht nicht auf, mögliche Doppelte) müssen bewusst bestätigt werden
+  const [acceptIssues, setAcceptIssues] = useState(false);
+  const [hasIssues, setHasIssues] = useState(false);
   const money = (rappen: number | null) => (rappen == null ? "" : formatMoney(rappen / 100, currency, locale, { currencyFirst: true }));
 
   const targets: MappingTarget<Field>[] = FIELDS.map((field) => ({ field, label: t(`fields.${field}`), required: field === "booking_date" }));
@@ -65,12 +72,15 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
     });
     setDateFormat(preview.date_format);
     setDecimal(preview.decimal);
+    setHasIssues(issuesOf(preview));
+    setAcceptIssues(false);
     return preview;
   }
 
   async function runImport(file: File, map: ColumnMap<Field>) {
     const data = form(file, map);
     data.append("remember", remember ? "true" : "false");
+    data.append("accept_issues", acceptIssues ? "true" : "false");
     try {
       const detail = await browserApiFetch<BankImportDetail>("/api/finance/bank/csv-imports", {
         method: "POST", body: data, timeoutMs: LONG_RUNNING_TIMEOUT_MS,
@@ -87,6 +97,8 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
     setDateFormat(null);
     setDecimal(null);
     setRemember(true);
+    setAcceptIssues(false);
+    setHasIssues(false);
     onClose();
   }
 
@@ -130,6 +142,12 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
             <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
             <span>{t("remember")}</span>
           </label>
+          {hasIssues ? (
+            <label className="checkbox-row">
+              <input type="checkbox" checked={acceptIssues} onChange={(event) => setAcceptIssues(event.target.checked)} />
+              <span>{t("acceptIssues")}</span>
+            </label>
+          ) : null}
         </div>
       }
       renderSummary={(preview) => (
@@ -140,8 +158,12 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
             <StatusBanner tone="success" message={t("balanceOk", { opening: money(preview.opening_rappen), closing: money(preview.closing_rappen) })} />
           ) : preview.balance_check === "mismatch" ? (
             <StatusBanner tone="warning" message={t("balanceMismatch")} />
+          ) : preview.balance_check === "incomplete" ? (
+            <StatusBanner tone="warning" message={t("balanceIncomplete")} />
           ) : null}
+          {preview.error_count > 0 ? <StatusBanner tone="warning" message={t("errorRows", { count: preview.error_count })} /> : null}
           {preview.known_count > 0 ? <StatusBanner tone="info" message={t("known", { count: preview.known_count })} /> : null}
+          {preview.similar_count > 0 ? <StatusBanner tone="warning" message={t("similar", { count: preview.similar_count })} /> : null}
         </div>
       )}
       previewColumns={[t("colRow"), t("colDate"), t("colText"), t("colAmount"), t("colBalance"), t("colStatus")]}
@@ -159,7 +181,7 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
           </td>
         </tr>
       ))}
-      canImport={(preview) => preview.valid_count > 0}
+      canImport={(preview) => preview.valid_count > 0 && (!issuesOf(preview) || acceptIssues)}
       importLabel={(preview) => t("importLabel", { count: preview.valid_count })}
     />
   );

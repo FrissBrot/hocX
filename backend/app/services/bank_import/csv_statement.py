@@ -35,6 +35,7 @@ DATE_FORMATS = ("dd.mm.yyyy", "yyyy-mm-dd", "dd.mm.yy", "dd/mm/yyyy", "mm/dd/yyy
 DECIMALS = (".", ",")
 MAX_AMOUNT_RAPPEN = 10**13
 PREVIEW_ROWS = 10
+MAX_ERROR_ROWS = 200
 
 # Spaltenköpfe gängiger Schweizer Banken (de/fr/it/en), gefaltet (klein, ohne Akzente/Satzzeichen)
 _SYNONYMS: dict[str, tuple[str, ...]] = {
@@ -52,7 +53,11 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
                      "beneficiaire", "beneficiario"),
     "counterparty_iban": ("iban", "iban gegenpartei", "konto gegenpartei", "counterparty iban"),
 }
-_DATE_RE = re.compile(r"^\s*(\d{1,4})[.\-/](\d{1,2})[.\-/](\d{1,4})")
+# Datum am Anfang der Zelle, danach höchstens eine Uhrzeit (manche Exporte hängen «00:00:00» an)
+_DATE_RE = re.compile(r"^\s*([0-9]{1,4})([.\-/])([0-9]{1,2})[.\-/]([0-9]{1,4})(?:[ T][0-9:.]*)?\s*$")
+_CURRENCY_RE = re.compile(r"(?i)^(?:chf|eur|sfr\.?|fr\.|€)\s*|\s*(?:chf|eur|sfr\.?|fr\.|€)$")
+_GROUP_CHARS = {".": "',’ \u00a0\u202f", ",": "'.’ \u00a0\u202f"}
+MIN_YEAR, MAX_YEAR = 1990, 2100
 
 
 class CsvStatementError(ValueError):
@@ -90,7 +95,7 @@ class CsvStatement:
     options: CsvOptions
     rows: list[CsvRow]
     samples: dict[str, str]
-    balance_check: str  # ok | mismatch | unavailable
+    balance_check: str  # ok | mismatch | incomplete | unavailable
     opening_rappen: int | None = None
     closing_rappen: int | None = None
 
@@ -106,19 +111,33 @@ def _fold(value: str) -> str:
 
 
 def suggest_map(headers: list[str]) -> dict[str, str]:
-    """Vorschlag Zielfeld -> Spalte über Synonyme (genau, sonst «beginnt mit»). Jede Spalte höchstens einmal."""
+    """Vorschlag Zielfeld -> Spalte über Synonyme (ganzes Wort: genau oder «Synonym + Leerzeichen …»). Eine Spalte, die
+    Gutschrift und Belastung zugleich nennt («Credit/Debit Amount»), ist der Betrag mit Vorzeichen. Gutschrift und
+    Belastung nur zusammen (eine allein liesse Belastungen als Gutschriften erscheinen)."""
     folded = {header: _fold(header) for header in headers}
+
+    def words(text: str) -> set[str]:
+        return set(text.split())
+
+    credit_words = {w for syn in _SYNONYMS["credit"] for w in syn.split() if w not in ("chf", "in")}
+    debit_words = {w for syn in _SYNONYMS["debit"] for w in syn.split() if w not in ("chf", "in")}
     used: set[str] = set()
     result: dict[str, str] = {}
+    combined = next((h for h, f in folded.items() if words(f) & credit_words and words(f) & debit_words), None)
+    if combined:
+        result["amount"] = combined
+        used.add(combined)
     for target in FIELDS:
+        if target in result:
+            continue
         for exact in (True, False):
             hit = next((h for h, f in folded.items() if h not in used and any(
-                (f == s) if exact else (f.startswith(s + " ") or f.startswith(s)) for s in _SYNONYMS[target])), None)
+                (f == syn) if exact else f.startswith(syn + " ") for syn in _SYNONYMS[target])), None)
             if hit:
                 result[target] = hit
                 used.add(hit)
                 break
-    if "amount" in result and ("credit" in result or "debit" in result):
+    if "amount" in result or not ("credit" in result and "debit" in result):
         result.pop("credit", None)
         result.pop("debit", None)
     return result
@@ -167,78 +186,104 @@ def read_table(data: bytes, filename: str | None) -> tuple[list[str], list[list[
 
 
 def detect_options(values: list[str], amounts: list[str]) -> CsvOptions:
-    """Datumsformat und Dezimalzeichen aus den Werten erkennen (änderbar in der Oberfläche)."""
+    """Datumsformat und Dezimalzeichen aus ALLEN Werten erkennen (änderbar in der Oberfläche). Bei «/» entscheidet ein
+    Wert über 12 im ersten (Tag) bzw. zweiten Teil (Monat); bleibt es offen, gilt TT/MM (Schweiz) - die Vorschau zeigt
+    das Datum, die Person kann umstellen."""
     fmt = "dd.mm.yyyy"
+    slash_first_gt12 = slash_second_gt12 = False
+    seen = False
     for value in values:
         match = _DATE_RE.match(value or "")
         if not match:
             continue
-        a, b, c = match.groups()
-        sep = value.strip()[len(a)]
-        if len(a) == 4:
-            fmt = "yyyy-mm-dd"
-        elif sep == "/":
-            fmt = "mm/dd/yyyy" if int(b) > 12 else "dd/mm/yyyy"
-        else:
-            fmt = "dd.mm.yy" if len(c) == 2 else "dd.mm.yyyy"
-        break
-    decimal = "."
+        a, sep, b, c = match.groups()
+        if not seen:
+            seen = True
+            if len(a) == 4:
+                fmt = "yyyy-mm-dd"
+            elif sep == "/":
+                fmt = "dd/mm/yyyy"
+            else:
+                fmt = "dd.mm.yy" if len(c) == 2 else "dd.mm.yyyy"
+        if sep == "/" and len(a) != 4:
+            slash_first_gt12 |= int(a) > 12
+            slash_second_gt12 |= int(b) > 12
+    if fmt == "dd/mm/yyyy" and slash_second_gt12 and not slash_first_gt12:
+        fmt = "mm/dd/yyyy"
+    comma = point = 0
     for value in amounts:
-        text = (value or "").strip()
-        if re.search(r",\d{1,2}\s*-?\)?$", text) and not re.search(r"\.\d{1,2}\s*-?\)?$", text):
-            decimal = ","
-            break
-        if re.search(r"\.\d{1,2}\s*-?\)?$", text):
-            break
-    return CsvOptions(fmt, decimal)
+        text = (value or "").strip().rstrip("-−)").strip()
+        if re.search(r",[0-9]{1,2}$", text):
+            comma += 1
+        elif re.search(r"\.[0-9]{1,2}$", text):
+            point += 1
+    return CsvOptions(fmt, "," if comma > point else ".")
 
 
 def parse_date(value: str, fmt: str) -> date | None:
     match = _DATE_RE.match(value or "")
     if not match:
         return None
-    a, b, c = (int(x) for x in match.groups())
+    a, sep, b, c = match.groups()
+    x, y, z = int(a), int(b), int(c)
     try:
         if fmt == "yyyy-mm-dd":
-            return date(a, b, c)
-        if fmt == "mm/dd/yyyy":
-            return date(c if c > 99 else 2000 + c, a, b)
-        year = c if c > 99 else 2000 + c
-        if fmt in ("dd.mm.yyyy", "dd/mm/yyyy") and c <= 99:
-            return None  # zweistellige Jahre nur mit dem Format «TT.MM.JJ»
-        return date(year, b, a)
+            if len(a) != 4:
+                return None
+            result = date(x, y, z)
+        elif fmt == "mm/dd/yyyy":
+            if len(c) != 4:
+                return None
+            result = date(z, x, y)
+        elif fmt == "dd.mm.yy":
+            if len(c) != 2:
+                return None
+            result = date(2000 + z, y, x)
+        else:  # dd.mm.yyyy, dd/mm/yyyy
+            if len(c) != 4:
+                return None  # zweistellige Jahre nur mit dem Format «TT.MM.JJ»
+            result = date(z, y, x)
     except ValueError:
         return None
+    return result if MIN_YEAR <= result.year <= MAX_YEAR else None
 
 
 def parse_amount(value: str, decimal: str) -> int | None:
-    """Betrag als Rappen-Ganzzahl oder None (leer). Wirft ``ValueError`` bei unlesbarem Wert oder > 2 Nachkommastellen."""
+    """Betrag als Rappen-Ganzzahl oder None (leer). Streng (Qualitätsregel Finanzen: lieber Fehler als falscher Betrag):
+    nur ASCII-Ziffern; Tausendertrenner nur in gültigen Dreiergruppen (``'``, ``’``, Leerzeichen und der jeweils andere
+    von ``.``/``,``); höchstens zwei Nachkommastellen; genau ein Vorzeichen (vorne, hinten oder Klammern); Währung
+    vorne/hinten. Wirft ``ValueError`` (Code als Text) bei allem anderen."""
     text = (value or "").strip()
     if not text:
         return None
-    negative = False
+    signs = 0
     if text.startswith("(") and text.endswith(")"):
-        negative, text = True, text[1:-1].strip()
-    text = re.sub(r"(?i)\b(chf|eur|fr\.?|sfr\.?)\b", "", text).replace("€", "").strip()
-    if text.endswith("-"):
-        negative, text = not negative, text[:-1].strip()
-    if text.startswith("+"):
+        signs, text = signs + 1, text[1:-1].strip()
+    text = _CURRENCY_RE.sub("", text).strip()
+    if text[:1] in "+-−":
+        signs += 0 if text[0] == "+" else 1
+        plus = text[0] == "+"
         text = text[1:].strip()
-    elif text.startswith(("-", "−")):
-        negative, text = not negative, text[1:].strip()
-    thousands = "," if decimal == "." else "."
-    text = text.replace("'", "").replace("’", "").replace(" ", "").replace("\xa0", "").replace(" ", "").replace(thousands, "")
-    if decimal == ",":
-        text = text.replace(",", ".")
-    if not re.fullmatch(r"\d+(\.\d{1,2})?", text):
+        if plus and signs:
+            raise ValueError("amount_invalid")
+    if text[-1:] in "-−":
+        signs, text = signs + 1, text[:-1].strip()
+    if signs > 1:
+        raise ValueError("amount_invalid")  # widersprüchliche Vorzeichen
+    group = re.escape(_GROUP_CHARS[decimal])
+    dec = re.escape(decimal)
+    plain = rf"[0-9]+(?:{dec}[0-9]{{1,2}})?"
+    grouped = rf"[0-9]{{1,3}}(?P<g>[{group}])[0-9]{{3}}(?:(?P=g)[0-9]{{3}})*(?:{dec}[0-9]{{1,2}})?"
+    if not (re.fullmatch(plain, text, re.ASCII) or re.fullmatch(grouped, text, re.ASCII)):
         raise ValueError("amount_invalid")
+    whole, _, cents = re.sub(rf"[{group}]", "", text).partition(decimal)
     try:
-        rappen = int((Decimal(text) * 100).to_integral_exact())
-    except (InvalidOperation, ArithmeticError) as exc:
+        rappen = int(whole) * 100 + int((cents + "00")[:2])
+    except ValueError as exc:
         raise ValueError("amount_invalid") from exc
     if rappen > MAX_AMOUNT_RAPPEN:
         raise ValueError("amount_too_large")
-    return -rappen if negative else rappen
+    return -rappen if signs else rappen
 
 
 def _cell(row: list[str], headers: list[str], column: str | None) -> str:
@@ -249,13 +294,17 @@ def _cell(row: list[str], headers: list[str], column: str | None) -> str:
 
 
 def _balance_check(rows: list[CsvRow]) -> tuple[str, int | None, int | None]:
-    """Anfangssaldo + Bewegungen = Endsaldo, Datei-Reihenfolge aufsteigend (Saldo nach der Zeile) oder absteigend."""
-    with_balance = [r for r in rows if r.balance_rappen is not None and r.amount_rappen is not None and not r.errors]
-    if len(with_balance) < 1 or len(with_balance) != len([r for r in rows if not r.errors]):
+    """Anfangssaldo + Bewegungen = Endsaldo, Datei-Reihenfolge aufsteigend (Saldo nach der Zeile) oder absteigend. Hat
+    eine Zeile einen Fehler, ist die Kontrolle unvollständig (eine fehlende Bewegung am Anfang/Ende fiele sonst nicht
+    auf)."""
+    if not rows or any(r.balance_rappen is None for r in rows):
         return "unavailable", None, None
+    if any(r.errors for r in rows):
+        return "incomplete", None, None
+
     def consistent(ordered: list[CsvRow]) -> bool:
         return all(ordered[i].balance_rappen == ordered[i - 1].balance_rappen + ordered[i].amount_rappen for i in range(1, len(ordered)))
-    for ordered in (with_balance, list(reversed(with_balance))):
+    for ordered in (rows, list(reversed(rows))):
         if consistent(ordered):
             opening = ordered[0].balance_rappen - ordered[0].amount_rappen
             return "ok", opening, ordered[-1].balance_rappen
@@ -263,15 +312,16 @@ def _balance_check(rows: list[CsvRow]) -> tuple[str, int | None, int | None]:
 
 
 def build(headers: list[str], body: list[list[str]], header_row: int, column_map: dict[str, str] | None,
-          options: CsvOptions | None) -> CsvStatement:
-    """Zeilen nach Zuordnung lesen. ``column_map`` None = Vorschlag; ``options`` None = erkannt."""
+          options: CsvOptions | None = None, *, date_format: str | None = None, decimal: str | None = None) -> CsvStatement:
+    """Zeilen nach Zuordnung lesen. ``column_map`` None = Vorschlag; fehlende Optionen werden aus allen Werten erkannt."""
     mapping = {k: v for k, v in (column_map if column_map is not None else suggest_map(headers)).items()
                if k in FIELDS and v in headers}
     if options is None:
-        options = detect_options(
-            [_cell(r, headers, mapping.get("booking_date")) for r in body[:50]],
-            [_cell(r, headers, mapping.get(k)) for r in body[:50] for k in ("amount", "credit", "debit")],
+        detected = detect_options(
+            [_cell(r, headers, mapping.get("booking_date")) for r in body],
+            [_cell(r, headers, mapping.get(k)) for r in body for k in ("amount", "credit", "debit", "balance")],
         )
+        options = CsvOptions(date_format or detected.date_format, decimal or detected.decimal)
     if options.date_format not in DATE_FORMATS or options.decimal not in DECIMALS:
         raise CsvStatementError("options_invalid", "Datumsformat oder Dezimalzeichen unbekannt.")
     rows: list[CsvRow] = []
@@ -298,13 +348,16 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
             else:
                 credit = parse_amount(_cell(raw, headers, mapping.get("credit")), options.decimal)
                 debit = parse_amount(_cell(raw, headers, mapping.get("debit")), options.decimal)
-                if credit is not None and debit is not None and credit and debit:
+                if credit and debit:
                     row.errors.append("amount_both")
+                elif credit is not None and credit < 0:
+                    row.errors.append("credit_negative")  # Gutschrift mit Minus: unklar, nie still umdeuten
                 elif credit is not None or debit is not None:
-                    row.amount_rappen = abs(credit or 0) - abs(debit or 0)
+                    # Belastung als positive oder negative Zahl: beides ist ein Abgang
+                    row.amount_rappen = (credit or 0) - abs(debit or 0)
         except ValueError as exc:
             row.errors.append(str(exc))
-        if row.amount_rappen is None and "amount_invalid" not in row.errors and "amount_too_large" not in row.errors:
+        if row.amount_rappen is None and not ({"amount_invalid", "amount_too_large", "amount_both", "credit_negative"} & set(row.errors)):
             row.errors.append("amount_missing")
         elif row.amount_rappen == 0:
             row.errors.append("amount_zero")
@@ -330,8 +383,8 @@ def require_complete(statement: CsvStatement) -> None:
     mapping = statement.column_map
     if "booking_date" not in mapping:
         raise CsvStatementError("booking_date_required", "Die Spalte Buchungsdatum fehlt.")
-    if "amount" not in mapping and not ("credit" in mapping or "debit" in mapping):
-        raise CsvStatementError("amount_required", "Die Spalte Betrag (oder Gutschrift/Belastung) fehlt.")
+    if "amount" not in mapping and not ("credit" in mapping and "debit" in mapping):
+        raise CsvStatementError("amount_required", "Die Spalte Betrag (oder Gutschrift und Belastung) fehlt.")
     if not statement.valid_rows:
         raise CsvStatementError("no_valid_rows", "Keine lesbare Zeile.")
 
@@ -341,8 +394,9 @@ def to_lines(statement: CsvStatement, currency: str) -> list[dict]:
     seen: dict[str, int] = {}
     out: list[dict] = []
     for row in statement.valid_rows:
-        base = "|".join([row.booking_date or "", row.value_date or "", str(row.amount_rappen), row.text[:200], row.reference,
-                         row.counterparty[:60], row.counterparty_iban, "" if row.balance_rappen is None else str(row.balance_rappen)])
+        # Nur stabile Felder: Datum, Betrag, Saldo (+ laufende Nummer gleicher Zeilen). Text, Referenz oder eine
+        # geänderte Zuordnung machen eine schon eingelesene Zeile nicht zu einer neuen.
+        base = "|".join([row.booking_date or "", str(row.amount_rappen), "" if row.balance_rappen is None else str(row.balance_rappen)])
         occurrence = seen.get(base, 0) + 1
         seen[base] = occurrence
         digest = hashlib.sha256(f"{base}#{occurrence}".encode("utf-8")).hexdigest()[:48]

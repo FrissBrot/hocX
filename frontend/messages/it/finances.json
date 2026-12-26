@@ -1883,7 +1883,8 @@
         "amount_missing": "Importo mancante",
         "amount_zero": "Importo 0",
         "amount_both": "Accredito e addebito",
-        "balance_invalid": "Saldo illeggibile"
+        "balance_invalid": "Saldo illeggibile",
+        "credit_negative": "Accredito negativo"
       },
       "importLabel": "{count, plural, one {Importa # riga} other {Importa # righe}}",
       "imported": "{lines, plural, one {# riga importata.} other {# righe importate.}}",
@@ -1903,8 +1904,13 @@
         "tabular_unsupported_format": "Il file non è un file Excel valido.",
         "tabular_busy": "Il server è occupato. Riprova tra poco.",
         "duplicate_import": "Questo file è già stato importato.",
-        "generic": "L’estratto conto non può essere importato."
-      }
+        "generic": "L’estratto conto non può essere importato.",
+        "issues_unconfirmed": "Conferma prima gli avvisi dell’anteprima."
+      },
+      "acceptIssues": "Avvisi controllati – importa comunque (le righe con errori vengono saltate)",
+      "balanceIncomplete": "Il controllo del saldo è incompleto perché alcune righe hanno errori.",
+      "errorRows": "{count, plural, one {# riga ha un errore e non verrà importata (tutte elencate sotto).} other {# righe hanno errori e non verranno importate (tutte elencate sotto).}}",
+      "similar": "{count, plural, one {Per # riga esiste già una registrazione con stessa data e importo su questo conto (p. es. da camt) – possibile duplicato, da verificare.} other {Per # righe esistono già registrazioni con stessa data e importo su questo conto (p. es. da camt) – possibili duplicati, da verificare.}}"
     }
   },
   "reminders": {

@@ -29,16 +29,26 @@ pytestmark = pytest.mark.serial
     ("1'234.50", ".", 123_450), ("1’234.50", ".", 123_450), ("-1'234.50", ".", -123_450), ("1234.5", ".", 123_450),
     ("CHF 49.95", ".", 4_995), ("49.95-", ".", -4_995), ("(12.00)", ".", -1_200), ("+0.05", ".", 5),
     ("1.234,50", ",", 123_450), ("-1 234,50", ",", -123_450), ("12,3", ",", 1_230), ("1,234.50", ".", 123_450),
-    ("7", ".", 700), ("− 3.20", ".", -320),
+    ("7", ".", 700), ("− 3.20", ".", -320), ("Fr. 12.50", ".", 1_250), ("12.50 CHF", ".", 1_250), ("3.20−", ".", -320),
+    ("1 234 567.05", ".", 123_456_705), ("1.234.567,05", ",", 123_456_705),
 ])
 def test_parse_amount_by_hand(text, decimal, rappen):
     assert cs.parse_amount(text, decimal) == rappen
 
 
-@pytest.mark.parametrize("text", ["1.234", "12.345", "abc", "1.2.3", "4.995", "--5"])
-def test_parse_amount_rejects_ambiguous_or_more_than_two_decimals(text):
+@pytest.mark.parametrize(("text", "decimal"), [
+    ("1.234", "."), ("12.345", "."), ("abc", "."), ("1.2.3", "."), ("4.995", "."), ("--5", "."),
+    # Review C4: Tausendertrenner nur in gültigen Dreiergruppen, nie still entfernt
+    ("1,5", "."), ("1,23", "."), ("1,2,3", "."), ("1.2.3", ","), ("12.5.0", ","), ("12.30", ","), ("1234.5", ","),
+    ("1,234", ","), ("12'34.50", "."),
+    # nur ASCII-Ziffern
+    ("١٢", "."), ("１２", "."),
+    # widersprüchliche Vorzeichen
+    ("-12.50-", "."), ("(-12)", "."), ("(12.00-)", "."),
+])
+def test_parse_amount_rejects_ambiguous_grouping_signs_and_digits(text, decimal):
     with pytest.raises(ValueError):
-        cs.parse_amount(text, ".")
+        cs.parse_amount(text, decimal)
 
 
 def test_parse_amount_empty_and_limit():
@@ -67,6 +77,24 @@ def test_parse_date(value, fmt, iso):
 def test_parse_date_rejects_impossible_and_two_digit_year_in_long_format():
     assert cs.parse_date("31.02.2026", "dd.mm.yyyy") is None
     assert cs.parse_date("05.03.26", "dd.mm.yyyy") is None
+    assert cs.parse_date("05.01.126", "dd.mm.yyyy") is None  # Jahr ausserhalb 1990-2100
+    assert cs.parse_date("05.01.2026 extra", "dd.mm.yyyy") is None
+    assert cs.parse_date("05.01.2026 00:00:00", "dd.mm.yyyy").isoformat() == "2026-01-05"
+
+
+def test_detect_date_format_scans_all_values():
+    assert cs.detect_options(["05/01/2026", "07/02/2026", "03/25/2026"], []).date_format == "mm/dd/yyyy"
+    assert cs.detect_options(["05/01/2026", "25/02/2026"], []).date_format == "dd/mm/yyyy"
+    # Dezimalzeichen über alle Werte (nicht nur die ersten)
+    assert cs.detect_options([], ["100", "200"] + ["12,50"] * 3).decimal == ","
+
+
+def test_suggest_map_word_boundaries_and_combined_column():
+    m = cs.suggest_map(["Datum", "Credit/Debit Amount", "Sollzins", "Saldovortrag"])
+    assert m.get("amount") == "Credit/Debit Amount" and "debit" not in m and "credit" not in m
+    assert "balance" not in m  # «Saldovortrag» ist kein Saldo (Wortgrenze)
+    only_credit = cs.suggest_map(["Datum", "Gutschrift", "Text"])
+    assert "credit" not in only_credit and "debit" not in only_credit  # eine Spalte allein wäre falsch
 
 
 # ── Tabelle -> Zeilen ─────────────────────────────────────────────────────────────────────────────
@@ -85,7 +113,7 @@ _POSTFINANCE_LIKE = (
 def test_read_table_skips_preamble_detects_columns_and_options():
     headers, body, header_row = cs.read_table(_POSTFINANCE_LIKE, "auszug.csv")
     assert headers[0] == "Buchungsdatum" and header_row == 4
-    statement = cs.build(headers, body, header_row, None, None)
+    statement = cs.build(headers, body, header_row, None)
     m = statement.column_map
     assert m["booking_date"] == "Buchungsdatum" and m["credit"] == "Gutschrift in CHF" and m["debit"] == "Lastschrift in CHF"
     assert m["value_date"] == "Valuta" and m["balance"] == "Saldo in CHF" and "amount" not in m
@@ -99,17 +127,29 @@ def test_read_table_skips_preamble_detects_columns_and_options():
 def test_balance_check_descending_and_mismatch():
     text = "Datum;Betrag;Saldo\n03.11.2026;-10.00;90.00\n02.11.2026;100.00;100.00\n".encode()
     headers, body, row = cs.read_table(text, "x.csv")
-    st_ok = cs.build(headers, body, row, None, None)
+    st_ok = cs.build(headers, body, row, None)
     assert st_ok.balance_check == "ok" and st_ok.opening_rappen == 0 and st_ok.closing_rappen == 9_000
     bad = "Datum;Betrag;Saldo\n02.11.2026;100.00;100.00\n03.11.2026;-10.00;95.00\n".encode()
     headers, body, row = cs.read_table(bad, "x.csv")
-    assert cs.build(headers, body, row, None, None).balance_check == "mismatch"
+    assert cs.build(headers, body, row, None).balance_check == "mismatch"
+    # Fehlerhafte erste Zeile: die übrigen gehen auf, die Kontrolle ist aber unvollständig (nie «ok»)
+    first_bad = "Datum;Betrag;Saldo\n32.11.2026;5.00;105.00\n03.11.2026;-10.00;95.00\n".encode()
+    headers, body, row = cs.read_table(first_bad, "x.csv")
+    assert cs.build(headers, body, row, None).balance_check == "incomplete"
+
+
+def test_credit_debit_signs():
+    text = "Datum;Gutschrift;Belastung\n01.11.2026;10.00;\n02.11.2026;;-4.00\n03.11.2026;;4.00\n04.11.2026;-3.00;\n".encode()
+    headers, body, row = cs.read_table(text, "x.csv")
+    statement = cs.build(headers, body, row, None)
+    assert [r.amount_rappen for r in statement.rows[:3]] == [1_000, -400, -400]
+    assert statement.rows[3].errors == ["credit_negative"]
 
 
 def test_row_errors_are_reported_not_rounded():
     text = "Datum;Betrag;Text\n32.11.2026;1.00;a\n01.11.2026;4.995;b\n01.11.2026;;c\n01.11.2026;0.00;d\n".encode()
     headers, body, row = cs.read_table(text, "x.csv")
-    statement = cs.build(headers, body, row, None, None)
+    statement = cs.build(headers, body, row, None)
     assert [r.errors for r in statement.rows] == [["date_invalid"], ["amount_invalid"], ["amount_missing"], ["amount_zero"]]
     with pytest.raises(cs.CsvStatementError) as exc:
         cs.require_complete(statement)
@@ -119,7 +159,7 @@ def test_row_errors_are_reported_not_rounded():
 def test_require_complete_needs_date_and_amount():
     headers, body, row = cs.read_table("Datum;Text\n01.11.2026;a\n".encode(), "x.csv")
     with pytest.raises(cs.CsvStatementError) as exc:
-        cs.require_complete(cs.build(headers, body, row, None, None))
+        cs.require_complete(cs.build(headers, body, row, None))
     assert exc.value.code == "amount_required"
 
 
@@ -127,7 +167,7 @@ def test_require_complete_needs_date_and_amount():
 
 def _import(db, tenant, bank, admin, data: bytes):
     headers, body, row = cs.read_table(data, "auszug.csv")
-    statement = cs.build(headers, body, row, None, None)
+    statement = cs.build(headers, body, row, None)
     return svc.import_csv(db, tenant_id=tenant.id, finance_account=bank, actor_user_id=admin.user_id, data=data,
                           statement=statement, has_invoicing=True)
 
@@ -151,7 +191,7 @@ def test_import_csv_matches_invoice_by_reference_and_is_idempotent(db):
     second = _import(db, tenant, bank, admin, overlap)
     db.flush()
     assert second.line_count == 1
-    assert svc.known_line_count(db, bank.id, cs.to_lines(cs.build(*cs.read_table(overlap, "a.csv"), None, None), "CHF")) == 4
+    assert svc.known_line_count(db, bank.id, cs.to_lines(cs.build(*cs.read_table(overlap, "a.csv"), None), "CHF")) == 4
     # Bestätigen und Rückgängig wie bei camt
     svc.confirm_line(db, lines[0], actor_user_id=admin.user_id, has_invoicing=True)
     db.flush()
@@ -204,3 +244,27 @@ def test_amount_is_decimal_exact_not_float():
     # 0.1 + 0.2 als float wäre 0.30000000000000004 - die Rappen-Rechnung bleibt exakt
     rows = [cs.parse_amount(v, ".") for v in ("0.10", "0.20")]
     assert sum(rows) == 30 and Decimal(sum(rows)) / 100 == Decimal("0.30")
+
+
+def test_reimport_with_changed_mapping_or_text_creates_no_duplicates_and_flags_camt_overlap(db):
+    tenant, bank, book, admin = setup_book(db, "C4 Mapping")
+    first = "Datum;Text;Betrag\n02.11.2026;Spende A;20.00\n".encode()
+    _import(db, tenant, bank, admin, first)
+    db.flush()
+    changed = "Datum;Buchungstext;Betrag;Referenz\n02.11.2026;Spende A (Twint);20.00;X1\n".encode()
+    second = _import(db, tenant, bank, admin, changed)
+    db.flush()
+    assert second.line_count == 0  # gleiche Buchung trotz anderem Text/anderer Zuordnung
+    # Zeile aus einer anderen Quelle (camt-Kennung) mit gleichem Datum und Betrag: als mögliches Duplikat gezählt
+    from app.models.entities import BankStatementImport
+
+    record = BankStatementImport(tenant_id=tenant.id, book_id=book.id, finance_account_id=bank.id, format="camt053",
+                                 file_sha256="camt-x", status="matched", imported_by=None)
+    db.add(record)
+    db.flush()
+    db.add(BankStatementLine(tenant_id=tenant.id, book_id=book.id, import_id=record.id, finance_account_id=bank.id,
+                             bank_ref="REF-CAMT-1", booking_date=__import__("datetime").date(2026, 11, 5), amount_rappen=-500,
+                             currency="CHF", status="new"))
+    db.flush()
+    lines = cs.to_lines(cs.build(*cs.read_table("Datum;Betrag\n05.11.2026;-5.00\n".encode(), "c.csv"), None), "CHF")
+    assert svc.similar_line_count(db, bank.id, lines) == 1

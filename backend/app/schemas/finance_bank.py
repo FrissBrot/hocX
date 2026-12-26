@@ -195,6 +195,8 @@ class CsvPreviewRead(BaseModel):
     valid_count: int
     error_count: int
     known_count: int
+    # Gleiches Datum und gleicher Betrag schon auf dem Konto, aber andere Kennung (z. B. aus camt): mögliche Doppelte
+    similar_count: int
     credits_rappen: int
     debits_rappen: int
     balance_check: str
