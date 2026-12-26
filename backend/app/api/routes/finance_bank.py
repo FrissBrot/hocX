@@ -42,7 +42,8 @@ from app.services import (
     public_id_service,
 )
 from app.services.audit_service import AuditService
-from app.services.bank_import import camt
+from app.services import tabular_import
+from app.services.bank_import import camt, csv_statement
 from app.services.event_service import swiss_today
 
 router = APIRouter()
@@ -277,6 +278,154 @@ async def _import_statement_impl(  # loop-ok: nur über run_coroutine_in_thread 
     except camt.CamtImportError as exc:
         db.rollback()
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    except bank_statement_service.BankStatementError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(record)
+    return _detail(db, record)
+
+
+# ── CSV-/Excel-Kontoauszug (1.19 Finanz-Reste C4): Spaltenzuordnung mit Vorschau ─────────────────────
+
+
+async def _read_csv_statement(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    *, file: UploadFile, account_id: uuid.UUID, column_map: str | None, date_format: str | None, decimal: str | None,
+    db: Session, user: CurrentUser,
+) -> tuple[FinanceAccount, bytes, csv_statement.CsvStatement, bool]:
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.ACCOUNTING)
+    account = public_id_service.get_by_public_id(db, FinanceAccount, account_id, tenant_id=user.current_tenant_id)
+    if account is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+    remembered_map = dict(account.bank_csv_map or {})
+    tabular_import.prepare_import(db, user)  # Rate-Limit je Konto, DB-Verbindung vor dem Lesen freigeben
+    data = await tabular_import.read_upload_limited(file)
+    if data is None:
+        raise HTTPException(status_code=400, detail={"code": "tabular_too_large", "message": "Die Datei ist zu gross.",
+                                                     "params": {"max_mb": tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024}})
+    try:
+        mapping = tabular_import.parse_column_map(column_map)
+        headers, body, header_row = csv_statement.read_table(data, file.filename)
+        remembered = False
+        if mapping is None and remembered_map.get("columns"):
+            saved = {k: v for k, v in dict(remembered_map["columns"]).items() if v in headers}
+            if saved:
+                mapping, remembered = saved, True
+                if not date_format and remembered_map.get("date_format") in csv_statement.DATE_FORMATS:
+                    date_format = remembered_map["date_format"]
+                if not decimal and remembered_map.get("decimal") in csv_statement.DECIMALS:
+                    decimal = remembered_map["decimal"]
+        statement = csv_statement.build(headers, body, header_row, mapping, date_format=date_format, decimal=decimal)
+    except tabular_import.TabularImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+    except csv_statement.CsvStatementError as exc:
+        raise HTTPException(status_code=400, detail={"code": exc.code, "message": str(exc)}) from exc
+    return account, data, statement, remembered
+
+
+@router.post("/finance/bank/csv-preview", response_model=sch.CsvPreviewRead)
+async def csv_preview(
+    file: UploadFile,
+    account_id: Annotated[uuid.UUID, Form()],
+    column_map: Annotated[str | None, Form()] = None,
+    date_format: Annotated[str | None, Form()] = None,
+    decimal: Annotated[str | None, Form()] = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau eines CSV-/Excel-Kontoauszugs: erkannte Spalten, Zuordnung (gemerkt je Konto oder Vorschlag), die
+    ersten Zeilen wie hocX sie liest, Fehler je Zeile, Saldo-Kontrolle und schon importierte Zeilen. Speichert nichts."""
+    return await run_coroutine_in_thread(
+        _csv_preview_impl, file=file, account_id=account_id, column_map=column_map, date_format=date_format,
+        decimal=decimal, db=db, user=user,
+    )
+
+
+def _preview_rows(rows: list, error_rows: list) -> list:
+    """Die ersten Zeilen und dazu ALLE fehlerhaften (bis zur Obergrenze), in Datei-Reihenfolge."""
+    picked = {id(r): r for r in rows[: csv_statement.PREVIEW_ROWS]}
+    for r in error_rows:
+        picked.setdefault(id(r), r)
+    return sorted(picked.values(), key=lambda r: r.row_number)
+
+
+async def _csv_preview_impl(**kwargs) -> sch.CsvPreviewRead:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    db: Session = kwargs["db"]
+    account, _data, statement, remembered = await _read_csv_statement(**kwargs)
+    valid = statement.valid_rows
+    lines = csv_statement.to_lines(statement, "CHF")  # Währung zählt nicht für die Zeilen-Kennung
+    error_rows = [r for r in statement.rows if r.errors][: csv_statement.MAX_ERROR_ROWS]
+    return sch.CsvPreviewRead(
+        detected_columns=statement.headers, resolved_map=statement.column_map, samples=statement.samples,
+        remembered=remembered, date_format=statement.options.date_format, decimal=statement.options.decimal,
+        rows=[sch.CsvPreviewRow(
+            row_number=r.row_number, booking_date=r.booking_date, value_date=r.value_date, amount_rappen=r.amount_rappen,
+            balance_rappen=r.balance_rappen, text=r.text[:200], reference=r.reference, counterparty=r.counterparty[:80],
+            errors=r.errors,
+        ) for r in _preview_rows(statement.rows, error_rows)],
+        valid_count=len(valid), error_count=len(statement.rows) - len(valid),
+        known_count=bank_statement_service.known_line_count(db, account.id, lines),
+        similar_count=bank_statement_service.similar_line_count(db, account.id, lines)
+        + bank_statement_service.partial_group_count(db, account.id, lines),
+        credits_rappen=sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen > 0),
+        debits_rappen=-sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen < 0),
+        balance_check=statement.balance_check, opening_rappen=statement.opening_rappen, closing_rappen=statement.closing_rappen,
+    )
+
+
+@router.post("/finance/bank/csv-imports", response_model=sch.BankImportDetailRead, status_code=201)
+async def csv_import(
+    file: UploadFile,
+    account_id: Annotated[uuid.UUID, Form()],
+    column_map: Annotated[str | None, Form()] = None,
+    date_format: Annotated[str | None, Form()] = None,
+    decimal: Annotated[str | None, Form()] = None,
+    remember: Annotated[bool, Form()] = True,
+    accept_issues: Annotated[bool, Form()] = False,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """CSV-/Excel-Kontoauszug einlesen (nur gültige Zeilen) und wie camt abgleichen. Merkt die Zuordnung je Konto.
+    Fehlerhafte Zeilen, eine nicht aufgehende Saldo-Kontrolle oder mögliche Doppelte verlangen ``accept_issues``."""
+    return await run_coroutine_in_thread(
+        _csv_import_impl, file=file, account_id=account_id, column_map=column_map, date_format=date_format,
+        decimal=decimal, remember=remember, accept_issues=accept_issues, db=db, user=user,
+    )
+
+
+async def _csv_import_impl(*, remember: bool, accept_issues: bool = False, **kwargs) -> sch.BankImportDetailRead:  # loop-ok: nur über run_coroutine_in_thread
+    db: Session = kwargs["db"]
+    user: CurrentUser = kwargs["user"]
+    enforce_rate_limit(f"camt-import:{user.user_id}", limit=IMPORT_RATE_LIMIT, period_seconds=IMPORT_RATE_PERIOD_SECONDS, fail_open=True)
+    account, data, statement, _remembered = await _read_csv_statement(**kwargs)
+    lines = csv_statement.to_lines(statement, "CHF")
+    possible_duplicates = bank_statement_service.similar_line_count(db, account.id, lines) \
+        + bank_statement_service.partial_group_count(db, account.id, lines)
+    issues = statement.balance_check in ("mismatch", "incomplete") or len(statement.valid_rows) != len(statement.rows) \
+        or possible_duplicates > 0
+    if issues and not accept_issues:
+        raise HTTPException(status_code=409, detail={"code": "issues_unconfirmed",
+                                                     "message": "Hinweise der Vorschau zuerst bestätigen."})
+    account = public_id_service.get_by_public_id(db, FinanceAccount, account.public_id, tenant_id=user.current_tenant_id)
+    if account is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+    try:
+        record = bank_statement_service.import_csv(
+            db, tenant_id=user.current_tenant_id, finance_account=account, actor_user_id=user.user_id, data=data,
+            statement=statement, has_invoicing=user.has_feature(F.INVOICING, write=True),
+            # mögliche Duplikate nie automatisch buchen (auch mit Vollautomatik): die Kasse bestätigt jede Zeile
+            auto_book=possible_duplicates == 0,
+        )
+        if remember:
+            account.bank_csv_map = {"columns": statement.column_map, "date_format": statement.options.date_format,
+                                    "decimal": statement.options.decimal}
+        db.commit()
+    except csv_statement.CsvStatementError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail={"code": exc.code, "message": str(exc)}) from exc
     except bank_statement_service.BankStatementError as exc:
         db.rollback()
         raise _error(exc) from exc

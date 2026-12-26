@@ -388,7 +388,11 @@
       "rounded_minutes": "Minuti arrotondati",
       "billable": "Fatturabile",
       "supplier_reference": "Numero di fattura del fornitore",
-      "invoice_date": "Data della fattura"
+      "invoice_date": "Data della fattura",
+      "entry_number": "Registrazione n.",
+      "account": "Conto",
+      "debit": "Dare",
+      "credit": "Avere"
     },
     "file": {
       "workbook": "Rapporto dati",
@@ -424,7 +428,8 @@
         "importItems": "Importazioni di file",
         "placeChanges": "Modifiche del luogo",
         "uploadItems": "Voci di caricamento",
-        "protocolChanges": "Modifiche ai verbali"
+        "protocolChanges": "Modifiche ai verbali",
+        "journal": "Giornale {book}"
       },
       "folder": {
         "lists": "Liste",

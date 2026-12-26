@@ -83,7 +83,7 @@ class BusinessPartner(Base):
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'manual'"), default="manual")
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"), default="active")
-    # 1.19 M-a (2290): Mahnsperre für alle Rechnungen dieses Partners (Grund Pflicht, bis und mit Datum oder unbefristet)
+    # 1.19 M-a (2300): Mahnsperre für alle Rechnungen dieses Partners (Grund Pflicht, bis und mit Datum oder unbefristet)
     reminder_block_reason: Mapped[str | None] = mapped_column(Text)
     reminder_block_until: Mapped[date | None] = mapped_column(Date)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

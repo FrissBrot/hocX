@@ -1,7 +1,7 @@
 """Mahnwesen: drei Stufen, neue Frist, Mahnsperre (1.19 M-a, Entscheide M1/M3/M6 vom 26.12.2026)
 
-Revision ID: 2290_dunning_stages_blocks
-Revises: 2280_assistant_finance_month
+Revision ID: 2300_dunning_stages_blocks
+Revises: 2290_finance_book_lock_key
 Create Date: 2026-12-26
 
 * ``invoice_reminder.level`` 1-3 (bisher 1-2): je Buch 1 bis 3 Stufen (``finance_book.reminder_after_days``).
@@ -22,8 +22,8 @@ geht dabei verloren) und kürzt die Stufen auf zwei.
 
 from alembic import op
 
-revision = "2290_dunning_stages_blocks"
-down_revision = "2280_assistant_finance_month"
+revision = "2300_dunning_stages_blocks"
+down_revision = "2290_finance_book_lock_key"
 branch_labels = None
 depends_on = None
 

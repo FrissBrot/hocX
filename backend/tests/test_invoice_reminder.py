@@ -303,7 +303,7 @@ def test_assistant_dunning_view_and_tool(db):
 
 
 def test_legacy_sent_reminder_without_due_on_still_escalates(db):
-    """Bestand vor 2290 (due_on leer): Frist = Versandtag + Frist des Buchs, die nächste Stufe kommt danach."""
+    """Bestand vor 2300 (due_on leer): Frist = Versandtag + Frist des Buchs, die nächste Stufe kommt danach."""
     tenant, bank, book, admin = setup_book(db, "Rem Bestand")
     inv = make_open_invoice(db, book, admin, overdue_days=40)
     rem.scan(db, now=_at())

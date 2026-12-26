@@ -83,6 +83,7 @@ export const HELP_TARGETS = {
   "my_invoices": { kind: "page", route: "/my-invoices" },
   "finances.bank": { kind: "page", route: "/finances/bank" },
   "finances.bank.import": { kind: "action", route: "/finances/bank" },
+  "finances.bank.csv_import": { kind: "action", route: "/finances/bank" },
   "finances.bank.settings": { kind: "setting", route: "/finances/bank" },
   "finances.reminders.send_all": { kind: "action", route: "/finances/invoices" },
   "participants.assignments_history": { kind: "action", route: "/participants" },

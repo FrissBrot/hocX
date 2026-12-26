@@ -397,7 +397,48 @@ def _finances(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
             rows=[[_fmt_date(r["transaction_date"]), r["description"], float(r["amount"]) if r["amount"] is not None else None,
                    account["currency_label"], r["protocol_number"], r["receipts"]] for r in rows],
         ))
+    sheets.extend(_journals(db, tenant_id, lang))
     return sheets or [workbook.Sheet(title=_t(lang, "tenant.sheet.finances"), headers=[_t(lang, "col.name")], rows=[])]
+
+
+def _journals(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
+    """Journal je Buch (1.19 Finanz-Reste C5): jede Hauptbuchzeile mit Nummer, Datum, Text, Herkunft, Konto, Soll und
+    Haben in Rappen-genauen Beträgen - auch die Journalbuchungen ohne Kassenbuch-Buchung (Abschreibungen, Rechnungen,
+    Eröffnungen), die in den Konto-Blättern fehlen. Nur Bücher mit Buchungen."""
+    sheets = []
+    for book in _rows(db, "SELECT id, name FROM finance_book WHERE tenant_id = :t ORDER BY sort_index, id", {"t": tenant_id}):
+        rows = _rows(db, """
+            SELECT e.entry_number, e.entry_date, e.description, e.source, a.number AS account_number, a.name AS account_name,
+                   l.debit_rappen, l.credit_rappen, COALESCE(l.currency, b.currency) AS currency
+            FROM ledger_entry e
+            JOIN finance_book b ON b.id = e.book_id AND b.tenant_id = e.tenant_id
+            JOIN ledger_line l ON l.entry_id = e.id AND l.tenant_id = e.tenant_id
+            JOIN ledger_account a ON a.id = l.ledger_account_id AND a.tenant_id = e.tenant_id
+            WHERE e.tenant_id = :t AND e.book_id = :b
+            ORDER BY e.entry_date, e.entry_number NULLS LAST, e.id, l.id
+        """, {"t": tenant_id, "b": book["id"]})
+        if not rows:
+            continue
+        sheets.append(workbook.Sheet(
+            title=safe_name(_t(lang, "tenant.sheet.journal", book=book["name"]), "Journal", max_length=31),
+            headers=[
+                _t(lang, "col.entry_number"), _t(lang, "col.date"), _t(lang, "col.description"), _t(lang, "col.source"),
+                _t(lang, "col.account"), _t(lang, "col.debit"), _t(lang, "col.credit"), _t(lang, "col.currency"),
+            ],
+            rows=[[r["entry_number"], _fmt_date(r["entry_date"]), r["description"], r["source"],
+                   " ".join(x for x in (r["account_number"], r["account_name"]) if x),
+                   _chf(r["debit_rappen"]), _chf(r["credit_rappen"]), r["currency"]] for r in rows],
+        ))
+    return sheets
+
+
+def _chf(rappen: int | None) -> float | None:
+    """Rappen -> Betrag für die Tabelle (exakt über Decimal, erst dann als Zahl für Excel)."""
+    if not rappen:
+        return None
+    from decimal import Decimal
+
+    return float(Decimal(int(rappen)) / Decimal(100))
 
 
 def _todos(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> workbook.Sheet:

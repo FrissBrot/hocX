@@ -517,7 +517,7 @@ def finance_month(db: Session, ctx: ToolContext, *, month_from: date, month_to: 
 
 
 
-# --- Mahnwesen (1.19 M-a, Sicht v_assistant_finance_dunning aus Migration 2290) ------------------------------------
+# --- Mahnwesen (1.19 M-a, Sicht v_assistant_finance_dunning aus Migration 2300) ------------------------------------
 
 @dataclass(frozen=True)
 class DunningRow:

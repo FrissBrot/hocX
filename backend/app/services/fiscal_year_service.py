@@ -72,14 +72,20 @@ def _label(cfg: CycleConfig | None, start: date, end: date) -> str:
     return str(start.year) if start.year == end.year else f"{start.year}/{end.year}"
 
 
+def lock_key(book_id: int) -> int:
+    """Zweiter Schlüssel des Advisory-Locks je Buch: ``book_id % 2147483647`` wie ``public.hocx_lock_key`` (Migration
+    2290) - passt immer in int4 (``finance_book.id`` ist bigint) und ist für alle heutigen IDs gleich der ID."""
+    return int(book_id) % 2147483647
+
+
 def _lock(db: Session, book_id: int) -> None:
-    db.execute(text("SELECT pg_advisory_xact_lock(:ns, :book_id)"), {"ns": FISCAL_YEAR_LOCK_NAMESPACE, "book_id": book_id})
+    db.execute(text("SELECT pg_advisory_xact_lock(:ns, :book_id)"), {"ns": FISCAL_YEAR_LOCK_NAMESPACE, "book_id": lock_key(book_id)})
 
 
 def lock_shared(db: Session, book_id: int) -> None:
     """Geteilte Sperre je Buch (gleicher Schlüssel wie ``_lock``): wer ein Datum aus ``locked_until`` ableitet und bucht,
     sieht keinen Jahresabschluss bzw. kein «MWST abgerechnet bis», das parallel gesetzt wird (wie der Trigger HX001)."""
-    db.execute(text("SELECT pg_advisory_xact_lock_shared(:ns, :book_id)"), {"ns": FISCAL_YEAR_LOCK_NAMESPACE, "book_id": book_id})
+    db.execute(text("SELECT pg_advisory_xact_lock_shared(:ns, :book_id)"), {"ns": FISCAL_YEAR_LOCK_NAMESPACE, "book_id": lock_key(book_id)})
 
 
 def earliest_booking_date(db: Session, book_id: int) -> date | None:

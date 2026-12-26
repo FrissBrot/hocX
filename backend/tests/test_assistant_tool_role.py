@@ -149,7 +149,7 @@ _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_ass
                   "v_assistant_finance_vat_settled",
                   # 1.19 (Migration 2280): Erfolgsrechnung je Buch und Monat (konsolidierte ER)
                   "v_assistant_finance_month",
-                  # 1.19 (Migration 2290): Mahnwesen
+                  # 1.19 (Migration 2300): Mahnwesen
                   "v_assistant_finance_dunning")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
