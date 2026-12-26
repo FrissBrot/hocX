@@ -206,6 +206,12 @@ def create(db: Session, *, admin_id: int | None, **values) -> PrivacyBreach:
     return row
 
 
+REQUIRED_FIELDS = frozenset({
+    "title", "discovered_at", "status", "detection_source", "operator_role", "sensitive_data", "risk_level",
+    "authority_status", "subjects_status",
+})
+
+
 def update(db: Session, row: PrivacyBreach, changes: dict) -> list[str]:
     """Übernimmt die übergebenen Felder (None bei optionalen Feldern = leeren). Liefert die
     geänderten Feldnamen (für das Audit, ohne Inhalte). Geprüft wird zuerst an einer Vorschau:
@@ -214,7 +220,8 @@ def update(db: Session, row: PrivacyBreach, changes: dict) -> list[str]:
     for field, value in changes.items():
         if field not in EDITABLE:
             continue
-        if field in {"title", "discovered_at", "status"} and value is None:
+        if field in REQUIRED_FIELDS and value is None:
+            # Pflichtfelder (NOT NULL): ein ausdrückliches null ändert nichts
             continue
         if field in {"breach_types", "data_categories"} and value is None:
             value = []
