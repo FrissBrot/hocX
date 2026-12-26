@@ -56,3 +56,9 @@ def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[
                 continue
             items[notification.id] = {**data, "name": row.participant_name_snapshot, "late": bool(row.rsvp_late)}
     return items
+
+
+def reminder_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
+    """Erinnerung an Termine (``event.reminder``, Roadmap D2). Gerüst aus D0: bis der Loop
+    ``event_reminders`` gebaut ist, gilt jeder Eintrag als überholt (fail-closed, nichts geht hinaus)."""
+    return {}

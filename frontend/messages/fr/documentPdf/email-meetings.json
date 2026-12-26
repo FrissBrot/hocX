@@ -1,0 +1,44 @@
+{
+  "email": {
+    "eventReminder": {
+      "kicker": "Rappel",
+      "title": "C’est bientôt",
+      "intro": "Un rappel des rendez-vous de {tenant} auxquels tu es invité·e.",
+      "subjectOne": "{tenant} : rappel d’un rendez-vous",
+      "subjectOther": "{tenant} : rappel de {count} rendez-vous",
+      "tomorrow": "demain",
+      "inDays": "dans {count} jours",
+      "openButton": "Voir dans hocX",
+      "comeButton": "Je viens",
+      "notComeButton": "Je ne viens pas",
+      "confidentialRow": "Rendez-vous confidentiel – détails dans hocX"
+    },
+    "meeting": {
+      "kickerInvitation": "Invitation",
+      "kickerProtocol": "Procès-verbal",
+      "titleInvitation": "Invitation",
+      "titleProtocol": "Nouveau procès-verbal",
+      "introInvitation": "Tu es invité·e à un rendez-vous de {tenant}.",
+      "introProtocol": "Un procès-verbal de {tenant} t’a été envoyé.",
+      "subjectInvitation": "{tenant} : invitation – {title}",
+      "subjectProtocol": "{tenant} : procès-verbal – {title}",
+      "draftNote": "Projet pour relecture – le procès-verbal n’est pas encore clôturé.",
+      "agendaHeading": "Ordre du jour",
+      "pdfAttached": "Le procès-verbal est joint en PDF.",
+      "icsAttached": "Le fichier de calendrier est joint.",
+      "openButtonInvitation": "Voir le rendez-vous dans hocX",
+      "openButtonProtocol": "Ouvrir le procès-verbal dans hocX"
+    },
+    "arrivals": {
+      "kicker": "Dépôts",
+      "title": "Nouveaux dépôts",
+      "intro": "De nouveaux dépôts sont arrivés chez {tenant}.",
+      "subjectOne": "{tenant} : un nouveau dépôt",
+      "subjectOther": "{tenant} : {count} nouveaux dépôts",
+      "countOne": "1 nouveau",
+      "countOther": "{count} nouveaux",
+      "neutralTitle": "Dépôt – voir dans hocX",
+      "openButton": "Voir les dépôts"
+    }
+  }
+}

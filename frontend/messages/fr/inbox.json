@@ -280,6 +280,24 @@
     "platform_package_rejected": {
       "title": "Demande de pack refusée : {title}",
       "sub": "Pour toute question, contactez l'exploitant de votre instance hocX."
+    },
+    "event_reminder": {
+      "title": "Rappel : {confidential, select, yes {rendez-vous confidentiel} other {{title}}}",
+      "sub": "C’est bientôt – réponds si ce n’est pas encore fait."
+    },
+    "event_invitation": {
+      "title": "Invitation : {confidential, select, yes {rendez-vous confidentiel} other {{title}}}",
+      "sub": "Une invitation de ton organisation."
+    },
+    "protocol_sent": {
+      "title": "Procès-verbal : « {title} »",
+      "confidential": "Nouveau procès-verbal (confidentiel)",
+      "sub": "Le procès-verbal t’a été envoyé."
+    },
+    "submission_received": {
+      "title": "{count, plural, one {Nouveau dépôt pour « {title} »} other {Nouveaux dépôts pour « {title} »}}",
+      "confidential": "Nouveaux dépôts (confidentiel)",
+      "sub": "À voir sous « Dépôts »."
     }
   }
 }

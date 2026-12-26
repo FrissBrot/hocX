@@ -14,9 +14,9 @@ export const INBOX_GROUPS = ["todos", "fines", "submissions", "background", "con
 export type InboxGroup = (typeof INBOX_GROUPS)[number];
 
 export const GROUP_CATEGORIES: Record<InboxGroup, string[]> = {
-  todos: ["todo_new", "todo_reminders", "todo_submissions", "setup_reminders", "events"],
+  todos: ["todo_new", "todo_reminders", "todo_submissions", "setup_reminders", "events", "event_reminders", "meeting_mail"],
   fines: ["fines"],
-  submissions: ["submission_changes"],
+  submissions: ["submission_changes", "submission_arrivals"],
   background: ["exports", "imports"],
   connections: ["integrations", "integration_events"],
   security: ["security_logins", "account", "circle_changes", "publication"],

@@ -618,6 +618,17 @@
       },
       "subject": "Alerte de sécurité : {action} – {actor}"
     },
+    "arrivals": {
+      "countOne": "1 nouveau",
+      "countOther": "{count} nouveaux",
+      "intro": "De nouveaux dépôts sont arrivés chez {tenant}.",
+      "kicker": "Dépôts",
+      "neutralTitle": "Dépôt – voir dans hocX",
+      "openButton": "Voir les dépôts",
+      "subjectOne": "{tenant} : un nouveau dépôt",
+      "subjectOther": "{tenant} : {count} nouveaux dépôts",
+      "title": "Nouveaux dépôts"
+    },
     "chargeReminder": {
       "body1": "Une facture hocX de {amount} pour {tenant} est encore ouverte. Merci de régler le montant dans les prochains jours.",
       "body2": "La facture hocX de {amount} pour {tenant} est toujours ouverte malgré un rappel. Merci de régler le montant sans tarder.",
@@ -710,6 +721,19 @@
       "button": "Ouvrir dans hocX",
       "intro": "Il y a du nouveau pour toi dans {tenant} concernant un contenu confidentiel. Pour des raisons de protection des données, il ne figure pas dans cet e-mail – tu le vois après t’être connecté·e à hocX.",
       "subject": "{tenant} : nouvelle notification dans hocX"
+    },
+    "eventReminder": {
+      "comeButton": "Je viens",
+      "confidentialRow": "Rendez-vous confidentiel – détails dans hocX",
+      "inDays": "dans {count} jours",
+      "intro": "Un rappel des rendez-vous de {tenant} auxquels tu es invité·e.",
+      "kicker": "Rappel",
+      "notComeButton": "Je ne viens pas",
+      "openButton": "Voir dans hocX",
+      "subjectOne": "{tenant} : rappel d’un rendez-vous",
+      "subjectOther": "{tenant} : rappel de {count} rendez-vous",
+      "title": "C’est bientôt",
+      "tomorrow": "demain"
     },
     "events": {
       "confidentialRow": "Événement confidentiel – détails dans hocX",
@@ -894,6 +918,22 @@
       "subject": "{code} est ton code de confirmation pour {tenant}",
       "validUntil": "Valable jusqu'à {time}",
       "validityShort": "{minutes} minutes · utilisable une seule fois"
+    },
+    "meeting": {
+      "agendaHeading": "Ordre du jour",
+      "draftNote": "Projet pour relecture – le procès-verbal n’est pas encore clôturé.",
+      "icsAttached": "Le fichier de calendrier est joint.",
+      "introInvitation": "Tu es invité·e à un rendez-vous de {tenant}.",
+      "introProtocol": "Un procès-verbal de {tenant} t’a été envoyé.",
+      "kickerInvitation": "Invitation",
+      "kickerProtocol": "Procès-verbal",
+      "openButtonInvitation": "Voir le rendez-vous dans hocX",
+      "openButtonProtocol": "Ouvrir le procès-verbal dans hocX",
+      "pdfAttached": "Le procès-verbal est joint en PDF.",
+      "subjectInvitation": "{tenant} : invitation – {title}",
+      "subjectProtocol": "{tenant} : procès-verbal – {title}",
+      "titleInvitation": "Invitation",
+      "titleProtocol": "Nouveau procès-verbal"
     },
     "mfaNotice": {
       "action": "Changer le mot de passe ou terminer les sessions",

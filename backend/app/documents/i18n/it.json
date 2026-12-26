@@ -618,6 +618,17 @@
       },
       "subject": "Allarme di sicurezza: {action} – {actor}"
     },
+    "arrivals": {
+      "countOne": "1 nuova",
+      "countOther": "{count} nuove",
+      "intro": "Presso {tenant} sono arrivate nuove consegne.",
+      "kicker": "Consegne",
+      "neutralTitle": "Consegna – vedi in hocX",
+      "openButton": "Vedi le consegne",
+      "subjectOne": "{tenant}: una nuova consegna",
+      "subjectOther": "{tenant}: {count} nuove consegne",
+      "title": "Nuove consegne"
+    },
     "chargeReminder": {
       "body1": "Una fattura di hocX per {tenant} di {amount} è ancora aperta. Ti preghiamo di saldare l'importo nei prossimi giorni.",
       "body2": "La fattura di hocX per {tenant} di {amount} è ancora aperta nonostante un promemoria. Ti preghiamo di saldare l'importo al più presto.",
@@ -710,6 +721,19 @@
       "button": "Apri in hocX",
       "intro": "In {tenant} c’è una novità per te riguardante un contenuto confidenziale. Per motivi di protezione dei dati non è riportato in questa e-mail – lo vedi dopo aver effettuato l’accesso a hocX.",
       "subject": "{tenant}: nuova notifica in hocX"
+    },
+    "eventReminder": {
+      "comeButton": "Vengo",
+      "confidentialRow": "Appuntamento confidenziale – dettagli in hocX",
+      "inDays": "tra {count} giorni",
+      "intro": "Un promemoria degli appuntamenti di {tenant} a cui sei invitato/a.",
+      "kicker": "Promemoria",
+      "notComeButton": "Non vengo",
+      "openButton": "Vedi in hocX",
+      "subjectOne": "{tenant}: promemoria di un appuntamento",
+      "subjectOther": "{tenant}: promemoria di {count} appuntamenti",
+      "title": "Manca poco",
+      "tomorrow": "domani"
     },
     "events": {
       "confidentialRow": "Evento confidenziale – i dettagli sono in hocX",
@@ -894,6 +918,22 @@
       "subject": "{code} è il tuo codice di conferma per {tenant}",
       "validUntil": "Valido fino alle {time}",
       "validityShort": "{minutes} minuti · utilizzabile una sola volta"
+    },
+    "meeting": {
+      "agendaHeading": "Trattande",
+      "draftNote": "Bozza da rivedere – il verbale non è ancora concluso.",
+      "icsAttached": "Il file del calendario è allegato.",
+      "introInvitation": "Sei invitato/a a un appuntamento di {tenant}.",
+      "introProtocol": "Ti è stato inviato un verbale di {tenant}.",
+      "kickerInvitation": "Invito",
+      "kickerProtocol": "Verbale",
+      "openButtonInvitation": "Vedi l’appuntamento in hocX",
+      "openButtonProtocol": "Apri il verbale in hocX",
+      "pdfAttached": "Il verbale è allegato in PDF.",
+      "subjectInvitation": "{tenant}: invito – {title}",
+      "subjectProtocol": "{tenant}: verbale – {title}",
+      "titleInvitation": "Invito",
+      "titleProtocol": "Nuovo verbale"
     },
     "mfaNotice": {
       "action": "Cambiare la password o terminare le sessioni",

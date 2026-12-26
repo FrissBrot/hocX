@@ -87,6 +87,18 @@
         "publication": {
           "label": "Veröffentlichen",
           "hint": "Wenn hocX eine Veröffentlichung von dir zurückzieht, weil der Inhalt eines Protokolls oder der Zusammenhang einer Datei nicht mehr öffentlich sein darf. Nur in hocX."
+        },
+        "event_reminders": {
+          "label": "Erinnerung an Sitzungen",
+          "hint": "Ein paar Tage vor Sitzungen und Terminen, zu denen du eingeladen bist (ausser du hast dich abgemeldet). Wann, legt deine Organisation fest."
+        },
+        "meeting_mail": {
+          "label": "Einladungen und Protokolle",
+          "hint": "Wenn jemand aus deiner Organisation eine Einladung oder ein Protokoll aus hocX an dich versendet. Ohne E-Mail erhältst du es nur in hocX."
+        },
+        "submission_arrivals": {
+          "label": "Neue Abgaben",
+          "hint": "Wenn zu einer Abgabe, die du prüfst oder verwaltest, neue Abgaben eingegangen sind – sofort oder gesammelt um 18:00, je nach Abgabe. Nur die Anzahl, nie Dateinamen."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer per E-Mail. Mitglieder ohne Login bekommen keine Benachrichtigungen in hocX. Was schon als Aufgabe auf der Übersicht steht, erscheint nicht zusätzlich.",
