@@ -245,6 +245,21 @@ def test_past_years_stay_when_window_moves(db, fake, monkeypatch):
     assert db.get(Event, new_year_2026) is not None
 
 
+def test_rolling_window_keeps_past_events_of_this_year(db, fake, monkeypatch):
+    """Rollierendes Fenster (months_ahead): was inzwischen vergangen ist, bleibt wie im Standardfenster
+    stehen - nur Einträge im Fenster zählen als «verschwunden» (Nachtlauf 2026-12-26)."""
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection_id = _create(db, admin, school=False, months_ahead=6).connection.id
+    past = [event for event in _events(db, tenant.id) if date(2026, 6, 1) <= event.event_date < date(2026, 8, 20)]
+    assert past
+    monkeypatch.setattr(holiday_sync, "_today", lambda: date(2026, 8, 20))
+    for _ in range(2):
+        routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)
+    db.expire_all()
+    assert all(db.get(Event, event.id) is not None for event in past)
+
+
 def test_settings_change_removes_at_once_but_keeps_edited(db, fake):
     tenant = make_tenant(db)
     admin = _admin(db, tenant)
