@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 from sqlalchemy import BigInteger, any_, bindparam, case, func, select
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -13,6 +14,7 @@ from app.models.entities import (
     AttendanceFine,
     Event,
     FinanceAccount,
+    FinanceBook,
     FinanceDecision,
     FinanceTransaction,
     FiscalYear,
@@ -548,14 +550,44 @@ class FinanceRepository:
                 select(FinanceTransaction.reversal_of_id, FinanceTransaction.public_id).where(FinanceTransaction.reversal_of_id.in_(ids))
             )
         }
+        counterparts = self._transfer_counterparts(db, transactions)
         return {
             tx.id: {
                 "category_id": categories.get(tx.category_id) if tx.category_id is not None else None,
                 "reversal_of_id": originals.get(tx.reversal_of_id) if tx.reversal_of_id is not None else None,
                 "reversed_by_id": reversed_by.get(tx.id),
+                **counterparts.get(tx.id, {}),
             }
             for tx in transactions
         }
+
+    def _transfer_counterparts(self, db: Session, transactions: list[FinanceTransaction]) -> dict[int, dict]:
+        """Gegenseite je Umbuchungs-Bein (1.19 C2, gesammelt): das Original-Bein derselben ``transfer_group`` im anderen
+        Buch (Buch-ID, Buchname, Buchung). Nur Bücher desselben Mandanten wie die Buchungen (zusätzlich zu RLS)."""
+        legs = [tx for tx in transactions if tx.transfer_group is not None]
+        if not legs:
+            return {}
+        tenant_ids = set(db.scalars(select(FinanceBook.tenant_id).where(FinanceBook.id.in_({tx.book_id for tx in legs}))))
+        rows = db.execute(
+            select(FinanceTransaction.transfer_group, FinanceTransaction.book_id, FinanceTransaction.public_id,
+                   FinanceBook.public_id, FinanceBook.name)
+            .join(FinanceBook, FinanceBook.id == FinanceTransaction.book_id)
+            .where(
+                FinanceTransaction.transfer_group.in_({tx.transfer_group for tx in legs}),
+                FinanceTransaction.reversal_of_id.is_(None),
+                FinanceBook.tenant_id.in_(tenant_ids),
+            )
+        ).all()
+        by_group: dict[uuid.UUID, list] = {}
+        for row in rows:
+            by_group.setdefault(row[0], []).append(row)
+        out: dict[int, dict] = {}
+        for tx in legs:
+            other = next((r for r in by_group.get(tx.transfer_group, []) if r[1] != tx.book_id), None)
+            if other is not None:
+                out[tx.id] = {"transfer_counterpart_id": other[2], "transfer_counterpart_book_id": other[3],
+                              "transfer_counterpart_book_name": other[4]}
+        return out
 
     def _get_transaction_scoped(self, db: Session, tx_id: int, tenant_id: int, *, for_update: bool = False) -> FinanceTransaction | None:
         statement = (
@@ -822,7 +854,7 @@ class FinanceRepository:
         protocol_public_ids: dict[int, uuid.UUID] | None = None,
         event_public_ids: dict[int, uuid.UUID] | None = None,
         lock: tuple[str, str | None] | None = None,
-        links: dict[str, uuid.UUID | None] | None = None,
+        links: dict[str, Any] | None = None,
     ) -> FinanceTransactionRead:
         if links is None:
             links = self._links(db, [tx]).get(tx.id)
@@ -865,4 +897,7 @@ class FinanceRepository:
             project_id=project_public_id,
             decision_id=decision_public_id,
             transfer_group=tx.transfer_group,
+            transfer_counterpart_id=links.get("transfer_counterpart_id") if links else None,
+            transfer_counterpart_book_id=links.get("transfer_counterpart_book_id") if links else None,
+            transfer_counterpart_book_name=links.get("transfer_counterpart_book_name") if links else None,
         )
