@@ -41,6 +41,7 @@ from app.services import classification_change, content_access, deletion_service
 from app.schemas.classification import PublicationRead, PublicationRequest
 from app.services import context_visibility_service as visibility
 from app.services import submission_reviewer_service as reviewers
+from app.notifications import submissions as submission_notifications
 from app.services.audit_service import AuditService
 from app.core.http_cache import revalidated_file_response
 from app.core.storage import ABGABEBOX, MAIN, get_object_store, object_response, write_object_to_zip
@@ -118,10 +119,12 @@ def _reads_with_reviewers(db: Session, user: CurrentUser, assignments: list[Subm
     cycle_names = dict(db.execute(
         select(CycleConfig.id, CycleConfig.name).where(CycleConfig.tenant_id == user.current_tenant_id, CycleConfig.id.in_(cycle_ids))
     ).all()) if cycle_ids else {}
+    notify_recipients = submission_notifications.notify_recipient_public_ids(db, assignments)
     reads = []
     for assignment in assignments:
         read = service._assignment_read(assignment)
         read.reviewer_ids = reviewer_ids.get(assignment.id, [])
+        read.notify_recipients = notify_recipients.get(assignment.id, [])
         read.file_visibility = _file_visibility(overrides.get(assignment.id))
         read.list_name = list_names.get(assignment.list_definition_id)
         read.cycle_config_name = cycle_names.get(assignment.cycle_config_id)
@@ -313,9 +316,15 @@ def create_assignment(
     require_permission(user, P.SUBMISSIONS_MANAGE)
     try:
         reviewer_user_ids = reviewers.resolve_reviewers(db, None, user.current_tenant_id, payload.reviewer_ids or [])
+        notify_ids = submission_notifications.resolve_notify_recipients(
+            db, user.current_tenant_id, payload.notify_recipients, reviewer_ids=reviewer_user_ids,
+        )
         created = service.create_assignment(db, payload, tenant_id=user.current_tenant_id)
         assignment = _get_assignment_or_404(db, created.id, user)
         _apply_reviewers(db, user, assignment, reviewer_user_ids)
+        if notify_ids:
+            assignment.notify_recipient_ids = notify_ids
+            db.commit()
         if payload.file_visibility is not None:
             _apply_file_visibility(db, user, assignment, payload.file_visibility)
     except (SQLAlchemyError, ValueError) as exc:
@@ -356,9 +365,20 @@ def patch_assignment(
             if payload.reviewer_ids is not None
             else None
         )
+        notify_ids = (
+            submission_notifications.resolve_notify_recipients(
+                db, user.current_tenant_id, payload.notify_recipients,
+                reviewer_ids=reviewer_user_ids if reviewer_user_ids is not None else reviewers.current_reviewer_ids(db, current),
+            )
+            if payload.notify_recipients is not None
+            else None
+        )
         updated = service.update_assignment(db, current.id, payload)
         if updated is not None and reviewer_user_ids is not None:
             _apply_reviewers(db, user, current, reviewer_user_ids)
+        if updated is not None and notify_ids is not None:
+            current.notify_recipient_ids = notify_ids
+            db.commit()
         if updated is not None and payload.file_visibility is not None:
             _apply_file_visibility(db, user, current, payload.file_visibility)
     except (SQLAlchemyError, ValueError) as exc:
@@ -368,6 +388,9 @@ def patch_assignment(
     if updated is None:
         raise HTTPException(status_code=404, detail="Abgabe nicht gefunden")
     updated.reviewer_ids = reviewers.reviewer_ids(db, user.current_tenant_id, [current.id])[current.id]
+    db.refresh(current)
+    updated.notify_mode = current.notify_mode
+    updated.notify_recipients = submission_notifications.notify_recipient_public_ids(db, [current])[current.id]
     updated.file_visibility = _file_visibility(visibility.assignment_overrides(db, user.current_tenant_id, [current.id]).get(current.id))
     return updated
 

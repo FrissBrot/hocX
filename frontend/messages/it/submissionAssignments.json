@@ -843,5 +843,24 @@
     "viaLink": "Senza accesso · link «{name}»",
     "noLogin": "Senza accesso",
     "showQr": "Mostra il codice QR"
+  },
+  "notify": {
+    "label": "Segnala nuove consegne",
+    "help": "hocX segnala l’arrivo di nuovi file – solo il numero, mai i nomi dei file o i contenuti. Ogni persona sceglie nelle proprie notifiche se per e-mail o solo in hocX.",
+    "mode": {
+      "off": "Disattivato",
+      "instant": "Subito",
+      "daily": "Ogni giorno alle 18:00"
+    },
+    "targetLabel": "A chi",
+    "target": {
+      "default": "Revisori o gestione",
+      "chosen": "Persone scelte"
+    },
+    "noneChosen": "Nessuno scelto",
+    "chosenLabel": "Persone da avvisare",
+    "chosenHint": "Solo persone autorizzate a vedere questa consegna. Senza scelta, le segnalazioni vanno ai revisori o alla gestione.",
+    "reviewersHint": "I revisori di questa consegna vengono avvisati.",
+    "managersHint": "Senza revisori, vengono avvisate tutte le persone con «Gestire le consegne»."
   }
 }

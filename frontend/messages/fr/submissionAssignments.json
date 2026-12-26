@@ -843,5 +843,24 @@
     "viaLink": "Sans connexion · lien «{name}»",
     "noLogin": "Sans connexion",
     "showQr": "Afficher le code QR"
+  },
+  "notify": {
+    "label": "Signaler les nouveaux dépôts",
+    "help": "hocX signale l’arrivée de nouveaux fichiers – seulement le nombre, jamais les noms de fichiers ni le contenu. Chaque personne choisit dans ses notifications : par e-mail ou seulement dans hocX.",
+    "mode": {
+      "off": "Désactivé",
+      "instant": "Immédiatement",
+      "daily": "Chaque jour à 18:00"
+    },
+    "targetLabel": "À qui",
+    "target": {
+      "default": "Contrôleurs ou gestion",
+      "chosen": "Personnes choisies"
+    },
+    "noneChosen": "Personne choisie",
+    "chosenLabel": "Personnes à avertir",
+    "chosenHint": "Seulement des personnes autorisées à voir ce dépôt. Sans choix, les signalements vont aux contrôleurs ou à la gestion.",
+    "reviewersHint": "Les contrôleurs de ce dépôt sont avertis.",
+    "managersHint": "Sans contrôleurs, toutes les personnes avec « Gérer les dépôts » sont averties."
   }
 }

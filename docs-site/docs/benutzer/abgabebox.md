@@ -283,6 +283,30 @@ Fällt ein Abgabefeld weg (Termin gelöscht, Tag oder Zyklus gewechselt, verantw
 entfernt), verschwindet seine offene Pendenz. Hat jemand in der Pendenz schon Notizen oder
 Dateien erfasst, wird sie stattdessen abgebrochen. Erledigte Pendenzen bleiben stehen.
 
+## Bei neuen Abgaben melden {#melden}
+
+Im Formular der Abgabe (Schritt mit den Prüfern) legst du unter **Bei neuen Abgaben melden** fest,
+ob und wann hocX meldet, dass neue Dateien eingegangen sind:
+
+- **Aus**: keine Meldung.
+- **Sofort**: kurz nach dem Eingang; mehrere Dateien innert weniger Minuten kommen in einer Meldung.
+- **Täglich um 18:00**: alle neuen Dateien des Tages gesammelt in einer Meldung.
+
+Neue Abgaben stehen zu Beginn auf **Täglich um 18:00**, bestehende Abgaben auf **Aus**. Gemeldet
+werden nur Dateien, die nach dem Einschalten eingehen und die Virenprüfung bestanden haben; jede
+Datei genau einmal. Zurückgezogene Dateien zählen nicht.
+
+**An wen**: Mit **Prüfer bzw. Verwaltung** geht die Meldung an die [Prüfer](#detailseite) der
+Abgabe, ohne Prüfer an alle mit dem Recht «Abgaben verwalten». Mit **Bestimmte Personen** wählst du
+die Empfänger selbst – nur Personen, die diese Abgabe sehen dürfen. Wer die Abgabe beim Versand
+nicht (mehr) sehen darf, bekommt nichts.
+
+Die Meldung nennt nur den Titel der Abgabe und die Anzahl neuer Dateien, nie Dateinamen, Inhalte
+oder die Namen der Einreichenden; bei einer vertraulichen Abgabe enthält die E-Mail auch den Titel
+nicht. Ob sie per E-Mail oder nur in hocX kommt, wählt jede Person in ihren
+[Benachrichtigungen](benachrichtigungen.md#kategorien) («Neue Abgaben»). In hocX erscheint der
+Eintrag gleich nach dem Eingang, die E-Mail zum gewählten Zeitpunkt.
+
 ## Persönlicher Link für Verantwortliche {#persoenlicher-link}
 
 Verantwortliche bekommen in den Mails zu ihrer Abgabe-Pendenz (neue Pendenz, Erinnerung,

@@ -650,3 +650,18 @@ describe("Nur intern / mit Link (1.14)", () => {
     expect(screen.getByText("Erreichbar über")).toBeInTheDocument();
   });
 });
+
+describe("Meldung bei neuen Abgaben (1.19 D4)", () => {
+  it("neue Abgaben melden täglich an Prüfer bzw. Verwaltung", () => {
+    const payload = assignmentPayload({ ...initialForm, title: "X" });
+    expect(payload.notify_mode).toBe("daily");
+    expect(payload.notify_recipients).toEqual([]);
+  });
+
+  it("schickt bestimmte Personen nur bei eingeschalteter Meldung und Auswahl «bestimmte Personen»", () => {
+    const chosen: FormState = { ...initialForm, notify_mode: "instant", notify_target: "chosen", notify_recipients: ["u1"] };
+    expect(assignmentPayload(chosen).notify_recipients).toEqual(["u1"]);
+    expect(assignmentPayload({ ...chosen, notify_target: "default" }).notify_recipients).toEqual([]);
+    expect(assignmentPayload({ ...chosen, notify_mode: "off" }).notify_recipients).toEqual([]);
+  });
+});
