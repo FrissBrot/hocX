@@ -47,6 +47,7 @@ export default async function EventsPage() {
               canManageActivities={can(session, "time_markers.manage")}
               canPickPeople={can(session, "participants.read")}
               canSeeSettlement={canSeeSettlement}
+              canSendInvitation={can(session, "meetings.edit")}
             />
           </section>
         }

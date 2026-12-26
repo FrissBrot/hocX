@@ -871,7 +871,7 @@
    "anchor": "kategorien",
    "page_title": "Benachrichtigungen",
    "heading": "Welche E-Mails gibt es?",
-   "text": "u hast dich abgemeldet), ab 07:00 Uhr. Siehe Erinnerungen an Sitzungen. · \n · Datenexport fertig · Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. · \nAlle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch\neinmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr\nverantwortlich, kommt keine Mail.",
+   "text": "u hast dich abgemeldet), ab 07:00 Uhr. Siehe Erinnerungen an Sitzungen. · \n · Einladungen und Protokolle · Wenn jemand aus deiner Organisation eine Einladung oder ein Protokoll aus hocX an dich versendet (Versenden). Ohne E-Mail erhältst du es nur in hocX. · \n · Datenexport fertig · Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. · \nAlle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch\neinmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr\nverantwortlich, kommt keine Mail.",
    "part": 2
   },
   {
@@ -4349,7 +4349,25 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#32",
+   "id": "protokolle#versenden#32",
+   "page": "benutzer/protokolle/",
+   "anchor": "versenden",
+   "page_title": "Protokolle",
+   "heading": "Einladung und Protokoll versenden",
+   "text": "Im Protokoll öffnet Export › Protokoll versenden den Versand-Dialog; nach dem Abschliessen bietet\nder Abschlussdialog Jetzt versenden an. hocX versendet nie automatisch. Die Einladung zu einer\nSitzung verschickst du im Termin mit Einladung senden (siehe Termine).\n- Empfänger bestimmt hocX: beim Protokoll alle Personen der Organisation, die es lesen dürfen\n (Lesekreis, Stufe; ein noch nicht abgeschlossenes Protokoll nur an Personen, die Entwürfe lesen\n dürfen, als «Entwurf zur Durchsicht»). Im Reiter Empfänger wählst du einzelne ab. Frei\n eingetippte Adressen gibt es nicht. Personen ohne E-Mail-Adresse oder ohne Login sind\n ausgegraut; wer E-Mails abgestellt hat, erhält es nur in hocX.\n- Betreff und Text (höchstens 4000 Zeichen, ohne Formatierung) gelten für alle; jede Person\n bekommt eine eigene E-Mail.\n- Protokoll als PDF anhängen geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und\n wenn das PDF klein genug für eine E-Mail ist; sonst enthält die Mail nur den Link (Anmeldung nötig).\n Vertrauliche Protokolle gehen nie als Anhang und ohne Traktandentitel – nur ein Hinweis mit Link.\n- Test an mich senden schickt die Nachricht nur an dich (höchstens fünf pro Stunde).\n- Unte",
+   "part": 0
+  },
+  {
+   "id": "protokolle#versenden#33",
+   "page": "benutzer/protokolle/",
+   "anchor": "versenden",
+   "page_title": "Protokolle",
+   "heading": "Einladung und Protokoll versenden",
+   "text": "r Verlauf steht jeder Versand: «Gesendet am … an … Personen, … fehlgeschlagen». Mit\n Nochmals senden geht er nur an die Fehlgeschlagenen erneut.\n- Es gibt keine Lese- oder Öffnungsbestätigung. Jeder Versand mit PDF-Anhang wird ohne Inhalt\n protokolliert.\n Protokolle: Konten mit «Sitzungen bearbeiten», die das Protokoll selbst lesen dürfen.\n Einladungen: Konten mit «Sitzungen bearbeiten» und die Leitung des Termins.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#design#34",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -4358,7 +4376,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#33",
+   "id": "protokolle#design#35",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -4367,7 +4385,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#abschluss-check#34",
+   "id": "protokolle#abschluss-check#36",
    "page": "benutzer/protokolle/",
    "anchor": "abschluss-check",
    "page_title": "Protokolle",
@@ -4376,7 +4394,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#abschluss-check#35",
+   "id": "protokolle#abschluss-check#37",
    "page": "benutzer/protokolle/",
    "anchor": "abschluss-check",
    "page_title": "Protokolle",
@@ -4385,7 +4403,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#abschluss-check#36",
+   "id": "protokolle#abschluss-check#38",
    "page": "benutzer/protokolle/",
    "anchor": "abschluss-check",
    "page_title": "Protokolle",
@@ -4394,7 +4412,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#klassifizierung#37",
+   "id": "protokolle#klassifizierung#39",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -4403,7 +4421,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#38",
+   "id": "protokolle#klassifizierung#40",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -4412,7 +4430,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#39",
+   "id": "protokolle#klassifizierung#41",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -4421,7 +4439,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#historisch#40",
+   "id": "protokolle#historisch#42",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -4430,7 +4448,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#41",
+   "id": "protokolle#loeschen#43",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -4439,7 +4457,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#42",
+   "id": "protokolle#rechte#44",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -4448,7 +4466,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#43",
+   "id": "protokolle#rechte#45",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -4457,7 +4475,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#44",
+   "id": "protokolle#lesekreis-stand#46",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -4466,7 +4484,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#45",
+   "id": "protokolle#lesekreis-stand#47",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -4475,7 +4493,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#46",
+   "id": "protokolle#matrix-lesekreis#48",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -4484,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#47",
+   "id": "protokolle#faq#49",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -5173,16 +5191,16 @@
    "anchor": "erinnerungen",
    "page_title": "Termine",
    "heading": "Erinnerungen an Sitzungen",
-   "text": "noch Ort, nur einen Hinweis mit Link.\n- Ob per E-Mail oder nur in hocX, wählt jede Person unter Benachrichtigungen\n («Erinnerung an Sitzungen»).\n Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und\n stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,\n Präsident, Admin) und die am Termin eingetragene Leitung für ihren Termin; Abmeldegründe\n sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der\n Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an\n «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur\n auf Termine, deren Anwesenheit eingeschaltet ist.",
+   "text": "noch Ort, nur einen Hinweis mit Link.\n- Ob per E-Mail oder nur in hocX, wählt jede Person unter Benachrichtigungen\n («Erinnerung an Sitzungen»).",
    "part": 1
   },
   {
-   "id": "termine#per-link#27",
+   "id": "termine#einladung-senden#27",
    "page": "benutzer/termine/",
-   "anchor": "per-link",
+   "anchor": "einladung-senden",
    "page_title": "Termine",
-   "heading": "An-/Abmelden per Link",
-   "text": "Seit 1.19 können Eingeladene auch ohne Anmeldung zu- oder absagen: Erinnerung und Einladung\nper E-Mail tragen die Knöpfe Ich komme und Ich komme nicht. Beide öffnen eine schlichte\nSeite «An- oder abmelden» mit Organisation, deinem Vornamen, Titel, Datum, Zeit und Ort des\nTermins. Das Öffnen allein ändert nichts: Erst Zusage bestätigen bzw. Absage bestätigen\nspeichert die Antwort. Beim Absagen wählst du einen Grund (freiwillig) aus derselben Liste wie\nin der App; eine Notiz gibt es über den Link nicht. In der Liste des Termins steht bei solchen\nAntworten «per Link».\n- Der Link gilt für eine Person und einen Termin und gehört nur dir – auch Personen mit Login\n bekommen ihn. Antworten lässt sich bis zum Anmeldeschluss bzw. bis zum Beginn des\n Termins; danach zeigt die Seite «Rückmeldung nicht mehr möglich». 7 Tage nach dem Termin ist\n der Link ungültig («Dieser Link ist nicht mehr gültig.»), ebenso, wenn du nicht mehr eingeladen\n bist oder die Leitung die Links zurückzieht. Abgesagte Termine zeigt die Seite als abgesagt.\n- Im Termin › Anwesenheit › Einstellungen steht der Schalter An-/Abmelden per Link\n erlauben (Standard: an). Darunter siehst du, wie viele Links aktiv sind und wie vi",
+   "heading": "Einladung senden",
+   "text": "Im Termin öffnet Einladung senden den Versand-Dialog (mit «Sitzungen bearbeiten»). Empfänger sind\nalle Eingeladenen des Termins; einzelne wählst du ab. Wahlweise hängt hocX die Traktanden der\nSitzung (bis Stufe «intern») und die Kalenderdatei an. Jede Person bekommt eine eigene E-Mail,\nohne Liste der anderen Empfänger. Bei vertraulichen Terminen geht nur ein Hinweis mit Link. Mehr\ndazu unter Einladung und Protokoll versenden.\n Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und\n stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,\n Präsident, Admin) und die am Termin eingetragene Leitung für ihren Termin; Abmeldegründe\n sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der\n Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an\n «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur\n auf Termine, deren Anwesenheit eingeschaltet ist.",
    "part": 0
   },
   {
@@ -5191,11 +5209,20 @@
    "anchor": "per-link",
    "page_title": "Termine",
    "heading": "An-/Abmelden per Link",
+   "text": "Seit 1.19 können Eingeladene auch ohne Anmeldung zu- oder absagen: Erinnerung und Einladung\nper E-Mail tragen die Knöpfe Ich komme und Ich komme nicht. Beide öffnen eine schlichte\nSeite «An- oder abmelden» mit Organisation, deinem Vornamen, Titel, Datum, Zeit und Ort des\nTermins. Das Öffnen allein ändert nichts: Erst Zusage bestätigen bzw. Absage bestätigen\nspeichert die Antwort. Beim Absagen wählst du einen Grund (freiwillig) aus derselben Liste wie\nin der App; eine Notiz gibt es über den Link nicht. In der Liste des Termins steht bei solchen\nAntworten «per Link».\n- Der Link gilt für eine Person und einen Termin und gehört nur dir – auch Personen mit Login\n bekommen ihn. Antworten lässt sich bis zum Anmeldeschluss bzw. bis zum Beginn des\n Termins; danach zeigt die Seite «Rückmeldung nicht mehr möglich». 7 Tage nach dem Termin ist\n der Link ungültig («Dieser Link ist nicht mehr gültig.»), ebenso, wenn du nicht mehr eingeladen\n bist oder die Leitung die Links zurückzieht. Abgesagte Termine zeigt die Seite als abgesagt.\n- Im Termin › Anwesenheit › Einstellungen steht der Schalter An-/Abmelden per Link\n erlauben (Standard: an). Darunter siehst du, wie viele Links aktiv sind und wie vi",
+   "part": 0
+  },
+  {
+   "id": "termine#per-link#29",
+   "page": "benutzer/termine/",
+   "anchor": "per-link",
+   "page_title": "Termine",
+   "heading": "An-/Abmelden per Link",
    "text": "ele Antworten\n per Link kamen; Links zurückziehen macht alle Links des Termins sofort ungültig – neue kommen\n mit der nächsten Erinnerung oder Einladung. Ausschalten zieht die Links ebenfalls zurück.\n- Vertrauliche Termine lassen sich nie per Link beantworten; der Schalter ist dort gesperrt.\n- Admins sehen die aktiven Links je Termin unter Einstellungen › Zugangslinks\n («Termin-Antwortlinks») und können sie dort ebenfalls zurückziehen.\n- Den Schalter und «Links zurückziehen» bedienen Konten mit «Anwesenheit erfassen» und die\n Leitung des Termins.",
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#29",
+   "id": "termine#ferien-feiertage#30",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -5204,7 +5231,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#30",
+   "id": "termine#mobil#31",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

@@ -256,6 +256,10 @@ def run(db: Session) -> dict[str, int]:
     """Ein Durchlauf des Loops: versenden, Verfallenes markieren, Altes löschen."""
     now = datetime.now(timezone.utc)
     counts: dict[str, int] = defaultdict(int)
+    # Versand-Verlauf (1.19 D3): Endstatus der Empfänger übernehmen, bevor die Warteschlange aufräumt
+    from app.services import meeting_dispatch_service
+
+    meeting_dispatch_service.keep_final_statuses(db, before=now - RETENTION)
     db.execute(delete(Notification).where(Notification.status != "pending", Notification.created_at < now - RETENTION))
     # Einmal-Links (account.py): nach derselben Frist weg, offene nur, wenn abgelaufen
     db.execute(delete(AccountToken).where(

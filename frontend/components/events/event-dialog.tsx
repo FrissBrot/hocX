@@ -11,6 +11,7 @@ import { EventIcon } from "@/components/events/event-icons";
 import { EventClassificationDialog } from "@/components/events/event-classification-dialog";
 import { eventLevel, fallbackTagColor } from "@/components/events/event-utils";
 import { EventUpdateHandler, useEventAutosave } from "@/components/events/use-event-autosave";
+import { DispatchDialog } from "@/components/meetings/dispatch-dialog";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge, classificationKey } from "@/components/ui/classification-badge";
@@ -197,6 +198,8 @@ export type EventDialogProps = {
   canPickPeople?: boolean;
   /** finances.read mit Feature «finance»: Knopf «Abrechnung» (1.16, Abrechnung je Termin) */
   canSeeSettlement?: boolean;
+  /** «Einladung senden» (1.19 D3, meetings.edit; der Server prüft zusätzlich die Leitung) */
+  canSendInvitation?: boolean;
 };
 
 const NOOP_UPDATE: EventUpdateHandler = () => true;
@@ -231,8 +234,11 @@ export function EventDialog({
   canManageActivities = false,
   canPickPeople = true,
   canSeeSettlement = false,
+  canSendInvitation = false,
 }: EventDialogProps) {
+  const [dispatchOpen, setDispatchOpen] = useState(false);
   const t = useTranslations("events");
+  const tDispatch = useTranslations("meetingDispatch");
   const tLevel = useTranslations("common.classification");
   const locale = useLocale();
   const showToast = useToast();
@@ -523,6 +529,13 @@ export function EventDialog({
     <Link href={`/finances/events/${encodeURIComponent(event.id)}` as Route} className="button-secondary event-dialog-settlement">{t("dialog.settlement")}</Link>
   ) : null;
 
+  // Einladung senden (1.19 D3): Versand-Dialog, nur für bestehende Termine
+  const invitationButton = !creating && canSendInvitation && event ? (
+    <button type="button" className="button-secondary" data-help-id="events.dispatch" onClick={() => setDispatchOpen(true)}>
+      {tDispatch("openInvitation")}
+    </button>
+  ) : null;
+
   const headerActions = creating ? null : readOnly ? (
     <div className="event-dialog-actions">
       <span className="event-dialog-status">{t("dialog.viewOnly")}</span>
@@ -544,6 +557,7 @@ export function EventDialog({
         ) : null}
       </span>
       {settlementLink}
+      {invitationButton}
       <ActionMenu ariaLabel={t("dialog.moreActions")} items={menuItems} />
     </div>
   );
@@ -1013,6 +1027,7 @@ export function EventDialog({
           onDone={(saved) => onClassificationChanged(saved)}
         />
       ) : null}
+      {dispatchOpen && event ? <DispatchDialog kind="invitation" targetId={event.id} open onClose={() => setDispatchOpen(false)} /> : null}
     </>
   );
 }

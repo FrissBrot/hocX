@@ -68,6 +68,8 @@ type Props = {
   onOpenSearch: () => void;
   pdfBusy: boolean;
   onOpenPdf: () => void;
+  /** «Protokoll versenden» (1.19 D3, meetings.edit; Entwurf nur an Personen mit «Entwürfe lesen») */
+  onSendProtocol?: () => void;
   protocolId: string;
   presence: ReactNode;
   saveState: ProtocolSaveState;
@@ -106,6 +108,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   onOpenSearch,
   pdfBusy,
   onOpenPdf,
+  onSendProtocol,
   protocolId,
   presence,
   saveState,
@@ -119,6 +122,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   const t = useTranslations("protocols.editor");
   const tHelp = useTranslations("common.help");
   const tCircle = useTranslations("protocols.readingCircle");
+  const tDispatch = useTranslations("meetingDispatch");
   const shortcut = useShortcutLabel();
   const modifier = useModifierLabel();
   const [exportOpen, setExportOpen] = useState(false);
@@ -147,6 +151,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   const exportItems: ActionMenuItem[] = [
     { label: pdfBusy ? t("header.pdfBusy") : t("header.openPdf"), onClick: onOpenPdf, disabled: pdfBusy },
     { label: t("header.exportDialog"), onClick: () => setExportOpen(true) },
+    ...(onSendProtocol ? [{ label: tDispatch("openProtocol"), onClick: onSendProtocol }] : []),
   ];
   const moreItems: ActionMenuItem[] = [
     ...(onCheck && !isReadOnly && !finished ? [{ label: t("header.closeCheckItem"), onClick: onCheck }] : []),

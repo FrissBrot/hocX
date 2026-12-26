@@ -241,6 +241,8 @@ _USES_RULE = re.compile(
 )
 # Stellen ohne Ausgabe an eine Person bzw. mit eigener Regel - mit Begründung (neue Stelle = roter Test)
 REVIEWED_WITHOUT_SCOPE = {
+    "notifications/meetings.py": "Versand Einladung (1.19 D3): Termin des Versands; Inhalt ab «vertraulich» neutral (notification_classification), Route prüft EventReadScope",
+    "services/meeting_dispatch_service.py": "Versand Einladung (1.19 D3): Termin bereits über EventReadScope der Route geladen; Stufe für Mail/Traktanden/ICS",
     "notifications/event_reminders.py": "Erinnerungs-Job (1.19 D2, System): Termine je Mandant; Mail/Glocke beim Versand neutral ab «vertraulich» (notification_classification)",
     "notifications/todos.py": "nur Element-Bezug einer Abgabe (EXISTS), kein Termininhalt",
     "public_links/providers.py": "Zugangslinks (1.19 D1): Termine mit persönlichen An-/Abmelde-Links, nur bis «intern» über Clearance.share (Kanal share), Titel/Datum für Admins",

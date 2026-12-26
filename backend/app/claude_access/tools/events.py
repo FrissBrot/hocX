@@ -17,6 +17,7 @@ from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.search_text import resolve_query, terms
 from app.claude_access.sources import events as source
+from app.claude_access.sources import protocols as protocol_source
 from app.claude_access import source_anchor
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
@@ -314,6 +315,8 @@ def event_get(db, principal: ToolContext, args: EventGetInput) -> Output:
     data: dict = {"termin": {**{key: value for key, value in item.items() if key != "quelle"}, **roles}}
     # Erinnerung (1.19 D2): wann hocX an den Termin erinnert (Datum rechnet hocX)
     data["termin"]["erinnerung"] = source.reminder_info(db, principal, event)
+    # Einladung aus hocX (1.19 D3): Datum und Anzahl, keine Empfänger
+    data["termin"]["einladung"] = protocol_source.dispatch_info(db, principal, event_id=event.id, kind="invitation") or "nicht aus hocX versendet"
     if count_names:
         data["termin"]["zusatzzahlen"] = count_names
     if numbers:

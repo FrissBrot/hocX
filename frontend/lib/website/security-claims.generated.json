@@ -3832,6 +3832,45 @@
       ]
     },
     {
+      "id": "MT-D-MEETING-DISPATCH",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Einladungen und Protokolle versendet hocX nur an Personen der eigenen Organisation, die den Termin bzw. das Protokoll sehen dürfen – bestimmt vom Server und beim Versand je Person neu geprüft, nie an frei eingetippte Adressen, je Person eine eigene Mail. Ein Protokoll geht als PDF-Anhang nur, wenn es abgeschlossen und höchstens «intern» ist; vertrauliche Protokolle nie als Anhang und ohne Traktandentitel, nur mit einem Hinweis und Link in hocX (Anmeldung nötig). Jeder Versand mit Anhang wird ohne Inhalt protokolliert; Lese- oder Öffnungsbestätigungen gibt es nicht",
+        "en": "hocX sends invitations and minutes only to people of the same organisation who may see the event or the minutes – decided by the server and checked again for each person at sending time, never to typed-in addresses, one e-mail per person. Minutes go out as a PDF attachment only when they are closed and at most “internal”; confidential minutes never as an attachment and without agenda titles, only with a notice and a link into hocX (sign-in required). Every sending with an attachment is logged without its content; there are no read or open receipts",
+        "fr": "hocX n’envoie invitations et procès-verbaux qu’aux personnes de l’organisation autorisées à les voir – choisies par le serveur et revérifiées à l’envoi, jamais à des adresses saisies, un e-mail par personne. Un procès-verbal n’est joint en PDF que s’il est clôturé et au plus « interne » ; confidentiel jamais en pièce jointe ni avec titres de points, seulement un avis et un lien vers hocX. Chaque envoi avec pièce jointe est journalisé sans contenu ; pas d’accusé de lecture",
+        "it": "hocX invia inviti e verbali solo a persone dell’organizzazione autorizzate a vederli – scelte dal server e ricontrollate all’invio, mai a indirizzi digitati, un’e-mail per persona. Un verbale viene allegato in PDF solo se è concluso e al massimo «interno»; se confidenziale mai come allegato né con titoli delle trattande, solo un avviso e un link a hocX. Ogni invio con allegato viene registrato senza contenuto; nessuna conferma di lettura"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/meeting_dispatch_service.py",
+          "label": "def final_pdf"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/notifications/meetings.py",
+          "label": "def items_for"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_meeting_dispatch.py",
+          "label": "test_confidential_protocol_never_attaches_pdf_or_agenda"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_meeting_dispatch.py",
+          "label": "test_protocol_recipients_are_only_readers"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_meeting_dispatch.py",
+          "label": "test_pdf_attachment_is_audited_without_content"
+        }
+      ]
+    },
+    {
       "id": "MT-D-CONFIDENTIAL-DOWNLOAD",
       "section": "mandanten",
       "slot": "detail",

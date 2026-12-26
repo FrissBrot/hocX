@@ -133,6 +133,20 @@
         "fr": "Sur demande, hocX rappelle les rendez-vous à toutes les personnes invitées sauf celles qui se sont désinscrites – jusqu’à trois moments en jours avant, dès 07:00. On peut exclure des rendez-vous, et chacun choisit e-mail ou seulement hocX. La fonction est désactivée après la mise à jour.",
         "it": "Su richiesta, hocX ricorda gli appuntamenti a tutti gli invitati tranne chi si è disdetto – fino a tre momenti in giorni prima, dalle 07:00. Si possono escludere singoli appuntamenti e ognuno sceglie e-mail o solo hocX. Dopo l’aggiornamento la funzione è disattivata."
       }
+    },
+    {
+      "title": {
+        "de": "Einladung und Protokoll versenden",
+        "en": "Send invitations and minutes",
+        "fr": "Envoyer invitations et procès-verbaux",
+        "it": "Inviare inviti e verbali"
+      },
+      "text": {
+        "de": "Einladungen mit Traktanden und Kalenderdatei sowie fertige Protokolle verschickt man direkt aus hocX – an alle Eingeladenen bzw. alle, die das Protokoll lesen dürfen, je Person eine eigene E-Mail, mit Vorschau, Test an sich selbst und Verlauf. Protokolle bis «intern» auf Wunsch als PDF, vertrauliche nur als Link.",
+        "en": "Invitations with agenda and calendar file and finished minutes can be sent straight from hocX – to all invitees or everyone allowed to read the minutes, one e-mail per person, with preview, test to yourself and history. Minutes up to “internal” optionally as PDF, confidential ones only as a link.",
+        "fr": "Les invitations avec ordre du jour et fichier de calendrier ainsi que les procès-verbaux terminés s’envoient directement depuis hocX – à toutes les personnes invitées ou autorisées à lire, un e-mail par personne, avec aperçu, test à soi-même et historique. Procès-verbaux jusqu’à « interne » en PDF sur demande, confidentiels seulement en lien.",
+        "it": "Inviti con trattande e file del calendario e verbali conclusi si inviano direttamente da hocX – a tutti gli invitati o a chi può leggere il verbale, un’e-mail per persona, con anteprima, test a sé stessi e cronologia. Verbali fino a «interno» su richiesta in PDF, quelli confidenziali solo come link."
+      }
     }
   ]
 }

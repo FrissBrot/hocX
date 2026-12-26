@@ -706,6 +706,16 @@
         "admin"
       ]
     },
+    "POST /api/dispatches/{dispatch_id}/retry": {
+      "handler": "meeting_dispatch.retry_dispatch",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/document-assets": {
       "handler": "document_studio.list_document_assets",
       "allowed": [
@@ -1542,6 +1552,26 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "GET /api/events/{event_id}/dispatch/preview": {
+      "handler": "meeting_dispatch.preview_invitation",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/events/{event_id}/dispatch/send": {
+      "handler": "meeting_dispatch.send_invitation",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/events/{event_id}/hitobito/relink": {
@@ -4983,6 +5013,20 @@
     },
     "GET /api/protocols/{protocol_id}/deletion-preview": {
       "handler": "protocols.preview_protocol_deletion",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/dispatch/preview": {
+      "handler": "meeting_dispatch.preview_protocol",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/dispatch/send": {
+      "handler": "meeting_dispatch.send_protocol",
       "allowed": [
         "admin",
         "writer"
