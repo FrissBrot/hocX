@@ -44,8 +44,9 @@ def test_stage_two_after_second_threshold(db):
     inv = make_open_invoice(db, book, admin, overdue_days=35)  # > 30
     rem.scan(db, now=_at())            # legt Stufe 1 an
     assert [r.level for r in _reminders(db, inv.id)] == [1]
-    # Stufe 1 als versendet markieren, dann erneut -> Stufe 2.
-    _reminders(db, inv.id)[0].status = "sent"
+    # Stufe 1 als versendet markieren (Frist abgelaufen, 1.19 M-a), dann erneut -> Stufe 2.
+    first = _reminders(db, inv.id)[0]
+    first.status, first.due_on = "sent", _at().date() - timedelta(days=1)
     db.flush()
     rem.scan(db, now=_at())
     assert [r.level for r in _reminders(db, inv.id)] == [1, 2]
@@ -127,3 +128,139 @@ def test_manual_send_marks_sent(db):
     result = rem.send_proposed(db, tenant_id=tenant.id, reminder_public_ids=[reminder.public_id], actor_user_id=admin.user_id)
     db.flush(); db.refresh(reminder)
     assert result["sent"] == 1 and reminder.status == "sent" and reminder.delivery_id is not None
+
+
+
+# ── 1.19 M-a: drei Stufen, neue Frist, Mahnsperre (Entscheide M1/M3/M6) ──────────────────────────────
+
+def _send(db, reminder, *, due_in_days: int):
+    reminder.status, reminder.due_on = "sent", _at().date() + timedelta(days=due_in_days)
+    db.flush()
+
+
+def test_next_stage_waits_for_deadline_of_previous(db):
+    tenant, bank, book, admin = setup_book(db, "Rem M3")
+    inv = make_open_invoice(db, book, admin, overdue_days=40)
+    rem.scan(db, now=_at())
+    _send(db, _reminders(db, inv.id)[0], due_in_days=3)   # Frist läuft noch
+    rem.scan(db, now=_at())
+    assert [r.level for r in _reminders(db, inv.id)] == [1]
+    _reminders(db, inv.id)[0].due_on = _at().date()       # bis und mit heute: noch nicht
+    db.flush()
+    rem.scan(db, now=_at())
+    assert [r.level for r in _reminders(db, inv.id)] == [1]
+    _reminders(db, inv.id)[0].due_on = _at().date() - timedelta(days=1)
+    db.flush()
+    rem.scan(db, now=_at())
+    assert [r.level for r in _reminders(db, inv.id)] == [1, 2]
+
+
+def test_three_stages_and_kinds(db):
+    tenant, bank, book, admin = setup_book(db, "Rem M1")
+    book.reminder_after_days = [10, 30, 60]
+    db.flush()
+    inv = make_open_invoice(db, book, admin, overdue_days=70)
+    for level in (1, 2, 3):
+        rem.scan(db, now=_at())
+        current = _reminders(db, inv.id)[-1]
+        assert current.level == level
+        _send(db, current, due_in_days=-1)
+    rem.scan(db, now=_at())
+    assert [r.level for r in _reminders(db, inv.id)] == [1, 2, 3]  # nie mehr als drei
+    assert [rem.stage_kind(level, 3) for level in (1, 2, 3)] == ["reminder", "dunning_first", "dunning_last"]
+    assert [rem.stage_kind(level, 2) for level in (1, 2)] == ["reminder", "dunning_last"]
+    assert rem.stage_kind(1, 1) == "reminder"
+
+
+def test_send_sets_new_deadline_from_book(db):
+    tenant, bank, book, admin = setup_book(db, "Rem Frist")
+    book.reminder_deadline_days = 14
+    db.flush()
+    inv = make_open_invoice(db, book, admin, overdue_days=12)
+    rem.scan(db, now=_at())
+    reminder = _reminders(db, inv.id)[0]
+    result = rem.send_proposed(db, tenant_id=tenant.id, reminder_public_ids=[reminder.public_id], actor_user_id=admin.user_id)
+    db.refresh(reminder)
+    assert result["sent"] == 1 and reminder.due_on == datetime.now(TZ).date() + timedelta(days=14)
+
+
+def test_invoice_block_suppresses_proposal_and_send_until_date(db):
+    tenant, bank, book, admin = setup_book(db, "Rem Sperre")
+    inv = make_open_invoice(db, book, admin, overdue_days=12)
+    inv.reminder_block_reason, inv.reminder_block_until = "Ratenzahlung", _at().date()
+    db.flush()
+    rem.scan(db, now=_at())
+    assert _reminders(db, inv.id) == []  # bis und mit heute gesperrt
+    inv.reminder_block_until = _at().date() - timedelta(days=1)  # Sperre abgelaufen
+    db.flush()
+    rem.scan(db, now=_at())
+    assert len(_reminders(db, inv.id)) == 1
+    # Vorschlag schon da, danach unbefristet gesperrt: Versand wird übersprungen
+    inv.reminder_block_until = None
+    db.flush()
+    result = rem.send_proposed(db, tenant_id=tenant.id, reminder_public_ids=[_reminders(db, inv.id)[0].public_id],
+                               actor_user_id=admin.user_id)
+    assert result == {"sent": 0, "skipped": 1} and _reminders(db, inv.id)[0].status == "proposed"
+
+
+def test_partner_block_applies_to_all_invoices_of_payer(db):
+    from app.services import business_partner_service
+
+    tenant, bank, book, admin = setup_book(db, "Rem Partner")
+    partner = business_partner_service.create(
+        db, tenant_id=tenant.id, kind="organization",
+        values={"name": "Eltern Muster", "street": "Weg", "building_number": "1", "postal_code": "8000", "town": "Zürich",
+                "country": "CH"}, roles={"debtor"}, actor=None,
+    )
+    from datetime import date as _date
+
+    from app.services import invoice_service
+    from tests.bank_setup import income_pid
+
+    inv = invoice_service.create_draft(
+        db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, recipient_user_public_id=None,
+        third_party=None, recipient_partner_public_id=partner.public_id, currency="CHF", message=None, event_public_id=None,
+        line_inputs=[{"description": "Beitrag", "quantity": 1, "unit_rappen": 5_000, "income_account_id": income_pid(db, book.id)}],
+    )
+    invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id,
+                                  issue_date=_date.today() - timedelta(days=12 + int(book.payment_terms_days or 30)))
+    db.flush()
+    partner.reminder_block_reason = "Härtefall"
+    db.flush()
+    assert rem.blocked(db, inv, _at().date())
+    rem.scan(db, now=_at())
+    assert _reminders(db, inv.id) == []
+    partner.reminder_block_reason = None
+    db.flush()
+    rem.scan(db, now=_at())
+    assert len(_reminders(db, inv.id)) == 1
+
+
+def test_block_and_settings_routes_scoped_and_validated(db):
+    import pydantic
+    from fastapi import HTTPException
+
+    from app.api.routes import finance_bank as routes
+    from app.schemas.finance_bank import BankSettingsWrite, ReminderBlockWrite
+
+    tenant, bank, book, admin = setup_book(db, "Rem Routen")
+    inv = make_open_invoice(db, book, admin, overdue_days=12)
+    read = routes.set_invoice_reminder_block(inv.public_id, ReminderBlockWrite(reason=" Ratenzahlung "), db=db, user=admin)
+    assert read.reason == "Ratenzahlung" and read.until is None
+    other_tenant, _b, _book, other_admin = setup_book(db, "Rem Fremd")
+    with pytest.raises(HTTPException) as exc:
+        routes.set_invoice_reminder_block(inv.public_id, ReminderBlockWrite(reason="x"), db=db, user=other_admin)
+    assert exc.value.status_code == 404
+    routes.clear_invoice_reminder_block(inv.public_id, db=db, user=admin)
+    db.refresh(inv)
+    assert inv.reminder_block_reason is None
+    with pytest.raises(pydantic.ValidationError):
+        ReminderBlockWrite(reason="")
+    settings = routes.put_settings(BankSettingsWrite(bank_match_mode="suggest", reminder_mode="suggest",
+                                                     reminder_after_days=[60, 10, 30], reminder_deadline_days=14),
+                                   book=book.public_id, db=db, user=admin)
+    assert settings.reminder_after_days == [10, 30, 60] and settings.reminder_deadline_days == 14
+    with pytest.raises(pydantic.ValidationError):
+        BankSettingsWrite(bank_match_mode="suggest", reminder_mode="suggest", reminder_after_days=[1, 2, 3, 4])
+    with pytest.raises(pydantic.ValidationError):
+        BankSettingsWrite(bank_match_mode="suggest", reminder_mode="suggest", reminder_after_days=[10], reminder_deadline_days=2)

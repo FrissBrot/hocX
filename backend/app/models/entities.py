@@ -2619,6 +2619,8 @@ class FinanceBook(Base):
     reminder_after_days: Mapped[list[int]] = mapped_column(
         ARRAY(Integer), nullable=False, server_default=text("'{10,30}'"), default=lambda: [10, 30]
     )
+    # 1.19 M-a (2290): Frist je Mahnung in Tagen (5-60, Standard 10)
+    reminder_deadline_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("10"), default=10)
     # Einfacher MWST-Ausweis (1.19 MW, 2050): MWST-pflichtig, MWST-Nummer «CHE-123.456.789 MWST», Steuerkonto
     # (Passivkonto dieses Buchs, Trigger hocx_finance_book_vat_check) und Rundung der Steuer je Satz (1 | 5 Rappen,
     # invoice_math.vat_amount_rappen). Keine MWST-Abrechnung.
@@ -3496,6 +3498,9 @@ class Invoice(Base):
     cancel_reason: Mapped[str | None] = mapped_column(Text)
     pdf_sha256: Mapped[str | None] = mapped_column(Text)
     reminder_level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    # 1.19 M-a (2290): Mahnsperre (Grund Pflicht, bis und mit Datum oder unbefristet)
+    reminder_block_reason: Mapped[str | None] = mapped_column(Text)
+    reminder_block_until: Mapped[date | None] = mapped_column(Date)
     last_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     issued_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
@@ -3947,7 +3952,7 @@ class InvoiceReminder(Base):
         ),
         CheckConstraint("status IN ('proposed','sent','cancelled')", name="ck_invoice_reminder_status"),
         CheckConstraint("mode IN ('manual','auto')", name="ck_invoice_reminder_mode"),
-        CheckConstraint("level BETWEEN 1 AND 2", name="ck_invoice_reminder_level"),
+        CheckConstraint("level BETWEEN 1 AND 3", name="ck_invoice_reminder_level"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -3963,6 +3968,8 @@ class InvoiceReminder(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 1.19 M-a (2290): neue Zahlungsfrist dieser Mahnung (Versandtag + Frist des Buchs); nächste Stufe erst danach
+    due_on: Mapped[date | None] = mapped_column(Date)
 
 
 class UserProtocolTemplatePreference(Base):

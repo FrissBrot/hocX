@@ -286,7 +286,7 @@ def _settings_read(book: FinanceBook, db: Session | None = None) -> sch.InvoiceS
         except qr_bill.QrBillError:
             iban_type = "iban"
     eff = invoice_service.effective_iban(db, book.tenant_id, book) if db is not None else None
-    reminder_days = sorted({int(d) for d in (book.reminder_after_days or []) if d})[:2]
+    reminder_days = sorted({int(d) for d in (book.reminder_after_days or []) if d})[:3]
     return sch.InvoiceSettingsRead(
         qr_iban=book.qr_iban, qr_iban_type=iban_type,
         effective_iban=eff["iban"] if eff else book.qr_iban, effective_iban_source=eff["source"] if eff else ("book" if book.qr_iban else "none"),

@@ -4540,6 +4540,24 @@
       ],
       "serves_files": true
     },
+    "DELETE /api/finance/invoices/{invoice_id}/reminder-block": {
+      "handler": "finance_bank.clear_invoice_reminder_block",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "PUT /api/finance/invoices/{invoice_id}/reminder-block": {
+      "handler": "finance_bank.set_invoice_reminder_block",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
     "POST /api/finance/invoices/{invoice_id}/send": {
       "handler": "finance_invoices.send_invoice",
       "requires": [
@@ -4682,6 +4700,24 @@
       "handler": "finance_ledger.ledger_balances",
       "requires": [
         "finances.read"
+      ]
+    },
+    "DELETE /api/finance/partners/{partner_id}/reminder-block": {
+      "handler": "finance_bank.clear_partner_reminder_block",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "PUT /api/finance/partners/{partner_id}/reminder-block": {
+      "handler": "finance_bank.set_partner_reminder_block",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
       ]
     },
     "GET /api/finance/payers": {

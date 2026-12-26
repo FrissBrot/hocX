@@ -9,7 +9,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import StringConstraints, BaseModel, ConfigDict, Field
 
 MatchMode = Literal["suggest", "auto"]
 ReminderMode = Literal["suggest", "auto"]
@@ -23,14 +23,17 @@ class BankSettingsRead(BaseModel):
     bank_match_mode: MatchMode
     reminder_mode: ReminderMode
     reminder_after_days: list[int]
+    # 1.19 M-a: Frist je Mahnung (Tage)
+    reminder_deadline_days: int = 10
 
 
 class BankSettingsWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     bank_match_mode: MatchMode
     reminder_mode: ReminderMode
-    # Höchstens zwei Stufen, je 1..365 Tage; die zweite Stufe ist abschaltbar (nur eine Zahl).
-    reminder_after_days: Annotated[list[Annotated[int, Field(ge=1, le=365)]], Field(min_length=1, max_length=2)]
+    # 1 bis 3 Stufen (1.19 M-a, Entscheid M1), je 1..365 Tage nach Fälligkeit.
+    reminder_after_days: Annotated[list[Annotated[int, Field(ge=1, le=365)]], Field(min_length=1, max_length=3)]
+    reminder_deadline_days: Annotated[int, Field(ge=5, le=60)] = 10
 
 
 # ── Import / Zeilen ──────────────────────────────────────────────────────────────────────────
@@ -147,9 +150,12 @@ class ReminderRead(BaseModel):
     open_rappen: int
     due_date: date | None
     level: int
+    # reminder | dunning_first | dunning_last (Bezeichnung je Anzahl Stufen des Buchs, 1.19 M-a)
+    kind: str = "reminder"
     status: str
     mode: str
     created_at: datetime
+    due_on: date | None = None
 
 
 class ReminderListRead(BaseModel):
@@ -165,3 +171,17 @@ class SendRemindersRequest(BaseModel):
 class SendRemindersResult(BaseModel):
     sent: int
     skipped: int
+
+
+
+class ReminderBlockWrite(BaseModel):
+    """Mahnsperre (1.19 M-a, Entscheid M6): Grund Pflicht, optional bis und mit Datum."""
+
+    model_config = ConfigDict(extra="forbid")
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    until: date | None = None
+
+
+class ReminderBlockRead(BaseModel):
+    reason: str | None
+    until: date | None
