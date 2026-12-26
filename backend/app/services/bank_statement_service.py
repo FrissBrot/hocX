@@ -313,6 +313,7 @@ def _mark_booked(line: BankStatementLine, *, auto: bool, actor_user_id: int | No
 
 def _book_invoice_payment(
     db: Session, line: BankStatementLine, invoice: Invoice, *, auto: bool, actor_user_id: int | None,
+    overpayment: str | None = None, refund_order_public_id: uuid.UUID | None = None,
 ) -> None:
     """Bucht die Zahlung einer Zeile auf eine Rechnung (F4-Logik). Überzahlung: offener Betrag als
     Zahlung, Rest als einfache Buchung auf das Ertragskonto der ersten Position. Buchübergreifend
@@ -368,7 +369,35 @@ def _book_invoice_payment(
     booked = list(payment_tx_ids)
     remainder = line.amount_rappen - pay_amount
     if remainder > 0:
-        rest_tx = _book_overpayment_remainder(db, line, invoice, remainder, account=account, actor_user_id=actor_user_id)
+        # 1.19 Ü1/Ü4: je Fall Guthaben (Vorschlag), Rückzahlung oder Einnahme behalten; unter der Schwelle des Buchs Einnahme
+        from app.services import credit_balance_service as cbs
+
+        book = db.get(FinanceBook, invoice.book_id)
+        try:
+            choice = cbs.resolve_choice(book, remainder, overpayment)
+        except cbs.CreditBalanceError as exc:
+            raise BankStatementError(str(exc), code=exc.code) from exc
+        if choice == "keep" and cbs.keep_category(db, invoice.book_id, invoice) is None:
+            choice = "credit"  # kein Ertragskonto: nie eine Einnahme ohne Kategorie, sondern Guthaben (Prüf-Agent Ü 8)
+        if choice == "refund" and cross_book:
+            raise BankStatementError("Rückzahlung nur ohne buchübergreifende Zuordnung; als Guthaben übernehmen.",
+                                     code="refund_cross_book")
+        if choice == "keep":
+            rest_tx = _book_overpayment_remainder(db, line, invoice, remainder, account=account, actor_user_id=actor_user_id)
+        else:
+            credit, rest_tx = cbs.create_from_overpayment(
+                db, invoice=invoice, account=account, remainder=remainder, when=paid_on, bank_line_id=line.id,
+                refund_iban=line.counterparty_iban, actor_user_id=actor_user_id,
+            )
+            if choice == "refund":
+                order = _refund_order(db, line, invoice, refund_order_public_id)
+                try:
+                    cbs.refund_into_order(db, credit, order, actor_user_id=actor_user_id or 0)
+                except cbs.CreditBalanceError as exc:
+                    raise BankStatementError(str(exc), code=f"refund_{exc.code}") from exc
+            audit.log(db, action="finance_credit.created", tenant_id=line.tenant_id, actor_user_id=actor_user_id,
+                      entity_type="finance_credit_balance", entity_id=credit.id,
+                      details={"amount_rappen": remainder, "choice": choice, "bank_line_id": line.id}, commit=False)
         booked.append(rest_tx.id)
     if cross_book:
         booked.extend(_book_cross_book_transfer(db, line, invoice, from_account=account, on=paid_on, actor_user_id=actor_user_id))
@@ -376,6 +405,40 @@ def _book_invoice_payment(
     line.booked_transaction_ids = sorted(dict.fromkeys(booked))
     _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
     db.flush()
+
+
+def _book_credit_refund(db: Session, line: BankStatementLine, suggestion: dict, *, actor_user_id: int | None) -> None:
+    """Belastung einer Rückzahlung (1.19 Ü3): «Vorauszahlungen an Bank» auf dem Geldkonto der Zeile, Guthaben erledigt."""
+    from app.models.entities import FinanceCreditBalance
+    from app.services import credit_balance_service as cbs
+
+    pub = suggestion.get("credit_balance_public_id")
+    credit = public_id_service.get_by_public_id(db, FinanceCreditBalance, uuid.UUID(pub), tenant_id=line.tenant_id) if pub else None
+    if credit is None or -int(line.amount_rappen) != int(credit.amount_rappen):
+        raise BankStatementError("Die Rückzahlung passt nicht mehr.", code="refund_mismatch")
+    account = db.get(FinanceAccount, line.finance_account_id)
+    try:
+        tx = cbs.confirm_refund(db, credit, account=account, when=line.value_date or line.booking_date or swiss_today(),
+                                actor_user_id=actor_user_id)
+    except cbs.CreditBalanceError as exc:
+        raise BankStatementError(str(exc), code=f"refund_{exc.code}") from exc
+    line.finance_transaction_id = tx.id
+    line.booked_transaction_ids = [tx.id]
+    _mark_booked(line, auto=False, actor_user_id=actor_user_id)
+    audit.log(db, action="finance_credit.refunded", tenant_id=line.tenant_id, actor_user_id=actor_user_id,
+              entity_type="finance_credit_balance", entity_id=credit.id,
+              details={"amount_rappen": int(credit.amount_rappen), "bank_line_id": line.id}, commit=False)
+    db.flush()
+
+
+def _refund_order(db: Session, line: BankStatementLine, invoice: Invoice, public_id: uuid.UUID | None):
+    """Zahlungsauftrag (Entwurf, Buch der Rechnung) für eine Rückzahlung: der gewählte, sonst Fehler (die Kasse wählt)."""
+    from app.models.entities import PaymentOrder
+
+    order = public_id_service.get_by_public_id(db, PaymentOrder, public_id, tenant_id=line.tenant_id) if public_id else None
+    if order is None or order.book_id != invoice.book_id or order.status != "draft":
+        raise BankStatementError("Für die Rückzahlung einen Zahlungsauftrag (Entwurf) wählen.", code="refund_order_required")
+    return order
 
 
 def _book_overpayment_remainder(
@@ -386,8 +449,9 @@ def _book_overpayment_remainder(
     buchübergreifend das Geldkonto im Buch der Rechnung), Ertragskonto der ersten Rechnungsposition (gehört zum Buch
     der Rechnung - darum nie ins Buch der Zeile, 1.19 C2). Hält den Kassenstand korrekt; eine spätere Rückzahlung ist
     ein eigener Schritt. Gibt die erzeugte Buchung zurück, damit der Aufrufer ihre ID exakt erfasst."""
-    lines = invoice_service.lines_of(db, invoice.id)
-    category_id = next((ln.income_account_id for ln in lines if ln.income_account_id is not None), None)
+    from app.services import credit_balance_service
+
+    category_id = credit_balance_service.keep_category(db, invoice.book_id, invoice)
     tx = FinanceTransaction(
         account_id=account.id,
         book_id=account.book_id,
@@ -544,9 +608,11 @@ def _book_simple(db: Session, line: BankStatementLine, *, category_id: int | Non
 def confirm_line(
     db: Session, line: BankStatementLine, *, actor_user_id: int, has_invoicing: bool,
     override_invoice_public_id: uuid.UUID | None = None, category_public_id: uuid.UUID | None = None,
-    override_supplier_invoice_public_id: uuid.UUID | None = None,
+    override_supplier_invoice_public_id: uuid.UUID | None = None, overpayment: str | None = None,
+    refund_order_public_id: uuid.UUID | None = None,
 ) -> None:
-    """Bestätigt den Vorschlag einer Zeile (oder eine vom Nutzer gewählte Rechnung/Lieferantenrechnung/Kategorie)."""
+    """Bestätigt den Vorschlag einer Zeile (oder eine vom Nutzer gewählte Rechnung/Lieferantenrechnung/Kategorie).
+    ``overpayment``: Wahl für einen Überzahlungs-Rest (credit | refund | keep, 1.19 Ü1), ohne Angabe Schwelle bzw. Guthaben."""
     line = lock_row(db, line)  # Doppelklick/zweiter Kassier: nicht zweimal buchen
     if line.status in ("booked", "ignored"):
         raise BankStatementError("Diese Zeile ist bereits entschieden.", code="already_decided")
@@ -562,7 +628,8 @@ def confirm_line(
         invoice = public_id_service.get_by_public_id(db, Invoice, override_invoice_public_id, tenant_id=line.tenant_id)
         if invoice is None:
             raise BankStatementError("Rechnung nicht gefunden.", code="invoice_not_found")
-        _book_invoice_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
+        _book_invoice_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id, overpayment=overpayment,
+                              refund_order_public_id=refund_order_public_id)
         return
 
     if category_public_id is not None:
@@ -579,7 +646,11 @@ def confirm_line(
         invoice = public_id_service.get_by_public_id(db, Invoice, uuid.UUID(inv_pub), tenant_id=line.tenant_id) if inv_pub else None
         if invoice is None:
             raise BankStatementError("Die vorgeschlagene Rechnung ist nicht mehr vorhanden.", code="invoice_not_found")
-        _book_invoice_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id)
+        _book_invoice_payment(db, line, invoice, auto=False, actor_user_id=actor_user_id, overpayment=overpayment,
+                              refund_order_public_id=refund_order_public_id)
+        return
+    if kind == "credit_refund":
+        _book_credit_refund(db, line, suggestion, actor_user_id=actor_user_id)
         return
     if kind == "supplier_payment":
         sup_pub = suggestion.get("supplier_invoice_public_id")
@@ -716,10 +787,26 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
         db.flush()
         return
 
+    from app.models.entities import FinanceCreditBalance
+    from app.services import credit_balance_service as cbs
+
+    if (line.suggestion or {}).get("type") == "credit_refund" and line.finance_transaction_id is not None:
+        raise BankStatementError("Eine abgeglichene Rückzahlung lässt sich nicht rückgängig machen.", code="refund_final")
     tx_ids = list(line.booked_transaction_ids or [])
     if not tx_ids and line.finance_transaction_id:
         tx_ids = [line.finance_transaction_id]
     txs = [tx for tid in tx_ids if (tx := db.get(FinanceTransaction, tid)) is not None]
+    # Guthaben aus dieser Zeile (1.19 Ü1): nur solange offen bzw. die Rückzahlung noch nicht heruntergeladen ist
+    for credit in db.scalars(select(FinanceCreditBalance).where(
+        FinanceCreditBalance.tenant_id == line.tenant_id, FinanceCreditBalance.source_bank_line_id == line.id,
+        FinanceCreditBalance.parent_id.is_(None), FinanceCreditBalance.status != "voided",
+    )):
+        try:
+            if credit.status == "refund_pending":
+                cbs.cancel_refund(db, credit, actor_user_id=actor_user_id)
+            cbs.void_for_undo(db, credit)
+        except cbs.CreditBalanceError as exc:
+            raise BankStatementError(str(exc), code=f"credit_{exc.code}") from exc
 
     # Rückgängig nur, wenn KEINE der zugehörigen Buchungen in einem abgeschlossenen Jahr liegt
     # (je Buch geprüft; die Zahlung kann buchübergreifend in einem anderen Buch liegen).

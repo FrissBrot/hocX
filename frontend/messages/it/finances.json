@@ -480,7 +480,8 @@
     "vat_settled_future": "«IVA conteggiata fino al» non può essere nel futuro.",
     "vat_settled_requires_vat": "«IVA conteggiata fino al» esiste solo per i libri con IVA.",
     "vat_settled_invalid": "La data non è valida.",
-    "bank_line_transfer": "Questo giroconto è stato registrato dalla riconciliazione dell’estratto. Scegli «Annulla» su quella riga."
+    "bank_line_transfer": "Questo giroconto è stato registrato dalla riconciliazione dell’estratto. Scegli «Annulla» su quella riga.",
+    "credit_balance": "Questa registrazione appartiene a un credito; modificarla tramite la scheda «Crediti» o la riconciliazione bancaria."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -496,7 +497,8 @@
     "transfer": "Questa registrazione fa parte di un trasferimento tra libri. Annulla il trasferimento (entrambe le registrazioni).",
     "supplierPayment": "Pagamento di una fattura fornitore – annullarlo sulla fattura",
     "invoicePayment": "Pagamento della fattura {number} – annullarlo tramite la riconciliazione bancaria o sulla fattura",
-    "invoicePaymentPlain": "Pagamento di una fattura – annullarlo tramite la riconciliazione bancaria o sulla fattura"
+    "invoicePaymentPlain": "Pagamento di una fattura – annullarlo tramite la riconciliazione bancaria o sulla fattura",
+    "creditBalance": "Registrazione di un credito – modificarla tramite la scheda «Crediti» o la riconciliazione bancaria"
   },
   "readOnlyBanner": "Nel tuo abbonamento le finanze sono solo in lettura: conti, registrazioni e multe restano visibili, le modifiche sono bloccate.",
   "provisionalHelpTopic": "saldo provvisorio",
@@ -681,7 +683,8 @@
       "rounding_difference": "Differenze di arrotondamento",
       "vat_input": "Imposta precedente",
       "dunning_fees": "Spese di sollecito",
-      "bad_debt": "Perdite su debitori"
+      "bad_debt": "Perdite su debitori",
+      "prepayments": "Anticipi ricevuti/crediti"
     },
     "title": "Categorie",
     "description": "Ogni registrazione appartiene a una categoria. Ne derivano l'analisi annuale e, in seguito, la contabilità.",
@@ -1875,7 +1878,9 @@
       "supplier_amount_differs": "Fattura fornitore, importo diverso",
       "supplier_double": "Fattura fornitore già pagata (doppio pagamento?)",
       "reference_without_fees": "Riferimento corretto, importo della fattura pagato senza le spese di sollecito",
-      "reference_written_off": "Riferimento corretto, la fattura è registrata come perdita (stornare prima la perdita)"
+      "reference_written_off": "Riferimento corretto, la fattura è registrata come perdita (stornare prima la perdita)",
+      "credit_refund": "Rimborso di un credito (ordine di pagamento)",
+      "credit_refund_differs": "Rimborso di un credito, importo diverso"
     },
     "autoMatchLabel": "Contabilizza i pagamenti automaticamente",
     "autoMatchHelp": "Le corrispondenze chiare (riferimento corretto, importo esatto) vengono contabilizzate automaticamente all'importazione. Il resto va alla cassa. Ogni registrazione automatica può essere annullata.",
@@ -2007,7 +2012,24 @@
       "similar": "{count, plural, one {Per # riga esiste già una registrazione con stessa data e importo su questo conto (p. es. da camt) – possibile duplicato, da verificare.} other {Per # righe esistono già registrazioni con stessa data e importo su questo conto (p. es. da camt) – possibili duplicati, da verificare.}}"
     },
     "stageFee": "Spese {kind} (CHF, vuoto = nessuna)",
-    "feesNote": "Le spese di sollecito sono facoltative (predefinito: nessuna) e senza IVA. Vengono aggiunte alla fattura all’invio del livello; i pagamenti saldano prima le spese."
+    "feesNote": "Le spese di sollecito sono facoltative (predefinito: nessuna) e senza IVA. Vengono aggiunte alla fattura all’invio del livello; i pagamenti saldano prima le spese.",
+    "overpaymentThreshold": "Piccoli pagamenti in eccesso come entrata fino a (CHF, vuoto = disattivato)",
+    "overpaymentThresholdHelp": "Gli importi pagati in eccesso fino a questo limite vengono registrati come entrata (arrotondamento/donazione) senza chiedere. Vuoto: hocX chiede sempre.",
+    "overpayment": {
+      "title": "Confermare il pagamento in eccesso",
+      "lead": "Il pagamento supera di {rest} l’importo aperto di {open}. Cosa fare con il resto?",
+      "choice": "Usare il resto come",
+      "credit": "Credito del pagatore",
+      "refund": "Rimborso",
+      "keep": "Tenere come entrata (donazione)",
+      "creditHelp": "Il resto rimane come credito (anticipi ricevuti) e viene proposto in compensazione con la prossima fattura dello stesso pagatore.",
+      "refundHelp": "Il resto viene aggiunto come riga a un ordine di pagamento, all’IBAN dell’estratto conto.",
+      "keepHelp": "Il resto viene registrato come entrata (donazioni).",
+      "order": "Ordine di pagamento",
+      "orderPlaceholder": "Scegliere un ordine di pagamento (bozza)",
+      "noOrder": "Nessun ordine di pagamento in bozza – crearne prima uno in Cassa › Ordini di pagamento.",
+      "cancel": "Annulla"
+    }
   },
   "reminders": {
     "tab": "Solleciti",
@@ -2728,5 +2750,50 @@
     "none_expense": "Questo libro non ha ancora una categoria di costo.",
     "none_any": "Questo libro non ha ancora una categoria di ricavo o di costo.",
     "createLink": "Crea categoria"
+  },
+  "credits": {
+    "tab": "Crediti",
+    "lead": "Importi pagati in eccesso che hocX tiene come crediti dei pagatori. Aperto: {amount}.",
+    "colPayer": "Pagatore",
+    "colInvoice": "Dalla fattura",
+    "colAmount": "Importo",
+    "colDate": "Dal",
+    "colStatus": "Stato",
+    "loading": "Caricamento …",
+    "empty": "Nessun credito aperto.",
+    "status": {
+      "open": "aperto",
+      "refund_pending": "rimborso previsto",
+      "applied": "compensato",
+      "refunded": "rimborsato",
+      "kept": "tenuto come entrata",
+      "voided": "annullato"
+    },
+    "suggestionBadge": "{count, plural, one {# fattura aperta} other {# fatture aperte}}",
+    "apply": "Compensare il credito",
+    "refund": "Rimborsare",
+    "keep": "Tenere come entrata",
+    "refundCancel": "Ritirare il rimborso",
+    "keepTitle": "Tenere il credito come entrata",
+    "keepDescription": "Il credito di {amount} viene registrato come entrata (donazione).",
+    "applyTitle": "Compensare il credito",
+    "applyHelp": "Il credito di {amount} viene compensato con la fattura aperta scelta dello stesso pagatore (prima le spese di sollecito). Un resto rimane come credito.",
+    "refundTitle": "Rimborsare il credito",
+    "refundHelp": "{amount} viene aggiunto come riga all’ordine di pagamento scelto, all’IBAN dell’estratto conto.",
+    "invoice": "Fattura aperta",
+    "order": "Ordine di pagamento",
+    "orderPlaceholder": "Scegliere un ordine di pagamento (bozza)",
+    "noOrder": "Nessun ordine di pagamento in bozza – crearne prima uno in Cassa › Ordini di pagamento.",
+    "cancel": "Annulla",
+    "applied": "Credito compensato.",
+    "refundPlanned": "Rimborso aggiunto all’ordine di pagamento.",
+    "refundCancelled": "Rimborso ritirato.",
+    "kept": "Registrato come entrata.",
+    "loadFailed": "Impossibile caricare i crediti.",
+    "actionFailed": "Azione non riuscita.",
+    "banner": "Il pagatore ha un credito di {amount}. Può essere compensato con questa fattura.",
+    "applyConfirm": "Compensare {amount} del credito con questa fattura?",
+    "historyApplied": "Compensazione credito {amount}",
+    "stepUp": "Conferma con il tuo secondo fattore."
   }
 }

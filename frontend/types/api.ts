@@ -3470,6 +3470,8 @@ export type InvoiceRead = {
   fees?: InvoiceFee[];
   /** «Als Verlust ausbuchen» möglich (1.19): offen und letzte Mahnstufe versendet. */
   write_off_allowed?: boolean;
+  /** Offene Guthaben desselben Zahlers (1.19 Ü2, Vorschlag «Guthaben verrechnen»). */
+  credit_suggestions?: { id: string; amount_rappen: number }[];
   lines: InvoiceLine[];
   payments: InvoicePayment[];
   deliveries: InvoiceDelivery[];
@@ -4183,7 +4185,7 @@ export type FinanceTransaction = {
   running_balance: number | null;
   /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse, abgeschlossenes Protokoll,
    * abgeschlossenes Geschäftsjahr (1.13, nur noch Storno), storniert bzw. selbst ein Storno. */
-  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | "journal_entry" | "transfer_leg" | "supplier_invoice_payment" | "invoice_payment" | null;
+  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | "journal_entry" | "transfer_leg" | "supplier_invoice_payment" | "invoice_payment" | "credit_balance" | null;
   /** Person der Busse, Protokollnummer bzw. Geschäftsjahr. */
   locked_detail?: string | null;
   /** 1.13: Betrag in Rappen (ganzzahlig). */
@@ -6032,7 +6034,25 @@ export type BankSettings = {
   reminder_deadline_days?: number;
   // 1.19 M2: Mahngebühr je Stufe in Rappen (Index 0 = Stufe 1), leer = keine
   reminder_fees_rappen?: number[];
+  // 1.19 Ü4: Überzahlung bis zu diesem Betrag automatisch als Einnahme (0 = aus)
+  overpayment_threshold_rappen?: number;
 };
+
+/** Guthaben eines Zahlers aus einer Überzahlung (1.19 Ü1-Ü5). */
+export type CreditBalance = {
+  id: string;
+  status: "open" | "refund_pending" | "applied" | "refunded" | "kept" | "voided";
+  amount_rappen: number;
+  currency: string;
+  payer_name: string;
+  source_invoice_id: string | null;
+  source_invoice_number: string | null;
+  applied_invoice_number: string | null;
+  refund_possible: boolean;
+  suggested_invoices: { id: string; number: string | null; open_rappen: number }[];
+  created_at: string;
+};
+export type CreditBalanceList = { credits: CreditBalance[]; open_rappen: number };
 
 export type BankMoneyAccount = { id: string; name: string; open_lines: number };
 export type BankMoneyAccountList = { accounts: BankMoneyAccount[] };
@@ -6075,6 +6095,8 @@ export type BankLineSuggestion = {
   /** Belastung gegen eine Lieferantenrechnung (1.19 GP6, type «supplier_payment») */
   supplier_invoice_id?: string | null;
   supplier_invoice_number?: string | null;
+  /** Vorschlag für einen Überzahlungs-Rest (1.19 Ü1/Ü4): credit | keep */
+  overpayment_default?: string | null;
 };
 
 export type BankLine = {

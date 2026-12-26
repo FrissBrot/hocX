@@ -11,6 +11,8 @@ Je ausgestellte Rechnung, direkt auf den Rohdaten:
 3. Doppisches Buch mit Ausstellungs- oder Eröffnungsbuchung: Ertrag je Konto/Termin/Projekt, Steuer und Rundung = Soll-Stand
    (Netto − Anteil der Gutschriften, ``invoice_ledger.target_state``) - unabhängig vom Weg (vor/nach der Umstellung).
 4. Kassenbuch: keine Debitoren-Bewegung.
+6. Guthaben (1.19 Ü, ``credit_balance_service.check_tenant``): Summe der Buchungen auf «Vorauszahlungen» = offene bzw. zur
+   Rückzahlung vorgesehene Guthaben je Buch; Eingangs- und Auflösungsbuchungen vorhanden und vollständig.
 5. Mahngebühren (1.19 M2): ``invoice.fees_rappen`` = Summe der Belastungen/Erlasse, ``fees_paid_rappen`` = Summe der
    Gebührenanteile der Zahlungen (0 ≤ bezahlt ≤ belastet), ``paid_rappen`` = Zahlungen + Gutschriften; im Kassenbuch hat
    keine Gebühr eine Hauptbuch-Buchung, der Gebührenanteil einer Kassenbuch-Zahlung ist genau eine Einnahme auf
@@ -121,6 +123,10 @@ def check_tenant(db: Session, tenant_id: int) -> int:
             ok = False
         if not ok:
             failures += 1
+    # Guthaben aus Überzahlungen (1.19 Ü): «Vorauszahlungen» = offene Guthaben je Buch, Auflösungen vollständig
+    from app.services import credit_balance_service
+
+    failures += credit_balance_service.check_tenant(db, tenant_id)
     return failures
 
 

@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1360 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 939
+- Routen gesamt: 1365 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 944
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 54
@@ -622,6 +622,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/categories/apply-template` | finances.manage |
 | `DELETE /api/finance/categories/{category_id}` | finances.manage |
 | `PATCH /api/finance/categories/{category_id}` | finances.manage |
+| `GET /api/finance/credit-balances` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/credit-balances/{credit_id}/apply` | finances.manage · Feature invoicing |
+| `POST /api/finance/credit-balances/{credit_id}/keep` | finances.manage · Feature invoicing |
+| `POST /api/finance/credit-balances/{credit_id}/refund` | finances.manage · Feature invoicing |
+| `POST /api/finance/credit-balances/{credit_id}/refund/cancel` | finances.manage · Feature invoicing |
 | `GET /api/finance/decisions` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/decisions` | finances.manage · Feature accounting |
 | `DELETE /api/finance/decisions/{decision}` | finances.manage · Feature accounting |

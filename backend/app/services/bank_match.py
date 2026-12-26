@@ -150,12 +150,35 @@ def _supplier_suggestion(*, confidence: str, reason: str, invoice: SupplierInvoi
     return data
 
 
+def _credit_refund_match(db: Session, line: BankStatementLine, order_id: int, position: int, debit: int) -> dict | None:
+    """S0 (1.19 Ü3): Rückzahlung eines Guthabens über den Zahlungsauftrag - EndToEndId und Betrag = Guthaben ⇒ ``exact``."""
+    from app.models.entities import FinanceCreditBalance
+
+    row = db.execute(
+        select(PaymentOrderLine, FinanceCreditBalance)
+        .join(PaymentOrder, PaymentOrder.id == PaymentOrderLine.order_id)
+        .join(FinanceCreditBalance, FinanceCreditBalance.id == PaymentOrderLine.credit_balance_id)
+        .where(PaymentOrder.id == order_id, PaymentOrder.tenant_id == line.tenant_id, PaymentOrderLine.position == position,
+               FinanceCreditBalance.book_id == line.book_id)
+    ).first()
+    if row is None:
+        return None
+    _po_line, credit = row
+    ok = credit.status == "refund_pending" and debit == int(credit.amount_rappen)
+    return {"type": "credit_refund", "confidence": "exact" if ok else "unclear",
+            "reason": "credit_refund" if ok else "credit_refund_differs", "cross_book": False,
+            "credit_balance_public_id": str(credit.public_id), "open_rappen": int(credit.amount_rappen)}
+
+
 def _supplier_match(db: Session, line: BankStatementLine) -> dict | None:
     """Regeln S1-S3 für eine Belastung (nur CHF, nur im Buch des Geldkontos)."""
     debit = -int(line.amount_rappen)
     cp_iban = (line.counterparty_iban or "").replace(" ", "").upper()
     e2e = _E2E_RE.match((line.end_to_end_id or "").strip())
     if e2e:
+        refund = _credit_refund_match(db, line, int(e2e.group(1)), int(e2e.group(2)), debit)
+        if refund is not None:
+            return refund
         row = db.execute(
             select(PaymentOrderLine, SupplierInvoice)
             .join(PaymentOrder, PaymentOrder.id == PaymentOrderLine.order_id)
@@ -234,6 +257,15 @@ def match_line(db: Session, line: BankStatementLine, *, has_invoicing: bool) -> 
                 fees_open = int(invoice.fees_rappen or 0) - int(invoice.fees_paid_rappen or 0)
                 if amount > open_rappen:
                     reason = "reference_overpaid"
+                    from app.models.entities import FinanceBook
+                    from app.services import credit_balance_service
+
+                    # Vorschlag für den Rest (1.19 Ü1/Ü4): unter der Schwelle des Buchs Einnahme, sonst Guthaben
+                    data = _suggestion(type_="invoice_payment", confidence="unclear", reason=reason, invoice=invoice,
+                                       open_rappen=open_rappen, cross_book=cross_book)
+                    data["overpayment_default"] = credit_balance_service.resolve_choice(
+                        db.get(FinanceBook, invoice.book_id), amount - open_rappen, None)
+                    return data
                 elif fees_open > 0 and amount == open_rappen - fees_open:
                     # 1.19 M2: Rechnungsbetrag ohne die Mahngebühr bezahlt - nach OR 85 tilgt die Zahlung zuerst die Gebühr
                     reason = "reference_without_fees"

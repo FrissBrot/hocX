@@ -77,6 +77,9 @@ LOCK_SUPPLIER_PAYMENT = "supplier_invoice_payment"
 # finance_transaction_id). Einzeln nicht änder-/lösch-/stornierbar - sonst liefen Rechnung (bezahlt) und Kasse/Debitoren
 # auseinander; rückgängig nur über den Bankabgleich bzw. die Rechnung.
 LOCK_INVOICE_PAYMENT = "invoice_payment"
+# 1.19 Ü (2330): Eingangs- und Auflösungsbuchungen eines Guthabens (Vorauszahlungen) - nur über das Guthaben bzw. den
+# Bankabgleich, sonst liefen «Vorauszahlungen» und offene Guthaben auseinander.
+LOCK_CREDIT_BALANCE = "credit_balance"
 
 
 def to_rappen(amount: Decimal | float | int | None) -> int:
@@ -485,6 +488,8 @@ class FinanceRepository:
             locks.setdefault(tx_id, (LOCK_SUPPLIER_PAYMENT, None))
         for tx_id, number in self._invoice_payment_tx_ids(db, ids).items():
             locks.setdefault(tx_id, (LOCK_INVOICE_PAYMENT, number))
+        for tx_id in self._credit_balance_tx_ids(db, ids):
+            locks.setdefault(tx_id, (LOCK_CREDIT_BALANCE, None))
         for tx in transactions:
             if tx.reversal_of_id is not None:
                 locks.setdefault(tx.id, (LOCK_REVERSAL, None))
@@ -515,6 +520,21 @@ class FinanceRepository:
         for tx_ids in db.scalars(select(SupplierInvoicePayment.transaction_ids).where(SupplierInvoicePayment.transaction_ids.overlap(list(wanted)))):
             found |= wanted & set(tx_ids or [])
         return found
+
+    @staticmethod
+    def _credit_balance_tx_ids(db: Session, ids: list[int]) -> set[int]:
+        """IDs aus ``ids``, die Eingangs- oder Auflösungsbuchung eines Guthabens sind (1.19 Ü)."""
+        from app.models.entities import FinanceCreditBalance
+
+        if not ids:
+            return set()
+        wanted = set(ids)
+        found = set(db.scalars(select(FinanceCreditBalance.finance_transaction_id).where(
+            FinanceCreditBalance.finance_transaction_id.in_(list(wanted)))))
+        for tx_ids in db.scalars(select(FinanceCreditBalance.resolve_transaction_ids).where(
+                FinanceCreditBalance.resolve_transaction_ids.overlap(list(wanted)))):
+            found |= wanted & set(tx_ids or [])
+        return found & wanted
 
     @staticmethod
     def _invoice_payment_tx_ids(db: Session, ids: list[int]) -> dict[int, str | None]:
@@ -740,6 +760,12 @@ class FinanceRepository:
             raise FinanceConflictError(
                 "Diese Buchung gehört zu einer Rechnungszahlung; bitte dort rückgängig machen.", code=LOCK_INVOICE_PAYMENT,
             )
+        if self._credit_balance_tx_ids(db, [tx.id]):
+            # 1.19 Ü: Guthaben-Buchungen nur über das Guthaben bzw. den Bankabgleich
+            raise FinanceConflictError(
+                "Diese Buchung gehört zu einem Guthaben; bitte über den Reiter «Guthaben» bzw. den Bankabgleich ändern.",
+                code=LOCK_CREDIT_BALANCE,
+            )
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx.id)) is not None:
             raise FinanceConflictError("Diese Buchung ist schon storniert.", code="already_reversed")
         # Bussen-Buchung (Einzug oder Rückerstattung) direkt prüfen: in einem abgeschlossenen Jahr
@@ -836,6 +862,8 @@ class FinanceRepository:
             message = "Diese Buchung gehört zu einer Lieferantenrechnung; bitte dort die Zahlung rückgängig machen."
         elif reason == LOCK_INVOICE_PAYMENT:
             message = "Diese Buchung gehört zu einer Rechnungszahlung; bitte dort rückgängig machen."
+        elif reason == LOCK_CREDIT_BALANCE:
+            message = "Diese Buchung gehört zu einem Guthaben; bitte über den Reiter «Guthaben» bzw. den Bankabgleich ändern."
         elif reason == LOCK_PROTOCOL:
             message = "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden."
         elif reason == LOCK_TODO_FINE:

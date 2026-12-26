@@ -2523,6 +2523,42 @@
    }
   },
   {
+   "id": "finances.invoices.apply_credit",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Guthaben verrechnen",
+    "en": "Offset credit",
+    "fr": "Compenser l’avoir",
+    "it": "Compensare il credito"
+   },
+   "hint": {
+    "de": "Ein Guthaben des Zahlers aus einer Überzahlung mit dieser Rechnung verrechnen.",
+    "en": "Offset the payer’s credit from an overpayment against this invoice.",
+    "fr": "Compenser l’avoir du payeur issu d’un trop-perçu avec cette facture.",
+    "it": "Compensare il credito del pagatore da un pagamento in eccesso con questa fattura."
+   },
+   "keywords": {
+    "de": "guthaben überzahlung verrechnen rückzahlung vorauszahlung",
+    "en": "credit overpayment offset refund prepayment",
+    "fr": "avoir trop-perçu compenser remboursement acompte",
+    "it": "credito pagamento in eccesso compensare rimborso anticipo"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "guthaben",
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
    "id": "finances.invoices.write_off",
    "kind": "action",
    "route": "/finances/invoices",

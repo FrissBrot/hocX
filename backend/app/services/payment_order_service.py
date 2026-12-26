@@ -184,6 +184,7 @@ def update_order(db: Session, order: PaymentOrder, payload, *, actor_user_id: in
 
 
 def delete_order(db: Session, order: PaymentOrder) -> None:
+    _reopen_credits(db, get_lines(db, order))
     db.delete(order)
     db.flush()
 
@@ -216,6 +217,9 @@ def update_line(db: Session, order: PaymentOrder, line_public: uuid.UUID, payloa
     if line.supplier_invoice_id is not None:
         # Zeile aus einer Lieferantenrechnung (1.19 GP6): Empfänger, IBAN, Betrag gesperrt - nur löschen
         raise PaymentOrderError("Die Zeile stammt aus einer Lieferantenrechnung und ist gesperrt.", code="supplier_line_locked")
+    if line.credit_balance_id is not None:
+        # Rückzahlung eines Guthabens (1.19 Ü3): Empfänger, IBAN, Betrag aus Kontoauszug/Rechnung gesperrt - nur löschen
+        raise PaymentOrderError("Die Zeile ist eine Rückzahlung eines Guthabens und ist gesperrt.", code="credit_line_locked")
     _apply_line(line, payload, order.tenant_id, order.id, line.position)
     db.flush()
     return line
@@ -223,7 +227,20 @@ def update_line(db: Session, order: PaymentOrder, line_public: uuid.UUID, payloa
 
 def delete_line(db: Session, order: PaymentOrder, line_public: uuid.UUID) -> None:
     line = _line_or_error(db, order, line_public)
+    _reopen_credits(db, [line])
     db.delete(line)
+    db.flush()
+
+
+def _reopen_credits(db: Session, lines: list[PaymentOrderLine]) -> None:
+    """Rückzahlungszeile entfernt (1.19 Ü3): das Guthaben ist wieder offen (nie still «Rückzahlung vorgesehen» ohne Zeile)."""
+    from app.models.entities import FinanceCreditBalance
+
+    ids = [line.credit_balance_id for line in lines if line.credit_balance_id is not None]
+    for credit in db.scalars(select(FinanceCreditBalance).where(FinanceCreditBalance.id.in_(ids or [0])).with_for_update()):
+        if credit.status == "refund_pending":
+            credit.status = "open"
+            credit.payment_order_line_id = None
     db.flush()
 
 
@@ -240,6 +257,10 @@ def build_export(db: Session, order: PaymentOrder, *, mark_exported: bool = True
     Jede Regelverletzung ist eine ``PaymentOrderError`` (die Route antwortet 422). Markiert den
     Auftrag optional als ``exported`` (bleibt wiederverwendbar).
     """
+    if mark_exported:
+        from app.documents.locking import lock_row
+
+        order = lock_row(db, order)  # gleichzeitig eingefügte Rückzahlungszeile (1.19 Ü3) landet nie neben der Datei
     lines = get_lines(db, order)
     if not lines:
         raise PaymentOrderError("Zahlungsauftrag ohne Zeilen.", code="empty")

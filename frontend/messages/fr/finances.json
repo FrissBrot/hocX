@@ -480,7 +480,8 @@
     "vat_settled_future": "« TVA décomptée jusqu’au » ne doit pas être dans le futur.",
     "vat_settled_requires_vat": "« TVA décomptée jusqu’au » n’existe que pour les livres avec TVA.",
     "vat_settled_invalid": "La date n’est pas valable.",
-    "bank_line_transfer": "Ce virement a été comptabilisé par le rapprochement du relevé. Veuillez choisir « Annuler » sur cette ligne."
+    "bank_line_transfer": "Ce virement a été comptabilisé par le rapprochement du relevé. Veuillez choisir « Annuler » sur cette ligne.",
+    "credit_balance": "Cette écriture appartient à un avoir ; veuillez la modifier via l’onglet «Avoirs» ou le rapprochement bancaire."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -496,7 +497,8 @@
     "transfer": "Cette écriture fait partie d’un transfert entre livres. Veuillez annuler le transfert (les deux écritures).",
     "supplierPayment": "Paiement d’une facture fournisseur – à annuler sur la facture",
     "invoicePayment": "Paiement de la facture {number} – à annuler via le rapprochement bancaire ou sur la facture",
-    "invoicePaymentPlain": "Paiement d’une facture – à annuler via le rapprochement bancaire ou sur la facture"
+    "invoicePaymentPlain": "Paiement d’une facture – à annuler via le rapprochement bancaire ou sur la facture",
+    "creditBalance": "Écriture d’un avoir – la modifier via l’onglet «Avoirs» ou le rapprochement bancaire"
   },
   "readOnlyBanner": "Les finances sont en lecture seule dans votre abonnement : comptes, écritures et amendes restent visibles, les modifications sont bloquées.",
   "provisionalHelpTopic": "solde provisoire",
@@ -681,7 +683,8 @@
       "rounding_difference": "Différences d’arrondi",
       "vat_input": "Impôt préalable",
       "dunning_fees": "Frais de rappel",
-      "bad_debt": "Pertes sur débiteurs"
+      "bad_debt": "Pertes sur débiteurs",
+      "prepayments": "Acomptes reçus/avoirs"
     },
     "title": "Catégories",
     "description": "Chaque écriture appartient à une catégorie. Elle alimente l'analyse annuelle et, plus tard, la comptabilité.",
@@ -1875,7 +1878,9 @@
       "supplier_amount_differs": "Facture fournisseur, montant différent",
       "supplier_double": "Facture fournisseur déjà payée (double paiement ?)",
       "reference_without_fees": "Référence correcte, montant de la facture payé sans les frais de rappel",
-      "reference_written_off": "Référence correcte, la facture est comptabilisée en perte (annuler d’abord la perte)"
+      "reference_written_off": "Référence correcte, la facture est comptabilisée en perte (annuler d’abord la perte)",
+      "credit_refund": "Remboursement d’un avoir (ordre de paiement)",
+      "credit_refund_differs": "Remboursement d’un avoir, montant différent"
     },
     "autoMatchLabel": "Comptabiliser les paiements automatiquement",
     "autoMatchHelp": "Les correspondances sûres (référence correcte, montant exact) sont comptabilisées automatiquement à l'import. Le reste va à la caisse. Chaque écriture automatique peut être annulée.",
@@ -2007,7 +2012,24 @@
       "similar": "{count, plural, one {Pour # ligne, il existe déjà une écriture de même date et montant sur ce compte (p. ex. camt) – doublon possible, à vérifier.} other {Pour # lignes, il existe déjà des écritures de même date et montant sur ce compte (p. ex. camt) – doublons possibles, à vérifier.}}"
     },
     "stageFee": "Frais {kind} (CHF, vide = aucun)",
-    "feesNote": "Les frais de rappel sont facultatifs (par défaut : aucun) et sans TVA. Ils sont ajoutés à la facture à l’envoi du niveau ; les paiements règlent d’abord les frais."
+    "feesNote": "Les frais de rappel sont facultatifs (par défaut : aucun) et sans TVA. Ils sont ajoutés à la facture à l’envoi du niveau ; les paiements règlent d’abord les frais.",
+    "overpaymentThreshold": "Petits trop-perçus comme recette jusqu’à (CHF, vide = désactivé)",
+    "overpaymentThresholdHelp": "Les montants payés en trop jusqu’à cette limite sont comptabilisés comme recette (arrondi/don) sans demande. Vide : hocX demande toujours.",
+    "overpayment": {
+      "title": "Confirmer le trop-perçu",
+      "lead": "Le paiement dépasse de {rest} le montant ouvert de {open}. Que faire du reste ?",
+      "choice": "Utiliser le reste comme",
+      "credit": "Avoir du payeur",
+      "refund": "Remboursement",
+      "keep": "Garder comme recette (don)",
+      "creditHelp": "Le reste reste en avoir (acomptes reçus) et sera proposé en compensation sur la prochaine facture du même payeur.",
+      "refundHelp": "Le reste est ajouté comme ligne à un ordre de paiement, vers l’IBAN de l’extrait bancaire.",
+      "keepHelp": "Le reste est comptabilisé comme recette (dons).",
+      "order": "Ordre de paiement",
+      "orderPlaceholder": "Choisir un ordre de paiement (brouillon)",
+      "noOrder": "Aucun ordre de paiement en brouillon – en créer un d’abord sous Caisse › Ordres de paiement.",
+      "cancel": "Annuler"
+    }
   },
   "reminders": {
     "tab": "Rappels",
@@ -2728,5 +2750,50 @@
     "none_expense": "Ce livre n’a pas encore de catégorie de charges.",
     "none_any": "Ce livre n’a pas encore de catégorie de produits ou de charges.",
     "createLink": "Créer une catégorie"
+  },
+  "credits": {
+    "tab": "Avoirs",
+    "lead": "Montants payés en trop que hocX tient comme avoirs des payeurs. Ouvert : {amount}.",
+    "colPayer": "Payeur",
+    "colInvoice": "De la facture",
+    "colAmount": "Montant",
+    "colDate": "Depuis",
+    "colStatus": "Statut",
+    "loading": "Chargement …",
+    "empty": "Aucun avoir ouvert.",
+    "status": {
+      "open": "ouvert",
+      "refund_pending": "remboursement prévu",
+      "applied": "compensé",
+      "refunded": "remboursé",
+      "kept": "gardé comme recette",
+      "voided": "annulé"
+    },
+    "suggestionBadge": "{count, plural, one {# facture ouverte} other {# factures ouvertes}}",
+    "apply": "Compenser l’avoir",
+    "refund": "Rembourser",
+    "keep": "Garder comme recette",
+    "refundCancel": "Retirer le remboursement",
+    "keepTitle": "Garder l’avoir comme recette",
+    "keepDescription": "L’avoir de {amount} est comptabilisé comme recette (don).",
+    "applyTitle": "Compenser l’avoir",
+    "applyHelp": "L’avoir de {amount} est compensé avec la facture ouverte choisie du même payeur (d’abord les frais de rappel). Un reste demeure en avoir.",
+    "refundTitle": "Rembourser l’avoir",
+    "refundHelp": "{amount} est ajouté comme ligne à l’ordre de paiement choisi, vers l’IBAN de l’extrait bancaire.",
+    "invoice": "Facture ouverte",
+    "order": "Ordre de paiement",
+    "orderPlaceholder": "Choisir un ordre de paiement (brouillon)",
+    "noOrder": "Aucun ordre de paiement en brouillon – en créer un d’abord sous Caisse › Ordres de paiement.",
+    "cancel": "Annuler",
+    "applied": "Avoir compensé.",
+    "refundPlanned": "Remboursement ajouté à l’ordre de paiement.",
+    "refundCancelled": "Remboursement retiré.",
+    "kept": "Comptabilisé comme recette.",
+    "loadFailed": "Impossible de charger les avoirs.",
+    "actionFailed": "Action impossible.",
+    "banner": "Le payeur a un avoir de {amount}. Il peut être compensé avec cette facture.",
+    "applyConfirm": "Compenser {amount} de l’avoir avec cette facture ?",
+    "historyApplied": "Compensation avoir {amount}",
+    "stepUp": "Confirme avec ton deuxième facteur."
   }
 }

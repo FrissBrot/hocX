@@ -78,7 +78,8 @@ def _book_entry(by_book: dict, masker, public_id, name: str, currency: str) -> d
         "Personen, Rechnungsnummern oder IBAN): Ergebnis/Ertrag/Aufwand je Geschäftsjahr und Buch, offene und "
         "überfällige Rechnungen (Anzahl, Summe), bezahlte Beiträge je Lauf (Anzahl, Summe), Kontoauszüge offen zur "
         "Prüfung (Anzahl), Saldo je Geldkonto, Mahnwesen (vorgeschlagene und laufende Mahnungen je Stufe, Rechnungen mit "
-        "Mahnsperre, offene Mahngebühren, als Verlust ausgebuchte Rechnungen). Offene Summen enthalten offene "
+        "Mahnsperre, offene Mahngebühren, als Verlust ausgebuchte Rechnungen), Guthaben aus Überzahlungen (offen, Rückzahlung "
+        "vorgesehen). Offene Summen enthalten offene "
         "Mahngebühren. Beträge kommen als Platzhalter "
         "[Betrag n], Anzahlen im Block zahlen."
     ),
@@ -87,7 +88,8 @@ def _book_entry(by_book: dict, masker, public_id, name: str, currency: str) -> d
         "(Anzahl + Summe), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung (Anzahl), Saldo je Geldkonto. "
         "Für «wie steht die Kasse», «wie viel ist noch offen/überfällig», «Ergebnis/Gewinn/Verlust letztes Jahr», "
         "«wie viele Beiträge sind bezahlt», «wie viele Mahnungen sind offen/laufen», «welche Rechnungen sind gesperrt», "
-        "«wie viel Mahngebühren sind offen», «wie viel haben wir als Verlust ausgebucht» (mahnwesen; Stufe 1 = "
+        "«wie viel Mahngebühren sind offen», «wie viel haben wir als Verlust ausgebucht», «welche Guthaben haben Zahler» "
+        "(guthaben), (mahnwesen; Stufe 1 = "
         "Erinnerung; offene Summen enthalten Mahngebühren). Beträge kommen als [Betrag n] (unverändert übernehmen), "
         "Anzahlen in zahlen."
     ),
@@ -161,6 +163,14 @@ def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Ou
                 key = "vorgeschlagen" if row.metric == "reminders_proposed" else "versendet_frist_laeuft"
                 counts[f"mahnungen_{key}_stufe_{row.level}"] = row.item_count
                 mahn[key].append({"stufe": row.level, "offen": _amount(masker, row.sum_rappen, row.currency)})
+
+    # Guthaben aus Überzahlungen (1.19 Ü): offen bzw. Rückzahlung vorgesehen (nur mit Rechnungsstellung)
+    if principal.user.has_feature("invoicing", write=False):
+        for row in source.finance_credits(db, principal, book=args.book):
+            book = _book_entry(by_book, masker, row.book_public_id, row.book_name, row.currency)
+            key = "offen" if row.metric == "credit_open" else "rueckzahlung_vorgesehen"
+            book["_counts"][f"guthaben_{key}"] = row.item_count
+            book.setdefault("guthaben", {})[f"{key}_summe"] = _amount(masker, row.sum_rappen, row.currency)
 
     buecher = []
     for entry in by_book.values():
@@ -656,7 +666,7 @@ def _payer_entry(link, label: str) -> dict[str, Any]:
     description=(
         "Geschäftspartner (Debitoren, Kreditoren, Kunden, Lieferanten, Eltern als Zahler) als Platzhalter: Art, Rollen, "
         "Status, für welche Mitglieder ein Partner zahlt bzw. wer für ein Mitglied zahlt, offene und überfällige "
-        "Kundenrechnungen (inkl. offener Mahngebühren, davon_mahngebuehren), als Verlust ausgebuchte Rechnungen und "
+        "Kundenrechnungen (inkl. offener Mahngebühren, davon_mahngebuehren), Guthaben, als Verlust ausgebuchte Rechnungen und "
         "offene Lieferantenrechnungen je Partner "
         "(Anzahl, Summe). Nie Namen, Adressen, E-Mail, "
         "IBAN, Nummern oder Notizen. Beträge als Platzhalter [Betrag n], von hocX gerechnet."
@@ -709,8 +719,11 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
     if with_invoicing:
         for item in source.partner_receivables(db, principal, scope, today):
             receivables.setdefault(item.partner_id, []).append(item)
+    credits: dict[int, list] = {}
     write_offs: dict[int, list] = {}
     if with_invoicing:
+        for partner_id, currency, count, amount in source.partner_credits(db, principal, scope):
+            credits.setdefault(partner_id, []).append((currency, count, amount))
         for item in source.partner_write_offs(db, principal, scope):
             write_offs.setdefault(item.partner_id, []).append(item)
     payables: dict[int, list] = {}
@@ -748,6 +761,12 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
                                 **({"davon_mahngebuehren": _amount(masker, r.fees_open_rappen, r.currency)}
                                    if r.fees_open_rappen else {})} for r in own],
                 }
+        own_credits = credits.get(row.partner_id, [])
+        if own_credits:
+            item["guthaben"] = {
+                "zahlen": {"guthaben": sum(c[1] for c in own_credits)},
+                "summen": [{"waehrung": c[0], "betrag": _amount(masker, c[2], c[0])} for c in own_credits],
+            }
         lost = write_offs.get(row.partner_id, [])
         if lost:
             item["als_verlust_ausgebucht"] = {

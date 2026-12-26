@@ -4078,6 +4078,51 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/credit-balances": {
+      "handler": "finance_invoices.list_credit_balances",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/finance/credit-balances/{credit_id}/apply": {
+      "handler": "finance_invoices.apply_credit_balance",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/credit-balances/{credit_id}/keep": {
+      "handler": "finance_invoices.keep_credit_balance",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/credit-balances/{credit_id}/refund": {
+      "handler": "finance_invoices.refund_credit_balance",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
+    "POST /api/finance/credit-balances/{credit_id}/refund/cancel": {
+      "handler": "finance_invoices.cancel_credit_refund",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
     "GET /api/finance/decisions": {
       "handler": "finance_decision.list_decisions",
       "requires": [

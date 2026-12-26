@@ -45,6 +45,7 @@ from app.models.entities import (
 )
 from app.schemas import finance_invoice as sch
 from app.services import (
+    credit_balance_service,
     finance_book_service,
     finance_confirm,
     finance_project_service,
@@ -228,6 +229,9 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         fees_paid_rappen=int(invoice.fees_paid_rappen or 0),
         write_off_allowed=(invoice.status in ("issued", "partially_paid") and invoice_service.open_from_columns(invoice) > 0
                            and invoice_service.last_stage_sent(db, invoice)),
+        credit_suggestions=[{"id": str(c.public_id), "amount_rappen": int(c.amount_rappen)}
+                            for c in credit_balance_service.open_credits_for_invoice(db, invoice)]
+        if invoice.status in ("issued", "partially_paid") else [],
         fees=[
             sch.InvoiceFeeRead(id=f.public_id, kind=f.kind, amount_rappen=int(f.amount_rappen), fee_on=f.fee_on,
                                level=levels.get(f.reminder_id), reason=f.reason, created_at=f.created_at)
@@ -895,6 +899,142 @@ def reverse_write_off(invoice_id: uuid.UUID, payload: sch.WriteOffRequest,
         raise _db_error(exc) from exc
     db.refresh(invoice)
     return _read(db, user, invoice)
+
+
+# --- Guthaben aus Überzahlungen (1.19 Ü1-Ü5) ---------------------------------------------------------------------------
+
+
+def _credit_error(exc: credit_balance_service.CreditBalanceError) -> HTTPException:
+    status_code = 404 if exc.code == "not_found" else 422
+    return HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)})
+
+
+def _credit_read(db: Session, credit) -> sch.CreditBalanceRead:
+    source = db.get(Invoice, credit.source_invoice_id) if credit.source_invoice_id else None
+    applied = db.get(Invoice, credit.applied_invoice_id) if credit.applied_invoice_id else None
+    book = db.get(FinanceBook, credit.book_id)
+    suggestions = []
+    if credit.status == "open" and source is not None:
+        query = select(Invoice).where(Invoice.tenant_id == credit.tenant_id, Invoice.book_id == credit.book_id,
+                                      Invoice.status.in_(("issued", "partially_paid")))
+        if credit.partner_id is not None:
+            query = query.where(Invoice.partner_id == credit.partner_id)
+        elif credit.recipient_user_id is not None:
+            query = query.where(Invoice.recipient_user_id == credit.recipient_user_id, Invoice.partner_id.is_(None))
+        else:
+            query = None
+        if query is not None:
+            suggestions = [{"id": str(i.public_id), "number": i.number, "open_rappen": invoice_service.open_from_columns(i)}
+                           for i in db.scalars(query.order_by(Invoice.due_date, Invoice.id).limit(10))]
+    return sch.CreditBalanceRead(
+        id=credit.public_id, status=credit.status, amount_rappen=int(credit.amount_rappen), currency=book.currency if book else "CHF",
+        payer_name=((source.recipient_snapshot or {}).get("name", "") if source is not None else ""),
+        source_invoice_id=source.public_id if source is not None else None,
+        source_invoice_number=source.number if source is not None else None,
+        applied_invoice_number=applied.number if applied is not None else None,
+        refund_possible=credit.status == "open" and bool(credit.refund_iban), suggested_invoices=suggestions,
+        created_at=credit.created_at,
+    )
+
+
+@router.get("/finance/credit-balances", response_model=sch.CreditBalanceListRead)
+def list_credit_balances(book: Annotated[uuid.UUID | None, Query()] = None, include_closed: bool = False,
+                         db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Guthaben im Buch (Standard: offene und zur Rückzahlung vorgesehene). Zahlername nur aus der Rechnung (wie die Liste)."""
+    from app.models.entities import FinanceCreditBalance
+
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    book_id = _resolve_book_id(db, user.current_tenant_id, book)
+    query = select(FinanceCreditBalance).where(FinanceCreditBalance.tenant_id == user.current_tenant_id,
+                                               FinanceCreditBalance.book_id == book_id)
+    if not include_closed:
+        query = query.where(FinanceCreditBalance.status.in_(credit_balance_service.OPEN_STATUSES))
+    credits = list(db.scalars(query.order_by(FinanceCreditBalance.id.desc()).limit(500)))
+    return sch.CreditBalanceListRead(
+        credits=[_credit_read(db, c) for c in credits],
+        open_rappen=sum(int(c.amount_rappen) for c in credits if c.status in credit_balance_service.OPEN_STATUSES),
+    )
+
+
+def _credit_action(db: Session, user: CurrentUser, credit_id: uuid.UUID, action, audit_action: str) -> sch.CreditBalanceRead:
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    from app.documents.locking import RowGoneError
+
+    try:
+        credit = credit_balance_service._credit(db, user.current_tenant_id, credit_id)
+        details = action(credit)
+        audit.log(db, action=audit_action, actor=user, entity_type="finance_credit_balance", entity_id=credit.id,
+                  details={"amount_rappen": int(credit.amount_rappen), **(details or {})}, commit=False)
+        db.commit()
+    except credit_balance_service.CreditBalanceError as exc:
+        db.rollback()
+        raise _credit_error(exc) from exc
+    except RowGoneError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Not found") from exc
+    except HTTPException:
+        db.rollback()
+        raise
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(credit)
+    return _credit_read(db, credit)
+
+
+@router.post("/finance/credit-balances/{credit_id}/apply", response_model=sch.CreditBalanceRead)
+def apply_credit_balance(credit_id: uuid.UUID, payload: sch.CreditApplyRequest,
+                         db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Guthaben mit einer offenen Rechnung desselben Zahlers verrechnen (Ü2, die Kasse bestätigt den Vorschlag)."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    def action(credit):
+        invoice = _invoice_or_404(db, user, payload.invoice_id)
+        rest = credit_balance_service.apply_to_invoice(db, credit, invoice, actor_user_id=user.user_id)
+        return {"invoice_id": invoice.id, "rest_rappen": int(rest.amount_rappen) if rest is not None else 0}
+    return _credit_action(db, user, credit_id, action, "finance_credit.applied")
+
+
+@router.post("/finance/credit-balances/{credit_id}/refund", response_model=sch.CreditBalanceRead)
+def refund_credit_balance(credit_id: uuid.UUID, payload: sch.CreditRefundRequest,
+                          db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Rückzahlung in einen Zahlungsauftrag (Entwurf) übernehmen (Ü3)."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    from app.models.entities import PaymentOrder
+
+    def action(credit):
+        order = public_id_service.get_by_public_id(db, PaymentOrder, payload.order_id, tenant_id=user.current_tenant_id)
+        if order is None:
+            raise credit_balance_service.CreditBalanceError("Zahlungsauftrag nicht gefunden.", code="order_not_found")
+        credit_balance_service.refund_into_order(db, credit, order, actor_user_id=user.user_id)
+        return {"order_id": order.id}
+    return _credit_action(db, user, credit_id, action, "finance_credit.refund_planned")
+
+
+@router.post("/finance/credit-balances/{credit_id}/refund/cancel", response_model=sch.CreditBalanceRead)
+def cancel_credit_refund(credit_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    def action(credit):
+        credit_balance_service.cancel_refund(db, credit, actor_user_id=user.user_id)
+        return None
+    return _credit_action(db, user, credit_id, action, "finance_credit.refund_cancelled")
+
+
+@router.post("/finance/credit-balances/{credit_id}/keep", response_model=sch.CreditBalanceRead)
+def keep_credit_balance(credit_id: uuid.UUID, payload: sch.CreditKeepRequest,
+                        db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Guthaben als Einnahme (Spende) behalten - die Kasse entscheidet sichtbar (Ü1), zweiter Faktor (Step-up)."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    finance_confirm.require_confirmation(user, "finance.credit_keep")
+    def action(credit):
+        credit_balance_service.keep_as_income(db, credit, actor_user_id=user.user_id, note=payload.reason)
+        return None
+    return _credit_action(db, user, credit_id, action, "finance_credit.kept")
 
 
 @router.get("/finance/invoices/{invoice_id}/pdf")

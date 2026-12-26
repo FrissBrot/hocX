@@ -499,6 +499,48 @@ def partner_write_offs(db: Session, ctx: ToolContext, partner_ids: list[int] | N
                                written_off_rappen=int(r["written_off_rappen"])) for r in rows]
 
 
+@dataclass(frozen=True)
+class CreditRow:
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    metric: str  # credit_open | credit_refund_pending
+    item_count: int
+    sum_rappen: int
+
+
+_CREDIT_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, metric, item_count, sum_rappen
+    FROM public.v_assistant_finance_credit
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+    ORDER BY book_name, metric
+    """
+)
+
+
+def finance_credits(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = None) -> list[CreditRow]:
+    """Offene bzw. zur Rückzahlung vorgesehene Guthaben je Buch (1.19 Ü, Sicht aus Migration 2330) - nur Summen."""
+    rows = db.execute(_CREDIT_SQL, {"book": book}).mappings().all()
+    return [CreditRow(book_public_id=r["book_public_id"], book_name=r["book_name"], currency=r["currency"], metric=r["metric"],
+                      item_count=int(r["item_count"]), sum_rappen=int(r["sum_rappen"])) for r in rows]
+
+
+_CREDIT_BY_PARTNER_SQL = text(
+    """
+    SELECT partner_id, currency, item_count, credit_rappen
+    FROM public.v_assistant_partner_credit
+    WHERE (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
+    """
+)
+
+
+def partner_credits(db: Session, ctx: ToolContext, partner_ids: list[int] | None) -> list[tuple[int, str, int, int]]:
+    """Guthaben je Partner und Währung: (partner_id, Währung, Anzahl, Summe)."""
+    rows = db.execute(_CREDIT_BY_PARTNER_SQL, {"partners": partner_ids}).mappings().all()
+    return [(int(r["partner_id"]), r["currency"], int(r["item_count"]), int(r["credit_rappen"])) for r in rows]
+
+
 def partner_payables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
     """Offene Lieferantenrechnungen je Partner und Währung (nicht archivierte Bücher, wie finance_payables)."""
     return _open_rows(db, _PAYABLE_BY_PARTNER_SQL, partner_ids, today)

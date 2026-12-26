@@ -27,6 +27,8 @@ class BankSettingsRead(BaseModel):
     reminder_deadline_days: int = 10
     # 1.19 M2: Gebühr je Stufe in Rappen (Index 0 = Stufe 1), leer = keine
     reminder_fees_rappen: list[int] = []
+    # 1.19 Ü4: Überzahlung bis zu diesem Betrag automatisch als Einnahme (0 = aus)
+    overpayment_threshold_rappen: int = 0
 
 
 class BankSettingsWrite(BaseModel):
@@ -38,6 +40,7 @@ class BankSettingsWrite(BaseModel):
     reminder_deadline_days: Annotated[int, Field(ge=5, le=60)] = 10
     # 1.19 M2 (Entscheid M2 B): optionale feste Gebühr je Stufe, 0 bis CHF 1000, höchstens so viele wie Stufen
     reminder_fees_rappen: Annotated[list[Annotated[int, Field(ge=0, le=100_000, multiple_of=5)]], Field(max_length=3)] = []
+    overpayment_threshold_rappen: Annotated[int, Field(ge=0, le=10_000)] = 0
 
 
 # ── Import / Zeilen ──────────────────────────────────────────────────────────────────────────
@@ -83,6 +86,8 @@ class BankLineSuggestion(BaseModel):
     # Belastung gegen eine Lieferantenrechnung (1.19 GP6, Vorschlagstyp supplier_payment)
     supplier_invoice_id: uuid.UUID | None = None
     supplier_invoice_number: str | None = None
+    # Überzahlung (1.19 Ü1/Ü4): Vorschlag für den Rest (credit | keep)
+    overpayment_default: str | None = None
 
 
 class BankLineRead(BaseModel):
@@ -109,14 +114,22 @@ class BankImportDetailRead(BaseModel):
 # ── Aktionen ─────────────────────────────────────────────────────────────────────────────────
 
 
+OverpaymentChoice = Literal["credit", "refund", "keep"]
+
+
 class ConfirmLinesRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=1000)]
+    # 1.19 Ü1: Wahl für einen Überzahlungs-Rest (ohne Angabe: Schwelle des Buchs bzw. Guthaben)
+    overpayment: OverpaymentChoice | None = None
+    refund_order_id: uuid.UUID | None = None
 
 
 class AssignInvoiceRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     invoice_id: uuid.UUID
+    overpayment: OverpaymentChoice | None = None
+    refund_order_id: uuid.UUID | None = None
 
 
 class BookSimpleRequest(BaseModel):

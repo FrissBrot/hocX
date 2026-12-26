@@ -24,6 +24,8 @@ const CONFLICT_CODES = new Set([
   "supplier_invoice_payment",
   // 1.19 (Altfehler): Buchung einer Kundenzahlung an eine Rechnung
   "invoice_payment",
+  // 1.19 Ü: Buchung eines Guthabens (Vorauszahlungen)
+  "credit_balance",
   // 1.19 (2230): MWST-Periode schon abgerechnet (Datenbank-Prüfung)
   "vat_period_settled",
 ]);
@@ -96,5 +98,7 @@ export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | 
   if (tx.locked_reason === "supplier_invoice_payment") return t("locked.supplierPayment");
   // 1.19 (Altfehler): Zahlung einer Kundenrechnung - nur über den Bankabgleich bzw. die Rechnung rückgängig
   if (tx.locked_reason === "invoice_payment") return detail ? t("locked.invoicePayment", { number: detail }) : t("locked.invoicePaymentPlain");
+  // 1.19 Ü: Eingangs-/Auflösungsbuchung eines Guthabens - nur über den Reiter «Guthaben» bzw. den Bankabgleich
+  if (tx.locked_reason === "credit_balance") return t("locked.creditBalance");
   return t("locked.fine", { name: detail });
 }

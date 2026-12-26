@@ -51,10 +51,12 @@ def _order_or_404(db: Session, user: CurrentUser, order_id: uuid.UUID) -> Paymen
     return order
 
 
-def _line_read(line, supplier: dict | None = None, *, can_see_private: bool = True) -> sch.PaymentOrderLineRead:
+def _line_read(line, supplier: dict | None = None, *, can_see_private: bool = True,
+               credit_protected: bool = False) -> sch.PaymentOrderLineRead:
     # Zeile aus einer Lieferantenrechnung (1.19 GP6): gesperrt, Verweis auf die Rechnung; Adresse/IBAN einer
-    # Privatperson nur mit Kontaktdaten-Recht + zweitem Faktor (Entscheid E2 b)
-    hidden = bool(supplier and supplier["protected"] and not can_see_private)
+    # Privatperson nur mit Kontaktdaten-Recht + zweitem Faktor (Entscheid E2 b). Rückzahlung eines Guthabens (1.19 Ü3):
+    # Adresse/IBAN des Zahlers wie auf der Rechnung geschützt (invoice_service.address_protected)
+    hidden = bool(((supplier and supplier["protected"]) or credit_protected) and not can_see_private)
     return sch.PaymentOrderLineRead(
         id=line.public_id,
         position=line.position,
@@ -87,13 +89,32 @@ def _supplier_refs(db: Session, lines) -> dict[int, dict]:
     return {r.id: {"public_id": r.public_id, "number": r.number, "protected": bool(r.address_protected)} for r in rows}
 
 
+def _credit_protected(db: Session, lines) -> dict[int, bool]:
+    """Rückzahlungszeilen eines Guthabens (1.19 Ü3): geschützt, wenn die Empfängeradresse der Herkunftsrechnung geschützt
+    ist (Mitglied, Privatperson, eingetippte Adresse). Ohne auffindbare Rechnung vorsichtig geschützt."""
+    from app.models.entities import FinanceCreditBalance, Invoice
+    from app.services import invoice_service
+
+    out: dict[int, bool] = {}
+    for line in lines:
+        if line.credit_balance_id is None:
+            continue
+        credit = db.get(FinanceCreditBalance, line.credit_balance_id)
+        invoice = db.get(Invoice, credit.source_invoice_id) if credit is not None and credit.source_invoice_id else None
+        out[line.id] = True if invoice is None else invoice_service.address_protected(invoice)
+    return out
+
+
 def _has_protected_lines(db: Session, order: PaymentOrder) -> bool:
-    return any(ref["protected"] for ref in _supplier_refs(db, payment_order_service.get_lines(db, order)).values())
+    lines = payment_order_service.get_lines(db, order)
+    return (any(ref["protected"] for ref in _supplier_refs(db, lines).values())
+            or any(_credit_protected(db, lines).values()))
 
 
 def _read(db: Session, order: PaymentOrder, user: CurrentUser | None = None) -> sch.PaymentOrderRead:
     lines = payment_order_service.get_lines(db, order)
     refs = _supplier_refs(db, lines)
+    credit_refs = _credit_protected(db, lines)
     can_private = business_partner_service.can_see_private(user) if user is not None else False
     total = sum(line.amount_rappen for line in lines)
     account_public = (
@@ -113,7 +134,8 @@ def _read(db: Session, order: PaymentOrder, user: CurrentUser | None = None) -> 
         exported_at=order.exported_at,
         total_rappen=total,
         line_count=len(lines),
-        lines=[_line_read(line, refs.get(line.supplier_invoice_id), can_see_private=can_private) for line in lines],
+        lines=[_line_read(line, refs.get(line.supplier_invoice_id), can_see_private=can_private,
+                          credit_protected=credit_refs.get(line.id, False)) for line in lines],
     )
 
 
