@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
+from app.core.swiss_date import swiss_today
 from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import FinanceAccount, FinanceTransaction, LedgerAccount, LedgerLine, PaymentOrderLine
 from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoicePayment
@@ -30,7 +31,7 @@ pytestmark = pytest.mark.serial
 IBAN = "CH9300762011623852957"
 QR_IBAN = "CH4431999123000889012"
 QRR = "210000000003139471430009017"
-TODAY = date.today()
+TODAY = swiss_today()  # wie der Dienst (Schweizer Datum, nicht UTC)
 
 
 def _immediate(db):

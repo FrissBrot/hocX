@@ -29,6 +29,7 @@ from app.core.db import get_db
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.core.swiss_date import swiss_today
 from app.documents import invoice_pdf
 from app.models.project_entities import Project
 from app.models.entities import (
@@ -44,6 +45,7 @@ from app.models.entities import (
 from app.schemas import finance_invoice as sch
 from app.services import (
     finance_book_service,
+    finance_confirm,
     finance_project_service,
     invoice_service,
     invoice_vat_service,
@@ -74,6 +76,8 @@ def _db_error(exc: Exception) -> HTTPException:
     text = str(getattr(exc, "orig", exc))
     if "HX001" in text or "fiscal_year_closed" in text:
         return HTTPException(status_code=409, detail={"code": "fiscal_year_closed", "message": "Geschäftsjahr geschlossen"})
+    if "HX015" in text or "vat_period_settled" in text:  # Trigger hocx_vat_settled_guard (2230)
+        return HTTPException(status_code=409, detail={"code": "vat_period_settled", "message": "MWST-Periode abgerechnet"})
     if "HX006" in text or "invoice_immutable" in text:
         return HTTPException(status_code=409, detail={"code": "immutable", "message": "Rechnung ist unveränderlich"})
     if ("invoice_vat_" in text or "finance_book_vat_" in text or "invoice_rounding_" in text or "invoice_payment_split_" in text
@@ -266,9 +270,10 @@ def _vat_settings_read(db: Session, book: FinanceBook) -> sch.VatSettingsRead:
         vat_account_id=_pub(db, LedgerAccount, book.vat_account_id),
         rounding_rappen=int(book.vat_rounding_rappen or 1),
         rates=[rate_read(r) for r in invoice_vat_service.rates_of(db, book.id)],
-        current_rates=[rate_read(r) for r in invoice_vat_service.current_rates(db, book.id, date.today())],
+        current_rates=[rate_read(r) for r in invoice_vat_service.current_rates(db, book.id, swiss_today())],
         suggestions=[sch.VatRateSuggestion(code=x.code, rate_bp=x.rate_bp, valid_from=x.valid_from)
                      for x in invoice_vat_service.RATE_SUGGESTIONS],
+        settled_until=book.vat_settled_until,
     )
 
 
@@ -313,9 +318,17 @@ def put_invoice_settings(payload: sch.InvoiceSettingsWrite, book: Annotated[uuid
     from app.services import qr_bill
     tenant_id = user.current_tenant_id
     book_id = _resolve_book_id(db, tenant_id, book, create=True)
-    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id))
+    # Zeilensperre: «vorher» für die Lockerungsprüfung und das Schreiben sehen denselben Stand (parallele Änderungen
+    # können sonst ein späteres Datum ohne Bestätigung zurücksetzen, Security-Review 2230)
+    book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id)
+                          .with_for_update().execution_options(populate_existing=True))
     if book_row is None:
         raise HTTPException(status_code=404, detail="Book not found")
+    settled_sent = payload.vat is not None and "settled_until" in payload.vat.model_fields_set
+    settled_before = book_row.vat_settled_until
+    if settled_sent and invoice_vat_service.is_lowering(settled_before, payload.vat.settled_until):
+        # «MWST abgerechnet bis» früher setzen oder aufheben lockert eine Sperre (wie Geschäftsjahr wiedereröffnen)
+        finance_confirm.require_confirmation(user, "finance.vat_settled_lower")
     if payload.qr_iban:
         try:
             qr_bill.normalize_iban(payload.qr_iban)
@@ -345,6 +358,18 @@ def put_invoice_settings(payload: sch.InvoiceSettingsWrite, book: Annotated[uuid
         # Audit ohne Werte ausser Schalter, Rundung und Anzahl Sätze (die Nummer ist öffentlich, aber kein Audit-Inhalt)
         details = {"vat_enabled": vat.enabled, "vat_was_enabled": was_enabled, "vat_rounding_rappen": vat.rounding_rappen,
                    "vat_rates": len(vat.rates)}
+        if settled_sent:
+            try:
+                invoice_vat_service.set_settled_until(db, book_row, vat.settled_until, today=swiss_today())
+            except invoice_vat_service.VatError as exc:
+                db.rollback()
+                raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+            if settled_before != vat.settled_until:
+                audit.log(db, action="finance_invoice.vat_settled_changed", actor=user, entity_type="finance_book",
+                          entity_id=book_row.id, commit=False, details={
+                              "before": settled_before.isoformat() if settled_before else None,
+                              "after": vat.settled_until.isoformat() if vat.settled_until else None,
+                              "lowered": invoice_vat_service.is_lowering(settled_before, vat.settled_until)})
     audit.log(db, action="finance_invoice.settings_updated", actor=user, entity_type="finance_book",
               entity_id=book_row.id, details=details, commit=False)
     db.commit()
@@ -409,7 +434,7 @@ def list_invoices(
         # 500er-Fenster wirklich diese Rechnungen enthält (nicht die neuesten aller Status).
         query = query.where(Invoice.status.in_(("cancelled", "credited")))
     if overdue:
-        query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+        query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < swiss_today())
     invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
 
     channels = _last_delivery_channels(db, [inv.id for inv in invoices])
@@ -420,7 +445,7 @@ def list_invoices(
             recipient_name=inv.recipient_snapshot.get("name", ""), currency=inv.currency,
             total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
             issue_date=inv.issue_date, due_date=inv.due_date,
-            overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < date.today()),
+            overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < swiss_today()),
             delivery_channel=_delivery_channel(inv, channels.get(inv.id), member_partners),
         )
         for inv in invoices
@@ -464,6 +489,7 @@ def get_vat_report(
         ) for r in report.rows],
         net_rappen=report.net_rappen, vat_rappen=report.vat_rappen, total_rappen=report.total_rappen,
         invoice_count=report.invoice_count, credit_count=report.credit_count,
+        settled_until=book_row.vat_settled_until,
     )
 
 
@@ -514,7 +540,7 @@ def _summary(db: Session, tenant_id: int, book_id: int) -> sch.InvoiceSummary:
         base.where(Invoice.status.in_(("issued", "partially_paid")))
     ).one()
     overdue_count, overdue_sum = db.execute(
-        base.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+        base.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < swiss_today())
     ).one()
     paid_count, paid_sum = db.execute(
         select(func.count(), func.coalesce(func.sum(Invoice.total_rappen), 0)).where(

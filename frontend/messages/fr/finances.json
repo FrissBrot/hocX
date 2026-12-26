@@ -475,7 +475,11 @@
     "vat_report_range": "Période invalide : la fin précède le début ou la période dépasse trois ans.",
     "supplier_invoice_payment": "Cette écriture appartient à une facture fournisseur ; veuillez y annuler le paiement.",
     "invoice_payment": "Cette écriture appartient au paiement d’une facture ; veuillez l’annuler via le rapprochement bancaire ou sur la facture.",
-    "total_not_positive": "Le montant à payer est de 0.00 (ou moins). Une facture nécessite un montant positif – vérifiez les positions ; n’émettez pas de facture pour une prestation gratuite."
+    "total_not_positive": "Le montant à payer est de 0.00 (ou moins). Une facture nécessite un montant positif – vérifiez les positions ; n’émettez pas de facture pour une prestation gratuite.",
+    "vat_period_settled": "La période TVA de cette date est déjà décomptée. Choisis une date après « TVA décomptée jusqu’au ».",
+    "vat_settled_future": "« TVA décomptée jusqu’au » ne doit pas être dans le futur.",
+    "vat_settled_requires_vat": "« TVA décomptée jusqu’au » n’existe que pour les livres avec TVA.",
+    "vat_settled_invalid": "La date n’est pas valable."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -1397,6 +1401,7 @@
     "settingsTitle": "Paramètres des factures",
     "settingsSaved": "Paramètres enregistrés.",
     "settingsSaveFailed": "Les paramètres n'ont pas pu être enregistrés.",
+    "settingsLoadFailed": "Les paramètres n’ont pas pu être chargés. Ferme la boîte de dialogue et réessaie.",
     "settingsNoIban": "Sans QR-IBAN, la référence est créée en SCOR. Ajoutez une QR-IBAN pour un bulletin QR.",
     "settingsQrIban": "QR-IBAN détectée : les factures reçoivent une référence QR (QRR).",
     "settingsPlainIban": "IBAN normale : les factures reçoivent une Creditor Reference (SCOR).",
@@ -1521,7 +1526,11 @@
       "numberPlaceholder": "CHE-123.456.789 TVA",
       "payableRounding": "Arrondi à 5 centimes",
       "rateOptionNone": "{label} – aucun taux à cette date",
-      "rateDateHint": "Taux déterminant au {date} (date de la prestation, sinon date de la facture)."
+      "rateDateHint": "Taux déterminant au {date} (date de la prestation, sinon date de la facture).",
+      "settledUntil": "TVA décomptée jusqu’au",
+      "settledUntilHelp": "Jusqu’à ce jour, tu as décompté la TVA avec l’AFC. Les factures, notes de crédit, factures fournisseurs ainsi que les escomptes et amortissements datés jusqu’à ce jour sont alors bloqués ; hocX comptabilise les annulations et extournes le premier jour suivant. Une date antérieure ou un champ vide demande une nouvelle confirmation.",
+      "settledUntilFuture": "La date ne doit pas être dans le futur.",
+      "settledUntilLowered": "Tu assouplis le blocage d’une période TVA déjà décomptée. Tu le confirmeras à nouveau en enregistrant."
     },
     "serviceDate": "Date de la prestation",
     "serviceDateHint": "Facultatif. Figure sur la facture si renseigné.",
@@ -1557,7 +1566,8 @@
       "withoutVat": "Sans TVA",
       "rules": "Les factures comptent selon la date de facture, les notes de crédit et annulations selon leur date (déduites). Les arrondis à 5 centimes ne sont pas du chiffre d’affaires.",
       "noFiling": "hocX indique la TVA mais n’établit pas de décompte pour l’administration fiscale.",
-      "loadFailed": "L’évaluation TVA n’a pas pu être chargée."
+      "loadFailed": "L’évaluation TVA n’a pas pu être chargée.",
+      "settledUntil": "TVA décomptée jusqu’au {date} : plus aucune nouvelle pièce TVA dans cette période."
     },
     "linesTotal": "Total des positions"
   },
@@ -1819,7 +1829,9 @@
       "no_invoicing": "Le module de facturation n'est pas activé.",
       "category_required": "Veuillez choisir une catégorie.",
       "invoice_not_open": "La facture n'est pas ouverte.",
-      "invoice_settled": "La facture est déjà réglée."
+      "invoice_settled": "La facture est déjà réglée.",
+      "vat_period_settled": "La période TVA de cette date est déjà décomptée.",
+      "supplier_vat_period_settled": "La TVA est décomptée jusqu’à aujourd’hui ; l’escompte de ce paiement ne peut être comptabilisé qu’à partir de demain."
     }
   },
   "reminders": {
@@ -2486,7 +2498,8 @@
       "write_off_not_rest": "Le solde entier est amorti.",
       "reason_required": "Veuillez indiquer un motif.",
       "date_in_future": "La date est dans le futur.",
-      "date_before_invoice": "La date est antérieure à la date de facture."
+      "date_before_invoice": "La date est antérieure à la date de facture.",
+      "vat_period_settled": "La période TVA de cette date est déjà décomptée (« TVA décomptée jusqu’au »). Les factures fournisseurs, escomptes et amortissements datés jusqu’à ce jour ne peuvent plus être saisis."
     },
     "vatDeclaredTitle": "Impôt préalable selon justificatif",
     "vatDeclaredHelp": "Laisser vide pour que hocX calcule. Si le justificatif indique un autre montant, saisissez-le ici – quelques centimes d’écart sont admis (au plus 5 ct. ou 1 ct. par ligne).",

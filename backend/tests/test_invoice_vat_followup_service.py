@@ -14,6 +14,7 @@ from fractions import Fraction
 import pytest
 from sqlalchemy import select, text
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_invoices as routes
 from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import FinanceAccount, FinanceTransaction, Invoice, InvoicePayment, LedgerAccount, LedgerLine
@@ -173,7 +174,7 @@ def test_rounding_up_and_down_double_entry_independent(db):
     bank_public = _bank_public(db, bank)
     for invoice in (up, down):
         invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=invoice.total_rappen,
-                                    paid_on=date.today(), finance_account_public_id=bank_public)
+                                    paid_on=swiss_today(), finance_account_public_id=bank_public)
     _immediate(db)
     assert _balance(db, _account(db, book.id, "receivables").id) == 0
     assert _money_balance(db, bank.id) == 48_525 + 1_080 == _cashbook_balance(db, bank.id)
@@ -231,7 +232,7 @@ def test_cashbook_partial_payments_split_rounding_exactly(db):
     bank_public = _bank_public(db, bank)
     paid = 0
     for amount in (667, 668, 700):
-        invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, paid_on=date.today(),
+        invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, paid_on=swiss_today(),
                                     finance_account_public_id=bank_public)
         _immediate(db)
         paid += amount

@@ -28,6 +28,7 @@ from hypothesis import strategies as st
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_dues as dues_routes
 from app.api.routes import finance_invoices as invoice_routes
 from app.api.routes import finance_payers as payer_routes
@@ -48,7 +49,7 @@ from tests.test_dues_service import _make_role_type, _member, _open_fiscal_year,
 pytestmark = pytest.mark.serial
 
 FEATURES = DUES_FEATURES | {"business_partners"}
-TODAY = date.today()
+TODAY = swiss_today()
 CRLF = "\r\n"
 
 

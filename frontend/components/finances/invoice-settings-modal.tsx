@@ -38,6 +38,12 @@ function codeFromLabel(label: string, index: number): string {
   return slug || `rate_${index + 1}`;
 }
 
+/** Heutiges Datum (JJJJ-MM-TT, lokale Zeit) - «MWST abgerechnet bis» darf nicht in der Zukunft liegen. */
+function localTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 function rateDraft(rate: VatRate): RateDraft {
   return { key: crypto.randomUUID(), code: rate.code, label: rate.label, percent: ratePercent(rate.rate_bp), valid_from: rate.valid_from };
 }
@@ -78,11 +84,17 @@ export function InvoiceSettingsModal({
   const [vatRounding, setVatRounding] = useState<1 | 5>(1);
   const [rates, setRates] = useState<RateDraft[]>([]);
   const [suggestions, setSuggestions] = useState<NonNullable<InvoiceSettings["vat"]>["suggestions"]>([]);
+  // «MWST abgerechnet bis» (2230): bis zu diesem Tag keine neuen MWST-wirksamen Belege
+  const [settledUntil, setSettledUntil] = useState("");
+  const [settledBefore, setSettledBefore] = useState("");
+  // Laden fehlgeschlagen: nicht speichern (sonst gingen leere Felder als «aufheben» an den Server)
+  const [loadFailed, setLoadFailed] = useState(false);
   const [liabilityAccounts, setLiabilityAccounts] = useState<LedgerAccountNode[]>([]);
 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
+    setLoadFailed(false);
     browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"))
       .then((data) => {
         setQrIban(data?.qr_iban ?? "");
@@ -95,8 +107,10 @@ export function InvoiceSettingsModal({
         setVatRounding(data?.vat?.rounding_rappen === 5 ? 5 : 1);
         setRates((data?.vat?.rates ?? []).map(rateDraft));
         setSuggestions(data?.vat?.suggestions ?? []);
+        setSettledUntil(data?.vat?.settled_until ?? "");
+        setSettledBefore(data?.vat?.settled_until ?? "");
       })
-      .catch(() => undefined)
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
     browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
       .then((chart) =>
@@ -107,7 +121,10 @@ export function InvoiceSettingsModal({
   }, [open]);
 
   const ratesInvalid = rates.some((r) => r.label.trim() === "" || toBasisPoints(r.percent) === null || r.valid_from === "");
-  const vatInvalid = vatEnabled && (vatNumber.trim() === "" || rates.length === 0 || ratesInvalid);
+  const settledInvalid = settledUntil !== "" && settledUntil > localTodayIso();
+  const vatInvalid = (vatEnabled && (vatNumber.trim() === "" || rates.length === 0 || ratesInvalid)) || settledInvalid;
+  // Früheres Datum oder Leeren lockert die Sperre: der Server verlangt dafür eine erneute Bestätigung
+  const settledLowered = settledBefore !== "" && (settledUntil === "" || settledUntil < settledBefore);
 
   function applySuggestions() {
     const existing = new Set(rates.map((r) => r.code));
@@ -132,7 +149,7 @@ export function InvoiceSettingsModal({
   const termsInvalid = terms.trim() === "" || !Number.isInteger(termsValue) || termsValue < 0 || termsValue > 365;
 
   async function save() {
-    if (termsInvalid || vatInvalid) return;
+    if (termsInvalid || vatInvalid || loadFailed) return;
     setSaving(true);
     try {
       const saved = await browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"), {
@@ -152,6 +169,7 @@ export function InvoiceSettingsModal({
               rate_bp: toBasisPoints(r.percent) ?? 0,
               valid_from: r.valid_from,
             })),
+            settled_until: settledUntil || null,
           },
         }),
       });
@@ -172,6 +190,7 @@ export function InvoiceSettingsModal({
         <p className="muted">{t("invoices.loading")}</p>
       ) : (
         <>
+          {loadFailed ? <StatusBanner tone="error" message={t("invoices.settingsLoadFailed")} /> : null}
           {ibanType === "none" ? (
             <StatusBanner tone="warning" message={t("invoices.settingsNoIban")} />
           ) : (
@@ -307,13 +326,29 @@ export function InvoiceSettingsModal({
                 </div>
               </div>
             ) : null}
+            {vatEnabled || settledBefore ? (
+              <label className="field-stack" data-search-anchor="invoice-vat-settled">
+                <span className="field-label">{t("invoices.vat.settledUntil")}</span>
+                <DateInput
+                  aria-label={t("invoices.vat.settledUntil")}
+                  value={settledUntil}
+                  onChange={setSettledUntil}
+                  disabled={!canWrite}
+                  max={localTodayIso()}
+                  aria-invalid={settledInvalid ? true : undefined}
+                />
+                <span className="field-help">{t("invoices.vat.settledUntilHelp")}</span>
+                {settledInvalid ? <span className="field-error">{t("invoices.vat.settledUntilFuture")}</span> : null}
+                {settledLowered && canWrite ? <StatusBanner tone="warning" message={t("invoices.vat.settledUntilLowered")} /> : null}
+              </label>
+            ) : null}
           </fieldset>
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={onClose}>
               {t("invoices.close")}
             </button>
             {canWrite ? (
-              <button type="button" className="button-primary" onClick={save} disabled={saving || termsInvalid || vatInvalid} data-help-id="finances.invoices.settings">
+              <button type="button" className="button-primary" onClick={save} disabled={saving || termsInvalid || vatInvalid || loadFailed} data-help-id="finances.invoices.settings">
                 {t("invoices.save")}
               </button>
             ) : null}

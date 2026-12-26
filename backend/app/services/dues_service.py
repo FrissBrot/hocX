@@ -40,6 +40,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.core.error_log import record_system_error
 from app.core.tenant_scope import tenant_scope
 from app.documents import invoice_pdf
@@ -165,7 +166,7 @@ def _eligible(db: Session, tenant_id: int, user_ids: set[int]) -> set[int]:
     Spiegelt ``circle_source_service._eligible``."""
     if not user_ids:
         return set()
-    today = date.today()
+    today = swiss_today()
     rows = db.scalars(
         select(AppUser.id).where(
             AppUser.tenant_id == tenant_id,
@@ -259,7 +260,7 @@ def _payer_date(run: DuesRun) -> date:
     """Stichtag der Zahler-Zuordnung: das Rechnungsdatum des Laufs, aber nie vor heute - ein heute
     bestätigter Zahler gilt auch für einen rückdatierten Lauf (sonst ginge die Rechnung still an das Kind);
     für einen vordatierten Lauf zählt die dann gültige Zuordnung."""
-    today = date.today()
+    today = swiss_today()
     return max(run.issue_date, today) if run.issue_date else today
 
 
@@ -358,6 +359,17 @@ def _fiscal_year(db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID
     return fy
 
 
+def _require_vat_open(db: Session, book_id: int, issue: date) -> None:
+    """«MWST abgerechnet bis» (2230): ein Lauf mit Rechnungsdatum in der abgerechneten Periode würde jeden Posten
+    einzeln scheitern lassen - einmal klar ablehnen (beim Anlegen und vor dem Ausstellen)."""
+    from app.services import fiscal_year_service
+
+    until = fiscal_year_service.vat_settled_for(db, book_id, issue)
+    if until is not None:
+        raise DuesError(f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet. Wähle ein Rechnungsdatum danach.",
+                        code="vat_period_settled")
+
+
 def _resolve_types(db: Session, tenant_id: int, book_id: int, public_ids: list[uuid.UUID]) -> list[DuesType]:
     if not public_ids:
         raise DuesError("Mindestens eine Beitragsart nötig.", code="no_dues_types")
@@ -388,7 +400,8 @@ def create_run(
     book = _book(db, tenant_id, book_id)
     fy = _fiscal_year(db, tenant_id, book_id, fiscal_year_public_id)
     types = _resolve_types(db, tenant_id, book_id, dues_type_public_ids)
-    issue = issue_date or date.today()
+    issue = issue_date or swiss_today()
+    _require_vat_open(db, book_id, issue)
     due = due_date or (issue + timedelta(days=int(book.payment_terms_days or 30)))
 
     run = DuesRun(
@@ -520,6 +533,8 @@ def request_issue(db: Session, run: DuesRun, *, actor_user_id: int, preview_hash
     run = lock_row(db, run)
     if run.status not in ("ready", "draft"):
         raise DuesError("Dieser Lauf wird bereits ausgestellt oder ist abgeschlossen.", code="not_ready")
+    if run.issue_date is not None:
+        _require_vat_open(db, run.book_id, run.issue_date)
     # Zahler-Zuordnung seit der Vorschau geändert (GP4): Zeilen nachführen, neue Prüfung verlangen. Der
     # Aufrufer committet diesen Stand vor der 409, damit die neue Vorschau sichtbar ist.
     if refresh_payers(db, run):
@@ -721,7 +736,7 @@ def member_status(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int,
     Vergangenheit. Reine Ableitung aus ``invoice``."""
     if not user_ids:
         return {}
-    today = date.today()
+    today = swiss_today()
     result: dict[int, str] = {}
     # «Betrifft» (GP4): auch Rechnungen, die ein Zahler für das Mitglied erhält, zählen für das Mitglied;
     # Rechnungen, die das Mitglied als Zahler für andere erhält, nicht.

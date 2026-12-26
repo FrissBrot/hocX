@@ -35,6 +35,8 @@ ACTIONS = frozenset({
     "finance.supplier_four_eyes",
     # Restbetrag einer Lieferantenrechnung abschreiben (1.19 GP6b): mindert Aufwand und Vorsteuer ohne Geldfluss
     "finance.supplier_invoice_write_off",
+    # «MWST abgerechnet bis» früher setzen oder aufheben (2230): lockert die Sperre abgerechneter MWST-Perioden
+    "finance.vat_settled_lower",
 })
 
 

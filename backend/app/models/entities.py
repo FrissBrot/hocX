@@ -2613,6 +2613,9 @@ class FinanceBook(Base):
     # ORM-Fremdschlüssel ergäbe einen Zyklus in der Flush-Reihenfolge).
     vat_account_id: Mapped[int | None] = mapped_column(BigInteger)
     vat_rounding_rappen: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
+    # MWST abgerechnet bis (2230): bis zu diesem Tag entsteht/ändert sich keine MWST-relevante Zahl mehr
+    # (fiscal_year_service.locked_until, Trigger hocx_vat_settled_guard); NULL = nichts festgehalten
+    vat_settled_until: Mapped[date | None] = mapped_column(Date)
     # Vier-Augen bei Lieferantenrechnungen (1.19 GP6, 2100): eine andere Person gibt frei, bevor bezahlt wird
     supplier_four_eyes: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Einmal-Job finance_opening_backfill (2190): offene Posten dieses doppischen Buchs noch zu eröffnen (Bestand vor 1.19)
