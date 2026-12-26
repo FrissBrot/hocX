@@ -1271,7 +1271,10 @@
     "exportDone": "Export créé.",
     "exportEncrypted": "Fichier chiffré enregistré.",
     "exportFailed": "L’export a échoué.",
-    "exportWorking": "Création …"
+    "exportWorking": "Création …",
+    "consolidatedTotal": "Total consolidé",
+    "internalTransfersTopic": "Transferts internes",
+    "internalTransfersHelp": "Un virement entre deux livres n’est ni un produit ni une charge. hocX l’élimine de la vue d’ensemble pour que rien ne soit compté deux fois. Le montant indique combien a été viré entre les livres durant la période."
   },
   "invoices": {
     "status": {

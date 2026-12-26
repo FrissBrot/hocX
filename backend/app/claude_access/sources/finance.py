@@ -473,3 +473,44 @@ def partner_receivables(db: Session, ctx: ToolContext, partner_ids: list[int] | 
 def partner_payables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
     """Offene Lieferantenrechnungen je Partner und Währung (nicht archivierte Bücher, wie finance_payables)."""
     return _open_rows(db, _PAYABLE_BY_PARTNER_SQL, partner_ids, today)
+
+
+# --- Konsolidierte Erfolgsrechnung (1.19 Finanz-Reste C1, Sicht v_assistant_finance_month aus Migration 2280) -----
+
+@dataclass(frozen=True)
+class MonthRow:
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    method: str  # double | cashbook
+    is_archived: bool
+    month: str  # JJJJ-MM-01
+    ertrag_rappen: int
+    aufwand_rappen: int
+    transfer_in_rappen: int
+
+
+_MONTH_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, method, is_archived, month, ertrag_rappen, aufwand_rappen,
+           transfer_in_rappen
+    FROM public.v_assistant_finance_month
+    WHERE month BETWEEN CAST(:month_from AS date) AND CAST(:month_to AS date)
+    ORDER BY book_name, book_public_id, month
+    """
+)
+
+
+def finance_month(db: Session, ctx: ToolContext, *, month_from: date, month_to: date) -> list[MonthRow]:
+    """Ertrag/Aufwand und Innentransfer-Zufluss je (Buch, Monat) im Monatsbereich [``month_from``, ``month_to``] (je
+    erster Tag des Monats). Die Sicht scopt selbst auf den gebundenen Mandanten; nur Aggregate."""
+    rows = db.execute(_MONTH_SQL, {"month_from": month_from, "month_to": month_to}).mappings().all()
+    return [
+        MonthRow(
+            book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
+            method=row["method"], is_archived=bool(row["is_archived"]), month=row["month"].isoformat(),
+            ertrag_rappen=int(row["ertrag_rappen"]), aufwand_rappen=int(row["aufwand_rappen"]),
+            transfer_in_rappen=int(row["transfer_in_rappen"]),
+        )
+        for row in rows
+    ]

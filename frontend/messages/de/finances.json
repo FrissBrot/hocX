@@ -1271,7 +1271,10 @@
     "exportDone": "Export erstellt.",
     "exportEncrypted": "Verschlüsselte Datei gespeichert.",
     "exportFailed": "Der Export ist fehlgeschlagen.",
-    "exportWorking": "Wird erstellt …"
+    "exportWorking": "Wird erstellt …",
+    "consolidatedTotal": "Total konsolidiert",
+    "internalTransfersTopic": "Innentransfers",
+    "internalTransfersHelp": "Eine Umbuchung zwischen zwei Büchern ist kein Ertrag und kein Aufwand. hocX rechnet sie in der Gesamtsicht heraus, damit nichts doppelt zählt. Der Betrag zeigt, wie viel im Zeitraum zwischen den Büchern umgebucht wurde."
   },
   "invoices": {
     "status": {

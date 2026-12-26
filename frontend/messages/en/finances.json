@@ -1271,7 +1271,10 @@
     "exportDone": "Export created.",
     "exportEncrypted": "Encrypted file saved.",
     "exportFailed": "The export failed.",
-    "exportWorking": "Creating …"
+    "exportWorking": "Creating …",
+    "consolidatedTotal": "Consolidated total",
+    "internalTransfersTopic": "Internal transfers",
+    "internalTransfersHelp": "A transfer between two books is neither income nor expense. hocX removes it from the overall view so that nothing is counted twice. The amount shows how much was transferred between the books in the period."
   },
   "invoices": {
     "status": {

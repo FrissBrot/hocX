@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReportsView } from "./reports-view";
@@ -24,6 +24,7 @@ const fetchMock = vi.fn((path: string) => {
   if (path.includes("/reports/kpis")) return Promise.resolve(kpis);
   if (path.includes("/reports/balance-sheet")) return Promise.resolve(balance);
   if (path.includes("/ledger-accounts")) return Promise.resolve({ accounts: [] });
+  if (path.includes("/consolidated/income-statement")) return Promise.resolve(consolidatedIncome);
   return Promise.resolve(null);
 });
 vi.mock("@/lib/api/client", () => ({
@@ -83,5 +84,34 @@ describe("Berichte – Kopf, Kennzahlen, Dialoge", () => {
   it("zeigt das «Jahr abgeschlossen»-Banner bei geschlossenem Geschäftsjahr", () => {
     renderView({ ...kpis, fiscal_year_is_closed: true });
     expect(screen.getByText(/abgeschlossen/)).toBeInTheDocument();
+  });
+});
+
+const consolidatedIncome = {
+  currency: "CHF", start: "2026-01-01", end: "2026-12-15",
+  books: [
+    { book_id: "b1", book_name: "Hauptbuch", income_rappen: 150000, expense_rappen: 12050, net_rappen: 137950 },
+    { book_id: "b2", book_name: "Lagerkasse", income_rappen: 30000, expense_rappen: 80000, net_rappen: -50000 },
+  ],
+  cashbooks: [], income_total_rappen: 180000, expense_total_rappen: 92050, result_total_rappen: 87950, internal_transfer_rappen: 20000,
+};
+
+describe("Berichte – Gesamtsicht (konsolidierte Erfolgsrechnung)", () => {
+  it("zeigt die Zeile «Total konsolidiert» und die Erklärung zu den Innentransfers", async () => {
+    const twoBooks: FinanceBook[] = [
+      { id: "b1", name: "Hauptbuch", method: "double", chart: "jugendverein", currency: "CHF", is_default: true, is_archived: false, created_at: "2026-01-01" },
+      { id: "b2", name: "Lagerkasse", method: "double", chart: "jugendverein", currency: "CHF", is_default: false, is_archived: false, created_at: "2026-01-01" },
+    ];
+    render(
+      <ReportsView books={twoBooks} initialYears={years} initialBalanceSheet={balance} initialIncomeStatement={income} initialLiquidity={liquidity} initialKpis={kpis} currency="CHF" openFineCount={null} />
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gesamtsicht" }));
+    const total = await screen.findByText("Total konsolidiert");
+    const row = total.closest("tr");
+    expect(row?.textContent).toContain("1'800.00");
+    expect(row?.textContent).toContain("920.50");
+    expect(row?.textContent).toContain("879.50");
+    await waitFor(() => expect(screen.getByText(/davon Innentransfers/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: /Innentransfers/ })).toBeInTheDocument();
   });
 });
