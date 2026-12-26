@@ -9,15 +9,15 @@ Beide mit ``tenant_id`` und RLS (Policy tenant_isolation). Connector/Assistent l
 «wann, welche Art, an wie viele» von ``meeting_dispatch`` (nie Betreff, Text, Empfänger); Abgabebox und
 Foto-Worker nichts.
 
-Revision ID: 2260_meeting_dispatch
-Revises: 2250_event_reminders
+Revision ID: 2270_meeting_dispatch
+Revises: 2260_supplier_invoice_vat_date
 Create Date: 2026-12-26
 """
 
 from alembic import op
 
-revision = "2260_meeting_dispatch"
-down_revision = "2250_event_reminders"
+revision = "2270_meeting_dispatch"
+down_revision = "2260_supplier_invoice_vat_date"
 branch_labels = None
 depends_on = None
 
