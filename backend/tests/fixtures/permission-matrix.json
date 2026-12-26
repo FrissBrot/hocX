@@ -2650,6 +2650,13 @@
         "kassier"
       ]
     },
+    "POST /api/finance/invoices/reminders/{reminder_id}/mark-sent": {
+      "handler": "finance_bank.mark_reminder_sent_by_post",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/invoices/settings": {
       "handler": "finance_invoices.get_invoice_settings",
       "allowed": [

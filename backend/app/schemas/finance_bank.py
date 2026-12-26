@@ -156,6 +156,8 @@ class ReminderRead(BaseModel):
     mode: str
     created_at: datetime
     due_on: date | None = None
+    # Mahnsperre gilt inzwischen (Rechnung oder Zahler): Vorschlag wird beim Versand übersprungen
+    blocked: bool = False
 
 
 class ReminderListRead(BaseModel):

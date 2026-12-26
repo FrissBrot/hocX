@@ -1587,7 +1587,8 @@
       "failed": "Die Mahnsperre konnte nicht gespeichert werden.",
       "active": "Mahnsperre: {reason}",
       "activeUntil": "Mahnsperre bis {date}: {reason}",
-      "clear": "Sperre aufheben"
+      "clear": "Sperre aufheben",
+      "viaPartner": "Mahnsperre über den Zahler: {reason}"
     }
   },
   "myInvoices": {
@@ -1885,7 +1886,11 @@
     "sendSelected": "{count, plural, =0 {Ausgewählte senden} other {# senden}}",
     "sendAll": "{count, plural, =0 {Alle senden} other {Alle # senden}}",
     "cancel": "Verwerfen",
-    "sentResult": "{sent} gesendet, {skipped} übersprungen."
+    "sentResult": "{sent} gesendet, {skipped} übersprungen.",
+    "markSent": "Per Post versendet",
+    "markedSent": "Als per Post versendet festgehalten.",
+    "markSentFailed": "Konnte nicht festgehalten werden.",
+    "blockedBadge": "gesperrt"
   },
   "journal": {
     "lead": "Alle Buchungen nach Soll und Haben.",

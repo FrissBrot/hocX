@@ -91,7 +91,13 @@ def _previous_deadline_passed(db: Session, invoice_id: int, level: int, today) -
     previous = db.scalar(select(InvoiceReminder).where(
         InvoiceReminder.invoice_id == invoice_id, InvoiceReminder.level == level - 1, InvoiceReminder.status == "sent",
     ))
-    return previous is not None and previous.due_on is not None and previous.due_on < today
+    if previous is None:
+        return False
+    due_on = previous.due_on
+    if due_on is None and previous.sent_at is not None:  # Rückfall (Bestand ohne Frist): Versandtag + Frist des Buchs
+        book = db.scalar(select(FinanceBook).join(Invoice, Invoice.book_id == FinanceBook.id).where(Invoice.id == invoice_id))
+        due_on = deadline(book, previous.sent_at.astimezone(TZ).date()) if book is not None else None
+    return due_on is not None and due_on < today
 
 
 def deadline(book: FinanceBook, sent_on) -> object:
@@ -267,6 +273,33 @@ def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid
         result["sent"] += 1
     db.flush()
     return result
+
+
+def mark_sent_by_post(db: Session, *, tenant_id: int, reminder_public_id: uuid.UUID, actor_user_id: int) -> InvoiceReminder:
+    """Vorschlag als «per Post versendet» markieren (Empfänger ohne E-Mail): setzt Versand und neue Frist ohne E-Mail, damit
+    die nächste Stufe möglich wird. Gesperrte oder nicht mehr offene Rechnungen werden abgelehnt."""
+    reminder = public_id_service.get_by_public_id(db, InvoiceReminder, reminder_public_id, tenant_id=tenant_id)
+    if reminder is not None:
+        reminder = lock_row(db, reminder)
+    if reminder is None or reminder.status != "proposed":
+        raise ReminderError("Erinnerung nicht gefunden oder bereits versendet.", code="not_found")
+    invoice = db.get(Invoice, reminder.invoice_id)
+    now = datetime.now(TZ)
+    if invoice is None or invoice.status not in _OPEN_STATUS:
+        raise ReminderError("Die Rechnung ist nicht mehr offen.", code="invoice_not_open")
+    if blocked(db, invoice, now.date()):
+        raise ReminderError("Für diese Rechnung gilt eine Mahnsperre.", code="blocked")
+    book = db.get(FinanceBook, invoice.book_id)
+    reminder.status = "sent"
+    reminder.sent_at = now
+    reminder.due_on = deadline(book, now.date()) if book is not None else None
+    reminder.created_by = reminder.created_by or actor_user_id
+    db.flush()
+    return reminder
+
+
+def stage_count(book: FinanceBook | None) -> int:
+    return len(_stages(book)) if book is not None else 1
 
 
 def cancel_proposed(db: Session, *, tenant_id: int, reminder_public_id: uuid.UUID) -> None:

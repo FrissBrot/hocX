@@ -280,6 +280,9 @@ export function InvoiceDetail({
               : t("invoices.reminderBlock.active", { reason: invoice.reminder_block_reason })}
           />
         ) : null}
+        {invoice.partner_reminder_block_reason ? (
+          <StatusBanner tone="info" message={t("invoices.reminderBlock.viaPartner", { reason: invoice.partner_reminder_block_reason })} />
+        ) : null}
         {invoice.reminder_block_reason && canWrite ? (
           <div className="modal-actions">
             <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => void clearBlock()}>{t("invoices.reminderBlock.clear")}</button>

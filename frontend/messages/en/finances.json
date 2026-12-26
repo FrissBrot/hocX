@@ -1587,7 +1587,8 @@
       "failed": "The reminder block could not be saved.",
       "active": "Reminders blocked: {reason}",
       "activeUntil": "Reminders blocked until {date}: {reason}",
-      "clear": "Lift block"
+      "clear": "Lift block",
+      "viaPartner": "Reminders blocked via the payer: {reason}"
     }
   },
   "myInvoices": {
@@ -1885,7 +1886,11 @@
     "sendSelected": "{count, plural, =0 {Send selected} other {Send #}}",
     "sendAll": "{count, plural, =0 {Send all} other {Send all #}}",
     "cancel": "Discard",
-    "sentResult": "{sent} sent, {skipped} skipped."
+    "sentResult": "{sent} sent, {skipped} skipped.",
+    "markSent": "Sent by post",
+    "markedSent": "Recorded as sent by post.",
+    "markSentFailed": "Could not be recorded.",
+    "blockedBadge": "blocked"
   },
   "journal": {
     "lead": "All entries by debit and credit.",

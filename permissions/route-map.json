@@ -4424,6 +4424,15 @@
         "invoicing"
       ]
     },
+    "POST /api/finance/invoices/reminders/{reminder_id}/mark-sent": {
+      "handler": "finance_bank.mark_reminder_sent_by_post",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
     "GET /api/finance/invoices/settings": {
       "handler": "finance_invoices.get_invoice_settings",
       "requires": [
@@ -4705,18 +4714,22 @@
     "DELETE /api/finance/partners/{partner_id}/reminder-block": {
       "handler": "finance_bank.clear_partner_reminder_block",
       "requires": [
-        "finances.manage"
+        "finances.manage",
+        "partners.manage"
       ],
       "features": [
+        "business_partners",
         "invoicing"
       ]
     },
     "PUT /api/finance/partners/{partner_id}/reminder-block": {
       "handler": "finance_bank.set_partner_reminder_block",
       "requires": [
-        "finances.manage"
+        "finances.manage",
+        "partners.manage"
       ],
       "features": [
+        "business_partners",
         "invoicing"
       ]
     },

@@ -411,14 +411,17 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   // 1.19 M-a (Entscheid M1): 1 bis 3 Stufen je Buch; die Tage gelten ab Fälligkeit, jede Stufe wartet zudem die Frist ab
   const [stages, setStages] = useState(Math.min(3, Math.max(1, draft.reminder_after_days.length)));
   const defaults = [10, 30, 60];
+  // Frist als Text erfassen und erst beim Verlassen/Speichern begrenzen (sonst wird «15» beim Tippen zu 5)
+  const [deadlineText, setDeadlineText] = useState(String(draft.reminder_deadline_days ?? 10));
+  const clampDeadline = (value: string) => Math.max(5, Math.min(60, Number(value) || 10));
   function setDay(index: number, value: number) {
     const days = [...draft.reminder_after_days];
     days[index] = value;
     setDraft({ ...draft, reminder_after_days: days });
   }
   function submit() {
-    const days = Array.from({ length: stages }, (_, i) => draft.reminder_after_days[i] ?? defaults[i]);
-    onSave({ ...draft, reminder_after_days: days });
+    const days = Array.from({ length: stages }, (_, i) => draft.reminder_after_days[i] ?? defaults[i]).sort((a, b) => a - b);
+    onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText) });
     onClose();
   }
   return (
@@ -462,8 +465,9 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
           ))}
           <label className="field-stack">
             <span className="field-label">{t("bank.deadlineDays")}</span>
-            <input type="number" min={5} max={60} value={draft.reminder_deadline_days ?? 10} disabled={!canWrite}
-              onChange={(e) => setDraft({ ...draft, reminder_deadline_days: Math.max(5, Math.min(60, Number(e.target.value) || 10)) })} />
+            <input type="number" min={5} max={60} value={deadlineText} disabled={!canWrite}
+              onChange={(e) => setDeadlineText(e.target.value)}
+              onBlur={() => setDeadlineText(String(clampDeadline(deadlineText)))} />
             <span className="field-help">{t("bank.deadlineHelp")}</span>
           </label>
         </div>

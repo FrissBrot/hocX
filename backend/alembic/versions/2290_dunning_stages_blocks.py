@@ -15,7 +15,9 @@ Create Date: 2026-12-26
   laufender Frist sowie die gesperrten offenen Rechnungen (Anzahl, offener Betrag) - nur Aggregate für das Werkzeug
   ``finance_numbers``; SELECT nur ``hocx_assistant``.
 
-Keine Datenänderung an Bestandszeilen (neue Spalten leer bzw. mit Standard); keine neue Tabelle.
+Datenänderung nur im Bestand ``invoice_reminder``: versendete Erinnerungen ohne Frist bekommen ``due_on`` = Versandtag + Frist
+(10 Tage), damit sie weiter eskalieren. Keine Buchung betroffen. Der Rückbau löscht Stufe-3-Erinnerungen (ihre Geschichte
+geht dabei verloren) und kürzt die Stufen auf zwei.
 """
 
 from alembic import op
@@ -66,6 +68,7 @@ def upgrade() -> None:
     op.execute("ALTER TABLE public.invoice_reminder DROP CONSTRAINT ck_invoice_reminder_level")
     op.execute("ALTER TABLE public.invoice_reminder ADD CONSTRAINT ck_invoice_reminder_level CHECK (level BETWEEN 1 AND 3)")
     op.execute("ALTER TABLE public.invoice_reminder ADD COLUMN due_on date")
+    # Bestand: schon versendete Erinnerungen bekommen die Frist ab ihrem Versandtag (sonst eskalierten sie nie weiter)
     op.execute("ALTER TABLE public.finance_book ADD COLUMN reminder_deadline_days smallint NOT NULL DEFAULT 10")
     op.execute("ALTER TABLE public.finance_book ADD CONSTRAINT ck_finance_book_reminder_deadline "
                "CHECK (reminder_deadline_days BETWEEN 5 AND 60)")
@@ -80,6 +83,12 @@ def upgrade() -> None:
             "(reminder_block_reason IS NULL AND reminder_block_until IS NULL) OR "
             "(reminder_block_reason IS NOT NULL AND char_length(reminder_block_reason) BETWEEN 1 AND 200))"
         )
+    op.execute(
+        "UPDATE public.invoice_reminder r SET due_on = (r.sent_at AT TIME ZONE 'Europe/Zurich')::date + fb.reminder_deadline_days "
+        "FROM public.invoice i JOIN public.finance_book fb ON fb.id = i.book_id AND fb.tenant_id = i.tenant_id "
+        "WHERE i.id = r.invoice_id AND i.tenant_id = r.tenant_id AND r.status = 'sent' AND r.due_on IS NULL "
+        "AND r.sent_at IS NOT NULL"
+    )
     op.execute(_VIEW_SQL)
     op.execute(_own_and_grant())
 

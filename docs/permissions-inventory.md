@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1350 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 929
+- Routen gesamt: 1351 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 930
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 52
@@ -657,6 +657,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/invoices/reminders` | finances.read · Feature invoicing (lesen) |
 | `POST /api/finance/invoices/reminders/send` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/reminders/{reminder_id}/cancel` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/reminders/{reminder_id}/mark-sent` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
 | `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/vat-report` | finances.read · Feature invoicing (lesen) |
@@ -685,8 +686,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `PATCH /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger/balances` | finances.read |
-| `DELETE /api/finance/partners/{partner_id}/reminder-block` | finances.manage · Feature invoicing |
-| `PUT /api/finance/partners/{partner_id}/reminder-block` | finances.manage · Feature invoicing |
+| `DELETE /api/finance/partners/{partner_id}/reminder-block` | finances.manage, partners.manage · Feature business_partners, invoicing |
+| `PUT /api/finance/partners/{partner_id}/reminder-block` | finances.manage, partners.manage · Feature business_partners, invoicing |
 | `GET /api/finance/payers` | finances.read, partners.read · Feature business_partners (lesen), invoicing (lesen) |
 | `POST /api/finance/payers` | finances.manage, partners.read · je nach Fall: participants.contact_details, partners.manage · Feature business_partners, invoicing |
 | `POST /api/finance/payers/{link_id}/confirm` | finances.manage, partners.read · Feature business_partners, invoicing |

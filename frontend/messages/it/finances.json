@@ -1587,7 +1587,8 @@
       "failed": "Il blocco non può essere salvato.",
       "active": "Solleciti bloccati: {reason}",
       "activeUntil": "Solleciti bloccati fino al {date}: {reason}",
-      "clear": "Togli blocco"
+      "clear": "Togli blocco",
+      "viaPartner": "Solleciti bloccati tramite il pagatore: {reason}"
     }
   },
   "myInvoices": {
@@ -1885,7 +1886,11 @@
     "sendSelected": "{count, plural, =0 {Invia selezionati} other {Invia #}}",
     "sendAll": "{count, plural, =0 {Invia tutti} other {Invia tutti i #}}",
     "cancel": "Scarta",
-    "sentResult": "{sent} inviati, {skipped} ignorati."
+    "sentResult": "{sent} inviati, {skipped} ignorati.",
+    "markSent": "Inviato per posta",
+    "markedSent": "Registrato come inviato per posta.",
+    "markSentFailed": "Non è stato possibile registrarlo.",
+    "blockedBadge": "bloccato"
   },
   "journal": {
     "lead": "Tutte le registrazioni per dare e avere.",

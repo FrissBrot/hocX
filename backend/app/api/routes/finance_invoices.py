@@ -155,6 +155,18 @@ def _audit_address_view(db: Session, user: CurrentUser, invoice: Invoice) -> Non
     invoice_service.audit_address_view(db, viewer=user, invoice=invoice)
 
 
+def _partner_block(db: Session, invoice: Invoice) -> dict:
+    """Mahnsperre über den Zahler (1.19 M-a) sichtbar machen, damit eine ausbleibende Mahnung erklärt ist."""
+    if invoice.partner_id is None:
+        return {}
+    partner = db.scalar(select(BusinessPartner).where(BusinessPartner.id == invoice.partner_id,
+                                                      BusinessPartner.tenant_id == invoice.tenant_id))
+    if partner is None or not partner.reminder_block_reason:
+        return {}
+    return {"partner_reminder_block_reason": partner.reminder_block_reason,
+            "partner_reminder_block_until": partner.reminder_block_until}
+
+
 def _pub(db: Session, model, internal_id: int | None) -> uuid.UUID | None:
     if internal_id is None:
         return None
@@ -218,6 +230,7 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         project_title=_project_title(db, user, invoice.project_id),
         reminder_level=invoice.reminder_level,
         reminder_block_reason=invoice.reminder_block_reason, reminder_block_until=invoice.reminder_block_until,
+        **_partner_block(db, invoice),
         vat=_vat_read(invoice),
         lines=[
             sch.InvoiceLineRead(

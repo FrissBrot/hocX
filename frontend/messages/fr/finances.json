@@ -1587,7 +1587,8 @@
       "failed": "Le blocage n’a pas pu être enregistré.",
       "active": "Rappels bloqués : {reason}",
       "activeUntil": "Rappels bloqués jusqu’au {date} : {reason}",
-      "clear": "Lever le blocage"
+      "clear": "Lever le blocage",
+      "viaPartner": "Rappels bloqués via le payeur : {reason}"
     }
   },
   "myInvoices": {
@@ -1885,7 +1886,11 @@
     "sendSelected": "{count, plural, =0 {Envoyer la sélection} other {Envoyer #}}",
     "sendAll": "{count, plural, =0 {Tout envoyer} other {Envoyer les #}}",
     "cancel": "Écarter",
-    "sentResult": "{sent} envoyés, {skipped} ignorés."
+    "sentResult": "{sent} envoyés, {skipped} ignorés.",
+    "markSent": "Envoyé par la poste",
+    "markedSent": "Enregistré comme envoyé par la poste.",
+    "markSentFailed": "N’a pas pu être enregistré.",
+    "blockedBadge": "bloqué"
   },
   "journal": {
     "lead": "Toutes les écritures par débit et crédit.",

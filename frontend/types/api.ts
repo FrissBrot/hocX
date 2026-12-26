@@ -3456,6 +3456,8 @@ export type InvoiceRead = {
   deliveries: InvoiceDelivery[];
   reminder_block_reason?: string | null;
   reminder_block_until?: string | null;
+  partner_reminder_block_reason?: string | null;
+  partner_reminder_block_until?: string | null;
 };
 
 /** Eingabe einer Rechnungsposition (POST/PATCH). Betrag als Ganzzahl in Rappen. */
@@ -6075,6 +6077,8 @@ export type InvoiceReminder = {
   created_at: string;
   // 1.19 M-a: reminder | dunning_first | dunning_last
   kind?: "reminder" | "dunning_first" | "dunning_last";
+  blocked?: boolean;
+  due_on?: string | null;
 };
 export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
 export type SendRemindersResult = { sent: number; skipped: number };

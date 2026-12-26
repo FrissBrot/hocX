@@ -257,7 +257,7 @@ def test_block_and_settings_routes_scoped_and_validated(db):
     with pytest.raises(pydantic.ValidationError):
         ReminderBlockWrite(reason="")
     settings = routes.put_settings(BankSettingsWrite(bank_match_mode="suggest", reminder_mode="suggest",
-                                                     reminder_after_days=[60, 10, 30], reminder_deadline_days=14),
+                                                     reminder_after_days=[10, 30, 60], reminder_deadline_days=14),
                                    book=book.public_id, db=db, user=admin)
     assert settings.reminder_after_days == [10, 30, 60] and settings.reminder_deadline_days == 14
     with pytest.raises(pydantic.ValidationError):
@@ -300,3 +300,69 @@ def test_assistant_dunning_view_and_tool(db):
     assert book_entry["zahlen"]["mahnungen_vorgeschlagen_stufe_1"] == 1 and book_entry["zahlen"]["mahnsperre"] == 1
     assert "67.80" in principal.unmask(book_entry["mahnwesen"]["gesperrt_summe"]).replace("'", "")
     assert re.search(r"\[Betrag \d+\]", book_entry["mahnwesen"]["vorgeschlagen"][0]["offen"])
+
+
+def test_legacy_sent_reminder_without_due_on_still_escalates(db):
+    """Bestand vor 2290 (due_on leer): Frist = Versandtag + Frist des Buchs, die nächste Stufe kommt danach."""
+    tenant, bank, book, admin = setup_book(db, "Rem Bestand")
+    inv = make_open_invoice(db, book, admin, overdue_days=40)
+    rem.scan(db, now=_at())
+    first = _reminders(db, inv.id)[0]
+    first.status, first.sent_at, first.due_on = "sent", _at() - timedelta(days=11), None
+    db.flush()
+    rem.scan(db, now=_at())
+    assert [r.level for r in _reminders(db, inv.id)] == [1, 2]
+
+
+def test_mark_sent_by_post_sets_deadline_and_refuses_blocked(db):
+    from fastapi import HTTPException
+
+    from app.api.routes import finance_bank as routes
+
+    tenant, bank, book, admin = setup_book(db, "Rem Post")
+    inv = make_open_invoice(db, book, admin, overdue_days=12)
+    rem.scan(db, now=_at())
+    reminder = _reminders(db, inv.id)[0]
+    routes.mark_reminder_sent_by_post(reminder.public_id, db=db, user=admin)
+    db.refresh(reminder)
+    assert reminder.status == "sent" and reminder.due_on == datetime.now(TZ).date() + timedelta(days=10)
+    with pytest.raises(HTTPException) as exc:
+        routes.mark_reminder_sent_by_post(reminder.public_id, db=db, user=admin)  # schon versendet
+    assert exc.value.status_code == 404
+    other = make_open_invoice(db, book, admin, name="Gesperrt", overdue_days=12)
+    rem.scan(db, now=_at())
+    other.reminder_block_reason = "Ratenzahlung"
+    db.flush()
+    with pytest.raises(HTTPException) as exc:
+        routes.mark_reminder_sent_by_post(_reminders(db, other.id)[0].public_id, db=db, user=admin)
+    assert exc.value.status_code == 409
+
+
+def test_block_validation_and_partner_rights(db):
+    from fastapi import HTTPException
+
+    from app.api.routes import finance_bank as routes
+    from app.schemas.finance_bank import BankSettingsWrite, ReminderBlockWrite
+    from app.services import business_partner_service
+    from tests.factories import make_current_user
+
+    tenant, bank, book, admin = setup_book(db, "Rem Valid")
+    inv = make_open_invoice(db, book, admin, overdue_days=12)
+    with pytest.raises(HTTPException) as exc:
+        routes.set_invoice_reminder_block(inv.public_id, ReminderBlockWrite(reason="x", until=_at().date() - timedelta(days=1)),
+                                          db=db, user=admin)
+    assert exc.value.status_code == 422
+    with pytest.raises(HTTPException) as exc:
+        routes.put_settings(BankSettingsWrite(bank_match_mode="suggest", reminder_mode="suggest", reminder_after_days=[10, 10, 30]),
+                            book=book.public_id, db=db, user=admin)
+    assert exc.value.status_code == 422
+    partner = business_partner_service.create(
+        db, tenant_id=tenant.id, kind="organization",
+        values={"name": "Zahler AG", "street": "Weg", "building_number": "1", "postal_code": "8000", "town": "Zürich",
+                "country": "CH"}, roles={"debtor"}, actor=None,
+    )
+    cashier = make_current_user(tenant.id, role="kassier", permissions=frozenset({"finances.read", "finances.manage"}),
+                                features=frozenset({"finance", "accounting", "invoicing", "business_partners"}))
+    with pytest.raises(HTTPException) as exc:
+        routes.set_partner_reminder_block(partner.public_id, ReminderBlockWrite(reason="x"), db=db, user=cashier)
+    assert exc.value.status_code == 403  # ohne Recht «Geschäftspartner verwalten»
