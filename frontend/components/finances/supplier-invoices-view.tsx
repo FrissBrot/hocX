@@ -86,6 +86,13 @@ function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
+/** Tag nach einem ISO-Datum (JJJJ-MM-TT), ohne Zeitzonen-Verschiebung. */
+function nextDayIso(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const next = new Date(Date.UTC(y, m - 1, d + 1));
+  return next.toISOString().slice(0, 10);
+}
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -726,6 +733,11 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
             <label className="field-stack">
               <span className="field-label">{t("supplierInvoices.invoiceDateLabel")} {mark("invoiceDate")}</span>
               <DateInput value={invoiceDate} onChange={setInvoiceDate} />
+              {settings?.locked_until && invoiceDate && invoiceDate <= settings.locked_until ? (
+                <span className="field-help">
+                  {t("supplierInvoices.vatDateShiftHint", { date: formatDate(nextDayIso(settings.locked_until)) })}
+                </span>
+              ) : null}
             </label>
             <label className="field-stack">
               <span className="field-label">{t("supplierInvoices.dueDateLabel")} {mark("dueDate")}</span>
@@ -970,11 +982,17 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
         <StatusBanner tone="info" message={t("supplierInvoices.cancelledBanner", { date: invoice.cancelled_on ? formatDate(invoice.cancelled_on) : "", reason: invoice.cancel_reason ?? "" })} />
       ) : null}
       {invoice.status !== "draft" && invoice.status !== "cancelled" ? <p className="muted">{t("supplierInvoices.lockedHint")}</p> : null}
+      {invoice.vat_date_shifted && invoice.vat_date ? (
+        <StatusBanner tone="info" message={t("supplierInvoices.vatDateShifted", { date: formatDate(invoice.vat_date) })} />
+      ) : null}
 
       <section className="panel">
         <dl className="si-summary">
           <div><dt>{t("supplierInvoices.referenceLabel")}</dt><dd>{invoice.supplier_reference ?? "–"}</dd></div>
           <div><dt>{t("supplierInvoices.invoiceDateLabel")}</dt><dd className="num">{invoice.invoice_date ? formatDate(invoice.invoice_date) : "–"}</dd></div>
+          {invoice.vat_date_shifted && invoice.vat_date ? (
+            <div><dt>{t("supplierInvoices.vatDateLabel")}</dt><dd className="num">{formatDate(invoice.vat_date)}</dd></div>
+          ) : null}
           <div><dt>{t("supplierInvoices.dueDateLabel")}</dt><dd className="num"><DueCell due={invoice.due_date} status={invoice.status} t={t} /></dd></div>
           <div><dt>{t("supplierInvoices.amountLabel")}</dt><dd className="num">{money(invoice.total_rappen)}</dd></div>
           <div><dt>{t("supplierInvoices.colOpen")}</dt><dd className="num">{money(invoice.open_rappen)}</dd></div>

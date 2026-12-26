@@ -116,6 +116,9 @@ class SupplierInvoiceRead(BaseModel):
     supplier_reference: str | None
     invoice_date: date | None
     due_date: date | None
+    # MWST-Datum (2260): erfasst = gespeichert; Entwurf = Vorschau beim Erfassen. shifted = Rechnungsdatum gesperrt
+    vat_date: date | None = None
+    vat_date_shifted: bool = False
     currency: str
     total_rappen: int
     net_rappen: int
@@ -211,6 +214,8 @@ class SupplierInvoiceSettingsRead(BaseModel):
     vat_enabled: bool
     vat_rates: list[SupplierVatRate]
     method: str
+    # Gesperrt bis (2260): Jahresabschluss bzw. «MWST abgerechnet bis»; Rechnungsdatum bis dahin -> MWST-Datum = Tag danach
+    locked_until: date | None = None
 
 
 class SupplierInvoiceScanResult(BaseModel):
@@ -266,7 +271,7 @@ class InputVatRow(BaseModel):
 
 
 class InputVatReport(BaseModel):
-    """Vorsteuer je Satz im Zeitraum (keine MWST-Abrechnung): erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich
+    """Vorsteuer je Satz im Zeitraum (keine MWST-Abrechnung): erfasste Lieferantenrechnungen nach MWST-Datum (sonst Rechnungsdatum), abzüglich
     Skonto/Abschreibung nach ihrem Datum und Stornos nach Stornodatum."""
     date_from: date
     date_to: date
