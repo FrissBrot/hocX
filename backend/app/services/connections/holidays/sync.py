@@ -251,7 +251,7 @@ def apply(
 ) -> ApplyResult:
     """Schreibt einen vollständigen Abruf (ohne Commit)."""
     now = _now()
-    start, _end = window(today)
+    start, _end = window(today, config.months_ahead)
     source = _source(db, connection)
     category_id = _category_id(db, config)
     holiday = category_id == HOLIDAY_CATEGORY_ID
