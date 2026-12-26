@@ -1,4 +1,4 @@
-"""«MWST abgerechnet bis» je Buch (1.19, Migration 2220, Entscheid Nutzer 25.12.2026).
+"""«MWST abgerechnet bis» je Buch (1.19, Migration 2230, Entscheid Nutzer 25.12.2026).
 
 Qualitätsregel Finanzen: jede Zahl von Hand nachgerechnet (Kommentare, ganze Rappen) und gegen die MWST-Auswertung der App
 (``invoice_vat_service.vat_report``, ``supplier_invoice_service.input_vat_report``) geprüft. Kernaussage: nach dem Setzen

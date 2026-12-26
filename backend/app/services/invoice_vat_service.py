@@ -224,7 +224,7 @@ class InvoiceVatError(VatError):
 
 
 def set_settled_until(db: Session, book: FinanceBook, value: date | None, *, today: date) -> tuple[date | None, date | None]:
-    """«MWST abgerechnet bis» setzen (2220). Nicht in der Zukunft, nur für Bücher mit MWST (pflichtig oder mit
+    """«MWST abgerechnet bis» setzen (2230). Nicht in der Zukunft, nur für Bücher mit MWST (pflichtig oder mit
     MWST-Rechnungen). Gibt (vorher, nachher) zurück; ob es eine Lockerung ist (früheres Datum oder aufheben), prüft die
     Route vorher (``is_lowering``) für die frische Bestätigung."""
     from app.services import fiscal_year_service

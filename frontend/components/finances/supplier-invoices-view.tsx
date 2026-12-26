@@ -69,7 +69,7 @@ const SUPPLIER_CODES = new Set([
   // 1.19 GP6b: Vorsteuer laut Beleg, Skonto, Abschreibung
   "vat_declared_invalid", "vat_declared_out_of_range", "discount_terms_incomplete", "discount_invalid", "discount_not_rest",
   "write_off_not_rest", "reason_required", "date_in_future", "date_before_invoice",
-  // 1.19 (2220): MWST-Periode schon abgerechnet («MWST abgerechnet bis»)
+  // 1.19 (2230): MWST-Periode schon abgerechnet («MWST abgerechnet bis»)
   "vat_period_settled",
 ]);
 

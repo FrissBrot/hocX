@@ -360,7 +360,7 @@ def _fiscal_year(db: Session, tenant_id: int, book_id: int, public_id: uuid.UUID
 
 
 def _require_vat_open(db: Session, book_id: int, issue: date) -> None:
-    """«MWST abgerechnet bis» (2220): ein Lauf mit Rechnungsdatum in der abgerechneten Periode würde jeden Posten
+    """«MWST abgerechnet bis» (2230): ein Lauf mit Rechnungsdatum in der abgerechneten Periode würde jeden Posten
     einzeln scheitern lassen - einmal klar ablehnen (beim Anlegen und vor dem Ausstellen)."""
     from app.services import fiscal_year_service
 

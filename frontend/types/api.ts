@@ -3289,7 +3289,7 @@ export type VatReport = {
   total_rappen: number;
   invoice_count: number;
   credit_count: number;
-  /** «MWST abgerechnet bis» des Buchs (2220). */
+  /** «MWST abgerechnet bis» des Buchs (2230). */
   settled_until?: string | null;
 };
 
@@ -3503,7 +3503,7 @@ export type VatSettings = {
   rates: VatRate[];
   current_rates: VatRate[];
   suggestions: { code: string; rate_bp: number; valid_from: string }[];
-  /** «MWST abgerechnet bis» (2220): bis zu diesem Tag keine neuen MWST-wirksamen Belege. */
+  /** «MWST abgerechnet bis» (2230): bis zu diesem Tag keine neuen MWST-wirksamen Belege. */
   settled_until?: string | null;
 };
 

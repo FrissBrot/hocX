@@ -22,7 +22,7 @@ const CONFLICT_CODES = new Set([
   "supplier_invoice_payment",
   // 1.19 (Altfehler): Buchung einer Kundenzahlung an eine Rechnung
   "invoice_payment",
-  // 1.19 (2220): MWST-Periode schon abgerechnet (Datenbank-Prüfung)
+  // 1.19 (2230): MWST-Periode schon abgerechnet (Datenbank-Prüfung)
   "vat_period_settled",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
@@ -35,7 +35,7 @@ const INVALID_CODES = new Set([
   "vat_report_range",
   // 1.19 (Altfehler): Zahlbetrag 0.00 bzw. negativ - klare Meldung statt «ungültig»
   "total_not_positive",
-  // 1.19 (2220): «MWST abgerechnet bis» - Beleg in abgerechneter Periode, Einstellung ungültig
+  // 1.19 (2230): «MWST abgerechnet bis» - Beleg in abgerechneter Periode, Einstellung ungültig
   "vat_period_settled", "vat_settled_future", "vat_settled_requires_vat", "vat_settled_invalid",
 ]);
 /** Codes der Bussen-Aktionen (FineDeleteError, TodoFineError), unabhängig vom HTTP-Status übersetzt. */

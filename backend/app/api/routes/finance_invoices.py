@@ -76,7 +76,7 @@ def _db_error(exc: Exception) -> HTTPException:
     text = str(getattr(exc, "orig", exc))
     if "HX001" in text or "fiscal_year_closed" in text:
         return HTTPException(status_code=409, detail={"code": "fiscal_year_closed", "message": "Geschäftsjahr geschlossen"})
-    if "HX015" in text or "vat_period_settled" in text:  # Trigger hocx_vat_settled_guard (2220)
+    if "HX015" in text or "vat_period_settled" in text:  # Trigger hocx_vat_settled_guard (2230)
         return HTTPException(status_code=409, detail={"code": "vat_period_settled", "message": "MWST-Periode abgerechnet"})
     if "HX006" in text or "invoice_immutable" in text:
         return HTTPException(status_code=409, detail={"code": "immutable", "message": "Rechnung ist unveränderlich"})
@@ -319,7 +319,7 @@ def put_invoice_settings(payload: sch.InvoiceSettingsWrite, book: Annotated[uuid
     tenant_id = user.current_tenant_id
     book_id = _resolve_book_id(db, tenant_id, book, create=True)
     # Zeilensperre: «vorher» für die Lockerungsprüfung und das Schreiben sehen denselben Stand (parallele Änderungen
-    # können sonst ein späteres Datum ohne Bestätigung zurücksetzen, Security-Review 2220)
+    # können sonst ein späteres Datum ohne Bestätigung zurücksetzen, Security-Review 2230)
     book_row = db.scalar(select(FinanceBook).where(FinanceBook.id == book_id, FinanceBook.tenant_id == tenant_id)
                           .with_for_update().execution_options(populate_existing=True))
     if book_row is None:

@@ -76,7 +76,7 @@ def _db_error(exc: Exception) -> HTTPException:
     text = str(getattr(exc, "orig", exc))
     if "HX001" in text or "fiscal_year_closed" in text:
         return HTTPException(status_code=409, detail={"code": "year_closed", "message": "Geschäftsjahr geschlossen"})
-    if "HX015" in text or "vat_period_settled" in text:  # Trigger hocx_vat_settled_guard (2220)
+    if "HX015" in text or "vat_period_settled" in text:  # Trigger hocx_vat_settled_guard (2230)
         return HTTPException(status_code=409, detail={"code": "vat_period_settled", "message": "MWST-Periode abgerechnet"})
     if "uq_bank_statement_line_ref" in text:
         return HTTPException(status_code=409, detail={"code": "duplicate_line", "message": "Zeile bereits vorhanden"})

@@ -1,7 +1,7 @@
 """MWST abgerechnet bis je Buch
 
-Revision ID: 2220_vat_settled_until
-Revises: 2210_assistant_models_gemma
+Revision ID: 2230_vat_settled_until
+Revises: 2220_submission_arrival_notify
 Create Date: 2026-12-25
 
 Entscheid Nutzer 25.12.2026: die Organisation hält je Buch fest, bis zu welchem Tag sie die MWST mit der ESTV
@@ -22,8 +22,8 @@ nur beim Schreiben). Sicht ``v_assistant_finance_vat_settled``: das Datum je Buc
 
 from alembic import op
 
-revision = "2220_vat_settled_until"
-down_revision = "2210_assistant_models_gemma"
+revision = "2230_vat_settled_until"
+down_revision = "2220_submission_arrival_notify"
 branch_labels = None
 depends_on = None
 

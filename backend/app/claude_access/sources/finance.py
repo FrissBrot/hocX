@@ -167,7 +167,7 @@ _VAT_SETTLED_SQL = text(
 
 
 def finance_vat_settled(db: Session, ctx: ToolContext, *, book: uuid.UUID | None) -> dict[uuid.UUID, tuple[str, str, str]]:
-    """«MWST abgerechnet bis» je Buch (Sicht ``v_assistant_finance_vat_settled``, Migration 2220; nur Bücher mit Datum):
+    """«MWST abgerechnet bis» je Buch (Sicht ``v_assistant_finance_vat_settled``, Migration 2230; nur Bücher mit Datum):
     Buch-ID → (Name, Währung, Datum JJJJ-MM-TT)."""
     rows = db.execute(_VAT_SETTLED_SQL, {"book": book}).mappings().all()
     return {row["book_public_id"]: (row["book_name"], row["currency"], row["vat_settled_until"].isoformat()) for row in rows}
