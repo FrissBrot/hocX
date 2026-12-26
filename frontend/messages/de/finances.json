@@ -2499,7 +2499,7 @@
       "reason_required": "Bitte einen Grund angeben.",
       "date_in_future": "Das Datum liegt in der Zukunft.",
       "date_before_invoice": "Das Datum liegt vor dem Rechnungsdatum.",
-      "vat_period_settled": "Die MWST ist bis heute abgerechnet. Skonto oder Abschreibung mit einem Datum bis heute lassen sich erst ab morgen buchen."
+      "vat_period_settled": "Gesperrt bis heute (abgerechnet bzw. abgeschlossen). Skonto oder Abschreibung lassen sich erst ab morgen buchen."
     },
     "vatDeclaredTitle": "Vorsteuer laut Beleg",
     "vatDeclaredHelp": "Leer lassen, damit hocX rechnet. Steht auf dem Beleg ein anderer Betrag, hier eintragen – erlaubt sind wenige Rappen Abweichung (höchstens 5 Rp. bzw. 1 Rp. je Zeile).",
@@ -2526,7 +2526,7 @@
     "takeoverDiscount": "abzüglich Skonto {amount}",
     "vatReport": "Vorsteuer",
     "vatReportTitle": "Vorsteuer je Satz",
-    "vatReportHint": "Erfasste Lieferantenrechnungen nach MWST-Periode (sonst Rechnungsdatum), abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Keine MWST-Abrechnung.",
+    "vatReportHint": "Erfasste Lieferantenrechnungen nach MWST-Datum (sonst Rechnungsdatum), abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Keine MWST-Abrechnung.",
     "vatReportFrom": "Von",
     "vatReportTo": "Bis",
     "vatReportRate": "Satz",
@@ -2534,9 +2534,9 @@
     "vatReportReduced": "Minderungen",
     "vatReportEmpty": "Keine Vorsteuer im Zeitraum.",
     "vatReportTotal": "Vorsteuer total",
-    "vatDateLabel": "MWST-Periode",
-    "vatDateShiftHint": "Dieses Datum liegt in einer abgerechneten bzw. abgeschlossenen Periode. Die Rechnung wird trotzdem erfasst; Aufwand und Vorsteuer zählen ab {date}.",
-    "vatDateShifted": "Das Rechnungsdatum liegt in einer abgerechneten bzw. abgeschlossenen Periode. Aufwand und Vorsteuer zählen ab {date}."
+    "vatDateLabel": "MWST-Datum",
+    "vatDateShiftHint": "Dieses Datum liegt in einer abgerechneten bzw. abgeschlossenen Periode. Die Rechnung wird trotzdem erfasst; die Vorsteuer (mit Buchhaltung auch der Aufwand) zählt ab {date}.",
+    "vatDateShifted": "Das Rechnungsdatum liegt in einer abgerechneten bzw. abgeschlossenen Periode. Die Vorsteuer (mit Buchhaltung auch der Aufwand) zählt ab dem MWST-Datum {date}."
   },
   "postingAccounts": {
     "loadFailed": "Die Konten bzw. Kategorien liessen sich nicht laden. Bitte die Seite neu laden.",

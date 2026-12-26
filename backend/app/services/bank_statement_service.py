@@ -300,11 +300,14 @@ def _discount_date(db: Session, line: BankStatementLine, invoice) -> date | None
     from app.services import fiscal_year_service
 
     on = line.value_date or line.booking_date or swiss_today()
-    until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
-    if until is None:
-        return on
-    after = until + timedelta(days=1)
-    return after if after <= swiss_today() else None
+    # wie supplier_invoice_service.add_reduction (2250): gesperrt bis (Jahresabschluss, «MWST abgerechnet bis») und
+    # nie vor dem MWST-Datum der Rechnung; ohne Geschäftsjahre anzulegen
+    until = fiscal_year_service.locked_until(db, invoice.book_id)
+    if until is not None and on <= until:
+        on = until + timedelta(days=1)
+    if getattr(invoice, "vat_date", None) is not None and on < invoice.vat_date:
+        on = invoice.vat_date
+    return on if on <= swiss_today() else None
 
 
 def _book_supplier_payment(

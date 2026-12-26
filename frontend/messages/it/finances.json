@@ -2499,7 +2499,7 @@
       "reason_required": "Indicare un motivo.",
       "date_in_future": "La data è nel futuro.",
       "date_before_invoice": "La data precede la data della fattura.",
-      "vat_period_settled": "L’IVA è conteggiata fino a oggi. Uno sconto o un ammortamento con data fino a oggi si può registrare solo da domani."
+      "vat_period_settled": "Bloccato fino a oggi (conteggiato o chiuso). Uno sconto o un ammortamento si può registrare solo da domani."
     },
     "vatDeclaredTitle": "Imposta precedente secondo giustificativo",
     "vatDeclaredHelp": "Lasciare vuoto perché hocX calcoli. Se il giustificativo indica un altro importo, inserirlo qui – sono ammessi pochi centesimi di differenza (al massimo 5 ct. o 1 ct. per riga).",
@@ -2526,7 +2526,7 @@
     "takeoverDiscount": "meno sconto {amount}",
     "vatReport": "Imposta precedente",
     "vatReportTitle": "Imposta precedente per aliquota",
-    "vatReportHint": "Fatture dei fornitori registrate secondo il periodo IVA (altrimenti la data della fattura), meno sconti, ammortamenti e storni secondo la loro data. Nessun rendiconto IVA.",
+    "vatReportHint": "Fatture dei fornitori registrate secondo la data IVA (altrimenti la data della fattura), meno sconti, ammortamenti e storni secondo la loro data. Nessun rendiconto IVA.",
     "vatReportFrom": "Dal",
     "vatReportTo": "Al",
     "vatReportRate": "Aliquota",
@@ -2534,9 +2534,9 @@
     "vatReportReduced": "Riduzioni",
     "vatReportEmpty": "Nessuna imposta precedente nel periodo.",
     "vatReportTotal": "Imposta precedente totale",
-    "vatDateLabel": "Periodo IVA",
-    "vatDateShiftHint": "Questa data si trova in un periodo conteggiato o chiuso. La fattura viene comunque registrata; costo e imposta precedente contano dal {date}.",
-    "vatDateShifted": "La data della fattura si trova in un periodo conteggiato o chiuso. Costo e imposta precedente contano dal {date}."
+    "vatDateLabel": "Data IVA",
+    "vatDateShiftHint": "Questa data si trova in un periodo conteggiato o chiuso. La fattura viene comunque registrata; l’imposta precedente (con la contabilità anche il costo) conta dal {date}.",
+    "vatDateShifted": "La data della fattura si trova in un periodo conteggiato o chiuso. L’imposta precedente (con la contabilità anche il costo) conta dalla data IVA {date}."
   },
   "postingAccounts": {
     "loadFailed": "Non è stato possibile caricare i conti o le categorie. Ricaricare la pagina.",

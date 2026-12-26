@@ -16,6 +16,9 @@ Tag danach, sonst das Rechnungsdatum. Danach richten sich Aufwand-/Vorsteuerbuch
   MWST-Datum ist nach dem Erfassen unveränderlich (HX006).
 * Sichten ``v_assistant_finance_input_vat`` (Vorsteuer nach MWST-Datum) und ``v_assistant_supplier_invoice``
   (zusätzlich ``vat_date``) neu.
+
+Rückbau verliert die Information bewusst: danach zählt die Auswertung verschobene Rechnungen wieder nach Rechnungsdatum,
+während ihre Buchungen am MWST-Datum stehen (nur für einen Notfall-Rückbau vor dem ersten produktiven Einsatz).
 """
 
 import importlib.util
@@ -52,9 +55,14 @@ DECLARE
     v_vat_row boolean;
 BEGIN
     -- MWST-Datum der Lieferantenrechnung (2250): nach dem Erfassen unveränderlich (wie die übrigen Belegfelder, HX006)
-    IF TG_TABLE_NAME = 'supplier_invoice' AND TG_OP = 'UPDATE' THEN
-        IF OLD.status <> 'draft' AND NEW.vat_date IS DISTINCT FROM OLD.vat_date THEN
+    IF TG_TABLE_NAME = 'supplier_invoice' THEN
+        IF TG_OP = 'UPDATE' AND OLD.status <> 'draft' AND NEW.vat_date IS DISTINCT FROM OLD.vat_date THEN
             RAISE EXCEPTION 'supplier_invoice_immutable' USING ERRCODE = 'HX006';
+        END IF;
+        -- Erfassen ohne MWST-Datum (Wege ausserhalb des Dienstes): Rechnungsdatum; liegt es in der Sperre, lehnt die
+        -- Prüfung unten ab (der Dienst setzt das MWST-Datum selbst, ggf. auf den Tag nach der Sperre)
+        IF NEW.status <> 'draft' AND NEW.vat_date IS NULL AND (TG_OP = 'INSERT' OR OLD.status = 'draft') THEN
+            NEW.vat_date := NEW.invoice_date;
         END IF;
     END IF;
     IF TG_TABLE_NAME = 'invoice' OR TG_TABLE_NAME = 'supplier_invoice' THEN
@@ -137,7 +145,8 @@ def upgrade() -> None:
     op.execute("UPDATE public.supplier_invoice SET vat_date = invoice_date WHERE status <> 'draft' AND vat_date IS NULL")
     op.execute(
         "ALTER TABLE public.supplier_invoice ADD CONSTRAINT ck_supplier_invoice_vat_date CHECK ("
-        "(status = 'draft' OR vat_date IS NOT NULL) AND (vat_date IS NULL OR invoice_date IS NULL OR vat_date >= invoice_date))"
+        "(status = 'draft' OR vat_date IS NOT NULL OR invoice_date IS NULL) "
+        "AND (vat_date IS NULL OR invoice_date IS NULL OR vat_date >= invoice_date))"
     )
     op.execute(_GUARD)
     m2170 = _load("2170_assistant_supplier_invoices.py")

@@ -76,6 +76,12 @@ def _lock(db: Session, book_id: int) -> None:
     db.execute(text("SELECT pg_advisory_xact_lock(:ns, :book_id)"), {"ns": FISCAL_YEAR_LOCK_NAMESPACE, "book_id": book_id})
 
 
+def lock_shared(db: Session, book_id: int) -> None:
+    """Geteilte Sperre je Buch (gleicher Schlüssel wie ``_lock``): wer ein Datum aus ``locked_until`` ableitet und bucht,
+    sieht keinen Jahresabschluss bzw. kein «MWST abgerechnet bis», das parallel gesetzt wird (wie der Trigger HX001)."""
+    db.execute(text("SELECT pg_advisory_xact_lock_shared(:ns, :book_id)"), {"ns": FISCAL_YEAR_LOCK_NAMESPACE, "book_id": book_id})
+
+
 def earliest_booking_date(db: Session, book_id: int) -> date | None:
     return db.scalar(
         select(func.min(FinanceTransaction.transaction_date)).where(FinanceTransaction.book_id == book_id)

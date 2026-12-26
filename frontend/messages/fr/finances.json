@@ -2499,7 +2499,7 @@
       "reason_required": "Veuillez indiquer un motif.",
       "date_in_future": "La date est dans le futur.",
       "date_before_invoice": "La date est antérieure à la date de facture.",
-      "vat_period_settled": "La TVA est décomptée jusqu’à aujourd’hui. Un escompte ou un amortissement daté jusqu’à aujourd’hui ne peut être comptabilisé qu’à partir de demain."
+      "vat_period_settled": "Bloqué jusqu’à aujourd’hui (décompté ou clôturé). Un escompte ou un amortissement ne peut être comptabilisé qu’à partir de demain."
     },
     "vatDeclaredTitle": "Impôt préalable selon justificatif",
     "vatDeclaredHelp": "Laisser vide pour que hocX calcule. Si le justificatif indique un autre montant, saisissez-le ici – quelques centimes d’écart sont admis (au plus 5 ct. ou 1 ct. par ligne).",
@@ -2526,7 +2526,7 @@
     "takeoverDiscount": "moins escompte {amount}",
     "vatReport": "Impôt préalable",
     "vatReportTitle": "Impôt préalable par taux",
-    "vatReportHint": "Factures fournisseurs saisies selon la période TVA (sinon la date de facture), moins les escomptes, amortissements et annulations selon leur date. Pas de décompte TVA.",
+    "vatReportHint": "Factures fournisseurs saisies selon la date TVA (sinon la date de facture), moins les escomptes, amortissements et annulations selon leur date. Pas de décompte TVA.",
     "vatReportFrom": "Du",
     "vatReportTo": "Au",
     "vatReportRate": "Taux",
@@ -2534,9 +2534,9 @@
     "vatReportReduced": "Réductions",
     "vatReportEmpty": "Aucun impôt préalable dans la période.",
     "vatReportTotal": "Impôt préalable total",
-    "vatDateLabel": "Période TVA",
-    "vatDateShiftHint": "Cette date se situe dans une période décomptée ou clôturée. La facture est tout de même saisie ; la charge et l’impôt préalable comptent à partir du {date}.",
-    "vatDateShifted": "La date de facture se situe dans une période décomptée ou clôturée. La charge et l’impôt préalable comptent à partir du {date}."
+    "vatDateLabel": "Date TVA",
+    "vatDateShiftHint": "Cette date se situe dans une période décomptée ou clôturée. La facture est tout de même saisie ; l’impôt préalable (avec la comptabilité aussi la charge) compte à partir du {date}.",
+    "vatDateShifted": "La date de facture se situe dans une période décomptée ou clôturée. L’impôt préalable (avec la comptabilité aussi la charge) compte à partir de la date TVA {date}."
   },
   "postingAccounts": {
     "loadFailed": "Les comptes ou catégories n’ont pas pu être chargés. Veuillez recharger la page.",

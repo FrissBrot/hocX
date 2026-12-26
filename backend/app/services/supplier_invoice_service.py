@@ -534,6 +534,15 @@ def vat_date_for(db: Session, invoice: SupplierInvoice) -> date:
     ``booking_date_after_lock`` (erster offener Tag nach Jahresabschluss bzw. «MWST abgerechnet bis»)."""
     from app.services import fiscal_year_service
 
+    until = fiscal_year_service.locked_until(db, invoice.book_id)
+    if until is None or invoice.invoice_date > until:
+        # nicht gesperrt: geteilte Sperre je Buch und erneut prüfen - ein paralleler Abschluss bzw. «MWST abgerechnet bis»
+        # kann sonst zwischen Prüfung und Buchung durchrutschen (Security-Review 2250)
+        fiscal_year_service.lock_shared(db, invoice.book_id)
+        until = fiscal_year_service.locked_until(db, invoice.book_id)
+        if until is None or invoice.invoice_date > until:
+            return invoice.invoice_date
+    # gesperrt: erster offener Tag danach (legt das Jahr bei Bedarf unter der exklusiven Sperre an)
     return fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, invoice.invoice_date)
 
 
@@ -919,8 +928,12 @@ def add_reduction(
     # Rechnung am ersten offenen Tag danach (Entgeltsminderung in der laufenden Abrechnung); liegt der noch in der
     # Zukunft (Sperre bis heute), erst ab morgen möglich
     shifted = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, on)
+    # nie vor dem MWST-Datum der Rechnung (Prüf-Agent M1: auch nach einer späteren Lockerung der Sperre bleibt die
+    # Minderung in derselben oder einer späteren Periode als die Vorsteuer)
+    if invoice.vat_date is not None and shifted < invoice.vat_date:
+        shifted = invoice.vat_date
     if shifted > swiss_today():
-        raise SupplierInvoiceError(f"Die MWST ist bis {(shifted - timedelta(days=1)).strftime('%d.%m.%Y')} abgerechnet; "
+        raise SupplierInvoiceError(f"Gesperrt bis {(shifted - timedelta(days=1)).strftime('%d.%m.%Y')}; "
                                    "die Minderung lässt sich erst ab morgen buchen.", code="vat_period_settled",
                                    params={"date": shifted.isoformat()})
     on = shifted
@@ -1089,6 +1102,8 @@ def cancel(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, reason:
         raise SupplierInvoiceError("Für ein Storno ist ein Grund nötig.", code="reason_required")
     # Storno mindert die Vorsteuer: nie in ein abgeschlossenes Jahr oder eine abgerechnete MWST-Periode (2230)
     when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, today)
+    if invoice.vat_date is not None and when < invoice.vat_date:
+        when = invoice.vat_date  # Storno nie vor der Erfassungsbuchung (MWST-Datum, Prüf-Agent M1)
     if invoice.ledger_entry_id is not None:
         original = db.get(LedgerEntry, invoice.ledger_entry_id)
         rows = list(db.scalars(select(LedgerLine).where(LedgerLine.entry_id == original.id).order_by(LedgerLine.id)))

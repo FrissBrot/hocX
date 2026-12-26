@@ -9,6 +9,7 @@ Eigenschaftstest (Hypothesis) über zufällige Folgen von Ausstellen, Gutschrift
 
 from __future__ import annotations
 
+import re
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -272,6 +273,47 @@ def test_supplier_hand_example_shifts_vat_date(db):
     assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
 
 
+def test_reduction_and_cancel_never_before_vat_date_after_lowering(db):
+    """Prüf-Agent M1: Rechnung mit Rechnungsdatum LOCK → MWST-Datum LOCK+1; danach Sperre aufgehoben. Ein Skonto mit Datum
+    LOCK (zwischen Rechnungs- und MWST-Datum) und ein Storno einer zweiten verschobenen Rechnung landen nie vor deren
+    MWST-Datum (sonst Minderung vor der Vorsteuer)."""
+    tenant, _bank, book, admin = _book(db, _name("Lockerung"))
+    firm = _partner(db, tenant.id, name="Gerberei Rückfeld AG")
+    _settle(db, admin, LOCK)
+    a = _invoice(db, book, admin, firm, [(10_810, "normal")], ref="M-1", inv_date=LOCK, due=TODAY + timedelta(days=30))
+    b = _invoice(db, book, admin, firm, [(5_405, "normal")], ref="M-2", inv_date=LOCK, due=TODAY + timedelta(days=30))
+    after = LOCK + timedelta(days=1)
+    assert a.vat_date == after == b.vat_date
+    _settle(db, admin, None)  # aufheben (frische Anmeldung)
+    row = svc.add_reduction(db, a, kind="discount", actor_user_id=admin.user_id, amount_rappen=216, on=LOCK)
+    assert row.paid_on == after
+    gone = svc.cancel(db, b, actor_user_id=admin.user_id, reason="x", today=LOCK)
+    assert gone.cancelled_on == after
+    _immediate(db)
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+
+
+def test_raw_capture_without_vat_date_takes_invoice_date(db):
+    """Erfassen ausserhalb des Dienstes (rohes SQL, z. B. ältere Wege): der Trigger setzt MWST-Datum = Rechnungsdatum;
+    liegt das in der Sperre, lehnt er ab (HX015)."""
+    tenant, _bank, book, admin = _book(db, _name("Roh"))
+    firm = _partner(db, tenant.id, name="Rohweg AG")
+    ok_draft = _invoice(db, book, admin, firm, [(5_000, None)], ref="R-1", inv_date=EARLY, due=TODAY + timedelta(days=30),
+                        capture=False)
+    locked_draft = _invoice(db, book, admin, firm, [(5_000, None)], ref="R-2", inv_date=LOCK, due=TODAY + timedelta(days=30),
+                            capture=False)
+    _settle(db, admin, LOCK - timedelta(days=1))  # EARLY gesperrt, LOCK offen
+    conn = db.connection()
+    conn.execute(text("SAVEPOINT raw"))
+    with pytest.raises(DBAPIError, match="vat_period_settled"):
+        conn.execute(text("UPDATE supplier_invoice SET status = 'open', number = 'LRX1', captured_at = now() WHERE id = :i"),
+                     {"i": ok_draft.id})
+    conn.execute(text("ROLLBACK TO SAVEPOINT raw"))
+    conn.execute(text("UPDATE supplier_invoice SET status = 'open', number = 'LRX2', captured_at = now() WHERE id = :i"),
+                 {"i": locked_draft.id})
+    assert conn.execute(text("SELECT vat_date FROM supplier_invoice WHERE id = :i"), {"i": locked_draft.id}).scalar() == LOCK
+
+
 def test_supplier_closed_year_invoice_is_captured_with_vat_date(db):
     """Abgeschlossenes Vorjahr (ohne MWST-Sperre): Rechnung 80.00 ohne MWST vom 20.12. des Vorjahres wird erfasst (früher
     abgelehnt), Aufwand 80.00 und Kreditoren −80.00 am ersten Tag des laufenden Jahres; Rechnungsdatum bleibt."""
@@ -421,6 +463,21 @@ def test_property_settled_period_is_frozen(db, ops, lock_back):
                 raise
         assert _report(db, book, start, lock) == frozen
     assert invoice_vat_service.check_tenant(db, tenant.id) == 0
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    # Erhaltung: über den ganzen Zeitraum zählt jede erfasste Vorsteuer genau einmal (nichts geht durch das Verschieben
+    # verloren): erfasst − gemindert − storniert, unabhängig aus den Rohdaten der Rechnungen und Minderungen
+    from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoicePayment
+
+    raw = 0
+    for inv in db.scalars(select(SupplierInvoice).where(SupplierInvoice.book_id == book.id, SupplierInvoice.status != "draft")):
+        raw += int(inv.vat_rappen) - (int(inv.vat_rappen) if inv.status == "cancelled" else 0)
+        if inv.status != "draft":
+            assert inv.vat_date is not None and inv.vat_date >= inv.invoice_date and (inv.vat_date > lock or inv.vat_date == inv.invoice_date)
+    for row in db.scalars(select(SupplierInvoicePayment).join(SupplierInvoice, SupplierInvoice.id == SupplierInvoicePayment.invoice_id)
+                          .where(SupplierInvoice.book_id == book.id, SupplierInvoicePayment.kind != "payment")):
+        raw -= sum(int(g["vat_rappen"]) for g in (row.vat_breakdown or []) if g.get("rate_bp") is not None)
+    total = _report(db, book, start - timedelta(days=60), TODAY + timedelta(days=2))["in"]
+    assert sum(total.values()) == raw
 
 
 # --- Assistent ------------------------------------------------------------------------------------------------------
@@ -458,6 +515,6 @@ def test_assistant_supplier_vat_date_and_input_vat(db):
     vat = _payload(_run(db, principal, "finance_vat", {"month_from": month, "month_to": month}))
     report = svc.input_vat_report(db, db.get(FinanceBook, book.id), first, last)
     expected = sum(v["captured"] - v["reduced"] for v in report.values())
-    assert expected >= 810  # die verschobene Rechnung zählt im Monat des MWST-Datums
+    assert expected == 810  # nur die verschobene Rechnung (die andere ist ohne MWST)
     entry = next(e for e in vat["buecher"] if "vorsteuer" in e)
-    assert f"{expected // 100}.{expected % 100:02d}" in principal.unmask(entry["vorsteuer"])
+    assert re.search(r"(?<![0-9])8\.10(?![0-9])", principal.unmask(entry["vorsteuer"]))

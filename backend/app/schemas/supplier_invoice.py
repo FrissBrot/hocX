@@ -271,7 +271,7 @@ class InputVatRow(BaseModel):
 
 
 class InputVatReport(BaseModel):
-    """Vorsteuer je Satz im Zeitraum (keine MWST-Abrechnung): erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich
+    """Vorsteuer je Satz im Zeitraum (keine MWST-Abrechnung): erfasste Lieferantenrechnungen nach MWST-Datum (sonst Rechnungsdatum), abzüglich
     Skonto/Abschreibung nach ihrem Datum und Stornos nach Stornodatum."""
     date_from: date
     date_to: date
