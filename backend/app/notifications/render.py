@@ -1591,12 +1591,17 @@ def render_submission_received(
     brand = brand or Brand(tenant_name)
     greeting = text(lang, "email.greeting", name=recipient_name)
     intro = text(lang, "email.arrivals.intro", tenant=tenant_name)
+    # Mehrere Meldungen zur selben Abgabe (Läufe bis 18:00) als eine Zeile mit der Summe
+    totals: dict[str, list] = {}
+    for index, item in enumerate(items):
+        key = str(item.get("ref") or f"#{index}")
+        entry = totals.setdefault(key, [str(item.get("title") or ""), 0])
+        entry[1] += int(item.get("count") or 0)
     rows = [
-        Row(title=str(item.get("title") or "") or text(lang, "email.arrivals.neutralTitle"),
-            right=_plural(lang, "email.arrivals.count", int(item.get("count") or 0)), right_muted=True)
-        for item in items
+        Row(title=title or text(lang, "email.arrivals.neutralTitle"), right=_plural(lang, "email.arrivals.count", count), right_muted=True)
+        for title, count in totals.values()
     ]
-    total = sum(int(item.get("count") or 0) for item in items)
+    total = sum(count for _, count in totals.values())
     html_parts = [_kicker(text(lang, "email.arrivals.kicker")), _title(text(lang, "email.arrivals.title")), _greeting(greeting, intro), _rows(rows)]
     plain = [greeting, "", intro, "", *[f"- {row.title}: {row.right}" for row in rows], ""]
     if base_url and can_login:

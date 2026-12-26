@@ -122,7 +122,9 @@ export function EventRsvpPage() {
         else setState({ kind: "error" });
       });
     return () => { cancelled = true; };
-  }, [showToast, t]);
+    // Nur einmal beim Öffnen laden (der Link steht in linkRef); t/showToast lösen keinen neuen Abruf aus
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit() {
     if (!choice) return;

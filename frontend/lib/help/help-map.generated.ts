@@ -20,6 +20,7 @@ export const HELP_TARGETS = {
   "todos.create": { kind: "action", route: "/todos" },
   "todos.remind": { kind: "action", route: "/todos" },
   "submissions": { kind: "page", route: "/submission-assignments" },
+  "submissions.notify": { kind: "action", route: "/submission-assignments" },
   "finances": { kind: "page", route: "/finances" },
   "finances.reports": { kind: "page", route: "/finances/reports" },
   "finances.reports_print": { kind: "action", route: "/finances/reports" },

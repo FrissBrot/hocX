@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
+from app.claude_access.sources import events as event_source
 from app.claude_access.sources import stats as source
 from app.claude_access.tools.common import Cursor, Limit, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
@@ -70,7 +71,8 @@ class AttendanceStatsInput(BaseModel):
         "anwesend, verspaetet, entschuldigt, abwesend, davon_per_link = Rückmeldungen über den Link aus der Mail, termine, "
         "quote_zugesagt_prozent, quote_anwesend_prozent) und "
         "je Termin. Für «wie viele waren an Terminen, Gruppenstunden oder im Lager anwesend/eingeladen/entschuldigt», "
-        "Zusagequoten. Zeitraum: date_from/date_to (ein Jahr: 2026-01-01 bis 2026-12-31) oder past_days. Sitzungen "
+        "Zusagequoten. Zeitraum: date_from/date_to (ein Jahr: 2026-01-01 bis 2026-12-31) oder past_days. category nur, wenn "
+        "die Frage eine Art Termin nennt (Lager, Gruppenstunde); «Kinder», «Teilnehmende», «Mitglieder» sind keine Kategorie. Sitzungen "
         "(Protokolle) zählt stats_overview."
     ),
 )
@@ -80,7 +82,8 @@ def attendance_stats(db, principal: ToolContext, args: AttendanceStatsInput) -> 
     if date_from is None and date_to is None and args.past_days is not None:
         date_to = swiss_today()
         date_from = date_to - timedelta(days=args.past_days)
-    result = source.event_attendance(db, principal, date_from=date_from, date_to=date_to, category=args.category,
+    category, category_note = event_source.known_category(db, args.category)
+    result = source.event_attendance(db, principal, date_from=date_from, date_to=date_to, category=category,
                                      offset=offset, limit=args.limit)
     masker = principal.masker(db) if principal.mask_names_for("events") else None
     events = [
@@ -97,8 +100,11 @@ def attendance_stats(db, principal: ToolContext, args: AttendanceStatsInput) -> 
     data = {"stand": swiss_today().isoformat(), "zahlen": total, "termine": events,
             "je_monat": [{"monat": month, "zahlen": _summary(summary)} for month, summary in (result.monthly or {}).items()],
             "next_cursor": next_cursor(offset, args.limit, len(events))}
+    notes = [category_note] if category_note else []
     if result.truncated:
-        data["hinweis"] = f"Es wurden nur die ersten {source.MAX_EVENTS_SUMMED} Termine gezählt; bitte den Zeitraum eingrenzen."
+        notes.append(f"Es wurden nur die ersten {source.MAX_EVENTS_SUMMED} Termine gezählt; bitte den Zeitraum eingrenzen.")
+    if notes:
+        data["hinweis"] = " ".join(notes)
     return Output(data=data, area="events", items=[("events", event.public_id) for event, _ in result.events])
 
 

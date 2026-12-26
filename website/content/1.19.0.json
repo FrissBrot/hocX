@@ -105,6 +105,20 @@
         "fr": "Un clic sur une source sous une réponse de l’assistant ouvre le procès-verbal, la tâche, l’événement ou le fichier et met en évidence le passage sur lequel s’appuie la réponse. Les PDF s’ouvrent dans le navigateur à la bonne page avec le texte recherché. hocX détermine lui-même le passage, il n’est jamais envoyé au fournisseur d’IA.",
         "it": "Un clic su una fonte sotto una risposta dell’assistente apre il verbale, il compito, l’evento o il file ed evidenzia il passaggio su cui si basa la risposta. I PDF si aprono nel browser alla pagina giusta con il testo cercato. hocX determina il passaggio da sé, non viene mai inviato al fornitore di IA."
       }
+    },
+    {
+      "title": {
+        "de": "Meldung bei neuen Abgaben",
+        "en": "Notification of new submissions",
+        "fr": "Signalement des nouveaux dépôts",
+        "it": "Segnalazione di nuove consegne"
+      },
+      "text": {
+        "de": "Je Abgabe lässt sich festlegen, ob hocX neue Eingänge sofort oder gesammelt um 18:00 meldet – an die Prüfer, an die Verwaltung oder an bestimmte Personen. Die Meldung nennt nur Titel und Anzahl, nie Dateinamen oder Inhalte, und erreicht nur, wer die Abgabe sehen darf.",
+        "en": "For each submission you can choose whether hocX reports new arrivals right away or collected at 18:00 – to the reviewers, to management or to specific people. The notification only names the title and the number, never file names or contents, and only reaches people allowed to see the submission.",
+        "fr": "Pour chaque dépôt, on choisit si hocX signale les nouvelles arrivées immédiatement ou regroupées à 18:00 – aux contrôleurs, à la gestion ou à des personnes choisies. Le signalement ne mentionne que le titre et le nombre, jamais les noms de fichiers ni le contenu, et n’atteint que les personnes autorisées à voir le dépôt.",
+        "it": "Per ogni consegna si può scegliere se hocX segnala i nuovi arrivi subito o raccolti alle 18:00 – ai revisori, alla gestione o a persone scelte. La segnalazione indica solo titolo e numero, mai nomi di file o contenuti, e raggiunge solo chi può vedere la consegna."
+      }
     }
   ]
 }

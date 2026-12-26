@@ -843,5 +843,24 @@
     "viaLink": "Without login · link «{name}»",
     "noLogin": "Without login",
     "showQr": "Show QR code"
+  },
+  "notify": {
+    "label": "Notify about new submissions",
+    "help": "hocX notifies when new files have arrived – only the number, never file names or contents. Each person chooses in their notifications whether by e-mail or only in hocX.",
+    "mode": {
+      "off": "Off",
+      "instant": "Right away",
+      "daily": "Daily at 18:00"
+    },
+    "targetLabel": "To whom",
+    "target": {
+      "default": "Reviewers or management",
+      "chosen": "Specific people"
+    },
+    "noneChosen": "Nobody selected",
+    "chosenLabel": "People to notify",
+    "chosenHint": "Only people who may see this submission. Without a selection, notifications go to the reviewers or management.",
+    "reviewersHint": "The reviewers of this submission are notified.",
+    "managersHint": "Without reviewers, everyone with “Manage submissions” is notified."
   }
 }

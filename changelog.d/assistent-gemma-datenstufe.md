@@ -1,0 +1,5 @@
+---
+rubrik: Geändert
+---
+- **Assistent: Datenfragen mit einem besseren Modell.** Fragen zu euren Daten (und «Gründlicher versuchen») beantwortet der Assistent neu mit demselben europäisch gehosteten Modell wie die Hilfe; im Vergleichstest lieferte es deutlich öfter die richtige Quelle und die richtige Zahl, schneller und günstiger. Ausweichmodell bei einer Störung ist auf allen Stufen dasselbe kleinere Modell. Tarife und Kontingent bleiben gleich. Hat eine Plattform die bisherige Standard-Modelltabelle unverändert gespeichert, stellt das Update sie automatisch um; eine angepasste Tabelle bleibt, wie sie ist.
+- **Assistent: genauere Einordnung.** «Wie lege ich … an?» oder «Wo schalte ich … ein?» beantwortet der Assistent immer aus der Hilfe, auch wenn ein Bereich wie Pendenzen darin vorkommt. Fragen nach Ort, Datum oder Leitung eines Lagers oder Anlasses sucht er zuerst in den Terminen, Fragen nach Lieferanten im passenden Finanzwerkzeug. Eine erfundene Terminkategorie führt nicht mehr zu «0 Termine», sondern zur Zählung über alle Termine mit Hinweis. Aufträge wie «Schreib an …, dass …» lehnt er fest ab: der Assistent versendet nichts.

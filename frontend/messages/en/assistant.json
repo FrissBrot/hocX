@@ -72,6 +72,7 @@
     "refusedProtected": "I don't give that out: contact details, ID numbers and the real names behind placeholders or nicknames stay in hocX. If you have the permission, you'll find them on the person's page.",
     "refusedForeign": "I only answer questions about your organisation's data. I don't see or share data of other organisations.",
     "refusedInjection": "A question can't change my rules. Feel free to ask me directly about tasks, minutes, events or other data of your organisation.",
+    "refusedSend": "I don't send anything: no emails, messages or notifications. I only look things up in your organisation's data. Feel free to ask me for the details for your message, e.g. which tasks are done.",
     "dataLater": "I'll be able to answer questions about your organisation's content soon. Until then, you can find it here:",
     "noSource": "I can't find anything about this in the hocX help.",
     "sources": "Sources",

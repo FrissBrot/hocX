@@ -131,6 +131,43 @@ def is_advice_question(text: str) -> bool:
     return bool(_ADVICE.search(text))
 
 
+# Bedienungsfrage (1.19, nach dem Modellvergleich 26.12.2026): «Wie lege ich … an?», «Wo schalte ich … ein?», «Comment
+# créer …?», «Come creo …?», «How do I …?». Die Einordnung R stufte solche Fragen oft als Datenfrage ein, weil ein Bereich
+# (Pendenz, Termin) darin vorkommt. Bewusst eng: Fragewort am Anfang + Tätigkeitsverb + ich/man/wir. Nicht gemeint sind
+# Fragen nach vorhandenen Inhalten («Wo war das Sommerlager?», «Wie viele Pendenzen …?», «Wo bin ich eingeteilt?»,
+# «Wo treffen wir uns?», «Wo können wir noch Skonto abziehen?»): dort steht kein Verb aus der Liste bzw. «noch».
+_HOWTO_DE_VERBS = (
+    r"(?:leg|erstell|mach|fug|schalt|verbind|verknupf|find|ander|losch|richt|lad|exportier|importier|stell|trag|erfass|"
+    r"aktivier|deaktivier|geb|gib|seh|sieh|bearbeit|verschieb|teil|meld|schliess|offn|kopier|druck|benenn|sortier|filter|"
+    r"wechsl|wechsel|setz|entfern|archivier|verwalt|nutz|benutz|verwend|ubertrag|ubernehm|ubernimm|plan|lad|ruf|"
+    r"bekomm|erhalt|abonnier|aender)\w*")
+_HOWTO_DE_MODAL = r"(?:kann|konn|soll|darf|durf)\w*"
+_HOWTO = re.compile(
+    r"^\W*(?:"
+    r"wie\s+(?:" + _HOWTO_DE_VERBS + r"|" + _HOWTO_DE_MODAL + r"|muss|mussen)\s+(?:ich|man|wir)\b"
+    r"|wo\s+(?:" + _HOWTO_DE_VERBS + r"\s+(?:ich|man|wir)|" + _HOWTO_DE_MODAL + r"\s+(?:ich|man))\b"
+    r"|(?:comment|ou)\s+(?:est-ce\s+qu\W?\s*(?:je|j|on|nous)\b|(?:je|j|on|nous)\s+(?:peux|peut|pouvons|dois|doit|cree|ajoute|"
+    r"modifie|active|connecte|trouve|change|configure|exporte|importe|invite|supprime)\b|puis-je|peut-on|pouvons-nous|dois-je|"
+    r"faut-il|(?:creer|ajouter|modifier|supprimer|activer|desactiver|connecter|lier|relier|inviter|exporter|importer|changer|"
+    r"configurer|enregistrer|partager|telecharger|mettre|trouver|faire|cloturer|deplacer|imprimer|ouvrir|renommer|archiver|"
+    r"definir|regler|saisir|planifier|attribuer|assigner)\b)"
+    r"|(?:come|dove)\s+(?:posso|possiamo|devo|dobbiamo|si\s+(?:crea|fa|aggiunge|modifica|attiva|collega|imposta|configura|"
+    r"esporta|importa|cambia|elimina|invita)|creo|faccio|aggiungo|modifico|cancello|elimino|attivo|disattivo|collego|invito|"
+    r"esporto|importo|cambio|trovo|imposto|configuro|carico|scarico|condivido|sposto|chiudo|apro|stampo|inserisco|assegno|"
+    r"registro|creare|fare|aggiungere|modificare|attivare|collegare|trovare|impostare|configurare)\b"
+    r"|how\s+(?:do|can|could|should|would|shall)\s+(?:i|we|you|one)\s+\w+|how\s+to\s+\w+"
+    r"|where\s+(?:do|can|could|should)\s+(?:i|we|you|one)\s+(?:find|set|change|turn|switch|enable|disable|see|create|add|"
+    r"configure|connect|upload|download|export|import|edit|manage|invite|activate)\b"
+    r")")
+
+
+def is_howto_question(text: str) -> bool:
+    """«Wie/Wo mache ich …?» in den vier Sprachen: eine Frage zur Bedienung von hocX (Hilfe), nie eine Datenfrage."""
+    folded = _fold(text)
+    # «noch» fragt nach einem Stand («Wo können wir noch Skonto abziehen?», «Wie kann ich das noch erledigen?»)
+    return bool(_HOWTO.search(folded)) and not re.search(r"\b(?:noch|encore|ancora|still)\b", folded)
+
+
 @dataclass(frozen=True)
 class DocHit:
     id: str

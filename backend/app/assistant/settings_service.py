@@ -62,16 +62,20 @@ TARIFF_STAGES = ("S", "M", "L")
 
 _GEMMA = "google/gemma-4-31B-it"
 _MINISTRAL = "mistralai/Ministral-3-14B-Instruct-2512"
-_MISTRAL_SMALL = "mistralai/Mistral-Small-4-119B-2603"
+# Entscheid 26.12.2026 (Modellvergleich Testset 259, release-1.19/ki-eval-MODELLVERGLEICH-2026-12-25.md): alle
+# Stufen Gemma 4 31B, Rückfall überall Ministral 3 14B (gleicher Preis, kein Beta). Gemma auf M/L: 229/259 statt
+# 175/259 mit Mistral Small 4, Quellen 91 %, Zahlen 96 %, halbe Kosten je Datenfrage. Tarife je Stufe unverändert.
+# Bisherige Standardtabellen, die eine Instanz unverändert gespeichert hat, ersetzt die Migration «assistant_models_gemma» (nur bei
+# exakter Gleichheit; eine angepasste Tabelle bleibt).
 DEFAULT_MODELS = ModelTable(
     R=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=400, weight_in=0.16, weight_out=0.32, tariff=0, price_in=0.20,
                  price_out=0.40),
     S=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=700, weight_in=0.16, weight_out=0.32, tariff=1, price_in=0.20,
                  price_out=0.40),
-    M=StageModel(model=_MISTRAL_SMALL, fallback=_GEMMA, max_tokens=900, weight_in=0.16, weight_out=0.60, tariff=5, price_in=0.20,
-                 price_out=0.75),
-    L=StageModel(model=_MISTRAL_SMALL, fallback=None, max_tokens=2500, weight_in=0.16, weight_out=0.60, tariff=25, price_in=0.20,
-                 price_out=0.75),
+    M=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=900, weight_in=0.16, weight_out=0.32, tariff=5, price_in=0.20,
+                 price_out=0.40),
+    L=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=2500, weight_in=0.16, weight_out=0.32, tariff=25, price_in=0.20,
+                 price_out=0.40),
 )
 
 

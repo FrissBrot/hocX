@@ -132,7 +132,7 @@ describe("EventAttendanceTab", () => {
     expect(screen.getByText(/2 aktive Links/)).toBeInTheDocument();
     expect(screen.getByText(/1 Antwort per Link/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Links zurückziehen" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Links zurückziehen" }));
     });

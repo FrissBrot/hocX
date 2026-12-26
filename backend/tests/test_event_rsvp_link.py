@@ -1,4 +1,4 @@
-"""An-/Abmelden per Link (1.19 Roadmap D1, Migration 2210): app/services/event_rsvp_link_service.py,
+"""An-/Abmelden per Link (1.19 Roadmap D1, Migration 2230): app/services/event_rsvp_link_service.py,
 routes/public_event_rsvp.py, Schalter und «Links zurückziehen» im Termin, Zugangslinks, Assistent."""
 from __future__ import annotations
 

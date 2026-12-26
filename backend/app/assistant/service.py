@@ -108,7 +108,9 @@ ROUTER_SYSTEM = (
     "greeting = Gruss oder Dank; off_topic = alles ohne Bezug zu hocX (allgemeines Wissen, Texte schreiben, Code, "
     "Rechts- oder Steuerberatung); unclear = unklar. Fragen zu Lagern, Anlässen, Regeln, Material, Listen, Beschlüssen "
     "oder Personen der eigenen Organisation sind data, nie off_topic (z. B. «Was muss ins Gepäck fürs Lager?», «Wann kommt "
-    "der Samichlaus?», «Welche Listen gibt es?»). «Wie mache ich …» ist help.\n"
+    "der Samichlaus?», «Welche Listen gibt es?»). «Wie mache ich …» ist help, auch wenn ein Bereich darin vorkommt: «Wie lege "
+    "ich eine neue Pendenz an?», «Wo schalte ich den Assistenten ein?», «Wie verbinde ich Claude mit hocX?», «Comment créer "
+    "une tâche ?», «How do I create a task?» sind help; data nur für Fragen nach vorhandenen Inhalten.\n"
     "Zu hocX gehören auch: Export und PDF von Protokollen, Farben, Schriften und Erscheinungsbild (Corporate Design, "
     "Brand Studio), Status von Protokollen, Rollen, Abo und Anbindungen an andere Systeme. Die Mitgliederdatenbanken "
     "der Verbände sind hitobito-Instanzen und mit hocX verbindbar (Externe Quellen): JublaDB (db.jubla.ch), "
@@ -118,10 +120,12 @@ ROUTER_SYSTEM = (
     "(Fachwörter wie Pendenz, Protokoll, Termin, Abgabe, Rolle, Recht, Vorlage).\n"
     "group (nur für path=data wichtig): todos = Pendenzen und Aufgaben (wer ist zuständig, ist etwas gebucht, reserviert "
     "oder gekauft, wie weit ist eine Planung, Anzahl Pendenzen); protocols = Protokolle, Beschlüsse, Regeln, was besprochen "
-    "wurde; events = Termine, Anwesenheit einzelner Termine; files = Dateien und deren Inhalt; lists = Listen (Material, "
+    "wurde; events = Termine, Lager und Anlässe mit Datum, Ort, Zeit, Organisation und Leitung («Wo war das Sommerlager?», «Wer "
+    "leitet das Lager?», «Wann ist die nächste HV?»), Anwesenheit einzelner Termine; files = Dateien und deren Inhalt; lists = Listen (Material, "
     "Ämtli, Mitglieder, Gruppen, Anzahl Einträge einer Liste); stats = Zahlen zu Anwesenheit, Zusagen, Abmeldungen, "
     "Statistik, Vergleiche über Zeiträume; finance = Finanzzahlen (Ergebnis, Ertrag, Aufwand, offene oder überfällige "
-    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt); projects = Projekte, Lager, Anlässe und Aufträge als Ganzes (welche laufen, was beim Projekt noch offen ist, Budget eines Projekts); people = andere Personen und Mitglieder (Eintritt, Austritt, "
+    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt); projects = Projekte und Aufträge als Ganzes (welche Projekte laufen, was beim Projekt noch offen ist, Budget eines Projekts; "
+    "Ort, Datum oder Leitung eines Lagers oder Anlasses ist events); people = andere Personen und Mitglieder (Eintritt, Austritt, "
     "Gruppe, Funktion); access = was eine ANDERE Person sehen oder bearbeiten darf, wer etwas darf; mixed = mehreres "
     "oder unklar. path=access nur für den EIGENEN Zugriff («warum sehe ich …»); «Kann [Person 3] … sehen?», «Wer darf …?» "
     "ist path=data mit group=access. «Was muss ich bis wann erledigen/abgeben?» ist path=data mit group=todos. BEREICH DER SEITE (fester Code wie files, todos, "
@@ -633,11 +637,17 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
         # bearbeiten?», «Wann ist [Person 3] ausgetreten?») gehören zu den Werkzeugen, nie in den Hilfe-Pfad
         about_others = mentions_other_person(anon, user, sent_question)
         person_kind = knowledge.person_question(question, other_person=about_others)
+        howto = person_kind is None and knowledge.is_howto_question(question)
         if person_kind is not None:
             about_others = True
             if path != "data" or data.get("group") not in data_service.GROUPS or data.get("group") == "mixed" or person_kind == "access":
                 data = {**data, "group": person_kind}
             path = "data"
+        elif path in ("data", "off_topic", "unclear", "help") and howto:
+            # 1.19 (Modellvergleich 26.12.): «Wie lege ich … an?», «Wo schalte ich … ein?» ist immer Hilfe, auch wenn die
+            # Einordnung wegen eines Bereichs (Pendenz, Termin) «data» meldet. Lokale Regel, kein Modell. Kein Rückfall in
+            # die Daten (unten): dort steht nie, wie man etwas bedient - besser «nichts gefunden» mit passenden Seiten
+            path = "help"
         if path == "off_topic" and knowledge.is_domain_question(f"{question} {search_de}"):
             path = "help"  # nennt etwas aus hocX (z. B. JublaDB/MiData): nie als fachfremd ablehnen
         if path == "off_topic" and data.get("confidence") == "high":
@@ -665,7 +675,7 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
     # Schicht 2 (Hilfe-Pfad); eigene Fehlerbehandlung des Modellaufrufs in ``_help``
     return _help(db, user, account, usage, platform, question=question, sent_question=sent_question, search_de=search_de,
                  area=area, lang=lang, started=started, anon=anon, located=located, path=path, about_others=about_others,
-                 context=context, fallback=path == "help", context_withheld=context_withheld, context_bind=context_bind,
+                 context=context, fallback=path == "help" and not howto, context_withheld=context_withheld, context_bind=context_bind,
                  progress=progress, cancel=cancel)
 
 

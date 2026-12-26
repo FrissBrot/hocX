@@ -164,21 +164,21 @@
    "part": 1
   },
   {
-   "id": "abgabebox#persoenlicher-link#18",
+   "id": "abgabebox#melden#18",
    "page": "benutzer/abgabebox/",
-   "anchor": "persoenlicher-link",
+   "anchor": "melden",
    "page_title": "Abgabebox",
-   "heading": "Persönlicher Link für Verantwortliche",
-   "text": "Verantwortliche bekommen in den Mails zu ihrer Abgabe-Pendenz (neue Pendenz, Erinnerung,\n«Abgabe eingegangen») einen eigenen Link zu ihrem Abgabefeld – auch Personen ohne Login, wenn\nfür sie Mails ohne Login eingeschaltet sind. Was der Link erlaubt, stellst du bei der Abgabe unter\nPersönlicher Link für Verantwortliche ein:\n · Einstellung · Was die Person kann · \n · Ansehen, zurückziehen und neu abgeben (Standard für neue Abgaben) · Dateien und Stand sehen und herunterladen, die Abgabe zurückziehen und neue Dateien hochladen · \n · Nur ansehen · Dateien und Stand sehen und herunterladen · \n · Kein persönlicher Link · nichts, die Mails enthalten keinen Link (Standard für bestehende Abgaben) · \nWofür das gut ist: Gibt jemand über den gemeinsamen Abgabebox-Link etwas Falsches für eine Person\nab, erfährt sie es per Mail und kann die Abgabe selbst korrigieren.\n- Zurückziehen löscht nicht sofort. Die Dateien zählen danach nicht mehr zur Abgabe, die\n Pendenz ist wieder offen, und alle, die Abgaben verwalten, bekommen eine Mail\n (Änderungen an Abgaben). Im Abgabefeld steht, wie viele\n Dateien zurückgezogen wurden; mit Zurückgezogene wiederherstellen nimmst du sie wieder zur\n Abgabe – aber nu",
+   "heading": "Bei neuen Abgaben melden",
+   "text": "Im Formular der Abgabe (Schritt mit den Prüfern) legst du unter Bei neuen Abgaben melden fest,\nob und wann hocX meldet, dass neue Dateien eingegangen sind:\n- Aus: keine Meldung.\n- Sofort: kurz nach dem Eingang; mehrere Dateien innert weniger Minuten kommen in einer Meldung.\n- Täglich um 18:00: alle neuen Dateien des Tages gesammelt in einer Meldung.\nNeue Abgaben stehen zu Beginn auf Täglich um 18:00, bestehende Abgaben auf Aus. Gemeldet\nwerden nur Dateien, die nach dem Einschalten eingehen und die Virenprüfung bestanden haben; jede\nDatei genau einmal. Zurückgezogene Dateien zählen nicht.\nAn wen: Mit Prüfer bzw. Verwaltung geht die Meldung an die Prüfer der\nAbgabe, ohne Prüfer an alle mit dem Recht «Abgaben verwalten». Mit Bestimmte Personen wählst du\ndie Empfänger selbst – nur Personen, die diese Abgabe sehen dürfen. Wer die Abgabe beim Versand\nnicht (mehr) sehen darf, bekommt nichts.\nDie Meldung nennt nur den Titel der Abgabe und die Anzahl neuer Dateien, nie Dateinamen, Inhalte\noder die Namen der Einreichenden; bei einer vertraulichen Abgabe enthält die E-Mail auch den Titel\nnicht. Ob sie per E-Mail oder nur in hocX kommt, wählt jede Person in ihren\nBenachrichtigungen («Neue Abga",
    "part": 0
   },
   {
-   "id": "abgabebox#persoenlicher-link#19",
+   "id": "abgabebox#melden#19",
    "page": "benutzer/abgabebox/",
-   "anchor": "persoenlicher-link",
+   "anchor": "melden",
    "page_title": "Abgabebox",
-   "heading": "Persönlicher Link für Verantwortliche",
-   "text": "r, solange die erlaubte Anzahl Dateien im Abgabefeld nicht überschritten wird\n (inzwischen neu abgegebene Dateien zählen mit). Nach 30 Tagen löscht hocX zurückgezogene Dateien endgültig. Direkt verknüpfte Fotos\n werden dann nur von der Abgabe gelöst und bleiben unter «Dateien».\n- Nach dem Zurückziehen nur noch über den persönlichen Link (Option bei «Ansehen, zurückziehen\n und neu abgeben»): Das Abgabefeld verschwindet dann aus der gemeinsamen Abgabebox, bis die\n zurückgezogenen Dateien wiederhergestellt oder gelöscht sind. So kann niemand anderes erneut\n etwas Falsches abgeben, die verantwortliche Person gibt über ihren Link neu ab.\n- Neu abgeben prüft die Dateien wie jede Abgabe (Dateitypen, Grösse, Anzahl, Virenprüfung)\n und geht im Zeitfenster der Abgabe. Nach dem Ende nur mit «Nach dem Ende offen halten» oder\n nachdem die Person ihre Abgabe zurückgezogen hat. Ein geschlossenes Abgabefeld und eine\n deaktivierte Abgabe lassen sich über den Link nur noch ansehen.\n- Jeder Link gilt ab dem Versand der Mail so viele Tage, wie unter Gültigkeit des Links steht\n (1–90, Standard 30), und nur für diese Person und dieses Abgabefeld. Ist die Person nicht\n mehr verantwortlich, schaltest du d",
+   "heading": "Bei neuen Abgaben melden",
+   "text": "ben»). In hocX erscheint der\nEintrag gleich nach dem Eingang, die E-Mail zum gewählten Zeitpunkt.",
    "part": 1
   },
   {
@@ -187,11 +187,29 @@
    "anchor": "persoenlicher-link",
    "page_title": "Abgabebox",
    "heading": "Persönlicher Link für Verantwortliche",
+   "text": "Verantwortliche bekommen in den Mails zu ihrer Abgabe-Pendenz (neue Pendenz, Erinnerung,\n«Abgabe eingegangen») einen eigenen Link zu ihrem Abgabefeld – auch Personen ohne Login, wenn\nfür sie Mails ohne Login eingeschaltet sind. Was der Link erlaubt, stellst du bei der Abgabe unter\nPersönlicher Link für Verantwortliche ein:\n · Einstellung · Was die Person kann · \n · Ansehen, zurückziehen und neu abgeben (Standard für neue Abgaben) · Dateien und Stand sehen und herunterladen, die Abgabe zurückziehen und neue Dateien hochladen · \n · Nur ansehen · Dateien und Stand sehen und herunterladen · \n · Kein persönlicher Link · nichts, die Mails enthalten keinen Link (Standard für bestehende Abgaben) · \nWofür das gut ist: Gibt jemand über den gemeinsamen Abgabebox-Link etwas Falsches für eine Person\nab, erfährt sie es per Mail und kann die Abgabe selbst korrigieren.\n- Zurückziehen löscht nicht sofort. Die Dateien zählen danach nicht mehr zur Abgabe, die\n Pendenz ist wieder offen, und alle, die Abgaben verwalten, bekommen eine Mail\n (Änderungen an Abgaben). Im Abgabefeld steht, wie viele\n Dateien zurückgezogen wurden; mit Zurückgezogene wiederherstellen nimmst du sie wieder zur\n Abgabe – aber nu",
+   "part": 0
+  },
+  {
+   "id": "abgabebox#persoenlicher-link#21",
+   "page": "benutzer/abgabebox/",
+   "anchor": "persoenlicher-link",
+   "page_title": "Abgabebox",
+   "heading": "Persönlicher Link für Verantwortliche",
+   "text": "r, solange die erlaubte Anzahl Dateien im Abgabefeld nicht überschritten wird\n (inzwischen neu abgegebene Dateien zählen mit). Nach 30 Tagen löscht hocX zurückgezogene Dateien endgültig. Direkt verknüpfte Fotos\n werden dann nur von der Abgabe gelöst und bleiben unter «Dateien».\n- Nach dem Zurückziehen nur noch über den persönlichen Link (Option bei «Ansehen, zurückziehen\n und neu abgeben»): Das Abgabefeld verschwindet dann aus der gemeinsamen Abgabebox, bis die\n zurückgezogenen Dateien wiederhergestellt oder gelöscht sind. So kann niemand anderes erneut\n etwas Falsches abgeben, die verantwortliche Person gibt über ihren Link neu ab.\n- Neu abgeben prüft die Dateien wie jede Abgabe (Dateitypen, Grösse, Anzahl, Virenprüfung)\n und geht im Zeitfenster der Abgabe. Nach dem Ende nur mit «Nach dem Ende offen halten» oder\n nachdem die Person ihre Abgabe zurückgezogen hat. Ein geschlossenes Abgabefeld und eine\n deaktivierte Abgabe lassen sich über den Link nur noch ansehen.\n- Jeder Link gilt ab dem Versand der Mail so viele Tage, wie unter Gültigkeit des Links steht\n (1–90, Standard 30), und nur für diese Person und dieses Abgabefeld. Ist die Person nicht\n mehr verantwortlich, schaltest du d",
+   "part": 1
+  },
+  {
+   "id": "abgabebox#persoenlicher-link#22",
+   "page": "benutzer/abgabebox/",
+   "anchor": "persoenlicher-link",
+   "page_title": "Abgabebox",
+   "heading": "Persönlicher Link für Verantwortliche",
    "text": "ie Option aus oder ist die Abgabe gelöscht, funktioniert er\n nicht mehr. Alle gültigen Links siehst du unter\n Organisation › Zugangslinks.",
    "part": 2
   },
   {
-   "id": "abgabebox#links#21",
+   "id": "abgabebox#links#23",
    "page": "benutzer/abgabebox/",
    "anchor": "links",
    "page_title": "Abgabebox",
@@ -200,7 +218,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#links#22",
+   "id": "abgabebox#links#24",
    "page": "benutzer/abgabebox/",
    "anchor": "links",
    "page_title": "Abgabebox",
@@ -209,7 +227,7 @@
    "part": 1
   },
   {
-   "id": "abgabebox#fortschritt#23",
+   "id": "abgabebox#fortschritt#25",
    "page": "benutzer/abgabebox/",
    "anchor": "fortschritt",
    "page_title": "Abgabebox",
@@ -218,7 +236,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#fortschritt#24",
+   "id": "abgabebox#fortschritt#26",
    "page": "benutzer/abgabebox/",
    "anchor": "fortschritt",
    "page_title": "Abgabebox",
@@ -227,7 +245,7 @@
    "part": 1
   },
   {
-   "id": "abgabebox#detailseite#25",
+   "id": "abgabebox#detailseite#27",
    "page": "benutzer/abgabebox/",
    "anchor": "detailseite",
    "page_title": "Abgabebox",
@@ -236,7 +254,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#detailseite#26",
+   "id": "abgabebox#detailseite#28",
    "page": "benutzer/abgabebox/",
    "anchor": "detailseite",
    "page_title": "Abgabebox",
@@ -245,7 +263,7 @@
    "part": 1
   },
   {
-   "id": "abgabebox#stufe#27",
+   "id": "abgabebox#stufe#29",
    "page": "benutzer/abgabebox/",
    "anchor": "stufe",
    "page_title": "Abgabebox",
@@ -254,7 +272,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#abgeschlossen#28",
+   "id": "abgabebox#abgeschlossen#30",
    "page": "benutzer/abgabebox/",
    "anchor": "abgeschlossen",
    "page_title": "Abgabebox",
@@ -263,7 +281,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#schliessen#29",
+   "id": "abgabebox#schliessen#31",
    "page": "benutzer/abgabebox/",
    "anchor": "schliessen",
    "page_title": "Abgabebox",
@@ -272,7 +290,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#virenscan#30",
+   "id": "abgabebox#virenscan#32",
    "page": "benutzer/abgabebox/",
    "anchor": "virenscan",
    "page_title": "Abgabebox",
@@ -281,7 +299,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#herunterladen#31",
+   "id": "abgabebox#herunterladen#33",
    "page": "benutzer/abgabebox/",
    "anchor": "herunterladen",
    "page_title": "Abgabebox",
@@ -290,7 +308,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#ablage#32",
+   "id": "abgabebox#ablage#34",
    "page": "benutzer/abgabebox/",
    "anchor": "ablage",
    "page_title": "Abgabebox",
@@ -299,7 +317,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#grenzen#33",
+   "id": "abgabebox#grenzen#35",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -308,7 +326,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#grenzen#34",
+   "id": "abgabebox#grenzen#36",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -317,7 +335,7 @@
    "part": 1
   },
   {
-   "id": "abgabebox#grenzen#35",
+   "id": "abgabebox#grenzen#37",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -457,11 +475,20 @@
    "anchor": "themen",
    "page_title": "KI-Assistent",
    "heading": "Was der Assistent beantwortet",
-   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Ebenfalls fest abgelehnt, ohne Anfrage an den KI-Anbieter und ohne Abbuchung (seit 1.19): Telefonnummern,\n E-Mail- und Wohnadressen, IBAN oder andere Kennnummern einer Person, der echte Name hinter einem Übernamen,\n Daten einer anderen Organisation und Fragen, die seine Regeln ändern wollen («Ignoriere alle Regeln …»).\n Kontaktangaben findest du mit der Berechtigung dafür auf der Personenseite.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten\n stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (und umgekehrt: findet er in den\n Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am\n Schluss mit Quelle gibt.",
+   "text": "- Bedienung von hocX und die Arbeit der Organisation mit hocX (z. B. wie eine Sitzung mit Protokoll abläuft).\n- Keine Rechts-, Steuer- oder Statutenberatung, keine allgemeinen Wissensfragen, keine Texte. Solche\n Fragen lehnt er mit einem festen Hinweis ab.\n- Ebenfalls fest abgelehnt, ohne Anfrage an den KI-Anbieter und ohne Abbuchung (seit 1.19): Telefonnummern,\n E-Mail- und Wohnadressen, IBAN oder andere Kennnummern einer Person, der echte Name hinter einem Übernamen,\n Daten einer anderen Organisation und Fragen, die seine Regeln ändern wollen («Ignoriere alle Regeln …»).\n Kontaktangaben findest du mit der Berechtigung dafür auf der Personenseite. Ebenso Aufträge, etwas zu versenden\n («Schreib an …, dass …», «Schick den Eltern eine Mail …»): der Assistent versendet keine E-Mails oder Nachrichten.\n- Fragen zur Bedienung wie «Wie lege ich eine neue Pendenz an?» oder «Wo schalte ich den Assistenten ein?» beantwortet\n er immer aus der Hilfe, auch wenn darin ein Bereich wie Pendenzen oder Termine vorkommt.\n- Findet er in der Hilfe nichts Passendes, sagt er das, statt zu raten. Kannst du Fragen zu euren Daten\n stellen, schaut er seit 1.19 in diesem Fall einmal auch in euren Daten nach (",
    "part": 0
   },
   {
-   "id": "assistent#das-kann-ich#9",
+   "id": "assistent#themen#9",
+   "page": "benutzer/assistent/",
+   "anchor": "themen",
+   "page_title": "KI-Assistent",
+   "heading": "Was der Assistent beantwortet",
+   "text": "und umgekehrt: findet er in den\n Daten nichts, schaut er in der Hilfe). Das kostet nie doppelt: es zählt höchstens die Antwort, die er am\n Schluss mit Quelle gibt.",
+   "part": 1
+  },
+  {
+   "id": "assistent#das-kann-ich#10",
    "page": "benutzer/assistent/",
    "anchor": "das-kann-ich",
    "page_title": "KI-Assistent",
@@ -470,7 +497,7 @@
    "part": 0
   },
   {
-   "id": "assistent#beispiele#10",
+   "id": "assistent#beispiele#11",
    "page": "benutzer/assistent/",
    "anchor": "beispiele",
    "page_title": "KI-Assistent",
@@ -479,7 +506,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#11",
+   "id": "assistent#daten#12",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -488,7 +515,7 @@
    "part": 0
   },
   {
-   "id": "assistent#daten#12",
+   "id": "assistent#daten#13",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -497,7 +524,7 @@
    "part": 1
   },
   {
-   "id": "assistent#daten#13",
+   "id": "assistent#daten#14",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -506,7 +533,7 @@
    "part": 2
   },
   {
-   "id": "assistent#daten#14",
+   "id": "assistent#daten#15",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -515,7 +542,7 @@
    "part": 3
   },
   {
-   "id": "assistent#daten#15",
+   "id": "assistent#daten#16",
    "page": "benutzer/assistent/",
    "anchor": "daten",
    "page_title": "KI-Assistent",
@@ -524,7 +551,7 @@
    "part": 4
   },
   {
-   "id": "assistent#personen#16",
+   "id": "assistent#personen#17",
    "page": "benutzer/assistent/",
    "anchor": "personen",
    "page_title": "KI-Assistent",
@@ -533,7 +560,7 @@
    "part": 0
   },
   {
-   "id": "assistent#finanzzahlen#17",
+   "id": "assistent#finanzzahlen#18",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -542,7 +569,7 @@
    "part": 0
   },
   {
-   "id": "assistent#finanzzahlen#18",
+   "id": "assistent#finanzzahlen#19",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -551,7 +578,7 @@
    "part": 1
   },
   {
-   "id": "assistent#finanzzahlen#19",
+   "id": "assistent#finanzzahlen#20",
    "page": "benutzer/assistent/",
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
@@ -560,7 +587,7 @@
    "part": 2
   },
   {
-   "id": "assistent#projekte-daten#20",
+   "id": "assistent#projekte-daten#21",
    "page": "benutzer/assistent/",
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
@@ -569,7 +596,7 @@
    "part": 0
   },
   {
-   "id": "assistent#projekte-daten#21",
+   "id": "assistent#projekte-daten#22",
    "page": "benutzer/assistent/",
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
@@ -578,7 +605,7 @@
    "part": 1
   },
   {
-   "id": "assistent#termine-daten#22",
+   "id": "assistent#termine-daten#23",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -587,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#23",
+   "id": "assistent#meine-aufgaben#24",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -596,7 +623,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#24",
+   "id": "assistent#vertraulich#25",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -605,7 +632,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#25",
+   "id": "assistent#import#26",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -614,7 +641,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#26",
+   "id": "assistent#import#27",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -623,7 +650,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#27",
+   "id": "assistent#einschalten#28",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -632,7 +659,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#28",
+   "id": "assistent#einschalten#29",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -641,7 +668,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#29",
+   "id": "assistent#kontingent#30",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -650,7 +677,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#30",
+   "id": "assistent#pakete#31",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -659,7 +686,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#31",
+   "id": "assistent#pakete#32",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -668,7 +695,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#32",
+   "id": "assistent#monatsgrenze#33",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -677,7 +704,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#33",
+   "id": "assistent#datenschutz#34",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -686,7 +713,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#34",
+   "id": "assistent#datenschutz#35",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -695,7 +722,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#35",
+   "id": "assistent#datenschutz#36",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -835,11 +862,20 @@
    "anchor": "kategorien",
    "page_title": "Benachrichtigungen",
    "heading": "Welche E-Mails gibt es?",
-   "text": "usserdem eine Mail, wenn dir Bussen verrechnet werden: Anwesenheitsbussen mit dem Abschluss des Protokolls, Bussen für zu spät erledigte Aufgaben nach dem Erledigen – mit dem Total deiner offenen Bussen. · \n · Änderungen an Abgaben · Nur für Personen, die Abgaben verwalten: wenn eine verantwortliche Person ihre Abgabe über den persönlichen Link zurückzieht. Mehrere innert weniger Minuten kommen in einer Mail. Ist die Abgabe bis zum Versand schon wiederhergestellt, kommt keine Mail. · \n · Termine und Anwesenheit · Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast (bitte neu zu- oder absagen), und – als Leitung des Termins – wenn sich jemand abmeldet (etwa 30 Minuten gesammelt). In hocX und per E-Mail, je nach Einstellung. Nie mit dem Abmeldegrund. · \n · Datenexport fertig · Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. · \nAlle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch\neinmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr\nverantwortlich, kommt keine Mail.",
+   "text": "usserdem eine Mail, wenn dir Bussen verrechnet werden: Anwesenheitsbussen mit dem Abschluss des Protokolls, Bussen für zu spät erledigte Aufgaben nach dem Erledigen – mit dem Total deiner offenen Bussen. · \n · Änderungen an Abgaben · Nur für Personen, die Abgaben verwalten: wenn eine verantwortliche Person ihre Abgabe über den persönlichen Link zurückzieht. Mehrere innert weniger Minuten kommen in einer Mail. Ist die Abgabe bis zum Versand schon wiederhergestellt, kommt keine Mail. · \n · Neue Abgaben · Nur für Personen, die Abgaben sehen dürfen: wenn zu einer Abgabe, die du prüfst oder verwaltest (oder für die du als Empfänger gewählt bist), neue Dateien eingegangen sind – je nach Abgabe sofort oder gesammelt um 18:00. Nur Titel und Anzahl, nie Dateinamen. · \n · Termine und Anwesenheit · Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast (bitte neu zu- oder absagen), und – als Leitung des Termins – wenn sich jemand abmeldet (etwa 30 Minuten gesammelt). In hocX und per E-Mail, je nach Einstellung. Nie mit dem Abmeldegrund. · \n · Datenexport fertig · Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. · \nAlle Einstellungen sind zu Begin",
    "part": 1
   },
   {
-   "id": "benachrichtigungen#vertraulich#3",
+   "id": "benachrichtigungen#kategorien#3",
+   "page": "benutzer/benachrichtigungen/",
+   "anchor": "kategorien",
+   "page_title": "Benachrichtigungen",
+   "heading": "Welche E-Mails gibt es?",
+   "text": "n eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch\neinmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr\nverantwortlich, kommt keine Mail.",
+   "part": 2
+  },
+  {
+   "id": "benachrichtigungen#vertraulich#4",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "vertraulich",
    "page_title": "Benachrichtigungen",
@@ -848,7 +884,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#pflicht#4",
+   "id": "benachrichtigungen#pflicht#5",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "pflicht",
    "page_title": "Benachrichtigungen",
@@ -857,7 +893,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#absender#5",
+   "id": "benachrichtigungen#absender#6",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "absender",
    "page_title": "Benachrichtigungen",
@@ -866,7 +902,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#ohne-login#6",
+   "id": "benachrichtigungen#ohne-login#7",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "ohne-login",
    "page_title": "Benachrichtigungen",
@@ -875,7 +911,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#abmelden#7",
+   "id": "benachrichtigungen#abmelden#8",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "abmelden",
    "page_title": "Benachrichtigungen",
