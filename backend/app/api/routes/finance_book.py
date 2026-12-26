@@ -18,8 +18,17 @@ from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models.entities import FinanceBook
-from app.schemas.finance_book import FinanceBookCreate, FinanceBookRead, FinanceBookRename
-from app.services import finance_book_service, ledger_service, public_id_service
+from app.core import accounting_switch
+from app.schemas.finance_book import (
+    BookMethodPreview,
+    BookMethodSwitch,
+    FinanceBookCreate,
+    FinanceBookRead,
+    FinanceBookRename,
+    MethodPreviewEntry,
+    MethodPreviewLine,
+)
+from app.services import finance_book_service, finance_method_service, ledger_service, public_id_service
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -151,4 +160,80 @@ def unarchive_book(book_id: uuid.UUID, db: Session = Depends(get_db), user: Curr
         db.rollback()
         raise HTTPException(status_code=400, detail="Book could not be unarchived") from exc
     audit.log(db, action="finance_book.unarchived", actor=user, entity_type="finance_book", entity_id=book.id)
+    return _read(book)
+
+
+# ── Methode umstellen: Kassenbuch -> doppelte Buchhaltung (1.19 Finanz-Reste C3) ─────────────────
+
+
+def _switch_access(db: Session, user: CurrentUser) -> None:
+    """Wie «Buchhaltung einschalten» (PUT /finance/accounting/settings): Einstellungen und Finanzen verwalten, Abo-
+    Funktion Buchhaltung voll gebucht (auch bei noch ausgeschaltetem Organisationsschalter, Standard-Buch)."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.FINANCE, write=True)
+    access = accounting_switch.booked_access(db, user.current_tenant_id)
+    if access != "full":
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "feature_read_only" if access == "read_only" else "feature_not_booked",
+                    "message": "Feature 'accounting' nicht voll gebucht", "params": {"feature": F.ACCOUNTING.value}},
+        )
+
+
+def _method_error(exc: finance_method_service.MethodSwitchError) -> HTTPException:
+    status_code = 409 if exc.code in ("already_double", "book_archived", "accounting_disabled", "open_items_inconsistent") else 422
+    return HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)})
+
+
+@router.post("/finance/books/{book_id}/method-preview", response_model=BookMethodPreview)
+def preview_method_switch(
+    book_id: uuid.UUID, payload: BookMethodSwitch, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau der Eröffnungsbuchungen der Umstellung (nichts gespeichert: SAVEPOINT, danach verworfen)."""
+    _switch_access(db, user)
+    book = _book_or_404(db, user, book_id)
+    try:
+        data = finance_method_service.preview(db, book, chart=payload.chart, actor_user_id=user.user_id)
+    except finance_method_service.MethodSwitchError as exc:
+        # Der SAVEPOINT der Vorschau ist schon verworfen; hier wurde nichts geschrieben
+        raise _method_error(exc) from exc
+    return BookMethodPreview(
+        book_id=data.book_id, chart=data.chart, accounts_added=data.accounts_added,
+        receivables=data.receivables, receivables_rappen=data.receivables_rappen,
+        payables=data.payables, payables_rappen=data.payables_rappen, skipped=data.skipped,
+        entries=[
+            MethodPreviewEntry(
+                entry_date=e.entry_date, description=e.description, kind=e.kind, document_number=e.document_number,
+                lines=[MethodPreviewLine(account_number=ln.account_number, account_name=ln.account_name,
+                                         debit_rappen=ln.debit_rappen, credit_rappen=ln.credit_rappen, currency=ln.currency)
+                       for ln in e.lines],
+            )
+            for e in data.entries
+        ],
+    )
+
+
+@router.post("/finance/books/{book_id}/method", response_model=FinanceBookRead)
+def switch_method(
+    book_id: uuid.UUID, payload: BookMethodSwitch, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Buch auf doppelte Buchhaltung umstellen (Vorlage, Geldkonten, offene Posten eröffnen). Auditiert."""
+    _switch_access(db, user)
+    book = _book_or_404(db, user, book_id)
+    try:
+        result = finance_method_service.switch(db, book, chart=payload.chart, actor_user_id=user.user_id)
+    except finance_method_service.MethodSwitchError as exc:
+        db.rollback()
+        raise _method_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Method could not be switched") from exc
+    audit.log(
+        db, action="finance_book.method_switched", actor=user, entity_type="finance_book", entity_id=book.id,
+        details={"method": book.method, "chart": book.chart, "accounts_added": result.added,
+                 **({"opened": result.opened} if result.opened else {})},
+        commit=False,
+    )
+    db.commit()
     return _read(book)

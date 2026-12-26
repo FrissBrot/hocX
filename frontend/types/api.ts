@@ -3687,6 +3687,25 @@ export type AccountingMoneyAccount = {
 
 export type AccountingChartKey = "jugendverein" | "verein";
 
+// Methode umstellen Kassenbuch -> doppelt (1.19 C3): Vorschau der Eröffnungsbuchungen (Beträge in Rappen)
+export type BookMethodPreview = {
+  book_id: string;
+  chart: "jugendverein" | "verein";
+  accounts_added: number;
+  receivables: number;
+  receivables_rappen: number;
+  payables: number;
+  payables_rappen: number;
+  skipped: string[];
+  entries: {
+    entry_date: string;
+    description: string;
+    kind: "receivable" | "payable";
+    document_number: string | null;
+    lines: { account_number: string | null; account_name: string; debit_rappen: number; credit_rappen: number; currency: string }[];
+  }[];
+};
+
 export type AccountingSettings = {
   enabled: boolean;
   chart: AccountingChartKey | null;

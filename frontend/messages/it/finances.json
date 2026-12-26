@@ -1005,6 +1005,35 @@
       "archived": "Un libro archiviato non può essere quello predefinito.",
       "default_missing": "Impossibile creare il libro predefinito.",
       "generic": "Azione non riuscita."
+    },
+    "methodSwitch": {
+      "menu": "Passa alla contabilità in partita doppia",
+      "title": "Passa «{book}» alla contabilità in partita doppia",
+      "submit": "Cambia",
+      "done": "Il libro ora usa la contabilità in partita doppia.",
+      "lead": "hocX crea il piano dei conti e apre le fatture clienti e fornitori non pagate come debitori e creditori (solo la parte aperta). L’anteprima mostra esattamente queste registrazioni.",
+      "loading": "Calcolo dell’anteprima …",
+      "summary": "Verranno aperte {receivables, plural, one {# fattura cliente} other {# fatture clienti}} ({receivablesAmount}) e {payables, plural, one {# fattura fornitore} other {# fatture fornitori}} ({payablesAmount}).",
+      "skipped": "Non aperte (dati contraddittori, segnalate dal controllo): {numbers}",
+      "noEntries": "Nessuna fattura aperta – nessuna registrazione di apertura.",
+      "colDate": "Data",
+      "colDocument": "Documento",
+      "colAccount": "Conto",
+      "colDebit": "Dare",
+      "colCredit": "Avere",
+      "kind": {
+        "receivable": "Fattura",
+        "payable": "Fattura fornitore"
+      },
+      "rules": "Data = data della fattura; se cade in un esercizio chiuso o in un periodo IVA già conteggiato, il primo giorno aperto. Le registrazioni esistenti e gli esercizi chiusi restano invariati. Non è possibile tornare al libro cassa.",
+      "errors": {
+        "already_double": "Il libro usa già la contabilità in partita doppia.",
+        "book_archived": "Un libro archiviato non può essere cambiato.",
+        "accounting_disabled": "Attiva prima la contabilità dell’organizzazione.",
+        "open_items_inconsistent": "Le partite aperte sono contraddittorie; controlla prima la verifica.",
+        "chart_required": "Scegli un piano dei conti.",
+        "generic": "Il cambio non è riuscito."
+      }
     }
   },
   "budget": {

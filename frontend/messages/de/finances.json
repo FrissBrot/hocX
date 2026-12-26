@@ -1005,6 +1005,35 @@
       "archived": "Ein archiviertes Buch kann nicht Standard sein.",
       "default_missing": "Standard-Buch konnte nicht angelegt werden.",
       "generic": "Die Aktion ist fehlgeschlagen."
+    },
+    "methodSwitch": {
+      "menu": "Auf doppelte Buchhaltung umstellen",
+      "title": "«{book}» auf doppelte Buchhaltung umstellen",
+      "submit": "Umstellen",
+      "done": "Das Buch führt jetzt die doppelte Buchhaltung.",
+      "lead": "hocX legt den Kontenplan an und eröffnet offene Kunden- und Lieferantenrechnungen als Debitoren und Kreditoren (nur der offene Teil). Die Vorschau zeigt genau diese Buchungen.",
+      "loading": "Vorschau wird berechnet …",
+      "summary": "Eröffnet werden {receivables, plural, one {# Kundenrechnung} other {# Kundenrechnungen}} ({receivablesAmount}) und {payables, plural, one {# Lieferantenrechnung} other {# Lieferantenrechnungen}} ({payablesAmount}).",
+      "skipped": "Nicht eröffnet (Daten widersprüchlich, der Prüflauf meldet sie): {numbers}",
+      "noEntries": "Keine offenen Rechnungen – es entstehen keine Eröffnungsbuchungen.",
+      "colDate": "Datum",
+      "colDocument": "Beleg",
+      "colAccount": "Konto",
+      "colDebit": "Soll",
+      "colCredit": "Haben",
+      "kind": {
+        "receivable": "Rechnung",
+        "payable": "Lieferantenrechnung"
+      },
+      "rules": "Datum = Rechnungsdatum; liegt es in einem abgeschlossenen Geschäftsjahr oder einer abgerechneten MWST-Periode, der erste offene Tag. Bisherige Buchungen und abgeschlossene Jahre bleiben unverändert. Zurück zum Kassenbuch geht es nicht.",
+      "errors": {
+        "already_double": "Das Buch führt schon die doppelte Buchhaltung.",
+        "book_archived": "Ein archiviertes Buch kann nicht umgestellt werden.",
+        "accounting_disabled": "Zuerst die Buchhaltung der Organisation einschalten.",
+        "open_items_inconsistent": "Offene Posten sind widersprüchlich; bitte zuerst den Prüflauf ansehen.",
+        "chart_required": "Bitte einen Kontenrahmen wählen.",
+        "generic": "Die Umstellung ist fehlgeschlagen."
+      }
     }
   },
   "budget": {

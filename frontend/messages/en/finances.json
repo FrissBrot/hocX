@@ -1005,6 +1005,35 @@
       "archived": "An archived book cannot be the default.",
       "default_missing": "The default book could not be created.",
       "generic": "The action failed."
+    },
+    "methodSwitch": {
+      "menu": "Switch to double-entry bookkeeping",
+      "title": "Switch “{book}” to double-entry bookkeeping",
+      "submit": "Switch",
+      "done": "The book now uses double-entry bookkeeping.",
+      "lead": "hocX creates the chart of accounts and opens unpaid customer and supplier invoices as receivables and payables (only the open part). The preview shows exactly these entries.",
+      "loading": "Calculating preview …",
+      "summary": "{receivables, plural, one {# customer invoice} other {# customer invoices}} ({receivablesAmount}) and {payables, plural, one {# supplier invoice} other {# supplier invoices}} ({payablesAmount}) will be opened.",
+      "skipped": "Not opened (inconsistent data, reported by the integrity check): {numbers}",
+      "noEntries": "No open invoices – no opening entries will be created.",
+      "colDate": "Date",
+      "colDocument": "Document",
+      "colAccount": "Account",
+      "colDebit": "Debit",
+      "colCredit": "Credit",
+      "kind": {
+        "receivable": "Invoice",
+        "payable": "Supplier invoice"
+      },
+      "rules": "Date = invoice date; if it lies in a closed financial year or a settled VAT period, the first open day. Existing entries and closed years stay unchanged. Switching back to the cash book is not possible.",
+      "errors": {
+        "already_double": "The book already uses double-entry bookkeeping.",
+        "book_archived": "An archived book cannot be switched.",
+        "accounting_disabled": "Turn on the organisation’s bookkeeping first.",
+        "open_items_inconsistent": "Open items are inconsistent; please check the integrity run first.",
+        "chart_required": "Please choose a chart of accounts.",
+        "generic": "The switch failed."
+      }
     }
   },
   "budget": {
