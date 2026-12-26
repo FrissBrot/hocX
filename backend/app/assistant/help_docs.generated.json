@@ -574,7 +574,7 @@
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
    "heading": "Finanzzahlen",
-   "text": " rechnet er nicht.\nLieferantenrechnungen (seit 1.19, mit den Funktionen Finanzen und Geschäftspartner): Der Assistent beantwortet\nFragen wie «Welche Lieferantenrechnungen muss ich diese Woche zahlen?», «Welche sind überfällig?», «Wo können wir\nnoch Skonto abziehen?», «Welche warten auf die Freigabe?» oder «Haben wir die Rechnung von [Lieferant] bezahlt?».\nJe Rechnung kennt er den Status (Entwurf, offen, teilweise bezahlt, bezahlt, storniert), ob sie freigegeben ist,\nRechnungsdatum und Fälligkeit, Betrag, Vorsteuer, bezahlt, abgezogenes Skonto, Abschreibung und den offenen\nBetrag, die Skonto-Bedingung (Satz und letzter Tag, ob Skonto heute noch gilt und den Zahlbetrag mit Skonto)\nund ob die Rechnung schon in einem Zahlungsauftrag steht; zu einer einzelnen Rechnung auch die Zahlungen,\nSkonti und Abschreibungen mit Datum. Alle Beträge rechnet hocX wie in der Liste unter Kasse ›\nLieferantenrechnungen. Der Lieferant geht nur als Platzhalter an den KI-Anbieter (eine Firma als\n«[Partnerorganisation 1]», eine Person als «[Person 1]»); Adresse, IBAN, Referenzen, eure interne Nummer und die\nRechnungsnummer des Lieferanten, Mitteilungen und Notizen liest der Assistent nie.\nGeschäftspartner un",
+   "text": " rechnet er nicht.\nKonsolidierte Erfolgsrechnung (seit 1.19, mit der Funktion Buchhaltung): Fragen wie «Wie ist das Ergebnis der\nganzen Organisation über alle Kassen dieses Jahr?» oder «Wie viel haben wir zwischen den Büchern umgebucht?»\nbeantwortet der Assistent für ganze Monate mit Ertrag, Aufwand und Ergebnis über alle Bücher mit doppelter\nBuchhaltung, je Buch aufgeteilt, gerechnet wie die Gesamtsicht unter Kasse › Berichte. Kassenbücher nennt er\ndaneben, nicht in der Summe; Umbuchungen zwischen Büchern zählen nie als Ertrag oder Aufwand, ihr Betrag steht als\n«herausgerechnet» daneben.\nLieferantenrechnungen (seit 1.19, mit den Funktionen Finanzen und Geschäftspartner): Der Assistent beantwortet\nFragen wie «Welche Lieferantenrechnungen muss ich diese Woche zahlen?», «Welche sind überfällig?», «Wo können wir\nnoch Skonto abziehen?», «Welche warten auf die Freigabe?» oder «Haben wir die Rechnung von [Lieferant] bezahlt?».\nJe Rechnung kennt er den Status (Entwurf, offen, teilweise bezahlt, bezahlt, storniert), ob sie freigegeben ist,\nRechnungsdatum und Fälligkeit, Betrag, Vorsteuer, bezahlt, abgezogenes Skonto, Abschreibung und den offenen\nBetrag, die Skonto-Bedingung (Satz und letzt",
    "part": 1
   },
   {
@@ -583,11 +583,20 @@
    "anchor": "finanzzahlen",
    "page_title": "KI-Assistent",
    "heading": "Finanzzahlen",
-   "text": "d Zahler (seit 1.19, mit der Funktion Geschäftspartner und dem Recht «Geschäftspartner sehen»):\nFragen wie «Wer zahlt die Rechnungen für [Name]?», «Für wen zahlt dieser Partner?», «Welche Kunden schulden uns noch\nGeld?» oder «Welchen Lieferanten schulden wir noch etwas?» beantwortet der Assistent je Partner mit Art (Firma oder\nPerson, Mitglied), Rollen (Debitor, Kreditor, Kunde, Lieferant), Status, den Zahler-Zuordnungen (bestätigt,\nvorgeschlagen, beendet, mit gültig ab/bis) und – mit Rechnungsstellung – den offenen und überfälligen Rechnungen an\nden Partner sowie den offenen Lieferantenrechnungen (Anzahl und Betrag, gerechnet von hocX). Partner und Mitglieder\ngehen nur als Platzhalter an den KI-Anbieter; Namen, Adressen, E-Mail, IBAN, Partnernummern und Notizen liest der\nAssistent nie.",
+   "text": "er Tag, ob Skonto heute noch gilt und den Zahlbetrag mit Skonto)\nund ob die Rechnung schon in einem Zahlungsauftrag steht; zu einer einzelnen Rechnung auch die Zahlungen,\nSkonti und Abschreibungen mit Datum. Alle Beträge rechnet hocX wie in der Liste unter Kasse ›\nLieferantenrechnungen. Der Lieferant geht nur als Platzhalter an den KI-Anbieter (eine Firma als\n«[Partnerorganisation 1]», eine Person als «[Person 1]»); Adresse, IBAN, Referenzen, eure interne Nummer und die\nRechnungsnummer des Lieferanten, Mitteilungen und Notizen liest der Assistent nie.\nGeschäftspartner und Zahler (seit 1.19, mit der Funktion Geschäftspartner und dem Recht «Geschäftspartner sehen»):\nFragen wie «Wer zahlt die Rechnungen für [Name]?», «Für wen zahlt dieser Partner?», «Welche Kunden schulden uns noch\nGeld?» oder «Welchen Lieferanten schulden wir noch etwas?» beantwortet der Assistent je Partner mit Art (Firma oder\nPerson, Mitglied), Rollen (Debitor, Kreditor, Kunde, Lieferant), Status, den Zahler-Zuordnungen (bestätigt,\nvorgeschlagen, beendet, mit gültig ab/bis) und – mit Rechnungsstellung – den offenen und überfälligen Rechnungen an\nden Partner sowie den offenen Lieferantenrechnungen (Anzahl und Betrag",
    "part": 2
   },
   {
-   "id": "assistent#projekte-daten#21",
+   "id": "assistent#finanzzahlen#21",
+   "page": "benutzer/assistent/",
+   "anchor": "finanzzahlen",
+   "page_title": "KI-Assistent",
+   "heading": "Finanzzahlen",
+   "text": ", gerechnet von hocX). Partner und Mitglieder\ngehen nur als Platzhalter an den KI-Anbieter; Namen, Adressen, E-Mail, IBAN, Partnernummern und Notizen liest der\nAssistent nie.",
+   "part": 3
+  },
+  {
+   "id": "assistent#projekte-daten#22",
    "page": "benutzer/assistent/",
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
@@ -596,7 +605,7 @@
    "part": 0
   },
   {
-   "id": "assistent#projekte-daten#22",
+   "id": "assistent#projekte-daten#23",
    "page": "benutzer/assistent/",
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
@@ -605,7 +614,7 @@
    "part": 1
   },
   {
-   "id": "assistent#termine-daten#23",
+   "id": "assistent#termine-daten#24",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -614,7 +623,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#24",
+   "id": "assistent#meine-aufgaben#25",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -623,7 +632,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#25",
+   "id": "assistent#vertraulich#26",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -632,7 +641,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#26",
+   "id": "assistent#import#27",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -641,7 +650,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#27",
+   "id": "assistent#import#28",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -650,7 +659,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#28",
+   "id": "assistent#einschalten#29",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -659,7 +668,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#29",
+   "id": "assistent#einschalten#30",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -668,7 +677,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#30",
+   "id": "assistent#kontingent#31",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -677,7 +686,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#31",
+   "id": "assistent#pakete#32",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -686,7 +695,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#32",
+   "id": "assistent#pakete#33",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -695,7 +704,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#33",
+   "id": "assistent#monatsgrenze#34",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -704,7 +713,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#34",
+   "id": "assistent#datenschutz#35",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -713,7 +722,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#35",
+   "id": "assistent#datenschutz#36",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -722,7 +731,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#36",
+   "id": "assistent#datenschutz#37",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -2932,7 +2941,7 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)».\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahresrechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Formaten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personenname",
+   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)» (das ? daneben erklärt es). Die Tabelle je Buch endet mit der Zeile Total konsolidiert.\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahresrechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Forma",
    "part": 1
   },
   {
@@ -2941,7 +2950,7 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "n) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
+   "text": "ten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personennamen) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
    "part": 2
   },
   {
