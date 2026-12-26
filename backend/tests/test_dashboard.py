@@ -605,7 +605,10 @@ def test_dashboard_runtime_with_large_tenant(db):
         started = time.monotonic()
         dashboard_service.build_widget(db, admin, widget_id)
         print(f"  {widget_id}: {(time.monotonic() - started) * 1000:.0f} ms")
-    # Kennzahl des Widgets «Anwesenheit» (lädt der Browser über die Statistik, ohne Cache)
+    # Kennzahl des Widgets «Anwesenheit» (lädt der Browser über die Statistik, ohne Cache). Eigene Anfrage: ohne das
+    # Statement-Timeout der Übersicht (set_config(..., true) gilt sonst für die ganze Test-Transaktion; unter CI-Last
+    # brach die Statistik daran ab, obwohl sie in der App eine eigene Transaktion hat)
+    db.execute(text("SELECT set_config('statement_timeout', '0', true)"))
     from app.api.routes.statistics import get_statistics_overview
 
     started = time.monotonic()
