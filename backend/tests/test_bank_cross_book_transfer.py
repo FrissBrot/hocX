@@ -12,6 +12,7 @@ her und storniert den Transfer als Paar, Ablehnung ohne halben Stand.
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 import pytest
 from hypothesis import HealthCheck, given, settings
@@ -206,3 +207,80 @@ def test_cross_book_property_balances_and_undo(db, total, paid):
     assert invoice.paid_rappen == 0
     assert finance_transfer_service.transfer_consistency(db, tenant.id) == []
     assert ledger_service.verify(db, tenant.id).ok
+
+
+def test_manual_transfer_reverse_refused_for_bank_line_transfer(db):
+    """Die automatische Umbuchung storniert nur «Rückgängig» des Kontoauszugs (sonst bliebe die Zeile gebucht)."""
+    tenant, admin, book_a, bank_a, book_b, cash_b = _two_books(db, "C2 Manual")
+    invoice = make_open_invoice(db, book_b, admin, amount_rappen=4995)
+    line = _line(db, tenant, book_a, bank_a, invoice, 4995)
+    svc.confirm_line(db, line, actor_user_id=admin.user_id, has_invoicing=True)
+    _flush(db)
+    group = next(iter(_groups(db, line)))
+    with pytest.raises(finance_transfer_service.TransferError) as exc:
+        finance_transfer_service.reverse_transfer(db, tenant.id, actor_user_id=admin.user_id, transfer_group=group,
+                                                  reason="x", today=TODAY)
+    assert exc.value.code == "bank_line_transfer"
+    svc.undo_line(db, line, actor_user_id=admin.user_id)  # der richtige Weg funktioniert
+    _flush(db)
+    assert finance_transfer_service.transfer_consistency(db, tenant.id) == []
+
+
+def test_cross_book_into_cashbook_overpayment_and_undo(db):
+    """Buch B als Kassenbuch: Zahlung inkl. Aufteilung nach Ertrag, Rest 10.05, Transfer 60.00; Rückgängig stellt alles
+    wieder her (Neuaufteilung MW3 bleibt unberührt, die Transfer-Beine gehören nicht zur Zahlung)."""
+    tenant, bank_a, book_a, admin = setup_book(db, "C2 Kassenbuch")
+    book_b = finance_book_service.create_book(db, tenant.id, name="Lager", method="cashbook", chart=None, currency="CHF",
+                                              actor_user_id=admin.user_id)
+    ledger_service.ensure_chart(db, book_b.id)
+    book_b.qr_iban = "CH4431999123000889012"
+    cash_b = make_finance_account(db, tenant.id, "Lagerkasse", book_id=book_b.id)
+    ledger_service.money_account_id(db, cash_b.id, book_b.id)
+    db.flush()
+    invoice = make_open_invoice(db, book_b, admin, amount_rappen=4995)
+    line = _line(db, tenant, book_a, bank_a, invoice, 6000)
+    bank_before, cash_before = _balance(db, bank_a.id), _balance(db, cash_b.id)
+    svc.confirm_line(db, line, actor_user_id=admin.user_id, has_invoicing=True)
+    _flush(db)
+    db.refresh(invoice)
+    assert invoice.paid_rappen == 4995 and invoice.status == "paid"
+    assert _balance(db, bank_a.id) - bank_before == 6000
+    assert _balance(db, cash_b.id) - cash_before == 0
+    # Ertrag im Kassenbuch B: Zahlung 49.95 + Rest 10.05 = 60.00 (Hand-Nachrechnung)
+    income_b = db.scalar(select(func.coalesce(func.sum(func.round(FinanceTransaction.amount * 100)), 0)).where(
+        FinanceTransaction.book_id == book_b.id, FinanceTransaction.transfer_group.is_(None)))
+    assert int(income_b) == 6000
+    assert ledger_service.verify(db, tenant.id).ok
+    svc.undo_line(db, line, actor_user_id=admin.user_id)
+    _flush(db)
+    db.refresh(invoice)
+    assert invoice.paid_rappen == 0
+    assert _balance(db, bank_a.id) == bank_before and _balance(db, cash_b.id) == cash_before
+    income_after = db.scalar(select(func.coalesce(func.sum(func.round(FinanceTransaction.amount * 100)), 0)).where(
+        FinanceTransaction.book_id == book_b.id, FinanceTransaction.transfer_group.is_(None)))
+    assert int(income_after) == 0
+    assert finance_transfer_service.transfer_consistency(db, tenant.id) == []
+    assert ledger_service.verify(db, tenant.id).ok
+
+
+def test_cross_book_refused_when_bank_book_year_closed(db):
+    """Valuta in einem abgeschlossenen Jahr von Buch A (Buch B offen): abgelehnt, nichts gebucht."""
+    from app.models.entities import FiscalYear
+    from app.services import fiscal_year_service
+
+    tenant, admin, book_a, bank_a, book_b, cash_b = _two_books(db, "C2 Jahr")
+    invoice = make_open_invoice(db, book_b, admin, amount_rappen=4995)
+    line = _line(db, tenant, book_a, bank_a, invoice, 4995)
+    last_year_day = date(TODAY.year - 1, 12, 15)
+    fiscal_year_service.ensure_years(db, tenant.id, book_a.id, upto=TODAY, since=last_year_day)
+    fiscal_year_service.ensure_years(db, tenant.id, book_b.id, upto=TODAY, since=last_year_day)
+    fy = db.scalar(select(FiscalYear).where(FiscalYear.book_id == book_a.id, FiscalYear.start_date <= last_year_day,
+                                            FiscalYear.end_date >= last_year_day))
+    fiscal_year_service.close_year(db, tenant.id, book_a.id, fy.public_id, actor_user_id=admin.user_id, today=TODAY)
+    line.value_date = line.booking_date = last_year_day
+    db.flush()
+    tx_count = db.scalar(select(func.count()).select_from(FinanceTransaction))
+    with pytest.raises(svc.BankStatementError) as exc:
+        svc.confirm_line(db, line, actor_user_id=admin.user_id, has_invoicing=True)
+    assert exc.value.code == "cross_book_fiscal_year_closed"
+    assert db.scalar(select(func.count()).select_from(FinanceTransaction)) == tx_count

@@ -196,13 +196,15 @@ def _open_rappen(db: Session, invoice: Invoice) -> int:
     return invoice.total_rappen - settled
 
 
-def _money_account_of_book(db: Session, tenant_id: int, book_id: int) -> FinanceAccount | None:
-    return db.scalar(
-        select(FinanceAccount)
-        .where(FinanceAccount.tenant_id == tenant_id, FinanceAccount.book_id == book_id)
-        .order_by(FinanceAccount.id)
-        .limit(1)
-    )
+def _money_account_of_book(db: Session, tenant_id: int, book_id: int, *, currency: str | None = None) -> FinanceAccount | None:
+    """Erstes Geldkonto des Buchs; mit ``currency`` bevorzugt eines in dieser Währung (1.19 C2: der automatische
+    Innentransfer braucht dieselbe Währung wie das Bankkonto der Zeile)."""
+    query = select(FinanceAccount).where(FinanceAccount.tenant_id == tenant_id, FinanceAccount.book_id == book_id)
+    if currency:
+        found = db.scalar(query.where(FinanceAccount.currency_label == currency).order_by(FinanceAccount.id).limit(1))
+        if found is not None:
+            return found
+    return db.scalar(query.order_by(FinanceAccount.id).limit(1))
 
 
 def _mark_booked(line: BankStatementLine, *, auto: bool, actor_user_id: int | None) -> None:
@@ -223,7 +225,8 @@ def _book_invoice_payment(
     Rechnung auf dessen Geldkonto, danach automatisch ein **Innentransfer** B -> A über den ganzen Zeilenbetrag
     (``finance_transfer_service.book_transfer``, zwei verknüpfte Beine, ``transfer_group``). So stimmt das Bankkonto in A
     mit dem Auszug überein, das Geldkonto in B bleibt netto unverändert, und die Konsolidierung eliminiert den Transfer.
-    Alles in einem Vorgang: scheitert der Transfer (Jahr gesperrt, Währung, archiviert), wird nichts gebucht."""
+    Die Prüfungen des Transfers (Jahr gesperrt, Währung, archiviert) laufen vor der Zahlung; alles steht in einer
+    Transaktion (die Routen rollen bei einem Fehler zurück)."""
     if line.amount_rappen <= 0:
         raise BankStatementError("Nur Gutschriften lassen sich einer Rechnung zuordnen.", code="not_a_credit")
     if invoice.status not in ("issued", "partially_paid"):
@@ -238,8 +241,9 @@ def _book_invoice_payment(
     pay_amount = min(line.amount_rappen, open_rappen)
 
     cross_book = invoice.book_id != line.book_id
+    paid_on = line.value_date or line.booking_date or swiss_today()
     if cross_book:
-        account = _money_account_of_book(db, invoice.tenant_id, invoice.book_id)
+        account = _money_account_of_book(db, invoice.tenant_id, invoice.book_id, currency=line.currency)
         if account is None:
             raise BankStatementError(
                 "Das Buch der Rechnung hat kein Geldkonto, auf das die Zahlung gebucht werden könnte.",
@@ -247,15 +251,13 @@ def _book_invoice_payment(
             )
         note = f"Bankabgleich buchübergreifend: Geld auf Konto des Buchs {line.book_id}, Zahlung im Buch der Rechnung."
         # Innentransfer VOR der Zahlung prüfen (Jahr, Währung, Archiv): scheitert er, wird gar nichts gebucht
-        _check_cross_book_transfer(db, line, from_account=account,
-                                   on=line.value_date or line.booking_date or swiss_today())
+        _check_cross_book_transfer(db, line, from_account=account, on=paid_on)
     else:
         account = db.get(FinanceAccount, line.finance_account_id)
         if account is None:
             raise BankStatementError("Geldkonto nicht gefunden.", code="finance_account_not_found")
         note = None
 
-    paid_on = line.value_date or line.booking_date or swiss_today()
     payment, payment_tx_ids = invoice_service.add_payment(
         db, invoice, actor_user_id=actor_user_id or 0, amount_rappen=pay_amount, paid_on=paid_on,
         finance_account_public_id=account.public_id, source="bank", auto=auto, note=note,
@@ -274,7 +276,7 @@ def _book_invoice_payment(
         rest_tx = _book_overpayment_remainder(db, line, invoice, remainder, account=account, actor_user_id=actor_user_id)
         booked.append(rest_tx.id)
     if cross_book:
-        booked.extend(_book_cross_book_transfer(db, line, invoice, from_account=account, on=paid_on))
+        booked.extend(_book_cross_book_transfer(db, line, invoice, from_account=account, on=paid_on, actor_user_id=actor_user_id))
     db.flush()
     line.booked_transaction_ids = sorted(dict.fromkeys(booked))
     _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
@@ -306,7 +308,7 @@ def _book_overpayment_remainder(
 
 def _cross_book_target(db: Session, line: BankStatementLine) -> FinanceAccount:
     to_account = db.get(FinanceAccount, line.finance_account_id)
-    if to_account is None or to_account.tenant_id != line.tenant_id:
+    if to_account is None or to_account.tenant_id != line.tenant_id or to_account.book_id != line.book_id:
         raise BankStatementError("Geldkonto nicht gefunden.", code="finance_account_not_found")
     return to_account
 
@@ -325,6 +327,7 @@ def _check_cross_book_transfer(db: Session, line: BankStatementLine, *, from_acc
 
 def _book_cross_book_transfer(
     db: Session, line: BankStatementLine, invoice: Invoice, *, from_account: FinanceAccount, on: date,
+    actor_user_id: int | None,
 ) -> list[int]:
     """Automatischer Innentransfer des buchübergreifenden Zahlungseingangs: ganzer Zeilenbetrag vom Geldkonto im Buch
     der Rechnung auf das Bankkonto der Zeile. Gibt die IDs beider Beine zurück (für «Rückgängig»)."""
@@ -338,6 +341,12 @@ def _book_cross_book_transfer(
         )
     except finance_transfer_service.TransferError as exc:
         raise BankStatementError(str(exc), code=f"cross_book_{exc.code}") from exc
+    audit.log(
+        db, action="finance.transfer_created", tenant_id=line.tenant_id, actor_user_id=actor_user_id,
+        entity_type="bank_statement_line", entity_id=line.id,
+        details={"transfer_group": str(result.transfer_group), "amount_rappen": line.amount_rappen, "source": "bank",
+                 "from_book_id": from_account.book_id, "to_book_id": to_account.book_id}, commit=False,
+    )
     return [result.out_tx.id, result.in_tx.id]
 
 
@@ -554,8 +563,8 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
             continue  # buchübergreifend nie automatisch (zu heikel, F-später)
         inv_pub = suggestion.get("invoice_public_id")
         invoice = public_id_service.get_by_public_id(db, Invoice, uuid.UUID(inv_pub), tenant_id=record.tenant_id) if inv_pub else None
-        if invoice is None or invoice.status not in ("issued", "partially_paid"):
-            continue
+        if invoice is None or invoice.status not in ("issued", "partially_paid") or invoice.book_id != line.book_id:
+            continue  # auch bei veraltetem Vorschlag nie automatisch buchübergreifend (kein automatischer Innentransfer)
         # Zeilensperre auf der Rechnung: zwei gleichzeitige Importe desselben Zahlungseingangs können
         # nicht beide buchen (der zweite sieht den geänderten offenen Betrag unter der Sperre).
         db.execute(select(Invoice.id).where(Invoice.id == invoice.id).with_for_update())
@@ -634,9 +643,15 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
         try:
             finance_transfer_service.reverse_transfer(
                 db, line.tenant_id, actor_user_id=actor_user_id, transfer_group=group, reason="Storno Bankabgleich", today=today,
+                from_bank_undo=True,
             )
         except finance_transfer_service.TransferError as exc:
             raise BankStatementError(str(exc), code=f"cross_book_{exc.code}") from exc
+        audit.log(
+            db, action="finance.transfer_reversed", tenant_id=line.tenant_id, actor_user_id=actor_user_id,
+            entity_type="bank_statement_line", entity_id=line.id,
+            details={"transfer_group": str(group), "reason": "Storno Bankabgleich", "source": "bank"}, commit=False,
+        )
     for tx in txs:
         if tx.transfer_group is not None:
             continue

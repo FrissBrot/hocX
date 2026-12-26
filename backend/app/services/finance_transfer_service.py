@@ -199,12 +199,25 @@ def _origin_legs(db: Session, tenant_id: int, transfer_group: uuid.UUID) -> list
 
 def reverse_transfer(
     db: Session, tenant_id: int, *, actor_user_id: int, transfer_group: uuid.UUID, reason: str, today: date,
+    from_bank_undo: bool = False,
 ) -> TransferReversalResult:
     """Beide Beine stornieren (Gegenbuchung je Buch, Verweis + Begründung, im offenen Jahr des Buchs).
-    Die Originale bleiben unverändert (auch in einem abgeschlossenen Jahr). Atomar: beide oder keine."""
+    Die Originale bleiben unverändert (auch in einem abgeschlossenen Jahr). Atomar: beide oder keine.
+    Eine Umbuchung, die der Kontoauszug-Abgleich automatisch gebucht hat (1.19 C2), storniert nur dessen «Rückgängig»
+    (``from_bank_undo``) - sonst stimmte das Bankkonto nicht mehr mit dem Auszug und die Zeile bliebe gebucht."""
     legs = _origin_legs(db, tenant_id, transfer_group)
     if not legs:
         raise TransferError("Umbuchung nicht gefunden", code="transfer_not_found")
+    if not from_bank_undo:
+        from app.models.entities import BankStatementLine
+
+        leg_ids = [int(leg.id) for leg in legs]
+        if db.scalar(select(BankStatementLine.id).where(
+            BankStatementLine.tenant_id == tenant_id, BankStatementLine.status == "booked",
+            BankStatementLine.booked_transaction_ids.overlap(leg_ids),
+        ).limit(1)) is not None:
+            raise TransferError("Diese Umbuchung gehört zu einem Kontoauszug; dort «Rückgängig» wählen.",
+                                code="bank_line_transfer")
     for leg in legs:
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == leg.id)) is not None:
             raise TransferError("Diese Umbuchung ist schon storniert.", code="already_reversed")

@@ -479,7 +479,8 @@
     "vat_period_settled": "La période TVA de cette date est déjà décomptée. Choisis une date après « TVA décomptée jusqu’au ».",
     "vat_settled_future": "« TVA décomptée jusqu’au » ne doit pas être dans le futur.",
     "vat_settled_requires_vat": "« TVA décomptée jusqu’au » n’existe que pour les livres avec TVA.",
-    "vat_settled_invalid": "La date n’est pas valable."
+    "vat_settled_invalid": "La date n’est pas valable.",
+    "bank_line_transfer": "Ce virement a été comptabilisé par le rapprochement du relevé. Veuillez choisir « Annuler » sur cette ligne."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -1835,7 +1836,8 @@
       "cross_book_fiscal_year_closed": "L’exercice de l’un des deux livres est clôturé ; le virement entre les livres n’est pas possible.",
       "cross_book_cross_currency": "Les comptes de trésorerie des deux livres ont des devises différentes.",
       "cross_book_book_archived": "L’un des deux livres est archivé.",
-      "cross_book_already_reversed": "Le virement de ce paiement est déjà extourné."
+      "cross_book_already_reversed": "Le virement de ce paiement est déjà extourné.",
+      "cross_book_same_book": "Le compte de trésorerie de l’autre livre appartient au même livre que le compte bancaire."
     }
   },
   "reminders": {

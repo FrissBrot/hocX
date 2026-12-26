@@ -294,6 +294,9 @@ def get_protocol_finance_view(
             continue
         # genau die Buchungen der Blöcke, ohne Obergrenze (F-362: früher nur die neuesten 10 000)
         items = repo.list_transactions(db, account_id, skip=0, limit=None, only_ids=wanted)
+        # Nur, was der Block zeigt: die Gegenseite einer Umbuchung (1.19 C2) bleibt der Kasse vorbehalten
+        items = [item.model_copy(update={"transfer_counterpart_id": None, "transfer_counterpart_book_id": None,
+                                         "transfer_counterpart_book_name": None}) for item in items]
         transactions[str(accounts[account_id].public_id)] = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
     return ProtocolFinanceView(accounts=reads, transactions=transactions, balances_at_protocol_date=at_protocol_date)
 

@@ -78,7 +78,7 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
       // 1.19 (2230): MWST-Periode abgerechnet (Skonto erst nach «MWST abgerechnet bis»)
       "vat_period_settled", "supplier_vat_period_settled",
       // 1.19 C2: automatischer Innentransfer beim buchübergreifenden Zahlungseingang
-      "cross_book_fiscal_year_closed", "cross_book_cross_currency", "cross_book_book_archived", "cross_book_already_reversed",
+      "cross_book_fiscal_year_closed", "cross_book_cross_currency", "cross_book_book_archived", "cross_book_already_reversed", "cross_book_same_book",
     ]);
     return known.has(code) ? t(`bank.errors.${code}`) : t(fallbackKey);
   }

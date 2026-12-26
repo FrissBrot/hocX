@@ -18,6 +18,8 @@ const CONFLICT_CODES = new Set([
   "journal_entry",
   // 1.19 MW: Steuerkonto der MWST, widersprüchliche MWST-Angaben (Datenbank-Prüfung)
   "vat_account_in_use", "vat_inconsistent",
+  // 1.19 C2: automatische Umbuchung des Kontoauszug-Abgleichs - nur dort rückgängig
+  "bank_line_transfer",
   // 1.19 GP6: Buchung einer Zahlung an eine Lieferantenrechnung
   "supplier_invoice_payment",
   // 1.19 (Altfehler): Buchung einer Kundenzahlung an eine Rechnung

@@ -479,7 +479,8 @@
     "vat_period_settled": "The VAT period of this date has already been settled. Choose a date after «VAT settled until».",
     "vat_settled_future": "«VAT settled until» must not be in the future.",
     "vat_settled_requires_vat": "«VAT settled until» is only available for books with VAT.",
-    "vat_settled_invalid": "The date is invalid."
+    "vat_settled_invalid": "The date is invalid.",
+    "bank_line_transfer": "This transfer was booked by the bank statement reconciliation. Please choose “Undo” on that line there."
   },
   "locked": {
     "label": "Locked entry",
@@ -1835,7 +1836,8 @@
       "cross_book_fiscal_year_closed": "The financial year of one of the two books is closed; the transfer between the books is not possible.",
       "cross_book_cross_currency": "The money accounts of the two books have different currencies.",
       "cross_book_book_archived": "One of the two books is archived.",
-      "cross_book_already_reversed": "The transfer for this payment has already been reversed."
+      "cross_book_already_reversed": "The transfer for this payment has already been reversed.",
+      "cross_book_same_book": "The money account of the other book belongs to the same book as the bank account."
     }
   },
   "reminders": {
