@@ -36,6 +36,7 @@ from app.models.entities import (
     FinanceBook,
     FiscalYear,
     Invoice,
+    InvoiceFee,
     InvoicePayment,
     LedgerAccount,
     LedgerEntry,
@@ -541,17 +542,25 @@ def _open_items(db: Session, tenant_id: int, book_ids: list[int], *, as_of: date
     paid_as_of = (
         select(
             InvoicePayment.invoice_id.label("invoice_id"),
-            func.coalesce(func.sum(InvoicePayment.amount_rappen), 0).label("paid"),
+            # Mahngebühren (1.19 M2): Geldbetrag = Rechnungs- + Gebührenanteil; belastete Gebühren bis as_of kommen dazu
+            func.coalesce(func.sum(InvoicePayment.amount_rappen + InvoicePayment.fee_rappen), 0).label("paid"),
         )
         .where(InvoicePayment.tenant_id == tenant_id, InvoicePayment.paid_on <= as_of)
         .group_by(InvoicePayment.invoice_id)
         .subquery()
     )
-    outstanding = (Invoice.total_rappen - func.coalesce(paid_as_of.c.paid, 0)).label("outstanding")
+    fees_as_of = (
+        select(InvoiceFee.invoice_id.label("invoice_id"), func.coalesce(func.sum(InvoiceFee.amount_rappen), 0).label("fees"))
+        .where(InvoiceFee.tenant_id == tenant_id, InvoiceFee.fee_on <= as_of)
+        .group_by(InvoiceFee.invoice_id)
+        .subquery()
+    )
+    outstanding = (Invoice.total_rappen + func.coalesce(fees_as_of.c.fees, 0) - func.coalesce(paid_as_of.c.paid, 0)).label("outstanding")
     inner = (
         select(Invoice.due_date.label("due"), outstanding)
         .select_from(Invoice)
         .outerjoin(paid_as_of, paid_as_of.c.invoice_id == Invoice.id)
+        .outerjoin(fees_as_of, fees_as_of.c.invoice_id == Invoice.id)
         .where(
             Invoice.tenant_id == tenant_id,
             Invoice.book_id.in_(book_ids),

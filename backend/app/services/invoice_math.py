@@ -283,3 +283,45 @@ def uid_check_digit_ok(digits: str) -> bool:
     if check == 10:
         return False
     return check == int(digits[8])
+
+
+# --- Mahngebühren (1.19 M2) --------------------------------------------------------------------------------------
+#
+# Entscheid Nutzer 26.12.2026: optionale feste Gebühr je Mahnstufe (Standard aus, keine MWST) als Nachtrag auf die
+# Rechnung. Eine Zahlung tilgt nach OR 85 Abs. 1 zuerst die offenen Kosten (Gebühren), erst dann die Rechnung. Die Aufteilung
+# geschieht einmal beim Buchen und steht danach fest auf der Zahlung (``invoice_payment.fee_rappen``); eine Rückbuchung ist
+# ihr Spiegelbild. Offener Betrag der Rechnung = Rechnung offen + Gebühren offen.
+
+FEE_MAX_RAPPEN = 100_000  # höchstens CHF 1000.00 je Stufe (Schutz vor Tippfehlern)
+
+
+def allocate_payment(amount_rappen: int, fees_open_rappen: int, principal_open_rappen: int) -> tuple[int, int]:
+    """Teilt einen Zahlbetrag nach OR 85 auf: ``(Gebührenanteil, Rechnungsanteil)``, Gebühren zuerst. Der Betrag darf den
+    gesamten offenen Betrag (Gebühren + Rechnung) nicht übersteigen; Summe der Anteile = ``amount_rappen`` exakt.
+    Beispiel: offen 50.00 + Gebühr 10.00, Zahlung 30.00 -> (10.00, 20.00)."""
+    for value in (amount_rappen, fees_open_rappen, principal_open_rappen):
+        if type(value) is not int:
+            raise TypeError("Beträge nur als Ganzzahl in Rappen")
+    if amount_rappen <= 0:
+        raise ValueError("Zahlbetrag muss positiv sein")
+    if fees_open_rappen < 0 or principal_open_rappen < 0:
+        raise ValueError("Offene Beträge dürfen nicht negativ sein")
+    if amount_rappen > fees_open_rappen + principal_open_rappen:
+        raise ValueError("Zahlbetrag grösser als der offene Betrag")
+    fee_part = min(amount_rappen, fees_open_rappen)
+    return fee_part, amount_rappen - fee_part
+
+
+def stage_fee_rappen(fees_by_stage: Sequence[int] | None, level: int) -> int:
+    """Gebühr der Mahnstufe ``level`` (1-3) aus der Liste des Buchs; fehlender Eintrag = 0 (keine Gebühr)."""
+    if type(level) is not int or level < 1:
+        raise ValueError("Stufe ab 1")
+    fees = list(fees_by_stage or [])
+    if level > len(fees):
+        return 0
+    fee = fees[level - 1]
+    if type(fee) is not int or fee < 0 or fee > FEE_MAX_RAPPEN:
+        raise ValueError("Gebühr zwischen 0 und CHF 1000")
+    if fee % 5:
+        raise ValueError("Gebühr in 5 Rappen")  # sonst verlöre der Zahlbetrag (QR) seine 5-Rappen-Rundung
+    return fee

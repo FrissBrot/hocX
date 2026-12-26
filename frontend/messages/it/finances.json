@@ -679,7 +679,8 @@
       "pfila_misc": "Diversi",
       "vat_payable": "IVA dovuta",
       "rounding_difference": "Differenze di arrotondamento",
-      "vat_input": "Imposta precedente"
+      "vat_input": "Imposta precedente",
+      "dunning_fees": "Spese di sollecito"
     },
     "title": "Categorie",
     "description": "Ogni registrazione appartiene a una categoria. Ne derivano l'analisi annuale e, in seguito, la contabilità.",
@@ -1619,6 +1620,16 @@
       "activeUntil": "Solleciti bloccati fino al {date}: {reason}",
       "clear": "Togli blocco",
       "viaPartner": "Solleciti bloccati tramite il pagatore: {reason}"
+    },
+    "fees": {
+      "tile": "Spese di sollecito",
+      "waive": "Condonare le spese",
+      "waiveTitle": "Condonare le spese di sollecito",
+      "waiveDescription": "Le spese di sollecito aperte di {amount} vengono condonate. Le spese già pagate restano.",
+      "waived": "Spese condonate.",
+      "historyCharge": "Spese di sollecito {amount} (livello {level})",
+      "historyWaiver": "Spese condonate: {amount}",
+      "historyFeePart": "di cui spese {amount}"
     }
   },
   "myInvoices": {
@@ -1845,13 +1856,13 @@
       "supplier_reference": "Riferimento di una fattura fornitore",
       "supplier_iban_amount": "IBAN e importo di una fattura fornitore",
       "supplier_amount_differs": "Fattura fornitore, importo diverso",
-      "supplier_double": "Fattura fornitore già pagata (doppio pagamento?)"
+      "supplier_double": "Fattura fornitore già pagata (doppio pagamento?)",
+      "reference_without_fees": "Riferimento corretto, importo della fattura pagato senza le spese di sollecito"
     },
     "autoMatchLabel": "Contabilizza i pagamenti automaticamente",
     "autoMatchHelp": "Le corrispondenze chiare (riferimento corretto, importo esatto) vengono contabilizzate automaticamente all'importazione. Il resto va alla cassa. Ogni registrazione automatica può essere annullata.",
     "autoReminderLabel": "Invia i solleciti automaticamente",
     "autoReminderHelp": "Le fatture scadute ricevono un sollecito automatico via e-mail. Se disattivato, hocX propone solo i solleciti; la cassa li invia con un clic.",
-    "noFeesNote": "I solleciti non contengono spese.",
     "pickInvoiceTitle": "Scegli un'altra fattura",
     "pickInvoiceHint": "Assegna il pagamento di {amount} a una fattura aperta.",
     "pickInvoiceSearch": "Cerca per numero o nome",
@@ -1976,7 +1987,9 @@
       "balanceIncomplete": "Il controllo del saldo è incompleto perché alcune righe hanno errori.",
       "errorRows": "{count, plural, one {# riga ha un errore e non verrà importata (tutte elencate sotto).} other {# righe hanno errori e non verranno importate (tutte elencate sotto).}}",
       "similar": "{count, plural, one {Per # riga esiste già una registrazione con stessa data e importo su questo conto (p. es. da camt) – possibile duplicato, da verificare.} other {Per # righe esistono già registrazioni con stessa data e importo su questo conto (p. es. da camt) – possibili duplicati, da verificare.}}"
-    }
+    },
+    "stageFee": "Spese {kind} (CHF, vuoto = nessuna)",
+    "feesNote": "Le spese di sollecito sono facoltative (predefinito: nessuna) e senza IVA. Vengono aggiunte alla fattura all’invio del livello; i pagamenti saldano prima le spese."
   },
   "reminders": {
     "tab": "Solleciti",
@@ -2010,7 +2023,8 @@
     "blockedBadge": "bloccato",
     "printForPost": "Stampa lettere ({count})",
     "letter": "Lettera",
-    "printFailed": "Non è stato possibile creare le lettere."
+    "printFailed": "Non è stato possibile creare le lettere.",
+    "feeBadge": "+ spese {amount}"
   },
   "journal": {
     "lead": "Tutte le registrazioni per dare e avere.",

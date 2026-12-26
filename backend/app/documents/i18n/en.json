@@ -253,6 +253,8 @@
       "exclude_from_attendance": "Excluded from attendance",
       "expires_at": "Valid until",
       "external_id": "ID in the source",
+      "fees": "Reminder fees",
+      "fees_paid": "Fees paid",
       "field": "Field",
       "fine_tariff": "Fine tariff",
       "first_name": "First name",

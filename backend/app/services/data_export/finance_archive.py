@@ -70,22 +70,24 @@ def _annual_sheets(db: Session, book: FinanceBook, year: FiscalYear, lang: str) 
 def _invoice_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
     rows = _rows(db, """
         SELECT i.number, i.issue_date, i.due_date, i.recipient_snapshot ->> 'name' AS recipient,
-               i.total_rappen, i.paid_rappen, i.currency, i.status, i.reference, b.name AS book
+               i.total_rappen, i.paid_rappen, i.fees_rappen, i.fees_paid_rappen, i.currency, i.status, i.reference,
+               b.name AS book
         FROM invoice i JOIN finance_book b ON b.id = i.book_id AND b.tenant_id = i.tenant_id
         WHERE i.tenant_id = :t AND i.status <> 'draft'
         ORDER BY i.issue_date NULLS LAST, i.id
     """, {"t": tenant_id})
     headers = [
         _t(lang, "col.book"), _t(lang, "col.number"), _t(lang, "col.issue_date"), _t(lang, "col.due_date"),
-        _t(lang, "finance.recipient"), _t(lang, "col.total"), _t(lang, "col.paid"), _t(lang, "col.currency"),
-        _t(lang, "col.status"), _t(lang, "col.reference"),
+        _t(lang, "finance.recipient"), _t(lang, "col.total"), _t(lang, "col.paid"), _t(lang, "col.fees"),
+        _t(lang, "col.fees_paid"), _t(lang, "col.currency"), _t(lang, "col.status"), _t(lang, "col.reference"),
     ]
     return workbook.Sheet(
         title=safe_name(_t(lang, "finance.invoices"), "Rechnungen", max_length=31),
         headers=headers,
         rows=[
             [r["book"], r["number"], _fmt_date(r["issue_date"]), _fmt_date(r["due_date"]), r["recipient"],
-             _franken(r["total_rappen"]), _franken(r["paid_rappen"]), r["currency"], r["status"], r["reference"]]
+             _franken(r["total_rappen"]), _franken(r["paid_rappen"]), _franken(r["fees_rappen"]), _franken(r["fees_paid_rappen"]),
+             r["currency"], r["status"], r["reference"]]
             for r in rows
         ],
     )

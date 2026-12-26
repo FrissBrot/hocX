@@ -17,6 +17,7 @@ import { LONG_RUNNING_TIMEOUT_MS, browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { useToast } from "@/contexts/toast-context";
 import { useConfirm } from "@/contexts/confirm-context";
+import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type {
   BankImport,
@@ -433,6 +434,14 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   // Frist als Text erfassen und erst beim Verlassen/Speichern begrenzen (sonst wird «15» beim Tippen zu 5)
   const [deadlineText, setDeadlineText] = useState(String(draft.reminder_deadline_days ?? 10));
   const clampDeadline = (value: string) => Math.max(5, Math.min(60, Number(value) || 10));
+  // 1.19 M2 (Entscheid M2 B): optionale Gebühr je Stufe in CHF, leer/0 = keine Gebühr (Standard)
+  const [feeTexts, setFeeTexts] = useState<string[]>(
+    [0, 1, 2].map((i) => { const rp = draft.reminder_fees_rappen?.[i] ?? 0; return rp ? (rp / 100).toFixed(2) : ""; })
+  );
+  const feeRappen = (value: string) => {
+    const amount = parseAmountInput(value);
+    return amount === null ? 0 : Math.max(0, Math.min(100_000, Math.round(amount * 20) * 5));  // auf 5 Rappen (Zahlbetrag/QR)
+  };
   function setDay(index: number, value: number) {
     const days = [...draft.reminder_after_days];
     days[index] = value;
@@ -440,7 +449,8 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   }
   function submit() {
     const days = Array.from({ length: stages }, (_, i) => draft.reminder_after_days[i] ?? defaults[i]).sort((a, b) => a - b);
-    onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText) });
+    const fees = Array.from({ length: stages }, (_, i) => feeRappen(feeTexts[i] ?? ""));
+    onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText), reminder_fees_rappen: fees });
     onClose();
   }
   return (
@@ -482,6 +492,14 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
                 onChange={(e) => setDay(i, Math.max(1, Math.min(365, Number(e.target.value) || 1)))} />
             </label>
           ))}
+          {Array.from({ length: stages }, (_, i) => (
+            <label key={`fee-${i}`} className="field-stack">
+              <span className="field-label">{t("bank.stageFee", { kind: t(`bank.stageKind.${stageKind(i + 1, stages)}`) })}</span>
+              <input inputMode="decimal" value={feeTexts[i] ?? ""} placeholder="0.00" disabled={!canWrite}
+                onChange={(e) => setFeeTexts(feeTexts.map((v, k) => (k === i ? e.target.value : v)))}
+                onBlur={() => setFeeTexts(feeTexts.map((v, k) => (k === i ? (feeRappen(v) ? (feeRappen(v) / 100).toFixed(2) : "") : v)))} />
+            </label>
+          ))}
           <label className="field-stack">
             <span className="field-label">{t("bank.deadlineDays")}</span>
             <input type="number" min={5} max={60} value={deadlineText} disabled={!canWrite}
@@ -490,7 +508,7 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
             <span className="field-help">{t("bank.deadlineHelp")}</span>
           </label>
         </div>
-        <p className="muted">{t("bank.noFeesNote")}</p>
+        <p className="muted">{t("bank.feesNote")}</p>
       </div>
     </Modal>
   );

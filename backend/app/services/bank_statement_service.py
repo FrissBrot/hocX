@@ -287,8 +287,8 @@ def rematch_import(db: Session, record: BankStatementImport, *, has_invoicing: b
 
 
 def _open_rappen(db: Session, invoice: Invoice) -> int:
-    settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
-    return invoice.total_rappen - settled
+    """Offener Betrag inkl. offener Mahngebühren (1.19 M2, ``invoice_service.open_total_rappen``)."""
+    return invoice_service.open_total_rappen(db, invoice)
 
 
 def _money_account_of_book(db: Session, tenant_id: int, book_id: int, *, currency: str | None = None) -> FinanceAccount | None:

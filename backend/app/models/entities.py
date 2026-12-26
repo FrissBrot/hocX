@@ -2621,6 +2621,10 @@ class FinanceBook(Base):
     )
     # 1.19 M-a (2300): Frist je Mahnung in Tagen (5-60, Standard 10)
     reminder_deadline_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("10"), default=10)
+    # 1.19 M2 (Migration dunning_fees): Mahngebühr je Stufe in Rappen (Index 0 = Stufe 1), fehlend/0 = keine Gebühr
+    reminder_fees_rappen: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, server_default=text("'{}'"), default=list
+    )
     # Einfacher MWST-Ausweis (1.19 MW, 2050): MWST-pflichtig, MWST-Nummer «CHE-123.456.789 MWST», Steuerkonto
     # (Passivkonto dieses Buchs, Trigger hocx_finance_book_vat_check) und Rundung der Steuer je Satz (1 | 5 Rappen,
     # invoice_math.vat_amount_rappen). Keine MWST-Abrechnung.
@@ -3454,6 +3458,7 @@ class Invoice(Base):
         CheckConstraint("reference_type IN ('QRR','SCOR','NON')", name="ck_invoice_reference_type"),
         CheckConstraint("message IS NULL OR char_length(message) <= 140", name="ck_invoice_message_len"),
         CheckConstraint("total_rappen >= 0 AND paid_rappen >= 0", name="ck_invoice_amounts"),
+        CheckConstraint("fees_rappen >= 0 AND fees_paid_rappen >= 0 AND fees_paid_rappen <= fees_rappen", name="ck_invoice_fees"),
         CheckConstraint("status = 'draft' OR number IS NOT NULL", name="ck_invoice_issued_fields"),
     )
 
@@ -3525,6 +3530,11 @@ class Invoice(Base):
     payable_rounding_rappen: Mapped[int | None] = mapped_column(SmallInteger)
     rounding_account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
     cancelled_on: Mapped[date | None] = mapped_column(Date)
+    # Mahngebühren (1.19 M2): Summe der belasteten Gebühren abzüglich erlassener (``invoice_fee``) und davon bezahlt
+    # (``invoice_payment.fee_rappen``), gepflegt von invoice_service._recompute_status (Prüflauf rechnet nach).
+    # Offener Betrag = total − paid + fees − fees_paid (ck_invoice_fees: 0 ≤ fees_paid ≤ fees).
+    fees_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    fees_paid_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
 
 
 class InvoiceLine(Base):
@@ -3571,7 +3581,12 @@ class InvoicePayment(Base):
     __table_args__ = (
         Index("idx_invoice_payment_invoice", "invoice_id", "paid_on"),
         CheckConstraint("source IN ('manual','bank','credit')", name="ck_invoice_payment_source"),
-        CheckConstraint("amount_rappen <> 0", name="ck_invoice_payment_amount"),
+        CheckConstraint("amount_rappen <> 0 OR fee_rappen <> 0", name="ck_invoice_payment_amount"),
+        CheckConstraint(
+            "fee_rappen = 0 OR (source <> 'credit' AND ((fee_rappen > 0 AND amount_rappen >= 0) "
+            "OR (fee_rappen < 0 AND amount_rappen <= 0)))",
+            name="ck_invoice_payment_fee",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -3603,6 +3618,9 @@ class InvoicePayment(Base):
     # «invoice_payment» und Prüflauf finance_receivables_consistency. Einmal gesetzt fest. NULL = Gutschrift bzw. Altbestand,
     # dessen Aufteilung sich nicht eindeutig zuordnen liess (dann ist nur finance_transaction_id gesperrt).
     booking_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
+    # Mahngebühren (1.19 M2): Anteil dieser Zahlung, der Gebühren tilgt (OR 85: zuerst die Gebühren). ``amount_rappen`` ist
+    # nur der Rechnungsanteil; Geldbetrag der Zahlung = amount_rappen + fee_rappen. Rückbuchung = Spiegelbild. Fest.
+    fee_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
 
 
 class InvoiceDelivery(Base):
@@ -3970,6 +3988,44 @@ class InvoiceReminder(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # 1.19 M-a (2300): neue Zahlungsfrist dieser Mahnung (Versandtag + Frist des Buchs); nächste Stufe erst danach
     due_on: Mapped[date | None] = mapped_column(Date)
+
+
+class InvoiceFee(Base):
+    """Mahngebühr einer Rechnung (1.19 M2): ``charge`` (beim Versand einer Mahnstufe mit Gebühr, je Mahnung höchstens
+    einmal) oder ``waiver`` (Erlass der offenen Gebühren mit Grund, negativer Betrag). Unveränderlich; Summe = invoice.fees_rappen.
+    Doppelte Buchhaltung: ``ledger_entry_id`` = «Debitoren an Mahngebühren» bzw. Gegenbuchung; Kassenbuch: keine Buchung
+    (Einnahme erst bei Zahlung, Kategorie ``ledger_account_id``). Keine MWST."""
+
+    __tablename__ = "invoice_fee"
+    __table_args__ = (
+        Index("idx_invoice_fee_invoice", "invoice_id", "id"),
+        Index("idx_invoice_fee_tenant", "tenant_id"),
+        Index("uq_invoice_fee_reminder", "reminder_id", unique=True,
+              postgresql_where=text("kind = 'charge' AND reminder_id IS NOT NULL")),
+        CheckConstraint("kind IN ('charge','waiver')", name="ck_invoice_fee_kind"),
+        CheckConstraint(
+            "(kind = 'charge' AND amount_rappen > 0 AND amount_rappen <= 100000 AND amount_rappen % 5 = 0) "
+            "OR (kind = 'waiver' AND amount_rappen < 0 AND reason IS NOT NULL)",
+            name="ck_invoice_fee_amount",
+        ),
+        CheckConstraint("reason IS NULL OR char_length(reason) BETWEEN 1 AND 1000", name="ck_invoice_fee_reason"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    invoice_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="CASCADE"), nullable=False)
+    reminder_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice_reminder.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    fee_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
+    ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="SET NULL"))
+    reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
 class UserProtocolTemplatePreference(Base):

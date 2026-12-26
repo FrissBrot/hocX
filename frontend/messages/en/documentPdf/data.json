@@ -392,7 +392,9 @@
       "entry_number": "Entry no.",
       "account": "Account",
       "debit": "Debit",
-      "credit": "Credit"
+      "credit": "Credit",
+      "fees": "Reminder fees",
+      "fees_paid": "Fees paid"
     },
     "file": {
       "workbook": "Data report",

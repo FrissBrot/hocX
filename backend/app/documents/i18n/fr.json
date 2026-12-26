@@ -253,6 +253,8 @@
       "exclude_from_attendance": "Exclu des présences",
       "expires_at": "Valable jusqu’au",
       "external_id": "ID dans la source",
+      "fees": "Frais de rappel",
+      "fees_paid": "Frais payés",
       "field": "Champ",
       "fine_tariff": "Tarif d'amendes",
       "first_name": "Prénom",

@@ -25,6 +25,8 @@ class BankSettingsRead(BaseModel):
     reminder_after_days: list[int]
     # 1.19 M-a: Frist je Mahnung (Tage)
     reminder_deadline_days: int = 10
+    # 1.19 M2: Gebühr je Stufe in Rappen (Index 0 = Stufe 1), leer = keine
+    reminder_fees_rappen: list[int] = []
 
 
 class BankSettingsWrite(BaseModel):
@@ -34,6 +36,8 @@ class BankSettingsWrite(BaseModel):
     # 1 bis 3 Stufen (1.19 M-a, Entscheid M1), je 1..365 Tage nach Fälligkeit.
     reminder_after_days: Annotated[list[Annotated[int, Field(ge=1, le=365)]], Field(min_length=1, max_length=3)]
     reminder_deadline_days: Annotated[int, Field(ge=5, le=60)] = 10
+    # 1.19 M2 (Entscheid M2 B): optionale feste Gebühr je Stufe, 0 bis CHF 1000, höchstens so viele wie Stufen
+    reminder_fees_rappen: Annotated[list[Annotated[int, Field(ge=0, le=100_000, multiple_of=5)]], Field(max_length=3)] = []
 
 
 # ── Import / Zeilen ──────────────────────────────────────────────────────────────────────────
@@ -158,6 +162,8 @@ class ReminderRead(BaseModel):
     due_on: date | None = None
     # Mahnsperre gilt inzwischen (Rechnung oder Zahler): Vorschlag wird beim Versand übersprungen
     blocked: bool = False
+    # Mahngebühr dieser Stufe, die beim Versand belastet wird (1.19 M2; in open_rappen schon enthalten), 0 = keine
+    fee_rappen: int = 0
 
 
 class ReminderListRead(BaseModel):

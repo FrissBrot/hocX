@@ -11,6 +11,9 @@ Anfang an doppisch geführte Rechnung hätte (Rappen-Integer, Schlüssel = Konto
 * Debitoren = offener Betrag (Total − Zahlungen − Gutschriften); storniert: 0,
 * Ertrag je Konto = −(Netto je Konto − Anteil aller Gutschriften), Steuer und Rundung ebenso (Gutschriften mit
   derselben Formel wie ``invoice_service._book_credit``: ab MWST/Rundung kumuliert, Altbestand je Gutschrift verteilt).
+* Mahngebühren (1.19 M2): «Mahngebühren» = −(belastet − erlassen), Debitoren zusätzlich + (belastet − erlassen − mit
+  Zahlungen getilgt); storniert: 0. Der Ist-Stand liest die Gebührenbuchungen (``invoice_fee.ledger_entry_id``) und die
+  Gebühren-Einnahmen des Kassenbuchs aus ``booking_ids``.
 
 Der Ist-Stand liest die gebuchten Zeilen (Ausstellung, Eröffnung, Gutschriften, Wiedereröffnungen, Storno) und die
 Kassenbuch-Buchungen aller Zahlungen (``invoice_payment.booking_ids``; Altbestand ohne vollständige Zuordnung wird so
@@ -30,7 +33,16 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.entities import FinanceBook, FinanceTransaction, Invoice, InvoiceLine, InvoicePayment, LedgerAccount, LedgerLine
+from app.models.entities import (
+    FinanceBook,
+    FinanceTransaction,
+    Invoice,
+    InvoiceFee,
+    InvoiceLine,
+    InvoicePayment,
+    LedgerAccount,
+    LedgerLine,
+)
 
 Key = tuple[int, int | None, int | None]  # (Hauptbuchkonto, Termin, Projekt)
 
@@ -70,6 +82,10 @@ def _norm(key: Key, plain: set[int]) -> Key:
 
 def lines_of(db: Session, invoice: Invoice) -> list[InvoiceLine]:
     return list(db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == invoice.id).order_by(InvoiceLine.position)))
+
+
+def fees_of(db: Session, invoice: Invoice) -> list[InvoiceFee]:
+    return list(db.scalars(select(InvoiceFee).where(InvoiceFee.invoice_id == invoice.id).order_by(InvoiceFee.id)))
 
 
 def rows_of(db: Session, invoice: Invoice) -> list[InvoicePayment]:
@@ -124,8 +140,13 @@ def target_state(db: Session, invoice: Invoice, rows: list[InvoicePayment] | Non
         _add(state, (invoice.rounding_account_id, None, None), -rounding)
     rid = receivables_id(db, invoice.book_id)
     settled = sum(int(row.amount_rappen) for row in rows)
+    fees_net = 0
+    for fee in fees_of(db, invoice):
+        _add(state, (fee.ledger_account_id, None, None), -int(fee.amount_rappen))
+        fees_net += int(fee.amount_rappen)
+    fees_paid = sum(int(row.fee_rappen or 0) for row in rows)
     if rid is not None:
-        _add(state, (rid, None, None), int(invoice.total_rappen) - settled)
+        _add(state, (rid, None, None), int(invoice.total_rappen) - settled + fees_net - fees_paid)
     return state
 
 
@@ -163,9 +184,10 @@ def _replayed(invoice: Invoice, order: list[int], weights: list[int], row: Invoi
     return invoice_math.allocate_rappen(amount, weights), 0, 0
 
 
-def entry_ids(invoice: Invoice, rows: list[InvoicePayment]) -> set[int]:
+def entry_ids(invoice: Invoice, rows: list[InvoicePayment], fees: list[InvoiceFee] | None = None) -> set[int]:
     ids = {invoice.ledger_entry_id, invoice.opening_entry_id, invoice.cancel_entry_id}
     ids |= {row.ledger_entry_id for row in rows}
+    ids |= {fee.ledger_entry_id for fee in (fees or [])}
     return {i for i in ids if i is not None}
 
 
@@ -175,9 +197,11 @@ def current_state(db: Session, invoice: Invoice, rows: list[InvoicePayment] | No
     rows = rows_of(db, invoice) if rows is None else rows
     lines = lines_of(db, invoice) if lines is None else lines
     rid = receivables_id(db, invoice.book_id)
+    fees = fees_of(db, invoice)
     plain = {a for a in (rid, invoice.vat_account_id, invoice.rounding_account_id) if a is not None}
+    plain |= {fee.ledger_account_id for fee in fees}
     state: dict[Key, int] = {}
-    ids = entry_ids(invoice, rows)
+    ids = entry_ids(invoice, rows, fees)
     if ids:
         for line in db.scalars(select(LedgerLine).where(LedgerLine.entry_id.in_(ids), LedgerLine.tenant_id == invoice.tenant_id)):
             _add(state, _norm((line.ledger_account_id, line.event_id, line.project_id), plain),
@@ -281,7 +305,7 @@ def open_invoice(db: Session, invoice: Invoice, *, actor_user_id: int | None, sw
         return None
     on = fiscal_year_service.opening_date(db, invoice.tenant_id, invoice.book_id, invoice.issue_date, switch_date)
     rows = rows_of(db, invoice)
-    if not rows:
+    if not rows and not fees_of(db, invoice):
         invoice_service._book_issue(db, invoice, lines_of(db, invoice), actor_user_id=actor_user_id, entry_date=on)
         db.flush()
         return invoice.ledger_entry_id

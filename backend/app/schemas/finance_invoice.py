@@ -134,6 +134,12 @@ class CancelRequest(BaseModel):
     reason: ShortText
 
 
+class WaiveFeesRequest(BaseModel):
+    """Offene Mahngebühren erlassen (1.19 M2), Grund Pflicht."""
+    model_config = ConfigDict(extra="forbid")
+    reason: ShortText
+
+
 class PrintRequest(BaseModel):
     # Sammeldruck: ausdrückliche Rechnungen ODER alle (ausgestellten) Rechnungen eines Beitragslaufs
     # (F5). Höchstens 500 Rechnungen je Datei; ``only_without_email`` druckt nur die ohne E-Mail
@@ -196,6 +202,19 @@ class InvoicePaymentRead(BaseModel):
     auto: bool
     note: str | None
     created_at: datetime
+    # Mahngebühren (1.19 M2): davon an Gebühren (OR 85, zuerst); Geldbetrag = amount_rappen + fee_rappen
+    fee_rappen: int = 0
+
+
+class InvoiceFeeRead(BaseModel):
+    """Mahngebühr (charge) bzw. Erlass (waiver, negativ, mit Grund) einer Rechnung (1.19 M2)."""
+    id: uuid.UUID
+    kind: Literal["charge", "waiver"]
+    amount_rappen: int
+    fee_on: date
+    level: int | None = None
+    reason: str | None = None
+    created_at: datetime
 
 
 class InvoiceDeliveryRead(BaseModel):
@@ -251,6 +270,10 @@ class InvoiceRead(BaseModel):
     service_date: date | None = None
     # Rundung des Zahlbetrags auf 5 Rappen (1.19 MW3, alle Rechnungen; 0 = keine bzw. Altbestand)
     payable_rounding_rappen: int = 0
+    # Mahngebühren (1.19 M2): belastet − erlassen, davon bezahlt; offen ist in open_rappen enthalten
+    fees_rappen: int = 0
+    fees_paid_rappen: int = 0
+    fees: list[InvoiceFeeRead] = Field(default_factory=list)
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]

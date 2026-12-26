@@ -41,6 +41,7 @@ from app.services import (
     invoice_service,
     public_id_service,
 )
+from app.documents import reminder_pdf
 from app.services.audit_service import AuditService
 from app.services import tabular_import
 from app.services.bank_import import camt, csv_statement
@@ -181,6 +182,7 @@ def get_settings(book: Annotated[uuid.UUID | None, Query()] = None,
         bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
         reminder_after_days=list(book_obj.reminder_after_days or [10, 30]),
         reminder_deadline_days=int(book_obj.reminder_deadline_days or 10),
+        reminder_fees_rappen=list(book_obj.reminder_fees_rappen or []),
     )
 
 
@@ -194,7 +196,10 @@ def put_settings(payload: sch.BankSettingsWrite, book: Annotated[uuid.UUID | Non
     enabling_auto = (payload.bank_match_mode == "auto" and book_obj.bank_match_mode != "auto") or (
         payload.reminder_mode == "auto" and book_obj.reminder_mode != "auto"
     )
-    if enabling_auto:
+    # Mahngebühren (1.19 M2) neu oder höher: Kunden werden belastet - wie die Vollautomatik nur mit settings.manage
+    old_fees = list(book_obj.reminder_fees_rappen or [])
+    raising_fees = any(int(f) > (old_fees[i] if i < len(old_fees) else 0) for i, f in enumerate(payload.reminder_fees_rappen))
+    if enabling_auto or raising_fees:
         require_permission(user, P.SETTINGS_MANAGE)
     book_obj.bank_match_mode = payload.bank_match_mode
     book_obj.reminder_mode = payload.reminder_mode
@@ -204,16 +209,22 @@ def put_settings(payload: sch.BankSettingsWrite, book: Annotated[uuid.UUID | Non
                                                      "message": "Die Tage je Stufe müssen aufsteigen."})
     book_obj.reminder_after_days = days
     book_obj.reminder_deadline_days = payload.reminder_deadline_days
+    fees = [int(f) for f in payload.reminder_fees_rappen][: len(days)]
+    while fees and fees[-1] == 0:
+        fees.pop()  # hinten keine Gebühr = Liste kürzen (leer = Standard «keine Gebühren»)
+    book_obj.reminder_fees_rappen = fees
     audit.log(db, action="finance.bank_settings_updated", actor=user, entity_type="finance_book",
               entity_id=book_obj.id, details={"bank_match_mode": payload.bank_match_mode,
                                               "reminder_mode": payload.reminder_mode,
                                               "reminder_after_days": list(book_obj.reminder_after_days),
-                                              "reminder_deadline_days": payload.reminder_deadline_days}, commit=False)
+                                              "reminder_deadline_days": payload.reminder_deadline_days,
+                                              "reminder_fees_rappen": list(book_obj.reminder_fees_rappen)}, commit=False)
     db.commit()
     return sch.BankSettingsRead(
         bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
         reminder_after_days=list(book_obj.reminder_after_days or []),
         reminder_deadline_days=int(book_obj.reminder_deadline_days or 10),
+        reminder_fees_rappen=list(book_obj.reminder_fees_rappen or []),
     )
 
 
@@ -628,10 +639,9 @@ def invoice_candidates(q: Annotated[str, Query(max_length=120)] = "", book: Anno
         name = (invoice.recipient_snapshot or {}).get("name", "")
         if needle and needle not in (invoice.number or "").casefold() and needle not in name.casefold():
             continue
-        settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
         candidates.append(sch.InvoiceCandidate(
             id=invoice.public_id, number=invoice.number, recipient_name=name,
-            open_rappen=invoice.total_rappen - settled,
+            open_rappen=invoice_service.open_total_rappen(db, invoice),
             book_id=_book_public_id(db, invoice.book_id),
         ))
     return sch.InvoiceCandidateList(candidates=candidates[:25])
@@ -656,10 +666,12 @@ def list_reminders(book: Annotated[uuid.UUID | None, Query()] = None,
     books: dict[int, FinanceBook | None] = {}
     for reminder, invoice in rows:
         name = (invoice.recipient_snapshot or {}).get("name", "")
-        settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
+        book_obj = books.setdefault(invoice.book_id, db.get(FinanceBook, invoice.book_id))
+        upcoming = reminder_pdf.prospective_fee(db, reminder, book_obj)
         reminders.append(sch.ReminderRead(
             id=reminder.public_id, invoice_id=invoice.public_id, invoice_number=invoice.number,
-            recipient_name=name, amount_rappen=invoice.total_rappen, open_rappen=invoice.total_rappen - settled,
+            recipient_name=name, amount_rappen=invoice.total_rappen,
+            open_rappen=invoice_service.open_total_rappen(db, invoice) + upcoming, fee_rappen=upcoming,
             due_date=invoice.due_date, level=reminder.level, status=reminder.status, mode=reminder.mode,
             created_at=reminder.created_at, due_on=reminder.due_on,
             kind=invoice_reminder_service.stage_kind(reminder.level, invoice_reminder_service.stage_count(
@@ -699,7 +711,8 @@ def mark_reminder_sent_by_post(reminder_id: uuid.UUID, db: Session = Depends(get
                   entity_id=reminder.id, details={"level": reminder.level, "channel": "post"}, commit=False)
         db.commit()
     except invoice_reminder_service.ReminderError as exc:
-        # vor jedem Schreiben geprüft (nichts zurückzurollen)
+        if exc.code.startswith("fee_"):
+            db.rollback()  # nur die Gebühr (1.19 M2) scheitert nach dem Schreiben; alle anderen Gründe vor jedem Schreiben
         raise _error(exc, status_code=404 if exc.code == "not_found" else 409) from exc
 
 
