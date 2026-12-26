@@ -862,7 +862,7 @@ def test_disclosures_hide_foreign_children_and_routed_details(db):
     assert rows["confirmed"]["other"] == kid.display_name and rows["rejected"]["other"] == ""
     data = personal.collect(db, kid)
     assert data["invoices"] == [{"number": None, "issue_date": TODAY, "due_date": None, "total": None, "paid": None,
-                                 "currency": "CHF", "status": "issued", "reference": None}]
+                                 "fees": None, "fees_paid": None, "currency": "CHF", "status": "issued", "reference": None}]
     assert data["invoice_payments"] == [] and data["invoice_reminders"] == []
 
 
