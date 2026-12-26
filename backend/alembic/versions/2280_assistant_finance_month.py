@@ -1,7 +1,7 @@
 """Assistent: Erfolgsrechnung je Buch und Monat (konsolidierte ER, 1.19 Finanz-Reste C1)
 
-Revision ID: 2270_assistant_finance_month
-Revises: 2260_supplier_invoice_vat_date
+Revision ID: 2280_assistant_finance_month
+Revises: 2270_meeting_dispatch
 Create Date: 2026-12-26
 
 Die konsolidierte Erfolgsrechnung (``accounting_reports.consolidated_income_statement``, Bericht
@@ -27,8 +27,8 @@ nichts (keine Finanzen). Keine Datenänderung (Qualitätsregel Finanzen 10): nur
 
 from alembic import op
 
-revision = "2270_assistant_finance_month"
-down_revision = "2260_supplier_invoice_vat_date"
+revision = "2280_assistant_finance_month"
+down_revision = "2270_meeting_dispatch"
 branch_labels = None
 depends_on = None
 
@@ -57,22 +57,32 @@ legs AS (
       JOIN public.finance_account fa ON fa.id = ft.account_id
       JOIN public.finance_book fb ON fb.id = ft.book_id AND fb.tenant_id = fa.tenant_id
      WHERE ft.transfer_group IS NOT NULL AND fa.tenant_id = public.hocx_rls_tenant()
+       AND fb.tenant_id = public.hocx_rls_tenant()
+),
+reversed AS (
+    -- jede Gegenbuchung der Organisation (wie accounting_reports: nicht nur solche mit transfer_group)
+    SELECT ft.reversal_of_id
+      FROM public.finance_transaction ft
+      JOIN public.finance_account fa ON fa.id = ft.account_id
+     WHERE ft.reversal_of_id IS NOT NULL AND fa.tenant_id = public.hocx_rls_tenant()
 ),
 inscope AS (
-    -- Gruppen, deren Beine alle in double-Büchern (nicht archiviert) derselben Währung liegen, genau zwei Bücher
-    SELECT transfer_group, MIN(book_currency) AS currency
+    -- Je Währung (Kontowährung = Buchwährung, wie der Bericht nur Beine in der Zielwährung betrachtet): Gruppen, deren
+    -- Beine alle in double-Büchern (nicht archiviert) liegen und genau zwei Bücher betreffen
+    SELECT transfer_group, book_currency AS currency
       FROM legs
-     GROUP BY transfer_group
-    HAVING bool_and(method = 'double' AND NOT is_archived)
-       AND COUNT(DISTINCT book_id) = 2 AND COUNT(DISTINCT book_currency) = 1
+     WHERE currency_label = book_currency
+     GROUP BY transfer_group, book_currency
+    HAVING bool_and(method = 'double' AND NOT is_archived) AND COUNT(DISTINCT book_id) = 2
 ),
 tr AS (
     SELECT l.book_id, date_trunc('month', l.transaction_date)::date AS month,
            SUM(round(l.amount * 100))::bigint AS transfer_in_rappen
       FROM legs l
       JOIN inscope s ON s.transfer_group = l.transfer_group AND l.currency_label = s.currency
+       AND l.book_currency = s.currency
      WHERE l.reversal_of_id IS NULL AND l.amount > 0
-       AND NOT EXISTS (SELECT 1 FROM legs r WHERE r.reversal_of_id = l.id)
+       AND NOT EXISTS (SELECT 1 FROM reversed r WHERE r.reversal_of_id = l.id)
      GROUP BY l.book_id, date_trunc('month', l.transaction_date)
 ),
 months AS (
@@ -86,7 +96,7 @@ SELECT fb.id AS book_id, fb.public_id AS book_public_id, fb.name AS book_name, f
        COALESCE(ea.aufwand_rappen, 0)::bigint AS aufwand_rappen,
        COALESCE(tr.transfer_in_rappen, 0)::bigint AS transfer_in_rappen
   FROM months m
-  JOIN public.finance_book fb ON fb.id = m.book_id
+  JOIN public.finance_book fb ON fb.id = m.book_id AND fb.tenant_id = public.hocx_rls_tenant()
   LEFT JOIN ea ON ea.book_id = m.book_id AND ea.month = m.month
   LEFT JOIN tr ON tr.book_id = m.book_id AND tr.month = m.month
  WHERE fb.tenant_id = public.hocx_rls_tenant()

@@ -351,9 +351,10 @@ def finance_consolidated(db, principal: ToolContext, args: FinanceConsolidatedIn
     data = {
         "stand": swiss_today().isoformat(),
         "zeitraum": {"von": start.isoformat(), "bis": last_day.isoformat()},
-        "grundlage": ("von hocX gerechnete konsolidierte Erfolgsrechnung: Summe der Bücher mit doppelter Buchhaltung je "
-                      "Währung; Kassenbücher daneben; Umbuchungen zwischen Büchern herausgerechnet (konsolidiert, keine "
-                      "testierte Rechnung)"),
+        "grundlage": ("von hocX gerechnete konsolidierte Erfolgsrechnung wie die Gesamtsicht der Berichte: Summe der Bücher "
+                      "mit doppelter Buchhaltung je Währung (nur Buchungen in der Währung des Buchs); Kassenbücher daneben; "
+                      "aufgeführt sind Bücher mit Buchungen im Zeitraum; Umbuchungen zwischen Büchern herausgerechnet "
+                      "(konsolidiert, keine testierte Rechnung)"),
         "zahlen": {"waehrungen": len(waehrungen)},
         "waehrungen": waehrungen,
     }

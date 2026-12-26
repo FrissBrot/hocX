@@ -475,7 +475,7 @@ def partner_payables(db: Session, ctx: ToolContext, partner_ids: list[int] | Non
     return _open_rows(db, _PAYABLE_BY_PARTNER_SQL, partner_ids, today)
 
 
-# --- Konsolidierte Erfolgsrechnung (1.19 Finanz-Reste C1, Sicht v_assistant_finance_month aus Migration 2270) -----
+# --- Konsolidierte Erfolgsrechnung (1.19 Finanz-Reste C1, Sicht v_assistant_finance_month aus Migration 2280) -----
 
 @dataclass(frozen=True)
 class MonthRow:

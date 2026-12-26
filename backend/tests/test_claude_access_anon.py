@@ -477,6 +477,9 @@ def test_finance_consolidated_sends_no_amount_and_matches_report(db):  # noqa: F
     shown = principal.unmask(f"{chf['ertrag']}|{chf['aufwand']}|{chf['ergebnis']}|{chf['innentransfers']}")
     for value in ("1’234.55", "456.70", "777.85", "314.15"):
         assert value.replace("’", "") in shown.replace("’", "").replace("'", ""), (value, shown)
+    per_book = {principal.unmask(b["buch"]): principal.unmask(b["ergebnis"]).replace("’", "").replace("'", "")
+                for b in chf["buecher"]}
+    assert "1234.55" in per_book["Hauptbuch"] and "-456.70" in per_book["Lagerkasse"].replace("−", "-"), per_book
     # nur Bücher mit Bewegungen im Zeitraum (die leere Barkasse fehlt)
     assert {k: v for k, v in chf["zahlen"].items() if k != "kennung"} == {"buecher": 2, "kassenbuecher": 0}
 

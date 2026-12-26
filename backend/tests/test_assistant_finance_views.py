@@ -105,7 +105,7 @@ def test_views_are_tenant_scoped(db):
     assert a_books == {"Bank"} and b_books == {"Bank"}
 
 
-# ── Konsolidierte Erfolgsrechnung (1.19 Finanz-Reste C1, Sicht v_assistant_finance_month aus Migration 2270) ───────
+# ── Konsolidierte Erfolgsrechnung (1.19 Finanz-Reste C1, Sicht v_assistant_finance_month aus Migration 2280) ───────
 
 from datetime import timedelta  # noqa: E402
 from decimal import Decimal  # noqa: E402
@@ -198,6 +198,8 @@ def test_consolidated_month_view_golden_by_hand(db):
     Lagerverpflegung -800.00; Innentransfer Hauptbuch -> Lager 200.00 (zählt), Lager -> Hauptbuch 50.00 storniert
     (zählt nicht); Barkasse (Kassenbuch) +250.00 / -40.00 daneben; archivierte Altkasse Spende +99.00 fehlt.
     Ertrag 1500.00 + 300.00 = 1800.00, Aufwand 120.50 + 800.00 = 920.50, Ergebnis 879.50, Innentransfer 200.00."""
+    from tests.factories import make_finance_account
+
     tenant, admin, main, lager, bar, old = _org(db, "C1 Golden")
     _tx(db, main[1], 150_000, _cat(db, main[0].id, "member_fees"))
     _tx(db, main[1], -12_050, _cat(db, main[0].id, "material"))
@@ -206,8 +208,15 @@ def test_consolidated_month_view_golden_by_hand(db):
     _tx(db, bar[1], 25_000, _cat(db, bar[0].id, "member_fees"))
     _tx(db, bar[1], -4_000, _cat(db, bar[0].id, "material"))
     _tx(db, old[1], 9_900, _cat(db, old[0].id, "donations"))
+    # Fremdwährungs-Geldkonto im CHF-Hauptbuch: Ertrag in EUR zählt nirgends (wie der Bericht)
+    eur_cash = make_finance_account(db, tenant.id, "Haupt-EUR", book_id=main[0].id, currency_label="EUR")
+    _tx(db, eur_cash, 7_700, _cat(db, main[0].id, "donations"))
     _flush(db)
     _transfer(db, tenant, admin, main, lager, 20_000)
+    _transfer(db, tenant, admin, main, bar, 3_000)   # ins Kassenbuch: nicht eliminiert (Gruppe nicht ganz double)
+    _transfer(db, tenant, admin, lager, old, 1_100)  # ins später archivierte Buch: nicht eliminiert
+    _transfer(db, tenant, admin, bar, lager, 700)     # aus dem Kassenbuch: Zufluss in double-Buch, nicht eliminiert
+    _transfer(db, tenant, admin, old, main, 400)      # aus dem später archivierten Buch: nicht eliminiert
     back = _transfer(db, tenant, admin, lager, main, 5_000)
     finance_transfer_service.reverse_transfer(db, tenant.id, actor_user_id=admin.user_id,
                                               transfer_group=back.transfer_group, reason="falsch", today=TODAY)
@@ -221,6 +230,7 @@ def test_consolidated_month_view_golden_by_hand(db):
     assert {b["name"]: (b["ertrag"], b["aufwand"]) for b in chf["books"].values()} == {
         "Hauptbuch": (150_000, 12_050), "Lagerkasse": (30_000, 80_000)}
     assert {b["name"]: (b["ertrag"], b["aufwand"]) for b in chf["cashbooks"].values()} == {"Barkasse": (25_000, 4_000)}
+    assert set(totals) == {"CHF"}  # EUR-Konto im CHF-Buch erscheint nirgends
     _assert_same_as_report(db, tenant.id, totals)
 
 
@@ -281,3 +291,49 @@ def test_consolidated_month_view_matches_report_and_raw_model(db, ops):
     cash = {b["name"]: (b["ertrag"], b["aufwand"]) for b in chf["cashbooks"].values()}
     assert cash.get("Barkasse", (0, 0)) == tuple(model[2])
     _assert_same_as_report(db, tenant.id, totals)
+
+
+def test_consolidated_eur_book_and_two_months(db):
+    """Zweite Währung: ein EUR-double-Buch erscheint getrennt und gleich wie der EUR-Bericht; Monatsbereich über zwei
+    Monate summiert beide (sofern der Vormonat im selben Geschäftsjahr liegt)."""
+    from app.claude_access.tools.finance import _month_range
+    from tests.factories import make_finance_account
+    from tests.test_finance_transfer_service import _enable_double, _ensure_year
+
+    tenant, admin, main, lager, _bar, _old = _org(db, "C1 EUR")
+    eur = finance_book_service.create_book(db, tenant.id, name="Euro-Lager", method="double", chart="jugendverein",
+                                           currency="EUR", actor_user_id=admin.user_id)
+    _enable_double(db, eur)
+    eur_cash = make_finance_account(db, tenant.id, "Euro-Kasse", book_id=eur.id, currency_label="EUR")
+    _ensure_year(db, eur)
+    _tx(db, eur_cash, 5_050, _cat(db, eur.id, "donations"))
+    _tx(db, main[1], 1_000, _cat(db, main[0].id, "member_fees"))
+    _flush(db)
+    totals = consolidated_totals(_month_rows(db, tenant.id))
+    assert totals["EUR"]["ertrag"] == 5_050 and totals["CHF"]["ertrag"] == 1_000
+    end = MONTH.replace(year=MONTH.year + MONTH.month // 12, month=MONTH.month % 12 + 1) - timedelta(days=1)
+    report = accounting_reports.consolidated_income_statement(db, tenant.id, currency="EUR", start=MONTH, end=end)
+    assert report.income_total_rappen == 5_050
+
+    # Bereich über zwei Monate (nur wenn der Vormonat im laufenden Geschäftsjahr liegt)
+    if MONTH.month > 1:
+        prev = MONTH.replace(month=MONTH.month - 1)
+        db.execute(text(
+            "INSERT INTO finance_transaction (account_id, amount, description, transaction_date, category_id) "
+            "VALUES (:a, 12.34, 'Vormonat', :on, :c)"
+        ), {"a": main[1].id, "on": prev, "c": _cat(db, main[0].id, "member_fees")})
+        _flush(db)
+        bind_tenant_scope(db, tenant.id)
+        try:
+            rows = finance_source.finance_month(db, None, month_from=prev, month_to=MONTH)
+        finally:
+            bind_tenant_scope(db, None)
+        assert consolidated_totals(rows)["CHF"]["ertrag"] == 1_000 + 1_234
+        assert consolidated_totals(_month_rows(db, tenant.id))["CHF"]["ertrag"] == 1_000
+
+    # Monatsbereich: Dezember-Übergang, vertauscht, Deckel 36 Monate
+    from datetime import date as _d
+
+    assert _month_range("2026-12", "2026-12") == (_d(2026, 12, 1), _d(2026, 12, 1), _d(2026, 12, 31))
+    assert _month_range("2027-02", "2026-11") == (_d(2026, 11, 1), _d(2027, 2, 1), _d(2027, 2, 28))
+    assert _month_range("2024-01", "2030-12") == (_d(2024, 1, 1), _d(2026, 12, 1), _d(2026, 12, 31))
