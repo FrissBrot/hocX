@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1365 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 944
+- Routen gesamt: 1369 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 948
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 54
@@ -1143,6 +1143,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/submission-assignments/{assignment_id}/classification` | submissions.manage |
 | `POST /api/submission-assignments/{assignment_id}/delete` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/deletion-preview` | submissions.manage |
+| `GET /api/submission-assignments/{assignment_id}/display-date-notices` | submissions.read |
+| `POST /api/submission-assignments/{assignment_id}/display-date-notices/confirm` | submissions.manage |
+| `POST /api/submission-assignments/{assignment_id}/display-date-notices/undo` | submissions.manage |
+| `POST /api/submission-assignments/{assignment_id}/display-date-notices/write-capture` | photos.manage, submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/download-zip` | submissions.read |
 | `GET /api/submission-assignments/{assignment_id}/elements` | submissions.read |
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/close` | submissions.review |

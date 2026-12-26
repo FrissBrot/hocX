@@ -862,5 +862,33 @@
     "chosenHint": "Only people who may see this submission. Without a selection, notifications go to the reviewers or management.",
     "reviewersHint": "The reviewers of this submission are notified.",
     "managersHint": "Without reviewers, everyone with “Manage submissions” is notified."
+  },
+  "displayDate": {
+    "noticeSingle": "{count, plural, one {Display date of 1 image set to {date}} other {Display date of # images set to {date}}}",
+    "noticeGroup": "{uploads, plural, one {1 upload} other {# uploads}} · {count, plural, one {display date of 1 image set to {date}} other {display date of # images set to {date}}}",
+    "whereElement": " ({element})",
+    "noticeHint": "The event date is used for sorting and display. The capture date inside the images stays unchanged.",
+    "undo": "Undo",
+    "undoAll": "Undo all",
+    "confirm": "Confirm",
+    "confirmAll": "Confirm all",
+    "writeCapture": "Change capture date too",
+    "showUploads": "Show uploads individually",
+    "hideUploads": "Hide uploads",
+    "uploadLine": "{count, plural, one {1 image} other {# images}}",
+    "writeConfirmTitle": "Overwrite capture date?",
+    "writeConfirmMessage": "{count, plural, one {The capture date of 1 image is set to the event date} other {The capture date of # images is set to the event date}} and also written into the image files. Downloads and originals will then contain this date. The original capture date stays stored in hocX and can be restored in the image details.",
+    "writeConfirmLabel": "Overwrite capture date",
+    "undoDone": "{count, plural, one {Display date reverted.} other {Display date of # uploads reverted.}}",
+    "confirmDone": "{count, plural, one {Confirmed.} other {# uploads confirmed.}}",
+    "writeDone": "{count, plural, one {Capture date changed.} other {Capture date changed for # uploads.}}",
+    "writePartial": "{failed} of {total} images could not be changed.",
+    "actionFailed": "The action could not be carried out.",
+    "someone": "someone",
+    "done": {
+      "confirmed": "confirmed by {name}, {date}",
+      "undone": "undone by {name}, {date}",
+      "capture_written": "capture date overwritten by {name}, {date}"
+    }
   }
 }

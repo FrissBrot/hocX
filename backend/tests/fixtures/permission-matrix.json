@@ -5914,6 +5914,36 @@
         "writer"
       ]
     },
+    "GET /api/submission-assignments/{assignment_id}/display-date-notices": {
+      "handler": "submission_assignments.get_display_date_notices",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/display-date-notices/confirm": {
+      "handler": "submission_assignments.confirm_display_date_notices",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/display-date-notices/undo": {
+      "handler": "submission_assignments.undo_display_date_notices",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/display-date-notices/write-capture": {
+      "handler": "submission_assignments.write_capture_display_date_notices",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/submission-assignments/{assignment_id}/download-zip": {
       "handler": "submission_assignments.download_all_files_zip",
       "allowed": [

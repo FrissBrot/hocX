@@ -38,6 +38,7 @@ import {
 import { AssignmentKindIcon, SubmissionProgress } from "@/components/submission-assignments/submission-assignment-card";
 import { assignmentPreferredLink, assignmentPublicUrl } from "@/components/submission-assignments/submission-share-link";
 import { SubmissionShareModal } from "@/components/submission-assignments/submission-qr";
+import { SubmissionDisplayDateNotices } from "@/components/submission-assignments/submission-display-date-notices";
 import type {
   AssignmentSummary,
   ParticipantSummary,
@@ -600,6 +601,9 @@ export function SubmissionAssignmentDetail({
 
   const historyTab = (
     <div className="grid subm-detail-tab">
+      {history !== null ? (
+        <SubmissionDisplayDateNotices assignmentId={assignmentId} elementLabel={(ref) => elementLabelByRef.get(ref) ?? t("elementFallback")} />
+      ) : null}
       <DataTable
         columns={[
           { key: "time", label: t("detail.timeColumn") },
@@ -784,6 +788,7 @@ export function SubmissionAssignmentDetail({
 
             <div className="subm-modal-section">
               <div className="subm-modal-section-title">{t("logLabel")}</div>
+              <SubmissionDisplayDateNotices assignmentId={assignmentId} elementRef={elementModal.element_ref} />
               {elementLogLoading ? (
                 <p className="muted">{t("loadingEllipsis")}</p>
               ) : elementLog.length === 0 ? (

@@ -33,7 +33,8 @@ from app.models import (
 from app.models.entities import FinanceReceipt, PhotoAlbum, PhotoAlbumItem
 from app.models.document_entities import Document, DocumentFile, DocumentVersion
 from app.services import live_clip_service, public_id_service
-from app.services.capture_date import date_source_sql, effective_capture_date_sql
+from app.services.capture_date import auto_link_date_sql, date_source_sql, effective_capture_date_sql
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.photo_search import SearchPlan, build_search_plan, search_scores_subquery
 from app.repositories.connector_scope import ConnectorPhotoScope
@@ -251,6 +252,30 @@ class StoredFileRepository:
             .where(*tenant_filter)
         )
 
+        # Termin des Tages für Abgabe-Fotos (1.19, Nutzer-Wunsch 24.12.): der Termin der Einreichung,
+        # sonst - Abgabe ohne Termin (Liste, Einzelabgabe) - die Datums-Zuordnung wie bei direkt
+        # hochgeladenen Fotos (photo_event_link_service.find_matching_event: echtes oder korrigiertes
+        # Aufnahmedatum, nicht abgesagt, keine Ferien/Feiertage, jüngster Beginn zuerst). K6: ein
+        # vertraulicher Termin erscheint nie als Bezeichnung, auch nicht ersatzweise ein anderer.
+        own_event = aliased(Event)
+        matched_event = aliased(Event)
+        on_date = auto_link_date_sql(StoredFile)
+        matched_event_id = (
+            select(Event.id.label("event_id"))
+            .where(
+                SubmissionUpload.event_id.is_(None),
+                Event.tenant_id == StoredFile.tenant_id,
+                Event.is_cancelled.is_(False),
+                Event.event_category_id != HOLIDAY_CATEGORY_ID,
+                effective_level_expr(Event) <= INTERNAL_LEVEL,
+                Event.event_date <= on_date,
+                func.coalesce(Event.event_end_date, Event.event_date) >= on_date,
+            )
+            .order_by(Event.event_date.desc(), Event.id.asc())
+            .limit(1)
+            .lateral("submission_matched_event")
+        )
+        day_event_title = func.coalesce(own_event.title, matched_event.title)
         submission_branch = (
             select(
                 *self._shared_file_overview_columns(),
@@ -258,13 +283,16 @@ class StoredFileRepository:
                 SubmissionAssignment.id.label("ref_id"),
                 SubmissionAssignment.public_id.label("ref_public_id"),
                 SubmissionAssignment.title.label("ref_label"),
-                cast(null(), Date).label("ref_date"),
-                cast(null(), Date).label("ref_end_date"),
+                func.coalesce(own_event.event_date, matched_event.event_date).label("ref_date"),
+                func.coalesce(own_event.event_end_date, matched_event.event_end_date).label("ref_end_date"),
                 SubmissionUpload.id.label("upload_id"),
                 SubmissionUpload.public_id.label("upload_public_id"),
                 func.concat("Abgabe: ", SubmissionAssignment.title).label("origin_tag"),
                 effective_capture_date_sql(StoredFile).label("group_date"),
-                SubmissionAssignment.title.label("context_label"),
+                case(
+                    (day_event_title.is_not(None), func.concat(day_event_title, " · ", SubmissionAssignment.title)),
+                    else_=SubmissionAssignment.title,
+                ).label("context_label"),
                 cast(null(), String).label("ref_kind"),
                 cast(null(), PG_UUID(as_uuid=True)).label("live_video_public_id"),
                 date_source_sql(StoredFile).label("date_source"),
@@ -274,6 +302,9 @@ class StoredFileRepository:
             .join(SubmissionUploadFile, SubmissionUploadFile.stored_file_id == StoredFile.id)
             .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)
             .join(SubmissionAssignment, SubmissionAssignment.id == SubmissionUpload.assignment_id)
+            .outerjoin(own_event, and_(own_event.id == SubmissionUpload.event_id, effective_level_expr(own_event) <= INTERNAL_LEVEL))
+            .outerjoin(matched_event_id, literal(True))
+            .outerjoin(matched_event, matched_event.id == matched_event_id.c.event_id)
             .where(*tenant_filter, SubmissionUploadFile.delete_comment.is_(None))
         )
 

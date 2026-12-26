@@ -628,7 +628,8 @@
       "unknownNote": "Imposta una data perché la foto sia ordinata correttamente. Fino ad allora vale la data di caricamento.",
       "unknownValue": "Sconosciuta",
       "change": "Modifica",
-      "kicker": "Data dello scatto · {source}"
+      "kicker": "Data dello scatto · {source}",
+      "displayNote": "Mostrata il {date} – data dell’evento della consegna."
     },
     "importProvider": {
       "microsoft": "OneDrive / SharePoint",

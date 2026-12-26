@@ -16,7 +16,7 @@ FileOverviewSource = Literal["protocol_image", "submission_upload", "gallery_upl
 
 PhotoAlbumKind = Literal["manual", "cycle", "submission", "submission_element"]
 
-DateSource = Literal["corrected", "exif", "estimated", "upload", "context"]
+DateSource = Literal["corrected", "display", "exif", "estimated", "upload", "context"]
 
 # Obergrenze der Mehrfachaktion «Aufnahmedatum ändern» (POST /files/bulk-capture-date).
 MAX_CAPTURE_DATE_BULK = 500
@@ -107,7 +107,8 @@ class FileOverviewItem(BaseModel):
     # import date, else the central capture-date priority (capture_date.py): real EXIF date,
     # estimated date, upload date.
     group_date: date | None = None
-    # Woher group_date stammt: "corrected" (vom Benutzer korrigiert), "exif" (echtes
+    # Woher group_date stammt: "corrected" (vom Benutzer korrigiert), "display" (Anzeigedatum vom
+    # Termin einer Abgabe, 1.19 B++), "exif" (echtes
     # Aufnahmedatum), "estimated" (geschaetzt),
     # "upload" (Fallback Uploaddatum) oder "context" (Protokolldatum). Steuert
     # die dezente Kennzeichnung in der Galerie.
@@ -546,6 +547,8 @@ class StoredFileMetadata(BaseModel):
     # Stand der Datei (Migration 0203): pending/written/unsupported/failed oder None. Nur ein
     # Hinweis im Foto-Viewer - Datum und Sortierung kommen immer aus den Spalten oben.
     capture_file_state: Literal["pending", "written", "unsupported", "failed"] | None = None
+    # Anzeigedatum vom Termin einer Abgabe (1.19 B++, Migration 2350) - weich, ändert die Datei nicht
+    display_date: date | None = None
     effective_date: date | None = None
     date_source: DateSource = "upload"
     camera_make: str | None = None

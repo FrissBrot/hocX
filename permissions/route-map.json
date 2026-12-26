@@ -8283,6 +8283,35 @@
         "submissions.manage"
       ]
     },
+    "GET /api/submission-assignments/{assignment_id}/display-date-notices": {
+      "handler": "submission_assignments.get_display_date_notices",
+      "requires": [
+        "submissions.read"
+      ],
+      "branches": [
+        "photos.manage",
+        "submissions.manage"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/display-date-notices/confirm": {
+      "handler": "submission_assignments.confirm_display_date_notices",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/display-date-notices/undo": {
+      "handler": "submission_assignments.undo_display_date_notices",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/display-date-notices/write-capture": {
+      "handler": "submission_assignments.write_capture_display_date_notices",
+      "requires": [
+        "photos.manage",
+        "submissions.manage"
+      ]
+    },
     "GET /api/submission-assignments/{assignment_id}/download-zip": {
       "handler": "submission_assignments.download_all_files_zip",
       "requires": [

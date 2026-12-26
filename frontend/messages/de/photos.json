@@ -628,7 +628,8 @@
       "unknownNote": "Datum setzen, damit das Foto richtig einsortiert wird. Bis dahin gilt das Uploaddatum.",
       "unknownValue": "Unbekannt",
       "change": "Ändern",
-      "kicker": "Aufnahmedatum · {source}"
+      "kicker": "Aufnahmedatum · {source}",
+      "displayNote": "Angezeigt am {date} – Termin-Datum der Abgabe."
     },
     "importProvider": {
       "microsoft": "OneDrive / SharePoint",

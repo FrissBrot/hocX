@@ -628,7 +628,8 @@
       "unknownNote": "Set a date so the photo is sorted correctly. Until then the upload date applies.",
       "unknownValue": "Unknown",
       "change": "Change",
-      "kicker": "Date taken · {source}"
+      "kicker": "Date taken · {source}",
+      "displayNote": "Shown on {date} – event date of the submission."
     },
     "importProvider": {
       "microsoft": "OneDrive / SharePoint",

@@ -273,6 +273,7 @@ class _CaptureView:
     estimated_taken_on: date | None
     created_at: datetime
     capture_corrected_at: datetime | None = None
+    display_date: date | None = None
 
 
 def _safe_storage_path(storage_root: str, relative_path: str) -> Path:
@@ -1432,6 +1433,7 @@ class FileService:
                 estimated_taken_on=stored_file.estimated_taken_on,
                 created_at=stored_file.created_at,
                 capture_corrected_at=stored_file.capture_corrected_at,
+                display_date=stored_file.display_date,
             )
         )
         gps = None
@@ -1472,6 +1474,7 @@ class FileService:
             capture_corrected_set_at=stored_file.capture_corrected_set_at,
             capture_corrected_set_by_name=corrected_by_name,
             capture_file_state=stored_file.capture_file_state if is_image else None,
+            display_date=stored_file.display_date if is_image else None,
             effective_date=effective_date,
             date_source=date_source,
             camera_make=camera_make,

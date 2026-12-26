@@ -628,7 +628,8 @@
       "unknownNote": "Définis une date pour que la photo soit bien classée. D’ici là, la date de téléversement s’applique.",
       "unknownValue": "Inconnue",
       "change": "Modifier",
-      "kicker": "Date de prise de vue · {source}"
+      "kicker": "Date de prise de vue · {source}",
+      "displayNote": "Affichée au {date} – date de l’événement du dépôt."
     },
     "importProvider": {
       "microsoft": "OneDrive / SharePoint",

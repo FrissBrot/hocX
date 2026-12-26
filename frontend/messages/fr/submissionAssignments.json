@@ -862,5 +862,33 @@
     "chosenHint": "Seulement des personnes autorisées à voir ce dépôt. Sans choix, les signalements vont aux contrôleurs ou à la gestion.",
     "reviewersHint": "Les contrôleurs de ce dépôt sont avertis.",
     "managersHint": "Sans contrôleurs, toutes les personnes avec « Gérer les dépôts » sont averties."
+  },
+  "displayDate": {
+    "noticeSingle": "{count, plural, one {Date d’affichage de 1 image fixée au {date}} other {Date d’affichage de # images fixée au {date}}}",
+    "noticeGroup": "{uploads, plural, one {1 envoi} other {# envois}} · {count, plural, one {date d’affichage de 1 image fixée au {date}} other {date d’affichage de # images fixée au {date}}}",
+    "whereElement": " ({element})",
+    "noticeHint": "La date de l’événement sert au tri et à l’affichage. La date de prise de vue dans les images reste inchangée.",
+    "undo": "Annuler",
+    "undoAll": "Tout annuler",
+    "confirm": "Confirmer",
+    "confirmAll": "Tout confirmer",
+    "writeCapture": "Modifier aussi la date de prise de vue",
+    "showUploads": "Afficher les envois un par un",
+    "hideUploads": "Masquer les envois",
+    "uploadLine": "{count, plural, one {1 image} other {# images}}",
+    "writeConfirmTitle": "Écraser la date de prise de vue ?",
+    "writeConfirmMessage": "{count, plural, one {La date de prise de vue de 1 image est fixée à la date de l’événement} other {La date de prise de vue de # images est fixée à la date de l’événement}} et inscrite aussi dans les fichiers. Les téléchargements et les originaux contiendront alors cette date. La date d’origine reste enregistrée dans hocX et peut être rétablie dans les détails de l’image.",
+    "writeConfirmLabel": "Écraser la date de prise de vue",
+    "undoDone": "{count, plural, one {Date d’affichage annulée.} other {Date d’affichage de # envois annulée.}}",
+    "confirmDone": "{count, plural, one {Confirmé.} other {# envois confirmés.}}",
+    "writeDone": "{count, plural, one {Date de prise de vue modifiée.} other {Date de prise de vue modifiée pour # envois.}}",
+    "writePartial": "{failed} images sur {total} n’ont pas pu être modifiées.",
+    "actionFailed": "L’action n’a pas pu être exécutée.",
+    "someone": "quelqu’un",
+    "done": {
+      "confirmed": "confirmé par {name}, {date}",
+      "undone": "annulé par {name}, {date}",
+      "capture_written": "date de prise de vue écrasée par {name}, {date}"
+    }
   }
 }

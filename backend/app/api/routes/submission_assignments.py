@@ -25,6 +25,10 @@ from app.schemas.submission import (
     SubmissionAssignmentCreate,
     SubmissionAssignmentRead,
     SubmissionAssignmentUpdate,
+    SubmissionDisplayDateNoticeAction,
+    SubmissionDisplayDateNoticeList,
+    SubmissionDisplayDateNoticeRead,
+    SubmissionDisplayDateNoticeResult,
     SubmissionElementRead,
     SubmissionFileVisibility,
     SubmissionLinkCreate,
@@ -41,6 +45,7 @@ from app.services import classification_change, content_access, deletion_service
 from app.schemas.classification import PublicationRead, PublicationRequest
 from app.services import context_visibility_service as visibility
 from app.services import submission_reviewer_service as reviewers
+from app.services import submission_display_date_service as display_dates
 from app.notifications import submissions as submission_notifications
 from app.services.audit_service import AuditService
 from app.core.http_cache import revalidated_file_response
@@ -877,6 +882,133 @@ def get_upload_log(
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
     return service.get_upload_log(db, assignment_id=assignment.id, element_ref=element_ref)
+
+
+@router.get("/submission-assignments/{assignment_id}/display-date-notices", response_model=SubmissionDisplayDateNoticeList)
+def get_display_date_notices(
+    assignment_id: uuid.UUID,
+    element_ref: str | None = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Hinweise «Anzeigedatum auf Termin-Datum gesetzt» (1.19 B++) einer Abgabe bzw. eines Elements.
+    Lesbar wie der Upload-Verlauf; Aktionen nur mit submissions.manage (Aufnahmedatum zusätzlich
+    photos.manage)."""
+    require_permission(user, P.SUBMISSIONS_READ)
+    assignment = _get_readable_assignment_or_404(db, assignment_id, user)
+    views = display_dates.list_notices(
+        db, tenant_id=user.current_tenant_id, assignment_id=assignment.id, element_ref=element_ref,
+        max_level=file_classification.app_cap(user),
+    )
+    can_manage = user.can(P.SUBMISSIONS_MANAGE)
+    return SubmissionDisplayDateNoticeList(
+        notices=[
+            SubmissionDisplayDateNoticeRead(
+                id=view.notice.public_id, element_ref=view.notice.element_ref, target_date=view.notice.target_date,
+                file_count=view.visible_count, status=view.notice.status, failed_count=view.notice.failed_count,
+                created_at=view.notice.created_at, submitted_at=view.submitted_at, decided_at=view.notice.decided_at,
+                decided_by_name=view.decided_by_name,
+            )
+            for view in views
+        ],
+        can_manage=can_manage,
+        can_write_capture=can_manage and user.can(P.PHOTOS_MANAGE),
+    )
+
+
+def _display_date_notices_for_action(db: Session, assignment_id: uuid.UUID, payload: SubmissionDisplayDateNoticeAction, user: CurrentUser):
+    require_permission(user, P.SUBMISSIONS_MANAGE)
+    assignment = _get_assignment_or_404(db, assignment_id, user)
+    reviewers.ensure_can_read(db, user, assignment)  # Reichweite wie beim Lesen (auch für die Foto-Route)
+    notices = display_dates.resolve_notices(
+        db, tenant_id=user.current_tenant_id, assignment_id=assignment.id, notice_ids=list(dict.fromkeys(payload.notice_ids))
+    )
+    if not notices:
+        raise HTTPException(status_code=404, detail="Hinweis nicht gefunden")
+    return assignment, notices
+
+
+@router.post("/submission-assignments/{assignment_id}/display-date-notices/confirm", response_model=SubmissionDisplayDateNoticeResult)
+def confirm_display_date_notices(
+    assignment_id: uuid.UUID,
+    payload: SubmissionDisplayDateNoticeAction,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """«Bestätigen» (einzeln oder alle): das Anzeigedatum bleibt, der Hinweis ist erledigt."""
+    assignment, notices = _display_date_notices_for_action(db, assignment_id, payload, user)
+    updated = display_dates.confirm(notices, user_id=user.user_id)
+    audit.log(
+        db, action="submission.display_date_confirmed", actor=user, entity_type="submission_assignment", entity_id=assignment.id,
+        details={"notices": updated}, commit=False,
+    )
+    db.commit()
+    return SubmissionDisplayDateNoticeResult(updated=updated)
+
+
+@router.post("/submission-assignments/{assignment_id}/display-date-notices/undo", response_model=SubmissionDisplayDateNoticeResult)
+def undo_display_date_notices(
+    assignment_id: uuid.UUID,
+    payload: SubmissionDisplayDateNoticeAction,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """«Rückgängig» (einzeln oder alle): Anzeigedatum der Bilder entfernen, es gilt wieder ihr eigenes
+    Datum. Die Bilddateien waren nie verändert."""
+    assignment, notices = _display_date_notices_for_action(db, assignment_id, payload, user)
+    updated, files = display_dates.undo(db, notices, user_id=user.user_id, max_level=file_classification.app_cap(user))
+    audit.log(
+        db, action="submission.display_date_undone", actor=user, entity_type="submission_assignment", entity_id=assignment.id,
+        details={"notices": updated, "files": files}, commit=False,
+    )
+    db.commit()
+    return SubmissionDisplayDateNoticeResult(updated=updated, files=files)
+
+
+@router.post("/submission-assignments/{assignment_id}/display-date-notices/write-capture", response_model=SubmissionDisplayDateNoticeResult)
+def write_capture_display_date_notices(
+    assignment_id: uuid.UUID,
+    payload: SubmissionDisplayDateNoticeAction,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """«Aufnahmedatum auch ändern»: das Termin-Datum zusätzlich als korrigiertes Aufnahmedatum setzen
+    (schreibt es über den Job capture_date_file_sync auch in die Bilddateien). Läuft über dieselbe
+    Route wie «Aufnahmedatum ändern» der Galerie (photos.manage, Reichweite, Leseprüfung je Bild,
+    Audit, Rückweg «Original wiederherstellen»)."""
+    require_permission(user, P.PHOTOS_MANAGE)
+    _assignment, notices = _display_date_notices_for_action(db, assignment_id, payload, user)
+    from app.api.routes import files as files_routes
+    from app.schemas.files import MAX_CAPTURE_DATE_BULK, FileBulkCaptureDate
+    from app.services import image_metadata_service
+
+    updated = written = failed = 0
+    for notice in [item for item in notices if item.status == display_dates.ACTIONABLE_STATUS]:
+        file_ids = display_dates.notice_file_ids(db, notice, file_classification.app_cap(user))
+        notice_public_id, target = notice.public_id, notice.target_date
+        notice_written = notice_failed = 0
+        batch_id = None
+        if image_metadata_service.valid_capture_datetime(image_metadata_service.corrected_datetime(target, None)[0]) is None:
+            # Termin in der Zukunft (bzw. ausserhalb des gültigen Bereichs): kein Aufnahmedatum möglich
+            failed += len(file_ids)
+            continue
+        for start in range(0, len(file_ids), MAX_CAPTURE_DATE_BULK):
+            chunk = file_ids[start:start + MAX_CAPTURE_DATE_BULK]
+            result = files_routes.bulk_update_capture_date(
+                FileBulkCaptureDate(file_ids=chunk, mode="set", corrected_date=target, batch_id=batch_id), db=db, user=user
+            )
+            batch_id = result.batch_id or batch_id
+            notice_written += len(result.updated_ids) + len(result.unchanged_ids)
+            notice_failed += len(chunk) - len(result.updated_ids) - len(result.unchanged_ids)
+        # bulk_update_capture_date committet je Stück: Hinweis neu laden und sperren
+        fresh = display_dates.resolve_notices(db, tenant_id=user.current_tenant_id, assignment_id=_assignment.id, notice_ids=[notice_public_id])
+        if fresh and fresh[0].status == display_dates.ACTIONABLE_STATUS:
+            display_dates.mark_capture_written(fresh[0], user_id=user.user_id, failed=notice_failed)
+            updated += 1
+        written += notice_written
+        failed += notice_failed
+        db.commit()
+    return SubmissionDisplayDateNoticeResult(updated=updated, files=written, failed=failed)
 
 
 def _zip_segment(label: str) -> str:

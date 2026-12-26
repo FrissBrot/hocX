@@ -387,6 +387,41 @@ class SubmissionUploadLogEntry(PublicIdModel):
     created_at: datetime
 
 
+class SubmissionDisplayDateNoticeRead(BaseModel):
+    """Hinweis im Upload-Verlauf (1.19 B++): Anzeigedatum der Bilder einer Einreichung auf das
+    Termin-Datum gesetzt. Ohne Termin-Titel - die Oberfläche zeigt die Bezeichnung des Elements."""
+
+    id: uuid.UUID
+    element_ref: str
+    target_date: date
+    file_count: int
+    status: Literal["pending", "confirmed", "undone", "capture_written"]
+    failed_count: int = 0
+    created_at: datetime
+    submitted_at: datetime | None = None
+    decided_at: datetime | None = None
+    decided_by_name: str | None = None
+
+
+class SubmissionDisplayDateNoticeList(BaseModel):
+    notices: list[SubmissionDisplayDateNoticeRead]
+    # Bestätigen/Rückgängig: submissions.manage; Aufnahmedatum schreiben zusätzlich photos.manage
+    can_manage: bool = False
+    can_write_capture: bool = False
+
+
+class SubmissionDisplayDateNoticeAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    notice_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class SubmissionDisplayDateNoticeResult(BaseModel):
+    updated: int = 0
+    files: int = 0
+    failed: int = 0
+
+
 class SubmissionPreviewRequest(BaseModel):
     """Vorschau im Erstell-Assistenten (1.14, B6): welche Abgabefelder entstehen, welche Personen-
     quellen es gibt und wer bei «nur intern» nicht einreichen kann. Schreibt nichts."""

@@ -862,5 +862,33 @@
     "chosenHint": "Solo persone autorizzate a vedere questa consegna. Senza scelta, le segnalazioni vanno ai revisori o alla gestione.",
     "reviewersHint": "I revisori di questa consegna vengono avvisati.",
     "managersHint": "Senza revisori, vengono avvisate tutte le persone con «Gestire le consegne»."
+  },
+  "displayDate": {
+    "noticeSingle": "{count, plural, one {Data di visualizzazione di 1 immagine impostata al {date}} other {Data di visualizzazione di # immagini impostata al {date}}}",
+    "noticeGroup": "{uploads, plural, one {1 caricamento} other {# caricamenti}} · {count, plural, one {data di visualizzazione di 1 immagine impostata al {date}} other {data di visualizzazione di # immagini impostata al {date}}}",
+    "whereElement": " ({element})",
+    "noticeHint": "La data dell’evento vale per l’ordinamento e la visualizzazione. La data di scatto nelle immagini resta invariata.",
+    "undo": "Annulla",
+    "undoAll": "Annulla tutto",
+    "confirm": "Conferma",
+    "confirmAll": "Conferma tutto",
+    "writeCapture": "Modifica anche la data di scatto",
+    "showUploads": "Mostra i caricamenti singolarmente",
+    "hideUploads": "Nascondi i caricamenti",
+    "uploadLine": "{count, plural, one {1 immagine} other {# immagini}}",
+    "writeConfirmTitle": "Sovrascrivere la data di scatto?",
+    "writeConfirmMessage": "{count, plural, one {La data di scatto di 1 immagine viene impostata alla data dell’evento} other {La data di scatto di # immagini viene impostata alla data dell’evento}} e scritta anche nei file. Download e originali conterranno questa data. La data originale resta salvata in hocX e si può ripristinare nei dettagli dell’immagine.",
+    "writeConfirmLabel": "Sovrascrivi data di scatto",
+    "undoDone": "{count, plural, one {Data di visualizzazione annullata.} other {Data di visualizzazione di # caricamenti annullata.}}",
+    "confirmDone": "{count, plural, one {Confermato.} other {# caricamenti confermati.}}",
+    "writeDone": "{count, plural, one {Data di scatto modificata.} other {Data di scatto modificata per # caricamenti.}}",
+    "writePartial": "{failed} immagini su {total} non hanno potuto essere modificate.",
+    "actionFailed": "Non è stato possibile eseguire l’azione.",
+    "someone": "qualcuno",
+    "done": {
+      "confirmed": "confermato da {name}, {date}",
+      "undone": "annullato da {name}, {date}",
+      "capture_written": "data di scatto sovrascritta da {name}, {date}"
+    }
   }
 }

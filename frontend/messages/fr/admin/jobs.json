@@ -142,7 +142,7 @@
       },
       "photo_album_sync": {
         "title": "Synchroniser les albums",
-        "description": "Ajoute les nouvelles images Abgabebox aux albums automatiques et retire celles supprimées."
+        "description": "Ajoute les nouvelles images Abgabebox aux albums automatiques, retire celles supprimées et fixe la date d’affichage des dépôts d’événement à la date de l’événement."
       },
       "photo_similarity_refresh": {
         "title": "Regrouper les doublons et photos similaires",

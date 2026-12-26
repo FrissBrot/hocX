@@ -149,6 +149,8 @@ function CaptureDateRow({ item, metadata: loaded, onChanged }: { item: FileOverv
     else if (metadata.estimated_taken_on) notes.push(tc("originalEstimated", { value: formatDate(metadata.estimated_taken_on) }));
     else notes.push(tc("originalNone"));
   } else if (kind !== "exif") notes.push(t(`dateBox.${kind}Note`));
+  // Anzeigedatum vom Termin einer Abgabe (1.19 B++): weich, gilt nur ohne Korrektur von Hand
+  if (kind !== "corrected" && metadata.display_date) notes.push(t("dateBox.displayNote", { date: formatDate(metadata.display_date) }));
   const fileState = metadata.capture_file_state;
   if (fileState === "pending") notes.push(tc("fileStatePending"));
   else if (corrected && fileState === "written") notes.push(tc("fileStateWritten"));
