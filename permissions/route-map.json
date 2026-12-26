@@ -3989,6 +3989,26 @@
         "finance"
       ]
     },
+    "POST /api/finance/books/{book_id}/method": {
+      "handler": "finance_book.switch_method",
+      "requires": [
+        "finances.manage",
+        "settings.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/method-preview": {
+      "handler": "finance_book.preview_method_switch",
+      "requires": [
+        "finances.manage",
+        "settings.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
     "POST /api/finance/books/{book_id}/unarchive": {
       "handler": "finance_book.unarchive_book",
       "requires": [
