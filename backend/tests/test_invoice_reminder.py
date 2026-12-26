@@ -264,3 +264,39 @@ def test_block_and_settings_routes_scoped_and_validated(db):
         BankSettingsWrite(bank_match_mode="suggest", reminder_mode="suggest", reminder_after_days=[1, 2, 3, 4])
     with pytest.raises(pydantic.ValidationError):
         BankSettingsWrite(bank_match_mode="suggest", reminder_mode="suggest", reminder_after_days=[10], reminder_deadline_days=2)
+
+
+def test_assistant_dunning_view_and_tool(db):
+    """Assistent-Zugang (1.19 M-a): Sicht v_assistant_finance_dunning zählt Vorschläge und laufende Mahnungen je Stufe
+    sowie gesperrte Rechnungen; das Werkzeug gibt Beträge nur als Platzhalter aus."""
+    import re
+
+    from sqlalchemy import text
+
+    from app.claude_access.anon import load_known_entities
+    from app.claude_access.assistant_context import build_assistant_principal
+    from app.core.tenant_scope import bind_tenant_scope
+    from tests.test_claude_access_anon import _payload
+    from tests.test_claude_access_tool_context import _run
+
+    tenant, bank, book, admin = setup_book(db, "Rem Assistent")
+    inv = make_open_invoice(db, book, admin, amount_rappen=12_345, overdue_days=12)
+    blocked_inv = make_open_invoice(db, book, admin, amount_rappen=6_780, name="Gesperrt", overdue_days=12)
+    blocked_inv.reminder_block_reason = "Ratenzahlung"
+    db.flush()
+    rem.scan(db, now=_at())
+    bind_tenant_scope(db, tenant.id)
+    try:
+        rows = {(r.metric, r.level): (r.item_count, r.sum_rappen) for r in db.execute(text(
+            "SELECT metric, level, item_count, sum_rappen FROM public.v_assistant_finance_dunning")).all()}
+    finally:
+        bind_tenant_scope(db, None)
+    assert rows == {("reminders_proposed", 1): (1, 12_345), ("blocked", None): (1, 6_780)}
+    principal = build_assistant_principal(admin, areas=frozenset({"finance"}), known=load_known_entities(db, tenant.id))
+    result = _run(db, principal, "finance_numbers", {})
+    assert result.outcome == "ok", (result.reason, result.text)
+    assert "123.45" not in result.text and "67.80" not in result.text
+    book_entry = _payload(result)["buecher"][0]
+    assert book_entry["zahlen"]["mahnungen_vorgeschlagen_stufe_1"] == 1 and book_entry["zahlen"]["mahnsperre"] == 1
+    assert "67.80" in principal.unmask(book_entry["mahnwesen"]["gesperrt_summe"]).replace("'", "")
+    assert re.search(r"\[Betrag \d+\]", book_entry["mahnwesen"]["vorgeschlagen"][0]["offen"])

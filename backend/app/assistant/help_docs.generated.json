@@ -3166,11 +3166,20 @@
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Erinnerungen",
-   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs legt ihr fest, nach wie vielen Tagen die erste und (falls gewünscht) zweite Erinnerung kommt, und ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten keine Gebühren. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.",
+   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs legt ihr je Buch die Anzahl Stufen fest (1 bis 3) und je Stufe, nach wie vielen Tagen nach Fälligkeit sie kommt: eine Stufe ist die Zahlungserinnerung, bei zwei Stufen folgt die Letzte Mahnung, bei drei Stufen 1. Mahnung und Letzte Mahnung. Unter Neue Zahlungsfrist je Mahnung (Tage) (Standard 10) steht die Frist, die jede Erinnerung bzw. Mahnung nennt; die nächste Stufe kommt erst, wenn diese Frist abgelaufen ist. Ihr wählt auch, ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten keine Gebühren. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.\nMahnsperre: Bei einer offenen Rechnung setzt ihr mit Mahnsperre einen Grund (z. B. vereinbarte Ratenzahlung) und optional ein Datum Gesperrt bis und mit; solange schlägt hocX für diese Rechnung keine Erinnerung vor und versendet keine. Sperre aufheben hebt sie wieder auf. Eine Sperre l",
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#58",
+   "id": "finanzen#erinnerungen#58",
+   "page": "benutzer/finanzen/",
+   "anchor": "erinnerungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Erinnerungen",
+   "text": "ässt sich auch für einen Geschäftspartner als Zahler setzen; sie gilt dann für alle seine Rechnungen.",
+   "part": 1
+  },
+  {
+   "id": "finanzen#kassenuebergabe#59",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3179,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#59",
+   "id": "finanzen#lieferantenrechnungen#60",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3188,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#60",
+   "id": "finanzen#lieferantenrechnungen#61",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3197,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#61",
+   "id": "finanzen#lieferantenrechnungen#62",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3206,7 +3215,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#62",
+   "id": "finanzen#lieferantenrechnungen#63",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3215,7 +3224,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#63",
+   "id": "finanzen#lieferantenrechnungen#64",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3224,7 +3233,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#64",
+   "id": "finanzen#lieferantenrechnungen#65",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3233,7 +3242,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#zahlungsauftraege#65",
+   "id": "finanzen#zahlungsauftraege#66",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#66",
+   "id": "finanzen#zahlungsauftraege#67",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

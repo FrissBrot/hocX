@@ -509,7 +509,9 @@ Unter **Einstellungen** schaltet ihr je Buch die **Vollautomatik** ein: Beim Imp
 
 Im Reiter **Erinnerungen** unter **Kasse › Rechnungen** schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit **Ausgewählte senden** oder alle mit **Alle senden**; mit **Verwerfen** entfernt ihr einen Vorschlag.
 
-In den Einstellungen des Bankabgleichs legt ihr fest, nach wie vielen Tagen die erste und (falls gewünscht) zweite Erinnerung kommt, und ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten **keine Gebühren**. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.
+In den Einstellungen des Bankabgleichs legt ihr je Buch die **Anzahl Stufen** fest (1 bis 3) und je Stufe, nach wie vielen Tagen nach Fälligkeit sie kommt: eine Stufe ist die **Zahlungserinnerung**, bei zwei Stufen folgt die **Letzte Mahnung**, bei drei Stufen **1. Mahnung** und **Letzte Mahnung**. Unter **Neue Zahlungsfrist je Mahnung (Tage)** (Standard 10) steht die Frist, die jede Erinnerung bzw. Mahnung nennt; die nächste Stufe kommt erst, wenn diese Frist abgelaufen ist. Ihr wählt auch, ob hocX sie automatisch per E-Mail versendet. Erinnerungen enthalten **keine Gebühren**. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.
+
+**Mahnsperre:** Bei einer offenen Rechnung setzt ihr mit **Mahnsperre** einen Grund (z. B. vereinbarte Ratenzahlung) und optional ein Datum **Gesperrt bis und mit**; solange schlägt hocX für diese Rechnung keine Erinnerung vor und versendet keine. **Sperre aufheben** hebt sie wieder auf. Eine Sperre lässt sich auch für einen Geschäftspartner als Zahler setzen; sie gilt dann für alle seine Rechnungen.
 
 ## Kassenübergabe {#kassenuebergabe}
 

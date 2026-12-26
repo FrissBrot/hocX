@@ -239,6 +239,9 @@ class InvoiceRead(BaseModel):
     project_id: uuid.UUID | None = None
     project_title: str | None = None
     reminder_level: int
+    # Mahnsperre (1.19 M-a): Grund und optional bis und mit Datum
+    reminder_block_reason: str | None = None
+    reminder_block_until: date | None = None
     # MWST-Ausweis (1.19 MW); None = Rechnung ohne MWST
     vat: InvoiceVatRead | None = None
     # Leistungsdatum (1.19 MW2); None = Rechnungsdatum gilt

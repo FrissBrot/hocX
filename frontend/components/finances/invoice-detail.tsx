@@ -8,6 +8,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { ratePercent } from "@/components/finances/vat-format";
@@ -19,7 +20,7 @@ import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils/format";
 import type { FinanceAccount, InvoiceRead } from "@/types/api";
 
-type ActionModal = "none" | "pay" | "credit" | "cancel";
+type ActionModal = "none" | "pay" | "credit" | "cancel" | "block";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -69,6 +70,9 @@ export function InvoiceDetail({
   const [creditDate, setCreditDate] = useState(todayIso());
   // Storno
   const [cancelReason, setCancelReason] = useState("");
+  // Mahnsperre (1.19 M-a, Entscheid M6)
+  const [blockReason, setBlockReason] = useState("");
+  const [blockUntil, setBlockUntil] = useState("");
 
   const status = invoice.status;
   const canEdit = status === "draft";
@@ -164,6 +168,36 @@ export function InvoiceDetail({
     );
   }
 
+  async function saveBlock() {
+    if (!blockReason.trim()) return;
+    setBusy(true);
+    try {
+      await browserApiFetch(bk(`/api/finance/invoices/${invoice.id}/reminder-block`), {
+        method: "PUT", body: JSON.stringify({ reason: blockReason.trim(), until: blockUntil || null }),
+      });
+      onChanged({ ...invoice, reminder_block_reason: blockReason.trim(), reminder_block_until: blockUntil || null });
+      setModal("none");
+      showToast(t("invoices.reminderBlock.saved"), "success");
+    } catch {
+      showToast(t("invoices.reminderBlock.failed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function clearBlock() {
+    setBusy(true);
+    try {
+      await browserApiFetch(bk(`/api/finance/invoices/${invoice.id}/reminder-block`), { method: "DELETE" });
+      onChanged({ ...invoice, reminder_block_reason: null, reminder_block_until: null });
+      showToast(t("invoices.reminderBlock.cleared"), "success");
+    } catch {
+      showToast(t("invoices.reminderBlock.failed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function downloadPdf() {
     try {
       await getAndDownload(`/api/finance/invoices/${invoice.id}/pdf`, `${invoice.number ?? "Rechnung"}.pdf`);
@@ -194,6 +228,12 @@ export function InvoiceDetail({
           {canWrite && canSend ? (
             <button type="button" className="button-secondary" onClick={send} disabled={busy} data-help-id="finances.invoices.send">
               {t("invoices.send")}
+            </button>
+          ) : null}
+          {canWrite && canPay && !invoice.reminder_block_reason ? (
+            <button type="button" className="button-secondary button-ghost" disabled={busy}
+              onClick={() => { setBlockReason(""); setBlockUntil(""); setModal("block"); }}>
+              {t("invoices.reminderBlock.open")}
             </button>
           ) : null}
           {canWrite && canCredit ? (
@@ -232,6 +272,19 @@ export function InvoiceDetail({
           </div>
         </div>
 
+        {invoice.reminder_block_reason ? (
+          <StatusBanner
+            tone="info"
+            message={invoice.reminder_block_until
+              ? t("invoices.reminderBlock.activeUntil", { reason: invoice.reminder_block_reason, date: formatDate(invoice.reminder_block_until) })
+              : t("invoices.reminderBlock.active", { reason: invoice.reminder_block_reason })}
+          />
+        ) : null}
+        {invoice.reminder_block_reason && canWrite ? (
+          <div className="modal-actions">
+            <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => void clearBlock()}>{t("invoices.reminderBlock.clear")}</button>
+          </div>
+        ) : null}
         <div className="invoice-detail-grid">
           <div>
             <h3 className="invoice-detail-subtitle">{t("invoices.recipient")}</h3>
@@ -367,6 +420,24 @@ export function InvoiceDetail({
         )}
       </section>
 
+      <Modal open={modal === "block"} title={t("invoices.reminderBlock.title")} onClose={() => setModal("none")}
+        footer={<div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={() => setModal("none")}>{t("invoices.reminderBlock.cancel")}</button>
+          <button type="button" className="button-primary" disabled={busy || !blockReason.trim()} onClick={() => void saveBlock()}>{t("invoices.reminderBlock.save")}</button>
+        </div>}>
+        <div className="grid">
+          <p className="field-help">{t("invoices.reminderBlock.help")}</p>
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.reminderBlock.reason")}</span>
+            <input value={blockReason} maxLength={200} onChange={(e) => setBlockReason(e.target.value)} autoFocus />
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("invoices.reminderBlock.until")}</span>
+            <DateInput value={blockUntil} onChange={setBlockUntil} />
+            <span className="field-help">{t("invoices.reminderBlock.untilHelp")}</span>
+          </label>
+        </div>
+      </Modal>
       <Modal open={modal === "pay"} title={t("invoices.markPaid")} onClose={() => setModal("none")}>
         <div className="field-stack-group">
           <label className="field-stack">

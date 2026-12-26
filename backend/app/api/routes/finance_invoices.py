@@ -217,6 +217,7 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         project_id=_pub(db, Project, invoice.project_id),
         project_title=_project_title(db, user, invoice.project_id),
         reminder_level=invoice.reminder_level,
+        reminder_block_reason=invoice.reminder_block_reason, reminder_block_until=invoice.reminder_block_until,
         vat=_vat_read(invoice),
         lines=[
             sch.InvoiceLineRead(

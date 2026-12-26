@@ -1572,7 +1572,23 @@
       "loadFailed": "Non è stato possibile caricare la valutazione IVA.",
       "settledUntil": "IVA conteggiata fino al {date}: in questo periodo non nascono più nuovi documenti IVA."
     },
-    "linesTotal": "Totale posizioni"
+    "linesTotal": "Totale posizioni",
+    "reminderBlock": {
+      "open": "Blocca solleciti",
+      "title": "Nessun promemoria o sollecito",
+      "help": "hocX non propone né invia promemoria o solleciti per questa fattura (p. es. pagamento rateale concordato).",
+      "reason": "Motivo",
+      "until": "Bloccato fino al (incluso, facoltativo)",
+      "untilHelp": "Vuoto = finché non togli il blocco.",
+      "save": "Blocca",
+      "cancel": "Annulla",
+      "saved": "Blocco solleciti impostato.",
+      "cleared": "Blocco solleciti tolto.",
+      "failed": "Il blocco non può essere salvato.",
+      "active": "Solleciti bloccati: {reason}",
+      "activeUntil": "Solleciti bloccati fino al {date}: {reason}",
+      "clear": "Togli blocco"
+    }
   },
   "myInvoices": {
     "title": "Le mie fatture",
@@ -1804,9 +1820,6 @@
     "autoMatchHelp": "Le corrispondenze chiare (riferimento corretto, importo esatto) vengono contabilizzate automaticamente all'importazione. Il resto va alla cassa. Ogni registrazione automatica può essere annullata.",
     "autoReminderLabel": "Invia i solleciti automaticamente",
     "autoReminderHelp": "Le fatture scadute ricevono un sollecito automatico via e-mail. Se disattivato, hocX propone solo i solleciti; la cassa li invia con un clic.",
-    "stage1Days": "1° sollecito dopo (giorni)",
-    "stage2Days": "2° sollecito dopo (giorni)",
-    "secondStage": "Secondo sollecito",
     "noFeesNote": "I solleciti non contengono spese.",
     "pickInvoiceTitle": "Scegli un'altra fattura",
     "pickInvoiceHint": "Assegna il pagamento di {amount} a una fattura aperta.",
@@ -1835,6 +1848,16 @@
       "invoice_settled": "La fattura è già saldata.",
       "vat_period_settled": "Il periodo IVA di questa data è già conteggiato.",
       "supplier_vat_period_settled": "L’IVA è conteggiata fino a oggi; lo sconto di questo pagamento si può registrare solo da domani."
+    },
+    "stageCount": "Numero di livelli",
+    "stageCountOption": "{count, plural, one {# livello} other {# livelli}}",
+    "stageDays": "{kind}: giorni dopo la scadenza",
+    "deadlineDays": "Nuovo termine di pagamento per sollecito (giorni)",
+    "deadlineHelp": "Ogni sollecito indica questo termine; il livello successivo arriva solo dopo.",
+    "stageKind": {
+      "reminder": "Promemoria di pagamento",
+      "dunning_first": "1° sollecito",
+      "dunning_last": "Ultimo sollecito"
     }
   },
   "reminders": {

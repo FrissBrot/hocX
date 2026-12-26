@@ -125,7 +125,7 @@ export function RemindersPanel({ bk, money, canWrite }: {
             <td>{r.recipient_name}</td>
             <td className="num num-end">{money(r.open_rappen)}</td>
             <td className="num">{r.due_date ? formatDate(r.due_date) : "–"}</td>
-            <td>{t("reminders.levelLabel", { level: r.level })}</td>
+            <td>{r.kind ? t(`bank.stageKind.${r.kind}`) : t("reminders.levelLabel", { level: r.level })}</td>
             <td>{t(`reminders.mode.${r.mode}`)}</td>
             <td className="num-end">
               {canWrite ? (

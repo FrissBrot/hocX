@@ -11,6 +11,10 @@ Create Date: 2026-12-26
 * Mahnsperre je Rechnung und je Geschäftspartner: ``reminder_block_reason`` (Pflicht für eine Sperre, höchstens 200
   Zeichen) und optional ``reminder_block_until`` (bis und mit; leer = unbefristet).
 
+* Sicht ``v_assistant_finance_dunning`` (wie 1780): je Buch und Stufe die vorgeschlagenen und die versendeten Mahnungen mit
+  laufender Frist sowie die gesperrten offenen Rechnungen (Anzahl, offener Betrag) - nur Aggregate für das Werkzeug
+  ``finance_numbers``; SELECT nur ``hocx_assistant``.
+
 Keine Datenänderung an Bestandszeilen (neue Spalten leer bzw. mit Standard); keine neue Tabelle.
 """
 
@@ -20,6 +24,42 @@ revision = "2290_dunning_stages_blocks"
 down_revision = "2280_assistant_finance_month"
 branch_labels = None
 depends_on = None
+
+
+VIEW = "v_assistant_finance_dunning"
+_VIEW_SQL = f"""
+CREATE VIEW public.{VIEW} AS
+SELECT fb.id AS book_id, fb.public_id AS book_public_id, fb.name AS book_name, fb.currency,
+       ('reminders_' || r.status)::text AS metric, r.level::integer AS level,
+       COUNT(*)::bigint AS item_count, COALESCE(SUM(i.total_rappen - i.paid_rappen), 0)::bigint AS sum_rappen
+  FROM public.invoice_reminder r
+  JOIN public.invoice i ON i.id = r.invoice_id AND i.tenant_id = r.tenant_id AND i.status IN ('issued', 'partially_paid')
+  JOIN public.finance_book fb ON fb.id = i.book_id AND fb.tenant_id = i.tenant_id
+ WHERE r.tenant_id = public.hocx_rls_tenant()
+   AND (r.status = 'proposed' OR (r.status = 'sent' AND r.due_on >= (now() AT TIME ZONE 'Europe/Zurich')::date))
+ GROUP BY fb.id, fb.public_id, fb.name, fb.currency, r.status, r.level
+UNION ALL
+SELECT fb.id, fb.public_id, fb.name, fb.currency, 'blocked', NULL::integer,
+       COUNT(*)::bigint, COALESCE(SUM(i.total_rappen - i.paid_rappen), 0)::bigint
+  FROM public.invoice i
+  JOIN public.finance_book fb ON fb.id = i.book_id AND fb.tenant_id = i.tenant_id
+  LEFT JOIN public.business_partner bp ON bp.id = i.partner_id AND bp.tenant_id = i.tenant_id
+ WHERE i.tenant_id = public.hocx_rls_tenant() AND i.status IN ('issued', 'partially_paid')
+   AND ((i.reminder_block_reason IS NOT NULL AND (i.reminder_block_until IS NULL
+         OR i.reminder_block_until >= (now() AT TIME ZONE 'Europe/Zurich')::date))
+     OR (bp.reminder_block_reason IS NOT NULL AND (bp.reminder_block_until IS NULL
+         OR bp.reminder_block_until >= (now() AT TIME ZONE 'Europe/Zurich')::date)))
+ GROUP BY fb.id, fb.public_id, fb.name, fb.currency
+"""  # sql-ok: feste Bezeichner, Mandant über hocx_rls_tenant()
+
+
+def _own_and_grant() -> str:
+    return (
+        "DO $$\nBEGIN\n"
+        f"    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'hocx_app') THEN ALTER VIEW public.{VIEW} OWNER TO hocx_app; END IF;\n"
+        f"    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'hocx_assistant') THEN GRANT SELECT ON public.{VIEW} TO hocx_assistant; END IF;\n"
+        "END\n$$;"
+    )  # sql-ok: feste Rollen- und Sichtnamen
 
 
 def upgrade() -> None:
@@ -40,9 +80,12 @@ def upgrade() -> None:
             "(reminder_block_reason IS NULL AND reminder_block_until IS NULL) OR "
             "(reminder_block_reason IS NOT NULL AND char_length(reminder_block_reason) BETWEEN 1 AND 200))"
         )
+    op.execute(_VIEW_SQL)
+    op.execute(_own_and_grant())
 
 
 def downgrade() -> None:
+    op.execute(f"DROP VIEW IF EXISTS public.{VIEW}")  # sql-ok: fester Sichtname
     for table in ("invoice", "business_partner"):
         op.execute(f"ALTER TABLE public.{table} DROP CONSTRAINT IF EXISTS ck_{table}_reminder_block")  # sql-ok: feste Namen
         op.execute(f"ALTER TABLE public.{table} DROP COLUMN IF EXISTS reminder_block_until")  # sql-ok: feste Namen

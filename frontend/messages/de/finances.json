@@ -1572,7 +1572,23 @@
       "loadFailed": "Die MWST-Auswertung konnte nicht geladen werden.",
       "settledUntil": "MWST abgerechnet bis {date}: in diesem Zeitraum entstehen keine neuen MWST-Belege mehr."
     },
-    "linesTotal": "Total Positionen"
+    "linesTotal": "Total Positionen",
+    "reminderBlock": {
+      "open": "Mahnsperre",
+      "title": "Keine Erinnerungen und Mahnungen",
+      "help": "Für diese Rechnung schlägt hocX keine Erinnerung oder Mahnung vor und versendet keine (z. B. bei vereinbarter Ratenzahlung).",
+      "reason": "Grund",
+      "until": "Gesperrt bis und mit (optional)",
+      "untilHelp": "Leer = bis du die Sperre aufhebst.",
+      "save": "Sperren",
+      "cancel": "Abbrechen",
+      "saved": "Mahnsperre gesetzt.",
+      "cleared": "Mahnsperre aufgehoben.",
+      "failed": "Die Mahnsperre konnte nicht gespeichert werden.",
+      "active": "Mahnsperre: {reason}",
+      "activeUntil": "Mahnsperre bis {date}: {reason}",
+      "clear": "Sperre aufheben"
+    }
   },
   "myInvoices": {
     "title": "Meine Rechnungen",
@@ -1804,9 +1820,6 @@
     "autoMatchHelp": "Eindeutige Treffer (Referenz passt, Betrag stimmt) werden beim Import automatisch gebucht. Alles andere kommt zur Kasse. Jede Auto-Buchung lässt sich rückgängig machen.",
     "autoReminderLabel": "Erinnerungen automatisch senden",
     "autoReminderHelp": "Überfällige Rechnungen werden automatisch per E-Mail erinnert. Ausgeschaltet schlägt hocX die Erinnerungen nur vor; die Kasse sendet sie mit einem Klick.",
-    "stage1Days": "1. Erinnerung nach (Tagen)",
-    "stage2Days": "2. Erinnerung nach (Tagen)",
-    "secondStage": "Zweite Erinnerung",
     "noFeesNote": "Erinnerungen enthalten keine Gebühren.",
     "pickInvoiceTitle": "Andere Rechnung wählen",
     "pickInvoiceHint": "Zahlung über {amount} einer offenen Rechnung zuordnen.",
@@ -1835,6 +1848,16 @@
       "invoice_settled": "Die Rechnung ist bereits beglichen.",
       "vat_period_settled": "Die MWST-Periode dieses Datums ist schon abgerechnet.",
       "supplier_vat_period_settled": "Die MWST ist bis heute abgerechnet; das Skonto dieser Zahlung lässt sich erst ab morgen buchen."
+    },
+    "stageCount": "Anzahl Stufen",
+    "stageCountOption": "{count, plural, one {# Stufe} other {# Stufen}}",
+    "stageDays": "{kind}: Tage nach Fälligkeit",
+    "deadlineDays": "Neue Zahlungsfrist je Mahnung (Tage)",
+    "deadlineHelp": "Jede Erinnerung bzw. Mahnung nennt diese Frist; die nächste Stufe kommt erst danach.",
+    "stageKind": {
+      "reminder": "Zahlungserinnerung",
+      "dunning_first": "1. Mahnung",
+      "dunning_last": "Letzte Mahnung"
     }
   },
   "reminders": {

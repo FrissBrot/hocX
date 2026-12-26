@@ -1572,7 +1572,23 @@
       "loadFailed": "The VAT summary could not be loaded.",
       "settledUntil": "VAT settled until {date}: no new VAT documents arise in this period any more."
     },
-    "linesTotal": "Total of items"
+    "linesTotal": "Total of items",
+    "reminderBlock": {
+      "open": "Block reminders",
+      "title": "No reminders or dunning notices",
+      "help": "hocX neither proposes nor sends reminders or dunning notices for this invoice (e.g. for an agreed instalment plan).",
+      "reason": "Reason",
+      "until": "Blocked up to and including (optional)",
+      "untilHelp": "Empty = until you lift the block.",
+      "save": "Block",
+      "cancel": "Cancel",
+      "saved": "Reminder block set.",
+      "cleared": "Reminder block lifted.",
+      "failed": "The reminder block could not be saved.",
+      "active": "Reminders blocked: {reason}",
+      "activeUntil": "Reminders blocked until {date}: {reason}",
+      "clear": "Lift block"
+    }
   },
   "myInvoices": {
     "title": "My invoices",
@@ -1804,9 +1820,6 @@
     "autoMatchHelp": "Clear matches (reference matches, amount is exact) are booked automatically on import. Everything else goes to the treasurer. Every automatic booking can be undone.",
     "autoReminderLabel": "Send reminders automatically",
     "autoReminderHelp": "Overdue invoices are reminded automatically by e-mail. When off, hocX only proposes the reminders; the treasurer sends them with one click.",
-    "stage1Days": "1st reminder after (days)",
-    "stage2Days": "2nd reminder after (days)",
-    "secondStage": "Second reminder",
     "noFeesNote": "Reminders contain no fees.",
     "pickInvoiceTitle": "Choose another invoice",
     "pickInvoiceHint": "Assign the payment of {amount} to an open invoice.",
@@ -1835,6 +1848,16 @@
       "invoice_settled": "The invoice is already settled.",
       "vat_period_settled": "The VAT period of this date has already been settled.",
       "supplier_vat_period_settled": "VAT is settled up to today; the discount of this payment can only be booked from tomorrow."
+    },
+    "stageCount": "Number of stages",
+    "stageCountOption": "{count, plural, one {# stage} other {# stages}}",
+    "stageDays": "{kind}: days after due date",
+    "deadlineDays": "New payment deadline per reminder (days)",
+    "deadlineHelp": "Every reminder states this deadline; the next stage only follows after it.",
+    "stageKind": {
+      "reminder": "Payment reminder",
+      "dunning_first": "1st dunning notice",
+      "dunning_last": "Final dunning notice"
     }
   },
   "reminders": {

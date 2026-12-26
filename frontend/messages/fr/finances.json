@@ -1572,7 +1572,23 @@
       "loadFailed": "L’évaluation TVA n’a pas pu être chargée.",
       "settledUntil": "TVA décomptée jusqu’au {date} : plus aucune nouvelle pièce TVA dans cette période."
     },
-    "linesTotal": "Total des positions"
+    "linesTotal": "Total des positions",
+    "reminderBlock": {
+      "open": "Bloquer les rappels",
+      "title": "Aucun rappel ni sommation",
+      "help": "hocX ne propose ni n’envoie de rappel ou de sommation pour cette facture (p. ex. paiement échelonné convenu).",
+      "reason": "Motif",
+      "until": "Bloqué jusqu’au (inclus, facultatif)",
+      "untilHelp": "Vide = jusqu’à ce que vous leviez le blocage.",
+      "save": "Bloquer",
+      "cancel": "Annuler",
+      "saved": "Blocage des rappels enregistré.",
+      "cleared": "Blocage des rappels levé.",
+      "failed": "Le blocage n’a pas pu être enregistré.",
+      "active": "Rappels bloqués : {reason}",
+      "activeUntil": "Rappels bloqués jusqu’au {date} : {reason}",
+      "clear": "Lever le blocage"
+    }
   },
   "myInvoices": {
     "title": "Mes factures",
@@ -1804,9 +1820,6 @@
     "autoMatchHelp": "Les correspondances sûres (référence correcte, montant exact) sont comptabilisées automatiquement à l'import. Le reste va à la caisse. Chaque écriture automatique peut être annulée.",
     "autoReminderLabel": "Envoyer les rappels automatiquement",
     "autoReminderHelp": "Les factures en retard reçoivent un rappel automatique par e-mail. Désactivé, hocX propose seulement les rappels ; la caisse les envoie d'un clic.",
-    "stage1Days": "1er rappel après (jours)",
-    "stage2Days": "2e rappel après (jours)",
-    "secondStage": "Deuxième rappel",
     "noFeesNote": "Les rappels ne contiennent aucuns frais.",
     "pickInvoiceTitle": "Choisir une autre facture",
     "pickInvoiceHint": "Affecter le paiement de {amount} à une facture ouverte.",
@@ -1835,6 +1848,16 @@
       "invoice_settled": "La facture est déjà réglée.",
       "vat_period_settled": "La période TVA de cette date est déjà décomptée.",
       "supplier_vat_period_settled": "La TVA est décomptée jusqu’à aujourd’hui ; l’escompte de ce paiement ne peut être comptabilisé qu’à partir de demain."
+    },
+    "stageCount": "Nombre de niveaux",
+    "stageCountOption": "{count, plural, one {# niveau} other {# niveaux}}",
+    "stageDays": "{kind} : jours après l’échéance",
+    "deadlineDays": "Nouveau délai de paiement par rappel (jours)",
+    "deadlineHelp": "Chaque rappel indique ce délai ; le niveau suivant ne vient qu’après.",
+    "stageKind": {
+      "reminder": "Rappel de paiement",
+      "dunning_first": "1er rappel",
+      "dunning_last": "Dernier rappel"
     }
   },
   "reminders": {
