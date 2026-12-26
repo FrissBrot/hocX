@@ -52,56 +52,66 @@ async function shot(page: Page, name: string) {
 test.describe("An-/Abmelden per Link ohne Anmeldung", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("vorgewählte Zusage aus der Mail: Öffnen ändert nichts, Bestätigen per Tastatur speichert", async ({ page }) => {
-    const calls = await mockRsvp(page);
-    await page.goto("/termin#token=e2e-token-abcdefghijklmnop&answer=yes");
-    await expect(page.getByRole("heading", { name: "Hallo Anna" })).toBeVisible();
-    await expect(page).toHaveURL(/\/termin$/); // Token sofort aus der Adresszeile
-    await expect(page.getByText("Höck Leitungsteam")).toBeVisible();
-    await expect(page.getByText("Pfarreiheim")).toBeVisible();
-    expect(calls.map((call) => call.path)).toEqual(["view"]);
-    expect(calls[0].body).toEqual({ token: "e2e-token-abcdefghijklmnop" });
-    await expect(page.getByRole("button", { name: "Ich komme", exact: true })).toHaveAttribute("aria-pressed", "true");
-    const confirm = page.getByRole("button", { name: "Zusage bestätigen" });
-    for (let i = 0; i < 12 && !(await confirm.evaluate((element) => element === document.activeElement)); i += 1) {
-      await page.keyboard.press("Tab");
-    }
-    await expect(confirm).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(page.getByText("Du bist angemeldet.")).toBeVisible();
-    expect(calls.filter((call) => call.path === "answer").map((call) => call.body)).toEqual([{ token: "e2e-token-abcdefghijklmnop", rsvp: "accepted" }]);
+  // Zwei Tests statt vieler kleiner: das Gewicht der Datei bestimmt die Shard-Aufteilung (e2e/shard.ts)
+  test("Zusage per Tastatur, Absage mit Grund, ungültiger Link, Header", async ({ page }) => {
+    await test.step("vorgewählte Zusage aus der Mail: Öffnen ändert nichts, Bestätigen per Tastatur speichert", async () => {
+      const calls = await mockRsvp(page);
+      await page.goto("/termin#token=e2e-token-abcdefghijklmnop&answer=yes");
+      await expect(page.getByRole("heading", { name: "Hallo Anna" })).toBeVisible();
+      await expect(page).toHaveURL(/\/termin$/); // Token sofort aus der Adresszeile
+      await expect(page.getByText("Höck Leitungsteam")).toBeVisible();
+      await expect(page.getByText("Pfarreiheim")).toBeVisible();
+      expect(calls.map((call) => call.path)).toEqual(["view"]);
+      expect(calls[0].body).toEqual({ token: "e2e-token-abcdefghijklmnop" });
+      await expect(page.getByRole("button", { name: "Ich komme", exact: true })).toHaveAttribute("aria-pressed", "true");
+      const confirm = page.getByRole("button", { name: "Zusage bestätigen" });
+      for (let i = 0; i < 12 && !(await confirm.evaluate((element) => element === document.activeElement)); i += 1) {
+        await page.keyboard.press("Tab");
+      }
+      await expect(confirm).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Du bist angemeldet.")).toBeVisible();
+      expect(calls.filter((call) => call.path === "answer").map((call) => call.body)).toEqual([{ token: "e2e-token-abcdefghijklmnop", rsvp: "accepted" }]);
+    });
+
+    await test.step("Absage mit Grund aus der Auswahl", async () => {
+      await page.unrouteAll();
+      const calls = await mockRsvp(page);
+      await page.goto("about:blank");
+      await page.goto("/termin#token=e2e-token-abcdefghijklmnop&answer=no");
+      await expect(page.getByRole("button", { name: "Ich komme nicht" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("textbox")).toHaveCount(0); // keine freie Notiz (R2)
+      await page.getByLabel("Grund (freiwillig)").selectOption("holiday");
+      await page.getByRole("button", { name: "Absage bestätigen" }).click();
+      await expect(page.getByText("Du bist abgemeldet.")).toBeVisible();
+      await expect(page.getByText("Ferien")).toBeVisible();
+      expect(calls.at(-1)?.body).toEqual({ token: "e2e-token-abcdefghijklmnop", rsvp: "declined", reason_category: "holiday" });
+    });
+
+    await test.step("ungültiger Link: neutrale Meldung ohne Hinweis auf Termin oder Person", async () => {
+      await page.unrouteAll();
+      await page.route("**/api/public/event-rsvp/view", (route) => json(route, 404, { detail: { code: "link_invalid", message: "Dieser Link ist nicht mehr gültig" } }));
+      await page.goto("about:blank");
+      await page.goto("/termin#token=e2e-token-unbekannt-xyz");
+      await expect(page.getByText("Dieser Link ist nicht mehr gültig.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Ich komme", exact: true })).toHaveCount(0);
+    });
+
+    await test.step("Seite ist nicht für Suchmaschinen und gibt keinen Referrer weiter", async () => {
+      await page.unrouteAll();
+      await mockRsvp(page);
+      await page.goto("about:blank");
+      const response = await page.goto("/termin#token=e2e-token-abcdefghijklmnop");
+      const headers = response?.headers() ?? {};
+      expect(headers["x-robots-tag"]).toBe("noindex, nofollow");
+      expect(headers["referrer-policy"]).toBe("no-referrer");
+    });
   });
 
-  test("Absage mit Grund aus der Auswahl", async ({ page }) => {
-    const calls = await mockRsvp(page);
-    await page.goto("/termin#token=e2e-token-abcdefghijklmnop&answer=no");
-    await expect(page.getByRole("button", { name: "Ich komme nicht" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("textbox")).toHaveCount(0); // keine freie Notiz (R2)
-    await page.getByLabel("Grund (freiwillig)").selectOption("holiday");
-    await page.getByRole("button", { name: "Absage bestätigen" }).click();
-    await expect(page.getByText("Du bist abgemeldet.")).toBeVisible();
-    await expect(page.getByText("Ferien")).toBeVisible();
-    expect(calls.at(-1)?.body).toEqual({ token: "e2e-token-abcdefghijklmnop", rsvp: "declined", reason_category: "holiday" });
-  });
-
-  test("ungültiger Link: neutrale Meldung ohne Hinweis auf Termin oder Person", async ({ page }) => {
-    await page.route("**/api/public/event-rsvp/view", (route) => json(route, 404, { detail: { code: "link_invalid", message: "Dieser Link ist nicht mehr gültig" } }));
-    await page.goto("/termin#token=e2e-token-unbekannt-xyz");
-    await expect(page.getByText("Dieser Link ist nicht mehr gültig.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Ich komme", exact: true })).toHaveCount(0);
-  });
-
-  test("Seite ist nicht für Suchmaschinen und gibt keinen Referrer weiter", async ({ page }) => {
-    await mockRsvp(page);
-    const response = await page.goto("/termin#token=e2e-token-abcdefghijklmnop");
-    const headers = response?.headers() ?? {};
-    expect(headers["x-robots-tag"]).toBe("noindex, nofollow");
-    expect(headers["referrer-policy"]).toBe("no-referrer");
-  });
-
-  for (const colorScheme of ["light", "dark"] as const) {
-    for (const width of [390, 1440]) {
-      test(`Zustände ${colorScheme} ${width} px`, async ({ page }) => {
+  test("Zustände hell/dunkel, 390 und 1440 px", async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const colorScheme of ["light", "dark"] as const) {
+      for (const width of [390, 1440]) {
         await page.emulateMedia({ colorScheme });
         await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         const states: [string, Record<string, unknown>, string][] = [
@@ -131,7 +141,7 @@ test.describe("An-/Abmelden per Link ohne Anmeldung", () => {
         await page.goto("/termin#token=e2e-token-unbekannt-xyz");
         await expect(page.getByText("Dieser Link ist nicht mehr gültig.")).toBeVisible();
         await shot(page, `ungueltig-${colorScheme}-${width}`);
-      });
+      }
     }
-  }
+  });
 });
