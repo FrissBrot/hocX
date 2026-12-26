@@ -388,7 +388,11 @@
       "rounded_minutes": "Minutes rounded",
       "billable": "Billable",
       "supplier_reference": "Supplier invoice number",
-      "invoice_date": "Invoice date"
+      "invoice_date": "Invoice date",
+      "entry_number": "Entry no.",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit"
     },
     "file": {
       "workbook": "Data report",
@@ -424,7 +428,8 @@
         "importItems": "File imports",
         "placeChanges": "Place changes",
         "uploadItems": "Upload entries",
-        "protocolChanges": "Protocol changes"
+        "protocolChanges": "Protocol changes",
+        "journal": "Journal {book}"
       },
       "folder": {
         "lists": "Lists",

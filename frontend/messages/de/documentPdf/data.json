@@ -388,7 +388,11 @@
       "rounded_minutes": "Minuten gerundet",
       "billable": "Verrechenbar",
       "supplier_reference": "Rechnungsnummer des Lieferanten",
-      "invoice_date": "Rechnungsdatum"
+      "invoice_date": "Rechnungsdatum",
+      "entry_number": "Buchung Nr.",
+      "account": "Konto",
+      "debit": "Soll",
+      "credit": "Haben"
     },
     "file": {
       "workbook": "Auskunft",
@@ -424,7 +428,8 @@
         "importItems": "Datei-Importe",
         "placeChanges": "Ortsänderungen",
         "uploadItems": "Upload-Einträge",
-        "protocolChanges": "Protokoll-Änderungen"
+        "protocolChanges": "Protokoll-Änderungen",
+        "journal": "Journal {book}"
       },
       "folder": {
         "lists": "Listen",

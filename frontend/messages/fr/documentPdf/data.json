@@ -388,7 +388,11 @@
       "rounded_minutes": "Minutes arrondies",
       "billable": "Facturable",
       "supplier_reference": "Numéro de facture du fournisseur",
-      "invoice_date": "Date de facture"
+      "invoice_date": "Date de facture",
+      "entry_number": "Écriture n°",
+      "account": "Compte",
+      "debit": "Débit",
+      "credit": "Crédit"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -424,7 +428,8 @@
         "importItems": "Importations de fichiers",
         "placeChanges": "Modifications de lieu",
         "uploadItems": "Entrées de téléversement",
-        "protocolChanges": "Modifications de procès-verbaux"
+        "protocolChanges": "Modifications de procès-verbaux",
+        "journal": "Journal {book}"
       },
       "folder": {
         "lists": "Listes",
