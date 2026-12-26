@@ -843,5 +843,24 @@
     "viaLink": "Ohne Anmeldung · Link «{name}»",
     "noLogin": "Ohne Anmeldung",
     "showQr": "QR-Code zeigen"
+  },
+  "notify": {
+    "label": "Bei neuen Abgaben melden",
+    "help": "hocX meldet, wenn neue Dateien eingegangen sind – nur die Anzahl, nie Dateinamen oder Inhalte. Ob per E-Mail oder nur in hocX, wählt jede Person in ihren Benachrichtigungen.",
+    "mode": {
+      "off": "Aus",
+      "instant": "Sofort",
+      "daily": "Täglich um 18:00"
+    },
+    "targetLabel": "An wen",
+    "target": {
+      "default": "Prüfer bzw. Verwaltung",
+      "chosen": "Bestimmte Personen"
+    },
+    "noneChosen": "Niemand gewählt",
+    "chosenLabel": "Personen für die Meldung",
+    "chosenHint": "Nur Personen, die diese Abgabe sehen dürfen. Ohne Auswahl gehen Meldungen an die Prüfer bzw. die Verwaltung.",
+    "reviewersHint": "Die Prüfer dieser Abgabe erhalten die Meldung.",
+    "managersHint": "Ohne Prüfer erhalten alle mit «Abgaben verwalten» die Meldung."
   }
 }

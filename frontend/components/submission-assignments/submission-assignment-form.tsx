@@ -30,6 +30,7 @@ import {
   SubmissionFileVisibility,
   SubmissionLink,
   SubmissionManualElement,
+  SubmissionNotifyMode,
   SubmissionReviewerCandidate,
   SubmissionSortOrder,
   SubmissionSourceType,
@@ -113,6 +114,11 @@ export type FormState = {
   todo_own_tag: boolean;
   /** «internal» = nur aus der Pendenz, ohne Links und persönlichen Link (1.14, Migration 0980) */
   access_mode: SubmissionAccessMode;
+  /** Meldung bei neuen Abgaben (1.19 D4): aus · sofort · täglich 18:00 */
+  notify_mode: SubmissionNotifyMode;
+  /** «default» = Prüfer bzw. Verwaltung, «chosen» = bestimmte Personen */
+  notify_target: "default" | "chosen";
+  notify_recipients: string[];
 };
 
 export const initialForm: FormState = {
@@ -148,6 +154,10 @@ export const initialForm: FormState = {
   todo_tags: [],
   todo_own_tag: false,
   access_mode: "link",
+  // Neue Abgaben melden standardmässig gesammelt um 18:00 (Entscheid R14)
+  notify_mode: "daily",
+  notify_target: "default",
+  notify_recipients: [],
 };
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
@@ -247,6 +257,9 @@ export function formFromAssignment(assignment: SubmissionAssignment): FormState 
     todo_tags: assignment.todo_tags ?? [],
     todo_own_tag: assignment.todo_own_tag ?? false,
     access_mode: assignment.access_mode ?? "link",
+    notify_mode: assignment.notify_mode ?? "off",
+    notify_target: assignment.notify_recipients && assignment.notify_recipients.length > 0 ? "chosen" : "default",
+    notify_recipients: assignment.notify_recipients ?? [],
   };
 }
 
@@ -285,6 +298,8 @@ export function assignmentPayload(form: FormState) {
     link_ids: internal ? [] : form.link_ids,
     access_mode: form.access_mode,
     reviewer_ids: form.reviewer_ids,
+    notify_mode: form.notify_mode,
+    notify_recipients: form.notify_mode !== "off" && form.notify_target === "chosen" ? form.notify_recipients : [],
     todo_tags: form.todo_tags,
     todo_own_tag: form.todo_own_tag,
     file_visibility: form.file_visibility === "default"
@@ -1674,6 +1689,47 @@ export function SubmissionAssignmentFormModal({
                   triggerProps={{ "aria-labelledby": ids("reviewers") }}
                 />
               )}
+            </FieldRow>
+
+            <FieldRow label={t("notify.label")} labelId={ids("notify")} help={t("notify.help")}>
+              <div className="subm-field-stack" data-help-id="submissions.notify">
+                <SegmentedControl
+                  aria-labelledby={ids("notify")}
+                  value={form.notify_mode}
+                  onChange={(mode) => setForm((c) => ({ ...c, notify_mode: mode }))}
+                  options={(["off", "instant", "daily"] as const).map((mode) => ({ value: mode, label: t(`notify.mode.${mode}`) }))}
+                />
+                {form.notify_mode === "off" ? null : (
+                  <>
+                    <div className="subm-field-inline">
+                      <span id={ids("notify-target")}>{t("notify.targetLabel")}</span>
+                      <SegmentedControl
+                        aria-labelledby={ids("notify-target")}
+                        value={form.notify_target}
+                        onChange={(target) => setForm((c) => ({ ...c, notify_target: target }))}
+                        options={(["default", "chosen"] as const).map((target) => ({ value: target, label: t(`notify.target.${target}`) }))}
+                      />
+                    </div>
+                    {form.notify_target === "chosen" ? (
+                      <SearchableMultiSelect
+                        options={availableReviewers}
+                        getId={(person) => person.id}
+                        getLabel={(person) => person.display_name}
+                        values={form.notify_recipients}
+                        onChange={(selected) => setForm((c) => ({ ...c, notify_recipients: selected }))}
+                        emptySelectionLabel={t("notify.noneChosen")}
+                        emptyLabel={t("reviewers.noCandidates")}
+                        triggerProps={{ "aria-label": t("notify.chosenLabel") }}
+                      />
+                    ) : null}
+                    <p className="subm-field-description">
+                      {form.notify_target === "chosen"
+                        ? t("notify.chosenHint")
+                        : form.reviewer_ids.length > 0 ? t("notify.reviewersHint") : t("notify.managersHint")}
+                    </p>
+                  </>
+                )}
+              </div>
             </FieldRow>
 
             <FieldRow label={t("fields.visibilityLabel")} labelId={ids("visibility")} help={t("fields.visibilityHelp")}>

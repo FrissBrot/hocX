@@ -464,6 +464,8 @@ export type SubmissionAutoClose = "never" | "first_upload" | "max_files";
 /** Wie eingereicht wird (1.14, Migration 0980). */
 export type SubmissionAccessMode = "internal" | "link";
 
+export type SubmissionNotifyMode = "off" | "instant" | "daily";
+
 export type SubmissionAssignment = {
   id: string;
   tenant_id: string;
@@ -513,6 +515,10 @@ export type SubmissionAssignment = {
   link_state?: "ok" | "expired" | "unassigned";
   /** Prüfer des Auftrags (Konten mit Login, Migration 0195) */
   reviewer_ids?: string[];
+  /** Meldung bei neuen Abgaben (1.19 D4): aus · sofort · täglich 18:00 */
+  notify_mode?: SubmissionNotifyMode;
+  /** Bestimmte Empfänger der Meldung; leer = Prüfer bzw. alle mit «Abgaben verwalten» */
+  notify_recipients?: string[];
   /** Wer darf eingereichte Dateien sehen? (Kontext-Freigabe, Migration 0196) */
   file_visibility?: SubmissionFileVisibility;
   /** Von Hand angelegte Elemente einer Einzelabgabe (Migration 0198), sonst leer */

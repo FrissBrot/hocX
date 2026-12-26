@@ -176,6 +176,11 @@ def _current_user_ids(db: Session, assignment: SubmissionAssignment) -> set[int]
     )
 
 
+def current_reviewer_ids(db: Session, assignment: SubmissionAssignment) -> set[int]:
+    """Interne IDs der heutigen Prüfer (z. B. für die Meldung bei neuen Abgaben, 1.19 D4)."""
+    return _current_user_ids(db, assignment)
+
+
 def resolve_reviewers(db: Session, assignment: SubmissionAssignment | None, tenant_id: int, public_ids: Iterable[uuid.UUID]) -> set[int]:
     """Interne IDs der gewünschten Prüfer. Neu zugewiesen werden nur aktive Konten mit Login des
     eigenen Mandanten; bereits zugewiesene dürfen bleiben (z. B. nach Entzug des Logins - sie

@@ -464,8 +464,11 @@ class SubmissionService:
         if payload.manual_elements is not None and payload.source_type != "manual":
             raise ValueError("Elemente gibt es nur bei Einzelabgaben")
         list_definition_id = self._resolve_list_definition_tenant(db, payload.list_definition_id, tenant_id=tenant_id)
-        values = payload.model_dump(exclude={"reviewer_ids", "file_visibility", "manual_elements"})  # Prüfer/Freigabe setzt die Route (submission_reviewer_service)
+        values = payload.model_dump(exclude={"reviewer_ids", "file_visibility", "manual_elements", "notify_recipients"})  # Prüfer/Freigabe/Meldeempfänger setzt die Route
         link_ids = values.pop("link_ids")
+        if values.get("notify_mode", "off") != "off":
+            # Meldung bei neuen Abgaben (1.19 D4): gemeldet wird ab jetzt
+            values["notify_cursor_at"] = datetime.now(UTC)
         internal = payload.access_mode == INTERNAL
         if internal:
             # «Nur intern» (0980): kein Abgabe-Link, kein persönlicher Link - eingereicht wird nur
@@ -525,6 +528,12 @@ class SubmissionService:
         previous_todo_tags = submission_todo_tags(assignment)
         values.pop("reviewer_ids", None)  # Prüfer setzt die Route (submission_reviewer_service)
         values.pop("file_visibility", None)  # Kontext-Freigabe setzt die Route (context_visibility_service)
+        values.pop("notify_recipients", None)  # Meldeempfänger setzt die Route (notifications/submissions.py)
+        if values.get("notify_mode", "") is None:
+            values.pop("notify_mode")  # null = unverändert (Spalte ist NOT NULL)
+        elif values.get("notify_mode", "off") != "off" and assignment.notify_mode == "off":
+            # Eingeschaltet (1.19 D4): ab jetzt melden, ältere Eingänge nie nachträglich
+            values["notify_cursor_at"] = datetime.now(UTC)
         values.pop("manual_elements", None)
         manual_items = payload.manual_elements
         link_ids = values.pop("link_ids", None)
@@ -1440,9 +1449,20 @@ class SubmissionService:
                 synced += 1
             else:
                 failed += 1
+        # Meldung bei neuen Abgaben (1.19 D4): im selben Job, keine eigene Lock-ID
+        arrivals: dict[str, int] = {}
+        try:
+            from app.notifications import submissions as submission_notifications
+
+            arrivals = submission_notifications.scan_arrivals(db)
+            db.commit()
+        except Exception as exc:
+            db.rollback()
+            record_system_error(db, exc=exc)
+            failed += 1
         if failed:
             raise RuntimeError(f"{failed} Abgabe(n) konnten nicht abgeglichen werden")
-        return {"assignments": synced}
+        return {"assignments": synced, "arrival_files": arrivals.get("files", 0)}
 
     def sync_todos_if_tracked(
         self, db: Session, assignment: SubmissionAssignment, *, previous_todo_tags: list[str] | None = None
