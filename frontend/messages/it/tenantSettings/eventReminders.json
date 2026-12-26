@@ -1,0 +1,18 @@
+{
+  "eventReminders": {
+    "title": "Promemoria delle sedute",
+    "description": "hocX ricorda a tutti gli invitati, tranne chi si è disdetto, gli appuntamenti con presenze – dalle 07:00 del giorno scelto. Chi non ha ancora risposto può confermare o disdire subito. Ogni persona sceglie nelle proprie notifiche se per e-mail o solo in hocX.",
+    "enabled": "Invia promemoria",
+    "timesLabel": "Momenti",
+    "dayOption": "{count, plural, one {# giorno prima} other {# giorni prima}}",
+    "add": "Aggiungi momento",
+    "remove": "Rimuovi «{label}»",
+    "max": "Al massimo tre momenti.",
+    "save": "Salva",
+    "saved": "Salvato",
+    "saveFailed": "Impossibile salvare.",
+    "loadFailed": "Impossibile caricare le impostazioni.",
+    "emailOff": "L’invio di e-mail non è ancora configurato su questa piattaforma – fino ad allora i promemoria appaiono solo in hocX.",
+    "lateHint": "Per gli appuntamenti creati dopo la mattina del promemoria non c’è un promemoria successivo. Disattiva singoli appuntamenti nell’appuntamento, sotto «Presenze»."
+  }
+}

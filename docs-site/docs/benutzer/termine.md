@@ -339,6 +339,24 @@ Krankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Detail
   Betroffenen in hocX und per E-Mail (je nach [Benachrichtigungen](benachrichtigungen.md)). Die
   Leitung des Termins bekommt neue Abmeldungen gesammelt.
 
+### Erinnerungen an Sitzungen {#erinnerungen}
+
+Unter Einstellungen › Termine › **Erinnerungen an Sitzungen** schaltet die Organisation
+Erinnerungen ein (**Erinnerungen senden**) und wählt bis zu drei **Zeitpunkte** in Tagen vor dem
+Termin (Vorgabe «2 Tage vorher»). Nach dem Update auf 1.19 sind Erinnerungen ausgeschaltet.
+
+- Erinnert werden alle Eingeladenen eines Termins mit Anwesenheit, ausser wer sich abgemeldet
+  hat – am gewählten Tag ab 07:00 Uhr, je Termin und Zeitpunkt einmal. Mehrere Termine am selben
+  Morgen kommen in einer Nachricht.
+- Keine Erinnerung für abgesagte Termine, abgeschlossene Anwesenheit und Personen, die nicht mehr
+  eingeladen sind. Wird ein Termin verschoben, erinnert hocX zum neuen Datum neu. Wird ein Termin
+  erst nach dem Erinnerungsmorgen angelegt, gibt es keine nachträgliche Erinnerung.
+- Im Termin unter **Anwesenheit** schaltet der Schalter **Erinnerung** sie für diesen Termin ab
+  («Für diesen Termin keine Erinnerung»); dort steht auch, wann die nächste Erinnerung kommt.
+- Bei vertraulichen Terminen enthält die E-Mail weder Titel noch Ort, nur einen Hinweis mit Link.
+- Ob per E-Mail oder nur in hocX, wählt jede Person unter [Benachrichtigungen](benachrichtigungen.md#kategorien)
+  («Erinnerung an Sitzungen»).
+
 !!! info "Wer darf was?"
     Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und
     stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,

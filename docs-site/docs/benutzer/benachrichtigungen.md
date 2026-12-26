@@ -24,6 +24,7 @@ Verbindungen und Sicherheit gruppiert; jeder speichert sofort («Automatisch ges
 | **Änderungen an Abgaben** | Nur für Personen, die Abgaben verwalten: wenn eine verantwortliche Person ihre Abgabe über den [persönlichen Link](abgabebox.md#persoenlicher-link) zurückzieht. Mehrere innert weniger Minuten kommen in einer Mail. Ist die Abgabe bis zum Versand schon wiederhergestellt, kommt keine Mail. |
 | **Neue Abgaben** | Nur für Personen, die Abgaben sehen dürfen: wenn zu einer Abgabe, die du prüfst oder verwaltest (oder für die du als Empfänger gewählt bist), neue Dateien eingegangen sind – je nach Abgabe [sofort oder gesammelt um 18:00](abgabebox.md#melden). Nur Titel und Anzahl, nie Dateinamen. |
 | **Termine und Anwesenheit** | Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast (bitte neu zu- oder absagen), und – als Leitung des Termins – wenn sich jemand abmeldet (etwa 30 Minuten gesammelt). In hocX und per E-Mail, je nach Einstellung. Nie mit dem Abmeldegrund. |
+| **Erinnerung an Sitzungen** | Wenn deine Organisation Erinnerungen eingeschaltet hat: einige Tage vor Terminen, zu denen du eingeladen bist (ausser du hast dich abgemeldet), ab 07:00 Uhr. Siehe [Erinnerungen an Sitzungen](termine.md#erinnerungen). |
 | **Datenexport fertig** | Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. |
 
 Alle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch

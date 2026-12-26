@@ -82,6 +82,12 @@ class EventAttendanceRead(BaseModel):
     # Vorgabe der Organisation) und der daraus wirksame Wert für den Schalter in der Oberfläche.
     attendance_list_visible: bool | None = None
     attendance_list_visible_effective: bool = True
+    # Erinnerung an diesen Termin (1.19 D2): «Für diesen Termin keine Erinnerung» und was gilt
+    # (org_off = Organisation hat Erinnerungen aus, event_off, on, none), Zeitpunkte und nächste
+    reminders_off: bool = False
+    reminder_state: Literal["org_off", "event_off", "on", "none"] = "org_off"
+    reminder_days: list[int] = []
+    reminder_next: date | None = None
     counts: AttendanceCounts
     rows: list[AttendanceRow] = []
     me: AttendanceRow | None = None
@@ -112,6 +118,8 @@ class AttendanceSettingsUpdate(BaseModel):
     # Sichtbarkeit der An-/Abmeldeliste pro Termin (1.18, Entscheid 3): true/false, null = Vorgabe der
     # Organisation (Feld weglassen = unverändert).
     attendance_list_visible: bool | None = None
+    # «Für diesen Termin keine Erinnerung» (1.19 D2; Feld weglassen = unverändert)
+    reminders_off: bool | None = None
 
 
 class RsvpUpdate(BaseModel):

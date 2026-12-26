@@ -2903,6 +2903,18 @@
         "settings.manage"
       ]
     },
+    "GET /api/event-reminder-settings": {
+      "handler": "event_field_config.get_event_reminder_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/event-reminder-settings": {
+      "handler": "event_field_config.put_event_reminder_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "GET /api/events": {
       "handler": "events.list_events",
       "requires": [

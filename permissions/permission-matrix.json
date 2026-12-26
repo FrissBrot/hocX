@@ -1375,6 +1375,18 @@
         "admin"
       ]
     },
+    "GET /api/event-reminder-settings": {
+      "handler": "event_field_config.get_event_reminder_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/event-reminder-settings": {
+      "handler": "event_field_config.put_event_reminder_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/events": {
       "handler": "events.list_events",
       "allowed": [

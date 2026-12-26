@@ -1,0 +1,18 @@
+{
+  "eventReminders": {
+    "title": "Erinnerungen an Sitzungen",
+    "description": "hocX erinnert alle Eingeladenen ausser Abgemeldeten an Termine mit Anwesenheit – ab 07:00 Uhr am gewählten Tag. Wer offen ist, kann gleich zu- oder absagen. Jede Person wählt in ihren Benachrichtigungen, ob per E-Mail oder nur in hocX.",
+    "enabled": "Erinnerungen senden",
+    "timesLabel": "Zeitpunkte",
+    "dayOption": "{count, plural, one {# Tag vorher} other {# Tage vorher}}",
+    "add": "Zeitpunkt hinzufügen",
+    "remove": "Zeitpunkt «{label}» entfernen",
+    "max": "Höchstens drei Zeitpunkte.",
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "saveFailed": "Konnte nicht gespeichert werden.",
+    "loadFailed": "Einstellungen konnten nicht geladen werden.",
+    "emailOff": "Der E-Mail-Versand ist auf dieser Plattform noch nicht eingerichtet – Erinnerungen erscheinen bis dahin nur in hocX.",
+    "lateHint": "Für Termine, die erst nach dem Erinnerungsmorgen angelegt werden, gibt es keine nachträgliche Erinnerung. Einzelne Termine schaltest du im Termin unter «Anwesenheit» ab."
+  }
+}

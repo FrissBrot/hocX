@@ -493,6 +493,16 @@
       "late": "R",
       "excused": "G",
       "absent": "N"
+    },
+    "reminder": {
+      "label": "Promemoria",
+      "on": "Attivo",
+      "off": "Nessun promemoria per questo appuntamento",
+      "orgOff": "I promemoria sono disattivati per l’organizzazione (Impostazioni › Appuntamenti).",
+      "next": "hocX ricorda {days} giorni prima, il prossimo il {date}.",
+      "noneLeft": "hocX ricorda {days} giorni prima; per questo appuntamento non è più previsto alcun promemoria.",
+      "eventOff": "Gli invitati non ricevono promemoria per questo appuntamento.",
+      "none": "Nessun promemoria (appuntamento annullato o presenze chiuse)."
     }
   },
   "classification": {

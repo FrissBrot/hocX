@@ -493,6 +493,16 @@
       "late": "R",
       "excused": "E",
       "absent": "N"
+    },
+    "reminder": {
+      "label": "Rappel",
+      "on": "Activé",
+      "off": "Pas de rappel pour ce rendez-vous",
+      "orgOff": "Les rappels sont désactivés pour l’organisation (Paramètres › Rendez-vous).",
+      "next": "hocX rappelle {days} jours avant, le prochain le {date}.",
+      "noneLeft": "hocX rappelle {days} jours avant ; plus aucun rappel prévu pour ce rendez-vous.",
+      "eventOff": "Les personnes invitées ne reçoivent pas de rappel pour ce rendez-vous.",
+      "none": "Pas de rappel (rendez-vous annulé ou présences clôturées)."
     }
   },
   "classification": {

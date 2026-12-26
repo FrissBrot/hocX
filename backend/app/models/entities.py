@@ -69,6 +69,14 @@ class PublicationMixin:
 
 class Tenant(Base, TimestampMixin):
     __tablename__ = "tenant"
+    __table_args__ = (
+        # Erinnerungen an Sitzungen (1.19 D2, Migration 2230): 1 bis 3 Zeitpunkte
+        CheckConstraint(
+            "jsonb_typeof(event_reminder_config) = 'object' AND jsonb_typeof(event_reminder_config -> 'days') = 'array' "
+            "AND jsonb_array_length(event_reminder_config -> 'days') BETWEEN 1 AND 3",
+            name="ck_tenant_event_reminder_config",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     public_id: Mapped[uuid.UUID] = mapped_column(
@@ -113,6 +121,11 @@ class Tenant(Base, TimestampMixin):
     # Anwesenheit pro Termin (1.16, Q6, Migration 1200): Eingeladene sehen Zu-/Absagen der anderen
     # (nie den Grund). Aus: nur Leitung/Protokollführung sieht die Liste.
     attendance_list_visible_to_invited: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
+    # Erinnerungen an Sitzungen/Termine (1.19 D2, Migration 2230): {"enabled": bool, "days": [1..3 Zahlen]},
+    # nach dem Update aus (R7), Vorgabe «2 Tage vorher» (R5); notifications/event_reminders.py
+    event_reminder_config: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("""'{"enabled": false, "days": [2]}'::jsonb"""), default=lambda: {"enabled": False, "days": [2]},
+    )
     # Eine Währung für alle Konten und Bussen des Vereins (Migration 0180, routes/finance_settings.py)
     finance_currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"), default="CHF")
     # MFA-Pflicht für alle Logins der Organisation (Migration 0188, durchgesetzt in
@@ -779,6 +792,8 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
     # (tenant.attendance_list_visible_to_invited, «wie bisher»), True/False überschreibt sie. Server
     # erzwingt es in routes/event_attendance._read (list_visible_effective).
     attendance_list_visible: Mapped[bool | None] = mapped_column(Boolean)
+    # «Für diesen Termin keine Erinnerung» (1.19 D2, Migration 2230)
+    reminders_off: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     attendance_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attendance_closed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     # Herkunft (1.17, Migration 1410): Protokoll, in dem der Termin über «Termin verknüpfen › Neuen

@@ -119,6 +119,20 @@
         "fr": "Pour chaque dépôt, on choisit si hocX signale les nouvelles arrivées immédiatement ou regroupées à 18:00 – aux contrôleurs, à la gestion ou à des personnes choisies. Le signalement ne mentionne que le titre et le nombre, jamais les noms de fichiers ni le contenu, et n’atteint que les personnes autorisées à voir le dépôt.",
         "it": "Per ogni consegna si può scegliere se hocX segnala i nuovi arrivi subito o raccolti alle 18:00 – ai revisori, alla gestione o a persone scelte. La segnalazione indica solo titolo e numero, mai nomi di file o contenuti, e raggiunge solo chi può vedere la consegna."
       }
+    },
+    {
+      "title": {
+        "de": "Erinnerungen an Sitzungen",
+        "en": "Meeting reminders",
+        "fr": "Rappels de séances",
+        "it": "Promemoria delle sedute"
+      },
+      "text": {
+        "de": "Auf Wunsch erinnert hocX alle Eingeladenen ausser Abgemeldeten an Termine – bis zu drei Zeitpunkte in Tagen vor dem Termin, ab 07:00 Uhr. Einzelne Termine lassen sich ausnehmen, jede Person wählt E-Mail oder nur hocX. Nach dem Update ist die Funktion ausgeschaltet.",
+        "en": "If you want, hocX reminds all invitees except those who declined of upcoming events – up to three times in days before the event, from 07:00. Single events can be excluded, and each person chooses e-mail or hocX only. The feature is off after the update.",
+        "fr": "Sur demande, hocX rappelle les rendez-vous à toutes les personnes invitées sauf celles qui se sont désinscrites – jusqu’à trois moments en jours avant, dès 07:00. On peut exclure des rendez-vous, et chacun choisit e-mail ou seulement hocX. La fonction est désactivée après la mise à jour.",
+        "it": "Su richiesta, hocX ricorda gli appuntamenti a tutti gli invitati tranne chi si è disdetto – fino a tre momenti in giorni prima, dalle 07:00. Si possono escludere singoli appuntamenti e ognuno sceglie e-mail o solo hocX. Dopo l’aggiornamento la funzione è disattivata."
+      }
     }
   ]
 }

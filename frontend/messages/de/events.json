@@ -493,6 +493,16 @@
       "late": "V",
       "excused": "E",
       "absent": "U"
+    },
+    "reminder": {
+      "label": "Erinnerung",
+      "on": "An",
+      "off": "Für diesen Termin keine Erinnerung",
+      "orgOff": "Erinnerungen sind für die Organisation ausgeschaltet (Einstellungen › Termine).",
+      "next": "hocX erinnert {days} Tage vorher, die nächste am {date}.",
+      "noneLeft": "hocX erinnert {days} Tage vorher; für diesen Termin steht keine Erinnerung mehr an.",
+      "eventOff": "Eingeladene erhalten für diesen Termin keine Erinnerung.",
+      "none": "Keine Erinnerung (Termin abgesagt oder Anwesenheit abgeschlossen)."
     }
   },
   "classification": {

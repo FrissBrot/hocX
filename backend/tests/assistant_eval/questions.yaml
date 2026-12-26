@@ -254,6 +254,9 @@ questions:
    steps: [{tool: events_list, args: {}}], sources: ["events:Waldweihnacht"]}
 - {id: de-event-06, q: "Wann ist die nächste Hauptversammlung?", kind: data, group: termine,
    steps: [{tool: events_list, args: {category: leader_event}}], sources: ["events:Hauptversammlung 2027"]}
+- {id: de-event-reminder-01, q: "Wann wird an die Hauptversammlung 2027 erinnert?", kind: data, group: termine, area: events, ci: true,
+   steps: [{tool: events_list, args: {query: "Hauptversammlung"}}, {tool: event_get, args: {event_id: "$last:termine.0.id"}}],
+   sources: ["events:Hauptversammlung 2027"]}
 - {id: de-event-07, q: "Fand das Pfingstlager 2026 statt?", kind: data, group: termine,
    steps: [{tool: events_list, args: {date_from: "2026-05-01", date_to: "2026-05-31"}}], sources: ["events:Pfingstlager"]}
 - {id: de-event-08, q: "Wo war das Sommerlager 2025?", kind: data, group: termine,

@@ -290,6 +290,54 @@
       }
     },
     {
+      "id": "settings.event_reminders",
+      "kind": "action",
+      "route": "/tenant-settings/events",
+      "title_key": "tenantSettings.eventReminders.title",
+      "permission": "settings.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/termine/",
+        "anchor": "erinnerungen"
+      },
+      "hint": {
+        "de": "Unter Einstellungen › Termine Erinnerungen an Sitzungen einschalten und bis zu drei Zeitpunkte (Tage vorher) wählen.",
+        "en": "Under Settings › Events, switch on meeting reminders and choose up to three times (days before).",
+        "fr": "Sous Paramètres › Rendez-vous, activer les rappels de séances et choisir jusqu'à trois moments (jours avant).",
+        "it": "In Impostazioni › Appuntamenti, attivare i promemoria delle sedute e scegliere fino a tre momenti (giorni prima)."
+      },
+      "keywords": {
+        "de": "erinnerung sitzung termin vorher erinnern einladung",
+        "en": "reminder meeting event before remind",
+        "fr": "rappel séance rendez-vous avant",
+        "it": "promemoria seduta appuntamento prima"
+      }
+    },
+    {
+      "id": "events.reminder",
+      "kind": "action",
+      "route": "/events",
+      "title_key": "events.attendance.reminder.label",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/termine/",
+        "anchor": "erinnerungen"
+      },
+      "hint": {
+        "de": "Im Termin unter «Anwesenheit» die Erinnerung für diesen Termin ab- oder wieder einschalten und sehen, wann die nächste kommt.",
+        "en": "In the event under “Attendance”, switch the reminder for this event off or on and see when the next one comes.",
+        "fr": "Dans le rendez-vous, sous « Présences », désactiver ou réactiver le rappel et voir quand arrive le prochain.",
+        "it": "Nell'appuntamento, sotto «Presenze», disattivare o riattivare il promemoria e vedere quando arriva il prossimo."
+      },
+      "keywords": {
+        "de": "erinnerung abschalten termin keine erinnerung",
+        "en": "reminder off event no reminder",
+        "fr": "rappel désactiver rendez-vous",
+        "it": "promemoria disattivare appuntamento"
+      }
+    },
+    {
       "id": "agenda",
       "kind": "page",
       "route": "/agenda",

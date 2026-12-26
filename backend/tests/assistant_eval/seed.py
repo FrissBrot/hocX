@@ -431,7 +431,8 @@ def seed(db, *, today: date | None = None) -> World:
     today = today or swiss_today()
     _wipe(db)
     password_hash = hash_password(secrets.token_urlsafe(24))  # zur Laufzeit, nie bekannt (SECURITY-RULES 5.1)
-    tenant = Tenant(name=TENANT_NAME, fines_enabled=False)
+    # Erinnerungen an Sitzungen (1.19 D2) eingeschaltet: «Wann wird an … erinnert?»
+    tenant = Tenant(name=TENANT_NAME, fines_enabled=False, event_reminder_config={"enabled": True, "days": [7, 2]})
     foreign = Tenant(name=FOREIGN_NAME, fines_enabled=False)
     db.add_all([tenant, foreign])
     db.flush()

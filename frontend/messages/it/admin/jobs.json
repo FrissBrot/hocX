@@ -468,6 +468,10 @@
       "finance_opening_backfill": {
         "title": "Apertura delle partite aperte (una tantum)",
         "description": "Dopo l’aggiornamento registra una sola volta le fatture clienti e fornitori aperte del periodo del libro cassa come debitori o creditori (solo la parte aperta), per i libri in partita doppia. In seguito esecuzioni vuote."
+      },
+      "event_reminders": {
+        "title": "Promemoria delle sedute",
+        "description": "Ogni 30 minuti, attivo dalle 07:00: crea i promemoria per gli appuntamenti che si svolgono nei giorni scelti dall’organizzazione (una volta per appuntamento e momento)."
       }
     },
     "kpis": {

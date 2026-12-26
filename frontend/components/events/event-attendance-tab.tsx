@@ -535,6 +535,34 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
               </div>
               <span className="field-help">{data.attendance_list_visible === null ? t("listVisibleDefault") : t("listVisibleHelp")}</span>
             </div>
+            <div className="field-stack" data-help-id="events.reminder">
+              <span className="field-label" id="event-attendance-reminder-label">{t("reminder.label")}</span>
+              <div className="event-att-toggle">
+                <span>
+                  <small>{data.reminders_off ? t("reminder.off") : t("reminder.on")}</small>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  className={`event-att-switch${data.reminders_off ? "" : " event-att-switch-on"}`}
+                  aria-checked={!data.reminders_off}
+                  aria-labelledby="event-attendance-reminder-label"
+                  disabled={busy || data.reminder_state === "org_off"}
+                  onClick={() => saveSettings({ reminders_off: !data.reminders_off })}
+                />
+              </div>
+              <span className="field-help">
+                {data.reminder_state === "org_off"
+                  ? t("reminder.orgOff")
+                  : data.reminder_state === "on"
+                    ? data.reminder_next
+                      ? t("reminder.next", { days: (data.reminder_days ?? []).join(", "), date: formatWeekdayDate(data.reminder_next, locale) })
+                      : t("reminder.noneLeft", { days: (data.reminder_days ?? []).join(", ") })
+                    : data.reminder_state === "event_off"
+                      ? t("reminder.eventOff")
+                      : t("reminder.none")}
+              </span>
+            </div>
           </div>
           <div className="event-att-setfoot">
             <span>{t("onlyThisEvent")}</span>
