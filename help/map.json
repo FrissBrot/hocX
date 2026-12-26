@@ -1946,6 +1946,30 @@
       }
     },
     {
+      "id": "finances.bank.csv_import",
+      "kind": "action",
+      "route": "/finances/bank",
+      "title_key": "finances.bank.csv.open",
+      "permission": "finances.manage",
+      "feature": "accounting",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "bankabgleich"
+      },
+      "hint": {
+        "de": "Kontoauszug als CSV oder Excel einlesen: Spalten zuordnen, Vorschau prüfen, danach abgleichen.",
+        "en": "Import a bank statement as CSV or Excel: map columns, check the preview, then reconcile.",
+        "fr": "Importer un relevé en CSV ou Excel : associer les colonnes, vérifier l’aperçu, puis rapprocher.",
+        "it": "Importare un estratto conto in CSV o Excel: associare le colonne, controllare l’anteprima, poi riconciliare."
+      },
+      "keywords": {
+        "de": "csv excel kontoauszug spalten zuordnen import bank",
+        "en": "csv excel bank statement column mapping import",
+        "fr": "csv excel relevé colonnes import banque",
+        "it": "csv excel estratto colonne importa banca"
+      }
+    },
+    {
       "id": "finances.bank.settings",
       "kind": "setting",
       "route": "/finances/bank",
