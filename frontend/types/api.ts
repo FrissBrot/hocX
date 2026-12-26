@@ -4191,6 +4191,9 @@ export type FinanceTransaction = {
   /** Buchübergreifende Umbuchung (1.18, Paket 5): beide Beine teilen diese Gruppe. Gesetzt =
    * über die Umbuchung stornieren (beide Beine), nicht einzeln. */
   transfer_group?: string | null;
+  transfer_counterpart_book_id?: string | null;
+  transfer_counterpart_book_name?: string | null;
+  transfer_counterpart_id?: string | null;
   /** Budget-Warnung (1.18): gesetzt, wenn die soeben gebuchte Ausgabe das (Beschluss-)Budget
    * ihres Aufwandkontos übersteigt. Nur ein Hinweis - die Buchung ist gültig. */
   budget_warning?: BudgetWarning | null;

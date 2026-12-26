@@ -114,6 +114,49 @@ def create_transfer(
     # bevor irgendetwas gebucht wird (Von-Konto<->Von-Buch, Nach-Konto<->Nach-Buch).
     _require_account_in_book(db, tenant_id, from_account, from_book_id, code="from_account_book_mismatch")
     _require_account_in_book(db, tenant_id, to_account, to_book_id, code="to_account_book_mismatch")
+    return book_transfer(db, from_account=from_account, to_account=to_account, amount_rappen=amount_rappen, on=on,
+                         description=description)
+
+
+def book_transfer(
+    db: Session, *, from_account: FinanceAccount, to_account: FinanceAccount, amount_rappen: int, on: date,
+    description: str,
+) -> TransferResult:
+    """Innentransfer zwischen zwei schon mandanten-scoped aufgelösten Geldkonten (Dialog und automatischer Innentransfer
+    des Bankabgleichs, 1.19 C2): dieselben Prüfungen und dieselbe Buchung wie ``create_transfer``."""
+    check_transfer(db, from_account=from_account, to_account=to_account, amount_rappen=amount_rappen, on=on,
+                   description=description)
+    transfer_group = uuid.uuid4()
+    amount = Decimal(amount_rappen) / Decimal(100)
+    text = description.strip()
+    out_tx = FinanceTransaction(
+        account_id=from_account.id, book_id=from_account.book_id, amount=-amount, description=text,
+        transaction_date=on, category_id=_transfer_category_id(db, from_account.book_id), transfer_group=transfer_group,
+    )
+    in_tx = FinanceTransaction(
+        account_id=to_account.id, book_id=to_account.book_id, amount=amount, description=text,
+        transaction_date=on, category_id=_transfer_category_id(db, to_account.book_id), transfer_group=transfer_group,
+    )
+    db.add(out_tx)
+    db.add(in_tx)
+    db.flush()  # beide Beine; die Spiegel-Trigger buchen ins Hauptbuch und prüfen Buch/Jahr (HX003/HX001)
+    return TransferResult(transfer_group, out_tx, in_tx)
+
+
+def check_transfer(
+    db: Session, *, from_account: FinanceAccount, to_account: FinanceAccount, amount_rappen: int, on: date,
+    description: str,
+) -> None:
+    """Alle Prüfungen eines Innentransfers ohne zu schreiben (der Bankabgleich prüft vor der Zahlung, damit nie ein
+    halber Stand entsteht). ``TransferError`` mit ``code`` bei Ablehnung."""
+    if amount_rappen <= 0:
+        raise TransferError("Der Betrag muss grösser als null sein.", code="amount_not_positive")
+    if amount_rappen > MAX_TRANSFER_RAPPEN:
+        raise TransferError("Der Betrag ist zu gross.", code="amount_too_large")
+    if not description or not description.strip():
+        raise TransferError("Ein Text fehlt.", code="description_required")
+    if from_account.tenant_id != to_account.tenant_id:
+        raise TransferError("Geldkonto nicht gefunden", code="account_not_found")
     if from_account.id == to_account.id:
         raise TransferError("Von- und Nach-Konto müssen verschieden sein.", code="same_account")
     if from_account.book_id == to_account.book_id:
@@ -136,22 +179,6 @@ def create_transfer(
                 f"Das Geschäftsjahr {label} ist abgeschlossen; Umbuchung nicht möglich.", code="fiscal_year_closed"
             )
 
-    transfer_group = uuid.uuid4()
-    amount = Decimal(amount_rappen) / Decimal(100)
-    text = description.strip()
-    out_tx = FinanceTransaction(
-        account_id=from_account.id, book_id=from_account.book_id, amount=-amount, description=text,
-        transaction_date=on, category_id=_transfer_category_id(db, from_account.book_id), transfer_group=transfer_group,
-    )
-    in_tx = FinanceTransaction(
-        account_id=to_account.id, book_id=to_account.book_id, amount=amount, description=text,
-        transaction_date=on, category_id=_transfer_category_id(db, to_account.book_id), transfer_group=transfer_group,
-    )
-    db.add(out_tx)
-    db.add(in_tx)
-    db.flush()  # beide Beine; die Spiegel-Trigger buchen ins Hauptbuch und prüfen Buch/Jahr (HX003/HX001)
-    return TransferResult(transfer_group, out_tx, in_tx)
-
 
 def _origin_legs(db: Session, tenant_id: int, transfer_group: uuid.UUID) -> list[FinanceTransaction]:
     """Die beiden ursprünglichen Beine einer Gruppe (keine Stornos), mandanten-scoped und gesperrt."""
@@ -172,12 +199,25 @@ def _origin_legs(db: Session, tenant_id: int, transfer_group: uuid.UUID) -> list
 
 def reverse_transfer(
     db: Session, tenant_id: int, *, actor_user_id: int, transfer_group: uuid.UUID, reason: str, today: date,
+    from_bank_undo: bool = False,
 ) -> TransferReversalResult:
     """Beide Beine stornieren (Gegenbuchung je Buch, Verweis + Begründung, im offenen Jahr des Buchs).
-    Die Originale bleiben unverändert (auch in einem abgeschlossenen Jahr). Atomar: beide oder keine."""
+    Die Originale bleiben unverändert (auch in einem abgeschlossenen Jahr). Atomar: beide oder keine.
+    Eine Umbuchung, die der Kontoauszug-Abgleich automatisch gebucht hat (1.19 C2), storniert nur dessen «Rückgängig»
+    (``from_bank_undo``) - sonst stimmte das Bankkonto nicht mehr mit dem Auszug und die Zeile bliebe gebucht."""
     legs = _origin_legs(db, tenant_id, transfer_group)
     if not legs:
         raise TransferError("Umbuchung nicht gefunden", code="transfer_not_found")
+    if not from_bank_undo:
+        from app.models.entities import BankStatementLine
+
+        leg_ids = [int(leg.id) for leg in legs]
+        if db.scalar(select(BankStatementLine.id).where(
+            BankStatementLine.tenant_id == tenant_id, BankStatementLine.status == "booked",
+            BankStatementLine.booked_transaction_ids.overlap(leg_ids),
+        ).limit(1)) is not None:
+            raise TransferError("Diese Umbuchung gehört zu einem Kontoauszug; dort «Rückgängig» wählen.",
+                                code="bank_line_transfer")
     for leg in legs:
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == leg.id)) is not None:
             raise TransferError("Diese Umbuchung ist schon storniert.", code="already_reversed")
