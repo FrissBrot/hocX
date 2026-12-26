@@ -9,7 +9,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -45,6 +45,14 @@ class RetentionPolicyUpdate(BaseModel):
     # Finanz-Aufbewahrung lässt sich verlängern, aber nie unter die gesetzlichen 10 Jahre senken.
     finance_years: int | None = Field(default=None, ge=10, le=100)
     auto_apply: bool = False
+
+    @field_validator("finance_years")
+    @classmethod
+    def _finance_years_not_null(cls, value: int | None) -> int | None:
+        # Weglassen = unverändert; ein ausdrückliches null gäbe es in der DB nicht (NOT NULL, >= 10)
+        if value is None:
+            raise ValueError("finance_years darf nicht null sein (weglassen lässt die Frist unverändert)")
+        return value
 
 
 class RetentionProposalRead(BaseModel):
