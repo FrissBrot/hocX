@@ -117,7 +117,8 @@ def test_cross_book_payment_books_invoice_in_b_and_transfers_to_bank_a(db):
 
 
 def test_cross_book_overpayment_remainder_stays_in_invoice_book(db):
-    """60.00 auf 49.95: Zahlung 49.95 + Rest 10.05 (Ertrag) im Buch B, Transfer 60.00 nach A."""
+    """60.00 auf 49.95: Zahlung 49.95 + Rest 10.05 im Buch B, Transfer 60.00 nach A. Seit 1.19 Ü1 ist der Rest standardmässig
+    ein Guthaben des Zahlers («Guthaben aus Rechnung …» auf Vorauszahlungen im Buch B)."""
     tenant, admin, book_a, bank_a, book_b, cash_b = _two_books(db, "C2 Over")
     invoice = make_open_invoice(db, book_b, admin, amount_rappen=4995)
     line = _line(db, tenant, book_a, bank_a, invoice, 6000)
@@ -130,7 +131,7 @@ def test_cross_book_overpayment_remainder_stays_in_invoice_book(db):
     assert _balance(db, cash_b.id) - cash_before == 0
     rest = db.scalars(select(FinanceTransaction).where(FinanceTransaction.id.in_(line.booked_transaction_ids),
                                                        FinanceTransaction.transfer_group.is_(None),
-                                                       FinanceTransaction.description.like("Überzahlung%"))).one()
+                                                       FinanceTransaction.description.like("Guthaben aus Rechnung%"))).one()
     assert rest.book_id == book_b.id and int(rest.amount * 100) == 1005
     assert ledger_service.verify(db, tenant.id).ok
 

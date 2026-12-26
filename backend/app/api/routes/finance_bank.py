@@ -112,6 +112,7 @@ def _suggestion_read(suggestion: dict | None) -> sch.BankLineSuggestion | None:
         category_name=suggestion.get("category_name"),
         supplier_invoice_id=uuid.UUID(suggestion["supplier_invoice_public_id"]) if suggestion.get("supplier_invoice_public_id") else None,
         supplier_invoice_number=suggestion.get("supplier_invoice_number"),
+        overpayment_default=suggestion.get("overpayment_default"),
     )
 
 
@@ -183,6 +184,7 @@ def get_settings(book: Annotated[uuid.UUID | None, Query()] = None,
         reminder_after_days=list(book_obj.reminder_after_days or [10, 30]),
         reminder_deadline_days=int(book_obj.reminder_deadline_days or 10),
         reminder_fees_rappen=list(book_obj.reminder_fees_rappen or []),
+        overpayment_threshold_rappen=int(book_obj.overpayment_threshold_rappen or 0),
     )
 
 
@@ -199,7 +201,9 @@ def put_settings(payload: sch.BankSettingsWrite, book: Annotated[uuid.UUID | Non
     # Mahngebühren (1.19 M2) neu oder höher: Kunden werden belastet - wie die Vollautomatik nur mit settings.manage
     old_fees = list(book_obj.reminder_fees_rappen or [])
     raising_fees = any(int(f) > (old_fees[i] if i < len(old_fees) else 0) for i, f in enumerate(payload.reminder_fees_rappen))
-    if enabling_auto or raising_fees:
+    # Ü4 (1.19): Schwelle höher setzen behält mehr Geld ohne Rückfrage - ebenfalls nur mit settings.manage
+    raising_threshold = payload.overpayment_threshold_rappen > int(book_obj.overpayment_threshold_rappen or 0)
+    if enabling_auto or raising_fees or raising_threshold:
         require_permission(user, P.SETTINGS_MANAGE)
     book_obj.bank_match_mode = payload.bank_match_mode
     book_obj.reminder_mode = payload.reminder_mode
@@ -213,18 +217,21 @@ def put_settings(payload: sch.BankSettingsWrite, book: Annotated[uuid.UUID | Non
     while fees and fees[-1] == 0:
         fees.pop()  # hinten keine Gebühr = Liste kürzen (leer = Standard «keine Gebühren»)
     book_obj.reminder_fees_rappen = fees
+    book_obj.overpayment_threshold_rappen = payload.overpayment_threshold_rappen
     audit.log(db, action="finance.bank_settings_updated", actor=user, entity_type="finance_book",
               entity_id=book_obj.id, details={"bank_match_mode": payload.bank_match_mode,
                                               "reminder_mode": payload.reminder_mode,
                                               "reminder_after_days": list(book_obj.reminder_after_days),
                                               "reminder_deadline_days": payload.reminder_deadline_days,
-                                              "reminder_fees_rappen": list(book_obj.reminder_fees_rappen)}, commit=False)
+                                              "reminder_fees_rappen": list(book_obj.reminder_fees_rappen),
+                                              "overpayment_threshold_rappen": payload.overpayment_threshold_rappen}, commit=False)
     db.commit()
     return sch.BankSettingsRead(
         bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
         reminder_after_days=list(book_obj.reminder_after_days or []),
         reminder_deadline_days=int(book_obj.reminder_deadline_days or 10),
         reminder_fees_rappen=list(book_obj.reminder_fees_rappen or []),
+        overpayment_threshold_rappen=int(book_obj.overpayment_threshold_rappen or 0),
     )
 
 
@@ -482,7 +489,7 @@ def confirm_lines(payload: sch.ConfirmLinesRequest, db: Session = Depends(get_db
             result.skipped += 1
             continue
         try:
-            _confirm(db, user, line)
+            _confirm(db, user, line, overpayment=payload.overpayment, refund_order_public_id=payload.refund_order_id)
             db.commit()
             result.booked += 1
         except bank_statement_service.BankStatementError:
@@ -527,7 +534,8 @@ def assign_invoice(line_id: uuid.UUID, payload: sch.AssignInvoiceRequest,
     require_feature(user, F.ACCOUNTING)
     line = _line_or_404(db, user, line_id)
     try:
-        _confirm(db, user, line, override_invoice_public_id=payload.invoice_id)
+        _confirm(db, user, line, override_invoice_public_id=payload.invoice_id, overpayment=payload.overpayment,
+                 refund_order_public_id=payload.refund_order_id)
         db.commit()
     except bank_statement_service.BankStatementError as exc:
         db.rollback()

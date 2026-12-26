@@ -38,6 +38,8 @@ ACTIONS = frozenset({
     # Kundenrechnung als Verlust ausbuchen bzw. die Ausbuchung stornieren (1.19 M7): Debitorenverlust und MWST-Minderung
     "finance.invoice_write_off",
     "finance.invoice_write_off_reverse",
+    # Guthaben als Einnahme behalten (1.19 Ü1): macht aus einer Verbindlichkeit Ertrag, ohne Geldfluss
+    "finance.credit_keep",
     # «MWST abgerechnet bis» früher setzen oder aufheben (2230): lockert die Sperre abgerechneter MWST-Perioden
     "finance.vat_settled_lower",
 })

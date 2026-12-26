@@ -190,6 +190,28 @@ export function InvoiceDetail({
     );
   }
 
+  // Guthaben des Zahlers (1.19 Ü2): Vorschlag zur Verrechnung, die Kasse bestätigt
+  const creditSuggestions = invoice.credit_suggestions ?? [];
+  const creditTotal = creditSuggestions.reduce((sum, c) => sum + c.amount_rappen, 0);
+  async function applyCredit() {
+    const first = creditSuggestions[0];
+    if (!first) return;
+    const ok = await confirm({ message: t("credits.applyConfirm", { amount: money(Math.min(first.amount_rappen, invoice.open_rappen)) }),
+      confirmLabel: t("credits.apply") });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await browserApiFetch(bk(`/api/finance/credit-balances/${first.id}/apply`), { method: "POST", body: JSON.stringify({ invoice_id: invoice.id }) });
+      const updated = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}`);
+      showToast(t("credits.applied"), "success");
+      if (updated) onChanged(updated);
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "credits.actionFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function writeOff() {
     const reason = await requestReason({
       title: t("invoices.writeOff.title"),
@@ -342,6 +364,16 @@ export function InvoiceDetail({
           </div>
         </div>
 
+        {creditSuggestions.length > 0 && canPay ? (
+          <StatusBanner tone="info" message={t("credits.banner", { amount: money(creditTotal) })} />
+        ) : null}
+        {creditSuggestions.length > 0 && canPay && canWrite ? (
+          <div className="modal-actions">
+            <button type="button" className="button-secondary" disabled={busy} onClick={() => void applyCredit()} data-help-id="finances.invoices.apply_credit">
+              {t("credits.apply")}
+            </button>
+          </div>
+        ) : null}
         {invoice.reminder_block_reason ? (
           <StatusBanner
             tone="info"
@@ -500,7 +532,8 @@ export function InvoiceDetail({
                     : payment.source === "write_off"
                       ? t(payment.amount_rappen + (payment.fee_rappen ?? 0) >= 0 ? "invoices.writeOff.history" : "invoices.writeOff.historyReversed",
                         { amount: money(Math.abs(payment.amount_rappen + (payment.fee_rappen ?? 0))) })
-                      : t("invoices.historyPayment", { amount: money(payment.amount_rappen + (payment.fee_rappen ?? 0)) })}
+                      : t(payment.source === "credit_balance" ? "credits.historyApplied" : "invoices.historyPayment",
+                        { amount: money(payment.amount_rappen + (payment.fee_rappen ?? 0)) })}
                   {payment.fee_rappen && payment.source !== "write_off" ? ` (${t("invoices.fees.historyFeePart", { amount: money(payment.fee_rappen) })})` : ""}
                   {payment.note ? ` – ${payment.note}` : ""}
                 </span>

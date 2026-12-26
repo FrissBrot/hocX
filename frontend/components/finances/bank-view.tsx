@@ -28,6 +28,8 @@ import type {
   BankSettings,
   FinanceBook,
   LedgerCategory,
+  PaymentOrderListItem,
+  PaymentOrderListResponse,
 } from "@/types/api";
 
 type Props = {
@@ -66,6 +68,8 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
   const [busy, setBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [assigning, setAssigning] = useState<BankLine | null>(null);
+  // 1.19 Ü1: Überzahlte Zeile - Wahl Guthaben / Rückzahlung / Einnahme vor dem Bestätigen
+  const [overpaid, setOverpaid] = useState<BankLine | null>(null);
   const [booking, setBooking] = useState<BankLine | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // CSV-/Excel-Kontoauszug mit Spaltenzuordnung (1.19 C4)
@@ -146,8 +150,9 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
     }
   }
 
-  function confirmLines(ids: string[]) {
-    return act(() => browserApiFetch("/api/finance/bank/lines/confirm", { method: "POST", body: JSON.stringify({ ids }) }), "bank.confirmed");
+  function confirmLines(ids: string[], overpayment?: { choice: OverpaymentChoice; orderId: string | null }) {
+    const body = overpayment ? { ids, overpayment: overpayment.choice, refund_order_id: overpayment.orderId } : { ids };
+    return act(() => browserApiFetch("/api/finance/bank/lines/confirm", { method: "POST", body: JSON.stringify(body) }), "bank.confirmed");
   }
   function confirmClear(importId: string) {
     return act(() => browserApiFetch(`/api/finance/bank/imports/${importId}/confirm-clear`, { method: "POST" }), "bank.confirmed");
@@ -279,7 +284,7 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
           canWrite={canWrite}
           hasInvoicing={hasInvoicing}
           busy={busy}
-          onConfirm={(line) => confirmLines([line.id])}
+          onConfirm={(line) => (line.suggestion?.reason === "reference_overpaid" ? setOverpaid(line) : void confirmLines([line.id]))}
           onConfirmClear={() => confirmClear(detail.import.id)}
           onIgnore={ignoreLine}
           onUndo={undoLine}
@@ -290,6 +295,11 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
 
       {settingsOpen ? (
         <BankSettingsModal open={settingsOpen} settings={settings} canWrite={canWrite} t={t} onClose={() => setSettingsOpen(false)} onSave={saveSettings} />
+      ) : null}
+
+      {overpaid ? (
+        <OverpaymentModal line={overpaid} bk={bk} money={money} t={t} onClose={() => setOverpaid(null)}
+          onConfirm={(choice, orderId) => { const line = overpaid; setOverpaid(null); void confirmLines([line.id], { choice, orderId }); }} />
       ) : null}
 
       {assigning ? (
@@ -438,6 +448,14 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   const [feeTexts, setFeeTexts] = useState<string[]>(
     [0, 1, 2].map((i) => { const rp = draft.reminder_fees_rappen?.[i] ?? 0; return rp ? (rp / 100).toFixed(2) : ""; })
   );
+  // 1.19 Ü4: Schwelle für kleine Überzahlungen (CHF, leer/0 = aus)
+  const [thresholdText, setThresholdText] = useState(
+    draft.overpayment_threshold_rappen ? (draft.overpayment_threshold_rappen / 100).toFixed(2) : ""
+  );
+  const thresholdRappen = (value: string) => {
+    const amount = parseAmountInput(value);
+    return amount === null ? 0 : Math.max(0, Math.min(10_000, Math.round(amount * 100)));
+  };
   const feeRappen = (value: string) => {
     const amount = parseAmountInput(value);
     return amount === null ? 0 : Math.max(0, Math.min(100_000, Math.round(amount * 20) * 5));  // auf 5 Rappen (Zahlbetrag/QR)
@@ -450,7 +468,8 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   function submit() {
     const days = Array.from({ length: stages }, (_, i) => draft.reminder_after_days[i] ?? defaults[i]).sort((a, b) => a - b);
     const fees = Array.from({ length: stages }, (_, i) => feeRappen(feeTexts[i] ?? ""));
-    onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText), reminder_fees_rappen: fees });
+    onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText), reminder_fees_rappen: fees,
+      overpayment_threshold_rappen: thresholdRappen(thresholdText) });
     onClose();
   }
   return (
@@ -501,6 +520,13 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
             </label>
           ))}
           <label className="field-stack">
+            <span className="field-label">{t("bank.overpaymentThreshold")}</span>
+            <input inputMode="decimal" value={thresholdText} placeholder="0.00" disabled={!canWrite}
+              onChange={(e) => setThresholdText(e.target.value)}
+              onBlur={() => setThresholdText(thresholdRappen(thresholdText) ? (thresholdRappen(thresholdText) / 100).toFixed(2) : "")} />
+            <span className="field-help">{t("bank.overpaymentThresholdHelp")}</span>
+          </label>
+          <label className="field-stack">
             <span className="field-label">{t("bank.deadlineDays")}</span>
             <input type="number" min={5} max={60} value={deadlineText} disabled={!canWrite}
               onChange={(e) => setDeadlineText(e.target.value)}
@@ -509,6 +535,65 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
           </label>
         </div>
         <p className="muted">{t("bank.feesNote")}</p>
+      </div>
+    </Modal>
+  );
+}
+
+type OverpaymentChoice = "credit" | "refund" | "keep";
+
+/** Überzahlung bestätigen (1.19 Ü1): Rest als Guthaben (Vorschlag), Rückzahlung über einen Zahlungsauftrag oder Einnahme. */
+function OverpaymentModal({ line, bk, money, t, onClose, onConfirm }: {
+  line: BankLine; bk: (path: string) => string; money: (rp: number | null | undefined) => string; t: TFunc; onClose: () => void;
+  onConfirm: (choice: OverpaymentChoice, orderId: string | null) => void;
+}) {
+  // Vorschlag des Servers (Schwelle des Buchs, Ü4), sonst Guthaben (Ü1)
+  const [choice, setChoice] = useState<OverpaymentChoice>((line.suggestion?.overpayment_default as OverpaymentChoice | undefined) ?? "credit");
+  const [orders, setOrders] = useState<PaymentOrderListItem[] | null>(null);
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const rest = line.amount_rappen - (line.suggestion?.open_rappen ?? 0);
+  function pick(next: OverpaymentChoice) {
+    setChoice(next);
+    if (next === "refund" && orders === null) {
+      browserApiFetch<PaymentOrderListResponse>(bk("/api/finance/payment-orders"))
+        .then((data) => setOrders((data?.orders ?? []).filter((o) => o.status === "draft")))
+        .catch(() => setOrders([]));
+    }
+  }
+  return (
+    <Modal open title={t("bank.overpayment.title")} onClose={onClose}
+      footer={<div className="modal-actions">
+        <button type="button" className="button-ghost" onClick={onClose}>{t("bank.overpayment.cancel")}</button>
+        <button type="button" className="button-primary" disabled={choice === "refund" && !orderId}
+          onClick={() => onConfirm(choice, choice === "refund" ? orderId : null)}>{t("bank.confirm")}</button>
+      </div>}>
+      <div className="grid">
+        <p className="field-help">{t("bank.overpayment.lead", { rest: money(rest), open: money(line.suggestion?.open_rappen ?? 0) })}</p>
+        <label className="field-stack">
+          <span className="field-label">{t("bank.overpayment.choice")}</span>
+          <SearchableSelect<OverpaymentChoice, OverpaymentChoice>
+            options={["credit", "refund", "keep"]}
+            getId={(c) => c}
+            getLabel={(c) => t(`bank.overpayment.${c}`)}
+            value={choice}
+            onChange={(c) => c && pick(c)}
+          />
+          <span className="field-help">{t(`bank.overpayment.${choice}Help`)}</span>
+        </label>
+        {choice === "refund" ? (
+          <label className="field-stack">
+            <span className="field-label">{t("bank.overpayment.order")}</span>
+            <SearchableSelect<PaymentOrderListItem, string>
+              options={orders ?? []}
+              getId={(o) => o.id}
+              getLabel={(o) => o.title}
+              value={orderId}
+              onChange={(o) => setOrderId(o?.id ?? null)}
+              placeholder={t("bank.overpayment.orderPlaceholder")}
+            />
+            {orders !== null && orders.length === 0 ? <span className="field-help">{t("bank.overpayment.noOrder")}</span> : null}
+          </label>
+        ) : null}
       </div>
     </Modal>
   );

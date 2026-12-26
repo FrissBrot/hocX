@@ -515,6 +515,18 @@ Unter **Kasse › Bankabgleich** gleicht hocX die Zahlungen auf eurem Bankkonto 
 
 Unter **Einstellungen** schaltet ihr je Buch die **Vollautomatik** ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit **Rückgängig** wieder stornieren (nur im offenen Geschäftsjahr).
 
+## Überzahlungen und Guthaben {#guthaben}
+
+Zahlt jemand mehr als offen ist, fragt hocX beim **Bestätigen** im Bankabgleich, was mit dem Rest geschehen soll (**Überzahlung bestätigen**):
+
+- **Guthaben des Zahlers** (Vorschlag): Der Rest liegt auf dem Konto **Vorauszahlungen/Guthaben** (das Konto legt hocX beim ersten Mal an; es ist weder Ertrag noch Aufwand – auch im einfachen Kassenbuch). Bestätigt ihr mehrere Zeilen auf einmal, wählt hocX das Guthaben.
+- **Rückzahlung**: Der Rest wird als Zeile in einen **Zahlungsauftrag** (Entwurf) übernommen, an die IBAN aus dem Kontoauszug; Name und Adresse kommen aus der Rechnung. Wird die Belastung später importiert, gleicht hocX sie über den Zahlungsauftrag selbst ab.
+- **Einnahme behalten (Spende)**: Der Rest wird als Einnahme auf **Spenden** gebucht.
+
+In den Einstellungen des Bankabgleichs legt ihr mit **Kleine Überzahlungen als Einnahme bis** fest, bis zu welchem Betrag hocX ohne Rückfrage eine Einnahme bucht (Standard: leer = immer fragen).
+
+Im Reiter **Guthaben** unter **Kasse › Rechnungen** stehen alle offenen Guthaben. Je Guthaben wählt ihr **Guthaben verrechnen** (mit einer offenen Rechnung desselben Zahlers; zuerst werden Mahngebühren getilgt, ein Rest bleibt als Guthaben), **Zurückzahlen** (Zeile in einem Zahlungsauftrag; **Rückzahlung zurücknehmen**, solange der Auftrag nicht heruntergeladen ist) oder **Als Einnahme behalten** (mit Grund). Öffnet ihr eine Rechnung eines Zahlers mit Guthaben, zeigt hocX den Hinweis und den Knopf **Guthaben verrechnen**. Macht ihr im Bankabgleich die Zeile mit der Überzahlung rückgängig, fällt ein noch offenes Guthaben weg; ein bereits verwendetes müsst ihr zuerst zurücknehmen.
+
 ## Erinnerungen {#erinnerungen}
 
 Im Reiter **Erinnerungen** unter **Kasse › Rechnungen** schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit **Ausgewählte senden** oder alle mit **Alle senden**; mit **Verwerfen** entfernt ihr einen Vorschlag.

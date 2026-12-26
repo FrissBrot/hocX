@@ -480,7 +480,8 @@
     "vat_settled_future": "«MWST abgerechnet bis» darf nicht in der Zukunft liegen.",
     "vat_settled_requires_vat": "«MWST abgerechnet bis» gibt es nur für Bücher mit MWST.",
     "vat_settled_invalid": "Das Datum ist ungültig.",
-    "bank_line_transfer": "Diese Umbuchung hat der Kontoauszug-Abgleich gebucht. Bitte dort bei der Zeile «Rückgängig» wählen."
+    "bank_line_transfer": "Diese Umbuchung hat der Kontoauszug-Abgleich gebucht. Bitte dort bei der Zeile «Rückgängig» wählen.",
+    "credit_balance": "Diese Buchung gehört zu einem Guthaben; bitte über den Reiter «Guthaben» bzw. den Bankabgleich ändern."
   },
   "locked": {
     "label": "Gesperrte Buchung",
@@ -496,7 +497,8 @@
     "transfer": "Diese Buchung gehört zu einer buchübergreifenden Umbuchung. Bitte die Umbuchung stornieren (beide Buchungen).",
     "supplierPayment": "Zahlung einer Lieferantenrechnung – über die Rechnung rückgängig machen",
     "invoicePayment": "Zahlung der Rechnung {number} – über den Bankabgleich bzw. die Rechnung rückgängig machen",
-    "invoicePaymentPlain": "Zahlung einer Rechnung – über den Bankabgleich bzw. die Rechnung rückgängig machen"
+    "invoicePaymentPlain": "Zahlung einer Rechnung – über den Bankabgleich bzw. die Rechnung rückgängig machen",
+    "creditBalance": "Buchung eines Guthabens – über den Reiter «Guthaben» bzw. den Bankabgleich ändern"
   },
   "readOnlyBanner": "Finanzen sind in deinem Abo nur noch lesbar: Konten, Buchungen und Bussen bleiben sichtbar, Ändern ist gesperrt.",
   "provisionalHelpTopic": "provisorischer Saldo",
@@ -681,7 +683,8 @@
       "rounding_difference": "Rundungsdifferenzen",
       "vat_input": "Vorsteuer",
       "dunning_fees": "Mahngebühren",
-      "bad_debt": "Debitorenverluste"
+      "bad_debt": "Debitorenverluste",
+      "prepayments": "Vorauszahlungen/Guthaben"
     },
     "title": "Kategorien",
     "description": "Jede Buchung gehört zu einer Kategorie. Daraus entstehen die Auswertung je Jahr und später die Buchhaltung.",
@@ -1875,7 +1878,9 @@
       "supplier_amount_differs": "Lieferantenrechnung, Betrag weicht ab",
       "supplier_double": "Lieferantenrechnung schon bezahlt (Doppelzahlung?)",
       "reference_without_fees": "Referenz passt, Rechnungsbetrag ohne Mahngebühr bezahlt",
-      "reference_written_off": "Referenz passt, die Rechnung ist als Verlust ausgebucht (zuerst die Ausbuchung stornieren)"
+      "reference_written_off": "Referenz passt, die Rechnung ist als Verlust ausgebucht (zuerst die Ausbuchung stornieren)",
+      "credit_refund": "Rückzahlung eines Guthabens (Zahlungsauftrag)",
+      "credit_refund_differs": "Rückzahlung eines Guthabens, Betrag weicht ab"
     },
     "autoMatchLabel": "Zahlungen automatisch buchen",
     "autoMatchHelp": "Eindeutige Treffer (Referenz passt, Betrag stimmt) werden beim Import automatisch gebucht. Alles andere kommt zur Kasse. Jede Auto-Buchung lässt sich rückgängig machen.",
@@ -2007,7 +2012,24 @@
       "similar": "{count, plural, one {Zu # Zeile gibt es auf diesem Konto schon eine Buchung mit gleichem Datum und Betrag (z. B. aus camt) – mögliches Duplikat, bitte prüfen.} other {Zu # Zeilen gibt es auf diesem Konto schon Buchungen mit gleichem Datum und Betrag (z. B. aus camt) – mögliche Duplikate, bitte prüfen.}}"
     },
     "stageFee": "Gebühr {kind} (CHF, leer = keine)",
-    "feesNote": "Mahngebühren sind freiwillig (Standard: keine) und ohne MWST. Eine Gebühr wird beim Versand der Stufe auf die Rechnung geschlagen; Zahlungen tilgen zuerst die Gebühren."
+    "feesNote": "Mahngebühren sind freiwillig (Standard: keine) und ohne MWST. Eine Gebühr wird beim Versand der Stufe auf die Rechnung geschlagen; Zahlungen tilgen zuerst die Gebühren.",
+    "overpaymentThreshold": "Kleine Überzahlungen als Einnahme bis (CHF, leer = aus)",
+    "overpaymentThresholdHelp": "Zu viel bezahlte Beträge bis zu dieser Höhe bucht hocX ohne Rückfrage als Einnahme (Rundung/Spende). Leer: hocX fragt immer.",
+    "overpayment": {
+      "title": "Überzahlung bestätigen",
+      "lead": "Die Zahlung ist {rest} höher als der offene Betrag von {open}. Was soll mit dem Rest geschehen?",
+      "choice": "Rest verwenden als",
+      "credit": "Guthaben des Zahlers",
+      "refund": "Rückzahlung",
+      "keep": "Einnahme behalten (Spende)",
+      "creditHelp": "Der Rest bleibt als Guthaben (Vorauszahlungen) und wird mit der nächsten Rechnung desselben Zahlers zur Verrechnung vorgeschlagen.",
+      "refundHelp": "Der Rest wird als Zeile in einen Zahlungsauftrag übernommen, an die IBAN aus dem Kontoauszug.",
+      "keepHelp": "Der Rest wird als Einnahme gebucht (Spenden).",
+      "order": "Zahlungsauftrag",
+      "orderPlaceholder": "Zahlungsauftrag (Entwurf) wählen",
+      "noOrder": "Kein Zahlungsauftrag im Entwurf – zuerst unter Kasse › Zahlungsaufträge einen anlegen.",
+      "cancel": "Abbrechen"
+    }
   },
   "reminders": {
     "tab": "Erinnerungen",
@@ -2728,5 +2750,50 @@
     "none_expense": "Im Buch gibt es noch keine Aufwand-Kategorie.",
     "none_any": "Im Buch gibt es noch keine Ertrags- oder Aufwand-Kategorie.",
     "createLink": "Kategorie anlegen"
+  },
+  "credits": {
+    "tab": "Guthaben",
+    "lead": "Zu viel bezahlte Beträge, die hocX als Guthaben der Zahler führt. Offen: {amount}.",
+    "colPayer": "Zahler",
+    "colInvoice": "Aus Rechnung",
+    "colAmount": "Betrag",
+    "colDate": "Seit",
+    "colStatus": "Status",
+    "loading": "Lädt …",
+    "empty": "Keine offenen Guthaben.",
+    "status": {
+      "open": "offen",
+      "refund_pending": "Rückzahlung vorgesehen",
+      "applied": "verrechnet",
+      "refunded": "zurückbezahlt",
+      "kept": "als Einnahme behalten",
+      "voided": "aufgehoben"
+    },
+    "suggestionBadge": "{count, plural, one {# offene Rechnung} other {# offene Rechnungen}}",
+    "apply": "Guthaben verrechnen",
+    "refund": "Zurückzahlen",
+    "keep": "Als Einnahme behalten",
+    "refundCancel": "Rückzahlung zurücknehmen",
+    "keepTitle": "Guthaben als Einnahme behalten",
+    "keepDescription": "Das Guthaben von {amount} wird als Einnahme (Spende) gebucht.",
+    "applyTitle": "Guthaben verrechnen",
+    "applyHelp": "Das Guthaben von {amount} wird mit der gewählten offenen Rechnung desselben Zahlers verrechnet (zuerst Mahngebühren). Ein Rest bleibt als Guthaben.",
+    "refundTitle": "Guthaben zurückzahlen",
+    "refundHelp": "{amount} werden als Zeile in den gewählten Zahlungsauftrag übernommen, an die IBAN aus dem Kontoauszug.",
+    "invoice": "Offene Rechnung",
+    "order": "Zahlungsauftrag",
+    "orderPlaceholder": "Zahlungsauftrag (Entwurf) wählen",
+    "noOrder": "Kein Zahlungsauftrag im Entwurf – zuerst unter Kasse › Zahlungsaufträge einen anlegen.",
+    "cancel": "Abbrechen",
+    "applied": "Guthaben verrechnet.",
+    "refundPlanned": "Rückzahlung in den Zahlungsauftrag übernommen.",
+    "refundCancelled": "Rückzahlung zurückgenommen.",
+    "kept": "Als Einnahme gebucht.",
+    "loadFailed": "Guthaben konnten nicht geladen werden.",
+    "actionFailed": "Aktion fehlgeschlagen.",
+    "banner": "Der Zahler hat ein Guthaben von {amount}. Es lässt sich mit dieser Rechnung verrechnen.",
+    "applyConfirm": "{amount} aus dem Guthaben mit dieser Rechnung verrechnen?",
+    "historyApplied": "Verrechnung Guthaben {amount}",
+    "stepUp": "Bestätige mit deinem zweiten Faktor."
   }
 }

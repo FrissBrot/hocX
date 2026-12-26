@@ -134,6 +134,42 @@ class CancelRequest(BaseModel):
     reason: ShortText
 
 
+class CreditBalanceRead(BaseModel):
+    """Guthaben eines Zahlers aus einer Überzahlung (1.19 Ü1-Ü5)."""
+    id: uuid.UUID
+    status: Literal["open", "refund_pending", "applied", "refunded", "kept", "voided"]
+    amount_rappen: int
+    currency: str
+    payer_name: str
+    source_invoice_id: uuid.UUID | None = None
+    source_invoice_number: str | None = None
+    applied_invoice_number: str | None = None
+    refund_possible: bool = False
+    # offene Rechnungen desselben Zahlers im Buch (Vorschlag zur Verrechnung, Ü2)
+    suggested_invoices: list[dict] = Field(default_factory=list)
+    created_at: datetime
+
+
+class CreditBalanceListRead(BaseModel):
+    credits: list[CreditBalanceRead]
+    open_rappen: int = 0
+
+
+class CreditApplyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    invoice_id: uuid.UUID
+
+
+class CreditRefundRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    order_id: uuid.UUID
+
+
+class CreditKeepRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: ShortText | None = None
+
+
 class WriteOffRequest(BaseModel):
     """Als Verlust ausbuchen bzw. Ausbuchung stornieren (1.19 M7), Grund Pflicht; Datum optional (Standard heute)."""
     model_config = ConfigDict(extra="forbid")
@@ -283,6 +319,8 @@ class InvoiceRead(BaseModel):
     fees: list[InvoiceFeeRead] = Field(default_factory=list)
     # «Als Verlust ausbuchen» möglich (1.19 M7): offen, etwas offen, letzte Mahnstufe versendet
     write_off_allowed: bool = False
+    # offene Guthaben desselben Zahlers (Vorschlag «Guthaben verrechnen», 1.19 Ü2): [{id, amount_rappen}]
+    credit_suggestions: list[dict] = Field(default_factory=list)
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]

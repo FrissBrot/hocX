@@ -480,7 +480,8 @@
     "vat_settled_future": "«VAT settled until» must not be in the future.",
     "vat_settled_requires_vat": "«VAT settled until» is only available for books with VAT.",
     "vat_settled_invalid": "The date is invalid.",
-    "bank_line_transfer": "This transfer was booked by the bank statement reconciliation. Please choose “Undo” on that line there."
+    "bank_line_transfer": "This transfer was booked by the bank statement reconciliation. Please choose “Undo” on that line there.",
+    "credit_balance": "This entry belongs to a credit; please change it via the «Credits» tab or bank reconciliation."
   },
   "locked": {
     "label": "Locked entry",
@@ -496,7 +497,8 @@
     "transfer": "This entry belongs to a transfer between books. Please reverse the transfer (both entries).",
     "supplierPayment": "Payment of a supplier invoice – undo it on the invoice",
     "invoicePayment": "Payment of invoice {number} – undo it via bank reconciliation or on the invoice",
-    "invoicePaymentPlain": "Payment of an invoice – undo it via bank reconciliation or on the invoice"
+    "invoicePaymentPlain": "Payment of an invoice – undo it via bank reconciliation or on the invoice",
+    "creditBalance": "Entry of a credit – change it via the «Credits» tab or bank reconciliation"
   },
   "readOnlyBanner": "Finances are read-only in your plan: accounts, entries and fines remain visible, changes are locked.",
   "provisionalHelpTopic": "provisional balance",
@@ -681,7 +683,8 @@
       "rounding_difference": "Rounding differences",
       "vat_input": "Input tax",
       "dunning_fees": "Reminder fees",
-      "bad_debt": "Bad debts"
+      "bad_debt": "Bad debts",
+      "prepayments": "Prepayments/credits"
     },
     "title": "Categories",
     "description": "Every entry belongs to a category. This feeds the yearly report and, later, the accounting.",
@@ -1875,7 +1878,9 @@
       "supplier_amount_differs": "Supplier invoice, amount differs",
       "supplier_double": "Supplier invoice already paid (double payment?)",
       "reference_without_fees": "Reference matches, invoice amount paid without the reminder fee",
-      "reference_written_off": "Reference matches, the invoice is written off (reverse the write-off first)"
+      "reference_written_off": "Reference matches, the invoice is written off (reverse the write-off first)",
+      "credit_refund": "Refund of a credit (payment order)",
+      "credit_refund_differs": "Refund of a credit, amount differs"
     },
     "autoMatchLabel": "Book payments automatically",
     "autoMatchHelp": "Clear matches (reference matches, amount is exact) are booked automatically on import. Everything else goes to the treasurer. Every automatic booking can be undone.",
@@ -2007,7 +2012,24 @@
       "similar": "{count, plural, one {For # row there is already an entry with the same date and amount on this account (e.g. from camt) – possible duplicate, please check.} other {For # rows there are already entries with the same date and amount on this account (e.g. from camt) – possible duplicates, please check.}}"
     },
     "stageFee": "Fee {kind} (CHF, empty = none)",
-    "feesNote": "Reminder fees are optional (default: none) and without VAT. A fee is added to the invoice when the stage is sent; payments settle fees first."
+    "feesNote": "Reminder fees are optional (default: none) and without VAT. A fee is added to the invoice when the stage is sent; payments settle fees first.",
+    "overpaymentThreshold": "Small overpayments as income up to (CHF, empty = off)",
+    "overpaymentThresholdHelp": "Amounts overpaid up to this limit are booked as income (rounding/donation) without asking. Empty: hocX always asks.",
+    "overpayment": {
+      "title": "Confirm overpayment",
+      "lead": "The payment is {rest} higher than the open amount of {open}. What should happen with the rest?",
+      "choice": "Use the rest as",
+      "credit": "Credit of the payer",
+      "refund": "Refund",
+      "keep": "Keep as income (donation)",
+      "creditHelp": "The rest stays as a credit (prepayments) and is suggested for offsetting with the payer’s next invoice.",
+      "refundHelp": "The rest is added as a line to a payment order, to the IBAN from the bank statement.",
+      "keepHelp": "The rest is booked as income (donations).",
+      "order": "Payment order",
+      "orderPlaceholder": "Choose a payment order (draft)",
+      "noOrder": "No draft payment order – create one first under Cash › Payment orders.",
+      "cancel": "Cancel"
+    }
   },
   "reminders": {
     "tab": "Reminders",
@@ -2728,5 +2750,50 @@
     "none_expense": "This book has no expense category yet.",
     "none_any": "This book has no income or expense category yet.",
     "createLink": "Create category"
+  },
+  "credits": {
+    "tab": "Credits",
+    "lead": "Overpaid amounts that hocX keeps as credits of the payers. Open: {amount}.",
+    "colPayer": "Payer",
+    "colInvoice": "From invoice",
+    "colAmount": "Amount",
+    "colDate": "Since",
+    "colStatus": "Status",
+    "loading": "Loading …",
+    "empty": "No open credits.",
+    "status": {
+      "open": "open",
+      "refund_pending": "refund planned",
+      "applied": "offset",
+      "refunded": "refunded",
+      "kept": "kept as income",
+      "voided": "voided"
+    },
+    "suggestionBadge": "{count, plural, one {# open invoice} other {# open invoices}}",
+    "apply": "Offset credit",
+    "refund": "Refund",
+    "keep": "Keep as income",
+    "refundCancel": "Withdraw refund",
+    "keepTitle": "Keep credit as income",
+    "keepDescription": "The credit of {amount} is booked as income (donation).",
+    "applyTitle": "Offset credit",
+    "applyHelp": "The credit of {amount} is offset against the chosen open invoice of the same payer (reminder fees first). Any rest stays as a credit.",
+    "refundTitle": "Refund credit",
+    "refundHelp": "{amount} is added as a line to the chosen payment order, to the IBAN from the bank statement.",
+    "invoice": "Open invoice",
+    "order": "Payment order",
+    "orderPlaceholder": "Choose a payment order (draft)",
+    "noOrder": "No draft payment order – create one first under Cash › Payment orders.",
+    "cancel": "Cancel",
+    "applied": "Credit offset.",
+    "refundPlanned": "Refund added to the payment order.",
+    "refundCancelled": "Refund withdrawn.",
+    "kept": "Booked as income.",
+    "loadFailed": "Credits could not be loaded.",
+    "actionFailed": "Action failed.",
+    "banner": "The payer has a credit of {amount}. It can be offset against this invoice.",
+    "applyConfirm": "Offset {amount} from the credit against this invoice?",
+    "historyApplied": "Credit offset {amount}",
+    "stepUp": "Confirm with your second factor."
   }
 }

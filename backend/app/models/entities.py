@@ -2625,6 +2625,8 @@ class FinanceBook(Base):
     reminder_fees_rappen: Mapped[list[int]] = mapped_column(
         ARRAY(Integer), nullable=False, server_default=text("'{}'"), default=list
     )
+    # 1.19 Ü4 (2330): Überzahlungs-Rest bis zu diesem Betrag automatisch als Einnahme (0 = aus, Standard)
+    overpayment_threshold_rappen: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     # Einfacher MWST-Ausweis (1.19 MW, 2050): MWST-pflichtig, MWST-Nummer «CHE-123.456.789 MWST», Steuerkonto
     # (Passivkonto dieses Buchs, Trigger hocx_finance_book_vat_check) und Rundung der Steuer je Satz (1 | 5 Rappen,
     # invoice_math.vat_amount_rappen). Keine MWST-Abrechnung.
@@ -3580,7 +3582,7 @@ class InvoicePayment(Base):
     __tablename__ = "invoice_payment"
     __table_args__ = (
         Index("idx_invoice_payment_invoice", "invoice_id", "paid_on"),
-        CheckConstraint("source IN ('manual','bank','credit','write_off')", name="ck_invoice_payment_source"),
+        CheckConstraint("source IN ('manual','bank','credit','write_off','credit_balance')", name="ck_invoice_payment_source"),
         CheckConstraint("amount_rappen <> 0 OR fee_rappen <> 0", name="ck_invoice_payment_amount"),
         CheckConstraint(
             "fee_rappen = 0 OR (source <> 'credit' AND ((fee_rappen > 0 AND amount_rappen >= 0) "
@@ -3732,6 +3734,52 @@ class PaymentOrderLine(Base):
     supplier_invoice_id: Mapped[int | None] = mapped_column(BigInteger)
     # 2150: beim Übernehmen abgezogenes Skonto (Betrag + Skonto <= offen)
     supplier_discount_rappen: Mapped[int | None] = mapped_column(BigInteger)
+    # Rückzahlung eines Guthabens (1.19 Ü3, 2330): Abgleich der Belastung über die EndToEndId
+    # FK nur in der Datenbank (finance_credit_balance verweist zurück auf die Zeile; zweiter ORM-FK ergäbe einen Zyklus)
+    credit_balance_id: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class FinanceCreditBalance(Base):
+    """Guthaben eines Zahlers aus einer Überzahlung (1.19 Ü1-Ü5, 2330): Geld auf «Vorauszahlungen» des Buchs, bis es
+    verrechnet, zurückbezahlt oder als Einnahme behalten wird (``credit_balance_service``). Betrag, Herkunft und
+    Eingangsbuchung fest (``hocx_credit_balance_guard``)."""
+
+    __tablename__ = "finance_credit_balance"
+    __table_args__ = (
+        Index("idx_finance_credit_balance_book", "book_id", "status"),
+        Index("idx_finance_credit_balance_tenant", "tenant_id"),
+        CheckConstraint("amount_rappen > 0 AND amount_rappen <= 99999999999", name="ck_finance_credit_balance_amount"),
+        CheckConstraint("status IN ('open', 'refund_pending', 'applied', 'refunded', 'kept', 'voided')",
+                        name="ck_finance_credit_balance_status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    book_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_book.id"), nullable=False)
+    # Zahler: Geschäftspartner (mandantengleicher FK nur in der DB) bzw. Mitglied aus der Rechnung
+    partner_id: Mapped[int | None] = mapped_column(BigInteger)
+    recipient_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    source_invoice_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="SET NULL"))
+    source_bank_line_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("bank_statement_line.id", ondelete="SET NULL"))
+    parent_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_credit_balance.id"))
+    amount_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"), default="open")
+    ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
+    money_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_account.id"), nullable=False)
+    finance_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
+    resolve_transaction_ids: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
+    applied_invoice_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice.id", ondelete="SET NULL"))
+    applied_payment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("invoice_payment.id", ondelete="SET NULL"))
+    payment_order_line_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("payment_order_line.id", ondelete="SET NULL"))
+    refund_iban: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
 class DuesType(Base):
