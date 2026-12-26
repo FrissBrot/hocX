@@ -1,0 +1,44 @@
+{
+  "email": {
+    "eventReminder": {
+      "kicker": "Reminder",
+      "title": "Coming up soon",
+      "intro": "A reminder of events in {tenant} you are invited to.",
+      "subjectOne": "{tenant}: reminder of an event",
+      "subjectOther": "{tenant}: reminder of {count} events",
+      "tomorrow": "tomorrow",
+      "inDays": "in {count} days",
+      "openButton": "View in hocX",
+      "comeButton": "I’m coming",
+      "notComeButton": "I’m not coming",
+      "confidentialRow": "Confidential event – see the details in hocX"
+    },
+    "meeting": {
+      "kickerInvitation": "Invitation",
+      "kickerProtocol": "Minutes",
+      "titleInvitation": "Invitation",
+      "titleProtocol": "New minutes",
+      "introInvitation": "You are invited to an event of {tenant}.",
+      "introProtocol": "Minutes from {tenant} were sent to you.",
+      "subjectInvitation": "{tenant}: invitation – {title}",
+      "subjectProtocol": "{tenant}: minutes – {title}",
+      "draftNote": "Draft for review – the minutes are not finished yet.",
+      "agendaHeading": "Agenda",
+      "pdfAttached": "The minutes are attached as a PDF.",
+      "icsAttached": "The calendar file is attached.",
+      "openButtonInvitation": "View event in hocX",
+      "openButtonProtocol": "Open minutes in hocX"
+    },
+    "arrivals": {
+      "kicker": "Submissions",
+      "title": "New submissions",
+      "intro": "New submissions have arrived at {tenant}.",
+      "subjectOne": "{tenant}: one new submission",
+      "subjectOther": "{tenant}: {count} new submissions",
+      "countOne": "1 new",
+      "countOther": "{count} new",
+      "neutralTitle": "Submission – view in hocX",
+      "openButton": "View submissions"
+    }
+  }
+}

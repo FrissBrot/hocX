@@ -618,6 +618,17 @@
       },
       "subject": "Security alert: {action} – {actor}"
     },
+    "arrivals": {
+      "countOne": "1 new",
+      "countOther": "{count} new",
+      "intro": "New submissions have arrived at {tenant}.",
+      "kicker": "Submissions",
+      "neutralTitle": "Submission – view in hocX",
+      "openButton": "View submissions",
+      "subjectOne": "{tenant}: one new submission",
+      "subjectOther": "{tenant}: {count} new submissions",
+      "title": "New submissions"
+    },
     "chargeReminder": {
       "body1": "An invoice from hocX for {tenant} of {amount} is still open. Please settle the amount in the next few days.",
       "body2": "The hocX invoice for {tenant} of {amount} is still open despite a reminder. Please settle the amount promptly.",
@@ -710,6 +721,19 @@
       "button": "Open in hocX",
       "intro": "There is news for you in {tenant} about confidential content. For privacy reasons it is not included in this email – you can see it after signing in to hocX.",
       "subject": "{tenant}: new notification in hocX"
+    },
+    "eventReminder": {
+      "comeButton": "I’m coming",
+      "confidentialRow": "Confidential event – see the details in hocX",
+      "inDays": "in {count} days",
+      "intro": "A reminder of events in {tenant} you are invited to.",
+      "kicker": "Reminder",
+      "notComeButton": "I’m not coming",
+      "openButton": "View in hocX",
+      "subjectOne": "{tenant}: reminder of an event",
+      "subjectOther": "{tenant}: reminder of {count} events",
+      "title": "Coming up soon",
+      "tomorrow": "tomorrow"
     },
     "events": {
       "confidentialRow": "Confidential event – see the details in hocX",
@@ -894,6 +918,22 @@
       "subject": "{code} is your confirmation code for {tenant}",
       "validUntil": "Valid until {time}",
       "validityShort": "{minutes} minutes · single use"
+    },
+    "meeting": {
+      "agendaHeading": "Agenda",
+      "draftNote": "Draft for review – the minutes are not finished yet.",
+      "icsAttached": "The calendar file is attached.",
+      "introInvitation": "You are invited to an event of {tenant}.",
+      "introProtocol": "Minutes from {tenant} were sent to you.",
+      "kickerInvitation": "Invitation",
+      "kickerProtocol": "Minutes",
+      "openButtonInvitation": "View event in hocX",
+      "openButtonProtocol": "Open minutes in hocX",
+      "pdfAttached": "The minutes are attached as a PDF.",
+      "subjectInvitation": "{tenant}: invitation – {title}",
+      "subjectProtocol": "{tenant}: minutes – {title}",
+      "titleInvitation": "Invitation",
+      "titleProtocol": "New minutes"
     },
     "mfaNotice": {
       "action": "Change password or end sessions",

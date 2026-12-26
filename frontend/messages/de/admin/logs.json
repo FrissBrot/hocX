@@ -442,7 +442,11 @@
       "protocol_unpublished": "Protokoll: Veröffentlichung zurückgezogen",
       "publication_withdrawn": "Veröffentlichungen zurückgezogen (Dateien, Alben)",
       "platform_package_booked": "Paket-Anfrage gebucht",
-      "platform_package_rejected": "Paket-Anfrage abgelehnt"
+      "platform_package_rejected": "Paket-Anfrage abgelehnt",
+      "event_reminder": "Termin: Erinnerung",
+      "event_invitation": "Termin: Einladung versendet",
+      "protocol_sent": "Protokoll versendet",
+      "submission_received": "Neue Abgaben eingegangen"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

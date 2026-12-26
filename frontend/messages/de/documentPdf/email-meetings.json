@@ -1,0 +1,44 @@
+{
+  "email": {
+    "eventReminder": {
+      "kicker": "Erinnerung",
+      "title": "Bald ist es so weit",
+      "intro": "Eine Erinnerung an Termine in {tenant}, zu denen du eingeladen bist.",
+      "subjectOne": "{tenant}: Erinnerung an einen Termin",
+      "subjectOther": "{tenant}: Erinnerung an {count} Termine",
+      "tomorrow": "morgen",
+      "inDays": "in {count} Tagen",
+      "openButton": "In hocX ansehen",
+      "comeButton": "Ich komme",
+      "notComeButton": "Ich komme nicht",
+      "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX"
+    },
+    "meeting": {
+      "kickerInvitation": "Einladung",
+      "kickerProtocol": "Protokoll",
+      "titleInvitation": "Einladung",
+      "titleProtocol": "Neues Protokoll",
+      "introInvitation": "Du bist zu einem Termin von {tenant} eingeladen.",
+      "introProtocol": "Ein Protokoll von {tenant} wurde dir zugestellt.",
+      "subjectInvitation": "{tenant}: Einladung – {title}",
+      "subjectProtocol": "{tenant}: Protokoll – {title}",
+      "draftNote": "Entwurf zur Durchsicht – das Protokoll ist noch nicht abgeschlossen.",
+      "agendaHeading": "Traktanden",
+      "pdfAttached": "Das Protokoll ist als PDF angehängt.",
+      "icsAttached": "Die Kalenderdatei ist angehängt.",
+      "openButtonInvitation": "Termin in hocX ansehen",
+      "openButtonProtocol": "Protokoll in hocX öffnen"
+    },
+    "arrivals": {
+      "kicker": "Abgaben",
+      "title": "Neue Abgaben",
+      "intro": "Bei {tenant} sind neue Abgaben eingegangen.",
+      "subjectOne": "{tenant}: eine neue Abgabe",
+      "subjectOther": "{tenant}: {count} neue Abgaben",
+      "countOne": "1 neue",
+      "countOther": "{count} neue",
+      "neutralTitle": "Abgabe – in hocX ansehen",
+      "openButton": "Abgaben ansehen"
+    }
+  }
+}

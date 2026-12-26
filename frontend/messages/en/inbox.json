@@ -280,6 +280,24 @@
     "platform_package_rejected": {
       "title": "Package request declined: {title}",
       "sub": "If you have questions, contact the operator of your hocX instance."
+    },
+    "event_reminder": {
+      "title": "Reminder: {confidential, select, yes {confidential event} other {{title}}}",
+      "sub": "Coming up soon – respond if you haven’t yet."
+    },
+    "event_invitation": {
+      "title": "Invitation: {confidential, select, yes {confidential event} other {{title}}}",
+      "sub": "An invitation from your organisation."
+    },
+    "protocol_sent": {
+      "title": "Minutes: “{title}”",
+      "confidential": "New minutes (confidential)",
+      "sub": "The minutes were sent to you."
+    },
+    "submission_received": {
+      "title": "{count, plural, one {New submission for “{title}”} other {New submissions for “{title}”}}",
+      "confidential": "New submissions (confidential)",
+      "sub": "See them under “Submissions”."
     }
   }
 }

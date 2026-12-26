@@ -82,6 +82,16 @@ CATEGORIES: dict[str, Category] = {
     # Veröffentlichen (1.16, K9-Zusatz): Veröffentlichung eines Protokolls beim Statuswechsel wegen
     # seines Inhalts zurückgezogen (nur in der App, an die Person, die veröffentlicht hat)
     "publication": Category("publication", permission="sharing.public"),
+    # Roadmap D (1.19): Erinnerung an Sitzungen/Termine (Loop event_reminders, ab 07:00 Ortszeit, an
+    # alle Eingeladenen ausser Abgemeldeten). Eigene Profilzeile, damit man sie getrennt von
+    # «Termine und Anwesenheit» abstellen kann. Organisation schaltet sie erst ein (R7).
+    "event_reminders": Category("event_reminders"),
+    # Roadmap D (1.19): Einladung und Protokoll, von Hand aus hocX versendet (Versand-Dialog). Mail
+    # abgestellt -> nur der App-Eintrag (der Dialog warnt davor).
+    "meeting_mail": Category("meeting_mail"),
+    # Roadmap D (1.19): neue Abgaben eingegangen (an Prüfer bzw. «Abgaben verwalten»; je Abgabe sofort
+    # oder gesammelt um 18:00). Nur für Konten, die Abgaben lesen dürfen.
+    "submission_arrivals": Category("submission_arrivals", permission="submissions.read"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -198,6 +208,16 @@ KINDS: dict[str, Kind] = {
     # Nächtliche Prüfung (1.17, K9-O1): Dateien/Alben zurückgezogen, deren Zusammenhang nicht mehr
     # «öffentlich» ist - nur die Zahl, gebündelt je Person
     "publication.withdrawn": Kind("publication.withdrawn", "publication", "publication.withdrawn", mail=False),
+    # Roadmap D (1.19): Erinnerung «Termin in N Tagen» (je Termin, Abstand und Zeitpunkt einmal).
+    # Mehrere Termine am selben Morgen landen in einer Mail.
+    "event.reminder": Kind("event.reminder", "event_reminders", "event.reminder"),
+    # Roadmap D (1.19): Versand-Dialog. Je Versand eine eigene Gruppe (publish(group_suffix=<Versand>)),
+    # damit eine Einladung nie mit einer anderen Mail verschmilzt (eigene Anhänge je Versand).
+    "event.invitation": Kind("event.invitation", "meeting_mail", "meeting.invitation"),
+    "protocol.sent": Kind("protocol.sent", "meeting_mail", "meeting.protocol"),
+    # Roadmap D (1.19): neue (saubere) Abgaben seit der letzten Meldung - nur die Zahl, nie Dateinamen
+    # oder Einreichende. «sofort» 10 min gebündelt (Art-Wartezeit), «täglich» per deliver_after 18:00.
+    "submission.received": Kind("submission.received", "submission_arrivals", "submission.received", timedelta(minutes=10)),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der
@@ -210,5 +230,12 @@ CONFIGURABLE_CATEGORIES = tuple(key for key, category in CATEGORIES.items() if c
 GROUPS_WITHOUT_LOGIN = frozenset({"account.invite", "account.login_confirm"})
 
 GROUPS = frozenset(kind.group for kind in KINDS.values())
+# Trenner für eine Gruppe je Vorgang (publish(group_suffix=...)): «meeting.invitation#<Versand>».
+GROUP_SUFFIX_SEPARATOR = "#"
+
+
+def base_group(group_key: str) -> str:
+    """Gruppe aus dem Katalog zu einem gespeicherten ``group_key`` (ohne Vorgangs-Zusatz)."""
+    return group_key.split(GROUP_SUFFIX_SEPARATOR, 1)[0]
 # Erinnerung: so viele Tage vor der Fälligkeit
 DUE_SOON_DAYS = 3

@@ -87,6 +87,18 @@
         "publication": {
           "label": "Pubblicare",
           "hint": "Quando hocX ritira una tua pubblicazione perché il contenuto di un verbale o il contesto di un file non può più essere pubblico. Solo in hocX."
+        },
+        "event_reminders": {
+          "label": "Promemoria delle sedute",
+          "hint": "Alcuni giorni prima delle sedute e degli appuntamenti a cui sei invitato/a (salvo se ti sei disdetto/a). Il momento lo stabilisce la tua organizzazione."
+        },
+        "meeting_mail": {
+          "label": "Inviti e verbali",
+          "hint": "Quando una persona della tua organizzazione ti invia un invito o un verbale da hocX. Senza e-mail li ricevi solo in hocX."
+        },
+        "submission_arrivals": {
+          "label": "Nuove consegne",
+          "hint": "Quando arrivano nuove consegne per una consegna che verifichi o gestisci – subito o raccolte alle 18:00, a seconda della consegna. Solo il numero, mai i nomi dei file."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati via e-mail. I membri senza accesso non ricevono notifiche in hocX. Ciò che è già un’attività nella panoramica non compare una seconda volta.",

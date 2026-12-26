@@ -442,7 +442,11 @@
       "protocol_unpublished": "Verbale: pubblicazione ritirata",
       "publication_withdrawn": "Pubblicazioni ritirate (file, album)",
       "platform_package_booked": "Richiesta di pacchetto prenotata",
-      "platform_package_rejected": "Richiesta di pacchetto rifiutata"
+      "platform_package_rejected": "Richiesta di pacchetto rifiutata",
+      "event_reminder": "Appuntamento: promemoria",
+      "event_invitation": "Appuntamento: invito inviato",
+      "protocol_sent": "Verbale inviato",
+      "submission_received": "Nuove consegne ricevute"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

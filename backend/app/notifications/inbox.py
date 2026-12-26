@@ -341,6 +341,11 @@ _RESOLVERS = {
     "circle.sync_held": _circle_subject,
     "protocol.unpublished": _protocol_subject,
     "publication.withdrawn": _publication_subject,
+    # Roadmap D (1.19): Erinnerung/Einladung je Termin, Protokoll-Versand, neue Abgaben (Zahl je Abgabe)
+    "event.reminder": _event_subject,
+    "event.invitation": _event_subject,
+    "protocol.sent": _protocol_subject,
+    "submission.received": _assignment_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):

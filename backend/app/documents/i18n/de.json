@@ -618,6 +618,17 @@
       },
       "subject": "Sicherheitsalarm: {action} – {actor}"
     },
+    "arrivals": {
+      "countOne": "1 neue",
+      "countOther": "{count} neue",
+      "intro": "Bei {tenant} sind neue Abgaben eingegangen.",
+      "kicker": "Abgaben",
+      "neutralTitle": "Abgabe – in hocX ansehen",
+      "openButton": "Abgaben ansehen",
+      "subjectOne": "{tenant}: eine neue Abgabe",
+      "subjectOther": "{tenant}: {count} neue Abgaben",
+      "title": "Neue Abgaben"
+    },
     "chargeReminder": {
       "body1": "Für {tenant} ist eine Rechnung von hocX über {amount} noch offen. Bitte begleiche den Betrag in den nächsten Tagen.",
       "body2": "Die Rechnung von hocX für {tenant} über {amount} ist trotz Erinnerung noch offen. Bitte begleiche den Betrag umgehend.",
@@ -710,6 +721,19 @@
       "button": "In hocX öffnen",
       "intro": "In {tenant} gibt es eine Neuigkeit für dich zu einem vertraulichen Inhalt. Aus Datenschutzgründen steht er nicht in dieser E-Mail – du siehst ihn nach der Anmeldung in hocX.",
       "subject": "{tenant}: neue Mitteilung in hocX"
+    },
+    "eventReminder": {
+      "comeButton": "Ich komme",
+      "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX",
+      "inDays": "in {count} Tagen",
+      "intro": "Eine Erinnerung an Termine in {tenant}, zu denen du eingeladen bist.",
+      "kicker": "Erinnerung",
+      "notComeButton": "Ich komme nicht",
+      "openButton": "In hocX ansehen",
+      "subjectOne": "{tenant}: Erinnerung an einen Termin",
+      "subjectOther": "{tenant}: Erinnerung an {count} Termine",
+      "title": "Bald ist es so weit",
+      "tomorrow": "morgen"
     },
     "events": {
       "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX",
@@ -894,6 +918,22 @@
       "subject": "{code} ist dein Bestätigungscode für {tenant}",
       "validUntil": "Gültig bis {time} Uhr",
       "validityShort": "{minutes} Minuten · nur einmal verwendbar"
+    },
+    "meeting": {
+      "agendaHeading": "Traktanden",
+      "draftNote": "Entwurf zur Durchsicht – das Protokoll ist noch nicht abgeschlossen.",
+      "icsAttached": "Die Kalenderdatei ist angehängt.",
+      "introInvitation": "Du bist zu einem Termin von {tenant} eingeladen.",
+      "introProtocol": "Ein Protokoll von {tenant} wurde dir zugestellt.",
+      "kickerInvitation": "Einladung",
+      "kickerProtocol": "Protokoll",
+      "openButtonInvitation": "Termin in hocX ansehen",
+      "openButtonProtocol": "Protokoll in hocX öffnen",
+      "pdfAttached": "Das Protokoll ist als PDF angehängt.",
+      "subjectInvitation": "{tenant}: Einladung – {title}",
+      "subjectProtocol": "{tenant}: Protokoll – {title}",
+      "titleInvitation": "Einladung",
+      "titleProtocol": "Neues Protokoll"
     },
     "mfaNotice": {
       "action": "Passwort ändern oder Sitzungen beenden",

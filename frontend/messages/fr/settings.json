@@ -87,6 +87,18 @@
         "publication": {
           "label": "Publier",
           "hint": "Lorsque hocX retire une de tes publications parce que le contenu d’un procès-verbal ou le contexte d’un fichier ne peut plus être public. Uniquement dans hocX."
+        },
+        "event_reminders": {
+          "label": "Rappels de séances",
+          "hint": "Quelques jours avant les séances et rendez-vous auxquels tu es invité·e (sauf si tu t’es désinscrit·e). Ton organisation fixe le moment."
+        },
+        "meeting_mail": {
+          "label": "Invitations et procès-verbaux",
+          "hint": "Quand une personne de ton organisation t’envoie une invitation ou un procès-verbal depuis hocX. Sans e-mail, tu ne les reçois que dans hocX."
+        },
+        "submission_arrivals": {
+          "label": "Nouveaux dépôts",
+          "hint": "Quand de nouveaux dépôts arrivent pour un dépôt que tu contrôles ou gères – immédiatement ou regroupés à 18:00, selon le dépôt. Seulement le nombre, jamais les noms de fichiers."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",
