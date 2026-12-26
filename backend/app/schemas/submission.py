@@ -8,7 +8,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from app.models.entities import CycleConfig, ListDefinition, Tenant
-from app.public_links.defaults import end_of_swiss_day
+from app.public_links.defaults import end_of_swiss_day, ensure_storable_expiry
 from app.schemas.base import PublicIdModel
 
 _LINK_DATE_ONLY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -250,6 +250,7 @@ class SubmissionLinkCreate(BaseModel):
     unlimited: bool = False
 
     _expiry_date = field_validator("expires_at", mode="before")(_link_date_means_end_of_swiss_day)
+    _storable_expiry = field_validator("expires_at")(ensure_storable_expiry)
 
     @model_validator(mode="after")
     def _unlimited_excludes_date(self) -> "SubmissionLinkCreate":
@@ -265,6 +266,7 @@ class SubmissionLinkUpdate(BaseModel):
     expires_at: datetime | None = None
 
     _expiry_date = field_validator("expires_at", mode="before")(_link_date_means_end_of_swiss_day)
+    _storable_expiry = field_validator("expires_at")(ensure_storable_expiry)
 
 
 class SubmissionLinkRead(BaseModel):

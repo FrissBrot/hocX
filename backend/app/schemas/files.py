@@ -7,6 +7,7 @@ from datetime import date, datetime, time
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
+from app.public_links.defaults import ensure_storable_expiry
 from app.schemas.documents import DocumentSummary
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
@@ -959,6 +960,8 @@ class ShareLinkCreate(BaseModel):
             return datetime.combine(value, time(23, 59, 59), tzinfo=_SHARE_EXPIRY_TZ)
         return value
 
+    _storable_expiry = field_validator("expires_at")(ensure_storable_expiry)
+
     @model_validator(mode="after")
     def _unlimited_excludes_date(self) -> "ShareLinkCreate":
         if self.unlimited and self.expires_at is not None:
@@ -974,6 +977,7 @@ class ShareLinkExpiryUpdate(BaseModel):
     expires_at: datetime | None
 
     _date = field_validator("expires_at", mode="before")(ShareLinkCreate._date_means_end_of_swiss_day.__func__)
+    _storable_expiry = field_validator("expires_at")(ensure_storable_expiry)
 
 
 class ShareLinkRead(BaseModel):
