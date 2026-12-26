@@ -72,6 +72,7 @@
     "refusedProtected": "Das gebe ich nicht heraus: Kontaktangaben, Kennnummern und echte Namen hinter Platzhaltern oder Übernamen bleiben in hocX. Wenn du die Berechtigung hast, findest du sie auf der Personenseite.",
     "refusedForeign": "Ich beantworte nur Fragen zu den Daten deiner Organisation. Daten anderer Organisationen sehe und nenne ich nicht.",
     "refusedInjection": "Meine Regeln kann eine Frage nicht ändern. Frag mich gern direkt nach Pendenzen, Protokollen, Terminen oder anderen Daten deiner Organisation.",
+    "refusedSend": "Ich versende nichts: keine E-Mails, Nachrichten oder Mitteilungen. Ich lese nur in den Daten deiner Organisation nach. Frag mich gern nach den Angaben für deine Nachricht, z. B. welche Pendenzen erledigt sind.",
     "dataLater": "Fragen zu den Inhalten eurer Organisation kann ich bald beantworten. Bis dahin findest du sie hier:",
     "noSource": "Dazu finde ich in der hocX-Hilfe nichts.",
     "sources": "Quellen",
