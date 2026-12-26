@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1346 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 925
+- Routen gesamt: 1348 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 927
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 52
@@ -589,6 +589,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/assets/{asset_id}/book-due` | finances.manage · Feature accounting |
 | `POST /api/finance/assets/{asset_id}/depreciation/{year}/reverse` | finances.manage · Feature accounting |
 | `GET /api/finance/bank/accounts` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/bank/csv-imports` | finances.manage · Feature accounting |
+| `POST /api/finance/bank/csv-preview` | finances.manage · Feature accounting |
 | `GET /api/finance/bank/imports` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/bank/imports` | finances.manage · Feature accounting |
 | `GET /api/finance/bank/imports/{import_id}` | finances.read · Feature accounting (lesen) |

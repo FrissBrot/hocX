@@ -165,3 +165,40 @@ class SendRemindersRequest(BaseModel):
 class SendRemindersResult(BaseModel):
     sent: int
     skipped: int
+
+
+# ── CSV-/Excel-Kontoauszug mit Spaltenzuordnung (1.19 Finanz-Reste C4) ────────────────────────
+
+
+class CsvPreviewRow(BaseModel):
+    row_number: int
+    booking_date: str | None
+    value_date: str | None
+    amount_rappen: int | None
+    balance_rappen: int | None
+    text: str
+    reference: str
+    counterparty: str
+    errors: list[str]
+
+
+class CsvPreviewRead(BaseModel):
+    """Vorschau wie der Tabellen-Import (``detected_columns``/``resolved_map``/``samples`` für den gemeinsamen Dialog)."""
+
+    detected_columns: list[str]
+    resolved_map: dict[str, str]
+    samples: dict[str, str]
+    remembered: bool
+    date_format: str
+    decimal: str
+    rows: list[CsvPreviewRow]
+    valid_count: int
+    error_count: int
+    known_count: int
+    # Gleiches Datum und gleicher Betrag schon auf dem Konto, aber andere Kennung (z. B. aus camt): mögliche Doppelte
+    similar_count: int
+    credits_rappen: int
+    debits_rappen: int
+    balance_check: str
+    opening_rappen: int | None = None
+    closing_rappen: int | None = None

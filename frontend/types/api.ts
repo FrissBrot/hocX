@@ -6049,6 +6049,29 @@ export type BankLine = {
 
 export type BankImportDetail = { import: BankImport; lines: BankLine[] };
 
+// CSV-/Excel-Kontoauszug (1.19 C4): Vorschau mit Spaltenzuordnung (Beträge in Rappen)
+export type BankCsvPreview = {
+  detected_columns: string[];
+  resolved_map: Record<string, string>;
+  samples: Record<string, string>;
+  remembered: boolean;
+  date_format: string;
+  decimal: string;
+  rows: {
+    row_number: number; booking_date: string | null; value_date: string | null; amount_rappen: number | null;
+    balance_rappen: number | null; text: string; reference: string; counterparty: string; errors: string[];
+  }[];
+  valid_count: number;
+  error_count: number;
+  known_count: number;
+  similar_count: number;
+  credits_rappen: number;
+  debits_rappen: number;
+  balance_check: "ok" | "mismatch" | "incomplete" | "unavailable";
+  opening_rappen: number | null;
+  closing_rappen: number | null;
+};
+
 export type BankActionResult = { booked: number; skipped: number; failed: number };
 
 export type BankInvoiceCandidate = {
