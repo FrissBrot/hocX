@@ -2135,6 +2135,20 @@
         "kassier"
       ]
     },
+    "POST /api/finance/bank/csv-imports": {
+      "handler": "finance_bank.csv_import",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/bank/csv-preview": {
+      "handler": "finance_bank.csv_preview",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/bank/imports": {
       "handler": "finance_bank.list_imports",
       "allowed": [

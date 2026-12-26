@@ -3805,6 +3805,24 @@
         "accounting (lesen)"
       ]
     },
+    "POST /api/finance/bank/csv-imports": {
+      "handler": "finance_bank.csv_import",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
+    "POST /api/finance/bank/csv-preview": {
+      "handler": "finance_bank.csv_preview",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "accounting"
+      ]
+    },
     "GET /api/finance/bank/imports": {
       "handler": "finance_bank.list_imports",
       "requires": [

@@ -3175,11 +3175,29 @@
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
    "heading": "Bankabgleich",
-   "text": "Unter Kasse › Bankabgleich gleicht hocX die Zahlungen auf eurem Bankkonto mit den Rechnungen ab.\n1. Ladet den Kontoauszug eurer Bank als Datei im Format camt.053 oder camt.054 herunter (im E-Banking, oft unter «Export» oder «Dokumente»).\n2. Wählt bei Geldkonto das passende Konto, wählt die Datei (camt.053/054) und klickt Importieren. Die Datei wird nicht gespeichert, nur ausgewertet.\n3. hocX zeigt die Buchungen in drei Spalten: Eindeutig (Referenz passt, Betrag stimmt), Zu prüfen (Vorschlag, aber nicht sicher) und Ohne Zuordnung.\n4. Pro Zeile wählt ihr Bestätigen (Vorschlag übernehmen), Andere Rechnung (eine andere offene Rechnung zuordnen), Als Buchung (ohne Rechnung, mit Kategorie) oder Ignorieren. Mit Alle n eindeutigen bestätigen bucht ihr alle sicheren Treffer auf einmal.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
+   "text": "Unter Kasse › Bankabgleich gleicht hocX die Zahlungen auf eurem Bankkonto mit den Rechnungen ab.\n1. Ladet den Kontoauszug eurer Bank als Datei im Format camt.053 oder camt.054 herunter (im E-Banking, oft unter «Export» oder «Dokumente»).\n2. Wählt bei Geldkonto das passende Konto, wählt die Datei (camt.053/054) und klickt Importieren. Die Datei wird nicht gespeichert, nur ausgewertet.\n3. hocX zeigt die Buchungen in drei Spalten: Eindeutig (Referenz passt, Betrag stimmt), Zu prüfen (Vorschlag, aber nicht sicher) und Ohne Zuordnung.\n4. Pro Zeile wählt ihr Bestätigen (Vorschlag übernehmen), Andere Rechnung (eine andere offene Rechnung zuordnen), Als Buchung (ohne Rechnung, mit Kategorie) oder Ignorieren. Mit Alle n eindeutigen bestätigen bucht ihr alle sicheren Treffer auf einmal.\nOhne camt-Datei – CSV oder Excel: Bietet eure Bank kein camt an, klickt ihr CSV oder Excel einlesen und wählt die Datei (CSV oder .xlsx; die Datei wird nicht gespeichert). hocX erkennt die Kopfzeile (auch nach einigen Info-Zeilen der Bank), schlägt die Zuordnung der Spalten vor – Buchungsdatum (Pflicht), Valuta, Text, Betrag (mit Vorzeichen) oder Gutschrift und Belastung getrennt, Saldo, Referenz, Gegenpartei",
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#59",
+   "id": "finanzen#bankabgleich#59",
+   "page": "benutzer/finanzen/",
+   "anchor": "bankabgleich",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Bankabgleich",
+   "text": ", IBAN der Gegenpartei – und erkennt Datumsformat und Dezimalzeichen (beides änderbar). Die Vorschau zeigt die ersten Zeilen so, wie hocX sie liest, mit Fehlern je Zeile (z. B. «Datum ungültig», «Betrag unlesbar»; Beträge werden nie gerundet). Ist der Saldo zugeordnet, prüft hocX Anfangssaldo + Bewegungen = Endsaldo. Schon eingelesene Zeilen werden übersprungen (auch nach einer geänderten Zuordnung), zwei gleiche Buchungen am selben Tag bleiben zwei. Gibt es auf dem Konto schon eine Buchung mit gleichem Datum und Betrag aus einer anderen Quelle (z. B. camt), weist hocX auf ein mögliches Duplikat hin. Haben Zeilen Fehler (alle werden aufgeführt), geht die Saldo-Kontrolle nicht auf oder gibt es mögliche Duplikate, liest hocX erst nach dem Häkchen Hinweise geprüft – trotzdem einlesen ein; fehlerhafte Zeilen werden nie eingelesen. Gutschrift und Belastung gehören zusammen: eine Gutschrift mit Minus ist ein Fehler, eine Belastung zählt als Abgang, ob mit oder ohne Minus. Mit Zuordnung für dieses Konto merken (Standard an) ist die Zuordnung beim nächsten Mal schon gewählt. Danach läuft derselbe Abgleich wie bei camt.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Im",
+   "part": 1
+  },
+  {
+   "id": "finanzen#bankabgleich#60",
+   "page": "benutzer/finanzen/",
+   "anchor": "bankabgleich",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Bankabgleich",
+   "text": "port bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
+   "part": 2
+  },
+  {
+   "id": "finanzen#erinnerungen#61",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3188,7 +3206,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#60",
+   "id": "finanzen#kassenuebergabe#62",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3197,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#61",
+   "id": "finanzen#lieferantenrechnungen#63",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3206,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#62",
+   "id": "finanzen#lieferantenrechnungen#64",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3215,7 +3233,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#63",
+   "id": "finanzen#lieferantenrechnungen#65",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3224,7 +3242,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#64",
+   "id": "finanzen#lieferantenrechnungen#66",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3233,7 +3251,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#65",
+   "id": "finanzen#lieferantenrechnungen#67",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3242,7 +3260,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#66",
+   "id": "finanzen#lieferantenrechnungen#68",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3251,7 +3269,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#zahlungsauftraege#67",
+   "id": "finanzen#zahlungsauftraege#69",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3260,7 +3278,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#68",
+   "id": "finanzen#zahlungsauftraege#70",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
