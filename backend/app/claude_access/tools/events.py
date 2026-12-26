@@ -240,8 +240,9 @@ def events_list(db, principal: ToolContext, args: EventsListInput) -> Output:
         config = source.field_config(db, principal.tenant_id)
         person_fields = tuple(field for field, _ in _FIXED_ROLES) + tuple(
             field for field, default in _SPECIAL_ROLES if _label(config, field, default) is not None)
+    category, category_note = source.known_category(db, args.category)
     events = source.list_events(
-        db, principal, source.ListArgs(date_from=date_from, date_to=date_to, words=words, tag_exact=tag, category=args.category,
+        db, principal, source.ListArgs(date_from=date_from, date_to=date_to, words=words, tag_exact=tag, category=category,
                                        exclude_cancelled=args.exclude_cancelled, person_id=person_id, person_fields=person_fields,
                                        order="desc" if newest else "asc"),
         offset=offset, limit=args.limit,
@@ -257,6 +258,8 @@ def events_list(db, principal: ToolContext, args: EventsListInput) -> Output:
     data = {"zeitraum": {"von": date_from.isoformat() if date_from else None, "bis": date_to.isoformat() if date_to else None},
             "reihenfolge": "neueste zuerst" if newest else "älteste zuerst",
             "termine": items, "namen_maskiert": masked_names, "next_cursor": next_cursor(offset, args.limit, len(items))}
+    if category_note:
+        data["hinweis"] = category_note
     return Output(
         data=data,
         area="events", items=[("events", event.public_id) for event in events],

@@ -295,7 +295,7 @@ def _book_overpayment_remainder(
 
 def _discount_date(db: Session, line: BankStatementLine, invoice) -> date | None:
     """Datum des Skontos einer Bankzahlung: Valuta; liegt sie in einer abgerechneten MWST-Periode («MWST abgerechnet
-    bis», 2210), der erste Tag danach (Entgeltsminderung in der laufenden Abrechnung). None = noch nicht buchbar (der Tag
+    bis», 2220), der erste Tag danach (Entgeltsminderung in der laufenden Abrechnung). None = noch nicht buchbar (der Tag
     danach liegt in der Zukunft)."""
     from app.services import fiscal_year_service
 

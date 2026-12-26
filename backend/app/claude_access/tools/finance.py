@@ -289,7 +289,8 @@ def _due_group(due: date | None, today: date) -> str | None:
     assistant_description=(
         "Lieferantenrechnungen als Summen (hocX rechnet): offene, überfällige, diese Woche fällige und zur Freigabe "
         "wartende Rechnungen je Buch (Anzahl + offene Summe). Für «was schulden wir Lieferanten insgesamt», «wie viel ist "
-        "überfällig». Einzelne Rechnungen (welche, bei wem, Skonto) -> finance_supplier_invoices. Beträge kommen als "
+        "überfällig», «wie viele Lieferantenrechnungen sind offen/überfällig». Einzelne Rechnungen (welche, Skonto) -> "
+        "finance_supplier_invoices; welchen Lieferanten wir etwas schulden -> finance_partners. Beträge kommen als "
         "[Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
     ),
 )
@@ -388,7 +389,9 @@ def _supplier_label(masker, partner_id: int) -> str:
         "bzw. [Person n]) offen, überfällig (filter=overdue), in den nächsten 7 Tagen fällig (due_week), zur Freigabe "
         "(to_approve), mit Skonto heute noch möglich (discount), bezahlt (paid) ist; Skonto-Satz und letzter Skonto-Tag, "
         "genommenes Skonto, Abschreibung, offener Betrag. Für «welche Lieferantenrechnungen muss ich diese Woche zahlen», "
-        "«wo können wir noch Skonto abziehen», «haben wir [Partnerorganisation 2] bezahlt». Einen Lieferanten mit "
+        "«wo können wir noch Skonto abziehen», «haben wir [Partnerorganisation 2] bezahlt». Nicht für Anzahlen und Summen "
+        "(«wie viele sind überfällig» -> finance_payables) und nicht für «welchen Lieferanten schulden wir etwas» "
+        "(-> finance_partners role=supplier, only_open=true). Einen Lieferanten mit "
         "partner=lieferant_kennung, Zahlungen einer Rechnung mit invoice=kennung. Beträge kommen als [Betrag n] "
         "(unverändert übernehmen), Anzahlen im Block zahlen."
     ),
@@ -529,7 +532,8 @@ def _payer_entry(link, label: str) -> dict[str, Any]:
     assistant_description=(
         "Geschäftspartner (hocX rechnet): wer zahlt für [Person n] (member=«[Person n]»; Eltern als Zahler), für wen "
         "zahlt ein Partner, was schuldet uns ein Partner (offene/überfällige Rechnungen) und was schulden wir ihm "
-        "(offene Lieferantenrechnungen). Einen Partner mit partner=Platzhalter oder kennung, nur Partner mit offenen "
+        "(offene Lieferantenrechnungen; «welchen Lieferanten schulden wir noch etwas» -> role=supplier, only_open=true). "
+        "Einen Partner mit partner=Platzhalter oder kennung, nur Partner mit offenen "
         "Posten mit only_open=true, Rolle mit role (debtor, creditor, customer, supplier). Partner kommen als "
         "[Partnerorganisation n] bzw. [Person n]; Beträge als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
     ),

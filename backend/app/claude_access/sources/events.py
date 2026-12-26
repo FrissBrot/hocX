@@ -144,6 +144,19 @@ def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uui
 register_verifier("events", verify)
 
 
+def known_category(db: Session, code: str | None) -> tuple[str | None, str | None]:
+    """Kategorie-Filter eines Werkzeugs prüfen (1.19, Modellvergleich 26.12.: das Modell erfand Codes wie «kinder» und
+    zählte dann null Termine). Bekannter Code -> (code, None); unbekannter -> (None, Hinweis mit den gültigen Codes),
+    gefiltert wird dann nicht nach Kategorie. Terminkategorien sind globale Referenzdaten (kein Organisationsinhalt)."""
+    if not code:
+        return None, None
+    codes = sorted(db.scalars(select(EventCategory.code)))
+    if code.lower() in {item.lower() for item in codes}:
+        return code, None
+    return None, (f"Die Kategorie «{code}» gibt es nicht; ohne Kategorie-Filter gezählt bzw. gelistet. Gültige "
+                  f"Kategorien: {', '.join(codes)}. Personen (z. B. Kinder, Mitglieder) sind keine Kategorie.")
+
+
 def category_codes(db: Session, ids: set[int]) -> dict[int, str]:
     if not ids:
         return {}

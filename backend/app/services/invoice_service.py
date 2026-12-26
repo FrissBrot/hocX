@@ -71,7 +71,7 @@ class InvoiceError(ValueError):
 # --- kleine Hilfen -----------------------------------------------------------------------------
 
 def _require_vat_open(db: Session, invoice: Invoice, on: date) -> None:
-    """«MWST abgerechnet bis» (2210): kein neuer MWST-wirksamer Beleg (Ausstellung, Gutschrift) mit Datum in der schon
+    """«MWST abgerechnet bis» (2220): kein neuer MWST-wirksamer Beleg (Ausstellung, Gutschrift) mit Datum in der schon
     abgerechneten Periode - klare Ablehnung statt stiller Umdatierung (Entscheid Nutzer 25.12.2026)."""
     from app.services import fiscal_year_service
 

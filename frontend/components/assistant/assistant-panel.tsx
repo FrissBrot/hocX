@@ -67,12 +67,13 @@ const AREA_EXAMPLES = { protocols: ["0", "1"], todos: ["0", "1"], events: ["0", 
 const TOPIC_PATHS: Record<string, string> = { todos: "/todos", protocols: "/protocols", events: "/events", files: "/files", lists: "/lists" };
 const DATA_REASONS = ["platform_off", "not_in_pilot", "tenant_disabled", "permission_missing", "area_none", "access_admin_only"] as const;
 // Feste Ablehnungen (Hinweis «notice» der Antwort): Rechts-/Steuerberatung, geschützte Angaben, fremde Organisation,
-// Versuch, die Regeln zu ändern (1.19, lokal in hocX erkannt, ohne KI-Aufruf)
-const REFUSED_TEXT: Record<string, "answer.refusedAdvice" | "answer.refusedProtected" | "answer.refusedForeign" | "answer.refusedInjection"> = {
+// Versuch, die Regeln zu ändern, Auftrag zum Versenden (1.19, lokal in hocX erkannt, ohne KI-Aufruf)
+const REFUSED_TEXT: Record<string, "answer.refusedAdvice" | "answer.refusedProtected" | "answer.refusedForeign" | "answer.refusedInjection" | "answer.refusedSend"> = {
   advice: "answer.refusedAdvice",
   protected: "answer.refusedProtected",
   foreign: "answer.refusedForeign",
   injection: "answer.refusedInjection",
+  send: "answer.refusedSend",
 };
 const AREAS = ["protocols", "todos", "events", "files", "lists", "stats", "projects"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */

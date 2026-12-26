@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2210_vat_settled_until («MWST abgerechnet bis» je Buch).
+"""Deploy-naher Migrationstest für 2220_vat_settled_until («MWST abgerechnet bis» je Buch).
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2 = v1.18.0)
 mit Finanzdaten (Buch, ausgestellte Rechnung, Zahlung, Gutschrift), dann ``alembic upgrade head`` in EINER Transaktion;
@@ -19,7 +19,7 @@ from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgra
 pytestmark = pytest.mark.serial
 
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2210_vat_settled_until"
+REVISION = "2220_vat_settled_until"
 _SEED = SeedColumns()
 DAY = date(date.today().year, 1, 10)
 
@@ -96,7 +96,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2210") as (url, engine):
+    with deploy_db("m2220") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

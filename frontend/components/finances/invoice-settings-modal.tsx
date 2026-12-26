@@ -84,7 +84,7 @@ export function InvoiceSettingsModal({
   const [vatRounding, setVatRounding] = useState<1 | 5>(1);
   const [rates, setRates] = useState<RateDraft[]>([]);
   const [suggestions, setSuggestions] = useState<NonNullable<InvoiceSettings["vat"]>["suggestions"]>([]);
-  // «MWST abgerechnet bis» (2210): bis zu diesem Tag keine neuen MWST-wirksamen Belege
+  // «MWST abgerechnet bis» (2220): bis zu diesem Tag keine neuen MWST-wirksamen Belege
   const [settledUntil, setSettledUntil] = useState("");
   const [settledBefore, setSettledBefore] = useState("");
   // Laden fehlgeschlagen: nicht speichern (sonst gingen leere Felder als «aufheben» an den Server)

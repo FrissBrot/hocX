@@ -337,7 +337,7 @@ class VatSettingsRead(BaseModel):
     current_rates: list[VatRateRead]
     # Vorschläge (CH-Sätze), keine festen Sätze
     suggestions: list[VatRateSuggestion]
-    # «MWST abgerechnet bis» (2210): bis zu diesem Tag keine neuen MWST-wirksamen Belege
+    # «MWST abgerechnet bis» (2220): bis zu diesem Tag keine neuen MWST-wirksamen Belege
     settled_until: date | None = None
 
 
@@ -357,7 +357,7 @@ class VatSettingsWrite(BaseModel):
     vat_account_id: uuid.UUID | None = None
     rounding_rappen: Literal[1, 5] = 1
     rates: list[VatRateWrite] = Field(default_factory=list, max_length=50)
-    # «MWST abgerechnet bis» (2210). Nur angewendet, wenn mitgeschickt (model_fields_set) - ältere Clients ändern es
+    # «MWST abgerechnet bis» (2220). Nur angewendet, wenn mitgeschickt (model_fields_set) - ältere Clients ändern es
     # nicht; null = Sperre aufheben (Lockerung: frische Bestätigung, finance.vat_settled_lower)
     settled_until: date | None = None
 

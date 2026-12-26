@@ -319,7 +319,7 @@ def booking_date_in_open_year(db: Session, tenant_id: int, book_id: int, today: 
 
 
 def vat_settled_until(db: Session, book_id: int) -> date | None:
-    """«MWST abgerechnet bis» des Buchs (2210, Entscheid Nutzer 25.12.2026), NULL = nichts festgehalten."""
+    """«MWST abgerechnet bis» des Buchs (2220, Entscheid Nutzer 25.12.2026), NULL = nichts festgehalten."""
     from app.models.entities import FinanceBook
 
     return db.scalar(select(FinanceBook.vat_settled_until).where(FinanceBook.id == book_id))

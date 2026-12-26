@@ -75,7 +75,7 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
       "camt_too_large", "camt_unsupported_version", "camt_forbidden_xml", "camt_invalid", "camt_empty",
       "camt_too_many_entries", "camt_busy", "duplicate_import", "duplicate_line", "year_closed",
       "cross_book_no_account", "no_invoicing", "category_required", "invoice_not_open", "invoice_settled",
-      // 1.19 (2210): MWST-Periode abgerechnet (Skonto erst nach «MWST abgerechnet bis»)
+      // 1.19 (2220): MWST-Periode abgerechnet (Skonto erst nach «MWST abgerechnet bis»)
       "vat_period_settled", "supplier_vat_period_settled",
     ]);
     return known.has(code) ? t(`bank.errors.${code}`) : t(fallbackKey);

@@ -709,7 +709,7 @@ def _money_account(db: Session, invoice: SupplierInvoice, finance_account_public
 
 
 def _require_vat_open(db: Session, invoice: SupplierInvoice, on: date) -> None:
-    """«MWST abgerechnet bis» (2210): keine Erfassung und keine Minderung (Skonto/Abschreibung) mit Datum in der schon
+    """«MWST abgerechnet bis» (2220): keine Erfassung und keine Minderung (Skonto/Abschreibung) mit Datum in der schon
     abgerechneten Periode - klare Ablehnung statt stiller Umdatierung (Entscheid Nutzer 25.12.2026)."""
     from app.services import fiscal_year_service
 
@@ -985,7 +985,7 @@ def reverse_payment(
         raise SupplierInvoiceError("Das Geschäftsjahr der Buchung ist abgeschlossen.", code="year_closed")
     if payment.kind == "payment":
         reverse_on = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, today)
-    else:  # Rückbuchung einer Minderung ändert die Vorsteuer: nie in eine abgerechnete MWST-Periode (2210)
+    else:  # Rückbuchung einer Minderung ändert die Vorsteuer: nie in eine abgerechnete MWST-Periode (2220)
         reverse_on = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, today)
     clean = _clean_text(note, max_len=REASON_MAX, code="note")
     new_ids: list[int] = []
@@ -1066,7 +1066,7 @@ def cancel(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, reason:
     clean = _clean_text(reason, max_len=REASON_MAX, code="reason")
     if not clean:
         raise SupplierInvoiceError("Für ein Storno ist ein Grund nötig.", code="reason_required")
-    # Storno mindert die Vorsteuer: nie in ein abgeschlossenes Jahr oder eine abgerechnete MWST-Periode (2210)
+    # Storno mindert die Vorsteuer: nie in ein abgeschlossenes Jahr oder eine abgerechnete MWST-Periode (2220)
     when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, today)
     if invoice.ledger_entry_id is not None:
         original = db.get(LedgerEntry, invoice.ledger_entry_id)

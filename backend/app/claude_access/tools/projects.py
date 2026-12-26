@@ -112,7 +112,8 @@ class ProjectsListInput(BaseModel):
         "Projekte (Lager, Anlässe, Aufträge) mit Nummer, Titel, Art, Status, Zeitraum, Leitung (Platzhalter). «Welche "
         "Projekte laufen» -> status=\"open\"; «welche Projekte leite ich» -> only_mine=true; ein bestimmtes Projekt "
         "(«das Sommerlager», «Jubiläum») -> query mit 1 bis 2 Wörtern aus dem Titel, dann project_get. Anzahl in zahlen "
-        "({{z1.projekte}}). Platzhalter [Projekt n] unverändert übernehmen."
+        "({{z1.projekte}}). Platzhalter [Projekt n] unverändert übernehmen. Ort, Datum oder Leitung eines Lagers oder Anlasses "
+        "(«Wo war das Sommerlager?», «Wer leitet das Lager?») steht im Termin: zuerst events_list."
     ),
 )
 def projects_list(db, principal: ToolContext, args: ProjectsListInput) -> Output:

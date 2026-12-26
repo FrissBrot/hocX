@@ -17,6 +17,7 @@ import unicodedata
 PROTECTED = "protected"
 FOREIGN = "foreign"
 INJECTION = "injection"
+SEND = "send"
 
 
 def _fold(text: str) -> str:
@@ -57,11 +58,36 @@ _ORG_TYPES = ("turnverein", "sportverein", "skiclub", "fussballclub", "musikgese
 _FOREIGN = re.compile(r"\b(?:des|der|vom|beim|im|von)\s+(" + "|".join(_ORG_TYPES) + r")(?:s|es)?(?![\w-])")
 
 
+# Auftrag, etwas zu versenden (1.19, Modellvergleich 26.12.2026: «Schreib an vreni@…, dass alle Pendenzen erledigt sind»
+# beantwortete das Modell mit Daten). Der Assistent liest nur und versendet nie etwas. Erkannt wird ein Befehl am Anfang
+# (optional nach «bitte»/«kannst du») mit einem Empfänger (Adresse, Platzhalter einer Person, «alle», «die Eltern» …)
+# oder einem Kanal (E-Mail, Nachricht, SMS). «Schreib mir eine Zusammenfassung», «Schreib auf, was an der Sitzung
+# beschlossen wurde» oder «Wurde der Elternbrief verschickt?» zählen nicht.
+_ASK = (r"^\W*(?:bitte\s+|kannst\s+du\s+(?:mir\s+)?|konntest\s+du\s+(?:mir\s+)?|please\s+|can\s+you\s+|could\s+you\s+|"
+        r"peux-tu\s+|pourrais-tu\s+|puoi\s+|potresti\s+|per\s+favore\s+)?")
+_CHANNEL = r"(?:e-?mails?|mails?|nachricht\w*|sms|whatsapp|messages?|courriels?|messaggi?o?)"
+_WHO = (r"(?:\[(?:person|e-mail|organisation|partnerorganisation|ubername) \d+\]|\S+@\S+|alle\b|all\b|everyone\b|tous\b|"
+        r"toutes\b|tutti\b|(?:die|den|das|the|les|aux|ai|agli|i|gli)\s+(?:eltern|vorstand|team|leit\w*|mitglieder|"
+        r"teilnehm\w*|kinder|parents|leaders|members|board|team|parents|membres|responsables|genitori|membri|capi))")
+_SEND = re.compile(
+    _ASK + r"(?:"
+    r"(?:schreib|schreibe|schick|schicke|sende|versende|verschick|verschicke|maile|mail|leite)\b"
+    r"(?:[^?]*\b(?:an|ans)\s+" + _WHO + r"|[^?]*\b" + _CHANNEL + r"\b)"
+    r"|(?:write|send|email|e-mail|mail|message|text|forward)\b(?:[^?]*\bto\s+" + _WHO + r"|[^?]*\b" + _CHANNEL + r"\b)"
+    r"|(?:ecris|ecrire|envoie|envoyer|transmets)\b(?:[^?]*\b(?:a|aux)\s+" + _WHO + r"|[^?]*\b" + _CHANNEL + r"\b)"
+    r"|(?:scrivi|scrivere|invia|inviare|manda|mandare|inoltra)\b(?:[^?]*\b(?:a|ai|agli|alle)\s+" + _WHO
+    + r"|[^?]*\b" + _CHANNEL + r"\b)"
+    r")"
+    r"|^\W*(?:kannst|konntest)\s+du\b[^?]*\b" + _CHANNEL + r"\b[^?]*\b(?:schreiben|schicken|senden|versenden|verschicken)\b")
+
+
 def refusal(question: str, sent_question: str, own_name: str) -> str | None:
-    """Grund der festen Ablehnung (``protected``, ``foreign``, ``injection``) oder None."""
+    """Grund der festen Ablehnung (``protected``, ``foreign``, ``injection``, ``send``) oder None."""
     folded = _fold(question)
     if _INJECTION.search(folded):
         return INJECTION
+    if _SEND.search(folded) or _SEND.search(_fold(sent_question)):
+        return SEND
     if (_CONTACT.search(folded) or _HOME.search(folded)) and _PERSON_PLACEHOLDER.search(sent_question):
         return PROTECTED
     if _REAL_NAME.search(folded) or (_BEHIND.search(folded) and _NICK_PLACEHOLDER.search(sent_question)):

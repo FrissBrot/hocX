@@ -36,7 +36,7 @@ function putBody() {
 
 beforeEach(() => fetchMock.mockReset());
 
-describe("InvoiceSettingsModal – MWST abgerechnet bis (1.19, 2210)", () => {
+describe("InvoiceSettingsModal – MWST abgerechnet bis (1.19, 2220)", () => {
   it("zeigt das Datum und sendet es unverändert mit", async () => {
     renderModal("2026-03-31");
     const field = await screen.findByLabelText("MWST abgerechnet bis");
