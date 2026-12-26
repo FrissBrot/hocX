@@ -479,7 +479,8 @@
     "vat_period_settled": "The VAT period of this date has already been settled. Choose a date after «VAT settled until».",
     "vat_settled_future": "«VAT settled until» must not be in the future.",
     "vat_settled_requires_vat": "«VAT settled until» is only available for books with VAT.",
-    "vat_settled_invalid": "The date is invalid."
+    "vat_settled_invalid": "The date is invalid.",
+    "bank_line_transfer": "This transfer was booked by the bank statement reconciliation. Please choose “Undo” on that line there."
   },
   "locked": {
     "label": "Locked entry",
@@ -1768,7 +1769,7 @@
       "unclear": "unclear"
     },
     "statementHeader": "Statement {account} · {from}–{to} · {lines, plural, one {# line} other {# lines}} · {format}",
-    "crossBook": "other book",
+    "crossBook": "other book – hocX books the payment there and a transfer to this account",
     "confirm": "Confirm",
     "otherInvoice": "Other invoice",
     "asBooking": "As entry",
@@ -1834,7 +1835,12 @@
       "invoice_not_open": "The invoice is not open.",
       "invoice_settled": "The invoice is already settled.",
       "vat_period_settled": "The VAT period of this date has already been settled.",
-      "supplier_vat_period_settled": "VAT is settled up to today; the discount of this payment can only be booked from tomorrow."
+      "supplier_vat_period_settled": "VAT is settled up to today; the discount of this payment can only be booked from tomorrow.",
+      "cross_book_fiscal_year_closed": "The financial year of one of the two books is closed; the transfer between the books is not possible.",
+      "cross_book_cross_currency": "The money accounts of the two books have different currencies.",
+      "cross_book_book_archived": "One of the two books is archived.",
+      "cross_book_already_reversed": "The transfer for this payment has already been reversed.",
+      "cross_book_same_book": "The money account of the other book belongs to the same book as the bank account."
     },
     "csv": {
       "open": "Import CSV or Excel",
@@ -2217,7 +2223,8 @@
       "to_account_book_mismatch": "The target account does not belong to the chosen target book.",
       "generic": "The transfer could not be recorded."
     },
-    "accountsLoadFailed": "The accounts could not be loaded. Please choose the book again or try later."
+    "accountsLoadFailed": "The accounts could not be loaded. Please choose the book again or try later.",
+    "linkedTo": "Internal transfer ↔ {book}"
   },
   "handover": {
     "lead": "When the treasurer changes or for the auditor's review: capture the balance per cash account on the cut-off date and have both sides confirm it.",

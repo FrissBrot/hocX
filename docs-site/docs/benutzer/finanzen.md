@@ -350,6 +350,10 @@ Eine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rück
 
 Umbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).
 
+In der Kasse zeigt jede der beiden Buchungen die Gegenseite als Verweis **Innentransfer ↔ [Buch]**; ein Klick öffnet die Kasse des anderen Buchs.
+
+**Automatisch beim Kontoauszug-Abgleich:** Kommt eine Zahlung auf dem Bankkonto eines Buchs an, die Rechnung liegt aber in einem anderen Buch (Hinweis «anderes Buch» beim Vorschlag), bucht hocX die Zahlung im Buch der Rechnung und gleich danach eine Umbuchung zwischen Büchern über den ganzen Betrag auf das Bankkonto, auf dem das Geld angekommen ist. So stimmt das Bankkonto mit dem Kontoauszug überein, und in der Gesamtsicht zählt nichts doppelt. Ein Überzahlungs-Rest wird als Einnahme im Buch der Rechnung gebucht. Ist eines der beiden Bücher archiviert, das Geschäftsjahr abgeschlossen oder haben die Konten verschiedene Währungen, bucht hocX nichts und nennt den Grund. **Rückgängig** beim Kontoauszug storniert Zahlung und Umbuchung zusammen.
+
 ## Budget {#budget}
 
 Ist die doppelte Buchhaltung eingeschaltet, erscheint in der Kasse der Reiter **Budget**. Dort planst du je Geschäftsjahr, wie viel du bei den Ertrags- und Aufwandkonten erwartest, und siehst daneben das **Ist** aus den gebuchten Beträgen. Das Budget gehört zum aktiven Buch und zum gewählten Geschäftsjahr.

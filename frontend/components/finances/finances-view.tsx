@@ -943,6 +943,12 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                             <span className="finance-tx-event">{t("events.hidden")}</span>
                           )
                         ) : null}
+                        {tx.transfer_group && tx.transfer_counterpart_book_id ? (
+                          // Innentransfer (1.19 C2): Gegenseite sichtbar, Sprung ins andere Buch
+                          <Link className="finance-tx-event" href={withBook("/finances", tx.transfer_counterpart_book_id) as Route}>
+                            {t("transfer.linkedTo", { book: tx.transfer_counterpart_book_name ?? "" })}
+                          </Link>
+                        ) : null}
                         {tx.reversal_of_id ? (
                           <span className="finance-tx-reversal" title={tx.reversal_reason ?? undefined}>
                             {t("reversal.badge")}{tx.reversal_reason ? `: ${tx.reversal_reason}` : ""}
