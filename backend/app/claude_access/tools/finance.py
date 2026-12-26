@@ -262,6 +262,105 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
     return Output(data=data, area="finance")
 
 
+# --- Konsolidierte Erfolgsrechnung (1.19 Finanz-Reste C1) ---------------------------------------------------------
+
+class FinanceConsolidatedInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Zeitraum in ganzen Monaten (JJJJ-MM), z. B. Geschäftsjahr 2027 = 2027-01 bis 2027-12, höchstens 36 Monate.
+    month_from: Annotated[str, StringConstraints(pattern=_MONTH_RE)]
+    month_to: Annotated[str, StringConstraints(pattern=_MONTH_RE)]
+
+
+def _month_range(month_from: str, month_to: str) -> tuple[date, date, date]:
+    """Erster Tag des ersten/letzten Monats (höchstens 36 Monate, vertauschte Angaben gedreht) und letzter Kalendertag."""
+    start = date.fromisoformat(f"{month_from}-01")
+    end = date.fromisoformat(f"{month_to}-01")
+    if end < start:
+        start, end = end, start
+    if (end.year - start.year) * 12 + end.month - start.month > 35:
+        end = date(start.year + (start.month + 34) // 12, (start.month + 34) % 12 + 1, 1)
+    last_day = date(end.year + end.month // 12, end.month % 12 + 1, 1) - timedelta(days=1)
+    return start, end, last_day
+
+
+def consolidated_totals(rows: list[source.MonthRow]) -> dict[str, dict[str, Any]]:
+    """Konsolidierte Erfolgsrechnung je Währung aus den Monatszeilen, gleiche Regeln wie
+    ``accounting_reports.consolidated_income_statement``: Summe über die nicht archivierten ``double``-Bücher,
+    ``cashbook``-Bücher daneben, Innentransfer-Zufluss nur der double-Bücher. Rappen-Ganzzahlen; der Test rechnet
+    unabhängig gegen den Bericht nach."""
+    out: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if row.is_archived:
+            continue
+        cur = out.setdefault(row.currency, {"books": {}, "cashbooks": {}, "ertrag": 0, "aufwand": 0, "innentransfer": 0})
+        target = cur["books"] if row.method == "double" else cur["cashbooks"]
+        entry = target.setdefault(row.book_public_id, {"name": row.book_name, "ertrag": 0, "aufwand": 0})
+        entry["ertrag"] += row.ertrag_rappen
+        entry["aufwand"] += row.aufwand_rappen
+        if row.method == "double":
+            cur["ertrag"] += row.ertrag_rappen
+            cur["aufwand"] += row.aufwand_rappen
+            cur["innentransfer"] += row.transfer_in_rappen
+    return out
+
+
+def _consolidated_books(masker, books: dict, currency: str) -> list[dict[str, Any]]:
+    return [
+        {"buch": masked(masker, b["name"]), "ertrag": _amount(masker, b["ertrag"], currency),
+         "aufwand": _amount(masker, b["aufwand"], currency),
+         "ergebnis": _amount(masker, b["ertrag"] - b["aufwand"], currency)}
+        for b in books.values()
+    ]
+
+
+@tool(
+    name="finance_consolidated", group="finance", channels=("assistant",), title="hocX: Konsolidierte Erfolgsrechnung",
+    area="finance", permission=P.FINANCES_READ, input_model=FinanceConsolidatedInput, features=("accounting",),
+    description=(
+        "Von hocX gerechnete konsolidierte Erfolgsrechnung der ganzen Organisation über alle Finanzbücher mit doppelter "
+        "Buchhaltung für ganze Monate: Ertrag, Aufwand und Ergebnis gesamt und je Buch; Bücher mit Kassenbuch stehen "
+        "daneben (nicht in der Summe). Umbuchungen zwischen Büchern (Innentransfers) zählen nie als Ertrag oder Aufwand; "
+        "ihr Volumen steht als herausgerechnet daneben. Nur Summen. Beträge als Platzhalter [Betrag n]."
+    ),
+    assistant_description=(
+        "Konsolidierte Erfolgsrechnung (hocX rechnet) für ganze Monate month_from..month_to (JJJJ-MM): Ertrag, Aufwand, "
+        "Ergebnis der ganzen Organisation über alle Bücher mit doppelter Buchhaltung, je Buch aufgeteilt; Kassenbücher "
+        "separat (kassenbuecher, nicht in der Summe); innentransfers = herausgerechnete Umbuchungen zwischen Büchern. "
+        "Für «Gewinn/Verlust der ganzen Organisation über alle Kassen», «Gesamtergebnis dieses Jahr», «wie viel wurde "
+        "zwischen den Büchern umgebucht». Ein einzelnes Buch je Geschäftsjahr -> finance_numbers. Beträge kommen als "
+        "[Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+    ),
+)
+def finance_consolidated(db, principal: ToolContext, args: FinanceConsolidatedInput) -> Output:
+    masker = principal.masker(db)
+    start, end, last_day = _month_range(args.month_from, args.month_to)
+    totals = consolidated_totals(source.finance_month(db, principal, month_from=start, month_to=end))
+    waehrungen = []
+    for currency, cur in sorted(totals.items()):
+        waehrungen.append({
+            "waehrung": currency,
+            "ertrag": _amount(masker, cur["ertrag"], currency),
+            "aufwand": _amount(masker, cur["aufwand"], currency),
+            "ergebnis": _amount(masker, cur["ertrag"] - cur["aufwand"], currency),
+            "innentransfers": _amount(masker, cur["innentransfer"], currency),
+            "buecher": _consolidated_books(masker, cur["books"], currency),
+            "kassenbuecher": _consolidated_books(masker, cur["cashbooks"], currency),
+            "zahlen": {"buecher": len(cur["books"]), "kassenbuecher": len(cur["cashbooks"])},
+        })
+    data = {
+        "stand": swiss_today().isoformat(),
+        "zeitraum": {"von": start.isoformat(), "bis": last_day.isoformat()},
+        "grundlage": ("von hocX gerechnete konsolidierte Erfolgsrechnung wie die Gesamtsicht der Berichte: Summe der Bücher "
+                      "mit doppelter Buchhaltung je Währung (nur Buchungen in der Währung des Buchs); Kassenbücher daneben; "
+                      "aufgeführt sind Bücher mit Buchungen im Zeitraum; Umbuchungen zwischen Büchern herausgerechnet "
+                      "(konsolidiert, keine testierte Rechnung)"),
+        "zahlen": {"waehrungen": len(waehrungen)},
+        "waehrungen": waehrungen,
+    }
+    return Output(data=data, area="finance")
+
+
 # --- Offene Posten Kreditoren (1.19 GP6) --------------------------------------------------------------------------
 
 class FinancePayablesInput(BaseModel):

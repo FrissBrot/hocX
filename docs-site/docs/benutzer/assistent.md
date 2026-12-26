@@ -221,6 +221,13 @@ Zur **Mehrwertsteuer** nennt der Assistent je Satz und Zeitraum (ganze Monate, z
 und Total der Kundenrechnungen und – mit Lieferantenrechnungen – die **Vorsteuer** je Satz, gerechnet wie unter
 *Kasse › Lieferantenrechnungen › Vorsteuer*. Eine MWST-Abrechnung oder Zahllast rechnet er nicht.
 
+**Konsolidierte Erfolgsrechnung** (seit 1.19, mit der Funktion Buchhaltung): Fragen wie «Wie ist das Ergebnis der
+ganzen Organisation über alle Kassen dieses Jahr?» oder «Wie viel haben wir zwischen den Büchern umgebucht?»
+beantwortet der Assistent für ganze Monate mit Ertrag, Aufwand und Ergebnis über alle Bücher mit doppelter
+Buchhaltung, je Buch aufgeteilt, gerechnet wie die **Gesamtsicht** unter *Kasse › Berichte*. Kassenbücher nennt er
+daneben, nicht in der Summe; Umbuchungen zwischen Büchern zählen nie als Ertrag oder Aufwand, ihr Betrag steht als
+«herausgerechnet» daneben.
+
 **Lieferantenrechnungen** (seit 1.19, mit den Funktionen Finanzen und Geschäftspartner): Der Assistent beantwortet
 Fragen wie «Welche Lieferantenrechnungen muss ich diese Woche zahlen?», «Welche sind überfällig?», «Wo können wir
 noch Skonto abziehen?», «Welche warten auf die Freigabe?» oder «Haben wir die Rechnung von [Lieferant] bezahlt?».

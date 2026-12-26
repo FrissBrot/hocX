@@ -450,6 +450,44 @@ def test_finance_vat_sends_no_amount_and_reads_view(db):  # noqa: F811
     assert empty["buecher"] == []
 
 
+# ── Konsolidierte Erfolgsrechnung (1.19 Finanz-Reste C1): Werkzeug finance_consolidated ──
+
+def test_finance_consolidated_sends_no_amount_and_matches_report(db):  # noqa: F811
+    """Nur die Sicht v_assistant_finance_month: jeder Betrag als Platzhalter, Rückersetzung = Produkt-Bericht; ohne
+    Abo-Funktion Buchhaltung nicht angeboten (wie der Bericht der App)."""
+    from app.assistant.data_service import offered_tools
+    from tests.test_assistant_finance_views import MONTH, _cat, _flush, _org, _transfer, _tx
+
+    tenant, admin, main, lager, _bar, _old = _org(db, "C1 Anon")
+    _tx(db, main[1], 123_455, _cat(db, main[0].id, "member_fees"))
+    _tx(db, lager[1], -45_670, _cat(db, lager[0].id, "pfila_food"))
+    _flush(db)
+    _transfer(db, tenant, admin, main, lager, 31_415)
+    _flush(db)
+    principal = build_assistant_principal(admin, areas=frozenset({"finance"}), known=load_known_entities(db, tenant.id))
+    assert "finance_consolidated" in offered_tools(principal, None)
+    month = MONTH.strftime("%Y-%m")
+    result = _run(db, principal, "finance_consolidated", {"month_from": month, "month_to": month})
+    assert result.outcome == "ok", (result.reason, result.text)
+    text_without_ids = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", result.text)
+    for secret in ("1234.55", "1'234.55", "456.70", "777.85", "314.15", "123455", "45670", "31415"):
+        assert secret not in text_without_ids, secret
+    assert re.search(r"(?:CHF|EUR|Fr\.?|€)\s*\d", text_without_ids) is None, text_without_ids
+    chf = _payload(result)["waehrungen"][0]
+    shown = principal.unmask(f"{chf['ertrag']}|{chf['aufwand']}|{chf['ergebnis']}|{chf['innentransfers']}")
+    for value in ("1’234.55", "456.70", "777.85", "314.15"):
+        assert value.replace("’", "") in shown.replace("’", "").replace("'", ""), (value, shown)
+    per_book = {principal.unmask(b["buch"]): principal.unmask(b["ergebnis"]).replace("’", "").replace("'", "")
+                for b in chf["buecher"]}
+    assert "1234.55" in per_book["Hauptbuch"] and "-456.70" in per_book["Lagerkasse"].replace("−", "-"), per_book
+    # nur Bücher mit Bewegungen im Zeitraum (die leere Barkasse fehlt)
+    assert {k: v for k, v in chf["zahlen"].items() if k != "kennung"} == {"buecher": 2, "kassenbuecher": 0}
+
+    no_accounting = make_current_user(tenant.id, role="admin", features=frozenset({"finance"}))
+    off = build_assistant_principal(no_accounting, areas=frozenset({"finance"}), known=load_known_entities(db, tenant.id))
+    assert "finance_consolidated" not in offered_tools(off, None)
+
+
 # ── Lieferantenrechnungen (1.19 GP6): Werkzeug finance_payables ────────────
 
 def test_finance_payables_sends_no_amount_name_or_iban(db):  # noqa: F811

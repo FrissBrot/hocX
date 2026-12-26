@@ -1299,7 +1299,10 @@
     "exportDone": "Export creato.",
     "exportEncrypted": "File cifrato salvato.",
     "exportFailed": "L’export non è riuscito.",
-    "exportWorking": "Creazione …"
+    "exportWorking": "Creazione …",
+    "consolidatedTotal": "Totale consolidato",
+    "internalTransfersTopic": "Trasferimenti interni",
+    "internalTransfersHelp": "Un giroconto tra due libri non è né un ricavo né un costo. hocX lo elimina dalla vista complessiva, così nulla viene contato due volte. L’importo indica quanto è stato trasferito tra i libri nel periodo."
   },
   "invoices": {
     "status": {

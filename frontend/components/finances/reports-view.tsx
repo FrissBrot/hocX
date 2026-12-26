@@ -9,6 +9,7 @@ import { FinanceExportDialog } from "@/components/finances/finance-export-dialog
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
+import { HelpPopover } from "@/components/ui/help-popover";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile, type StatTileDelta } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -537,7 +538,12 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
               <StatTile label={t("reports.result")} value={money(income.result_total_rappen)} />
             </div>
             {income.internal_transfer_rappen ? (
-              <p className="muted">{t("reports.internalTransfers")} {money(income.internal_transfer_rappen)}</p>
+              <p className="muted">
+                {t("reports.internalTransfers")} {money(income.internal_transfer_rappen)}{" "}
+                <HelpPopover topic={t("reports.internalTransfersTopic")} docs={{ page: "finanzen", anchor: "umbuchung" }}>
+                  {t("reports.internalTransfersHelp")}
+                </HelpPopover>
+              </p>
             ) : null}
             {income.books.length > 0 ? (
               <DataTable
@@ -556,6 +562,12 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
                     <td className="num num-end">{money(book.net_rappen)}</td>
                   </tr>
                 ))}
+                <tr className="finance-report-total">
+                  <td>{t("reports.consolidatedTotal")}</td>
+                  <td className="num num-end">{money(income.income_total_rappen)}</td>
+                  <td className="num num-end">{money(income.expense_total_rappen)}</td>
+                  <td className="num num-end">{money(income.result_total_rappen)}</td>
+                </tr>
               </DataTable>
             ) : (
               <p className="muted">{t("reports.empty")}</p>
