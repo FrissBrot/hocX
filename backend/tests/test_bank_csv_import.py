@@ -44,7 +44,9 @@ def test_parse_amount_by_hand(text, decimal, rappen):
     # nur ASCII-Ziffern
     ("١٢", "."), ("１２", "."),
     # widersprüchliche Vorzeichen
-    ("-12.50-", "."), ("(-12)", "."), ("(12.00-)", "."),
+    ("-12.50-", "."), ("(-12)", "."), ("(12.00-)", "."), ("+12-", "."),
+    # nur Währung bzw. leere Klammern (vorher Absturz)
+    ("CHF", "."), ("€", "."), ("()", "."), ("-", "."),
 ])
 def test_parse_amount_rejects_ambiguous_grouping_signs_and_digits(text, decimal):
     with pytest.raises(ValueError):
@@ -268,3 +270,29 @@ def test_reimport_with_changed_mapping_or_text_creates_no_duplicates_and_flags_c
     db.flush()
     lines = cs.to_lines(cs.build(*cs.read_table("Datum;Betrag\n05.11.2026;-5.00\n".encode(), "c.csv"), None), "CHF")
     assert svc.similar_line_count(db, bank.id, lines) == 1
+
+
+def test_currency_only_cell_is_a_row_error_not_a_crash():
+    statement = cs.build(["Datum", "Betrag", "Text"], [["01.11.2026", "CHF", "a"]], 1, None)
+    assert statement.rows[0].errors == ["amount_invalid"]
+
+
+def test_exact_amount_only_beats_credit_debit_pair():
+    m = cs.suggest_map(["Datum", "Betrag Fremdwährung", "Gutschrift", "Belastung", "Saldo"])
+    assert m.get("credit") == "Gutschrift" and m.get("debit") == "Belastung" and "amount" not in m
+    assert cs.suggest_map(["Datum", "Betrag CHF", "Text"]).get("amount") == "Betrag CHF"
+
+
+def test_partly_known_group_of_equal_bookings_is_flagged(db):
+    """A und B (je 50.00 am selben Tag) schon eingelesen; neuer Auszug mit A, B, C in anderer Reihenfolge: welche Zeile
+    neu ist, ist unsicher -> Hinweis (Gate), nie still eine falsche Referenz."""
+    tenant, bank, book, admin = setup_book(db, "C4 Gruppe")
+    first = "Datum;Text;Betrag;Referenz\n02.11.2026;A;50.00;RA\n02.11.2026;B;50.00;RB\n".encode()
+    _import(db, tenant, bank, admin, first)
+    db.flush()
+    later = "Datum;Text;Betrag;Referenz\n02.11.2026;C;50.00;RC\n02.11.2026;B;50.00;RB\n02.11.2026;A;50.00;RA\n".encode()
+    lines = cs.to_lines(cs.build(*cs.read_table(later, "b.csv"), None), "CHF")
+    assert svc.partial_group_count(db, bank.id, lines) == 1
+    # Reihenfolge der Datei ändert die Kennungen nicht
+    same_again = cs.to_lines(cs.build(*cs.read_table("Datum;Text;Betrag;Referenz\n02.11.2026;B;50.00;RB\n02.11.2026;A;50.00;RA\n".encode(), "c.csv"), None), "CHF")
+    assert svc.known_line_count(db, bank.id, same_again) == 2 and svc.partial_group_count(db, bank.id, same_again) == 0

@@ -130,6 +130,13 @@ def suggest_map(headers: list[str]) -> dict[str, str]:
     for target in FIELDS:
         if target in result:
             continue
+        if target == "amount":
+            # Nur ein genau benannter Betrag gewinnt gegen ein Paar Gutschrift/Belastung («Betrag Fremdwährung» nicht)
+            hit = next((h for h, f in folded.items() if h not in used and f in _SYNONYMS["amount"]), None)
+            if hit:
+                result["amount"] = hit
+                used.add(hit)
+            continue
         for exact in (True, False):
             hit = next((h for h, f in folded.items() if h not in used and any(
                 (f == syn) if exact else f.startswith(syn + " ") for syn in _SYNONYMS[target])), None)
@@ -140,6 +147,11 @@ def suggest_map(headers: list[str]) -> dict[str, str]:
     if "amount" in result or not ("credit" in result and "debit" in result):
         result.pop("credit", None)
         result.pop("debit", None)
+    if "amount" not in result and "credit" not in result:
+        # Kein Paar: ein Betrag mit Präfix («Betrag CHF») ist besser als nichts
+        hit = next((h for h, f in folded.items() if h not in used and any(f.startswith(s + " ") for s in _SYNONYMS["amount"])), None)
+        if hit:
+            result["amount"] = hit
     return result
 
 
@@ -260,15 +272,20 @@ def parse_amount(value: str, decimal: str) -> int | None:
     if text.startswith("(") and text.endswith(")"):
         signs, text = signs + 1, text[1:-1].strip()
     text = _CURRENCY_RE.sub("", text).strip()
-    if text[:1] in "+-−":
-        signs += 0 if text[0] == "+" else 1
+    if not text:
+        raise ValueError("amount_invalid")  # nur Währung oder leere Klammern
+    plus = False
+    if text[0] in "+-−":
         plus = text[0] == "+"
+        signs += 0 if plus else 1
         text = text[1:].strip()
         if plus and signs:
             raise ValueError("amount_invalid")
-    if text[-1:] in "-−":
+    if text and text[-1] in "-−":
+        if plus:
+            raise ValueError("amount_invalid")  # «+12-»: widersprüchlich
         signs, text = signs + 1, text[:-1].strip()
-    if signs > 1:
+    if signs > 1 or not text:
         raise ValueError("amount_invalid")  # widersprüchliche Vorzeichen
     group = re.escape(_GROUP_CHARS[decimal])
     dec = re.escape(decimal)
@@ -393,7 +410,11 @@ def to_lines(statement: CsvStatement, currency: str) -> list[dict]:
     """Gültige Zeilen im Format der camt-Zeilen (``bank_statement_service.import_parsed``)."""
     seen: dict[str, int] = {}
     out: list[dict] = []
-    for row in statement.valid_rows:
+    # Gleiche (Datum, Betrag, Saldo) in fester Reihenfolge nummerieren - unabhängig von der Sortierung der Datei
+    ordered = sorted(statement.valid_rows, key=lambda r: (r.booking_date or "", r.amount_rappen or 0,
+                                                          r.balance_rappen if r.balance_rappen is not None else 0,
+                                                          r.reference, r.text, r.counterparty, r.row_number))
+    for row in ordered:
         # Nur stabile Felder: Datum, Betrag, Saldo (+ laufende Nummer gleicher Zeilen). Text, Referenz oder eine
         # geänderte Zuordnung machen eine schon eingelesene Zeile nicht zu einer neuen.
         base = "|".join([row.booking_date or "", str(row.amount_rappen), "" if row.balance_rappen is None else str(row.balance_rappen)])
@@ -407,5 +428,6 @@ def to_lines(statement: CsvStatement, currency: str) -> list[dict]:
             "reference": row.reference or None, "remittance": row.text or None,
             "counterparty_name": row.counterparty or None, "counterparty_iban": row.counterparty_iban or None,
             "end_to_end_id": None,
+            "_group": base,
         })
     return out

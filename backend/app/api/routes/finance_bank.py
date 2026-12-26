@@ -359,7 +359,8 @@ async def _csv_preview_impl(**kwargs) -> sch.CsvPreviewRead:  # loop-ok: nur üb
         ) for r in _preview_rows(statement.rows, error_rows)],
         valid_count=len(valid), error_count=len(statement.rows) - len(valid),
         known_count=bank_statement_service.known_line_count(db, account.id, lines),
-        similar_count=bank_statement_service.similar_line_count(db, account.id, lines),
+        similar_count=bank_statement_service.similar_line_count(db, account.id, lines)
+        + bank_statement_service.partial_group_count(db, account.id, lines),
         credits_rappen=sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen > 0),
         debits_rappen=-sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen < 0),
         balance_check=statement.balance_check, opening_rappen=statement.opening_rappen, closing_rappen=statement.closing_rappen,
@@ -391,8 +392,11 @@ async def _csv_import_impl(*, remember: bool, accept_issues: bool = False, **kwa
     user: CurrentUser = kwargs["user"]
     enforce_rate_limit(f"camt-import:{user.user_id}", limit=IMPORT_RATE_LIMIT, period_seconds=IMPORT_RATE_PERIOD_SECONDS, fail_open=True)
     account, data, statement, _remembered = await _read_csv_statement(**kwargs)
+    lines = csv_statement.to_lines(statement, "CHF")
+    possible_duplicates = bank_statement_service.similar_line_count(db, account.id, lines) \
+        + bank_statement_service.partial_group_count(db, account.id, lines)
     issues = statement.balance_check in ("mismatch", "incomplete") or len(statement.valid_rows) != len(statement.rows) \
-        or bank_statement_service.similar_line_count(db, account.id, csv_statement.to_lines(statement, "CHF")) > 0
+        or possible_duplicates > 0
     if issues and not accept_issues:
         raise HTTPException(status_code=409, detail={"code": "issues_unconfirmed",
                                                      "message": "Hinweise der Vorschau zuerst bestätigen."})
@@ -403,6 +407,8 @@ async def _csv_import_impl(*, remember: bool, accept_issues: bool = False, **kwa
         record = bank_statement_service.import_csv(
             db, tenant_id=user.current_tenant_id, finance_account=account, actor_user_id=user.user_id, data=data,
             statement=statement, has_invoicing=user.has_feature(F.INVOICING, write=True),
+            # mögliche Duplikate nie automatisch buchen (auch mit Vollautomatik): die Kasse bestätigt jede Zeile
+            auto_book=possible_duplicates == 0,
         )
         if remember:
             account.bank_csv_map = {"columns": statement.column_map, "date_format": statement.options.date_format,
