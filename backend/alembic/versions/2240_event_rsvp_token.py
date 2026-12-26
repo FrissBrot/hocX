@@ -1,7 +1,7 @@
 """An-/Abmelden per Link (1.19 Roadmap D1)
 
-Revision ID: 2230_event_rsvp_token
-Revises: 2220_submission_arrival_notify
+Revision ID: 2240_event_rsvp_token
+Revises: 2230_vat_settled_until
 Create Date: 2026-12-26
 
 Konzept ``release-1.19/roadmap-D-KONZEPT.md`` Abschnitt 1 und Entscheide R1-R4 (26.12.2026):
@@ -25,8 +25,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "2230_event_rsvp_token"
-down_revision = "2220_submission_arrival_notify"
+revision = "2240_event_rsvp_token"
+down_revision = "2230_vat_settled_until"
 branch_labels = None
 depends_on = None
 

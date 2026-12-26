@@ -779,7 +779,7 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
     # (tenant.attendance_list_visible_to_invited, «wie bisher»), True/False überschreibt sie. Server
     # erzwingt es in routes/event_attendance._read (list_visible_effective).
     attendance_list_visible: Mapped[bool | None] = mapped_column(Boolean)
-    # An-/Abmelden per Link (1.19 D1, Migration 2230, services/event_rsvp_link_service.py): Schalter je
+    # An-/Abmelden per Link (1.19 D1, Migration 2240, services/event_rsvp_link_service.py): Schalter je
     # Termin, Standard an (R1); vertrauliche Termine erzwingt der Dienst aus.
     rsvp_link_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     attendance_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -852,7 +852,7 @@ class EventAttendance(Base):
 
 
 class EventRsvpToken(Base):
-    """Persönlicher Link einer eingeladenen Person auf einen Termin (1.19 D1, Migration 2230,
+    """Persönlicher Link einer eingeladenen Person auf einen Termin (1.19 D1, Migration 2240,
     services/event_rsvp_link_service.py). Nur der SHA-256-Hash wird gespeichert; der Klartext steht nur
     in der Mail (``/termin#token=…``)."""
 
