@@ -479,7 +479,8 @@
     "vat_period_settled": "La période TVA de cette date est déjà décomptée. Choisis une date après « TVA décomptée jusqu’au ».",
     "vat_settled_future": "« TVA décomptée jusqu’au » ne doit pas être dans le futur.",
     "vat_settled_requires_vat": "« TVA décomptée jusqu’au » n’existe que pour les livres avec TVA.",
-    "vat_settled_invalid": "La date n’est pas valable."
+    "vat_settled_invalid": "La date n’est pas valable.",
+    "bank_line_transfer": "Ce virement a été comptabilisé par le rapprochement du relevé. Veuillez choisir « Annuler » sur cette ligne."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -1785,7 +1786,7 @@
       "unclear": "incertain"
     },
     "statementHeader": "Extrait {account} · {from}–{to} · {lines, plural, one {# ligne} other {# lignes}} · {format}",
-    "crossBook": "autre livre",
+    "crossBook": "autre livre – hocX y comptabilise le paiement et un virement vers ce compte",
     "confirm": "Confirmer",
     "otherInvoice": "Autre facture",
     "asBooking": "Comme écriture",
@@ -1848,7 +1849,12 @@
       "invoice_not_open": "La facture n'est pas ouverte.",
       "invoice_settled": "La facture est déjà réglée.",
       "vat_period_settled": "La période TVA de cette date est déjà décomptée.",
-      "supplier_vat_period_settled": "La TVA est décomptée jusqu’à aujourd’hui ; l’escompte de ce paiement ne peut être comptabilisé qu’à partir de demain."
+      "supplier_vat_period_settled": "La TVA est décomptée jusqu’à aujourd’hui ; l’escompte de ce paiement ne peut être comptabilisé qu’à partir de demain.",
+      "cross_book_fiscal_year_closed": "L’exercice de l’un des deux livres est clôturé ; le virement entre les livres n’est pas possible.",
+      "cross_book_cross_currency": "Les comptes de trésorerie des deux livres ont des devises différentes.",
+      "cross_book_book_archived": "L’un des deux livres est archivé.",
+      "cross_book_already_reversed": "Le virement de ce paiement est déjà extourné.",
+      "cross_book_same_book": "Le compte de trésorerie de l’autre livre appartient au même livre que le compte bancaire."
     },
     "stageCount": "Nombre de niveaux",
     "stageCountOption": "{count, plural, one {# niveau} other {# niveaux}}",
@@ -1859,7 +1865,10 @@
       "reminder": "Rappel de paiement",
       "dunning_first": "1er rappel",
       "dunning_last": "Dernier rappel"
-    }
+    },
+    "stage1Days": "1er rappel après (jours)",
+    "stage2Days": "2e rappel après (jours)",
+    "secondStage": "Deuxième rappel"
   },
   "reminders": {
     "tab": "Rappels",
@@ -2169,7 +2178,8 @@
       "to_account_book_mismatch": "Le compte cible n’appartient pas au livre cible choisi.",
       "generic": "Le transfert n’a pas pu être enregistré."
     },
-    "accountsLoadFailed": "Les comptes n’ont pas pu être chargés. Veuillez choisir à nouveau le livre ou réessayer plus tard."
+    "accountsLoadFailed": "Les comptes n’ont pas pu être chargés. Veuillez choisir à nouveau le livre ou réessayer plus tard.",
+    "linkedTo": "Transfert interne ↔ {book}"
   },
   "handover": {
     "lead": "Lors d'un changement de caissier ou pour le contrôle par le vérificateur : figer le solde par compte de liquidités à la date de référence et le faire confirmer par les deux parties.",

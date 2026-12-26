@@ -35,7 +35,7 @@ audit = AuditService()
 def _transfer_exc(exc: TransferError) -> HTTPException:
     if exc.code in ("account_not_found", "transfer_not_found"):
         return HTTPException(status_code=404, detail={"code": exc.code, "message": str(exc)})
-    if exc.code in ("fiscal_year_closed", "already_reversed"):
+    if exc.code in ("fiscal_year_closed", "already_reversed", "bank_line_transfer"):
         return HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)})
     return HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)})
 

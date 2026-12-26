@@ -213,3 +213,14 @@ describe("Belege (1.16)", () => {
     expect(await screen.findByRole("button", { name: "2 Belege zu «Raummiete»" })).toBeInTheDocument();
   });
 });
+
+describe("Innentransfer (1.19 C2)", () => {
+  it("zeigt bei einem Umbuchungs-Bein die Gegenseite als Link ins andere Buch", async () => {
+    const leg = { ...expense, id: "tx-9", description: "Übertrag", transfer_group: "tg-1", transfer_counterpart_book_id: "book-2",
+      transfer_counterpart_book_name: "Lagerkasse", transfer_counterpart_id: "tx-10", locked_reason: "transfer_leg" };
+    fetchMock.mockImplementation((url: string) => Promise.resolve(url === "/api/finance/accounts" ? [account] : url.includes("/transactions") ? [leg] : null));
+    render(<FinancesView initialAccounts={[account]} currency="CHF" canWrite />);
+    const link = await screen.findByRole("link", { name: "Innentransfer ↔ Lagerkasse" });
+    expect(link).toHaveAttribute("href", "/finances?book=book-2");
+  });
+});

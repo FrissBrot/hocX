@@ -479,7 +479,8 @@
     "vat_period_settled": "Il periodo IVA di questa data è già conteggiato. Scegli una data dopo «IVA conteggiata fino al».",
     "vat_settled_future": "«IVA conteggiata fino al» non può essere nel futuro.",
     "vat_settled_requires_vat": "«IVA conteggiata fino al» esiste solo per i libri con IVA.",
-    "vat_settled_invalid": "La data non è valida."
+    "vat_settled_invalid": "La data non è valida.",
+    "bank_line_transfer": "Questo giroconto è stato registrato dalla riconciliazione dell’estratto. Scegli «Annulla» su quella riga."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -1785,7 +1786,7 @@
       "unclear": "incerto"
     },
     "statementHeader": "Estratto {account} · {from}–{to} · {lines, plural, one {# riga} other {# righe}} · {format}",
-    "crossBook": "altro libro",
+    "crossBook": "altro libro – hocX vi registra il pagamento e un giroconto su questo conto",
     "confirm": "Conferma",
     "otherInvoice": "Altra fattura",
     "asBooking": "Come registrazione",
@@ -1848,7 +1849,12 @@
       "invoice_not_open": "La fattura non è aperta.",
       "invoice_settled": "La fattura è già saldata.",
       "vat_period_settled": "Il periodo IVA di questa data è già conteggiato.",
-      "supplier_vat_period_settled": "L’IVA è conteggiata fino a oggi; lo sconto di questo pagamento si può registrare solo da domani."
+      "supplier_vat_period_settled": "L’IVA è conteggiata fino a oggi; lo sconto di questo pagamento si può registrare solo da domani.",
+      "cross_book_fiscal_year_closed": "L’esercizio di uno dei due libri è chiuso; il giroconto tra i libri non è possibile.",
+      "cross_book_cross_currency": "I conti di liquidità dei due libri hanno valute diverse.",
+      "cross_book_book_archived": "Uno dei due libri è archiviato.",
+      "cross_book_already_reversed": "Il giroconto di questo pagamento è già stornato.",
+      "cross_book_same_book": "Il conto di liquidità dell’altro libro appartiene allo stesso libro del conto bancario."
     },
     "stageCount": "Numero di livelli",
     "stageCountOption": "{count, plural, one {# livello} other {# livelli}}",
@@ -1859,7 +1865,10 @@
       "reminder": "Promemoria di pagamento",
       "dunning_first": "1° sollecito",
       "dunning_last": "Ultimo sollecito"
-    }
+    },
+    "stage1Days": "1° sollecito dopo (giorni)",
+    "stage2Days": "2° sollecito dopo (giorni)",
+    "secondStage": "Secondo sollecito"
   },
   "reminders": {
     "tab": "Solleciti",
@@ -2169,7 +2178,8 @@
       "to_account_book_mismatch": "Il conto di destinazione non appartiene al libro di destinazione scelto.",
       "generic": "Impossibile registrare il trasferimento."
     },
-    "accountsLoadFailed": "Impossibile caricare i conti. Scegli di nuovo il libro o riprova più tardi."
+    "accountsLoadFailed": "Impossibile caricare i conti. Scegli di nuovo il libro o riprova più tardi.",
+    "linkedTo": "Trasferimento interno ↔ {book}"
   },
   "handover": {
     "lead": "Al cambio del cassiere o per la verifica del revisore: fissare il saldo per ogni conto di cassa alla data di riferimento e farlo confermare da entrambe le parti.",
