@@ -103,6 +103,7 @@ GLOBAL_LEASE_SECONDS = 240
 # Pfad der «Gefilterten Liste» je Zähl-Werkzeug (fest, relativ zur App)
 CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/events", "stats_overview": "/statistics",
                               "finance_numbers": "/finances/reports", "finance_vat": "/finances/invoices",
+                              "finance_consolidated": "/finances/reports",
                               "finance_payables": "/finances/supplier-invoices",
                               "finance_supplier_invoices": "/finances/supplier-invoices"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
@@ -151,7 +152,7 @@ DATA_SYSTEM = (
     "Leiterlisten und Protokolle, die als Datei (Word, PDF, Tabelle) abgelegt sind -> file_text_search mit einem "
     "Stichwort (z. B. «Gruppe», «Einteilung»), dann file_get_text; Finanzzahlen (Ergebnis, "
     "Ertrag, Aufwand je Geschäftsjahr, offene/überfällige Rechnungen, bezahlte Beiträge, Kontoauszüge zur Prüfung, "
-    "Saldo je Geldkonto) -> finance_numbers; Mehrwertsteuer und Vorsteuer je Satz in einem Quartal/Semester/Zeitraum, "
+    "Saldo je Geldkonto) -> finance_numbers; Ergebnis/Ertrag/Aufwand der ganzen Organisation über alle Bücher zusammen (konsolidiert, ohne Umbuchungen zwischen Büchern) für einen Zeitraum -> finance_consolidated; Mehrwertsteuer und Vorsteuer je Satz in einem Quartal/Semester/Zeitraum, "
     "bis wann die MWST abgerechnet ist -> finance_vat; wie viele Lieferantenrechnungen offen/überfällig/diese Woche fällig sind und was wir Lieferanten "
     "insgesamt schulden (Anzahl, Summe) -> finance_payables; welche einzelnen Lieferantenrechnungen (welche fällig/"
     "überfällig, Skonto, bezahlt, zur Freigabe) -> finance_supplier_invoices; welchen Lieferanten wir etwas schulden "
@@ -171,7 +172,7 @@ DATA_SYSTEM = (
     "date_from/date_to des Sitzungsdatums als Platzhalter {{z1.anwesenheit.anwesend}}, sonst lass die Anwesenheit weg. "
     "Nicht die ganze Teilnehmerliste abschreiben.\n"
     "3. Zahlen rechnet hocX. Bei jeder Frage nach einer Anzahl, Summe oder Quote rufe ein Zähl-Werkzeug auf (todo_stats, "
-    "attendance_stats, stats_overview, finance_numbers, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
+    "attendance_stats, stats_overview, finance_numbers, finance_consolidated, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
     "{{Kennung.Feld}} aus dessen Block «zahlen», z. B. {{z1.ueberfaellig}} oder {{z2.anwesenheit.anwesend}}. Schreibe nie "
     "eine Zahl selbst und zähle nie Zeilen; hocX entfernt freie Zahlen. number_card: Kennung dieses Blocks (z. B. z1), "
     "sonst leer. Geldbeträge der finance_-Werkzeuge und der Kostenstelle von project_get (Ergebnis, Ertrag, Aufwand, Budget, Summen, Saldo) kommen bereits als "
