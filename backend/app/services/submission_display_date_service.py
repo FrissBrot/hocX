@@ -43,6 +43,7 @@ from app.models.entities import (
     SubmissionUploadFile,
 )
 from app.services.capture_date import own_capture_date, upload_day
+from app.services.media_kind import is_photo_mime, photo_sql
 from app.services.content_access import INTERNAL, effective_level, stored_file_app_clause
 
 APPLY_BATCH = 1000
@@ -106,7 +107,7 @@ def apply_pending(db: Session, *, batch: int = APPLY_BATCH, tenant_id: int | Non
             event is not None
             and _event_allows(event)
             and event.event_date <= today
-            and (stored_file.mime_type or "").startswith("image/")
+            and is_photo_mime(stored_file.mime_type)
             and stored_file.scan_status == "clean"
             and stored_file.deleted_at is None
             and stored_file.tenant_id == event.tenant_id
@@ -195,7 +196,7 @@ def list_notices(
             )
             .join(SubmissionUploadFile, SubmissionUploadFile.upload_id == SubmissionDisplayDateNotice.upload_id)
             .join(StoredFile, StoredFile.id == SubmissionUploadFile.stored_file_id)
-            .where(SubmissionDisplayDateNotice.id.in_([notice.id for notice, _s, _n in rows]), StoredFile.mime_type.like("image/%"))
+            .where(SubmissionDisplayDateNotice.id.in_([notice.id for notice, _s, _n in rows]), photo_sql(StoredFile.mime_type))
             .group_by(SubmissionDisplayDateNotice.id)
         )
     }
