@@ -241,6 +241,7 @@ _USES_RULE = re.compile(
 )
 # Stellen ohne Ausgabe an eine Person bzw. mit eigener Regel - mit Begründung (neue Stelle = roter Test)
 REVIEWED_WITHOUT_SCOPE = {
+    "notifications/event_reminders.py": "Erinnerungs-Job (1.19 D2, System): Termine je Mandant; Mail/Glocke beim Versand neutral ab «vertraulich» (notification_classification)",
     "notifications/todos.py": "nur Element-Bezug einer Abgabe (EXISTS), kein Termininhalt",
     "public_links/providers.py": "Zugangslinks (1.19 D1): Termine mit persönlichen An-/Abmelde-Links, nur bis «intern» über Clearance.share (Kanal share), Titel/Datum für Admins",
     "repositories/submission_repository.py": "Abgabe-Elemente: Bezeichnung über submission_service (label_shown_everywhere)",
