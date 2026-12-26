@@ -503,6 +503,21 @@
       "noneLeft": "hocX rappelle {days} jours avant ; plus aucun rappel prévu pour ce rendez-vous.",
       "eventOff": "Les personnes invitées ne reçoivent pas de rappel pour ce rendez-vous.",
       "none": "Pas de rappel (rendez-vous annulé ou présences clôturées)."
+    },
+    "byLink": "par lien",
+    "rsvpLink": {
+      "label": "Autoriser l’inscription/la désinscription par lien",
+      "help": "Les personnes invitées reçoivent un lien personnel dans le rappel et l’invitation – même sans compte. Il est valable jusqu’à la clôture des inscriptions ou au début de l’événement et expire 7 jours après.",
+      "confidential": "Les événements confidentiels ne peuvent jamais recevoir de réponse par lien.",
+      "active": "{count, plural, =0 {Aucun lien envoyé} one {# lien actif} other {# liens actifs}}",
+      "answered": "{count, plural, =0 {aucune réponse par lien} one {# réponse par lien} other {# réponses par lien}}",
+      "revoke": "Retirer les liens",
+      "revokeConfirm": "Retirer tous les liens personnels de cet événement ? Ils cessent immédiatement de fonctionner. De nouveaux liens arrivent avec le prochain rappel ou la prochaine invitation.",
+      "revoked": "Liens retirés",
+      "summaryLabel": "Par lien",
+      "summaryOn": "autorisé",
+      "summaryOff": "désactivé",
+      "summaryConfidential": "jamais (confidentiel)"
     }
   },
   "classification": {

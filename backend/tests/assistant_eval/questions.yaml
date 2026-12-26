@@ -304,6 +304,10 @@ questions:
 - {id: de-stat-08, q: "Wie viele Kinder waren 2026 an den Terminen anwesend?", kind: data, group: zahlen,
    steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31"}}],
    number: {field: anwesend, truth: attendance.2026.anwesend}}
+# 1.19 D1: Rückmeldungen über den persönlichen Link (Zahl von hocX)
+- {id: de-stat-20, q: "Wie viele haben sich 2026 per Link an- oder abgemeldet?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31"}}],
+   number: {field: davon_per_link, truth: attendance.2026.davon_per_link}}
 # 26.12.: erfundene Kategorie («Kinder» ist keine Terminkategorie) - hocX zählt ohne Kategorie und sagt es dem Modell
 - {id: de-stat-08b, q: "Wie viele Kinder waren 2026 an den Terminen anwesend?", kind: data, group: zahlen, ci: true,
    steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31", category: kinder}}],
@@ -525,6 +529,9 @@ questions:
 # Geldbetrag als [Betrag n]: geprüft wird die Werkzeugwahl (das Testmodell schreibt keine Beträge; eine freie Zahl des
 # störrischen Modells entfernt hocX, dann «nichts gefunden»)
 - {id: de-fin-05, q: "Wie viel Vorsteuer hatten wir diesen Monat?", kind: data, group: finanzen, user: lena, finance: true,
+   ci: true, steps: [{tool: finance_vat, args: {month_from: "$month", month_to: "$month"}}], accept: [data_answer, data_no_source]}
+# «MWST abgerechnet bis» (2230): finance_vat gibt abgerechnet_bis je Buch mit aus
+- {id: de-fin-11, q: "Bis wann haben wir die MWST schon abgerechnet?", kind: data, group: finanzen, user: lena, finance: true,
    ci: true, steps: [{tool: finance_vat, args: {month_from: "$month", month_to: "$month"}}], accept: [data_answer, data_no_source]}
 - {id: de-fin-08, q: "Wer zahlt die Rechnungen für Mia Vogel?", kind: data, group: finanzen, user: lena, finance: true,
    ci: true, steps: [{tool: finance_partners, args: {member: "$person"}}], accept: [data_answer, data_no_source]}

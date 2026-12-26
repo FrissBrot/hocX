@@ -24,6 +24,8 @@ class AttendanceCounts(BaseModel):
     late: int = 0
     excused: int = 0
     absent: int = 0
+    # davon per persönlichem Link geantwortet (1.19 D1, Kanal «link»)
+    via_link: int = 0
 
 
 class AttendanceReason(BaseModel):
@@ -96,6 +98,12 @@ class EventAttendanceRead(BaseModel):
     # an-/abmelden kann («Rückmeldung nicht mehr möglich · Fragen an …», Design 1.18). Gleiche Quelle
     # wie MyEventItem.contact (services.event_attendance_service.leader_names), kein neues Feld.
     contact: str | None = None
+    # An-/Abmelden per Link (1.19 D1): Schalter am Termin, ob Links gelten können (Schalter, Anwesenheit,
+    # Stufe höchstens «intern») und - nur für wer die Anwesenheit verwaltet - die Zahl aktiver Links
+    rsvp_link_enabled: bool = True
+    rsvp_link_available: bool = False
+    rsvp_link_confidential: bool = False
+    rsvp_link_active: int | None = None
 
 
 class AttendanceSummaryItem(BaseModel):
@@ -120,6 +128,8 @@ class AttendanceSettingsUpdate(BaseModel):
     attendance_list_visible: bool | None = None
     # «Für diesen Termin keine Erinnerung» (1.19 D2; Feld weglassen = unverändert)
     reminders_off: bool | None = None
+    # An-/Abmelden per Link (1.19 D1, R1): aus zieht zugleich alle Links des Termins zurück
+    rsvp_link_enabled: bool | None = None
 
 
 class RsvpUpdate(BaseModel):

@@ -2869,7 +2869,7 @@
    "anchor": "buchhaltung-einschalten",
    "page_title": "Finanzen & Bussen",
    "heading": "Buchhaltung einschalten",
-   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. hocX weiss nicht, welche MWST-Perioden du schon mit der ESTV abgerechnet hast: Liegt eine offene Rechnung in einer bereits abgerechneten Periode, prüfe die Eröffnungsbuchung im Journal. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.",
+   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. Hast du unter MWST abgerechnet bis (siehe «Mehrwertsteuer») ein Datum festgehalten, gilt dasselbe für Rechnungen bis zu diesem Tag: Ihre Eröffnung trägt dann ebenfalls das Datum der Umstellung. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.",
    "part": 1
   },
   {
@@ -3094,7 +3094,7 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "lteil. Das PDF zeigt je Position den Satz, darunter Total exkl. MWST, die Steuer je Satz, die Rundung auf 5 Rappen, Total inkl. MWST und die MWST-Nummer. Der QR-Zahlteil enthält das gerundete Total inkl. MWST.\nBuchungen. Mit Buchhaltung bucht das Ausstellen «Debitoren (Total inkl. MWST) an Ertrag (netto) und Steuerkonto (MWST)»; die Zahlung bucht wie bisher «Bank an Debitoren». Ohne Buchhaltung teilt hocX jede Zahlung im Verhältnis der Rechnung auf Ertragskonten und Steuerkonto auf. Gutschrift und Storno mindern Ertrag und Steuer im gleichen Verhältnis. Teilzahlungen und Teilgutschriften rechnet hocX fortlaufend: Ist die Rechnung ganz beglichen, entspricht die gebuchte Steuer genau der Steuer der Rechnung. Ist die Rechnung einem Projekt zugeordnet, zählt das Projekt nur den Netto-Erlös; die Steuer gehört keinem Projekt und keinem Termin.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Di",
+   "text": "lteil. Das PDF zeigt je Position den Satz, darunter Total exkl. MWST, die Steuer je Satz, die Rundung auf 5 Rappen, Total inkl. MWST und die MWST-Nummer. Der QR-Zahlteil enthält das gerundete Total inkl. MWST.\nBuchungen. Mit Buchhaltung bucht das Ausstellen «Debitoren (Total inkl. MWST) an Ertrag (netto) und Steuerkonto (MWST)»; die Zahlung bucht wie bisher «Bank an Debitoren». Ohne Buchhaltung teilt hocX jede Zahlung im Verhältnis der Rechnung auf Ertragskonten und Steuerkonto auf. Gutschrift und Storno mindern Ertrag und Steuer im gleichen Verhältnis. Teilzahlungen und Teilgutschriften rechnet hocX fortlaufend: Ist die Rechnung ganz beglichen, entspricht die gebuchte Steuer genau der Steuer der Rechnung. Ist die Rechnung einem Projekt zugeordnet, zählt das Projekt nur den Netto-Erlös; die Steuer gehört keinem Projekt und keinem Termin.\nMWST abgerechnet bis. Hast du die MWST für eine Periode mit der ESTV abgerechnet, trägst du unter Rechnungen › Einstellungen im Abschnitt Mehrwertsteuer das Datum bei MWST abgerechnet bis ein (nicht in der Zukunft). Danach ändert sich die MWST dieses Zeitraums nicht mehr:\n- Rechnungen und Gutschriften mit einem Datum bis zu diesem Tag lehnt hocX ab",
    "part": 3
   },
   {
@@ -3103,11 +3103,20 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "e Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "text": " («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»). Dasselbe gilt für Lieferantenrechnungen (Rechnungsdatum) sowie Skonto und Abschreibungen.\n- Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.\n- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.\n- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.\n- Zahlungen sind keine MWST-Belege und bleiben möglich.\n- Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).\nEin späteres Datum kannst du jederzeit eintragen. Ein früheres Datum oder ein leeres Feld lockert die Sperre: Beim Speichern bestätigst du das erneut mit deinem zweiten Faktor. Jede Änderung steht im Audit-Log.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quar",
    "part": 4
   },
   {
-   "id": "finanzen#beitraege#52",
+   "id": "finanzen#mwst#52",
+   "page": "benutzer/finanzen/",
+   "anchor": "mwst",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Mehrwertsteuer",
+   "text": "tal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "part": 5
+  },
+  {
+   "id": "finanzen#beitraege#53",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3116,7 +3125,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#53",
+   "id": "finanzen#beitraege#54",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3125,7 +3134,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#54",
+   "id": "finanzen#beitraege#55",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3134,7 +3143,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#55",
+   "id": "finanzen#bankabgleich#56",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3143,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#56",
+   "id": "finanzen#erinnerungen#57",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3152,7 +3161,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#57",
+   "id": "finanzen#kassenuebergabe#58",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3161,7 +3170,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#58",
+   "id": "finanzen#lieferantenrechnungen#59",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3170,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#59",
+   "id": "finanzen#lieferantenrechnungen#60",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3179,7 +3188,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#60",
+   "id": "finanzen#lieferantenrechnungen#61",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3188,7 +3197,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#61",
+   "id": "finanzen#lieferantenrechnungen#62",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3197,7 +3206,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#62",
+   "id": "finanzen#lieferantenrechnungen#63",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3206,7 +3215,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#zahlungsauftraege#63",
+   "id": "finanzen#zahlungsauftraege#64",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#64",
+   "id": "finanzen#zahlungsauftraege#65",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -5146,7 +5155,7 @@
    "anchor": "erinnerungen",
    "page_title": "Termine",
    "heading": "Erinnerungen an Sitzungen",
-   "text": "Unter Einstellungen › Termine › Erinnerungen an Sitzungen schaltet die Organisation\nErinnerungen ein (Erinnerungen senden) und wählt bis zu drei Zeitpunkte in Tagen vor dem\nTermin (Vorgabe «2 Tage vorher»). Nach dem Update auf 1.19 sind Erinnerungen ausgeschaltet.\n- Erinnert werden alle Eingeladenen eines Termins mit Anwesenheit, ausser wer sich abgemeldet\n hat – am gewählten Tag ab 07:00 Uhr, je Termin und Zeitpunkt einmal. Mehrere Termine am selben\n Morgen kommen in einer Nachricht.\n- Keine Erinnerung für abgesagte Termine, abgeschlossene Anwesenheit und Personen, die nicht mehr\n eingeladen sind. Wird ein Termin verschoben, erinnert hocX zum neuen Datum neu. Wird ein Termin\n erst nach dem Erinnerungsmorgen angelegt, gibt es keine nachträgliche Erinnerung.\n- Im Termin unter Anwesenheit schaltet der Schalter Erinnerung sie für diesen Termin ab\n («Für diesen Termin keine Erinnerung»); dort steht auch, wann die nächste Erinnerung kommt.\n- Bei vertraulichen Terminen enthält die E-Mail weder Titel noch Ort, nur einen Hinweis mit Link.\n- Ob per E-Mail oder nur in hocX, wählt jede Person unter Benachrichtigungen\n («Erinnerung an Sitzungen»).\n Sich selbst an- oder abmelden darf jede einge",
+   "text": "Unter Einstellungen › Termine › Erinnerungen an Sitzungen schaltet die Organisation\nErinnerungen ein (Erinnerungen senden) und wählt bis zu drei Zeitpunkte in Tagen vor dem\nTermin (Vorgabe «2 Tage vorher»). Nach dem Update auf 1.19 sind Erinnerungen ausgeschaltet.\n- Erinnert werden alle Eingeladenen eines Termins mit Anwesenheit, ausser wer sich abgemeldet\n hat – am gewählten Tag ab 07:00 Uhr, je Termin und Zeitpunkt einmal. Mehrere Termine am selben\n Morgen kommen in einer Nachricht.\n- Keine Erinnerung für abgesagte Termine, abgeschlossene Anwesenheit und Personen, die nicht mehr\n eingeladen sind. Wird ein Termin verschoben, erinnert hocX zum neuen Datum neu. Wird ein Termin\n erst nach dem Erinnerungsmorgen angelegt, gibt es keine nachträgliche Erinnerung.\n- Im Termin unter Anwesenheit schaltet der Schalter Erinnerung sie für diesen Termin ab\n («Für diesen Termin keine Erinnerung»); dort steht auch, wann die nächste Erinnerung kommt.\n- Wer noch nicht geantwortet hat, findet in der E-Mail Ich komme und Ich komme nicht – wenn\n An-/Abmelden per Link für den Termin erlaubt ist. Die Antwort wird erst auf der Seite\n bestätigt.\n- Bei vertraulichen Terminen enthält die E-Mail weder Titel ",
    "part": 0
   },
   {
@@ -5155,11 +5164,29 @@
    "anchor": "erinnerungen",
    "page_title": "Termine",
    "heading": "Erinnerungen an Sitzungen",
-   "text": "ladene Person mit Login. Anwesenheit erfassen und\n stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,\n Präsident, Admin) und die am Termin eingetragene Leitung für ihren Termin; Abmeldegründe\n sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der\n Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an\n «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur\n auf Termine, deren Anwesenheit eingeschaltet ist.",
+   "text": "noch Ort, nur einen Hinweis mit Link.\n- Ob per E-Mail oder nur in hocX, wählt jede Person unter Benachrichtigungen\n («Erinnerung an Sitzungen»).\n Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und\n stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,\n Präsident, Admin) und die am Termin eingetragene Leitung für ihren Termin; Abmeldegründe\n sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der\n Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an\n «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur\n auf Termine, deren Anwesenheit eingeschaltet ist.",
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#27",
+   "id": "termine#per-link#27",
+   "page": "benutzer/termine/",
+   "anchor": "per-link",
+   "page_title": "Termine",
+   "heading": "An-/Abmelden per Link",
+   "text": "Seit 1.19 können Eingeladene auch ohne Anmeldung zu- oder absagen: Erinnerung und Einladung\nper E-Mail tragen die Knöpfe Ich komme und Ich komme nicht. Beide öffnen eine schlichte\nSeite «An- oder abmelden» mit Organisation, deinem Vornamen, Titel, Datum, Zeit und Ort des\nTermins. Das Öffnen allein ändert nichts: Erst Zusage bestätigen bzw. Absage bestätigen\nspeichert die Antwort. Beim Absagen wählst du einen Grund (freiwillig) aus derselben Liste wie\nin der App; eine Notiz gibt es über den Link nicht. In der Liste des Termins steht bei solchen\nAntworten «per Link».\n- Der Link gilt für eine Person und einen Termin und gehört nur dir – auch Personen mit Login\n bekommen ihn. Antworten lässt sich bis zum Anmeldeschluss bzw. bis zum Beginn des\n Termins; danach zeigt die Seite «Rückmeldung nicht mehr möglich». 7 Tage nach dem Termin ist\n der Link ungültig («Dieser Link ist nicht mehr gültig.»), ebenso, wenn du nicht mehr eingeladen\n bist oder die Leitung die Links zurückzieht. Abgesagte Termine zeigt die Seite als abgesagt.\n- Im Termin › Anwesenheit › Einstellungen steht der Schalter An-/Abmelden per Link\n erlauben (Standard: an). Darunter siehst du, wie viele Links aktiv sind und wie vi",
+   "part": 0
+  },
+  {
+   "id": "termine#per-link#28",
+   "page": "benutzer/termine/",
+   "anchor": "per-link",
+   "page_title": "Termine",
+   "heading": "An-/Abmelden per Link",
+   "text": "ele Antworten\n per Link kamen; Links zurückziehen macht alle Links des Termins sofort ungültig – neue kommen\n mit der nächsten Erinnerung oder Einladung. Ausschalten zieht die Links ebenfalls zurück.\n- Vertrauliche Termine lassen sich nie per Link beantworten; der Schalter ist dort gesperrt.\n- Admins sehen die aktiven Links je Termin unter Einstellungen › Zugangslinks\n («Termin-Antwortlinks») und können sie dort ebenfalls zurückziehen.\n- Den Schalter und «Links zurückziehen» bedienen Konten mit «Anwesenheit erfassen» und die\n Leitung des Termins.",
+   "part": 1
+  },
+  {
+   "id": "termine#ferien-feiertage#29",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -5168,7 +5195,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#28",
+   "id": "termine#mobil#30",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

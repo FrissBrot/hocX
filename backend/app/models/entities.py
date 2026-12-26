@@ -70,7 +70,7 @@ class PublicationMixin:
 class Tenant(Base, TimestampMixin):
     __tablename__ = "tenant"
     __table_args__ = (
-        # Erinnerungen an Sitzungen (1.19 D2, Migration 2230): 1 bis 3 Zeitpunkte
+        # Erinnerungen an Sitzungen (1.19 D2, Migration 2250): 1 bis 3 Zeitpunkte
         CheckConstraint(
             "jsonb_typeof(event_reminder_config) = 'object' AND jsonb_typeof(event_reminder_config -> 'days') = 'array' "
             "AND jsonb_array_length(event_reminder_config -> 'days') BETWEEN 1 AND 3",
@@ -121,7 +121,7 @@ class Tenant(Base, TimestampMixin):
     # Anwesenheit pro Termin (1.16, Q6, Migration 1200): Eingeladene sehen Zu-/Absagen der anderen
     # (nie den Grund). Aus: nur Leitung/Protokollführung sieht die Liste.
     attendance_list_visible_to_invited: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
-    # Erinnerungen an Sitzungen/Termine (1.19 D2, Migration 2230): {"enabled": bool, "days": [1..3 Zahlen]},
+    # Erinnerungen an Sitzungen/Termine (1.19 D2, Migration 2250): {"enabled": bool, "days": [1..3 Zahlen]},
     # nach dem Update aus (R7), Vorgabe «2 Tage vorher» (R5); notifications/event_reminders.py
     event_reminder_config: Mapped[dict] = mapped_column(
         JSONB, nullable=False, server_default=text("""'{"enabled": false, "days": [2]}'::jsonb"""), default=lambda: {"enabled": False, "days": [2]},
@@ -792,8 +792,11 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
     # (tenant.attendance_list_visible_to_invited, «wie bisher»), True/False überschreibt sie. Server
     # erzwingt es in routes/event_attendance._read (list_visible_effective).
     attendance_list_visible: Mapped[bool | None] = mapped_column(Boolean)
-    # «Für diesen Termin keine Erinnerung» (1.19 D2, Migration 2230)
+    # «Für diesen Termin keine Erinnerung» (1.19 D2, Migration 2250)
     reminders_off: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # An-/Abmelden per Link (1.19 D1, Migration 2240, services/event_rsvp_link_service.py): Schalter je
+    # Termin, Standard an (R1); vertrauliche Termine erzwingt der Dienst aus.
+    rsvp_link_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     attendance_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attendance_closed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     # Herkunft (1.17, Migration 1410): Protokoll, in dem der Termin über «Termin verknüpfen › Neuen
@@ -861,6 +864,33 @@ class EventAttendance(Base):
     no_longer_invited: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+class EventRsvpToken(Base):
+    """Persönlicher Link einer eingeladenen Person auf einen Termin (1.19 D1, Migration 2240,
+    services/event_rsvp_link_service.py). Nur der SHA-256-Hash wird gespeichert; der Klartext steht nur
+    in der Mail (``/termin#token=…``)."""
+
+    __tablename__ = "event_rsvp_token"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_event_rsvp_token_hash"),
+        ForeignKeyConstraint(["tenant_id", "event_id"], ["event.tenant_id", "event.id"], ondelete="CASCADE", name="fk_event_rsvp_token_event"),
+        ForeignKeyConstraint(["tenant_id", "participant_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_event_rsvp_token_participant"),
+        CheckConstraint("char_length(token_hash) = 64", name="ck_event_rsvp_token_hash"),
+        Index("idx_event_rsvp_token_tenant", "tenant_id"),
+        Index("idx_event_rsvp_token_event", "event_id", "participant_id"),
+        Index("idx_event_rsvp_token_participant", "tenant_id", "participant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    event_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    participant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class EventAttendanceReason(Base):
@@ -2598,6 +2628,9 @@ class FinanceBook(Base):
     # ORM-Fremdschlüssel ergäbe einen Zyklus in der Flush-Reihenfolge).
     vat_account_id: Mapped[int | None] = mapped_column(BigInteger)
     vat_rounding_rappen: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
+    # MWST abgerechnet bis (2230): bis zu diesem Tag entsteht/ändert sich keine MWST-relevante Zahl mehr
+    # (fiscal_year_service.locked_until, Trigger hocx_vat_settled_guard); NULL = nichts festgehalten
+    vat_settled_until: Mapped[date | None] = mapped_column(Date)
     # Vier-Augen bei Lieferantenrechnungen (1.19 GP6, 2100): eine andere Person gibt frei, bevor bezahlt wird
     supplier_four_eyes: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Einmal-Job finance_opening_backfill (2190): offene Posten dieses doppischen Buchs noch zu eröffnen (Bestand vor 1.19)

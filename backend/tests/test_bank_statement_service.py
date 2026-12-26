@@ -12,6 +12,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
+from app.core.swiss_date import swiss_today
 from app.models.entities import (
     BankStatementImport,
     BankStatementLine,
@@ -31,7 +32,7 @@ pytestmark = pytest.mark.serial
 
 # Buchungsdatum in der jüngeren Vergangenheit (nicht in der Zukunft), damit das Geschäftsjahr
 # abschliessbar ist und die Buchungen in ein offenes Jahr fallen.
-_BOOK_DAY = (date.today().replace(day=1)).isoformat()
+_BOOK_DAY = (swiss_today().replace(day=1)).isoformat()
 
 
 def _camt(*txs: tuple[str, str], booking_date: str = _BOOK_DAY) -> bytes:
@@ -159,7 +160,7 @@ def test_undo_restores_invoice_and_balance(db):
     db.flush(); db.refresh(inv)
     assert inv.status == "paid" and _money_balance(db, bank.id) == 4995
 
-    svc.undo_line(db, line, actor_user_id=admin.user_id, today=date.today())
+    svc.undo_line(db, line, actor_user_id=admin.user_id, today=swiss_today())
     db.flush(); db.refresh(inv); db.refresh(line)
     assert inv.status == "issued"                       # Rechnung wieder offen
     assert line.status == "suggested" and line.invoice_payment_id is None
@@ -190,10 +191,10 @@ def test_undo_blocked_in_closed_year(db):
             FiscalYear.book_id == book.id, FiscalYear.start_date <= tx.transaction_date, FiscalYear.end_date >= tx.transaction_date
         )
     )
-    fiscal_year_service.close_year(db, tenant.id, book.id, fy.public_id, actor_user_id=admin.user_id, today=date.today())
+    fiscal_year_service.close_year(db, tenant.id, book.id, fy.public_id, actor_user_id=admin.user_id, today=swiss_today())
     db.flush()
     with pytest.raises(svc.BankStatementError) as exc:
-        svc.undo_line(db, line, actor_user_id=admin.user_id, today=date.today())
+        svc.undo_line(db, line, actor_user_id=admin.user_id, today=swiss_today())
     assert exc.value.code == "year_closed"
 
 
@@ -209,7 +210,7 @@ def test_overpayment_undo_restores_balance(db):
     db.flush(); db.refresh(inv)
     assert inv.status == "paid" and _money_balance(db, bank.id) == 5000
     assert len(line.booked_transaction_ids or []) == 2   # Zahlung + Überzahlungs-Rest
-    svc.undo_line(db, line, actor_user_id=admin.user_id, today=date.today())
+    svc.undo_line(db, line, actor_user_id=admin.user_id, today=swiss_today())
     db.flush(); db.refresh(inv)
     assert inv.status == "issued"
     assert _money_balance(db, bank.id) == 0              # Rest-Buchung ebenfalls storniert -> Saldo 0
@@ -277,7 +278,7 @@ def test_booked_ids_exclude_concurrent_foreign_payment(db, monkeypatch):
         # Fremde, gleichzeitig committende Zahlung auf demselben Geldkonto (grössere tx-id, im Fenster).
         tx = FinanceTransaction(
             account_id=bank.id, book_id=book.id, amount=Decimal("10.00"),
-            description="Fremde gleichzeitige Zahlung", transaction_date=date.today(),
+            description="Fremde gleichzeitige Zahlung", transaction_date=swiss_today(),
         )
         db_.add(tx)
         db_.flush()
@@ -307,7 +308,7 @@ def test_cashbook_payment_captures_all_split_transactions(db):
             {"description": "Spende", "quantity": 1, "unit_rappen": 2000, "income_account_id": income_pid(db, book.id, "donations")},
         ],
     )
-    issue = date.today() - timedelta(days=int(book.payment_terms_days or 30))
+    issue = swiss_today() - timedelta(days=int(book.payment_terms_days or 30))
     invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id, issue_date=issue)
     db.flush(); db.refresh(inv)
     rec = svc.import_statement(db, tenant_id=tenant.id, finance_account=bank, actor_user_id=admin.user_id,
@@ -325,6 +326,6 @@ def test_cashbook_payment_captures_all_split_transactions(db):
     assert sum(int(round(tx.amount * 100)) for tx in txs) == 5000
     assert _money_balance(db, bank.id) == 5000
     # Rückgängig storniert BEIDE Splits -> Saldo 0, Rechnung wieder offen.
-    svc.undo_line(db, line, actor_user_id=admin.user_id, today=date.today())
+    svc.undo_line(db, line, actor_user_id=admin.user_id, today=swiss_today())
     db.flush(); db.refresh(inv)
     assert inv.status == "issued" and _money_balance(db, bank.id) == 0

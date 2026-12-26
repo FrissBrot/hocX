@@ -173,6 +173,49 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
     />
   );
 
+  // An-/Abmelden per Link (1.19 D1, R1): Schalter je Termin, vertrauliche Termine nie; «Links
+  // zurückziehen» macht alle persönlichen Links des Termins ungültig (neue kommen mit der nächsten Mail)
+  async function revokeRsvpLinks() {
+    const ok = await confirm({ message: t("rsvpLink.revokeConfirm"), confirmLabel: t("rsvpLink.revoke") });
+    if (!ok) return;
+    await call(`${base}/rsvp-links/revoke`, { method: "POST" }, t("rsvpLink.revoked")).catch(() => undefined);
+  }
+
+  const rsvpLinkOn = data.rsvp_link_enabled && !data.rsvp_link_confidential;
+  const rsvpLinkSection = (
+    <div className="field-stack event-att-link" data-help-id="events.attendance.rsvp_link">
+      <div className="event-att-toggle">
+        <span>
+          <strong id="event-attendance-link-label">{t("rsvpLink.label")}</strong>
+          <small>{data.rsvp_link_confidential ? t("rsvpLink.confidential") : t("rsvpLink.help")}</small>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          className={`event-att-switch${rsvpLinkOn ? " event-att-switch-on" : ""}`}
+          aria-checked={rsvpLinkOn}
+          aria-labelledby="event-attendance-link-label"
+          disabled={busy || data.rsvp_link_confidential}
+          onClick={() => saveSettings({ rsvp_link_enabled: !data.rsvp_link_enabled })}
+        />
+      </div>
+      {rsvpLinkOn ? (
+        <div className="event-att-link-foot">
+          <span className="field-help">
+            {t("rsvpLink.active", { count: data.rsvp_link_active ?? 0 })}
+            {" · "}
+            {t("rsvpLink.answered", { count: data.counts.via_link ?? 0 })}
+          </span>
+          {(data.rsvp_link_active ?? 0) > 0 ? (
+            <button type="button" className="button-secondary" disabled={busy} onClick={() => void revokeRsvpLinks()}>
+              {t("rsvpLink.revoke")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+
   // ── Aus: Karte mit Schalter, drei Schritten und Vorgabe ─────────────
   if (!data.attendance_enabled) {
     if (!canManage) return <StatusBanner tone="neutral" message={t("disabledHint")} />;
@@ -387,6 +430,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
                       <small>{t(`reasons.${row.reason.category}`)}{row.reason.note ? ` – ${row.reason.note}` : ""}</small>
                     ) : null}
                     {row.rsvp_channel === "leitung" ? <small>{t("byLeader")}</small> : null}
+                    {row.rsvp_channel === "link" && row.rsvp ? <small>{t("byLink")}</small> : null}
                   </span>
                   {withStatus ? (
                     <span className="event-att-status-cell">
@@ -564,6 +608,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
               </span>
             </div>
           </div>
+          {rsvpLinkSection}
           <div className="event-att-setfoot">
             <span>{t("onlyThisEvent")}</span>
             {tagDefaultButton}
@@ -589,6 +634,10 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
               {formatDateTime(data.rsvp_deadline_at, locale)}
             </span>
           ) : null}
+          <span className="event-att-summary-item">
+            <small>{t("rsvpLink.summaryLabel")}</small>
+            {data.rsvp_link_confidential ? t("rsvpLink.summaryConfidential") : data.rsvp_link_enabled ? t("rsvpLink.summaryOn") : t("rsvpLink.summaryOff")}
+          </span>
           <span className="event-att-summary-item">
             <small>{t("summaryDefault")}</small>
             {defaultShort}

@@ -11,6 +11,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Select } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import { useToast } from "@/contexts/toast-context";
@@ -135,6 +136,9 @@ export function VatReportPanel({ bk, currency }: { bk: (path: string) => string;
         <p className="field-help">{t("rangeInvalid")}</p>
       )}
 
+      {report?.settled_until ? (
+        <StatusBanner tone="info" message={t("settledUntil", { date: formatDate(report.settled_until) })} />
+      ) : null}
       {report ? (
         <section className="finance-invoices-tiles" aria-label={t("tilesAria")}>
           <StatTile label={t("net")} value={money(report.net_rappen)} />

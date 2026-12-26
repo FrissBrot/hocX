@@ -19,6 +19,8 @@ export type AttendanceCounts = {
   late: number;
   excused: number;
   absent: number;
+  /** davon per persönlichem Link geantwortet (1.19 D1) */
+  via_link?: number;
 };
 
 export type AttendanceReason = { category: ReasonCategory; note: string | null };
@@ -73,6 +75,11 @@ export type EventAttendance = {
   protocols: { id: string; title: string | null; status: string }[];
   /** Ansprechperson(en) des Termins; nur gesetzt, wenn nicht mehr an-/abgemeldet werden kann (Design 1.18). */
   contact: string | null;
+  /** An-/Abmelden per Link (1.19 D1): Schalter, gilt tatsächlich (Anwesenheit, Stufe ≤ intern), vertraulich, aktive Links (nur Verwaltung) */
+  rsvp_link_enabled: boolean;
+  rsvp_link_available: boolean;
+  rsvp_link_confidential: boolean;
+  rsvp_link_active: number | null;
 };
 
 export type AttendanceSummaryItem = {

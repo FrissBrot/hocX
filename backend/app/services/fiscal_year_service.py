@@ -318,15 +318,37 @@ def booking_date_in_open_year(db: Session, tenant_id: int, book_id: int, today: 
     return on
 
 
-def locked_until(db: Session, book_id: int) -> date | None:
-    """Letzter Tag, bis zu dem ein Buch für nachträgliche Ertrags-/Aufwands- und MWST-Buchungen gesperrt ist.
+def vat_settled_until(db: Session, book_id: int) -> date | None:
+    """«MWST abgerechnet bis» des Buchs (2230, Entscheid Nutzer 25.12.2026), NULL = nichts festgehalten."""
+    from app.models.entities import FinanceBook
 
-    Gesperrt ist ein Tag, wenn sein Geschäftsjahr abgeschlossen ist ODER seine MWST-Periode schon abgerechnet ist.
-    hocX kennt keine MWST-Abrechnung (Entscheid 22.12.2026, ``invoice_vat_service``: nur Ausweis und Auswertung je
-    Zeitraum, abgerechnet wird ausserhalb) und deshalb kein Kennzeichen «Periode abgerechnet»; massgebend ist heute
-    allein der Jahresabschluss (``closed_until``). Kommt ein solches Kennzeichen dazu (z. B. «MWST abgerechnet bis» je
-    Buch), gehört es hierher (Maximum beider Daten)."""
-    return closed_until(db, book_id)
+    return db.scalar(select(FinanceBook.vat_settled_until).where(FinanceBook.id == book_id))
+
+
+def locked_until(db: Session, book_id: int) -> date | None:
+    """Letzter Tag, bis zu dem ein Buch für nachträgliche Ertrags-/Aufwands- und MWST-Buchungen gesperrt ist: das
+    spätere von Jahresabschluss (``closed_until``) und «MWST abgerechnet bis» (``vat_settled_until``)."""
+    dates = [d for d in (closed_until(db, book_id), vat_settled_until(db, book_id)) if d is not None]
+    return max(dates) if dates else None
+
+
+def vat_settled_for(db: Session, book_id: int, on: date) -> date | None:
+    """Das Sperrdatum «MWST abgerechnet bis», wenn ``on`` darin liegt (neue Rechnung/Gutschrift/Minderung ablehnen),
+    sonst None."""
+    until = vat_settled_until(db, book_id)
+    return until if until is not None and on <= until else None
+
+
+def booking_date_after_lock(db: Session, tenant_id: int, book_id: int, on: date) -> date:
+    """Datum für MWST-wirksame Gegenbuchungen (Storno, Rückbuchung einer Minderung): ``on``, oder - liegt es im
+    abgeschlossenen Jahr bzw. in der abgerechneten MWST-Periode - der erste offene Tag danach (Jahr bei Bedarf
+    angelegt), wie ``booking_date_in_open_year`` beim Jahresabschluss."""
+    until = locked_until(db, book_id)
+    if until is None or on > until:
+        return on
+    after = until + timedelta(days=1)
+    ensure_years(db, tenant_id, book_id, upto=after, today=on)
+    return after
 
 
 def opening_date(db: Session, tenant_id: int, book_id: int, document_date: date | None,
@@ -334,18 +356,18 @@ def opening_date(db: Session, tenant_id: int, book_id: int, document_date: date 
     """Datum der Eröffnungsbuchung eines offenen Postens beim Wechsel Kassenbuch → doppelt (Entscheid Nutzer 25.12.2026).
 
     Belegdatum (Rechnungsdatum), solange es nicht gesperrt ist (``locked_until``: Geschäftsjahr offen und MWST-Periode
-    nicht abgerechnet). Sonst der Tag der Umstellung (``switch_date``, Standard heute: beim Einschalten der Umstelltag,
+    nicht abgerechnet, «MWST abgerechnet bis»). Sonst der Tag der Umstellung (``switch_date``, Standard heute: beim Einschalten der Umstelltag,
     beim Einmal-Job und beim Nachholen vor Zahlung/Gutschrift/Rückgängig der Tag der Ausführung - eine frühere Umstellung
     ist nicht gespeichert und läge selbst in einer womöglich abgerechneten Periode; beim Nachholen vor einer
     rückdatierten Zahlung/Gutschrift deren Datum, damit die Eröffnung nie nach ihr liegt). So fallen Ertrag/Aufwand und MWST nie
     in eine gesperrte Vorperiode. Ist auch der Umstelltag gesperrt (vorzeitiger Jahresabschluss), gilt der erste offene
-    Tag danach (``booking_date_in_open_year``)."""
+    Tag danach (``booking_date_after_lock``)."""
     switch = switch_date or swiss_today()
     if document_date is not None:
         until = locked_until(db, book_id)
         if until is None or document_date > until:
             return document_date
-    return booking_date_in_open_year(db, tenant_id, book_id, switch)
+    return booking_date_after_lock(db, tenant_id, book_id, switch)
 
 
 def count_for_cycle(db: Session, cycle_config_id: int) -> int:

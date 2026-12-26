@@ -3125,6 +3125,16 @@
         "meetings.read"
       ]
     },
+    "POST /api/events/{event_id}/attendance/rsvp-links/revoke": {
+      "handler": "event_attendance.revoke_rsvp_links",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
     "PUT /api/events/{event_id}/attendance/settings": {
       "handler": "event_attendance.put_attendance_settings",
       "requires_if": [
@@ -7329,6 +7339,14 @@
       "handler": "public_catalog.get_public_customer_logo",
       "note": "Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404",
       "serves_files": true
+    },
+    "POST /api/public/event-rsvp/answer": {
+      "handler": "public_event_rsvp.answer_rsvp",
+      "note": "persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service)"
+    },
+    "POST /api/public/event-rsvp/view": {
+      "handler": "public_event_rsvp.view_rsvp",
+      "note": "persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service)"
     },
     "GET /api/public/mail-logo/{key}.png": {
       "handler": "public_catalog.get_mail_logo",

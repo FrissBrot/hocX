@@ -4,8 +4,8 @@
   Termin (Versand ab 07:00 Ortszeit). Nach dem Update aus (Entscheid R7), Vorgabe «2 Tage vorher» (R5).
 - ``event.reminders_off``: «Für diesen Termin keine Erinnerung» (R8).
 
-Revision ID: 2230_event_reminders
-Revises: 2220_submission_arrival_notify
+Revision ID: 2250_event_reminders
+Revises: 2240_event_rsvp_token
 Create Date: 2026-12-26
 """
 
@@ -13,8 +13,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision = "2230_event_reminders"
-down_revision = "2220_submission_arrival_notify"
+revision = "2250_event_reminders"
+down_revision = "2240_event_rsvp_token"
 branch_labels = None
 depends_on = None
 

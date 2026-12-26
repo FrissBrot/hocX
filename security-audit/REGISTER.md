@@ -291,6 +291,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 |---|---|---|---|---|
 | AS-01 | P2 | Login-Sperren (Stufe 4 automatisch, Stufe 5 manuell, Netz-Fingerprint) und ihr Wiederholungszähler lagen nur im flüchtigen Redis (tmpfs ohne Snapshot): jeder Neustart bzw. Deploy hob aktive Sperren auf und setzte die Eskalation zurück. Jetzt zusätzlich in der Datenbank (nur Pseudonyme, RLS nur Systemkontext, kein Zugriff für Connector/Assistent), Redis bleibt Lesepfad mit Abgleich nach Kaltstart; Aufheben wirkt auf beide; Redis-Ausfall bleibt fail-closed für unbekannte Geräte | umgesetzt (1.19) | `backend/alembic/versions/2160_auth_block_persist.py`, `backend/app/auth_security/blocks.py` (`_ensure_synced`, `_store`, `clear`, `purge`), Tests `backend/tests/test_auth_blocks_persist.py`, `backend/tests/test_migration_2160_auth_block_persist.py` |
 
+## Öffentliche Links 1.19 (D1, An-/Abmelden per Link)
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| RL-01 | P2 | Neuer Weg ohne Anmeldung: persönlicher Link, mit dem eine eingeladene Person für einen Termin zu- oder absagt. Umsetzung nach dem Muster des persönlichen Abgabe-Links: zufälliger Schlüssel, nur der Hash gespeichert, Schlüssel nur im URL-Fragment und im POST-Body; Öffnen ändert nichts, erst die Bestätigung schreibt (Kanal «link», auditiert ohne Grund); Grund nur aus fester Auswahl, keine freie Notiz; bei jedem Abruf neu geprüft (Widerruf, Ablauf 7 Tage nach dem Termin, Organisation gesperrt, Schalter, Anwesenheit, Stufe höchstens «intern», Person aktiv und eingeladen); jede ungültige Anfrage dieselbe Antwort; Rate-Limit je IP und je Link; Systemkontext nur für die Hash-Suche, danach Mandant des Links gebunden; Tabelle mit RLS und ohne Zugriff für Connector, Assistent, Abgabebox und Foto-Dienst; in der Zugangslinks-Übersicht registriert und widerrufbar | umgesetzt (1.19) | `backend/app/services/event_rsvp_link_service.py` (`issue`, `mail_links`, `resolve`, `answer`, `revoke_for_event`, `cleanup`), `backend/app/api/routes/public_event_rsvp.py`, `backend/app/public_links/providers.py` (`_event_rsvp`), Migration `backend/alembic/versions/2240_event_rsvp_token.py`; Tests `backend/tests/test_event_rsvp_link.py`, `backend/tests/test_migration_2240_event_rsvp_token.py`, `backend/tests/test_public_link_registry.py` |
+
 ## Nachtlauf- und Review-Funde 1.17
 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |

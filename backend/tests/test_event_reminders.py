@@ -200,3 +200,21 @@ def test_moved_start_time_sends_only_the_new_reminder(db, org, sent):
     dispatch.run(db)
     assert sorted(mail.to for mail in sent) == ["anna@erinnerung.example", "ben@erinnerung.example"]
     assert all("20:00" in mail.text for mail in sent)
+
+
+def test_open_invitees_get_rsvp_buttons_others_not(db, org, sent):
+    """D1: Knöpfe «Ich komme / Ich komme nicht» nur für Personen ohne Antwort; Link im Fragment."""
+    _enable_email(db)
+    _scan(db, MORNING)
+    db.execute(Notification.__table__.update().values(deliver_after=datetime.now(UTC) - timedelta(minutes=1)))
+    from unittest import mock
+
+    # Einladung prüft D1 über die Anwesenheitsansicht (Kreis); hier steht die Liste direkt in den Zeilen
+    with mock.patch("app.services.event_rsvp_link_service._now", return_value=MORNING), \
+            mock.patch("app.services.event_rsvp_link_service._invited", return_value=True):
+        dispatch.run(db)
+    by_to = {mail.to: mail for mail in sent}
+    open_mail, answered = by_to["ben@erinnerung.example"], by_to["anna@erinnerung.example"]
+    assert "#token=" in open_mail.text and "answer=yes" in open_mail.text and "answer=no" in open_mail.text
+    assert "#token=" not in answered.text
+    assert "?token=" not in open_mail.text  # nie in der Query

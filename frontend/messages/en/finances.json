@@ -475,7 +475,11 @@
     "vat_report_range": "Invalid period: the end is before the start or the period is longer than three years.",
     "supplier_invoice_payment": "This posting belongs to a supplier invoice; please undo the payment there.",
     "invoice_payment": "This entry belongs to an invoice payment; please undo it via bank reconciliation or on the invoice.",
-    "total_not_positive": "The amount payable is 0.00 (or less). An invoice needs a positive amount – check the items; do not issue an invoice for a free service."
+    "total_not_positive": "The amount payable is 0.00 (or less). An invoice needs a positive amount – check the items; do not issue an invoice for a free service.",
+    "vat_period_settled": "The VAT period of this date has already been settled. Choose a date after «VAT settled until».",
+    "vat_settled_future": "«VAT settled until» must not be in the future.",
+    "vat_settled_requires_vat": "«VAT settled until» is only available for books with VAT.",
+    "vat_settled_invalid": "The date is invalid."
   },
   "locked": {
     "label": "Locked entry",
@@ -1397,6 +1401,7 @@
     "settingsTitle": "Invoice settings",
     "settingsSaved": "Settings saved.",
     "settingsSaveFailed": "The settings could not be saved.",
+    "settingsLoadFailed": "The settings could not be loaded. Close the dialog and try again.",
     "settingsNoIban": "Without a QR-IBAN the reference is created as SCOR. Add a QR-IBAN for a QR payment slip.",
     "settingsQrIban": "QR-IBAN detected: invoices get a QR reference (QRR).",
     "settingsPlainIban": "Plain IBAN: invoices get a Creditor Reference (SCOR).",
@@ -1521,7 +1526,11 @@
       "numberPlaceholder": "CHE-123.456.789 MWST",
       "payableRounding": "Rounding to 5 centimes",
       "rateOptionNone": "{label} – no rate on this date",
-      "rateDateHint": "Rate as of {date} (date of supply, otherwise invoice date)."
+      "rateDateHint": "Rate as of {date} (date of supply, otherwise invoice date).",
+      "settledUntil": "VAT settled until",
+      "settledUntilHelp": "Up to this day you have settled VAT with the tax authority. Invoices, credit notes, supplier invoices, discounts and write-offs dated up to this day are then locked; hocX books cancellations and reversals on the first day after it. An earlier date or an empty field needs a fresh confirmation.",
+      "settledUntilFuture": "The date must not be in the future.",
+      "settledUntilLowered": "You are loosening the lock of a VAT period that has already been settled. You will confirm this again when saving."
     },
     "serviceDate": "Date of supply",
     "serviceDateHint": "Optional. Shown on the invoice when set.",
@@ -1557,7 +1566,8 @@
       "withoutVat": "Without VAT",
       "rules": "Invoices count by invoice date, credit notes and cancellations by their date (deducted). Rounding to 5 centimes is not revenue.",
       "noFiling": "hocX shows VAT on invoices but does not prepare a return for the tax administration.",
-      "loadFailed": "The VAT summary could not be loaded."
+      "loadFailed": "The VAT summary could not be loaded.",
+      "settledUntil": "VAT settled until {date}: no new VAT documents arise in this period any more."
     },
     "linesTotal": "Total of items"
   },
@@ -1819,7 +1829,9 @@
       "no_invoicing": "The invoicing module is not enabled.",
       "category_required": "Please choose a category.",
       "invoice_not_open": "The invoice is not open.",
-      "invoice_settled": "The invoice is already settled."
+      "invoice_settled": "The invoice is already settled.",
+      "vat_period_settled": "The VAT period of this date has already been settled.",
+      "supplier_vat_period_settled": "VAT is settled up to today; the discount of this payment can only be booked from tomorrow."
     }
   },
   "reminders": {
@@ -2486,7 +2498,8 @@
       "write_off_not_rest": "The whole remaining amount is written off.",
       "reason_required": "Please give a reason.",
       "date_in_future": "The date is in the future.",
-      "date_before_invoice": "The date is before the invoice date."
+      "date_before_invoice": "The date is before the invoice date.",
+      "vat_period_settled": "The VAT period of this date has already been settled («VAT settled until»). Supplier invoices, discounts and write-offs dated up to this day can no longer be recorded."
     },
     "vatDeclaredTitle": "Input tax as on the receipt",
     "vatDeclaredHelp": "Leave empty to let hocX calculate. If the receipt shows a different amount, enter it here – a few centimes of difference are allowed (at most 5 ct. or 1 ct. per line).",

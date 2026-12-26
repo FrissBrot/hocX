@@ -28,7 +28,7 @@ async function headersFor(path: string): Promise<Record<string, string>> {
 }
 
 describe("next.config headers (Datenschutz-Audit ABG-004)", () => {
-  it.each(["/share/abc123", "/share/abc123/irgendwas", "/abgabe/verwalten"])(
+  it.each(["/share/abc123", "/share/abc123/irgendwas", "/abgabe/verwalten", "/termin"])(
     "öffentliche Token-Seite %s: noindex und kein Referrer",
     async (path) => {
       const headers = await headersFor(path);

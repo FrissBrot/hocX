@@ -381,3 +381,54 @@ register(Provider(
     channel="feed", max_classification=INTERNAL,
     classification_guards=("app.services.calendar_feed_service:event_entries", "app.services.calendar_feed_service:visible_todos"),
 ))
+
+
+# ── Persönliche Termin-Links (An-/Abmelden ohne Login, 1.19 D1) ──────
+
+
+def _event_rsvp(db: Session, tenant_id: int) -> list[PublicLink]:
+    """Eine Zeile je Termin (nicht je Person): Anzahl aktiver Links, spätester Ablauf, letzter
+    Gebrauch. Termine höchstens «intern» (Titel); Links gesperrter Termine bis zum Widerruf.
+    Keine Personennamen; widerrufen über die Zeile oder im Termin-Dialog («Links zurückziehen»)."""
+    from sqlalchemy import func
+
+    from app.models import Event, EventRsvpToken
+    from app.services import content_access
+
+    now = datetime.now(UTC)
+    rows = db.execute(
+        select(
+            Event.public_id, Event.title, Event.event_date, func.count(EventRsvpToken.id).label("count"),
+            func.min(EventRsvpToken.created_at).label("created"), func.max(EventRsvpToken.expires_at).label("expires"),
+            func.max(EventRsvpToken.last_used_at).label("used"),
+        )
+        .join(Event, (Event.id == EventRsvpToken.event_id) & (Event.tenant_id == EventRsvpToken.tenant_id))
+        .where(
+            EventRsvpToken.tenant_id == tenant_id, EventRsvpToken.revoked_at.is_(None), EventRsvpToken.expires_at > now,
+            # Ohne Filter auf Schalter/Anwesenheit: gesperrte, noch nicht widerrufene Links bleiben
+            # sichtbar und widerrufbar (SECURITY-RULES 3.6). Vertrauliche Termine nicht (Titel; ihre
+            # Links widerruft resolve bzw. der Job event_attendance_sync)
+            content_access.Clearance.share(tenant_id).allows(Event),
+        )
+        .group_by(Event.public_id, Event.title, Event.event_date)
+        .order_by(Event.event_date, Event.title)
+    ).all()
+    return [
+        PublicLink(
+            kind="event_rsvp", id=str(row.public_id), label=row.title,
+            params={"count": int(row.count), "date": row.event_date.strftime("%d.%m.%Y")},
+            created_at=row.created, created_by=None, expiry="date", expires_at=row.expires, last_used_at=row.used,
+            manage_href=f"/events?event={row.public_id}",
+        )
+        for row in rows
+    ]
+
+
+register(Provider(
+    kind="event_rsvp", token_columns=("event_rsvp_token.token_hash",),
+    public_routes=("/api/public/event-rsvp/",), collect=_event_rsvp,
+    # Zeigt Titel, Datum, Zeit und Ort eines Termins und nimmt Zu-/Absagen an: höchstens «intern»,
+    # vertrauliche Termine nie (Entscheid 10.12.2026, R1) - beim Ausstellen und bei jedem Abruf
+    channel="share", max_classification=INTERNAL,
+    classification_guards=("app.services.event_rsvp_link_service:event_linkable", "app.services.event_rsvp_link_service:link_available"),
+))

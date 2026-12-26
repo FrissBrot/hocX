@@ -17,6 +17,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_accounting as accounting_routes
 from app.api.routes import finance_invoices as inv_routes
 from app.documents import invoice_pdf
@@ -83,7 +84,7 @@ def _issue_run(db, tenant, book, admin, members):
         amount_rappen=5000, income_account_public_id=income.public_id, assign_list_public_id=None,
         assign_role_public_id=role.public_id, priority=0,
     )
-    year = date.today().year
+    year = swiss_today().year
     fy = FiscalYear(tenant_id=tenant.id, book_id=book.id, start_date=date(year, 1, 1), end_date=date(year, 12, 31),
                     label=str(year), status="open")
     db.add(fy)

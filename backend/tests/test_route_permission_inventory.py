@@ -32,6 +32,7 @@ ALLOWED = {
     "auth.*": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung",
     "public_share.*": "öffentliche Freigabelinks: Token + Rate-Limit (share_link_service)",
     "public_submission_access.*": "persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service)",
+    "public_event_rsvp.*": "persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service)",
     "public_catalog.*": "öffentlicher Preis-/Kundenkatalog der Website",
     "public_catalog.get_public_customer_logo": "Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404",
     "public_catalog.get_mail_logo": "Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404",

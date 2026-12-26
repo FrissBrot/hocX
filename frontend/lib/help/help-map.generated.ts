@@ -16,6 +16,7 @@ export const HELP_TARGETS = {
   "events.attendance.rsvp": { kind: "action", route: "/" },
   "settings.event_reminders": { kind: "action", route: "/tenant-settings/events" },
   "events.reminder": { kind: "action", route: "/events" },
+  "events.attendance.rsvp_link": { kind: "action", route: "/events" },
   "agenda": { kind: "page", route: "/agenda" },
   "todos": { kind: "page", route: "/todos" },
   "todos.create": { kind: "action", route: "/todos" },

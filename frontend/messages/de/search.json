@@ -283,6 +283,10 @@
       "label": "Mehrwertsteuer",
       "keywords": "MWST Mehrwertsteuer MWST-Nummer Steuersatz Steuer"
     },
+    "invoiceVatSettled": {
+      "label": "MWST abgerechnet bis",
+      "keywords": "MWST abgerechnet Abrechnung ESTV Periode Sperre gesperrt Quartal"
+    },
     "bankAutoMatch": {
       "label": "Zahlungen automatisch buchen",
       "keywords": "Bankabgleich automatisch buchen Zahlungen camt"

@@ -491,6 +491,42 @@
    }
   },
   {
+   "id": "events.attendance.rsvp_link",
+   "kind": "action",
+   "route": "/events",
+   "permission": "attendance.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Anwesenheit erfassen",
+    "en": "Record attendance",
+    "fr": "Saisir les présences",
+    "it": "Registrare le presenze"
+   },
+   "title": {
+    "de": "An-/Abmelden per Link erlauben",
+    "en": "Allow responding via link",
+    "fr": "Autoriser l’inscription/la désinscription par lien",
+    "it": "Consenti iscrizione/disiscrizione tramite link"
+   },
+   "hint": {
+    "de": "Im Termin › Anwesenheit › Einstellungen «An-/Abmelden per Link erlauben»: Eingeladene sagen über den persönlichen Link aus Erinnerung oder Einladung zu oder ab, auch ohne Login; «Links zurückziehen» macht alle Links des Termins ungültig. Vertrauliche Termine nie.",
+    "en": "In the event › Attendance › Settings, “Allow responding via link”: invitees respond via the personal link in reminders or invitations, even without a login; “Revoke links” invalidates all links of the event. Never for confidential events.",
+    "fr": "Dans l’événement › Présences › Réglages, « Autoriser l’inscription/la désinscription par lien » : les personnes invitées répondent via le lien personnel du rappel ou de l’invitation, même sans compte ; « Retirer les liens » invalide tous les liens. Jamais pour les événements confidentiels.",
+    "it": "Nell’evento › Presenze › Impostazioni «Consenti iscrizione/disiscrizione tramite link»: le persone invitate rispondono con il link personale del promemoria o dell’invito, anche senza login; «Ritira i link» invalida tutti i link. Mai per eventi confidenziali."
+   },
+   "keywords": {
+    "de": "link mail anmelden abmelden ohne login zusage absage persönlicher link zurückziehen widerrufen",
+    "en": "link email respond rsvp without login accept decline personal link revoke",
+    "fr": "lien e-mail inscription désinscription sans compte réponse lien personnel retirer",
+    "it": "link e-mail iscrizione disiscrizione senza login risposta link personale ritirare"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": "per-link",
+    "title": "Termine"
+   }
+  },
+  {
    "id": "agenda",
    "kind": "page",
    "route": "/agenda",

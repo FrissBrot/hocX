@@ -82,5 +82,14 @@ def reminder_items_for(db: Session, notifications: list, recipient_id: int, *, b
         ).first()
         if row is None or row.rsvp == "declined":
             continue
-        items[notification.id] = {**_event_data(event), "days": int(payload.get("days") or 0), "ref": str(event.public_id), "open": row.rsvp is None}
+        item = {**_event_data(event), "days": int(payload.get("days") or 0), "ref": str(event.public_id), "open": row.rsvp is None}
+        if row.rsvp is None and not item.get("confidential"):
+            # Knöpfe «Ich komme / Ich komme nicht» (D1): nur für Offene; der Dienst prüft Schalter, Stufe,
+            # Frist und Person selbst und legt den Link an (ohne Commit, der Versand committet)
+            from app.services import event_rsvp_link_service
+
+            links = event_rsvp_link_service.mail_links(db, event, recipient_id, base_url)
+            if links:
+                item["rsvp_links"] = links
+        items[notification.id] = item
     return items
