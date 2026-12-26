@@ -21,6 +21,7 @@ from hypothesis import strategies as st
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_accounting as accounting_routes
 from app.api.routes import finance_invoices as routes
 from app.models.entities import (
@@ -43,7 +44,7 @@ pytestmark = pytest.mark.serial
 FEATURES = frozenset({"finance", "accounting", "invoicing"} | set(GRANDFATHERED_FEATURES))
 QR_IBAN = "CH4431999123000889012"
 VAT_NUMBER = "CHE-123.456.788 MWST"
-TODAY = date.today()
+TODAY = swiss_today()
 CH_RATES = [
     sch.VatRateWrite(code="normal", label="Normalsatz", rate_bp=810, valid_from=date(2024, 1, 1)),
     sch.VatRateWrite(code="reduced", label="Reduzierter Satz", rate_bp=260, valid_from=date(2024, 1, 1)),

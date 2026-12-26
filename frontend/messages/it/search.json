@@ -283,6 +283,10 @@
       "label": "IVA",
       "keywords": "IVA imposta sul valore aggiunto numero IVA aliquota"
     },
+    "invoiceVatSettled": {
+      "label": "IVA conteggiata fino al",
+      "keywords": "IVA conteggio AFC periodo blocco bloccato trimestre"
+    },
     "bankAutoMatch": {
       "label": "Contabilizza i pagamenti automaticamente",
       "keywords": "riconciliazione bancaria registrare automaticamente pagamenti camt"

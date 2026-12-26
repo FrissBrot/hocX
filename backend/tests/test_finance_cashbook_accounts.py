@@ -12,6 +12,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_accounting, finance_dues, finance_ledger
 from app.models.entities import FinanceAccount, FinanceTransaction, TenantRole
 from app.schemas.finance_dues import DuesTypeWrite
@@ -23,7 +24,7 @@ from tests.factories import GRANDFATHERED_FEATURES, make_current_user
 pytestmark = pytest.mark.serial
 
 NO_ACCOUNTING = frozenset({"finance", "invoicing", "business_partners"} | set(GRANDFATHERED_FEATURES))
-TODAY = date.today()
+TODAY = swiss_today()
 
 
 def _cashbook_user(db, name):

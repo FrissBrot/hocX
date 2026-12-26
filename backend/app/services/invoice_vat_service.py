@@ -223,6 +223,34 @@ class InvoiceVatError(VatError):
     """Fehler beim Anwenden der Sätze auf eine Rechnung (wird in der Route wie ``InvoiceError`` behandelt)."""
 
 
+def set_settled_until(db: Session, book: FinanceBook, value: date | None, *, today: date) -> tuple[date | None, date | None]:
+    """«MWST abgerechnet bis» setzen (2230). Nicht in der Zukunft, nur für Bücher mit MWST (pflichtig oder mit
+    MWST-Rechnungen). Gibt (vorher, nachher) zurück; ob es eine Lockerung ist (früheres Datum oder aufheben), prüft die
+    Route vorher (``is_lowering``) für die frische Bestätigung."""
+    from app.services import fiscal_year_service
+
+    # Exklusive Sperre je Buch (wie der Jahresabschluss): der Trigger hocx_vat_settled_guard wartet darauf, damit kein
+    # paralleler Beleg mit dem alten Stand durchrutscht
+    fiscal_year_service._lock(db, book.id)
+    db.refresh(book, ["vat_settled_until"])
+    before = book.vat_settled_until
+    if value is not None:
+        if value > today:
+            raise VatError("«MWST abgerechnet bis» darf nicht in der Zukunft liegen.", code="vat_settled_future")
+        if value < date(2000, 1, 1):
+            raise VatError("Datum ungültig.", code="vat_settled_invalid")
+        if value != before and not book_has_vat(db, book):
+            raise VatError("Nur für Bücher mit MWST.", code="vat_settled_requires_vat")
+    book.vat_settled_until = value
+    db.flush()
+    return before, value
+
+
+def is_lowering(before: date | None, after: date | None) -> bool:
+    """Lockerung der Sperre: früheres Datum oder aufheben (braucht eine frische Bestätigung wie das Wiedereröffnen)."""
+    return before is not None and (after is None or after < before)
+
+
 def resolve_line_codes(db: Session, book: FinanceBook, codes: list[str | None]) -> None:
     """Prüft beim Speichern eines Entwurfs die gewählten Codes (ohne MWST-Pflicht: keiner erlaubt)."""
     chosen = {c for c in codes if c}

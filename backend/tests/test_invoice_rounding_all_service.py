@@ -18,6 +18,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from sqlalchemy import func, select, text
 
+from app.core.swiss_date import swiss_today
 from app.models.entities import BankStatementLine, FinanceTransaction, Invoice, InvoicePayment, LedgerAccount
 from app.services import bank_statement_service as bank_svc
 from app.services import invoice_service, invoice_vat_service
@@ -37,7 +38,7 @@ from tests.test_invoice_vat_service import (
 
 pytestmark = pytest.mark.serial
 
-_BOOK_DAY = date.today().replace(day=1)
+_BOOK_DAY = swiss_today().replace(day=1)
 
 
 def ref_payable(gross: int) -> int:
@@ -148,7 +149,7 @@ def test_rounding_account_created_in_cashbook_without_vat_and_partial_payments_e
     bank_public = db.scalar(select(type(bank).public_id).where(type(bank).id == bank.id))
     paid = 0
     for amount in (1, 999, 1_000, 35):
-        invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, paid_on=date.today(),
+        invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=amount, paid_on=swiss_today(),
                                     finance_account_public_id=bank_public)
         _immediate(db)
         paid += amount
@@ -209,7 +210,7 @@ def test_undo_of_earlier_payment_resplits_exactly(db):
     _bank_pay(db, tenant, bank, admin, invoice, 540)
     _immediate(db)
     assert invoice.status == "paid"
-    bank_svc.undo_line(db, a, actor_user_id=admin.user_id, today=date.today())
+    bank_svc.undo_line(db, a, actor_user_id=admin.user_id, today=swiss_today())
     _immediate(db)
     db.refresh(invoice)
     assert invoice.status == "partially_paid"
@@ -248,7 +249,7 @@ def test_integrity_detects_legacy_unbalanced_cashbook(db):
     _immediate(db)
     assert invoice_vat_service.check_tenant(db, tenant.id) == 0
     # Neuaufteilung entfernen (am Trigger vorbei, nur für den Test) = Stand einer Rückbuchung vor 2080
-    bank_svc.undo_line(db, a, actor_user_id=admin.user_id, today=date.today())
+    bank_svc.undo_line(db, a, actor_user_id=admin.user_id, today=swiss_today())
     _immediate(db)
     db.execute(text("SAVEPOINT legacy"))
     try:
@@ -316,7 +317,7 @@ def test_property_cashbook_pay_undo_credit_sequences(db, units, vat, ops):
             if not booked_lines:
                 continue
             line = booked_lines.pop(pick % len(booked_lines))  # beliebige, nicht nur die letzte Zahlung
-            bank_svc.undo_line(db, line, actor_user_id=admin.user_id, today=date.today())
+            bank_svc.undo_line(db, line, actor_user_id=admin.user_id, today=swiss_today())
         elif open_amount <= 0:
             continue
         elif kind == "pay":
@@ -361,7 +362,7 @@ def test_undo_of_legacy_payment_without_stored_split(db):
     db.execute(text("ALTER TABLE invoice_payment ENABLE TRIGGER trg_invoice_payment_split_check"))
     db.expire_all()
     assert invoice_vat_service.check_tenant(db, tenant.id) == 0
-    bank_svc.undo_line(db, db.get(BankStatementLine, a.id), actor_user_id=admin.user_id, today=date.today())
+    bank_svc.undo_line(db, db.get(BankStatementLine, a.id), actor_user_id=admin.user_id, today=swiss_today())
     _immediate(db)
     invoice = db.get(Invoice, invoice.id)
     _assert_cashbook_reference(db, invoice, book, {"member_fees": 1_000})

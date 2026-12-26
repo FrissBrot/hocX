@@ -10,6 +10,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_payment_orders as po_routes
 from app.api.routes import finance_supplier_invoices as routes
 from app.models.entities import LedgerAccount
@@ -22,7 +23,7 @@ from tests.factories import make_app_user, make_current_user
 pytestmark = pytest.mark.serial
 
 IBAN = "CH9300762011623852957"
-TODAY = date.today()
+TODAY = swiss_today()  # wie der Dienst (Schweizer Datum, nicht UTC)
 FEATURES = frozenset({"finance", "accounting", "invoicing", "business_partners"})
 MANAGE = frozenset({"finances.read", "finances.manage", "partners.read", "settings.manage"})
 

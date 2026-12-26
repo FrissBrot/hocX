@@ -30,6 +30,7 @@ from hypothesis import strategies as st
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import business_partners as partner_routes
 from app.api.routes import finance_invoices as routes
 from app.core.permissions import P
@@ -56,7 +57,7 @@ FEATURES = INVOICE_FEATURES | {"business_partners"}
 CRLF = "\r\n"
 KASSE = frozenset({P.FINANCES_READ.value, P.FINANCES_MANAGE.value, P.PARTNERS_READ.value, P.PARTNERS_MANAGE.value})
 KASSE_CONTACT = KASSE | {P.PARTICIPANTS_CONTACT_DETAILS.value}
-TODAY = date.today()
+TODAY = swiss_today()
 
 
 # ── Hilfen ───────────────────────────────────────────────────────────────

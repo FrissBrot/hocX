@@ -283,6 +283,10 @@
       "label": "VAT",
       "keywords": "VAT value added tax VAT number tax rate"
     },
+    "invoiceVatSettled": {
+      "label": "VAT settled until",
+      "keywords": "VAT settled return tax authority period lock locked quarter"
+    },
     "bankAutoMatch": {
       "label": "Book payments automatically",
       "keywords": "bank reconciliation automatic booking payments camt"

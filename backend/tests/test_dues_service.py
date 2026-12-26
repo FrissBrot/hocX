@@ -14,6 +14,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_accounting as accounting_routes
 from app.api.routes import finance_dues as routes
 from app.models.entities import (
@@ -78,7 +79,7 @@ def _income_account(db, book_id: int) -> LedgerAccount:
 
 
 def _open_fiscal_year(db, tenant_id: int, book_id: int):
-    year = date.today().year
+    year = swiss_today().year
     fy = FiscalYear(tenant_id=tenant_id, book_id=book_id, start_date=date(year, 1, 1), end_date=date(year, 12, 31),
                     label=str(year), status="open")
     db.add(fy)
@@ -166,7 +167,7 @@ def test_resolver_excludes_left_members(db):
     tenant, book, admin = _setup(db, "left-org")
     a = _member(db, tenant.id, "A", email="a@example.com", role="president")
     gone = _member(db, tenant.id, "Gone", email="g@example.com", role="president")
-    gone.left_at = date.today() - timedelta(days=5)
+    gone.left_at = swiss_today() - timedelta(days=5)
     db.flush()
     dt = _make_role_type(db, tenant, book, admin, role="president", amount=5000)
     assert dues_service.resolve_type_users(db, tenant.id, dt) == {a.id}

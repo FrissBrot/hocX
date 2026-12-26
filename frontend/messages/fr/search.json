@@ -283,6 +283,10 @@
       "label": "TVA",
       "keywords": "TVA taxe sur la valeur ajoutée numéro TVA taux"
     },
+    "invoiceVatSettled": {
+      "label": "TVA décomptée jusqu’au",
+      "keywords": "TVA décompte AFC période blocage bloqué trimestre"
+    },
     "bankAutoMatch": {
       "label": "Comptabiliser les paiements automatiquement",
       "keywords": "rapprochement bancaire comptabiliser automatiquement paiements camt"
