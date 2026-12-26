@@ -348,6 +348,31 @@ Krankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Detail
     «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur
     auf Termine, deren Anwesenheit eingeschaltet ist.
 
+### An-/Abmelden per Link {#per-link}
+
+Seit 1.19 können Eingeladene auch **ohne Anmeldung** zu- oder absagen: Erinnerung und Einladung
+per E-Mail tragen die Knöpfe **Ich komme** und **Ich komme nicht**. Beide öffnen eine schlichte
+Seite «An- oder abmelden» mit Organisation, deinem Vornamen, Titel, Datum, Zeit und Ort des
+Termins. Das Öffnen allein ändert nichts: Erst **Zusage bestätigen** bzw. **Absage bestätigen**
+speichert die Antwort. Beim Absagen wählst du einen **Grund (freiwillig)** aus derselben Liste wie
+in der App; eine Notiz gibt es über den Link nicht. In der Liste des Termins steht bei solchen
+Antworten «per Link».
+
+- Der Link gilt für **eine Person und einen Termin** und gehört nur dir – auch Personen mit Login
+  bekommen ihn. Antworten lässt sich bis zum **Anmeldeschluss** bzw. bis zum **Beginn** des
+  Termins; danach zeigt die Seite «Rückmeldung nicht mehr möglich». **7 Tage nach dem Termin** ist
+  der Link ungültig («Dieser Link ist nicht mehr gültig.»), ebenso, wenn du nicht mehr eingeladen
+  bist oder die Leitung die Links zurückzieht. Abgesagte Termine zeigt die Seite als abgesagt.
+- Im Termin › **Anwesenheit** › **Einstellungen** steht der Schalter **An-/Abmelden per Link
+  erlauben** (Standard: an). Darunter siehst du, wie viele Links aktiv sind und wie viele Antworten
+  per Link kamen; **Links zurückziehen** macht alle Links des Termins sofort ungültig – neue kommen
+  mit der nächsten Erinnerung oder Einladung. Ausschalten zieht die Links ebenfalls zurück.
+- **Vertrauliche Termine** lassen sich nie per Link beantworten; der Schalter ist dort gesperrt.
+- Admins sehen die aktiven Links je Termin unter Einstellungen › **Zugangslinks**
+  («Termin-Antwortlinks») und können sie dort ebenfalls zurückziehen.
+- Den Schalter und «Links zurückziehen» bedienen Konten mit «Anwesenheit erfassen» und die
+  Leitung des Termins.
+
 ## Ferien & Feiertage {#ferien-feiertage}
 
 Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) tragen das Kennzeichen

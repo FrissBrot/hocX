@@ -151,6 +151,9 @@ class _People:
         return numbers, names
 
 
+from app.services import event_rsvp_link_service  # noqa: E402 - nur die Regel «Link erlaubt»
+
+
 def _event_item(event, masker, categories: dict[int, str], *, people: _People | None = None, cycles=None,
                 clip: int = TEXT_MAX, principal=None) -> dict:
     def text(value: str | None) -> str | None:
@@ -180,6 +183,8 @@ def _event_item(event, masker, categories: dict[int, str], *, people: _People | 
             item["zyklus"] = [{"name": masked(masker, name), "jahr": year} for name, year in cycles]
         item["anmeldeschluss"] = _deadline(event.rsvp_deadline_at)
         item["anwesenheit_erfasst"] = bool(event.attendance_enabled)
+        # An-/Abmelden per Link (1.19 D1): nur, wenn es für diesen Termin gilt (Schalter, Stufe ≤ intern)
+        item["anmelden_per_link"] = event_rsvp_link_service.link_available(event)
         item["stufe"] = _LEVEL_TEXT.get(max(int(event.classification or 0), int(event.classification_min or 0)), "intern")
     # Pfad mit Kennung (1.19): ``/events?event=`` öffnet den Termin; Fundstelle: Felder des Termins im Rohtext
     item["quelle"] = source_anchor.attach(
@@ -284,7 +289,8 @@ class EventGetInput(BaseModel):
         "Alle Felder eines Termins (event_id aus events_list): Teilnehmende, Spezialrollen, ganzer Text von Beschreibung "
         "und Programm, Zusatzfelder, Zahlen zur Anwesenheit (zahlen: eingeladen, zugesagt, abgemeldet, offen, anwesend …) "
         "und - nur wenn freigegeben - Rückmeldung/Anwesenheit je Person. Für «wer nimmt teil», «wie viele haben zugesagt», "
-        "«was steht im Programm» zu einem bestimmten Termin."
+        "«was steht im Programm» zu einem bestimmten Termin. zahlen.anwesenheit.davon_per_link = Rückmeldungen über den "
+        "persönlichen Link aus der Mail; termin.anmelden_per_link = An-/Abmelden per Link für diesen Termin erlaubt."
     ),
 )
 def event_get(db, principal: ToolContext, args: EventGetInput) -> Output:
@@ -299,7 +305,9 @@ def event_get(db, principal: ToolContext, args: EventGetInput) -> Output:
         summary = source.attendance_summary(db, principal, event)
         numbers["anwesenheit"] = {"eingeladen": summary.invited, "zugesagt": summary.accepted, "abgemeldet": summary.declined,
                                   "offen": summary.open, "anwesend": summary.present, "verspaetet": summary.late,
-                                  "entschuldigt": summary.excused, "abwesend": summary.absent}
+                                  "entschuldigt": summary.excused, "abwesend": summary.absent,
+                                  # 1.19 D1: Rückmeldungen über den persönlichen Link (ohne Login)
+                                  "davon_per_link": summary.via_link}
     if event.rsvp_deadline_hours is not None:
         numbers["abmeldefrist_stunden_vor_beginn"] = int(event.rsvp_deadline_hours)
     data: dict = {"termin": {**{key: value for key, value in item.items() if key != "quelle"}, **roles}}

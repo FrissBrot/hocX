@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Termine: An- und Abmelden per Link, auch ohne Login.** Erinnerungen und Einladungen per E-Mail können die Knöpfe «Ich komme» und «Ich komme nicht» tragen; sie öffnen eine schlichte Seite mit Organisation, Vorname, Titel, Datum, Zeit und Ort. Erst «Zusage bestätigen» bzw. «Absage bestätigen» speichert die Antwort (das Öffnen allein ändert nichts), beim Absagen mit einem Grund aus der Auswahl, ohne freie Notiz. Der persönliche Link gilt bis zum Anmeldeschluss bzw. Terminbeginn und läuft 7 Tage nach dem Termin ab; vertrauliche Termine nie. Im Termin › Anwesenheit › Einstellungen «An-/Abmelden per Link erlauben» (Standard an) und «Links zurückziehen»; die Links erscheinen unter Zugangslinks. In der Liste stehen solche Antworten mit «per Link», der Assistent zählt sie. Die Knöpfe in den Mails folgen mit den Erinnerungen und dem Versand von Einladungen.

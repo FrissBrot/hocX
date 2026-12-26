@@ -3509,10 +3509,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Abgabe-Links und persönliche Abgabe-Links, Kalender-Abos, mit Partner-Organisationen geteilte Alben und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf, für Abgabe-Links zusätzlich in der Datenbank. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft. Für die Claude-Verbindung hält zusätzlich die Datenbank die Grenze bei Dateien",
-        "en": "Confidential content does not leave hocX through channels without login: share links, submission links and personal submission links, calendar subscriptions, albums shared with partner organisations and the Claude connection show at most the level «internal» – checked on creation and on every request, for submission links also in the database. Previews in the browser are also checked again on every request. For the Claude connection the database additionally enforces the limit for files",
-        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les liens de remise et liens personnels de remise, les abonnements de calendrier, les albums partagés avec des organisations partenaires et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès, pour les liens de remise aussi dans la base de données. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès. Pour la connexion Claude, la base de données applique en plus la limite aux fichiers",
-        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, link di consegna e link personali di consegna, abbonamenti al calendario, album condivisi con organizzazioni partner e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta, per i link di consegna anche nella banca dati. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta. Per la connessione Claude la banca dati applica inoltre il limite ai file"
+        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Abgabe-Links und persönliche Abgabe-Links, persönliche Termin-Links, Kalender-Abos, mit Partner-Organisationen geteilte Alben und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf, für Abgabe-Links zusätzlich in der Datenbank. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft. Für die Claude-Verbindung hält zusätzlich die Datenbank die Grenze bei Dateien",
+        "en": "Confidential content does not leave hocX through channels without login: share links, submission links and personal submission links, personal event links, calendar subscriptions, albums shared with partner organisations and the Claude connection show at most the level «internal» – checked on creation and on every request, for submission links also in the database. Previews in the browser are also checked again on every request. For the Claude connection the database additionally enforces the limit for files",
+        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les liens de remise et liens personnels de remise, liens d’événement, les abonnements de calendrier, les albums partagés avec des organisations partenaires et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès, pour les liens de remise aussi dans la base de données. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès. Pour la connexion Claude, la base de données applique en plus la limite aux fichiers",
+        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, link di consegna e link personali di consegna, link personali agli eventi, abbonamenti al calendario, album condivisi con organizzazioni partner e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta, per i link di consegna anche nella banca dati. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta. Per la connessione Claude la banca dati applica inoltre il limite ai file"
       },
       "evidence": [
         {
@@ -3564,6 +3564,50 @@
           "type": "test",
           "path": "backend/tests/test_connector_db_role.py",
           "test": "test_connector_role_never_reads_the_text_of_a_confidential_file"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_rsvp_link.py",
+          "test": "test_confidential_events_never_get_links"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-EVENT-RSVP-LINK",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Persönliche Links zum An- und Abmelden gelten für eine Person und einen Termin. hocX speichert nur einen Hash des zufälligen Schlüssels; er steht im Link hinter «#» und geht nur im Inhalt einer Anfrage an den Server. Öffnen ändert nichts, erst die Bestätigung speichert. Bei jedem Abruf prüft hocX neu (nicht widerrufen, höchstens 7 Tage nach dem Termin, Person eingeladen, Termin höchstens «intern»); ungültige Links erhalten dieselbe Antwort. Abrufe sind begrenzt, Widerruf unter Zugangslinks",
+        "en": "Personal links to respond to an event are valid for one person and one event. hocX stores only a hash of the random key; it sits in the link after «#» and reaches the server only in a request body. Opening changes nothing; only the confirmation saves. On every request hocX checks again (not revoked, at most 7 days after the event, person invited, event at most «internal»); invalid links get the same answer. Requests are rate-limited, revocation under access links",
+        "fr": "Les liens personnels de réponse valent pour une personne et un événement. hocX n’enregistre qu’un hachage de la clé aléatoire ; elle figure après « # » et n’atteint le serveur que dans le corps d’une requête. L’ouverture ne change rien, seule la confirmation enregistre. À chaque accès, hocX revérifie (non révoqué, au plus 7 jours après, personne invitée, au plus « interne ») ; tout lien invalide reçoit la même réponse. Accès limités, révocation sous Liens d’accès",
+        "it": "I link personali di risposta valgono per una persona e un evento. hocX salva solo un hash della chiave casuale; si trova dopo «#» e raggiunge il server solo nel corpo di una richiesta. Aprire non cambia nulla, solo la conferma salva. A ogni richiesta hocX verifica di nuovo (non revocato, al massimo 7 giorni dopo, persona invitata, evento al massimo «interno»); ogni link non valido riceve la stessa risposta. Richieste limitate, revoca sotto Link di accesso"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/event_rsvp_link_service.py",
+          "symbol": "def resolve"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/api/routes/public_event_rsvp.py",
+          "symbol": "def _limit"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_rsvp_link.py",
+          "test": "test_links_carry_256_bit_tokens_in_the_fragment_and_only_the_hash_is_stored"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_rsvp_link.py",
+          "test": "test_every_invalid_link_gets_the_same_answer"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_rsvp_link.py",
+          "test": "test_rate_limit_applies_per_ip_and_per_link"
         }
       ]
     },

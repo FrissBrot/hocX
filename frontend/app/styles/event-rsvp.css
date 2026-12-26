@@ -1,0 +1,110 @@
+/* Bereichs-CSS, geladen nur von: termin. Siehe design/DESIGN.md Abschnitt 10. */
+
+/* Öffentliche Seite «An- oder abmelden» /termin (components/event-rsvp/event-rsvp-page.tsx, 1.19 D1):
+   persönlicher Link ohne Login, mobil zuerst - zwei grosse Knöpfe untereinander, alles ohne Scrollen. */
+.event-rsvp-panel {
+  gap: var(--space-4);
+}
+
+.event-rsvp-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.event-rsvp-card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.event-rsvp-title {
+  font-size: var(--text-md);
+}
+
+.event-rsvp-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-rsvp-choose {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.event-rsvp-question {
+  margin: 0;
+  font-weight: 600;
+}
+
+.event-rsvp-buttons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-rsvp-buttons > button {
+  width: 100%;
+}
+
+.event-rsvp-confirm {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-rsvp-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.event-rsvp-invalid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-rsvp-invalid p {
+  margin: 0;
+}
+
+.event-rsvp-footer {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.event-rsvp-footer p {
+  margin: 0;
+}
+
+.event-rsvp-powered {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .event-rsvp-frame {
+    align-content: start;
+    padding: var(--space-3);
+  }
+
+  .event-rsvp-panel {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .event-rsvp-confirm-actions > .button-primary {
+    flex: 1 1 auto;
+  }
+}

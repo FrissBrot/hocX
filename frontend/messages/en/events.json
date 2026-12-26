@@ -493,6 +493,21 @@
       "late": "L",
       "excused": "E",
       "absent": "U"
+    },
+    "byLink": "via link",
+    "rsvpLink": {
+      "label": "Allow responding via link",
+      "help": "Invitees get a personal link in reminders and invitations – even without a login. It works until the registration deadline or the start of the event and expires 7 days after the event.",
+      "confidential": "Confidential events can never be answered via link.",
+      "active": "{count, plural, =0 {No links sent yet} one {# active link} other {# active links}}",
+      "answered": "{count, plural, =0 {no responses via link yet} one {# response via link} other {# responses via link}}",
+      "revoke": "Revoke links",
+      "revokeConfirm": "Revoke all personal links for this event? They stop working immediately. New links come with the next reminder or invitation.",
+      "revoked": "Links revoked",
+      "summaryLabel": "Via link",
+      "summaryOn": "allowed",
+      "summaryOff": "off",
+      "summaryConfidential": "never (confidential)"
     }
   },
   "classification": {

@@ -589,16 +589,19 @@ def _events(db, world: World, people) -> None:
             if pair is None:
                 continue
             rsvp, status = pair
+            # 1.19 D1: jede dritte Rückmeldung kam über den persönlichen Link aus der Mail
+            channel = None if rsvp is None else ("link" if kid_index % 3 == 0 else "app")
             db.add(EventAttendance(tenant_id=world.tenant_id, event_id=event.id, participant_id=people[key].id,
-                                   participant_name_snapshot=PEOPLE[key][0], rsvp=rsvp, status=status))
+                                   participant_name_snapshot=PEOPLE[key][0], rsvp=rsvp, status=status, rsvp_channel=channel))
             if counted:
                 year = totals.setdefault(event.event_date.year, {"termine_ids": 0, "eingeladen": 0, "zugesagt": 0, "abgemeldet": 0,
                                                                   "offen": 0, "anwesend": 0, "verspaetet": 0, "entschuldigt": 0,
-                                                                  "abwesend": 0})
+                                                                  "abwesend": 0, "davon_per_link": 0})
                 year["eingeladen"] += 1
                 year["zugesagt"] += rsvp == "accepted"
                 year["abgemeldet"] += rsvp == "declined"
                 year["offen"] += rsvp is None
+                year["davon_per_link"] += channel == "link"
                 key_name = {"present": "anwesend", "late": "verspaetet", "excused": "entschuldigt", "absent": "abwesend"}.get(status or "")
                 if key_name:
                     year[key_name] += 1

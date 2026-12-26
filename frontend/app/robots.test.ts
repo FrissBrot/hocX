@@ -42,8 +42,8 @@ describe("robots.txt (Datenschutz-Audit ABG-004, Security-Review N3)", () => {
 
     expect(rules.userAgent).toBe("*");
     expect(rules.disallow).toBe("/");
-    expect(rules.allow).toEqual(["/share/", "/abgabe/", "/api/public/share/"]);
-    for (const path of ["/share/abc123", "/abgabe/verwalten", "/api/public/share/abc123/files/x/view"]) {
+    expect(rules.allow).toEqual(["/share/", "/abgabe/", "/termin", "/api/public/share/"]);
+    for (const path of ["/share/abc123", "/abgabe/verwalten", "/termin", "/api/public/share/abc123/files/x/view"]) {
       expect(mayFetch(rules, path)).toBe(true);
     }
     for (const path of ["/", "/login", "/photos", "/shared-links", "/sharepoint", "/api/auth/session", "/api/public/calendar/x.ics", "/admin"]) {
@@ -56,9 +56,9 @@ describe("robots.txt (Datenschutz-Audit ABG-004, Security-Review N3)", () => {
       (entry) => entry.headers.some((header) => header.key === "X-Robots-Tag" && header.value === "noindex, nofollow")
     );
     const pagePaths = NOINDEX_PUBLIC_PATHS.filter((path) => !path.startsWith("/api/"));
-    expect(pagePaths).toEqual(["/share/", "/abgabe/"]);
+    expect(pagePaths).toEqual(["/share/", "/abgabe/", "/termin"]);
     for (const path of pagePaths) {
-      expect(headerRules.map((entry) => entry.source)).toContain(`${path}:path*`);
+      expect(headerRules.map((entry) => entry.source)).toContain(path.endsWith("/") ? `${path}:path*` : path);
     }
     // /api/public/share/ beantwortet das Backend (public_share.py, NO_INDEX_HEADERS; tests/test_share_link_routes.py)
   });

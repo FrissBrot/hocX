@@ -41,6 +41,7 @@ from app.schemas.event_attendance import (
     TemplateAttendanceDefaults,
 )
 from app.services import event_attendance_service as svc
+from app.services import event_rsvp_link_service as rsvp_links
 from app.services import public_id_service
 from app.services.event_visibility import event_read_scope
 from app.services.audit_service import AuditService
@@ -198,6 +199,10 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         me=_row(mine, public, reasons.get(mine.id) if mine.id is not None else None) if mine is not None else None,
         protocols=[AttendanceProtocolRef(id=p.public_id, title=p.title, status=p.status) for p in readable],
         contact=None if member_can_respond else svc.leader_names(db, event),
+        rsvp_link_enabled=bool(event.rsvp_link_enabled),
+        rsvp_link_available=rsvp_links.link_available(event),
+        rsvp_link_confidential=not rsvp_links.event_linkable(event),
+        rsvp_link_active=rsvp_links.active_count(db, event) if manage else None,
     )
     if show_reasons and any(reason.note for reason in reasons.values()):
         # Zugriff auf Abmeldegründe nachvollziehbar (Konzept 5.2), ohne Inhalt - einziger Eintrag beim
@@ -260,6 +265,9 @@ def put_attendance_settings(
             raise HTTPException(status_code=409, detail={"code": "attendance_holiday", "message": "Ferien und Feiertage erfassen keine Anwesenheit."})
         event.attendance_enabled = payload.attendance_enabled
         changes["attendance_enabled"] = payload.attendance_enabled
+        if not payload.attendance_enabled:
+            # Persönliche An-/Abmelde-Links (1.19 D1) leben beim Wiedereinschalten nicht wieder auf
+            changes["rsvp_links_revoked"] = rsvp_links.revoke_for_event(db, event)
     if "invitation_circle_id" in fields:
         from app.services import reading_circle_service
 
@@ -282,8 +290,15 @@ def put_attendance_settings(
         # Sichtbarkeit der Liste pro Termin (Entscheid 3, 1.18): None = Vorgabe der Organisation.
         event.attendance_list_visible = payload.attendance_list_visible
         changes["attendance_list_visible"] = payload.attendance_list_visible
+    if "rsvp_link_enabled" in fields and payload.rsvp_link_enabled is not None and payload.rsvp_link_enabled != event.rsvp_link_enabled:
+        # An-/Abmelden per Link (1.19 D1, R1): aus zieht die bestehenden Links zurück, damit sie beim
+        # erneuten Einschalten nicht wieder gelten
+        event.rsvp_link_enabled = payload.rsvp_link_enabled
+        changes["rsvp_link_enabled"] = payload.rsvp_link_enabled
+        if not payload.rsvp_link_enabled:
+            changes["rsvp_links_revoked"] = rsvp_links.revoke_for_event(db, event)
     if changes:
-        if event.attendance_closed_at is not None and set(changes) - {"attendance_enabled"}:
+        if event.attendance_closed_at is not None and set(changes) - {"attendance_enabled", "rsvp_link_enabled", "rsvp_links_revoked"}:
             raise svc._closed()
         db.add(event)
         db.flush()
@@ -291,6 +306,19 @@ def put_attendance_settings(
         svc.sync_events(db, [event])
         audit.log(db, action="event.attendance_settings_changed", actor=user, entity_type="event", entity_id=event.id, details=changes, commit=False)
         db.commit()
+    return _read(db, user, event, svc.own_row(db, event, user.user_id))
+
+
+@router.post("/events/{event_id}/attendance/rsvp-links/revoke", response_model=EventAttendanceRead)
+def revoke_rsvp_links(event_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """«Links zurückziehen» (1.19 D1): alle persönlichen An-/Abmelde-Links des Termins ungültig machen.
+    Neue entstehen erst mit der nächsten Erinnerung bzw. Einladung."""
+    event = _event_or_404(db, user, event_id)
+    _require_manage(user, event)
+    event = svc.lock_event(db, event)
+    count = rsvp_links.revoke_for_event(db, event)
+    audit.log(db, action="event.rsvp_links_revoked", actor=user, entity_type="event", entity_id=event.id, details={"count": count}, commit=False)
+    db.commit()
     return _read(db, user, event, svc.own_row(db, event, user.user_id))
 
 
