@@ -679,7 +679,8 @@
       "pfila_misc": "Miscellaneous",
       "vat_payable": "VAT payable",
       "rounding_difference": "Rounding differences",
-      "vat_input": "Input tax"
+      "vat_input": "Input tax",
+      "dunning_fees": "Reminder fees"
     },
     "title": "Categories",
     "description": "Every entry belongs to a category. This feeds the yearly report and, later, the accounting.",
@@ -1619,6 +1620,16 @@
       "activeUntil": "Reminders blocked until {date}: {reason}",
       "clear": "Lift block",
       "viaPartner": "Reminders blocked via the payer: {reason}"
+    },
+    "fees": {
+      "tile": "Reminder fees",
+      "waive": "Waive fees",
+      "waiveTitle": "Waive reminder fees",
+      "waiveDescription": "The open reminder fees of {amount} will be waived. Fees already paid remain.",
+      "waived": "Fees waived.",
+      "historyCharge": "Reminder fee {amount} (stage {level})",
+      "historyWaiver": "Fees waived: {amount}",
+      "historyFeePart": "of which fees {amount}"
     }
   },
   "myInvoices": {
@@ -1845,13 +1856,13 @@
       "supplier_reference": "Reference of a supplier invoice",
       "supplier_iban_amount": "IBAN and amount of a supplier invoice",
       "supplier_amount_differs": "Supplier invoice, amount differs",
-      "supplier_double": "Supplier invoice already paid (double payment?)"
+      "supplier_double": "Supplier invoice already paid (double payment?)",
+      "reference_without_fees": "Reference matches, invoice amount paid without the reminder fee"
     },
     "autoMatchLabel": "Book payments automatically",
     "autoMatchHelp": "Clear matches (reference matches, amount is exact) are booked automatically on import. Everything else goes to the treasurer. Every automatic booking can be undone.",
     "autoReminderLabel": "Send reminders automatically",
     "autoReminderHelp": "Overdue invoices are reminded automatically by e-mail. When off, hocX only proposes the reminders; the treasurer sends them with one click.",
-    "noFeesNote": "Reminders contain no fees.",
     "pickInvoiceTitle": "Choose another invoice",
     "pickInvoiceHint": "Assign the payment of {amount} to an open invoice.",
     "pickInvoiceSearch": "Search by number or name",
@@ -1976,7 +1987,9 @@
       "balanceIncomplete": "The balance check is incomplete because rows have errors.",
       "errorRows": "{count, plural, one {# row has an error and will not be imported (all listed below).} other {# rows have errors and will not be imported (all listed below).}}",
       "similar": "{count, plural, one {For # row there is already an entry with the same date and amount on this account (e.g. from camt) – possible duplicate, please check.} other {For # rows there are already entries with the same date and amount on this account (e.g. from camt) – possible duplicates, please check.}}"
-    }
+    },
+    "stageFee": "Fee {kind} (CHF, empty = none)",
+    "feesNote": "Reminder fees are optional (default: none) and without VAT. A fee is added to the invoice when the stage is sent; payments settle fees first."
   },
   "reminders": {
     "tab": "Reminders",
@@ -2010,7 +2023,8 @@
     "blockedBadge": "blocked",
     "printForPost": "Print letters ({count})",
     "letter": "Letter",
-    "printFailed": "The letters could not be created."
+    "printFailed": "The letters could not be created.",
+    "feeBadge": "+ fee {amount}"
   },
   "journal": {
     "lead": "All entries by debit and credit.",

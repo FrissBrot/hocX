@@ -3410,6 +3410,19 @@ export type InvoicePayment = {
   auto: boolean;
   note: string | null;
   created_at: string;
+  /** Mahngebühren (1.19): davon an Gebühren (zuerst, OR 85); Geldbetrag = amount_rappen + fee_rappen. */
+  fee_rappen?: number;
+};
+
+/** Mahngebühr (charge) bzw. Erlass (waiver, negativ, mit Grund) einer Rechnung (1.19). */
+export type InvoiceFee = {
+  id: string;
+  kind: "charge" | "waiver";
+  amount_rappen: number;
+  fee_on: string;
+  level: number | null;
+  reason: string | null;
+  created_at: string;
 };
 
 export type InvoiceDelivery = {
@@ -3451,6 +3464,10 @@ export type InvoiceRead = {
   event_id: string | null;
   reminder_level: number;
   vat?: InvoiceVat | null;
+  /** Mahngebühren (1.19): belastet − erlassen, davon bezahlt; offene Gebühren sind in open_rappen enthalten. */
+  fees_rappen?: number;
+  fees_paid_rappen?: number;
+  fees?: InvoiceFee[];
   lines: InvoiceLine[];
   payments: InvoicePayment[];
   deliveries: InvoiceDelivery[];
@@ -6011,6 +6028,8 @@ export type BankSettings = {
   reminder_after_days: number[];
   // 1.19 M-a: neue Frist je Mahnung (Tage)
   reminder_deadline_days?: number;
+  // 1.19 M2: Mahngebühr je Stufe in Rappen (Index 0 = Stufe 1), leer = keine
+  reminder_fees_rappen?: number[];
 };
 
 export type BankMoneyAccount = { id: string; name: string; open_lines: number };
@@ -6124,6 +6143,8 @@ export type InvoiceReminder = {
   kind?: "reminder" | "dunning_first" | "dunning_last";
   blocked?: boolean;
   due_on?: string | null;
+  /** Mahngebühr, die beim Versand belastet wird (1.19; in open_rappen schon enthalten), 0 = keine */
+  fee_rappen?: number;
 };
 export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
 export type SendRemindersResult = { sent: number; skipped: number };

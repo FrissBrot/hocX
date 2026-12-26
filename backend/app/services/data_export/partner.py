@@ -32,7 +32,7 @@ SECTIONS: dict[str, list[str]] = {
     ],
     "partner_links": ["source", "external_id", "kind", "state", "updated_at"],
     # Rechnungen an den Partner (1.19 GP3), gleiche Spalten wie in der Auskunft je Person
-    "invoices": ["number", "issue_date", "due_date", "total", "paid", "currency", "status", "reference"],
+    "invoices": ["number", "issue_date", "due_date", "total", "paid", "fees", "fees_paid", "currency", "status", "reference"],
     "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
     # Zahler-Zuordnungen (1.19 GP4): für welche Mitglieder der Partner zahlt
     "payer_links": ["direction", "other", "status", "source", "valid_from", "valid_to"],

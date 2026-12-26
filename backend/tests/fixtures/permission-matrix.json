@@ -2756,6 +2756,13 @@
         "kassier"
       ]
     },
+    "POST /api/finance/invoices/{invoice_id}/fees/waive": {
+      "handler": "finance_invoices.waive_fees",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "POST /api/finance/invoices/{invoice_id}/issue": {
       "handler": "finance_invoices.issue_invoice",
       "allowed": [

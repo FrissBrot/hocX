@@ -4576,6 +4576,18 @@
         "participants.contact_details"
       ]
     },
+    "POST /api/finance/invoices/{invoice_id}/fees/waive": {
+      "handler": "finance_invoices.waive_fees",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
     "POST /api/finance/invoices/{invoice_id}/issue": {
       "handler": "finance_invoices.issue_invoice",
       "requires": [

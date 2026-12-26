@@ -14,7 +14,7 @@ import type { InvoiceReminder, ReminderListResponse } from "@/types/api";
 
 /**
  * Reiter «Erinnerungen» in /finances/invoices (F6, 1.18): Vorschläge des Jobs ``finance_reminders``
- * - die Kasse sendet ausgewählte oder alle gesammelt (ohne Gebühren). Alle Abrufe im aktiven Buch (`bk`).
+ * - die Kasse sendet ausgewählte oder alle gesammelt (mit der Gebühr der Stufe, 1.19 M2). Alle Abrufe im aktiven Buch (`bk`).
  */
 export function RemindersPanel({ bk, money, canWrite }: {
   bk: (path: string) => string;
@@ -159,6 +159,7 @@ export function RemindersPanel({ bk, money, canWrite }: {
             <td>
               {r.kind ? t(`bank.stageKind.${r.kind}`) : t("reminders.levelLabel", { level: r.level })}
               {r.blocked ? <> <Badge variant="neutral">{t("reminders.blockedBadge")}</Badge></> : null}
+              {r.fee_rappen ? <> <Badge variant="info">{t("reminders.feeBadge", { amount: money(r.fee_rappen) })}</Badge></> : null}
             </td>
             <td>{t(`reminders.mode.${r.mode}`)}</td>
             <td className="num-end">

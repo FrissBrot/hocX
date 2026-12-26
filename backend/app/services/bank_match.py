@@ -3,7 +3,8 @@
 Die Regeln (Spezifikation finanzen-BAU-PRUEFUNG.md §F6, unabhängig im Test nachgerechnet):
 
 1. **Referenz** = offene Rechnung desselben Mandanten **und** Betrag = offen  ⇒ ``exact``.
-2. Referenz gefunden, Betrag ≠ offen                                          ⇒ ``unclear`` (Teil-/Überzahlung).
+2. Referenz gefunden, Betrag ≠ offen                                          ⇒ ``unclear`` (Teil-/Überzahlung;
+   «offen» schliesst offene Mahngebühren ein, 1.19 M2 - ohne Gebühr bezahlt ⇒ ``reference_without_fees``).
 3. Referenz auf eine bereits bezahlte/abgeschlossene Rechnung                 ⇒ ``unclear`` «Doppelzahlung».
 4. Ohne Referenz: Betrag + Name der Person (gefaltet) eindeutig               ⇒ ``probable``.
 5. Ohne passende Rechnung (oder ohne ``invoicing``): Vorschlag einfache Buchung
@@ -57,8 +58,8 @@ def _fold(value: str | None) -> str:
 
 
 def _open_rappen(db: Session, invoice: Invoice) -> int:
-    settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
-    return invoice.total_rappen - settled
+    """Offener Betrag inkl. offener Mahngebühren (1.19 M2, ``invoice_service.open_total_rappen``)."""
+    return invoice_service.open_total_rappen(db, invoice)
 
 
 def _invoice_by_reference(db: Session, tenant_id: int, reference: str) -> Invoice | None:
@@ -230,7 +231,14 @@ def match_line(db: Session, line: BankStatementLine, *, has_invoicing: bool) -> 
                 if amount == open_rappen:
                     return _suggestion(type_="invoice_payment", confidence="exact", reason="reference_exact",
                                        invoice=invoice, open_rappen=open_rappen, cross_book=cross_book)
-                reason = "reference_overpaid" if amount > open_rappen else "reference_partial"
+                fees_open = int(invoice.fees_rappen or 0) - int(invoice.fees_paid_rappen or 0)
+                if amount > open_rappen:
+                    reason = "reference_overpaid"
+                elif fees_open > 0 and amount == open_rappen - fees_open:
+                    # 1.19 M2: Rechnungsbetrag ohne die Mahngebühr bezahlt - nach OR 85 tilgt die Zahlung zuerst die Gebühr
+                    reason = "reference_without_fees"
+                else:
+                    reason = "reference_partial"
                 return _suggestion(type_="invoice_payment", confidence="unclear", reason=reason,
                                    invoice=invoice, open_rappen=open_rappen, cross_book=cross_book)
             if invoice.status in _SETTLED_STATUS:

@@ -45,6 +45,7 @@ from app.models.entities import (
     FinanceAccount,
     FinanceBook,
     Invoice,
+    InvoiceFee,
     InvoiceLine,
     InvoicePayment,
     LedgerAccount,
@@ -382,6 +383,9 @@ def _resolve_income_account(db: Session, tenant_id: int, book_id: int, public_id
     if account.template_key == invoice_vat_service.ROUNDING_ACCOUNT_TEMPLATE_KEY:
         # «Rundungsdifferenzen» (1.19 MW2) bucht nur die Rundung des Zahlbetrags, nie eine Position
         raise InvoiceError("Das Rundungskonto ist kein Ertragskonto für Positionen.", code="income_account_invalid")
+    if account.template_key == FEE_ACCOUNT_TEMPLATE_KEY:
+        # «Mahngebühren» (1.19 M2) bucht nur Gebühren aus Mahnungen, nie eine Position (sonst vermischen sich Gebühr und Ertrag)
+        raise InvoiceError("Das Gebührenkonto ist kein Ertragskonto für Positionen.", code="income_account_invalid")
     return account
 
 
@@ -799,7 +803,12 @@ def add_payment(
     ``FinanceTransaction``-IDs zurück. Im Kassenbuch erzeugt eine Zahlung je Ertragskonto der
     Rechnung eine eigene (Split-)Buchung - der Bankabgleich braucht ALLE dieser IDs, um «Rückgängig»
     exakt auf die eigenen Buchungen zu beschränken (F6-Race B1/M3), nicht nur ``finance_transaction_id``
-    (die erste Buchung)."""
+    (die erste Buchung).
+
+    ``amount_rappen`` ist der Geldbetrag. Mahngebühren (1.19 M2): die Zahlung tilgt nach OR 85 zuerst die offenen
+    Gebühren (``invoice_math.allocate_payment``); ``payment.fee_rappen`` = Gebührenanteil, ``payment.amount_rappen`` =
+    Rechnungsanteil. Doppelt: eine Buchung «Bank an Debitoren» über den ganzen Betrag; Kassenbuch: Rechnungsanteil wie bisher
+    aufgeteilt, Gebührenanteil als eigene Einnahme auf «Mahngebühren»."""
     invoice = lock_row(db, invoice)  # zwei gleichzeitige Zahlungen dürfen den offenen Betrag nicht doppelt nutzen
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Zahlungen nur für ausgestellte, offene Rechnungen.", code="not_payable")
@@ -807,9 +816,11 @@ def add_payment(
         raise InvoiceError("Der Zahlbetrag muss positiv sein.", code="amount_not_positive")
     # Überzahlung im manuellen F4-Weg ablehnen (Überzahlung/Guthaben kommt mit dem Bankabgleich F6);
     # so bleibt der Debitoren-Saldo nie negativ.
-    outstanding = invoice.total_rappen - _settled_rappen(db, invoice.id)
-    if amount_rappen > outstanding:
+    principal_open = invoice.total_rappen - _settled_rappen(db, invoice.id)
+    fees_open = fees_net_rappen(db, invoice.id) - fees_paid_rappen(db, invoice.id)
+    if amount_rappen > principal_open + fees_open:
         raise InvoiceError("Der Zahlbetrag ist grösser als der offene Betrag.", code="amount_exceeds_open")
+    fee_part, principal_part = invoice_math.allocate_payment(amount_rappen, fees_open, max(principal_open, 0))
     book = _book(db, invoice.tenant_id, invoice.book_id)
     account = public_id_service.get_by_public_id(db, FinanceAccount, finance_account_public_id, tenant_id=invoice.tenant_id)
     if account is None or account.book_id != invoice.book_id:
@@ -817,25 +828,40 @@ def add_payment(
     if book.method == "double":
         _ensure_opened(db, invoice, actor_user_id, paid_on)
 
-    tx_ids, entry_id, split = _book_payment(
-        db, invoice, account=account, amount_rappen=amount_rappen, paid_on=paid_on,
-        double=(book.method == "double"), actor_user_id=actor_user_id,
-    )
+    double = book.method == "double"
+    if double:
+        # «Bank an Debitoren» über den ganzen Geldbetrag (Gebühren und Rechnung liegen beide auf Debitoren)
+        tx_ids, entry_id, split = _book_payment(
+            db, invoice, account=account, amount_rappen=amount_rappen, paid_on=paid_on, double=True, actor_user_id=actor_user_id,
+        )
+        fee_tx_ids: list[int] = []
+    else:
+        if principal_part > 0:
+            tx_ids, entry_id, split = _book_payment(
+                db, invoice, account=account, amount_rappen=principal_part, paid_on=paid_on, double=False,
+                actor_user_id=actor_user_id,
+            )
+        else:
+            tx_ids, entry_id = [], None
+            split = _empty_split() if invoice.payable_rounding_rappen is not None else None
+        fee_tx_ids = _post_fee(db, invoice, account_id=account.id, rappen=fee_part, when=paid_on) if fee_part else []
+    all_tx = [*tx_ids, *fee_tx_ids]
     payment = InvoicePayment(
-        tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=amount_rappen, paid_on=paid_on,
-        source=source, finance_transaction_id=(tx_ids[0] if tx_ids else None), ledger_entry_id=entry_id,
-        auto=auto, note=note, created_by=actor_user_id,
-        # Kassenbuch (1.19 MW3): gebuchte Aufteilung und alle Buchungen der Zahlung (Prüflauf, Rückgängig)
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=principal_part, paid_on=paid_on,
+        source=source, finance_transaction_id=(all_tx[0] if all_tx else None), ledger_entry_id=entry_id,
+        auto=auto, note=note, created_by=actor_user_id, fee_rappen=fee_part,
+        # Kassenbuch (1.19 MW3): gebuchte Aufteilung und alle Buchungen der Zahlung (Prüflauf, Rückgängig). Die Aufteilung
+        # betrifft nur den Rechnungsanteil; die Gebührenbuchung steht nur in booking_ids.
         booked_split=split_to_json(split) if split is not None else None,
         transaction_ids=tx_ids if split is not None else None,
-        booking_ids=list(tx_ids),  # Sperrgrund «invoice_payment» (2190)
+        booking_ids=all_tx,  # Sperrgrund «invoice_payment» (2190)
     )
     db.add(payment)
     db.flush()
     _recompute_status(db, invoice)
     invoice.updated_by = actor_user_id
     db.flush()
-    return payment, tx_ids
+    return payment, all_tx
 
 
 def _book_payment(
@@ -1024,6 +1050,8 @@ def reverse_payment(
         tenant_id=payment.tenant_id, invoice_id=payment.invoice_id, amount_rappen=-int(payment.amount_rappen),
         paid_on=reverse_on, source=payment.source, auto=False, reversed_payment_id=payment.id, note=note,
         created_by=actor_user_id or None,
+        # Mahngebühren (1.19 M2): Gebührenanteil spiegelbildlich - die Gebühr ist danach wieder offen
+        fee_rappen=-int(payment.fee_rappen or 0),
     )
     correction_ids: list[int] = []
     if book.method == "cashbook" and invoice.payable_rounding_rappen is not None and payment.source != "credit":
@@ -1115,9 +1143,217 @@ def _recompute_status(db: Session, invoice: Invoice) -> None:
 
     settled = _settled_rappen(db, invoice.id)
     invoice.paid_rappen = max(settled, 0)
+    invoice.fees_rappen = fees_net_rappen(db, invoice.id)
+    invoice.fees_paid_rappen = fees_paid_rappen(db, invoice.id)
     if invoice.status in ("cancelled",):
         return
-    invoice.status = status_for(invoice.total_rappen, settled, has_credit=_has_credit(db, invoice.id))
+    status = status_for(invoice.total_rappen, settled, has_credit=_has_credit(db, invoice.id))
+    fees_open = int(invoice.fees_rappen) - int(invoice.fees_paid_rappen)
+    # Mahngebühren (1.19 M2): beglichen erst, wenn auch keine Gebühr mehr offen ist; eine nur an Gebühren gegangene Zahlung
+    # macht die Rechnung teilbezahlt.
+    if status in ("paid", "credited") and fees_open > 0:
+        status = "partially_paid"
+    elif status == "issued" and int(invoice.fees_paid_rappen) > 0:
+        status = "partially_paid"
+    invoice.status = status
+
+
+# --- Mahngebühren (1.19 M2) ----------------------------------------------------------------------------------------
+#
+# Entscheid Nutzer 26.12.2026 (M2 B): optionale feste Gebühr je Mahnstufe (finance_book.reminder_fees_rappen, Standard
+# leer = keine), keine MWST, kein Verzugszins. Die Gebühr ist ein Nachtrag auf die Rechnung (``invoice_fee``): der offene
+# Betrag steigt, das Mahnschreiben trägt den neuen Betrag im QR-Teil. Doppelt: «Debitoren an Mahngebühren» beim Versand;
+# Kassenbuch: Einnahme erst bei Zahlung. Zahlungen tilgen zuerst Gebühren (OR 85, ``add_payment``). Erlass mit Grund
+# (``waive_fees``) bucht spiegelbildlich; ein Storno erlässt offene Gebühren mit.
+
+FEE_ACCOUNT_TEMPLATE_KEY = "dunning_fees"
+_FEE_ACCOUNT_NUMBERS = ("485", "486", "487", "488", "489", "4850", "4851", "4852")
+
+
+def fees_of(db: Session, invoice_id: int) -> list[InvoiceFee]:
+    return list(db.scalars(select(InvoiceFee).where(InvoiceFee.invoice_id == invoice_id).order_by(InvoiceFee.id)))
+
+
+def fees_net_rappen(db: Session, invoice_id: int) -> int:
+    """Belastete minus erlassene Gebühren der Rechnung (Summe ``invoice_fee.amount_rappen``)."""
+    return int(db.scalar(select(func.coalesce(func.sum(InvoiceFee.amount_rappen), 0)).where(InvoiceFee.invoice_id == invoice_id)) or 0)
+
+
+def fees_paid_rappen(db: Session, invoice_id: int) -> int:
+    """Mit Zahlungen getilgte Gebühren (Summe ``invoice_payment.fee_rappen``, Rückbuchungen negativ)."""
+    return int(db.scalar(
+        select(func.coalesce(func.sum(InvoicePayment.fee_rappen), 0)).where(InvoicePayment.invoice_id == invoice_id)
+    ) or 0)
+
+
+def open_total_rappen(db: Session, invoice: Invoice) -> int:
+    """Offener Betrag aus den Rohdaten: Rechnung offen (Total − Zahlungen − Gutschriften) + Gebühren offen. Einzige Regel
+    für Bankabgleich, Mahnschreiben und Auswahl-Listen (nie ein gespeichertes Feld)."""
+    return (int(invoice.total_rappen) - _settled_rappen(db, invoice.id)
+            + fees_net_rappen(db, invoice.id) - fees_paid_rappen(db, invoice.id))
+
+
+def open_from_columns(invoice: Invoice) -> int:
+    """Offener Betrag aus den gepflegten Spalten (Listen; der Prüflauf rechnet die Spalten aus den Rohdaten nach)."""
+    return (int(invoice.total_rappen) - int(invoice.paid_rappen)
+            + int(invoice.fees_rappen or 0) - int(invoice.fees_paid_rappen or 0))
+
+
+def ensure_fee_account(db: Session, book: FinanceBook) -> LedgerAccount:
+    """Ertragskonto «Mahngebühren» des Buchs (Vorlagen-Schlüssel ``dunning_fees``): beim ersten Belasten angelegt (Nummer
+    485 bzw. die nächste freie, unter «Ertrag», falls das Buch einen Kontenrahmen hat), danach wiederverwendet.
+    Systemkonto (nicht lösch-/archivierbar). Im Kassenbuch ist es die Kategorie der Gebühren-Einnahme."""
+    from app.services import ledger_service
+
+    existing = db.scalar(
+        select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == FEE_ACCOUNT_TEMPLATE_KEY)
+    )
+    if existing is not None:
+        if existing.is_archived:
+            existing.is_archived = False
+        return existing
+    used = set(db.scalars(
+        select(LedgerAccount.number).where(
+            LedgerAccount.book_id == book.id, LedgerAccount.number.is_not(None), LedgerAccount.is_archived.is_(False)
+        )
+    ))
+    number = next((n for n in _FEE_ACCOUNT_NUMBERS if n not in used), None)
+    max_sort = db.scalar(
+        select(func.max(LedgerAccount.sort_index)).where(LedgerAccount.book_id == book.id, LedgerAccount.kind == "income")
+    ) or 0
+    account = LedgerAccount(
+        tenant_id=book.tenant_id, book_id=book.id, kind="income", name=None, number=number,
+        template_key=FEE_ACCOUNT_TEMPLATE_KEY, sort_index=int(max_sort) + 1, is_system=True,
+        parent_id=ledger_service.template_group_id(db, book.id, "income"),
+    )
+    db.add(account)
+    db.flush()
+    return account
+
+
+def _fee_account_of(db: Session, invoice: Invoice) -> LedgerAccount:
+    """Konto der Gebühren dieser Rechnung (das der ersten Belastung; alle Belastungen nutzen dasselbe Buchkonto)."""
+    account_id = db.scalar(select(InvoiceFee.ledger_account_id).where(InvoiceFee.invoice_id == invoice.id).order_by(InvoiceFee.id).limit(1))
+    account = db.get(LedgerAccount, account_id) if account_id else None
+    if account is None or account.book_id != invoice.book_id or account.tenant_id != invoice.tenant_id:
+        raise InvoiceError("Gebührenkonto der Rechnung fehlt.", code="fee_account_missing")
+    return account
+
+
+def _post_fee(db: Session, invoice: Invoice, *, account_id: int, rappen: int, when: date) -> list[int]:
+    """Kassenbuch: Gebührenanteil einer Zahlung als Einnahme auf «Mahngebühren» (ohne Termin/Projekt, keine MWST)."""
+    from app.models.entities import FinanceTransaction
+
+    tx = FinanceTransaction(
+        account_id=account_id, book_id=invoice.book_id, amount=_rappen_to_decimal(rappen),
+        description=f"Mahngebühr Rechnung {invoice.number}", transaction_date=when,
+        category_id=_fee_account_of(db, invoice).id, event_id=None, project_id=None,
+    )
+    db.add(tx)
+    db.flush()
+    return [tx.id]
+
+
+def _fee_entry(db: Session, invoice: Invoice, account: LedgerAccount, *, rappen: int, when: date, description: str,
+               actor_user_id: int | None) -> int:
+    """Doppelt: «Debitoren an Mahngebühren» (``rappen`` > 0, Belastung) bzw. Gegenbuchung (< 0, Erlass)."""
+    receivables = _receivables_account(db, invoice.book_id)
+    amount = abs(rappen)
+    debit_recv = rappen > 0
+    resolved = [
+        _ResolvedLine(account=receivables, debit_rappen=amount if debit_recv else 0, credit_rappen=0 if debit_recv else amount,
+                      currency=invoice.currency, text=None, event_internal_id=None),
+        _ResolvedLine(account=account, debit_rappen=0 if debit_recv else amount, credit_rappen=amount if debit_recv else 0,
+                      currency=invoice.currency, text=None, event_internal_id=None),
+    ]
+    entry = journal_service._write_entry(
+        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id or None, entry_date=when,
+        description=description, source="invoice", resolved=resolved,
+    )
+    return entry.id
+
+
+def _fee_date(db: Session, invoice: Invoice, on: date | None) -> date:
+    from app.services import fiscal_year_service
+
+    return fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, on or swiss_today())
+
+
+def charge_reminder_fee(db: Session, invoice: Invoice, reminder, *, actor_user_id: int | None, on: date | None = None) -> InvoiceFee | None:
+    """Gebühr der Mahnstufe belasten, sobald die Mahnung versendet ist (E-Mail, automatisch oder «per Post»). Höchstens
+    einmal je Mahnung (``uq_invoice_fee_reminder``); ohne Gebühr der Stufe nichts. Rückgabe: die Belastung oder None."""
+    invoice = lock_row(db, invoice)
+    if invoice.status not in ("issued", "partially_paid"):
+        return None
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    try:
+        fee = invoice_math.stage_fee_rappen(list(book.reminder_fees_rappen or []), int(reminder.level))
+    except ValueError as exc:
+        raise InvoiceError("Gebühr der Mahnstufe ungültig.", code="fee_invalid") from exc
+    if fee <= 0:
+        return None
+    if int(invoice.total_rappen) - _settled_rappen(db, invoice.id) <= 0:
+        return None  # nur noch Gebühren offen: keine Gebühr auf die Gebühr (Prüf-Agent m1)
+    if db.scalar(select(InvoiceFee.id).where(InvoiceFee.reminder_id == reminder.id, InvoiceFee.kind == "charge")) is not None:
+        return None
+    when = _fee_date(db, invoice, on)
+    if book.method == "double":
+        _ensure_opened(db, invoice, actor_user_id, when)
+    account = _fee_account_of(db, invoice) if fees_of(db, invoice.id) else ensure_fee_account(db, book)
+    entry_id = None
+    if book.method == "double":
+        entry_id = _fee_entry(db, invoice, account, rappen=fee, when=when, description=f"Mahngebühr Rechnung {invoice.number}",
+                              actor_user_id=actor_user_id)
+    row = InvoiceFee(
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, reminder_id=reminder.id, kind="charge", amount_rappen=fee,
+        fee_on=when, ledger_account_id=account.id, ledger_entry_id=entry_id, created_by=actor_user_id or None,
+    )
+    db.add(row)
+    db.flush()
+    from app.services.audit_service import AuditService
+
+    AuditService().log(db, action="finance_invoice.fee_charged", actor_user_id=actor_user_id or None, tenant_id=invoice.tenant_id,
+                       entity_type="invoice", entity_id=invoice.id, details={"level": int(reminder.level), "amount_rappen": fee},
+                       commit=False)
+    _recompute_status(db, invoice)
+    db.flush()
+    return row
+
+
+def waive_fees(db: Session, invoice: Invoice, *, actor_user_id: int, reason: str, on: date | None = None,
+               book_entry: bool = True) -> InvoiceFee:
+    """Offene Gebühren erlassen (Grund Pflicht). Doppelt: «Mahngebühren an Debitoren» über den offenen Gebührenbetrag;
+    Kassenbuch: keine Buchung (die Gebühr war nie Einnahme). Bezahlte Gebühren bleiben bezahlt. ``book_entry=False`` nur
+    für das Storno, das den ganzen Stand selbst ausgleicht."""
+    invoice = lock_row(db, invoice)
+    if invoice.status not in ("issued", "partially_paid"):
+        raise InvoiceError("Gebühren nur bei offenen Rechnungen erlassen.", code="not_waivable")
+    reason = (reason or "").strip()
+    if not reason:
+        raise InvoiceError("Für den Erlass ist ein Grund nötig.", code="reason_required")
+    if len(reason) > 1000:
+        raise InvoiceError("Grund zu lang.", code="reason_too_long")
+    open_fees = fees_net_rappen(db, invoice.id) - fees_paid_rappen(db, invoice.id)
+    if open_fees <= 0:
+        raise InvoiceError("Es sind keine Gebühren offen.", code="no_open_fees")
+    book = _book(db, invoice.tenant_id, invoice.book_id)
+    when = _fee_date(db, invoice, on)
+    account = _fee_account_of(db, invoice)
+    entry_id = None
+    if book.method == "double" and book_entry:
+        _ensure_opened(db, invoice, actor_user_id, when)
+        entry_id = _fee_entry(db, invoice, account, rappen=-open_fees, when=when,
+                              description=f"Erlass Mahngebühr Rechnung {invoice.number}", actor_user_id=actor_user_id)
+    row = InvoiceFee(
+        tenant_id=invoice.tenant_id, invoice_id=invoice.id, kind="waiver", amount_rappen=-open_fees, fee_on=when,
+        ledger_account_id=account.id, ledger_entry_id=entry_id, reason=reason, created_by=actor_user_id or None,
+    )
+    db.add(row)
+    db.flush()
+    _recompute_status(db, invoice)
+    invoice.updated_by = actor_user_id
+    db.flush()
+    return row
 
 
 # --- Gutschrift / Storno -----------------------------------------------------------------------
@@ -1227,18 +1463,23 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
     invoice = lock_row(db, invoice)
     if invoice.status not in ("issued",):
         raise InvoiceError("Storno nur für ausgestellte Rechnungen ohne Zahlung.", code="not_cancellable")
-    if _settled_rappen(db, invoice.id) != 0:
+    if _settled_rappen(db, invoice.id) != 0 or fees_paid_rappen(db, invoice.id) != 0:
         raise InvoiceError("Mit Zahlung ist nur eine Gutschrift möglich, kein Storno.", code="has_payment")
     if not (reason or "").strip():
         raise InvoiceError("Für ein Storno ist ein Grund nötig.", code="reason_required")
+    has_fees = bool(fees_of(db, invoice.id))
     # Stornodatum in einer abgeschlossenen bzw. MWST-abgerechneten Periode: Gegenbuchung am ersten offenen Tag danach
     # (wie beim Jahresabschluss); die MWST-Auswertung zählt das Storno dann in der offenen Periode.
     from app.services import fiscal_year_service
 
     when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, cancel_date or swiss_today())
     book = _book(db, invoice.tenant_id, invoice.book_id)
-    plain_issue = (invoice.ledger_entry_id is not None and invoice.opening_entry_id is None
+    plain_issue = (invoice.ledger_entry_id is not None and invoice.opening_entry_id is None and not has_fees
                    and not any(row.ledger_entry_id for row in payments_of(db, invoice.id)))
+    if has_fees and fees_net_rappen(db, invoice.id) > 0:
+        # Mahngebühren (1.19 M2) fallen mit dem Storno weg: Erlass ohne eigene Buchung, der Ausgleich unten gleicht im
+        # doppischen Buch den ganzen Stand (Rechnung und Gebühren) auf 0 aus
+        waive_fees(db, invoice, actor_user_id=actor_user_id, reason=reason.strip(), on=when, book_entry=False)
     if book.method == "double" and plain_issue:
         invoice.cancel_entry_id = _book_credit(db, invoice, amount_rappen=invoice.total_rappen, when=when, actor_user_id=actor_user_id)
     invoice.status = "cancelled"

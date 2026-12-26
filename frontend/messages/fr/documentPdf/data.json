@@ -392,7 +392,9 @@
       "entry_number": "Écriture n°",
       "account": "Compte",
       "debit": "Débit",
-      "credit": "Crédit"
+      "credit": "Crédit",
+      "fees": "Frais de rappel",
+      "fees_paid": "Frais payés"
     },
     "file": {
       "workbook": "Rapport de données",

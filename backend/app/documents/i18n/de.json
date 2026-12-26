@@ -253,6 +253,8 @@
       "exclude_from_attendance": "Nicht in Anwesenheit",
       "expires_at": "Gültig bis",
       "external_id": "ID in der Quelle",
+      "fees": "Mahngebühren",
+      "fees_paid": "Gebühren bezahlt",
       "field": "Feld",
       "fine_tariff": "Bussentarif",
       "first_name": "Vorname",

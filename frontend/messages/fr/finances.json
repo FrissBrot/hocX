@@ -679,7 +679,8 @@
       "pfila_misc": "Divers",
       "vat_payable": "TVA due",
       "rounding_difference": "Différences d’arrondi",
-      "vat_input": "Impôt préalable"
+      "vat_input": "Impôt préalable",
+      "dunning_fees": "Frais de rappel"
     },
     "title": "Catégories",
     "description": "Chaque écriture appartient à une catégorie. Elle alimente l'analyse annuelle et, plus tard, la comptabilité.",
@@ -1619,6 +1620,16 @@
       "activeUntil": "Rappels bloqués jusqu’au {date} : {reason}",
       "clear": "Lever le blocage",
       "viaPartner": "Rappels bloqués via le payeur : {reason}"
+    },
+    "fees": {
+      "tile": "Frais de rappel",
+      "waive": "Remettre les frais",
+      "waiveTitle": "Remettre les frais de rappel",
+      "waiveDescription": "Les frais de rappel ouverts de {amount} seront remis. Les frais déjà payés restent.",
+      "waived": "Frais remis.",
+      "historyCharge": "Frais de rappel {amount} (niveau {level})",
+      "historyWaiver": "Frais remis : {amount}",
+      "historyFeePart": "dont frais {amount}"
     }
   },
   "myInvoices": {
@@ -1845,13 +1856,13 @@
       "supplier_reference": "Référence d’une facture fournisseur",
       "supplier_iban_amount": "IBAN et montant d’une facture fournisseur",
       "supplier_amount_differs": "Facture fournisseur, montant différent",
-      "supplier_double": "Facture fournisseur déjà payée (double paiement ?)"
+      "supplier_double": "Facture fournisseur déjà payée (double paiement ?)",
+      "reference_without_fees": "Référence correcte, montant de la facture payé sans les frais de rappel"
     },
     "autoMatchLabel": "Comptabiliser les paiements automatiquement",
     "autoMatchHelp": "Les correspondances sûres (référence correcte, montant exact) sont comptabilisées automatiquement à l'import. Le reste va à la caisse. Chaque écriture automatique peut être annulée.",
     "autoReminderLabel": "Envoyer les rappels automatiquement",
     "autoReminderHelp": "Les factures en retard reçoivent un rappel automatique par e-mail. Désactivé, hocX propose seulement les rappels ; la caisse les envoie d'un clic.",
-    "noFeesNote": "Les rappels ne contiennent aucuns frais.",
     "pickInvoiceTitle": "Choisir une autre facture",
     "pickInvoiceHint": "Affecter le paiement de {amount} à une facture ouverte.",
     "pickInvoiceSearch": "Rechercher par numéro ou nom",
@@ -1976,7 +1987,9 @@
       "balanceIncomplete": "Le contrôle du solde est incomplet car des lignes ont des erreurs.",
       "errorRows": "{count, plural, one {# ligne a une erreur et ne sera pas importée (toutes listées ci-dessous).} other {# lignes ont des erreurs et ne seront pas importées (toutes listées ci-dessous).}}",
       "similar": "{count, plural, one {Pour # ligne, il existe déjà une écriture de même date et montant sur ce compte (p. ex. camt) – doublon possible, à vérifier.} other {Pour # lignes, il existe déjà des écritures de même date et montant sur ce compte (p. ex. camt) – doublons possibles, à vérifier.}}"
-    }
+    },
+    "stageFee": "Frais {kind} (CHF, vide = aucun)",
+    "feesNote": "Les frais de rappel sont facultatifs (par défaut : aucun) et sans TVA. Ils sont ajoutés à la facture à l’envoi du niveau ; les paiements règlent d’abord les frais."
   },
   "reminders": {
     "tab": "Rappels",
@@ -2010,7 +2023,8 @@
     "blockedBadge": "bloqué",
     "printForPost": "Imprimer les lettres ({count})",
     "letter": "Courrier",
-    "printFailed": "Les lettres n’ont pas pu être créées."
+    "printFailed": "Les lettres n’ont pas pu être créées.",
+    "feeBadge": "+ frais {amount}"
   },
   "journal": {
     "lead": "Toutes les écritures par débit et crédit.",

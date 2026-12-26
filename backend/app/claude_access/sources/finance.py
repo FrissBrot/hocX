@@ -431,14 +431,18 @@ class PartnerOpenRow:
     open_rappen: int
     overdue_count: int
     overdue_rappen: int
+    # davon offene Mahngebühren (1.19 M2; Lieferantenrechnungen: immer 0)
+    fees_open_rappen: int = 0
 
 
-# Offene Kundenrechnungen je Partner und Währung (Total − bezahlt, gestellt/teilbezahlt), überfällig = fällig vor heute
+# Offene Kundenrechnungen je Partner und Währung (Total − bezahlt + offene Mahngebühren, gestellt/teilbezahlt), überfällig =
+# fällig vor heute
 _RECEIVABLE_SQL = text(
     """
     SELECT partner_id, currency, COUNT(*) AS open_count, COALESCE(SUM(open_rappen), 0) AS open_rappen,
            COUNT(*) FILTER (WHERE due_date < CAST(:today AS date)) AS overdue_count,
-           COALESCE(SUM(open_rappen) FILTER (WHERE due_date < CAST(:today AS date)), 0) AS overdue_rappen
+           COALESCE(SUM(open_rappen) FILTER (WHERE due_date < CAST(:today AS date)), 0) AS overdue_rappen,
+           COALESCE(SUM(fees_open_rappen), 0) AS fees_open_rappen
     FROM public.v_assistant_partner_receivable
     WHERE (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
     GROUP BY partner_id, currency
@@ -462,7 +466,8 @@ def _open_rows(db: Session, sql, partner_ids: list[int] | None, today: date) -> 
     rows = db.execute(sql, {"partners": partner_ids, "today": today}).mappings().all()
     return [PartnerOpenRow(partner_id=int(row["partner_id"]), currency=row["currency"], open_count=int(row["open_count"]),
                            open_rappen=int(row["open_rappen"]), overdue_count=int(row["overdue_count"]),
-                           overdue_rappen=int(row["overdue_rappen"])) for row in rows]
+                           overdue_rappen=int(row["overdue_rappen"]),
+                           fees_open_rappen=int(row.get("fees_open_rappen") or 0)) for row in rows]
 
 
 def partner_receivables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
@@ -524,7 +529,7 @@ class DunningRow:
     book_public_id: uuid.UUID
     book_name: str
     currency: str
-    metric: str  # reminders_proposed | reminders_sent (Frist läuft) | blocked
+    metric: str  # reminders_proposed | reminders_sent (Frist läuft) | blocked | fees_open (1.19 M2)
     level: int | None
     item_count: int
     sum_rappen: int

@@ -156,7 +156,7 @@ export function InvoiceEditor({
       .then((data) => setRecipients(data ?? []))
       .catch(() => setRecipients([]));
     browserApiFetch<LedgerAccountChart>(bk("/api/finance/ledger-accounts"))
-      .then((chart) => setIncomeAccounts((chart?.accounts ?? []).filter((a) => a.kind === "income" && !a.is_group && !a.is_archived && a.template_key !== "rounding_difference")))
+      .then((chart) => setIncomeAccounts((chart?.accounts ?? []).filter((a) => a.kind === "income" && !a.is_group && !a.is_archived && a.template_key !== "rounding_difference" && a.template_key !== "dunning_fees")))
       .catch(() => setIncomeAccounts([]));
     browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"))
       .then((data) => setSettings(data ?? null))

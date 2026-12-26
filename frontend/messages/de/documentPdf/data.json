@@ -392,7 +392,9 @@
       "entry_number": "Buchung Nr.",
       "account": "Konto",
       "debit": "Soll",
-      "credit": "Haben"
+      "credit": "Haben",
+      "fees": "Mahngebühren",
+      "fees_paid": "Gebühren bezahlt"
     },
     "file": {
       "workbook": "Auskunft",
