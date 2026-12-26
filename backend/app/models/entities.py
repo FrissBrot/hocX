@@ -2133,6 +2133,11 @@ class StoredFile(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     # hocX und gelten nie als EXIF-Original. Die Anzeige liest nie capture_file_state.
     capture_exif_original: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     capture_file_state: Mapped[str | None] = mapped_column(Text)
+    # Weiches Anzeigedatum (1.19 B++, Migration 2350, services/submission_display_date_service.py):
+    # Termin-Datum einer Abgabe, gesetzt automatisch für Abgabe-Bilder, deren eigenes Datum ausserhalb
+    # des Termins liegt. Reines Kalenderdatum, Vorrang nach capture_corrected_at und vor EXIF
+    # (capture_date.py). Ändert die Bilddatei nie; Rückgängig setzt es wieder auf NULL.
+    display_date: Mapped[date | None] = mapped_column(Date)
     # GPS (WGS84, Sued/West negativ) fuer eine spaetere Kartenansicht. Als Wert nur ueber
     # berechtigte, mandantengebundene Endpunkte lesbar (/metadata). Exportierte Dateikopien
     # (Download, auch fuer Partner-Mandanten geteilter Alben, und oeffentliche Freigaben, die
@@ -4614,6 +4619,9 @@ class SubmissionUploadFile(Base, TimestampMixin):
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Meldung bei neuen Abgaben (1.19 D4, Migration 2220): schon gemeldet bzw. bewusst übergangen
     arrival_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Anzeigedatum aufs Termin-Datum (1.19 B++, Migration 2350): von submission_display_date_service
+    # geprüft. NULL = noch offen (auch der Bestand vor 2350, den der Lauf photo_album_sync nachholt).
+    display_date_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class OverloadRejection(Base):
@@ -4634,6 +4642,48 @@ class OverloadRejection(Base):
     rejected: Mapped[int] = mapped_column(Integer, nullable=False)
     users: Mapped[int] = mapped_column(Integer, nullable=False)
     pressure_percent: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class SubmissionDisplayDateNotice(Base):
+    """Hinweis im Upload-Verlauf (1.19 B++, Migration 2350): hocX hat das Anzeigedatum der Bilder einer
+    Einreichung (``upload_id``) auf das Termin-Datum ``target_date`` gesetzt. ``file_count`` = Zahl der
+    geänderten Bilder. Stand: pending (offen) · confirmed (so lassen) · undone (Anzeigedatum entfernt) ·
+    capture_written (zusätzlich das Aufnahmedatum über die Korrektur gesetzt). Geschrieben nur über
+    submission_display_date_service."""
+
+    __tablename__ = "submission_display_date_notice"
+    __table_args__ = (
+        UniqueConstraint("upload_id", name="uq_submission_display_date_notice_upload"),
+        ForeignKeyConstraint(
+            ["tenant_id", "assignment_id"], ["submission_assignment.tenant_id", "submission_assignment.id"],
+            ondelete="CASCADE", name="fk_submission_display_date_notice_assignment",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'confirmed', 'undone', 'capture_written')", name="ck_submission_display_date_notice_status"
+        ),
+        CheckConstraint("file_count >= 0 AND failed_count >= 0", name="ck_submission_display_date_notice_counts"),
+        CheckConstraint("char_length(element_ref) BETWEEN 1 AND 200", name="ck_submission_display_date_notice_element_ref"),
+        Index("idx_submission_display_date_notice_assignment", "tenant_id", "assignment_id", "element_ref"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    assignment_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    upload_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("submission_upload.id", ondelete="CASCADE"), nullable=False)
+    element_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    # Mandantengleicher FK auf event (Migration: ON DELETE SET NULL (event_id))
+    event_id: Mapped[int | None] = mapped_column(BigInteger)
+    target_date: Mapped[date] = mapped_column(Date, nullable=False)
+    file_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"), default="pending")
+    failed_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
 class SubmissionUploadLog(Base):

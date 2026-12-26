@@ -142,7 +142,7 @@
       },
       "photo_album_sync": {
         "title": "Sync albums",
-        "description": "Adds new and removes deleted Abgabebox images in the automatic albums."
+        "description": "Adds new and removes deleted Abgabebox images in the automatic albums and sets the display date of event submissions to the event date."
       },
       "photo_similarity_refresh": {
         "title": "Group duplicates and similar photos",

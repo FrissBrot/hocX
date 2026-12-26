@@ -535,6 +535,39 @@ Eingereichte Dateien bleiben nicht nur in der Abgabe:
   Grösse, Anzahl). Anders als die öffentliche Abgabebox geht das auch bei geschlossenen
   Abgabefeldern.
 
+## Anzeigedatum der Bilder bei Termin-Abgaben {#anzeigedatum}
+
+Kommen Bilder über eine Abgabe zu einem **Termin**, sortiert hocX sie unter **Fotos** am
+Termin-Datum ein – auch wenn die Kamera ein anderes Datum gespeichert hat oder das Bild kein
+Aufnahmedatum hat. Das ist das **Anzeigedatum**: Es gilt nur für Sortierung und Anzeige in hocX.
+Das Aufnahmedatum in der Bilddatei bleibt unverändert.
+
+- Geändert werden nur Bilder, deren eigenes Datum **ausserhalb** des Termins liegt; bei einem
+  mehrtägigen Termin bleiben alle Bilder vom ersten bis zum letzten Tag, wie sie sind. Sonst gilt
+  der erste Tag des Termins.
+- Nicht geändert werden Bilder aus Listen- und Einzelabgaben (kein Termin), Bilder mit von Hand
+  korrigiertem Aufnahmedatum, Bilder zu einem vertraulichen Termin und Bilder, die vor dem Termin
+  eingehen.
+- Im **Verlauf** der Abgabe und im Log eines Abgabefelds steht dazu ein Hinweis, z. B.
+  «Anzeigedatum von 12 Bildern auf 14.06.2026 gesetzt». Mit **Abgaben verwalten** hast du drei
+  Möglichkeiten:
+  - **Rückgängig** – das Anzeigedatum wird entfernt, es gilt wieder das eigene Datum der Bilder.
+  - **Bestätigen** – so lassen; der Hinweis ist erledigt.
+  - **Aufnahmedatum auch ändern** (braucht zusätzlich **Fotos verwalten**) – nach einer Rückfrage
+    wird das Termin-Datum als korrigiertes Aufnahmedatum gesetzt und auch in die Bilddateien
+    geschrieben. Das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich in den
+    Bilddetails mit **Original wiederherstellen** zurückholen.
+- Mehrere Uploads zum selben Termin stehen in einer Zeile («3 Uploads · …») mit **Alle
+  rückgängig** und **Alle bestätigen**; **Uploads einzeln anzeigen** öffnet die einzelnen Uploads.
+- In den Bilddetails steht beim Aufnahmedatum zusätzlich «Angezeigt am … – Termin-Datum der
+  Abgabe.».
+- Abgabe-Bilder, die schon vor diesem Update eingereicht wurden, behandelt hocX nach dem Update
+  von selbst nach denselben Regeln.
+
+In der Foto-Zeitleiste nennt die Tagesüberschrift bei Abgabe-Bildern auch den Termin des Tages,
+z. B. «Waldtag · Bilder Scharanlass». Abgabe-Bilder ohne eigenen Termin bekommen ihn wie direkt
+hochgeladene Fotos über ihr Aufnahmedatum. Vertrauliche Termine erscheinen dort nie.
+
 ## Grenzen und häufige Fragen {#grenzen}
 
 **Wie viel Platz haben wir?**

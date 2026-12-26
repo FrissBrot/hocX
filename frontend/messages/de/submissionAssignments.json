@@ -862,5 +862,33 @@
     "chosenHint": "Nur Personen, die diese Abgabe sehen dürfen. Ohne Auswahl gehen Meldungen an die Prüfer bzw. die Verwaltung.",
     "reviewersHint": "Die Prüfer dieser Abgabe erhalten die Meldung.",
     "managersHint": "Ohne Prüfer erhalten alle mit «Abgaben verwalten» die Meldung."
+  },
+  "displayDate": {
+    "noticeSingle": "{count, plural, one {Anzeigedatum von 1 Bild auf {date} gesetzt} other {Anzeigedatum von # Bildern auf {date} gesetzt}}",
+    "noticeGroup": "{uploads, plural, one {1 Upload} other {# Uploads}} · {count, plural, one {Anzeigedatum von 1 Bild auf {date} gesetzt} other {Anzeigedatum von # Bildern auf {date} gesetzt}}",
+    "whereElement": " ({element})",
+    "noticeHint": "Das Termin-Datum gilt für Sortierung und Anzeige. Das Aufnahmedatum in den Bildern bleibt unverändert.",
+    "undo": "Rückgängig",
+    "undoAll": "Alle rückgängig",
+    "confirm": "Bestätigen",
+    "confirmAll": "Alle bestätigen",
+    "writeCapture": "Aufnahmedatum auch ändern",
+    "showUploads": "Uploads einzeln anzeigen",
+    "hideUploads": "Uploads ausblenden",
+    "uploadLine": "{count, plural, one {1 Bild} other {# Bilder}}",
+    "writeConfirmTitle": "Aufnahmedatum überschreiben?",
+    "writeConfirmMessage": "{count, plural, one {Das Aufnahmedatum von 1 Bild wird auf das Termin-Datum gesetzt} other {Das Aufnahmedatum von # Bildern wird auf das Termin-Datum gesetzt}} und auch in die Bilddateien geschrieben. Downloads und Originale enthalten dann dieses Datum. Das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich in den Bilddetails wiederherstellen.",
+    "writeConfirmLabel": "Aufnahmedatum überschreiben",
+    "undoDone": "{count, plural, one {Anzeigedatum zurückgenommen.} other {Anzeigedatum von # Uploads zurückgenommen.}}",
+    "confirmDone": "{count, plural, one {Bestätigt.} other {# Uploads bestätigt.}}",
+    "writeDone": "{count, plural, one {Aufnahmedatum geändert.} other {Aufnahmedatum für # Uploads geändert.}}",
+    "writePartial": "{failed} von {total} Bildern konnten nicht geändert werden.",
+    "actionFailed": "Die Aktion konnte nicht ausgeführt werden.",
+    "someone": "jemandem",
+    "done": {
+      "confirmed": "bestätigt von {name}, {date}",
+      "undone": "rückgängig gemacht von {name}, {date}",
+      "capture_written": "Aufnahmedatum überschrieben von {name}, {date}"
+    }
   }
 }

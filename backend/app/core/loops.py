@@ -211,6 +211,21 @@ async def photo_quality_backfill_loop() -> None:
     )
 
 
+def _photo_album_sync_tick(db, file_service: FileService) -> None:
+    """Zuerst das Anzeigedatum der Abgabe-Bilder (1.19 B++, submission_display_date_service), dann die
+    Album-Synchronisation. Ein Fehler im ersten Schritt landet im Fehlerprotokoll und hält die Alben
+    nicht auf."""
+    from app.core.error_log import record_system_error
+    from app.services import submission_display_date_service
+
+    try:
+        submission_display_date_service.apply_pending(db)
+    except Exception as exc:  # noqa: BLE001 - erfasst, Album-Sync läuft trotzdem
+        db.rollback()
+        record_system_error(db, exc=exc)
+    photo_album_service.sync_submission_uploads(db, file_service)
+
+
 async def photo_album_sync_loop() -> None:
     """Folds newly-submitted (and newly removed) abgabebox submission files into their
     Zyklus/Abgabe/Abgabe-Element albums - see photo_album_service.sync_submission_uploads
@@ -220,7 +235,7 @@ async def photo_album_sync_loop() -> None:
     await run_advisory_locked_loop(
         name="photo_album_sync",
         interval_seconds=settings.photo_album_sync_interval_minutes * 60,
-        task=lambda db: photo_album_service.sync_submission_uploads(db, file_service),
+        task=lambda db: _photo_album_sync_tick(db, file_service),
     )
 
 

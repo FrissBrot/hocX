@@ -317,7 +317,25 @@
    "part": 0
   },
   {
-   "id": "abgabebox#grenzen#35",
+   "id": "abgabebox#anzeigedatum#35",
+   "page": "benutzer/abgabebox/",
+   "anchor": "anzeigedatum",
+   "page_title": "Abgabebox",
+   "heading": "Anzeigedatum der Bilder bei Termin-Abgaben",
+   "text": "Kommen Bilder über eine Abgabe zu einem Termin, sortiert hocX sie unter Fotos am\nTermin-Datum ein – auch wenn die Kamera ein anderes Datum gespeichert hat oder das Bild kein\nAufnahmedatum hat. Das ist das Anzeigedatum: Es gilt nur für Sortierung und Anzeige in hocX.\nDas Aufnahmedatum in der Bilddatei bleibt unverändert.\n- Geändert werden nur Bilder, deren eigenes Datum ausserhalb des Termins liegt; bei einem\n mehrtägigen Termin bleiben alle Bilder vom ersten bis zum letzten Tag, wie sie sind. Sonst gilt\n der erste Tag des Termins.\n- Nicht geändert werden Bilder aus Listen- und Einzelabgaben (kein Termin), Bilder mit von Hand\n korrigiertem Aufnahmedatum, Bilder zu einem vertraulichen Termin und Bilder, die vor dem Termin\n eingehen.\n- Im Verlauf der Abgabe und im Log eines Abgabefelds steht dazu ein Hinweis, z. B.\n «Anzeigedatum von 12 Bildern auf 14.06.2026 gesetzt». Mit Abgaben verwalten hast du drei\n Möglichkeiten:\n - Rückgängig – das Anzeigedatum wird entfernt, es gilt wieder das eigene Datum der Bilder.\n - Bestätigen – so lassen; der Hinweis ist erledigt.\n - Aufnahmedatum auch ändern (braucht zusätzlich Fotos verwalten) – nach einer Rückfrage\n wird das Termin-Datum als korrigier",
+   "part": 0
+  },
+  {
+   "id": "abgabebox#anzeigedatum#36",
+   "page": "benutzer/abgabebox/",
+   "anchor": "anzeigedatum",
+   "page_title": "Abgabebox",
+   "heading": "Anzeigedatum der Bilder bei Termin-Abgaben",
+   "text": "tes Aufnahmedatum gesetzt und auch in die Bilddateien\n geschrieben. Das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich in den\n Bilddetails mit Original wiederherstellen zurückholen.\n- Mehrere Uploads zum selben Termin stehen in einer Zeile («3 Uploads · …») mit Alle\n rückgängig und Alle bestätigen; Uploads einzeln anzeigen öffnet die einzelnen Uploads.\n- In den Bilddetails steht beim Aufnahmedatum zusätzlich «Angezeigt am … – Termin-Datum der\n Abgabe.».\n- Abgabe-Bilder, die schon vor diesem Update eingereicht wurden, behandelt hocX nach dem Update\n von selbst nach denselben Regeln.\nIn der Foto-Zeitleiste nennt die Tagesüberschrift bei Abgabe-Bildern auch den Termin des Tages,\nz. B. «Waldtag · Bilder Scharanlass». Abgabe-Bilder ohne eigenen Termin bekommen ihn wie direkt\nhochgeladene Fotos über ihr Aufnahmedatum. Vertrauliche Termine erscheinen dort nie.",
+   "part": 1
+  },
+  {
+   "id": "abgabebox#grenzen#37",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -326,7 +344,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#grenzen#36",
+   "id": "abgabebox#grenzen#38",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -335,7 +353,7 @@
    "part": 1
   },
   {
-   "id": "abgabebox#grenzen#37",
+   "id": "abgabebox#grenzen#39",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",

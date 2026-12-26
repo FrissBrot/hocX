@@ -142,7 +142,7 @@
       },
       "photo_album_sync": {
         "title": "Alben synchronisieren",
-        "description": "Übernimmt neue und entfernte Abgabebox-Bilder in die automatischen Alben."
+        "description": "Übernimmt neue und entfernte Abgabebox-Bilder in die automatischen Alben und setzt bei Termin-Abgaben das Anzeigedatum aufs Termin-Datum."
       },
       "photo_similarity_refresh": {
         "title": "Duplikate und ähnliche Fotos gruppieren",

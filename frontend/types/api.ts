@@ -1249,7 +1249,7 @@ export type GalleryUploadJob = {
   upload_job_id?: string | null;
 };
 
-export type PhotoDateSource = "corrected" | "exif" | "estimated" | "upload" | "context";
+export type PhotoDateSource = "corrected" | "display" | "exif" | "estimated" | "upload" | "context";
 
 export type MetadataField = "taken_at" | "gps" | "camera" | "dimensions" | "orientation" | "estimated_taken_on" | "live_video";
 
@@ -1347,6 +1347,8 @@ export type StoredFileMetadata = {
   capture_corrected_set_by_name?: string | null;
   // Stand der Bilddatei (Migration 0203): nur Hinweis, die Anzeige liest immer die Datumsfelder oben.
   capture_file_state?: "pending" | "written" | "unsupported" | "failed" | null;
+  // Anzeigedatum vom Termin einer Abgabe (1.19 B++): weich, die Bilddatei bleibt unverändert
+  display_date?: string | null;
   effective_date?: string | null;
   date_source?: PhotoDateSource;
   camera_make?: string | null;
@@ -1370,6 +1372,28 @@ export type SubmissionUploadLogEntry = {
   error_message: string | null;
   created_at: string;
 };
+
+/** Hinweis «Anzeigedatum auf Termin-Datum gesetzt» im Upload-Verlauf (1.19 B++). */
+export type SubmissionDisplayDateNotice = {
+  id: string;
+  element_ref: string;
+  target_date: string;
+  file_count: number;
+  status: "pending" | "confirmed" | "undone" | "capture_written";
+  failed_count: number;
+  created_at: string;
+  submitted_at: string | null;
+  decided_at: string | null;
+  decided_by_name: string | null;
+};
+
+export type SubmissionDisplayDateNoticeList = {
+  notices: SubmissionDisplayDateNotice[];
+  can_manage: boolean;
+  can_write_capture: boolean;
+};
+
+export type SubmissionDisplayDateNoticeResult = { updated: number; files: number; failed: number };
 
 export type SubmissionElementStatusEntry = {
   element_ref: string;

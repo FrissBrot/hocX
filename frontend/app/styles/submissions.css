@@ -837,3 +837,34 @@
 
 /* Mobil: «Nächster Anlass schliesst in …» / «1 fehlt noch» unter der Zeile */
 .mobile-submission-soon { color: var(--warning-fg); font-weight: 600; }
+
+/* Hinweis «Anzeigedatum auf Termin-Datum gesetzt» im Upload-Verlauf (1.19 B++) */
+.subm-log-entry-info .subm-log-dot { background: var(--info); }
+
+.subm-date-notices {
+  margin-bottom: var(--space-3);
+}
+
+.subm-date-notice-text {
+  font-size: var(--text-base);
+}
+
+.subm-date-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.subm-date-notice-toggle {
+  margin-top: var(--space-1);
+  padding-inline: 0;
+}
+
+@media (max-width: 640px) {
+  /* Mobil: gestapelte Knöpfe, die heikle Aktion steht zuletzt */
+  .subm-date-notice-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

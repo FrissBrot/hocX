@@ -35,6 +35,7 @@ import { SubmissionCreatedModal } from "@/components/submission-assignments/subm
 import { SubmissionAssignmentWizard } from "@/components/submission-assignments/submission-assignment-wizard";
 import { cannotSubmitText, missingCount, nextClosesInDays, swissTodayIso } from "@/lib/submissions/outstanding";
 import { assignmentLine, doneNoun, doneTotal, elementFilterCounts, elementFilterKind, type ElementFilter } from "@/lib/submissions/display";
+import { SubmissionDisplayDateNotices } from "@/components/submission-assignments/submission-display-date-notices";
 import { SubmissionShareModal } from "@/components/submission-assignments/submission-qr";
 import { assignmentPreferredLink, assignmentPublicUrl } from "@/components/submission-assignments/submission-share-link";
 import { boxHintTarget, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
@@ -557,6 +558,7 @@ export function MobileSubmissions({
             </div>
             <div className="mobile-field-block">
               <div className="mobile-eyebrow">{t("logLabel")}</div>
+              {selected ? <SubmissionDisplayDateNotices assignmentId={selected.id} elementRef={openElement.element_ref} /> : null}
               <div className="mobile-card mobile-group-card">
                 {log.length === 0 ? <MobileListRow label={t("noEntriesPresent")} /> : null}
                 {log.map((entry) => (
