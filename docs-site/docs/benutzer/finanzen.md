@@ -459,7 +459,8 @@ Ist eure Organisation mehrwertsteuerpflichtig, schaltest du unter **Rechnungen �
 
 **MWST abgerechnet bis.** Hast du die MWST für eine Periode mit der ESTV abgerechnet, trägst du unter **Rechnungen › Einstellungen** im Abschnitt **Mehrwertsteuer** das Datum bei **MWST abgerechnet bis** ein (nicht in der Zukunft). Danach ändert sich die MWST dieses Zeitraums nicht mehr:
 
-- Rechnungen und Gutschriften mit einem Datum bis zu diesem Tag lehnt hocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»). Dasselbe gilt für Lieferantenrechnungen (Rechnungsdatum) sowie Skonto und Abschreibungen.
+- Kundenrechnungen und Gutschriften mit einem Datum bis zu diesem Tag lehnt hocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»).
+- Lieferantenrechnungen mit einem Rechnungsdatum bis zu diesem Tag (z. B. eine verspätet eingetroffene Rechnung) erfasst hocX trotzdem: Das Rechnungsdatum bleibt, Aufwand und Vorsteuer zählen ab dem ersten Tag danach (**MWST-Datum**, siehe «Lieferantenrechnungen»). Skonto und Abschreibungen mit einem Datum in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach.
 - Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.
 - Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.
 - Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.
@@ -564,7 +565,9 @@ hocX rechnet die Vorsteuer je Satz aus dem Brutto-Betrag. Steht auf dem Beleg ei
 
 **Vorsteuer je Satz**
 
-Unter **Vorsteuer** seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchhaltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.
+**MWST-Datum.** Liegt das Rechnungsdatum in einer abgeschlossenen bzw. abgerechneten Periode (abgeschlossenes Geschäftsjahr oder «MWST abgerechnet bis»), erfasst hocX die Rechnung trotzdem. Das Rechnungsdatum bleibt (Beleg, Fälligkeit, Anzeige); das MWST-Datum ist der erste offene Tag danach. Mit Buchhaltung bucht hocX Aufwand und Vorsteuer an diesem Tag; die Vorsteuer-Auswertung zählt die Rechnung an diesem Tag. Ohne Buchhaltung (Kassenbuch) bucht hocX wie bisher mit der Zahlung. Der Editor zeigt das beim Rechnungsdatum an, die Detailansicht nennt das **MWST-Datum**. Skonto und Abschreibungen mit einem Datum in einer solchen Periode bucht hocX ebenfalls am ersten offenen Tag danach.
+
+Unter **Vorsteuer** seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach MWST-Datum (sonst Rechnungsdatum), abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchhaltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach MWST-Datum bzw. Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.
 
 **Vier-Augen-Prinzip**
 

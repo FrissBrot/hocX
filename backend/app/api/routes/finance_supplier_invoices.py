@@ -168,11 +168,13 @@ def _read(db: Session, user: CurrentUser, invoice: SupplierInvoice, *, with_deta
     four_eyes = bool(book and book.supplier_four_eyes)
     needs_approval = four_eyes and invoice.approved_at is None and invoice.status in ("open", "partially_paid")
     differs = bool(visible and partner is not None and partner.iban and invoice.creditor_iban and partner.iban != invoice.creditor_iban)
+    vat_date = svc.vat_date_preview(db, invoice)
     return sch.SupplierInvoiceRead(
         id=invoice.public_id, book_id=book.public_id, number=invoice.number, status=invoice.status,
         partner_id=partner.public_id if partner else _partner_public(db, invoice),
         partner_name=invoice.creditor_name, supplier_reference=invoice.supplier_reference,
         invoice_date=invoice.invoice_date, due_date=invoice.due_date, currency=invoice.currency,
+        vat_date=vat_date, vat_date_shifted=svc.vat_shifted(invoice, vat_date),
         total_rappen=invoice.total_rappen, net_rappen=invoice.net_rappen, vat_rappen=invoice.vat_rappen,
         paid_rappen=invoice.paid_rappen, open_rappen=svc.open_rappen(invoice) if invoice.status != "draft" else invoice.total_rappen,
         vat_breakdown=invoice.vat_breakdown,
@@ -290,9 +292,12 @@ def get_settings(book: uuid.UUID | None = Query(default=None), db: Session = Dep
     book_id = _resolve_book_id(db, user.current_tenant_id, book)
     row = db.get(FinanceBook, book_id)
     rates = invoice_vat_service.current_rates(db, book_id, _swiss_today()) if row.vat_enabled else []
+    from app.services import fiscal_year_service
+
     return sch.SupplierInvoiceSettingsRead(
         four_eyes=bool(row.supplier_four_eyes), vat_enabled=bool(row.vat_enabled), method=row.method,
         vat_rates=[sch.SupplierVatRate(code=r.code, label=r.label, rate_bp=r.rate_bp) for r in rates],
+        locked_until=fiscal_year_service.locked_until(db, book_id),
     )
 
 

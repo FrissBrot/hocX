@@ -158,7 +158,8 @@ def open_invoice(db: Session, invoice: SupplierInvoice, *, actor_user_id: int | 
         return None
     if payables_id(db, invoice.book_id) is None:
         return None
-    on = fiscal_year_service.opening_date(db, invoice.tenant_id, invoice.book_id, invoice.invoice_date, switch_date)
+    on = fiscal_year_service.opening_date(db, invoice.tenant_id, invoice.book_id, invoice.vat_date or invoice.invoice_date,
+                                          switch_date)
     if not _rows(db, invoice):
         entry = _book_capture_on(db, invoice, actor_user_id=actor_user_id, entry_date=on)
         invoice.ledger_entry_id = entry

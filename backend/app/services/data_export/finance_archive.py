@@ -94,7 +94,7 @@ def _invoice_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
 def _supplier_invoice_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
     """Lieferantenrechnungen (1.19 GP6): erfasste Rechnungen samt Stornos (Aufbewahrung), ohne Entwürfe."""
     rows = _rows(db, """
-        SELECT i.number, i.supplier_reference, i.invoice_date, i.due_date, i.creditor_name,
+        SELECT i.number, i.supplier_reference, i.invoice_date, i.due_date, i.vat_date, i.creditor_name,
                i.total_rappen, i.paid_rappen, i.currency, i.status, i.reference, b.name AS book
         FROM supplier_invoice i JOIN finance_book b ON b.id = i.book_id AND b.tenant_id = i.tenant_id
         WHERE i.tenant_id = :t AND i.status <> 'draft'
@@ -102,13 +102,14 @@ def _supplier_invoice_sheet(db: Session, tenant_id: int, lang: str) -> workbook.
     """, {"t": tenant_id})
     headers = [
         _t(lang, "col.book"), _t(lang, "col.number"), _t(lang, "col.reference"), _t(lang, "col.issue_date"), _t(lang, "col.due_date"),
-        _t(lang, "finance.supplier"), _t(lang, "col.total"), _t(lang, "col.paid"), _t(lang, "col.currency"), _t(lang, "col.status"),
+        _t(lang, "col.vat_date"), _t(lang, "finance.supplier"), _t(lang, "col.total"), _t(lang, "col.paid"), _t(lang, "col.currency"), _t(lang, "col.status"),
     ]
     return workbook.Sheet(
         title=safe_name(_t(lang, "finance.supplierInvoices"), "Lieferantenrechnungen", max_length=31),
         headers=headers,
         rows=[
-            [r["book"], r["number"], r["supplier_reference"], _fmt_date(r["invoice_date"]), _fmt_date(r["due_date"]), r["creditor_name"],
+            [r["book"], r["number"], r["supplier_reference"], _fmt_date(r["invoice_date"]), _fmt_date(r["due_date"]),
+             _fmt_date(r["vat_date"]), r["creditor_name"],
              _franken(r["total_rappen"]), _franken(r["paid_rappen"]), r["currency"], r["status"]]
             for r in rows
         ],
