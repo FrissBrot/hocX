@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class PublicMaintenanceUpcoming(BaseModel):
@@ -104,8 +104,8 @@ class MaintenanceCreate(BaseModel):
     affected_features: list[str] = Field(default_factory=list, max_length=10)
     public_message: dict[str, str] = Field(default_factory=dict)
     internal_note: str | None = Field(default=None, max_length=4000)
-    scheduled_start_at: datetime | None = None
-    scheduled_end_at: datetime | None = None
+    scheduled_start_at: AwareDatetime | None = None
+    scheduled_end_at: AwareDatetime | None = None
     # True = sofort kontrolliert starten (preparing -> active), sonst geplant.
     start_now: bool = False
 
@@ -113,5 +113,5 @@ class MaintenanceCreate(BaseModel):
 class MaintenanceUpdate(BaseModel):
     public_message: dict[str, str] | None = None
     internal_note: str | None = Field(default=None, max_length=4000)
-    scheduled_start_at: datetime | None = None
-    scheduled_end_at: datetime | None = None
+    scheduled_start_at: AwareDatetime | None = None
+    scheduled_end_at: AwareDatetime | None = None
