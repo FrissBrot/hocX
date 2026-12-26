@@ -896,13 +896,16 @@ def get_display_date_notices(
     photos.manage)."""
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
-    views = display_dates.list_notices(db, tenant_id=user.current_tenant_id, assignment_id=assignment.id, element_ref=element_ref)
+    views = display_dates.list_notices(
+        db, tenant_id=user.current_tenant_id, assignment_id=assignment.id, element_ref=element_ref,
+        max_level=file_classification.app_cap(user),
+    )
     can_manage = user.can(P.SUBMISSIONS_MANAGE)
     return SubmissionDisplayDateNoticeList(
         notices=[
             SubmissionDisplayDateNoticeRead(
                 id=view.notice.public_id, element_ref=view.notice.element_ref, target_date=view.notice.target_date,
-                file_count=view.notice.file_count, status=view.notice.status, failed_count=view.notice.failed_count,
+                file_count=view.visible_count, status=view.notice.status, failed_count=view.notice.failed_count,
                 created_at=view.notice.created_at, submitted_at=view.submitted_at, decided_at=view.notice.decided_at,
                 decided_by_name=view.decided_by_name,
             )
@@ -916,6 +919,7 @@ def get_display_date_notices(
 def _display_date_notices_for_action(db: Session, assignment_id: uuid.UUID, payload: SubmissionDisplayDateNoticeAction, user: CurrentUser):
     require_permission(user, P.SUBMISSIONS_MANAGE)
     assignment = _get_assignment_or_404(db, assignment_id, user)
+    reviewers.ensure_can_read(db, user, assignment)  # Reichweite wie beim Lesen (auch für die Foto-Route)
     notices = display_dates.resolve_notices(
         db, tenant_id=user.current_tenant_id, assignment_id=assignment.id, notice_ids=list(dict.fromkeys(payload.notice_ids))
     )
@@ -952,7 +956,7 @@ def undo_display_date_notices(
     """«Rückgängig» (einzeln oder alle): Anzeigedatum der Bilder entfernen, es gilt wieder ihr eigenes
     Datum. Die Bilddateien waren nie verändert."""
     assignment, notices = _display_date_notices_for_action(db, assignment_id, payload, user)
-    updated, files = display_dates.undo(db, notices, user_id=user.user_id)
+    updated, files = display_dates.undo(db, notices, user_id=user.user_id, max_level=file_classification.app_cap(user))
     audit.log(
         db, action="submission.display_date_undone", actor=user, entity_type="submission_assignment", entity_id=assignment.id,
         details={"notices": updated, "files": files}, commit=False,
@@ -980,7 +984,7 @@ def write_capture_display_date_notices(
 
     updated = written = failed = 0
     for notice in [item for item in notices if item.status == display_dates.ACTIONABLE_STATUS]:
-        file_ids = display_dates.notice_file_ids(db, notice)
+        file_ids = display_dates.notice_file_ids(db, notice, file_classification.app_cap(user))
         notice_public_id, target = notice.public_id, notice.target_date
         notice_written = notice_failed = 0
         batch_id = None

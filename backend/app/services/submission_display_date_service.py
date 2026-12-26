@@ -30,19 +30,20 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.entities import (
     AppUser,
     Event,
     StoredFile,
+    SubmissionAssignment,
     SubmissionDisplayDateNotice,
     SubmissionUpload,
     SubmissionUploadFile,
 )
 from app.services.capture_date import own_capture_date, upload_day
-from app.services.content_access import INTERNAL, effective_level
+from app.services.content_access import INTERNAL, effective_level, stored_file_app_clause
 
 APPLY_BATCH = 1000
 NOTICE_LIMIT = 200
@@ -86,10 +87,17 @@ def apply_pending(db: Session, *, batch: int = APPLY_BATCH, tenant_id: int | Non
     event_ids = {upload.event_id for _f, _s, upload in rows if upload.event_id is not None}
     events = {event.id: event for event in db.scalars(select(Event).where(Event.id.in_(event_ids)))} if event_ids else {}
     upload_ids = {upload.id for _f, _s, upload in rows}
+    # Sperre: ein gleichzeitiges «Rückgängig» wartet bzw. wird hier gesehen (kein Anzeigedatum danach)
     notices = {
         notice.upload_id: notice
-        for notice in db.scalars(select(SubmissionDisplayDateNotice).where(SubmissionDisplayDateNotice.upload_id.in_(upload_ids)))
+        for notice in db.scalars(
+            select(SubmissionDisplayDateNotice).where(SubmissionDisplayDateNotice.upload_id.in_(upload_ids)).with_for_update()
+        )
     }
+    assignment_ids = {upload.assignment_id for _f, _s, upload in rows}
+    assignment_tenants = dict(
+        db.execute(select(SubmissionAssignment.id, SubmissionAssignment.tenant_id).where(SubmissionAssignment.id.in_(assignment_ids))).all()
+    )
     changed = 0
     for upload_file, stored_file, upload in rows:
         upload_file.display_date_checked_at = now
@@ -102,6 +110,7 @@ def apply_pending(db: Session, *, batch: int = APPLY_BATCH, tenant_id: int | Non
             and stored_file.scan_status == "clean"
             and stored_file.deleted_at is None
             and stored_file.tenant_id == event.tenant_id
+            and assignment_tenants.get(upload.assignment_id) == event.tenant_id
             and upload_file.delete_comment is None
             and upload_file.withdrawn_at is None
             and needs_display_date(stored_file, event)
@@ -128,7 +137,20 @@ def apply_pending(db: Session, *, batch: int = APPLY_BATCH, tenant_id: int | Non
         notice.file_count += 1
         notice.updated_at = now
         changed += 1
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        # Eine fehlerhafte Zeile darf den Lauf nicht dauerhaft blockieren: Portion ohne Änderung als
+        # geprüft markieren, Fehler weiterreichen (Fehlerprotokoll im Job)
+        db.rollback()
+        db.execute(
+            update(SubmissionUploadFile)
+            .where(SubmissionUploadFile.id.in_([upload_file.id for upload_file, _s, _u in rows]))
+            .values(display_date_checked_at=now)
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+        raise
     return changed
 
 
@@ -137,10 +159,14 @@ class NoticeView:
     notice: SubmissionDisplayDateNotice
     submitted_at: datetime | None
     decided_by_name: str | None
+    visible_count: int = 0
 
 
-def list_notices(db: Session, *, tenant_id: int, assignment_id: int, element_ref: str | None) -> list[NoticeView]:
-    """Hinweise einer Abgabe (optional eines Elements), neueste zuerst, begrenzt."""
+def list_notices(
+    db: Session, *, tenant_id: int, assignment_id: int, element_ref: str | None, max_level: int | None = None
+) -> list[NoticeView]:
+    """Hinweise einer Abgabe (optional eines Elements), neueste zuerst, begrenzt. Gezählt werden nur
+    Bilder bis ``max_level`` (Clearance, K5); ein Hinweis ohne sichtbares Bild fehlt ganz."""
     statement = (
         select(SubmissionDisplayDateNotice, SubmissionUpload.submitted_at, AppUser.display_name)
         .join(SubmissionUpload, SubmissionUpload.id == SubmissionDisplayDateNotice.upload_id)
@@ -155,7 +181,32 @@ def list_notices(db: Session, *, tenant_id: int, assignment_id: int, element_ref
     )
     if element_ref is not None:
         statement = statement.where(SubmissionDisplayDateNotice.element_ref == element_ref)
-    return [NoticeView(notice, submitted_at, name) for notice, submitted_at, name in db.execute(statement).all()]
+    rows = db.execute(statement).all()
+    if not rows:
+        return []
+    visible = stored_file_app_clause(StoredFile.id, max_level)
+    counts = {
+        row.notice_id: (row.shown or 0, row.hidden or 0)
+        for row in db.execute(
+            select(
+                SubmissionDisplayDateNotice.id.label("notice_id"),
+                func.count().filter(visible, StoredFile.display_date == SubmissionDisplayDateNotice.target_date).label("shown"),
+                func.count().filter(~visible).label("hidden"),
+            )
+            .join(SubmissionUploadFile, SubmissionUploadFile.upload_id == SubmissionDisplayDateNotice.upload_id)
+            .join(StoredFile, StoredFile.id == SubmissionUploadFile.stored_file_id)
+            .where(SubmissionDisplayDateNotice.id.in_([notice.id for notice, _s, _n in rows]), StoredFile.mime_type.like("image/%"))
+            .group_by(SubmissionDisplayDateNotice.id)
+        )
+    }
+    result: list[NoticeView] = []
+    for notice, submitted_at, name in rows:
+        shown, hidden = counts.get(notice.id, (0, 0))
+        # Offen: Bilder, die noch das Anzeigedatum tragen; erledigt: gespeicherte Zahl ohne verborgene
+        count = shown if notice.status == ACTIONABLE_STATUS else max(notice.file_count - hidden, 0)
+        if count > 0:
+            result.append(NoticeView(notice, submitted_at, name, count))
+    return result
 
 
 def resolve_notices(
@@ -177,18 +228,24 @@ def resolve_notices(
     )
 
 
-def _notice_files_clause(notice: SubmissionDisplayDateNotice):
-    """Bilder dieses Hinweises, die noch genau sein Anzeigedatum tragen."""
+def _notice_files_clause(notice: SubmissionDisplayDateNotice, max_level: int | None = None):
+    """Bilder dieses Hinweises, die noch genau sein Anzeigedatum tragen - nur bis ``max_level``
+    (Clearance, K5: Schreiben nie an Bildern, die die Person nicht sieht)."""
     upload_files = select(SubmissionUploadFile.stored_file_id).where(SubmissionUploadFile.upload_id == notice.upload_id)
     return (
         StoredFile.tenant_id == notice.tenant_id,
         StoredFile.id.in_(upload_files),
         StoredFile.display_date == notice.target_date,
+        stored_file_app_clause(StoredFile.id, max_level),
     )
 
 
-def notice_file_ids(db: Session, notice: SubmissionDisplayDateNotice) -> list[uuid.UUID]:
-    return list(db.scalars(select(StoredFile.public_id).where(*_notice_files_clause(notice)).order_by(StoredFile.id)))
+def notice_file_ids(db: Session, notice: SubmissionDisplayDateNotice, max_level: int | None = None) -> list[uuid.UUID]:
+    return list(db.scalars(select(StoredFile.public_id).where(*_notice_files_clause(notice, max_level)).order_by(StoredFile.id)))
+
+
+def _remaining(db: Session, notice: SubmissionDisplayDateNotice) -> int:
+    return db.scalar(select(func.count()).select_from(StoredFile).where(*_notice_files_clause(notice))) or 0
 
 
 def _decide(notice: SubmissionDisplayDateNotice, status: str, user_id: int | None, *, failed: int = 0) -> None:
@@ -210,18 +267,26 @@ def confirm(notices: list[SubmissionDisplayDateNotice], *, user_id: int | None) 
     return done
 
 
-def undo(db: Session, notices: list[SubmissionDisplayDateNotice], *, user_id: int | None) -> tuple[int, int]:
+def undo(
+    db: Session, notices: list[SubmissionDisplayDateNotice], *, user_id: int | None, max_level: int | None = None
+) -> tuple[int, int]:
     """«Rückgängig»: Anzeigedatum der Bilder entfernen - es gilt wieder ihr eigenes Datum (EXIF,
-    Schätzung, Uploadtag). Nur offene Hinweise. Rückgabe: (Hinweise, Bilder). Committet nicht."""
+    Schätzung, Uploadtag). Nur offene Hinweise und nur Bilder bis ``max_level``; bleiben verborgene
+    Bilder übrig, bleibt der Hinweis offen (für eine Person mit höherer Stufe). Rückgabe: (Hinweise,
+    Bilder). Committet nicht."""
     notices_done = files_done = 0
     for notice in notices:
         if notice.status != ACTIONABLE_STATUS:
             continue
         result = db.execute(
-            update(StoredFile).where(*_notice_files_clause(notice)).values(display_date=None).execution_options(synchronize_session=False)
+            update(StoredFile)
+            .where(*_notice_files_clause(notice, max_level))
+            .values(display_date=None)
+            .execution_options(synchronize_session=False)
         )
         files_done += result.rowcount or 0
-        _decide(notice, "undone", user_id)
+        if _remaining(db, notice) == 0:
+            _decide(notice, "undone", user_id)
         notices_done += 1
     return notices_done, files_done
 

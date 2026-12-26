@@ -331,3 +331,29 @@ def test_future_event_is_not_used(db, org):
     assert service.apply_pending(db, tenant_id=org["tenant"].id) == 0
     db.refresh(stored)
     assert stored.display_date is None
+
+
+def test_undo_and_count_never_touch_images_above_clearance(db, org):
+    """K5: «Rückgängig» ändert nur sichtbare Bilder, die Zählung verrät keine verborgenen."""
+    upload = _upload(db, org["assignment"], event=org["event"])
+    visible = _image(db, org["tenant"].id, upload)
+    hidden = _image(db, org["tenant"].id, upload)
+    hidden.classification = 2
+    db.commit()
+    service.apply_pending(db, tenant_id=org["tenant"].id)
+    (notice,) = _notices(db, org["assignment"])
+    internal = make_current_user(org["tenant"].id, user_id=org["user"].user_id,
+                                 permissions=frozenset({"submissions.read", "submissions.manage"}))
+
+    listing = routes.get_display_date_notices(org["assignment"].public_id, element_ref=None, db=db, user=internal)
+    assert [n.file_count for n in listing.notices] == [1]
+    result = routes.undo_display_date_notices(
+        org["assignment"].public_id, SubmissionDisplayDateNoticeAction(notice_ids=[notice.public_id]), db=db, user=internal,
+    )
+    assert result.files == 1
+    db.refresh(visible)
+    db.refresh(hidden)
+    db.refresh(notice)
+    assert visible.display_date is None and hidden.display_date == date(2026, 6, 14)
+    assert notice.status == "pending"  # bleibt für eine Person mit höherer Stufe offen
+    assert routes.get_display_date_notices(org["assignment"].public_id, element_ref=None, db=db, user=internal).notices == []
