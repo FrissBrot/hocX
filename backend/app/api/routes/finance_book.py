@@ -198,6 +198,9 @@ def preview_method_switch(
     except finance_method_service.MethodSwitchError as exc:
         # Der SAVEPOINT der Vorschau ist schon verworfen; hier wurde nichts geschrieben
         raise _method_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Preview could not be computed") from exc
     return BookMethodPreview(
         book_id=data.book_id, chart=data.chart, accounts_added=data.accounts_added,
         receivables=data.receivables, receivables_rappen=data.receivables_rappen,
@@ -229,6 +232,17 @@ def switch_method(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Method could not be switched") from exc
+    if book.is_default:
+        # Standard-Buch: schaltet die Buchhaltung der Organisation ein - gleicher Audit-Eintrag wie PUT /accounting/settings
+        audit.log(
+            db, action="finance_accounting.switched", actor=user, entity_type="tenant", entity_id=user.current_tenant_id,
+            details={"enabled": True, "chart": book.chart, "accounts_added": result.added, "accounts_grouped": result.grouped,
+                     "money_numbered": result.numbered,
+                     "renumbered": [{"template_key": k, "old": o, "new": n} for k, o, n in result.renumbered],
+                     "conflicts": [{"template_key": k, "number": n} for k, n in result.conflicts],
+                     **({"opened": result.opened} if result.opened else {})},
+            commit=False,
+        )
     audit.log(
         db, action="finance_book.method_switched", actor=user, entity_type="finance_book", entity_id=book.id,
         details={"method": book.method, "chart": book.chart, "accounts_added": result.added,

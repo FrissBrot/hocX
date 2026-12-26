@@ -64,8 +64,24 @@ def _shape(entries) -> list[tuple]:
 
 
 def _entries_of(db, book: FinanceBook) -> list[finance_method_service.PreviewEntry]:
+    from app.models.supplier_invoice_entities import SupplierInvoice
+
     ids = list(db.scalars(select(Invoice.id).where(Invoice.book_id == book.id)))
-    return finance_method_service._entries(db, book, ids, [])
+    supplier_ids = list(db.scalars(select(SupplierInvoice.id).where(SupplierInvoice.book_id == book.id)))
+    return finance_method_service._entries(db, book, ids, supplier_ids)
+
+
+def _state(db, book_id: int) -> tuple:
+    """Alles, was eine verworfene Vorschau unverändert lassen muss."""
+    from app.models.entities import FiscalYear
+
+    return (
+        _entry_count(db, book_id),
+        int(db.scalar(select(func.count()).select_from(LedgerAccount).where(LedgerAccount.book_id == book_id)) or 0),
+        int(db.scalar(select(func.count()).select_from(FiscalYear).where(FiscalYear.book_id == book_id)) or 0),
+        tuple(db.execute(select(Invoice.id, Invoice.ledger_entry_id, Invoice.opening_entry_id)
+                         .where(Invoice.book_id == book_id).order_by(Invoice.id)).all()),
+    )
 
 
 def test_preview_writes_nothing_and_matches_switch_by_hand(db):
@@ -77,18 +93,19 @@ def test_preview_writes_nothing_and_matches_switch_by_hand(db):
     invoice_service.add_payment(db, partial, actor_user_id=admin.user_id, amount_rappen=3_000, paid_on=TODAY,
                                 finance_account_public_id=cash.public_id)
     _flush(db)
-    before = _entry_count(db, book.id)
+    before = _state(db, book.id)
 
     preview = finance_method_service.preview(db, book, chart="jugendverein", actor_user_id=admin.user_id)
     db.refresh(book)
-    assert book.method == "cashbook"
-    assert _entry_count(db, book.id) == before  # Vorschau speichert nichts
+    assert book.method == "cashbook" and book.chart is None
+    assert _state(db, book.id) == before  # Vorschau speichert nichts (Buchungen, Konten, Jahre, Verweise)
     assert (preview.receivables, preview.receivables_rappen) == (2, 10_000 + 5_000)
     assert len(preview.entries) == 2
     by_number = {e.document_number: e for e in preview.entries}
     full_entry = by_number[open_full.number]
     assert sum(ln.debit_rappen for ln in full_entry.lines) == 10_000 == sum(ln.credit_rappen for ln in full_entry.lines)
     assert full_entry.entry_date == open_full.issue_date  # Rechnungsdatum, Jahr offen
+    assert by_number[partial.number].entry_date == partial.issue_date
     partial_entry = by_number[partial.number]
     # Konto der Debitoren: die Soll-Seite der Ausstellungsbuchung (das Konto entsteht erst mit der Umstellung)
     receivables_number = next(ln.account_number for ln in full_entry.lines if ln.debit_rappen > 0)
@@ -125,8 +142,10 @@ def test_switch_refusals(db):
     with pytest.raises(finance_method_service.MethodSwitchError) as exc:
         finance_method_service.switch(db, third, chart="verein", actor_user_id=admin.user_id)
     assert exc.value.code == "accounting_disabled"
+    db.execute(text("UPDATE tenant_finance_settings SET accounting_enabled = true WHERE tenant_id = :t"), {"t": tenant.id})
     with pytest.raises(finance_method_service.MethodSwitchError) as exc:
         finance_method_service.switch(db, third, chart=None, actor_user_id=admin.user_id)
+    assert exc.value.code == "chart_required"
 
 
 def test_routes_require_settings_and_finance_manage_and_tenant_scope(db):
@@ -195,7 +214,60 @@ def test_preview_uses_switch_date_when_invoice_year_closed(db):
     fiscal_year_service.close_year(db, tenant.id, book.id, fy.public_id, actor_user_id=admin.user_id, today=TODAY)
     _flush(db)
     preview = finance_method_service.preview(db, book, chart="jugendverein", actor_user_id=admin.user_id)
-    assert len(preview.entries) == 1 and preview.entries[0].entry_date > fy.end_date
+    assert len(preview.entries) == 1
+    assert preview.entries[0].entry_date == fiscal_year_service.booking_date_after_lock(db, tenant.id, book.id, TODAY)
     finance_method_service.switch(db, book, chart="jugendverein", actor_user_id=admin.user_id)
     _flush(db)
     assert _shape(_entries_of(db, book)) == _shape(preview.entries)
+
+
+def test_supplier_invoices_and_special_states_preview_equals_switch(db):
+    """Kreditoren: offen 80.00 -> 80.00, 100.00 mit Zahlung 25.00 -> 75.00; Kundenrechnungen: ganz bezahlt, gutgeschrieben,
+    storniert, Entwurf -> keine Eröffnung bzw. nur der offene Teil. Vorschau = Umstellung, Saldo Kreditoren von Hand."""
+    from app.models.entities import FinanceAccount
+    from app.services import invoice_service
+    from app.services import supplier_invoice_service as ssvc
+    from tests.test_finance_open_items import _supplier_invoice
+
+    tenant, admin, book, cash = _cash_book(db, "C3 Kreditoren")
+    open_sup = _supplier_invoice(db, book, admin, tenant, [("material", 8_000)])
+    part_sup = _supplier_invoice(db, book, admin, tenant, [("material", 10_000)])
+    ssvc.add_payment(db, part_sup, actor_user_id=admin.user_id, amount_rappen=2_500, paid_on=TODAY,
+                     finance_account=db.get(FinanceAccount, cash.id))
+    paid = make_open_invoice(db, book, admin, amount_rappen=3_000, name="Bezahlt")
+    invoice_service.add_payment(db, paid, actor_user_id=admin.user_id, amount_rappen=3_000, paid_on=TODAY,
+                                finance_account_public_id=cash.public_id)
+    cancelled = make_open_invoice(db, book, admin, amount_rappen=2_000, name="Storno")
+    invoice_service.cancel_invoice(db, cancelled, actor_user_id=admin.user_id, reason="falsch")
+    _flush(db)
+    preview = finance_method_service.preview(db, book, chart="jugendverein", actor_user_id=admin.user_id)
+    assert (preview.payables, preview.payables_rappen) == (2, 8_000 + 7_500)
+    assert preview.receivables == 0
+    assert {e.document_number for e in preview.entries} == {open_sup.number, part_sup.number}
+    assert all(e.kind == "payable" for e in preview.entries)
+    finance_method_service.switch(db, book, chart="jugendverein", actor_user_id=admin.user_id)
+    _flush(db)
+    pid = db.scalar(select(LedgerAccount.id).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == "payables"))
+    payables = int(db.scalar(select(func.coalesce(func.sum(LedgerLine.debit_rappen - LedgerLine.credit_rappen), 0))
+                             .where(LedgerLine.ledger_account_id == pid)) or 0)
+    assert payables == -(8_000 + 7_500)
+    assert _shape(_entries_of(db, book)) == _shape(preview.entries)
+    assert ledger_service.verify(db, tenant.id).ok
+
+
+def test_default_book_preview_equals_switch_and_turns_accounting_on(db):
+    """Standard-Buch als Kassenbuch, Buchhaltung aus: Vorschau und Umstellung lösen den Kontenrahmen gleich auf."""
+    from tests.bank_setup import setup_book as _setup
+
+    tenant, bank, book, admin = _setup(db, "C3 Standard", method="cashbook")
+    invoice = make_open_invoice(db, book, admin, amount_rappen=4_500, name="Erika")
+    _flush(db)
+    preview = finance_method_service.preview(db, book, chart="verein", actor_user_id=admin.user_id)
+    assert preview.receivables_rappen == 4_500
+    finance_method_service.switch(db, book, chart="verein", actor_user_id=admin.user_id)
+    _flush(db)
+    from app.core import accounting_switch
+
+    assert accounting_switch.switch_on(db, tenant.id)
+    assert _shape(_entries_of(db, book)) == _shape(preview.entries)
+    assert invoice.number in {e.document_number for e in preview.entries}

@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import accounting_switch
+from app.documents.locking import lock_row
 from app.models.entities import FinanceBook, Invoice, LedgerAccount, LedgerEntry, LedgerLine
 from app.models.supplier_invoice_entities import SupplierInvoice
 from app.services import accounting_service
@@ -75,6 +76,19 @@ def _check(db: Session, book: FinanceBook) -> None:
         raise MethodSwitchError("Die Buchhaltung der Organisation ist ausgeschaltet.", code="accounting_disabled")
 
 
+def _resolve_chart(db: Session, book: FinanceBook, chart: str | None) -> str | None:
+    """Kontenrahmen wie ``accounting_service.update_settings``: gewählt, sonst der des Buchs, beim Standard-Buch sonst der
+    der Organisation - damit Vorschau und Umstellung nie verschieden auflösen."""
+    if chart:
+        return chart
+    if book.chart:
+        return book.chart
+    if book.is_default:
+        settings = accounting_service.get_settings(db, book.tenant_id)
+        return settings.accounting_chart if settings else None
+    return None
+
+
 def _candidates(db: Session, book: FinanceBook) -> tuple[list[int], list[int]]:
     """Rechnungen ohne Debitoren-/Kreditoren-Buchung vor der Umstellung (danach zeigt ihr Verweis die neue Buchung)."""
     invoices = list(db.scalars(select(Invoice.id).where(
@@ -119,22 +133,29 @@ def _entries(db: Session, book: FinanceBook, invoice_ids: list[int], supplier_id
 def preview(db: Session, book: FinanceBook, *, chart: str | None, actor_user_id: int | None) -> SwitchPreview:
     """Eröffnungsbuchungen der Umstellung zeigen, ohne etwas zu speichern (SAVEPOINT, danach verworfen)."""
     _check(db, book)
+    chart = _resolve_chart(db, book, chart)
     book_public_id, book_pk = book.public_id, book.id
     savepoint = db.begin_nested()
     try:
         invoice_ids, supplier_ids = _candidates(db, book)
+        before = set(db.scalars(select(LedgerEntry.id).where(LedgerEntry.book_id == book_pk)))
         try:
             result = accounting_service.switch_book_to_double(
-                db, book, chart=chart or book.chart, money_numbers=None, actor_user_id=actor_user_id,
+                db, book, chart=chart, money_numbers=None, actor_user_id=actor_user_id,
             )
         except LedgerError as exc:
             raise MethodSwitchError(str(exc), code=exc.code) from exc
         opened = result.opened or {}
+        entries = _entries(db, book, invoice_ids, supplier_ids)
+        # Robustheit: jede neue Buchung des Buchs muss einer Rechnung zugeordnet sein, sonst fehlte sie in der Vorschau
+        created = set(db.scalars(select(LedgerEntry.id).where(LedgerEntry.book_id == book_pk))) - before
+        if len(created) != len(entries):
+            raise MethodSwitchError("Die Vorschau ist unvollständig.", code="preview_incomplete")
         data = SwitchPreview(
             book_id=book_public_id, chart=str(book.chart), accounts_added=result.added,
             receivables=int(opened.get("receivables", 0)), receivables_rappen=int(opened.get("receivables_rappen", 0)),
             payables=int(opened.get("payables", 0)), payables_rappen=int(opened.get("payables_rappen", 0)),
-            skipped=list(opened.get("skipped", [])), entries=_entries(db, book, invoice_ids, supplier_ids),
+            skipped=list(opened.get("skipped", [])), entries=entries,
         )
     finally:
         savepoint.rollback()
@@ -144,16 +165,18 @@ def preview(db: Session, book: FinanceBook, *, chart: str | None, actor_user_id:
 
 
 def switch(db: Session, book: FinanceBook, *, chart: str | None, actor_user_id: int) -> accounting_service.EnableResult:
-    """Buch umstellen. Das Standard-Buch schaltet dabei die Buchhaltung der Organisation ein (wie bisher)."""
+    """Buch umstellen. Das Standard-Buch schaltet dabei die Buchhaltung der Organisation ein (wie bisher). Die Zeile des
+    Buchs wird gesperrt: eine zweite, gleichzeitige Umstellung sieht danach «schon doppelt» (409)."""
+    book = lock_row(db, book)
     _check(db, book)
+    chart = _resolve_chart(db, book, chart)
     try:
         if book.is_default:
             _settings, result = accounting_service.update_settings(
-                db, book.tenant_id, book.id, actor_user_id=actor_user_id, enabled=True, chart=chart or book.chart,
-                money_numbers=None,
+                db, book.tenant_id, book.id, actor_user_id=actor_user_id, enabled=True, chart=chart, money_numbers=None,
             )
             return result
-        return accounting_service.switch_book_to_double(db, book, chart=chart or book.chart, money_numbers=None,
+        return accounting_service.switch_book_to_double(db, book, chart=chart, money_numbers=None,
                                                         actor_user_id=actor_user_id)
     except LedgerError as exc:
         raise MethodSwitchError(str(exc), code=exc.code) from exc
