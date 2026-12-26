@@ -423,3 +423,60 @@ def test_dispatch_sends_reminder_letter_and_original(db, monkeypatch):
     assert email.subject.startswith("Zahlungserinnerung") and "49.95" in email.text
     assert reminder.due_on.strftime("%d.%m.%Y") in email.text
     assert len(email.attachments) == 2 and email.attachments[0].filename.startswith("Zahlungserinnerung")
+
+
+def test_letter_for_proposed_reminder_has_deadline_today_credit_line_and_refuses_cancelled(db):
+    """Vorschlag (noch nicht versendet): Frist ab heute, Datum heute; Gutschrift getrennt von Zahlung (von Hand:
+    100.00 - bezahlt 30.00 - Gutschrift 20.00 = offen 50.00)."""
+    from app.documents import reminder_pdf
+    from app.services import invoice_service
+
+    tenant, bank, book, admin = setup_book(db, "Rem Vorschlag")
+    inv = make_open_invoice(db, book, admin, amount_rappen=10_000, overdue_days=12)
+    invoice_service.add_payment(db, inv, actor_user_id=admin.user_id, amount_rappen=3_000, paid_on=_at().date(),
+                                finance_account_public_id=bank.public_id)
+    invoice_service.credit_invoice(db, inv, actor_user_id=admin.user_id, amount_rappen=2_000, reason="Rabatt", credit_date=_at().date())
+    rem.scan(db, now=_at())
+    reminder = _reminders(db, inv.id)[0]
+    assert reminder.status == "proposed" and reminder.due_on is None
+    data = reminder_pdf.build_data(db, reminder, inv)
+    today = datetime.now(TZ).date()
+    deadline = today + timedelta(days=10)
+    assert deadline.strftime("%d.%m.%Y") in data["letter"]["dates_line"] and today.strftime("%d.%m.%Y") in data["letter"]["place_date"]
+    assert [ln["description"] for ln in data["letter"]["lines"]][1:] == ["Bereits bezahlt", "Gutschrift"]
+    assert data["letter"]["total"] == "50.00"
+
+
+def test_post_print_marks_sent_skips_blocked_and_email(db):
+    from fastapi import HTTPException
+
+    from app.api.routes import finance_invoices as routes
+    from app.schemas.finance_invoice import ReminderPrintRequest
+
+    tenant, bank, book, admin = setup_book(db, "Rem Druck")
+    admin.mfa_verified = True
+    from datetime import date as _date
+
+    from app.services import invoice_service
+    from tests.bank_setup import income_pid
+
+    inv = invoice_service.create_draft(
+        db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, recipient_user_public_id=None,
+        third_party={"name": "Ohne Mail", "postal_code": "9400", "town": "Rorschach", "country": "CH"}, currency="CHF",
+        message=None, event_public_id=None,
+        line_inputs=[{"description": "Beitrag", "quantity": 1, "unit_rappen": 4_000, "income_account_id": income_pid(db, book.id)}],
+    )
+    invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id,
+                                  issue_date=_date.today() - timedelta(days=12 + int(book.payment_terms_days or 30)))
+    db.flush()
+    rem.scan(db, now=_at())
+    reminder = _reminders(db, inv.id)[0]
+    response = routes.print_reminders_for_post(ReminderPrintRequest(ids=[reminder.public_id]), db=db, user=admin)
+    assert response.body.startswith(b"%PDF")
+    db.refresh(reminder)
+    assert reminder.status == "sent" and reminder.due_on is not None
+    with_email = make_open_invoice(db, book, admin, amount_rappen=4_000, name="Mit Mail", overdue_days=12)
+    rem.scan(db, now=_at())
+    with pytest.raises(HTTPException) as exc:
+        routes.print_reminders_for_post(ReminderPrintRequest(ids=[_reminders(db, with_email.id)[0].public_id]), db=db, user=admin)
+    assert exc.value.status_code == 422  # per E-Mail zugestellt -> kein Brief

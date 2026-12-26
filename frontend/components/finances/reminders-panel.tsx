@@ -164,7 +164,7 @@ export function RemindersPanel({ bk, money, canWrite }: {
             <td className="num-end">
               {canWrite ? (
                 <>
-                  <button type="button" className="button-secondary button-ghost" disabled={busy}
+                  <button type="button" className="button-secondary button-ghost" disabled={busy || r.blocked}
                     onClick={() => void getAndDownload(bk(`/api/finance/invoices/reminders/${r.id}/pdf`), "Mahnung.pdf").catch((error) => showToast(financeErrorMessage(error, t, "reminders.printFailed"), "error"))}>
                     {t("reminders.letter")}
                   </button>

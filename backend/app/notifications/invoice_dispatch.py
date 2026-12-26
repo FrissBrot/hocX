@@ -142,7 +142,7 @@ def _send_one(db: Session, config: email_transport.EmailConfig, delivery: Invoic
                            "title": reminder_pdf._TITLES.get(lang, reminder_pdf._TITLES["de"])[kind]}
         subject = _REMINDER_SUBJECT.get(lang, _REMINDER_SUBJECT["de"]).format(**reminder_fields)
         text = _REMINDER_BODY.get(lang, _REMINDER_BODY["de"]).format(**reminder_fields)
-        if len(letter) + len(pdf_bytes) > email_transport.MAX_ATTACHMENT_BYTES:
+        if len(letter) > email_transport.MAX_ATTACHMENT_BYTES:
             delivery.status = "failed"
             delivery.error_code = "pdf_too_large"
             return "failed"

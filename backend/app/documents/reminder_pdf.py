@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.documents import invoice_pdf
 from app.models.entities import FinanceBook, Invoice, InvoiceReminder
+from app.core.swiss_date import swiss_today
 from app.services import invoice_reminder_service, invoice_service, qr_bill
 
 _TITLES = {
@@ -21,16 +22,16 @@ _TITLES = {
     "it": {"reminder": "Promemoria di pagamento", "dunning_first": "1° sollecito", "dunning_last": "Ultimo sollecito"},
 }
 _TEXTS = {
-    "de": {"invoice": "Rechnung {number} vom {date}", "paid": "Bereits bezahlt", "open": "Offener Betrag",
+    "de": {"invoice": "Rechnung {number} vom {date}", "paid": "Bereits bezahlt", "credit": "Gutschrift", "open": "Offener Betrag",
            "deadline": "Bitte bezahlen bis", "message": "Wir bitten Sie, den offenen Betrag bis {date} zu bezahlen. "
            "Haben Sie in den letzten Tagen bezahlt, betrachten Sie dieses Schreiben als gegenstandslos."},
-    "en": {"invoice": "Invoice {number} of {date}", "paid": "Already paid", "open": "Amount due",
+    "en": {"invoice": "Invoice {number} of {date}", "paid": "Already paid", "credit": "Credit note", "open": "Amount due",
            "deadline": "Please pay by", "message": "Please pay the amount due by {date}. If you have paid in the last "
            "few days, please disregard this letter."},
-    "fr": {"invoice": "Facture {number} du {date}", "paid": "Déjà payé", "open": "Montant ouvert",
+    "fr": {"invoice": "Facture {number} du {date}", "paid": "Déjà payé", "credit": "Note de crédit", "open": "Montant ouvert",
            "deadline": "Merci de payer d’ici au", "message": "Nous vous prions de régler le montant ouvert d’ici au {date}. "
            "Si vous avez payé ces derniers jours, veuillez ne pas tenir compte de ce courrier."},
-    "it": {"invoice": "Fattura {number} del {date}", "paid": "Già pagato", "open": "Importo aperto",
+    "it": {"invoice": "Fattura {number} del {date}", "paid": "Già pagato", "credit": "Nota di credito", "open": "Importo aperto",
            "deadline": "Si prega di pagare entro il", "message": "Vi preghiamo di pagare l’importo aperto entro il {date}. "
            "Se avete pagato negli ultimi giorni, considerate questa lettera come non avvenuta."},
 }
@@ -48,6 +49,8 @@ def open_rappen(db: Session, invoice: Invoice) -> int:
 
 def build_data(db: Session, reminder: InvoiceReminder, invoice: Invoice) -> dict:
     """Daten der Vorlage: wie die Rechnung, Positionen = Rechnungsbetrag und bereits bezahlt, Total und QR = offener Rest."""
+    if invoice.status not in ("issued", "partially_paid"):
+        raise ReminderPdfError("Die Rechnung ist nicht offen.", code="invoice_not_open")
     rest = open_rappen(db, invoice)
     if rest <= 0:
         raise ReminderPdfError("Die Rechnung ist beglichen.", code="invoice_settled")
@@ -57,8 +60,12 @@ def build_data(db: Session, reminder: InvoiceReminder, invoice: Invoice) -> dict
     book = db.get(FinanceBook, invoice.book_id)
     kind = invoice_reminder_service.stage_kind(reminder.level, invoice_reminder_service.stage_count(book))
     issue = invoice.issue_date
-    deadline = reminder.due_on
-    paid = int(invoice.total_rappen) - rest
+    today = swiss_today()
+    # Vorschlag (noch nicht versendet): Frist ab heute, wie beim Versand (invoice_reminder_service.deadline)
+    deadline = reminder.due_on or invoice_reminder_service.deadline(book, today)
+    payments = invoice_service.payments_of(db, invoice.id)
+    credited = -sum(int(p.amount_rappen) for p in payments if p.source == "credit")
+    paid = sum(int(p.amount_rappen) for p in payments if p.source != "credit")
     # QR über den offenen Rest, sonst wie die Rechnung (gleiche Referenz, Gläubiger, Schuldner, Mitteilung)
     creditor, debtor = invoice.creditor_snapshot, invoice.recipient_snapshot
     has_debtor = bool(debtor.get("street") and debtor.get("postal_code") and debtor.get("town"))
@@ -70,17 +77,21 @@ def build_data(db: Session, reminder: InvoiceReminder, invoice: Invoice) -> dict
     data["amount"] = invoice_pdf._amount_display(rest)
     letter = data["letter"]
     letter["title"] = titles[kind]
-    letter["dates_line"] = (f"{texts['deadline']}: {deadline.strftime('%d.%m.%Y')}" if deadline else letter["dates_line"])
+    letter["dates_line"] = f"{texts['deadline']}: {deadline.strftime('%d.%m.%Y')}"
     letter["lines"] = [
         {"description": texts["invoice"].format(number=invoice.number or "", date=issue.strftime("%d.%m.%Y") if issue else ""),
          "quantity": "1", "unit": invoice_pdf._amount_display(int(invoice.total_rappen)),
          "amount": invoice_pdf._amount_display(int(invoice.total_rappen))},
         *([{"description": texts["paid"], "quantity": "", "unit": "",
             "amount": invoice_pdf._signed_amount_display(-paid)}] if paid else []),
+        *([{"description": texts["credit"], "quantity": "", "unit": "",
+            "amount": invoice_pdf._signed_amount_display(credited)}] if credited else []),
     ]
+    sent_on = reminder.sent_at.astimezone(invoice_reminder_service.TZ).date() if reminder.sent_at else today
+    letter["place_date"] = f"{creditor.get('town', '')}, {sent_on.strftime('%d.%m.%Y')}"
     letter["headings"] = {**letter["headings"], "total": texts["open"]}
     letter["total"] = invoice_pdf._amount_display(rest)
-    letter["message"] = texts["message"].format(date=deadline.strftime("%d.%m.%Y")) if deadline else ""
+    letter["message"] = texts["message"].format(date=deadline.strftime("%d.%m.%Y"))
     letter.pop("vat", None)
     letter.pop("rounding", None)
     return data
