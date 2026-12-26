@@ -166,3 +166,20 @@ def render_markdown(db: Session, principal: ToolContext, protocol: Protocol, tem
     if masking is not None:
         text = masking.mask(text)
     return RenderedProtocol(markdown=text, photo_ids=referenced)
+
+
+def dispatch_info(db: Session, principal: ToolContext, *, protocol_id: int | None = None, event_id: int | None = None, kind: str) -> dict | None:
+    """Versand aus hocX (1.19 D3): wann zuletzt und an wie viele Personen - nur Zahlen, keine Namen,
+    kein Betreff/Text (die Werkzeug-Rolle liest nur diese Spalten, Migration 2270)."""
+    from app.models import MeetingDispatch
+
+    query = select(MeetingDispatch.created_at, MeetingDispatch.recipient_count).where(
+        MeetingDispatch.tenant_id == principal.tenant_id, MeetingDispatch.kind == kind, MeetingDispatch.is_test.is_(False),
+    )
+    query = query.where(MeetingDispatch.protocol_id == protocol_id) if protocol_id is not None else query.where(MeetingDispatch.event_id == event_id)
+    rows = db.execute(query.order_by(MeetingDispatch.created_at.desc())).all()
+    if not rows:
+        return None
+    from app.core.swiss_date import swiss_date
+
+    return {"zuletzt_am": swiss_date(rows[0].created_at).isoformat(), "an_personen": int(rows[0].recipient_count), "anzahl_versaende": len(rows)}

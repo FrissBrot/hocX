@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Einladung und Protokoll versenden.** Im Termin «Einladung senden» (mit Traktanden bis «intern» und Kalenderdatei), im Protokoll «Export › Protokoll versenden» und nach dem Abschliessen das Angebot «Jetzt versenden» – nie automatisch. Empfänger bestimmt hocX (Eingeladene bzw. alle, die das Protokoll lesen dürfen; Entwurf nur an Personen mit «Entwürfe lesen»), einzelne lassen sich abwählen, frei eingetippte Adressen gibt es nicht; je Person eine eigene E-Mail. Protokoll-PDF als Anhang nur bei abgeschlossenen Protokollen bis «intern» und passender Grösse, sonst Link; vertrauliche nur als Hinweis mit Link, ohne Traktandentitel. Test an mich (höchstens 5 pro Stunde), Verlauf mit «Nochmals senden» für Fehlgeschlagene, keine Lesebestätigung. Profilzeile «Einladungen und Protokolle». Der Assistent beantwortet «Wurde das Protokoll verschickt?» (Datum und Anzahl).

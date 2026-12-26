@@ -442,6 +442,32 @@ Was im Editor Inhalt hat, aber nicht ins PDF kommt, ist mit **Nicht im PDF** mar
 Grund: Punkt oder Baustein in der Vorlage vom Export ausgenommen, Sitzungsnotizen, ein
 Inhaltsfilter der PDF-Vorlage oder Bilder, die noch nicht geprüft sind.
 
+## Einladung und Protokoll versenden {#versenden}
+
+Im Protokoll öffnet **Export › Protokoll versenden** den Versand-Dialog; nach dem Abschliessen bietet
+der Abschlussdialog **Jetzt versenden** an. hocX versendet nie automatisch. Die Einladung zu einer
+Sitzung verschickst du im Termin mit **Einladung senden** (siehe [Termine](termine.md#einladung-senden)).
+
+- **Empfänger** bestimmt hocX: beim Protokoll alle Personen der Organisation, die es lesen dürfen
+  (Lesekreis, Stufe; ein noch nicht abgeschlossenes Protokoll nur an Personen, die Entwürfe lesen
+  dürfen, als «Entwurf zur Durchsicht»). Im Reiter **Empfänger** wählst du einzelne ab. Frei
+  eingetippte Adressen gibt es nicht. Personen ohne E-Mail-Adresse oder ohne Login sind
+  ausgegraut; wer E-Mails abgestellt hat, erhält es nur in hocX.
+- **Betreff** und **Text** (höchstens 4000 Zeichen, ohne Formatierung) gelten für alle; jede Person
+  bekommt eine eigene E-Mail.
+- **Protokoll als PDF anhängen** geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und
+  wenn das PDF klein genug für eine E-Mail ist; sonst enthält die Mail nur den Link (Anmeldung nötig).
+  Vertrauliche Protokolle gehen nie als Anhang und ohne Traktandentitel – nur ein Hinweis mit Link.
+- **Test an mich senden** schickt die Nachricht nur an dich (höchstens fünf pro Stunde).
+- Unter **Verlauf** steht jeder Versand: «Gesendet am … an … Personen, … fehlgeschlagen». Mit
+  **Nochmals senden** geht er nur an die Fehlgeschlagenen erneut.
+- Es gibt keine Lese- oder Öffnungsbestätigung. Jeder Versand mit PDF-Anhang wird ohne Inhalt
+  protokolliert.
+
+!!! info "Wer darf versenden?"
+    Protokolle: Konten mit «Sitzungen bearbeiten», die das Protokoll selbst lesen dürfen.
+    Einladungen: Konten mit «Sitzungen bearbeiten» und die Leitung des Termins.
+
 ## Design ändern {#design}
 
 Im Kopf des Protokolls öffnet **Design ändern** einen Dialog mit der Vorschau der ersten Seite

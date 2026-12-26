@@ -101,9 +101,12 @@ class ProtocolGetInput(BaseModel):
 def protocol_get(db, principal: ToolContext, args: ProtocolGetInput) -> Output:
     protocol, template = source.get_protocol(db, principal, args.protocol_id)
     rendered = source.render_markdown(db, principal, protocol, template, section=args.section)
+    # Versand aus hocX (1.19 D3): «Wurde das Protokoll verschickt?» - Datum und Anzahl, keine Namen
+    sent = source.dispatch_info(db, principal, protocol_id=protocol.id, kind="protocol")
     return Output(
         data={"id": str(protocol.public_id), "nummer": protocol.protocol_number, "datum": protocol.protocol_date.isoformat(),
               "vorlage": template, "namen_maskiert": principal.mask_names_for("protocols"),
+              "versand": sent or "nicht aus hocX versendet",
               "quelle": source_anchor.attach(
                   _source(protocol, principal.masker(db) if principal.mask_names_for("protocols") else None), principal,
                   # Fundstelle (1.19): die Blöcke des Protokolls; welche passt, wählt hocX nach der Antwort

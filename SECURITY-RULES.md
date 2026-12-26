@@ -138,6 +138,17 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    (verschlüsselt wäre sie dafür unbrauchbar, wie ICS/Markdown). Sie wird nur der Kasse
    (`finances.manage`) ausgeliefert und ohne Inhalt auditiert (`finance.pain001_exported`, nur
    Anzahl und Summe, keine Namen/Konten). hocX sendet nichts an die Bank.
+   Ebenfalls ausgenommen (Entscheid 1.19, R9): das **Protokoll-PDF als Mail-Anhang** beim Versand
+   eines Protokolls (`services/meeting_dispatch_service.py`, `notifications/meetings.py`). Es enthält
+   Personendaten, muss für die Empfänger aber ohne Passwort lesbar sein (verschlüsselt wäre der
+   Versand nutzlos, wie ICS/Markdown). Erlaubt nur, wenn alles gilt: das Protokoll ist
+   abgeschlossen und höchstens «intern» (vertraulich/streng vertraulich nie als Anhang und ohne
+   Traktandentitel, nur ein neutraler Hinweis mit Link); Empfänger sind nur Personen der
+   Organisation, die das Protokoll und genau dieses PDF lesen dürfen (beim Versand je Empfänger neu
+   geprüft, nie frei eingetippte Adressen); je Empfänger eine eigene Mail (kein CC/BCC); das PDF ist
+   kleiner als die Mail-Obergrenze, sonst nur der Link. Jeder Versand mit Anhang wird ohne Inhalt
+   auditiert (`protocol.mail_exported`, nur Anzahl, `encrypted: false`). Die Kalenderdatei (ICS)
+   einer Einladung folgt der Ausnahme für ICS oben (nur bis «intern»).
 
 ## 5. Secrets und Abhängigkeiten
 

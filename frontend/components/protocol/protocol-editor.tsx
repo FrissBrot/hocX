@@ -27,6 +27,7 @@ import { ATTENDANCE_SEARCH_ATTR } from "@/components/protocol/attendance-board";
 import { bumpStatsCharts, startFreshStatsVersion } from "@/components/protocol/chart-block";
 import { CollaborationPresenceBar, initials } from "@/components/protocol/collaboration-presence";
 import { StatusTransitionDialog } from "@/components/protocol/status-transition-dialog";
+import { DispatchDialog } from "@/components/meetings/dispatch-dialog";
 import { ProtocolHeader, type ProtocolSaveState } from "@/components/protocol/protocol-header";
 import { computePopoverPosition, usePopoverDismiss } from "@/components/ui/popover";
 import { useProtocolCollaboration } from "@/lib/hooks/use-protocol-collaboration";
@@ -201,6 +202,7 @@ export function ProtocolEditor({
   // Bussen ausgeschaltet (1.15): keine Bussen laden/zeigen, Bussenliste und Bussen-Diagramme ausblenden
   const finesOn = useFinesEnabled();
   const canViewFines = canViewFinesProp && finesOn;
+  const [dispatchOpen, setDispatchOpen] = useState(false);
   const t = useTranslations("protocols.editor");
   const tRoot = useTranslations("protocols");
   const tAgenda = useTranslations("agenda");
@@ -2995,6 +2997,7 @@ export function ProtocolEditor({
         onOpenSearch={headerHandlers.openSearch}
         pdfBusy={!!pdfBusyByProtocol[protocol.id]}
         onOpenPdf={headerHandlers.openPdf}
+        onSendProtocol={canEditEvents ? () => setDispatchOpen(true) : undefined}
         protocolId={protocol.id}
         presence={presenceBar}
         saveState={saveState}
@@ -3037,8 +3040,13 @@ export function ProtocolEditor({
             setFinishDialogOpen(false);
             leaveToProtocolList();
           }}
+          onSend={canEditEvents ? () => {
+            setFinishDialogOpen(false);
+            setDispatchOpen(true);
+          } : undefined}
         />
       ) : null}
+      {dispatchOpen ? <DispatchDialog kind="protocol" targetId={protocol.id} open onClose={() => setDispatchOpen(false)} /> : null}
 
       <div className={`protocol-workspace${outlineOpen ? " protocol-workspace-outline-open" : ""}`}>
         <div className="protocol-outline-pane" id="protocol-outline-pane" ref={outlinePaneRef}>

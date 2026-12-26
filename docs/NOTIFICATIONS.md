@@ -166,6 +166,17 @@ Eine Quelle: `publish` legt neben der Mail-Warteschlange den App-Eintrag an
 4. Für eine neue Kategorie: Übersetzungen `settings.profileModal.notifications.category.<key>`.
 5. Tests in `backend/tests/test_notifications.py` (Versand über `email_transport.override_transport`).
 
+## Roadmap D (1.19): Erinnerungen, Versand, neue Abgaben
+
+- **Erinnerungen an Sitzungen** (`notifications/event_reminders.py`, Job `event_reminders`, Lock 202602230):
+  Organisation `tenant.event_reminder_config` (aus nach dem Update), Termin `event.reminders_off`; ab 07:00
+  Ortszeit, je Termin/Abstand/Zeitpunkt einmal (`dedupe`), Lader `events.reminder_items_for` prüft Datum und Zeit.
+- **Einladung/Protokoll versenden** (`services/meeting_dispatch_service.py`, `notifications/meetings.py`,
+  Tabellen `meeting_dispatch`/`meeting_dispatch_recipient`): je Versand eine Gruppe (`group_suffix`), Anhänge
+  (ICS, Protokoll-PDF bis «intern», SECURITY-RULES 4.4), Endstatus vor dem Aufräumen der Warteschlange.
+- **Neue Abgaben** (`notifications/submissions.py::scan_arrivals`, im Job `submission_todo_sync`): je Datei
+  einmal (`submission_upload_file.arrival_notified_at`), «täglich» per `deliver_after` 18:00.
+
 ## Sicherheit und Datenschutz
 
 - Mails enthalten nur das Nötige: Aufgabe, Fälligkeit, Herkunft. Links nur auf feste Pfade der App

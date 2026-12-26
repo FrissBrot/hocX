@@ -360,6 +360,14 @@ Termin (Vorgabe «2 Tage vorher»). Nach dem Update auf 1.19 sind Erinnerungen a
 - Ob per E-Mail oder nur in hocX, wählt jede Person unter [Benachrichtigungen](benachrichtigungen.md#kategorien)
   («Erinnerung an Sitzungen»).
 
+### Einladung senden {#einladung-senden}
+
+Im Termin öffnet **Einladung senden** den Versand-Dialog (mit «Sitzungen bearbeiten»). Empfänger sind
+alle Eingeladenen des Termins; einzelne wählst du ab. Wahlweise hängt hocX die **Traktanden** der
+Sitzung (bis Stufe «intern») und die **Kalenderdatei** an. Jede Person bekommt eine eigene E-Mail,
+ohne Liste der anderen Empfänger. Bei vertraulichen Terminen geht nur ein Hinweis mit Link. Mehr
+dazu unter [Einladung und Protokoll versenden](protokolle.md#versenden).
+
 !!! info "Wer darf was?"
     Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und
     stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,

@@ -1573,7 +1573,8 @@ def render_meeting_mail(
         button = text(lang, f"email.meeting.openButton{part}")
         html_parts.append(_button(button, url))
         plain += [f"{button}: {url}", ""]
-    subject = text(lang, f"email.meeting.subject{part}", tenant=tenant_name, title=title)
+    # Betreff aus dem Versand-Dialog (Schnappschuss), sonst der Vorschlag
+    subject = str(item.get("subject") or "").strip() or text(lang, f"email.meeting.subject{part}", tenant=tenant_name, title=title)
     rendered = _finish(
         subject=subject, brand=brand, label=_via(lang),
         card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,

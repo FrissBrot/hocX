@@ -527,6 +527,114 @@
    }
   },
   {
+   "id": "events.dispatch",
+   "kind": "action",
+   "route": "/events",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Einladung senden",
+    "en": "Send invitation",
+    "fr": "Envoyer l’invitation",
+    "it": "Invia invito"
+   },
+   "hint": {
+    "de": "Im Termin «Einladung senden»: Einladung mit Traktanden und Kalenderdatei an alle Eingeladenen schicken, einzelne abwählen.",
+    "en": "In the event, “Send invitation”: send the invitation with agenda and calendar file to all invitees, deselect individuals.",
+    "fr": "Dans le rendez-vous, « Envoyer l'invitation » : envoyer l'invitation avec ordre du jour et fichier de calendrier à toutes les personnes invitées.",
+    "it": "Nell'appuntamento, «Invia invito»: inviare l'invito con trattande e file del calendario a tutti gli invitati."
+   },
+   "keywords": {
+    "de": "einladung senden versenden mail traktanden kalender",
+    "en": "send invitation mail agenda calendar",
+    "fr": "envoyer invitation e-mail ordre du jour",
+    "it": "inviare invito e-mail trattande"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": "einladung-senden",
+    "title": "Termine"
+   }
+  },
+  {
+   "id": "protocols.dispatch",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Protokoll versenden",
+    "en": "Send minutes",
+    "fr": "Envoyer le procès-verbal",
+    "it": "Invia verbale"
+   },
+   "hint": {
+    "de": "Im Protokoll unter «Export» «Protokoll versenden»: an alle Leser schicken, als PDF (bis «intern») oder als Link.",
+    "en": "In the minutes under “Export”, “Send minutes”: send to all readers, as PDF (up to “internal”) or as a link.",
+    "fr": "Dans le procès-verbal sous « Export », « Envoyer le procès-verbal » : à toutes les personnes autorisées, en PDF (jusqu'à « interne ») ou en lien.",
+    "it": "Nel verbale sotto «Esporta», «Invia verbale»: a tutti i lettori, in PDF (fino a «interno») o come link."
+   },
+   "keywords": {
+    "de": "protokoll versenden verschicken mail pdf",
+    "en": "send minutes mail pdf",
+    "fr": "envoyer procès-verbal e-mail pdf",
+    "it": "inviare verbale e-mail pdf"
+   },
+   "docs": {
+    "page": "benutzer/protokolle/",
+    "anchor": "versenden",
+    "title": "Protokolle"
+   }
+  },
+  {
+   "id": "protocols.dispatch_offer",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Jetzt versenden",
+    "en": "Send now",
+    "fr": "Envoyer maintenant",
+    "it": "Invia ora"
+   },
+   "hint": {
+    "de": "Nach dem Abschliessen eines Protokolls im Abschlussdialog «Jetzt versenden» wählen – hocX versendet nie automatisch.",
+    "en": "After closing minutes, choose “Send now” in the closing dialog – hocX never sends automatically.",
+    "fr": "Après la clôture d'un procès-verbal, choisir « Envoyer maintenant » dans le dialogue – hocX n'envoie jamais automatiquement.",
+    "it": "Dopo aver concluso un verbale, scegliere «Invia ora» nel dialogo – hocX non invia mai automaticamente."
+   },
+   "keywords": {
+    "de": "abschliessen versenden jetzt",
+    "en": "close send now",
+    "fr": "clôturer envoyer maintenant",
+    "it": "concludere inviare ora"
+   },
+   "docs": {
+    "page": "benutzer/protokolle/",
+    "anchor": "versenden",
+    "title": "Protokolle"
+   }
+  },
+  {
    "id": "agenda",
    "kind": "page",
    "route": "/agenda",

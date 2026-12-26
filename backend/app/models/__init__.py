@@ -452,3 +452,8 @@ __all__ += ["ActivityRate", "ActivityType", "TimeEntry", "TimePeriodLock", "Time
 from app.models.import_batch_entities import ImportBatch  # noqa: E402 - Import-Stapel, Migration 2090_event_import_batch
 
 __all__ += ["ImportBatch"]
+
+
+from app.models.meeting_dispatch_entities import MeetingDispatch, MeetingDispatchRecipient  # noqa: E402 - Versand Einladung/Protokoll, Migration 2270
+
+__all__ += ["MeetingDispatch", "MeetingDispatchRecipient"]
