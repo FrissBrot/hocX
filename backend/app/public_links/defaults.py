@@ -46,3 +46,18 @@ def resolve_new_link_expiry(expires_at: datetime | None, *, unlimited: bool, now
     if expires_at is not None:
         return expires_at
     return None if unlimited else default_link_expiry(now)
+
+
+def ensure_storable_expiry(value: datetime | None) -> datetime | None:
+    """Ablaufdatum, das sich als UTC-Zeitpunkt speichern und zurücklesen lässt. Ein Datum mit
+    Zeitzonenversatz am Rand (``9999-12-31T23:59:59-12:00``, ``0001-01-01T00:00:00+14:00``) liegt in
+    UTC ausserhalb von Jahr 1..9999: die Datenbank lehnte es mit DataError ab (500 + Fehlerprotokoll)."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value
+    try:
+        value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("Ablaufdatum liegt ausserhalb des gültigen Bereichs") from None
+    return value
