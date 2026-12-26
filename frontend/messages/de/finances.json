@@ -1765,7 +1765,7 @@
       "unclear": "unklar"
     },
     "statementHeader": "Auszug {account} · {from}–{to} · {lines, plural, one {# Zeile} other {# Zeilen}} · {format}",
-    "crossBook": "anderes Buch",
+    "crossBook": "anderes Buch – hocX bucht die Zahlung dort und eine Umbuchung auf dieses Konto",
     "confirm": "Bestätigen",
     "otherInvoice": "Andere Rechnung",
     "asBooking": "Als Buchung",
@@ -1831,7 +1831,11 @@
       "invoice_not_open": "Die Rechnung ist nicht offen.",
       "invoice_settled": "Die Rechnung ist bereits beglichen.",
       "vat_period_settled": "Die MWST-Periode dieses Datums ist schon abgerechnet.",
-      "supplier_vat_period_settled": "Die MWST ist bis heute abgerechnet; das Skonto dieser Zahlung lässt sich erst ab morgen buchen."
+      "supplier_vat_period_settled": "Die MWST ist bis heute abgerechnet; das Skonto dieser Zahlung lässt sich erst ab morgen buchen.",
+      "cross_book_fiscal_year_closed": "Das Geschäftsjahr eines der beiden Bücher ist abgeschlossen; die Umbuchung zwischen den Büchern ist nicht möglich.",
+      "cross_book_cross_currency": "Die Geldkonten der beiden Bücher haben verschiedene Währungen.",
+      "cross_book_book_archived": "Eines der beiden Bücher ist archiviert.",
+      "cross_book_already_reversed": "Die Umbuchung dieser Zahlung ist schon storniert."
     }
   },
   "reminders": {
@@ -2135,7 +2139,8 @@
       "to_account_book_mismatch": "Das Nach-Konto gehört nicht zum gewählten Nach-Buch.",
       "generic": "Die Umbuchung konnte nicht gebucht werden."
     },
-    "accountsLoadFailed": "Die Konten konnten nicht geladen werden. Bitte das Buch erneut wählen oder später versuchen."
+    "accountsLoadFailed": "Die Konten konnten nicht geladen werden. Bitte das Buch erneut wählen oder später versuchen.",
+    "linkedTo": "Innentransfer ↔ {book}"
   },
   "handover": {
     "lead": "Beim Wechsel des Kassiers oder zur Prüfung durch den Revisor: den Stand je Geldkonto zum Stichtag festhalten und von beiden Seiten bestätigen lassen.",

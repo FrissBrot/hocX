@@ -219,7 +219,11 @@ def _book_invoice_payment(
 ) -> None:
     """Bucht die Zahlung einer Zeile auf eine Rechnung (F4-Logik). Überzahlung: offener Betrag als
     Zahlung, Rest als einfache Buchung auf das Ertragskonto der ersten Position. Buchübergreifend
-    (Rechnung in anderem Buch): Zahlung im Buch der Rechnung, Wahl dokumentiert; kein Innentransfer."""
+    (Rechnung in Buch B, Geld auf dem Bankkonto von Buch A, 1.19 C2): Zahlung (und Überzahlungs-Rest) im Buch der
+    Rechnung auf dessen Geldkonto, danach automatisch ein **Innentransfer** B -> A über den ganzen Zeilenbetrag
+    (``finance_transfer_service.book_transfer``, zwei verknüpfte Beine, ``transfer_group``). So stimmt das Bankkonto in A
+    mit dem Auszug überein, das Geldkonto in B bleibt netto unverändert, und die Konsolidierung eliminiert den Transfer.
+    Alles in einem Vorgang: scheitert der Transfer (Jahr gesperrt, Währung, archiviert), wird nichts gebucht."""
     if line.amount_rappen <= 0:
         raise BankStatementError("Nur Gutschriften lassen sich einer Rechnung zuordnen.", code="not_a_credit")
     if invoice.status not in ("issued", "partially_paid"):
@@ -242,6 +246,9 @@ def _book_invoice_payment(
                 code="cross_book_no_account",
             )
         note = f"Bankabgleich buchübergreifend: Geld auf Konto des Buchs {line.book_id}, Zahlung im Buch der Rechnung."
+        # Innentransfer VOR der Zahlung prüfen (Jahr, Währung, Archiv): scheitert er, wird gar nichts gebucht
+        _check_cross_book_transfer(db, line, from_account=account,
+                                   on=line.value_date or line.booking_date or swiss_today())
     else:
         account = db.get(FinanceAccount, line.finance_account_id)
         if account is None:
@@ -264,8 +271,10 @@ def _book_invoice_payment(
     booked = list(payment_tx_ids)
     remainder = line.amount_rappen - pay_amount
     if remainder > 0:
-        rest_tx = _book_overpayment_remainder(db, line, invoice, remainder, actor_user_id=actor_user_id)
+        rest_tx = _book_overpayment_remainder(db, line, invoice, remainder, account=account, actor_user_id=actor_user_id)
         booked.append(rest_tx.id)
+    if cross_book:
+        booked.extend(_book_cross_book_transfer(db, line, invoice, from_account=account, on=paid_on))
     db.flush()
     line.booked_transaction_ids = sorted(dict.fromkeys(booked))
     _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
@@ -273,16 +282,18 @@ def _book_invoice_payment(
 
 
 def _book_overpayment_remainder(
-    db: Session, line: BankStatementLine, invoice: Invoice, remainder: int, *, actor_user_id: int | None
+    db: Session, line: BankStatementLine, invoice: Invoice, remainder: int, *, account: FinanceAccount,
+    actor_user_id: int | None,
 ) -> FinanceTransaction:
-    """Überzahlungs-Rest als einfache Einnahme auf das Geldkonto der Zeile (Ertragskonto der ersten
-    Rechnungsposition). Hält den Kassenstand korrekt; eine spätere Rückzahlung ist ein eigener Schritt.
-    Gibt die erzeugte Buchung zurück, damit der Aufrufer ihre ID exakt erfasst."""
+    """Überzahlungs-Rest als einfache Einnahme auf das Geldkonto der Zahlung (``account``: das der Zeile bzw.
+    buchübergreifend das Geldkonto im Buch der Rechnung), Ertragskonto der ersten Rechnungsposition (gehört zum Buch
+    der Rechnung - darum nie ins Buch der Zeile, 1.19 C2). Hält den Kassenstand korrekt; eine spätere Rückzahlung ist
+    ein eigener Schritt. Gibt die erzeugte Buchung zurück, damit der Aufrufer ihre ID exakt erfasst."""
     lines = invoice_service.lines_of(db, invoice.id)
     category_id = next((ln.income_account_id for ln in lines if ln.income_account_id is not None), None)
     tx = FinanceTransaction(
-        account_id=line.finance_account_id,
-        book_id=line.book_id,
+        account_id=account.id,
+        book_id=account.book_id,
         amount=_rappen_to_decimal(remainder),
         description=f"Überzahlung Rechnung {invoice.number}",
         transaction_date=line.value_date or line.booking_date or swiss_today(),
@@ -291,6 +302,43 @@ def _book_overpayment_remainder(
     db.add(tx)
     db.flush()
     return tx
+
+
+def _cross_book_target(db: Session, line: BankStatementLine) -> FinanceAccount:
+    to_account = db.get(FinanceAccount, line.finance_account_id)
+    if to_account is None or to_account.tenant_id != line.tenant_id:
+        raise BankStatementError("Geldkonto nicht gefunden.", code="finance_account_not_found")
+    return to_account
+
+
+def _check_cross_book_transfer(db: Session, line: BankStatementLine, *, from_account: FinanceAccount, on: date) -> None:
+    from app.services import finance_transfer_service
+
+    try:
+        finance_transfer_service.check_transfer(
+            db, from_account=from_account, to_account=_cross_book_target(db, line), amount_rappen=line.amount_rappen,
+            on=on, description="Innentransfer",
+        )
+    except finance_transfer_service.TransferError as exc:
+        raise BankStatementError(str(exc), code=f"cross_book_{exc.code}") from exc
+
+
+def _book_cross_book_transfer(
+    db: Session, line: BankStatementLine, invoice: Invoice, *, from_account: FinanceAccount, on: date,
+) -> list[int]:
+    """Automatischer Innentransfer des buchübergreifenden Zahlungseingangs: ganzer Zeilenbetrag vom Geldkonto im Buch
+    der Rechnung auf das Bankkonto der Zeile. Gibt die IDs beider Beine zurück (für «Rückgängig»)."""
+    from app.services import finance_transfer_service
+
+    to_account = _cross_book_target(db, line)
+    try:
+        result = finance_transfer_service.book_transfer(
+            db, from_account=from_account, to_account=to_account, amount_rappen=line.amount_rappen, on=on,
+            description=f"Innentransfer Zahlung Rechnung {invoice.number}",
+        )
+    except finance_transfer_service.TransferError as exc:
+        raise BankStatementError(str(exc), code=f"cross_book_{exc.code}") from exc
+    return [result.out_tx.id, result.in_tx.id]
 
 
 def _discount_date(db: Session, line: BankStatementLine, invoice) -> date | None:
@@ -576,9 +624,22 @@ def undo_line(db: Session, line: BankStatementLine, *, actor_user_id: int, today
             raise BankStatementError("Das Geschäftsjahr der Buchung ist abgeschlossen; Rückgängig nicht möglich.", code="year_closed")
 
     # Storno ALLER beim Bestätigen erzeugten Buchungen (Zahlung, Kassenbuch-Splits, Rest), jede im offenen Jahr
-    # ihres eigenen Buchs ...
+    # ihres eigenen Buchs ... Der automatische Innentransfer (1.19 C2) wird als Paar storniert (beide Beine, gleiche
+    # transfer_group), nie Bein für Bein.
     reversed_ids: dict[int, int] = {}
+    transfer_groups = {tx.transfer_group for tx in txs if tx.transfer_group is not None}
+    for group in sorted(transfer_groups, key=str):
+        from app.services import finance_transfer_service
+
+        try:
+            finance_transfer_service.reverse_transfer(
+                db, line.tenant_id, actor_user_id=actor_user_id, transfer_group=group, reason="Storno Bankabgleich", today=today,
+            )
+        except finance_transfer_service.TransferError as exc:
+            raise BankStatementError(str(exc), code=f"cross_book_{exc.code}") from exc
     for tx in txs:
+        if tx.transfer_group is not None:
+            continue
         reverse_on = fiscal_year_service.booking_date_in_open_year(db, line.tenant_id, tx.book_id, today)
         new_id = _reverse_transaction(db, tx, reverse_on=reverse_on)
         if new_id is not None:

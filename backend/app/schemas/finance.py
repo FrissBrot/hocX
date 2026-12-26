@@ -166,6 +166,11 @@ class FinanceTransactionRead(BaseModel):
     # Buchübergreifende Umbuchung (Paket 5, 1910): die beiden Beine teilen diese Gruppe. Gesetzt =
     # die Oberfläche storniert über die Umbuchung (beide Beine), nicht über das einzelne Storno.
     transfer_group: uuid.UUID | None = None
+    # Gegenseite der Umbuchung (1.19 Finanz-Reste C2): Buch und Buchung des anderen Beins (Original, kein Storno),
+    # für den Hinweis «Innentransfer ↔ Buch» mit Sprung ins andere Buch. Nur gesetzt bei transfer_group.
+    transfer_counterpart_book_id: uuid.UUID | None = None
+    transfer_counterpart_book_name: str | None = None
+    transfer_counterpart_id: uuid.UUID | None = None
     # Budget-Warnung (1860, Entscheid 18.12.: warnen, nie blockieren): nur gesetzt, wenn die soeben
     # erfasste/änderte Buchung das (Beschluss-)Budget ihres Aufwandkontos übersteigt.
     budget_warning: BudgetWarning | None = None

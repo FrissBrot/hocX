@@ -1765,7 +1765,7 @@
       "unclear": "unclear"
     },
     "statementHeader": "Statement {account} · {from}–{to} · {lines, plural, one {# line} other {# lines}} · {format}",
-    "crossBook": "other book",
+    "crossBook": "other book – hocX books the payment there and a transfer to this account",
     "confirm": "Confirm",
     "otherInvoice": "Other invoice",
     "asBooking": "As entry",
@@ -1831,7 +1831,11 @@
       "invoice_not_open": "The invoice is not open.",
       "invoice_settled": "The invoice is already settled.",
       "vat_period_settled": "The VAT period of this date has already been settled.",
-      "supplier_vat_period_settled": "VAT is settled up to today; the discount of this payment can only be booked from tomorrow."
+      "supplier_vat_period_settled": "VAT is settled up to today; the discount of this payment can only be booked from tomorrow.",
+      "cross_book_fiscal_year_closed": "The financial year of one of the two books is closed; the transfer between the books is not possible.",
+      "cross_book_cross_currency": "The money accounts of the two books have different currencies.",
+      "cross_book_book_archived": "One of the two books is archived.",
+      "cross_book_already_reversed": "The transfer for this payment has already been reversed."
     }
   },
   "reminders": {
@@ -2135,7 +2139,8 @@
       "to_account_book_mismatch": "The target account does not belong to the chosen target book.",
       "generic": "The transfer could not be recorded."
     },
-    "accountsLoadFailed": "The accounts could not be loaded. Please choose the book again or try later."
+    "accountsLoadFailed": "The accounts could not be loaded. Please choose the book again or try later.",
+    "linkedTo": "Internal transfer ↔ {book}"
   },
   "handover": {
     "lead": "When the treasurer changes or for the auditor's review: capture the balance per cash account on the cut-off date and have both sides confirm it.",

@@ -1765,7 +1765,7 @@
       "unclear": "incerto"
     },
     "statementHeader": "Estratto {account} · {from}–{to} · {lines, plural, one {# riga} other {# righe}} · {format}",
-    "crossBook": "altro libro",
+    "crossBook": "altro libro – hocX vi registra il pagamento e un giroconto su questo conto",
     "confirm": "Conferma",
     "otherInvoice": "Altra fattura",
     "asBooking": "Come registrazione",
@@ -1831,7 +1831,11 @@
       "invoice_not_open": "La fattura non è aperta.",
       "invoice_settled": "La fattura è già saldata.",
       "vat_period_settled": "Il periodo IVA di questa data è già conteggiato.",
-      "supplier_vat_period_settled": "L’IVA è conteggiata fino a oggi; lo sconto di questo pagamento si può registrare solo da domani."
+      "supplier_vat_period_settled": "L’IVA è conteggiata fino a oggi; lo sconto di questo pagamento si può registrare solo da domani.",
+      "cross_book_fiscal_year_closed": "L’esercizio di uno dei due libri è chiuso; il giroconto tra i libri non è possibile.",
+      "cross_book_cross_currency": "I conti di liquidità dei due libri hanno valute diverse.",
+      "cross_book_book_archived": "Uno dei due libri è archiviato.",
+      "cross_book_already_reversed": "Il giroconto di questo pagamento è già stornato."
     }
   },
   "reminders": {
@@ -2135,7 +2139,8 @@
       "to_account_book_mismatch": "Il conto di destinazione non appartiene al libro di destinazione scelto.",
       "generic": "Impossibile registrare il trasferimento."
     },
-    "accountsLoadFailed": "Impossibile caricare i conti. Scegli di nuovo il libro o riprova più tardi."
+    "accountsLoadFailed": "Impossibile caricare i conti. Scegli di nuovo il libro o riprova più tardi.",
+    "linkedTo": "Trasferimento interno ↔ {book}"
   },
   "handover": {
     "lead": "Al cambio del cassiere o per la verifica del revisore: fissare il saldo per ogni conto di cassa alla data di riferimento e farlo confermare da entrambe le parti.",
