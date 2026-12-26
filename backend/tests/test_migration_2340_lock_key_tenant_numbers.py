@@ -14,7 +14,7 @@ FUNCTIONS = ("hocx_invoice_number", "hocx_business_partner_number", "hocx_projec
 
 def _sources(engine) -> dict[str, str]:
     with engine.connect() as conn:
-        return {name: conn.execute(text("SELECT prosrc FROM pg_proc WHERE proname = :n"), {"n": name}).scalar_one()
+        return {name: conn.execute(text("SELECT prosrc FROM pg_proc WHERE proname = :n AND pronamespace = 'public'::regnamespace AND pronargs = 0"), {"n": name}).scalar_one()
                 for name in FUNCTIONS}
 
 

@@ -38,7 +38,7 @@ DECLARE
     v_def text;
 BEGIN
     SELECT pg_get_functiondef(p.oid) INTO v_def FROM pg_proc p
-     WHERE p.proname = '{function}' AND p.pronamespace = 'public'::regnamespace;
+     WHERE p.proname = '{function}' AND p.pronamespace = 'public'::regnamespace AND p.pronargs = 0;
     IF v_def IS NULL THEN
         RAISE EXCEPTION 'Funktion {function} fehlt';
     END IF;
