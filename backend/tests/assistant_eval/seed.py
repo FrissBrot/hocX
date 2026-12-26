@@ -692,8 +692,16 @@ def _suppliers(db, world: World, people) -> None:
     from app.services import supplier_invoice_service as svc
     from tests.factories import make_finance_account
 
-    for code in (F.FINANCE.value, F.BUSINESS_PARTNERS.value, F.INVOICING.value):
+    for code in (F.FINANCE.value, F.BUSINESS_PARTNERS.value, F.INVOICING.value, F.ACCOUNTING.value):
         grant_tenant_feature(db, world.tenant_id, code)
+    # Buchhaltung eingeschaltet (Schalter der Organisation): «konsolidierte Erfolgsrechnung» (finance_consolidated, 1.19
+    # Finanz-Reste C1) wie in der App nur mit der Abo-Funktion accounting. Das Buch bleibt ein Kassenbuch.
+    from datetime import UTC as _UTC, datetime as _dt
+
+    from app.models import TenantFinanceSettings
+
+    db.merge(TenantFinanceSettings(tenant_id=world.tenant_id, accounting_enabled=True, accounting_chart="jugendverein",
+                                   accounting_enabled_at=_dt.now(_UTC)))
     bank = make_finance_account(db, world.tenant_id, "Bank")
     book = finance_book_service.ensure_default(db, world.tenant_id)
     ledger_service.ensure_chart(db, book.id)
