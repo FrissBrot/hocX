@@ -159,6 +159,8 @@ def _partner_block(db: Session, invoice: Invoice) -> dict:
     """Mahnsperre über den Zahler (1.19 M-a) sichtbar machen, damit eine ausbleibende Mahnung erklärt ist."""
     if invoice.partner_id is None:
         return {}
+    from app.models.partner_entities import BusinessPartner
+
     partner = db.scalar(select(BusinessPartner).where(BusinessPartner.id == invoice.partner_id,
                                                       BusinessPartner.tenant_id == invoice.tenant_id))
     if partner is None or not partner.reminder_block_reason:
