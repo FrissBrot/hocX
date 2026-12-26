@@ -226,6 +226,8 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         open_rappen=invoice_service.open_from_columns(invoice),
         fees_rappen=int(invoice.fees_rappen or 0),
         fees_paid_rappen=int(invoice.fees_paid_rappen or 0),
+        write_off_allowed=(invoice.status in ("issued", "partially_paid") and invoice_service.open_from_columns(invoice) > 0
+                           and invoice_service.last_stage_sent(db, invoice)),
         fees=[
             sch.InvoiceFeeRead(id=f.public_id, kind=f.kind, amount_rappen=int(f.amount_rappen), fee_on=f.fee_on,
                                level=levels.get(f.reminder_id), reason=f.reason, created_at=f.created_at)
@@ -460,7 +462,7 @@ def list_invoices(
     if closed:
         # Reiter «Storniert/Gutgeschrieben»: beide Status serverseitig filtern, damit das
         # 500er-Fenster wirklich diese Rechnungen enthält (nicht die neuesten aller Status).
-        query = query.where(Invoice.status.in_(("cancelled", "credited")))
+        query = query.where(Invoice.status.in_(("cancelled", "credited", "written_off")))
     if overdue:
         query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < swiss_today())
     invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
@@ -838,6 +840,52 @@ def waive_fees(invoice_id: uuid.UUID, payload: sch.WaiveFeesRequest,
         row = invoice_service.waive_fees(db, invoice, actor_user_id=user.user_id, reason=payload.reason)
         audit.log(db, action="finance_invoice.fees_waived", actor=user, entity_type="invoice",
                   entity_id=invoice.id, details={"amount_rappen": -int(row.amount_rappen)}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.post("/finance/invoices/{invoice_id}/write-off", response_model=sch.InvoiceRead)
+def write_off_invoice(invoice_id: uuid.UUID, payload: sch.WriteOffRequest,
+                      db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Als Verlust ausbuchen (1.19 M7): nach der letzten Mahnstufe, Grund Pflicht, zweiter Faktor (Step-up), auditiert."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    finance_confirm.require_confirmation(user, "finance.invoice_write_off")
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        row = invoice_service.write_off_invoice(db, invoice, actor_user_id=user.user_id, reason=payload.reason, on=payload.on)
+        audit.log(db, action="finance_invoice.written_off", actor=user, entity_type="invoice", entity_id=invoice.id,
+                  details={"amount_rappen": int(row.amount_rappen), "fee_rappen": int(row.fee_rappen)}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 422) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    db.refresh(invoice)
+    return _read(db, user, invoice)
+
+
+@router.post("/finance/invoices/{invoice_id}/write-off/reverse", response_model=sch.InvoiceRead)
+def reverse_write_off(invoice_id: uuid.UUID, payload: sch.WriteOffRequest,
+                      db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Storno einer Ausbuchung (1.19 M7): Rechnung wieder offen, Grund Pflicht, Step-up, auditiert."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    finance_confirm.require_confirmation(user, "finance.invoice_write_off_reverse")
+    invoice = _invoice_or_404(db, user, invoice_id)
+    try:
+        row = invoice_service.reverse_write_off(db, invoice, actor_user_id=user.user_id, reason=payload.reason, on=payload.on)
+        audit.log(db, action="finance_invoice.write_off_reversed", actor=user, entity_type="invoice", entity_id=invoice.id,
+                  details={"amount_rappen": -int(row.amount_rappen), "fee_rappen": -int(row.fee_rappen)}, commit=False)
         db.commit()
     except invoice_service.InvoiceError as exc:
         db.rollback()

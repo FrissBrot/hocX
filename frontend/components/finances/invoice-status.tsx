@@ -13,6 +13,7 @@ const STATUS_VARIANT: Record<InvoiceStatus, BadgeVariant> = {
   paid: "success",
   cancelled: "neutral",
   credited: "neutral",
+  written_off: "danger",
 };
 
 /**

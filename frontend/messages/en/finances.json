@@ -680,7 +680,8 @@
       "vat_payable": "VAT payable",
       "rounding_difference": "Rounding differences",
       "vat_input": "Input tax",
-      "dunning_fees": "Reminder fees"
+      "dunning_fees": "Reminder fees",
+      "bad_debt": "Bad debts"
     },
     "title": "Categories",
     "description": "Every entry belongs to a category. This feeds the yearly report and, later, the accounting.",
@@ -1313,7 +1314,8 @@
       "partially_paid": "Partially paid",
       "paid": "Paid",
       "cancelled": "Cancelled",
-      "credited": "Credited"
+      "credited": "Credited",
+      "written_off": "Written off"
     },
     "overdue": "Overdue",
     "new": "New invoice",
@@ -1484,7 +1486,7 @@
     "issueBlockedHint": "Cannot issue: please check the recipient and at least one line item.",
     "searchPlaceholder": "Search number or person",
     "searchClear": "Clear search",
-    "filterCancelledCredited": "Cancelled/Credited",
+    "filterCancelledCredited": "Cancelled/Credited/Written off",
     "colDispatch": "Delivery",
     "colActions": "Actions",
     "actionOpen": "Open",
@@ -1593,7 +1595,7 @@
       "colNet": "Net revenue",
       "colVat": "VAT",
       "colTotal": "Total",
-      "colCredited": "of which deducted (credit notes, cancellations)",
+      "colCredited": "of which deducted (credit notes, cancellations, write-offs)",
       "loading": "Loading …",
       "empty": "No VAT invoices in this period.",
       "sum": "Total",
@@ -1630,6 +1632,21 @@
       "historyCharge": "Reminder fee {amount} (stage {level})",
       "historyWaiver": "Fees waived: {amount}",
       "historyFeePart": "of which fees {amount}"
+    },
+    "writeOff": {
+      "open": "Write off as loss",
+      "title": "Write off as loss",
+      "description": "The open amount of {amount} (invoice and reminder fees) is written off as a bad debt; VAT is reduced proportionally. The write-off can be reversed.",
+      "confirm": "Write off",
+      "stepUp": "Confirm the write-off or its reversal with your second factor.",
+      "done": "Written off as loss.",
+      "reverse": "Reverse write-off",
+      "reverseTitle": "Reverse write-off",
+      "reverseDescription": "The invoice will be open again; the bad debt and the VAT reduction are reversed.",
+      "reversed": "Write-off reversed.",
+      "history": "Written off as loss: {amount}",
+      "historyReversed": "Write-off reversed: {amount}",
+      "tile": "Written off"
     }
   },
   "myInvoices": {
@@ -1857,7 +1874,8 @@
       "supplier_iban_amount": "IBAN and amount of a supplier invoice",
       "supplier_amount_differs": "Supplier invoice, amount differs",
       "supplier_double": "Supplier invoice already paid (double payment?)",
-      "reference_without_fees": "Reference matches, invoice amount paid without the reminder fee"
+      "reference_without_fees": "Reference matches, invoice amount paid without the reminder fee",
+      "reference_written_off": "Reference matches, the invoice is written off (reverse the write-off first)"
     },
     "autoMatchLabel": "Book payments automatically",
     "autoMatchHelp": "Clear matches (reference matches, amount is exact) are booked automatically on import. Everything else goes to the treasurer. Every automatic booking can be undone.",

@@ -4655,6 +4655,30 @@
         "participants.contact_details"
       ]
     },
+    "POST /api/finance/invoices/{invoice_id}/write-off": {
+      "handler": "finance_invoices.write_off_invoice",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/write-off/reverse": {
+      "handler": "finance_invoices.reverse_write_off",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ],
+      "branches": [
+        "participants.contact_details"
+      ]
+    },
     "GET /api/finance/journal": {
       "handler": "finance_journal.list_journal",
       "requires": [

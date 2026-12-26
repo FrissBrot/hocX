@@ -79,7 +79,7 @@ export function InvoiceDetail({
   const status = invoice.status;
   const canEdit = status === "draft";
   const canIssue = status === "draft";
-  const canSend = status !== "draft" && status !== "cancelled";
+  const canSend = status !== "draft" && status !== "cancelled" && status !== "written_off";
   const canPay = status === "issued" || status === "partially_paid";
   const canCredit = status === "issued" || status === "partially_paid";
   const canCancel = status === "issued";
@@ -89,6 +89,8 @@ export function InvoiceDetail({
   const fees = invoice.fees_rappen ?? 0;
   const feesPaid = invoice.fees_paid_rappen ?? 0;
   const feesOpen = fees - feesPaid;
+  // Als Verlust ausgebucht (1.19): netto ausgebuchter Betrag (Rechnung + Gebühren), nicht «bezahlt»
+  const writtenOff = invoice.payments.filter((p) => p.source === "write_off").reduce((sum, p) => sum + p.amount_rappen + (p.fee_rappen ?? 0), 0);
   const canWaive = (status === "issued" || status === "partially_paid") && feesOpen > 0;
   const pastDue = invoice.due_date ? invoice.due_date < todayIso() : false;
   const overdue = !!invoice.due_date && openPositive && (status === "issued" || status === "partially_paid") && pastDue;
@@ -188,6 +190,37 @@ export function InvoiceDetail({
     );
   }
 
+  async function writeOff() {
+    const reason = await requestReason({
+      title: t("invoices.writeOff.title"),
+      description: t("invoices.writeOff.description", { amount: money(invoice.open_rappen) }),
+      confirmLabel: t("invoices.writeOff.confirm"),
+      tone: "danger",
+    });
+    if (!reason) return;
+    void run(
+      () => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/write-off`, {
+        method: "POST", body: JSON.stringify({ reason }), stepUpDescription: t("invoices.writeOff.stepUp"),
+      }),
+      "invoices.writeOff.done"
+    );
+  }
+
+  async function reverseWriteOff() {
+    const reason = await requestReason({
+      title: t("invoices.writeOff.reverseTitle"),
+      description: t("invoices.writeOff.reverseDescription"),
+      confirmLabel: t("invoices.writeOff.reverse"),
+    });
+    if (!reason) return;
+    void run(
+      () => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/write-off/reverse`, {
+        method: "POST", body: JSON.stringify({ reason }), stepUpDescription: t("invoices.writeOff.stepUp"),
+      }),
+      "invoices.writeOff.reversed"
+    );
+  }
+
   async function saveBlock() {
     if (!blockReason.trim()) return;
     setBusy(true);
@@ -266,6 +299,16 @@ export function InvoiceDetail({
               {t("invoices.credit")}
             </button>
           ) : null}
+          {canWrite && invoice.write_off_allowed ? (
+            <button type="button" className="button-danger" onClick={() => void writeOff()} disabled={busy} data-help-id="finances.invoices.write_off">
+              {t("invoices.writeOff.open")}
+            </button>
+          ) : null}
+          {canWrite && status === "written_off" ? (
+            <button type="button" className="button-secondary" onClick={() => void reverseWriteOff()} disabled={busy}>
+              {t("invoices.writeOff.reverse")}
+            </button>
+          ) : null}
           {canWrite && canCancel ? (
             <button type="button" className="button-danger" onClick={() => setModal("cancel")} disabled={busy}>
               {t("invoices.cancelInvoice")}
@@ -293,7 +336,8 @@ export function InvoiceDetail({
           <div className="invoice-detail-tiles">
             <StatTile label={t("invoices.total")} value={money(invoice.total_rappen)} />
             {fees ? <StatTile label={t("invoices.fees.tile")} value={money(fees)} /> : null}
-            <StatTile label={t("invoices.paid")} value={money(invoice.paid_rappen + feesPaid)} />
+            <StatTile label={t("invoices.paid")} value={money(invoice.paid_rappen + feesPaid - writtenOff)} />
+            {writtenOff ? <StatTile label={t("invoices.writeOff.tile")} value={money(writtenOff)} /> : null}
             <StatTile label={t("invoices.open")} value={money(invoice.open_rappen)} />
           </div>
         </div>
@@ -451,8 +495,13 @@ export function InvoiceDetail({
               <li key={`p-${payment.id}`} className="invoice-history-item">
                 <span className="invoice-history-when num">{formatDate(payment.paid_on)}</span>
                 <span>
-                  {payment.source === "credit" ? t("invoices.historyCredit", { amount: money(payment.amount_rappen) }) : t("invoices.historyPayment", { amount: money(payment.amount_rappen + (payment.fee_rappen ?? 0)) })}
-                  {payment.fee_rappen ? ` (${t("invoices.fees.historyFeePart", { amount: money(payment.fee_rappen) })})` : ""}
+                  {payment.source === "credit"
+                    ? t("invoices.historyCredit", { amount: money(payment.amount_rappen) })
+                    : payment.source === "write_off"
+                      ? t(payment.amount_rappen + (payment.fee_rappen ?? 0) >= 0 ? "invoices.writeOff.history" : "invoices.writeOff.historyReversed",
+                        { amount: money(Math.abs(payment.amount_rappen + (payment.fee_rappen ?? 0))) })
+                      : t("invoices.historyPayment", { amount: money(payment.amount_rappen + (payment.fee_rappen ?? 0)) })}
+                  {payment.fee_rappen && payment.source !== "write_off" ? ` (${t("invoices.fees.historyFeePart", { amount: money(payment.fee_rappen) })})` : ""}
                   {payment.note ? ` – ${payment.note}` : ""}
                 </span>
               </li>

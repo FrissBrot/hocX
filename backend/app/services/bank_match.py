@@ -43,7 +43,7 @@ from app.services import invoice_service
 _E2E_RE = re.compile(r"^PO(\d{1,18})L(\d{1,6})$")
 
 _OPEN_STATUS = ("issued", "partially_paid")
-_SETTLED_STATUS = ("paid", "credited")
+_SETTLED_STATUS = ("paid", "credited", "written_off")
 # Textmuster für Bankspesen (Regel 5): deutsch/französisch/italienisch/englisch.
 _FEE_PATTERNS = ("gebühr", "spesen", "kontofuehrung", "kontoführung", "frais", "commission", "spese", "fee", "charge")
 
@@ -241,6 +241,10 @@ def match_line(db: Session, line: BankStatementLine, *, has_invoicing: bool) -> 
                     reason = "reference_partial"
                 return _suggestion(type_="invoice_payment", confidence="unclear", reason=reason,
                                    invoice=invoice, open_rappen=open_rappen, cross_book=cross_book)
+            if invoice.status == "written_off":
+                # 1.19 M7: späte Zahlung auf eine ausgebuchte Rechnung - zuerst die Ausbuchung stornieren
+                return _suggestion(type_="invoice_payment", confidence="unclear", reason="reference_written_off",
+                                   invoice=invoice, open_rappen=0, cross_book=cross_book)
             if invoice.status in _SETTLED_STATUS:
                 return _suggestion(type_="invoice_payment", confidence="unclear", reason="reference_double",
                                    invoice=invoice, open_rappen=0, cross_book=cross_book)

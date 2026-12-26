@@ -457,8 +457,8 @@ def test_auto_scan_charges_fee(db):
 @given(
     st.lists(st.integers(100, 20_000), min_size=1, max_size=2),
     st.lists(st.integers(0, 600).map(lambda x: x * 5), min_size=3, max_size=3),
-    st.lists(st.sampled_from(["fee", "pay", "pay_all", "credit", "undo", "waive"]), max_size=6),
-    st.lists(st.sampled_from(["fee", "pay", "pay_all", "credit", "undo", "waive", "cancel"]), max_size=6),
+    st.lists(st.sampled_from(["fee", "pay", "pay_all", "credit", "undo", "waive", "write_off", "unwrite"]), max_size=7),
+    st.lists(st.sampled_from(["fee", "pay", "pay_all", "credit", "undo", "waive", "cancel", "write_off", "unwrite"]), max_size=7),
     st.sampled_from(["cashbook", "double", "switch"]),
 )
 def test_property_any_sequence(db, amounts, stage_fees, before_ops, after_ops, mode):
@@ -477,13 +477,16 @@ def test_property_any_sequence(db, amounts, stage_fees, before_ops, after_ops, m
     )
     invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id, issue_date=TODAY - timedelta(days=5))
     total = int(inv.total_rappen)
-    ref = {"paid": 0, "credited": 0, "fees": 0, "fees_paid": 0, "level": 0, "payments": [], "cancelled": False}
+    ref = {"paid": 0, "credited": 0, "fees": 0, "fees_paid": 0, "level": 0, "payments": [], "cancelled": False,
+           "written": None}  # Ausbuchung (1.19 M7): (Rechnungsanteil, Gebühren)
 
     def principal_open():
         return total - ref["paid"] - ref["credited"]
 
     def open_now():
-        return 0 if ref["cancelled"] else principal_open() + ref["fees"] - ref["fees_paid"]
+        if ref["cancelled"] or ref["written"] is not None:
+            return 0
+        return principal_open() + ref["fees"] - ref["fees_paid"]
 
     def run(op):
         if ref["cancelled"]:
@@ -505,7 +508,14 @@ def test_property_any_sequence(db, amounts, stage_fees, before_ops, after_ops, m
             amount = max(principal_open() // 3, 1)
             invoice_service.credit_invoice(db, inv, actor_user_id=admin.user_id, amount_rappen=amount, reason="r")
             ref["credited"] += amount
-        elif op == "undo" and ref["payments"]:
+        elif op == "write_off" and is_open and ref["level"] >= 2 and open_now() > 0:
+            row = invoice_service.write_off_invoice(db, inv, actor_user_id=admin.user_id, reason="uneinbringlich")
+            assert (row.amount_rappen, row.fee_rappen) == (principal_open(), ref["fees"] - ref["fees_paid"])
+            ref["written"] = (principal_open(), ref["fees"] - ref["fees_paid"])
+        elif op == "unwrite" and ref["written"] is not None:
+            invoice_service.reverse_write_off(db, inv, actor_user_id=admin.user_id, reason="Irrtum")
+            ref["written"] = None
+        elif op == "undo" and ref["payments"] and ref["written"] is None:
             payment = ref["payments"].pop()
             _undo(db, payment, inv, admin)
             ref["paid"] -= int(payment.amount_rappen)
@@ -521,9 +531,12 @@ def test_property_any_sequence(db, amounts, stage_fees, before_ops, after_ops, m
     def check(double: bool):
         _immediate(db)
         db.refresh(inv)
-        assert (inv.fees_rappen, inv.fees_paid_rappen) == (ref["fees"], ref["fees_paid"])
+        wo_p, wo_fee = ref["written"] or (0, 0)
+        assert (inv.fees_rappen, inv.fees_paid_rappen) == (ref["fees"], ref["fees_paid"] + wo_fee)
         assert invoice_service.open_total_rappen(db, inv) == (open_now() if not ref["cancelled"] else total)
-        if not ref["cancelled"]:
+        if ref["written"] is not None:
+            assert inv.status == "written_off" and invoice_service.open_from_columns(inv) == 0
+        elif not ref["cancelled"]:
             assert invoice_service.open_from_columns(inv) == open_now()
             expected = "issued" if ref["paid"] + ref["credited"] + ref["fees_paid"] == 0 else (
                 "partially_paid" if open_now() > 0 else ("credited" if ref["credited"] else "paid"))
@@ -532,7 +545,13 @@ def test_property_any_sequence(db, amounts, stage_fees, before_ops, after_ops, m
         if double:
             assert _ledger(db, book.id, "receivables") == open_now()
             assert _ledger(db, book.id, "dunning_fees") == -ref["fees"]
-            if not ref["cancelled"]:
+            if ref["written"] is not None:
+                # Ertrag bleibt bis auf den Rundungsanteil; Verlust + Rundungsminderung = ausgebuchter Betrag
+                income_drop = total - ref["credited"] + ref["fees"] - _income_total(db, book.id)
+                assert _ledger(db, book.id, "bad_debt") + income_drop == wo_p + wo_fee
+                assert abs(income_drop) <= 2
+            elif not ref["cancelled"]:
+                assert _ledger(db, book.id, "bad_debt") == 0
                 assert _income_total(db, book.id) == total - ref["credited"] + ref["fees"]
             else:
                 assert _income_total(db, book.id) == 0

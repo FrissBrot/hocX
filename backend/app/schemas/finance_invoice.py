@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-InvoiceStatus = Literal["draft", "issued", "partially_paid", "paid", "cancelled", "credited"]
+InvoiceStatus = Literal["draft", "issued", "partially_paid", "paid", "cancelled", "credited", "written_off"]
 ReferenceType = Literal["QRR", "SCOR", "NON"]
 Currency = Literal["CHF", "EUR"]
 RecipientKind = Literal["member", "partner_person", "partner_organization", "third_party"]
@@ -132,6 +132,13 @@ class CreditRequest(BaseModel):
 class CancelRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: ShortText
+
+
+class WriteOffRequest(BaseModel):
+    """Als Verlust ausbuchen bzw. Ausbuchung stornieren (1.19 M7), Grund Pflicht; Datum optional (Standard heute)."""
+    model_config = ConfigDict(extra="forbid")
+    reason: ShortText
+    on: date | None = None
 
 
 class WaiveFeesRequest(BaseModel):
@@ -274,6 +281,8 @@ class InvoiceRead(BaseModel):
     fees_rappen: int = 0
     fees_paid_rappen: int = 0
     fees: list[InvoiceFeeRead] = Field(default_factory=list)
+    # «Als Verlust ausbuchen» möglich (1.19 M7): offen, etwas offen, letzte Mahnstufe versendet
+    write_off_allowed: bool = False
     lines: list[InvoiceLineRead]
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]

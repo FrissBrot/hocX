@@ -80,9 +80,9 @@ def build_data(db: Session, reminder: InvoiceReminder, invoice: Invoice) -> dict
     # Vorschlag (noch nicht versendet): Frist ab heute, wie beim Versand (invoice_reminder_service.deadline)
     deadline = reminder.due_on or invoice_reminder_service.deadline(book, today)
     payments = invoice_service.payments_of(db, invoice.id)
-    credited = -sum(int(p.amount_rappen) for p in payments if p.source == "credit")
+    credited = -sum(int(p.amount_rappen) for p in payments if p.source in ("credit", "write_off"))
     # bezahlt = Geld (Rechnungs- und Gebührenanteil); Gebühren = belastet − erlassen (+ die mit dieser Mahnung kommende)
-    paid = sum(int(p.amount_rappen) + int(p.fee_rappen or 0) for p in payments if p.source != "credit")
+    paid = sum(int(p.amount_rappen) + int(p.fee_rappen or 0) for p in payments if p.source not in ("credit", "write_off"))
     fees = invoice_service.fees_net_rappen(db, invoice.id) + upcoming
     # QR über den offenen Rest, sonst wie die Rechnung (gleiche Referenz, Gläubiger, Schuldner, Mitteilung)
     creditor, debtor = invoice.creditor_snapshot, invoice.recipient_snapshot

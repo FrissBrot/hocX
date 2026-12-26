@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1358 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 937
+- Routen gesamt: 1360 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 939
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 54
@@ -680,6 +680,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/invoices/{invoice_id}/reminder-block` | finances.manage · Feature invoicing |
 | `PUT /api/finance/invoices/{invoice_id}/reminder-block` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/send` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/write-off` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/{invoice_id}/write-off/reverse` | finances.manage · Feature invoicing |
 | `GET /api/finance/journal` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/journal` | finances.manage · Feature accounting |
 | `GET /api/finance/journal-templates` | finances.read · Feature accounting (lesen) |

@@ -680,7 +680,8 @@
       "vat_payable": "TVA due",
       "rounding_difference": "Différences d’arrondi",
       "vat_input": "Impôt préalable",
-      "dunning_fees": "Frais de rappel"
+      "dunning_fees": "Frais de rappel",
+      "bad_debt": "Pertes sur débiteurs"
     },
     "title": "Catégories",
     "description": "Chaque écriture appartient à une catégorie. Elle alimente l'analyse annuelle et, plus tard, la comptabilité.",
@@ -1313,7 +1314,8 @@
       "partially_paid": "Partiellement payée",
       "paid": "Payée",
       "cancelled": "Annulée",
-      "credited": "Avoir émis"
+      "credited": "Avoir émis",
+      "written_off": "Comptabilisée en perte"
     },
     "overdue": "En retard",
     "new": "Nouvelle facture",
@@ -1484,7 +1486,7 @@
     "issueBlockedHint": "Émission impossible : veuillez vérifier le destinataire et au moins une position.",
     "searchPlaceholder": "Rechercher un numéro ou une personne",
     "searchClear": "Effacer la recherche",
-    "filterCancelledCredited": "Annulées/Avoirs",
+    "filterCancelledCredited": "Annulées/Avoirs/En perte",
     "colDispatch": "Envoi",
     "colActions": "Actions",
     "actionOpen": "Ouvrir",
@@ -1593,7 +1595,7 @@
       "colNet": "Chiffre d’affaires net",
       "colVat": "TVA",
       "colTotal": "Total",
-      "colCredited": "dont déduit (notes de crédit, annulations)",
+      "colCredited": "dont déduit (notes de crédit, annulations, pertes)",
       "loading": "Chargement …",
       "empty": "Aucune facture avec TVA dans cette période.",
       "sum": "Total",
@@ -1630,6 +1632,21 @@
       "historyCharge": "Frais de rappel {amount} (niveau {level})",
       "historyWaiver": "Frais remis : {amount}",
       "historyFeePart": "dont frais {amount}"
+    },
+    "writeOff": {
+      "open": "Comptabiliser en perte",
+      "title": "Comptabiliser en perte",
+      "description": "Le montant ouvert de {amount} (facture et frais de rappel) est comptabilisé comme perte sur débiteurs ; la TVA est réduite au prorata. L’opération peut être annulée.",
+      "confirm": "Comptabiliser",
+      "stepUp": "Confirme la comptabilisation en perte ou son annulation avec ton deuxième facteur.",
+      "done": "Comptabilisée en perte.",
+      "reverse": "Annuler la perte",
+      "reverseTitle": "Annuler la perte",
+      "reverseDescription": "La facture sera de nouveau ouverte ; la perte et la réduction de TVA sont extournées.",
+      "reversed": "Perte annulée.",
+      "history": "Comptabilisée en perte : {amount}",
+      "historyReversed": "Perte annulée : {amount}",
+      "tile": "En perte"
     }
   },
   "myInvoices": {
@@ -1857,7 +1874,8 @@
       "supplier_iban_amount": "IBAN et montant d’une facture fournisseur",
       "supplier_amount_differs": "Facture fournisseur, montant différent",
       "supplier_double": "Facture fournisseur déjà payée (double paiement ?)",
-      "reference_without_fees": "Référence correcte, montant de la facture payé sans les frais de rappel"
+      "reference_without_fees": "Référence correcte, montant de la facture payé sans les frais de rappel",
+      "reference_written_off": "Référence correcte, la facture est comptabilisée en perte (annuler d’abord la perte)"
     },
     "autoMatchLabel": "Comptabiliser les paiements automatiquement",
     "autoMatchHelp": "Les correspondances sûres (référence correcte, montant exact) sont comptabilisées automatiquement à l'import. Le reste va à la caisse. Chaque écriture automatique peut être annulée.",

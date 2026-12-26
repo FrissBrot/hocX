@@ -475,6 +475,30 @@ def partner_receivables(db: Session, ctx: ToolContext, partner_ids: list[int] | 
     return _open_rows(db, _RECEIVABLE_SQL, partner_ids, today)
 
 
+_WRITE_OFF_BY_PARTNER_SQL = text(
+    """
+    SELECT partner_id, currency, invoice_count, written_off_rappen
+    FROM public.v_assistant_partner_write_off
+    WHERE (CAST(:partners AS bigint[]) IS NULL OR partner_id = ANY(CAST(:partners AS bigint[])))
+    """
+)
+
+
+@dataclass(frozen=True)
+class PartnerWriteOffRow:
+    partner_id: int
+    currency: str
+    invoice_count: int
+    written_off_rappen: int
+
+
+def partner_write_offs(db: Session, ctx: ToolContext, partner_ids: list[int] | None) -> list[PartnerWriteOffRow]:
+    """Als Verlust ausgebuchte Kundenrechnungen je Partner und Währung (1.19 M7, Sicht aus Migration 2320)."""
+    rows = db.execute(_WRITE_OFF_BY_PARTNER_SQL, {"partners": partner_ids}).mappings().all()
+    return [PartnerWriteOffRow(partner_id=int(r["partner_id"]), currency=r["currency"], invoice_count=int(r["invoice_count"]),
+                               written_off_rappen=int(r["written_off_rappen"])) for r in rows]
+
+
 def partner_payables(db: Session, ctx: ToolContext, partner_ids: list[int] | None, today: date) -> list[PartnerOpenRow]:
     """Offene Lieferantenrechnungen je Partner und Währung (nicht archivierte Bücher, wie finance_payables)."""
     return _open_rows(db, _PAYABLE_BY_PARTNER_SQL, partner_ids, today)
@@ -529,7 +553,7 @@ class DunningRow:
     book_public_id: uuid.UUID
     book_name: str
     currency: str
-    metric: str  # reminders_proposed | reminders_sent (Frist läuft) | blocked | fees_open (1.19 M2)
+    metric: str  # reminders_proposed | reminders_sent (Frist läuft) | blocked | fees_open (1.19 M2) | written_off (M7)
     level: int | None
     item_count: int
     sum_rappen: int

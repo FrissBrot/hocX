@@ -680,7 +680,8 @@
       "vat_payable": "Geschuldete MWST",
       "rounding_difference": "Rundungsdifferenzen",
       "vat_input": "Vorsteuer",
-      "dunning_fees": "Mahngebühren"
+      "dunning_fees": "Mahngebühren",
+      "bad_debt": "Debitorenverluste"
     },
     "title": "Kategorien",
     "description": "Jede Buchung gehört zu einer Kategorie. Daraus entstehen die Auswertung je Jahr und später die Buchhaltung.",
@@ -1313,7 +1314,8 @@
       "partially_paid": "Teilweise bezahlt",
       "paid": "Bezahlt",
       "cancelled": "Storniert",
-      "credited": "Gutgeschrieben"
+      "credited": "Gutgeschrieben",
+      "written_off": "Als Verlust ausgebucht"
     },
     "overdue": "Überfällig",
     "new": "Neue Rechnung",
@@ -1484,7 +1486,7 @@
     "issueBlockedHint": "Ausstellen nicht möglich: Bitte Empfänger und mindestens eine Position prüfen.",
     "searchPlaceholder": "Nummer oder Person suchen",
     "searchClear": "Suche leeren",
-    "filterCancelledCredited": "Storniert/Gutgeschrieben",
+    "filterCancelledCredited": "Storniert/Gutgeschrieben/Ausgebucht",
     "colDispatch": "Versand",
     "colActions": "Aktionen",
     "actionOpen": "Öffnen",
@@ -1593,7 +1595,7 @@
       "colNet": "Umsatz netto",
       "colVat": "MWST",
       "colTotal": "Total",
-      "colCredited": "davon abgezogen (Gutschriften, Storno)",
+      "colCredited": "davon abgezogen (Gutschriften, Storno, Verluste)",
       "loading": "Lädt …",
       "empty": "Keine MWST-Rechnungen in diesem Zeitraum.",
       "sum": "Total",
@@ -1630,6 +1632,21 @@
       "historyCharge": "Mahngebühr {amount} (Stufe {level})",
       "historyWaiver": "Gebühren erlassen: {amount}",
       "historyFeePart": "davon Gebühren {amount}"
+    },
+    "writeOff": {
+      "open": "Als Verlust ausbuchen",
+      "title": "Als Verlust ausbuchen",
+      "description": "Der offene Betrag von {amount} (Rechnung und Mahngebühren) wird als Debitorenverlust ausgebucht; die MWST wird anteilig gemindert. Die Ausbuchung lässt sich stornieren.",
+      "confirm": "Ausbuchen",
+      "stepUp": "Bestätige die Ausbuchung bzw. das Storno mit deinem zweiten Faktor.",
+      "done": "Als Verlust ausgebucht.",
+      "reverse": "Ausbuchung stornieren",
+      "reverseTitle": "Ausbuchung stornieren",
+      "reverseDescription": "Die Rechnung ist danach wieder offen; Debitorenverlust und MWST-Minderung werden zurückgebucht.",
+      "reversed": "Ausbuchung storniert.",
+      "history": "Als Verlust ausgebucht: {amount}",
+      "historyReversed": "Ausbuchung storniert: {amount}",
+      "tile": "Ausgebucht"
     }
   },
   "myInvoices": {
@@ -1857,7 +1874,8 @@
       "supplier_iban_amount": "IBAN und Betrag einer Lieferantenrechnung",
       "supplier_amount_differs": "Lieferantenrechnung, Betrag weicht ab",
       "supplier_double": "Lieferantenrechnung schon bezahlt (Doppelzahlung?)",
-      "reference_without_fees": "Referenz passt, Rechnungsbetrag ohne Mahngebühr bezahlt"
+      "reference_without_fees": "Referenz passt, Rechnungsbetrag ohne Mahngebühr bezahlt",
+      "reference_written_off": "Referenz passt, die Rechnung ist als Verlust ausgebucht (zuerst die Ausbuchung stornieren)"
     },
     "autoMatchLabel": "Zahlungen automatisch buchen",
     "autoMatchHelp": "Eindeutige Treffer (Referenz passt, Betrag stimmt) werden beim Import automatisch gebucht. Alles andere kommt zur Kasse. Jede Auto-Buchung lässt sich rückgängig machen.",
