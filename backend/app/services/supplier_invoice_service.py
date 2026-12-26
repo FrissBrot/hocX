@@ -31,7 +31,7 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -529,6 +529,33 @@ def _refresh_snapshot(db: Session, invoice: SupplierInvoice) -> BusinessPartner:
     return partner
 
 
+def vat_date_for(db: Session, invoice: SupplierInvoice) -> date:
+    """MWST-Datum beim Erfassen: das Rechnungsdatum, solange es nach ``fiscal_year_service.locked_until`` liegt, sonst
+    ``booking_date_after_lock`` (erster offener Tag nach Jahresabschluss bzw. «MWST abgerechnet bis»)."""
+    from app.services import fiscal_year_service
+
+    return fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, invoice.invoice_date)
+
+
+def vat_date_preview(db: Session, invoice: SupplierInvoice) -> date | None:
+    """MWST-Datum zur Anzeige: erfasst das gespeicherte, im Entwurf das voraussichtliche (ohne Seiteneffekte, d. h. ohne
+    Geschäftsjahre anzulegen)."""
+    from app.services import fiscal_year_service
+
+    if invoice.vat_date is not None or invoice.invoice_date is None:
+        return invoice.vat_date
+    until = fiscal_year_service.locked_until(db, invoice.book_id)
+    if until is None or invoice.invoice_date > until:
+        return invoice.invoice_date
+    return until + timedelta(days=1)
+
+
+def vat_shifted(invoice: SupplierInvoice, vat_date: date | None = None) -> bool:
+    """Liegt das MWST-Datum nach dem Rechnungsdatum (Rechnungsdatum war gesperrt)?"""
+    on = vat_date or invoice.vat_date
+    return on is not None and invoice.invoice_date is not None and on > invoice.invoice_date
+
+
 def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> SupplierInvoice:
     """Entwurf erfassen: prüfen, Beträge mit dem Rechnungsdatum festlegen, Schnappschuss, Nummer, (doppisch) buchen."""
     invoice = lock_row(db, invoice)
@@ -541,12 +568,6 @@ def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
     if invoice.due_date < invoice.invoice_date:
         raise SupplierInvoiceError("Die Fälligkeit liegt vor dem Rechnungsdatum.", code="due_before_invoice_date")
     book = _book(db, invoice.tenant_id, invoice.book_id)
-    if book.method == "double":
-        from app.services import fiscal_year_service
-
-        if fiscal_year_service.closed_year_for(db, book.id, invoice.invoice_date) is not None:
-            raise SupplierInvoiceError("Das Geschäftsjahr des Rechnungsdatums ist abgeschlossen.", code="fiscal_year_closed")
-    _require_vat_open(db, invoice, invoice.invoice_date)
     _refresh_snapshot(db, invoice)
     duplicate = find_duplicate(db, invoice)
     if duplicate is not None:
@@ -559,6 +580,9 @@ def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
         invoice.input_vat_account_id = None
     if book.method == "double":
         _payables_account(db, book.id)  # vor dem Statuswechsel prüfen (kein halber Stand)
+    # MWST-Datum (2250, Entscheid Nutzer 26.12.2026): Rechnungsdatum, ausser es liegt in einer gesperrten Periode
+    # (abgeschlossenes Jahr, «MWST abgerechnet bis») - dann der erste offene Tag danach. Erfassen statt ablehnen.
+    invoice.vat_date = vat_date_for(db, invoice)
     now = _now()
     invoice.status = "open"
     invoice.captured_at = now
@@ -601,7 +625,7 @@ def _capture_lines(db: Session, invoice: SupplierInvoice) -> list[_ResolvedLine]
 
 def _book_capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> int:
     entry = journal_service._write_entry(
-        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id, entry_date=invoice.invoice_date,
+        db, invoice.tenant_id, invoice.book_id, actor_user_id=actor_user_id, entry_date=invoice.vat_date or invoice.invoice_date,
         description=f"Lieferantenrechnung {invoice.number}", source="invoice", resolved=_capture_lines(db, invoice),
     )
     return entry.id
@@ -707,18 +731,6 @@ def _money_account(db: Session, invoice: SupplierInvoice, finance_account_public
     if account is None or account.book_id != invoice.book_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
     return account
-
-
-def _require_vat_open(db: Session, invoice: SupplierInvoice, on: date) -> None:
-    """«MWST abgerechnet bis» (2230): keine Erfassung und keine Minderung (Skonto/Abschreibung) mit Datum in der schon
-    abgerechneten Periode - klare Ablehnung statt stiller Umdatierung (Entscheid Nutzer 25.12.2026)."""
-    from app.services import fiscal_year_service
-
-    until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
-    if until is not None:
-        raise SupplierInvoiceError(f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet; Belege bis zu diesem Tag "
-                                   "lassen sich nicht mehr erfassen.",
-                                   code="vat_period_settled", params={"date": until.isoformat()})
 
 
 def _require_open_year(db: Session, invoice: SupplierInvoice, on: date) -> None:
@@ -896,14 +908,22 @@ def add_reduction(
             raise SupplierInvoiceError("Abgeschrieben wird der ganze Restbetrag.", code="write_off_not_rest")
         if not clean:
             raise SupplierInvoiceError("Für eine Abschreibung ist ein Grund nötig.", code="reason_required")
-    _require_open_year(db, invoice, on)
     if invoice.invoice_date is not None and on < invoice.invoice_date:
         raise SupplierInvoiceError("Das Datum liegt vor dem Rechnungsdatum.", code="date_before_invoice")
     from app.core.swiss_date import swiss_today
+    from app.services import fiscal_year_service
 
     if on > swiss_today():
         raise SupplierInvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
-    _require_vat_open(db, invoice, on)
+    # Minderung in einer gesperrten Periode (Jahresabschluss, «MWST abgerechnet bis», 2250): wie das MWST-Datum der
+    # Rechnung am ersten offenen Tag danach (Entgeltsminderung in der laufenden Abrechnung); liegt der noch in der
+    # Zukunft (Sperre bis heute), erst ab morgen möglich
+    shifted = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, on)
+    if shifted > swiss_today():
+        raise SupplierInvoiceError(f"Die MWST ist bis {(shifted - timedelta(days=1)).strftime('%d.%m.%Y')} abgerechnet; "
+                                   "die Minderung lässt sich erst ab morgen buchen.", code="vat_period_settled",
+                                   params={"date": shifted.isoformat()})
+    on = shifted
     _ensure_opened(db, invoice, actor_user_id, on)
     money, reduced = amounts_by_kind(db, invoice.id)
     parts, vat, groups = reduction_shares(db, invoice, reduced + amount_rappen)
@@ -1281,7 +1301,7 @@ def partner_by_iban(db: Session, tenant_id: int, iban: str | None) -> BusinessPa
 
 def input_vat_report(db: Session, book: FinanceBook, date_from: date, date_to: date) -> dict[int, dict[str, int]]:
     """Vorsteuer je Satz im Zeitraum (keine MWST-Abrechnung, wie ``invoice_vat_service.vat_report``): erfasste
-    Lieferantenrechnungen nach **Rechnungsdatum** (auch später stornierte), abzüglich Skonto/Abschreibung nach ihrem Datum
+    Lieferantenrechnungen nach **MWST-Datum** (``vat_date``, sonst Rechnungsdatum; auch später stornierte), abzüglich Skonto/Abschreibung nach ihrem Datum
     (gespeicherte Aufteilung je Satz, Rückbuchungen mit umgekehrtem Vorzeichen) und Stornos nach Stornodatum. Die Beträge
     sind die eingefrorenen Werte der Buchung («Vorsteuer laut Beleg» eingeschlossen), keine Neuberechnung."""
     rows: dict[int, dict[str, int]] = {}
@@ -1291,7 +1311,9 @@ def input_vat_report(db: Session, book: FinanceBook, date_from: date, date_to: d
 
     base = (SupplierInvoice.tenant_id == book.tenant_id, SupplierInvoice.book_id == book.id)
     for inv in db.scalars(select(SupplierInvoice).where(
-        *base, SupplierInvoice.status != "draft", SupplierInvoice.invoice_date >= date_from, SupplierInvoice.invoice_date <= date_to,
+        *base, SupplierInvoice.status != "draft",
+        func.coalesce(SupplierInvoice.vat_date, SupplierInvoice.invoice_date) >= date_from,
+        func.coalesce(SupplierInvoice.vat_date, SupplierInvoice.invoice_date) <= date_to,
     )):
         for g in inv.vat_breakdown or []:
             if g.get("rate_bp") is not None:

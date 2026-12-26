@@ -253,7 +253,7 @@ def finance_vat(db, principal: ToolContext, args: FinanceVatInput) -> Output:
         "stand": swiss_today().isoformat(),
         "zeitraum": {"von": start.isoformat(), "bis": last_day.isoformat()},
         "grundlage": ("von hocX gerechnete MWST der Kundenrechnungen nach Rechnungsdatum, abzüglich Gutschriften und "
-                      "Storno" + ("; Vorsteuer der Lieferantenrechnungen nach Rechnungsdatum, abzüglich Skonto, "
+                      "Storno" + ("; Vorsteuer der Lieferantenrechnungen nach MWST-Datum (sonst Rechnungsdatum), abzüglich Skonto, "
                                   "Abschreibung und Storno nach ihrem Datum" if with_input else "")
                       + " (keine MWST-Abrechnung, keine Einzelrechnungen)"),
         "zahlen": {"buecher": len(buecher)},
@@ -380,8 +380,8 @@ def _supplier_label(masker, partner_id: int) -> str:
     area="finance", permission=P.FINANCES_READ, input_model=SupplierInvoicesInput, features=("business_partners",),
     description=(
         "Lieferantenrechnungen (Kreditoren) einzeln: Lieferant als Platzhalter, Status, Freigabe, Rechnungsdatum, "
-        "Fälligkeit, Betrag, Vorsteuer, bezahlt, Skonto und Abschreibung, offener Betrag, Skonto-Bedingung und ob Skonto "
-        "heute noch gilt, im Zahlungsauftrag. Keine Namen, Adressen, IBAN, Rechnungsnummern oder Referenzen. Beträge als "
+        "Fälligkeit, Betrag, Vorsteuer, MWST-Datum (falls abweichend), bezahlt, Skonto und Abschreibung, offener Betrag, "
+        "Skonto-Bedingung und ob Skonto heute noch gilt, im Zahlungsauftrag. Keine Namen, Adressen, IBAN, Rechnungsnummern oder Referenzen. Beträge als "
         "Platzhalter [Betrag n], von hocX gerechnet."
     ),
     assistant_description=(
@@ -392,8 +392,9 @@ def _supplier_label(masker, partner_id: int) -> str:
         "«wo können wir noch Skonto abziehen», «haben wir [Partnerorganisation 2] bezahlt». Nicht für Anzahlen und Summen "
         "(«wie viele sind überfällig» -> finance_payables) und nicht für «welchen Lieferanten schulden wir etwas» "
         "(-> finance_partners role=supplier, only_open=true). Einen Lieferanten mit "
-        "partner=lieferant_kennung, Zahlungen einer Rechnung mit invoice=kennung. Beträge kommen als [Betrag n] "
-        "(unverändert übernehmen), Anzahlen im Block zahlen."
+        "partner=lieferant_kennung, Zahlungen einer Rechnung mit invoice=kennung. mwst_datum steht nur, wenn die Vorsteuer "
+        "wegen einer abgerechneten bzw. abgeschlossenen Periode später gezählt wird als das rechnungsdatum. Beträge kommen "
+        "als [Betrag n] (unverändert übernehmen), Anzahlen im Block zahlen."
     ),
 )
 def finance_supplier_invoices(db, principal: ToolContext, args: SupplierInvoicesInput) -> Output:
@@ -431,6 +432,8 @@ def finance_supplier_invoices(db, principal: ToolContext, args: SupplierInvoices
             "status": _STATUS_LABELS.get(row.status, row.status),
             "freigegeben": row.approved,
             "rechnungsdatum": row.invoice_date.isoformat() if row.invoice_date else None,
+            # MWST-Datum (2250): nur wenn es vom Rechnungsdatum abweicht (Rechnungsdatum lag in einer gesperrten Periode)
+            "mwst_datum": row.vat_date.isoformat() if row.vat_date and row.vat_date != row.invoice_date else None,
             "faellig_am": row.due_date.isoformat() if row.due_date else None,
             "faelligkeit": _DUE_LABELS.get(group) if group else None,
             "betrag": _amount(masker, row.total_rappen, currency),

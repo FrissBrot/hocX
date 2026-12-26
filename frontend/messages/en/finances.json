@@ -2499,7 +2499,7 @@
       "reason_required": "Please give a reason.",
       "date_in_future": "The date is in the future.",
       "date_before_invoice": "The date is before the invoice date.",
-      "vat_period_settled": "The VAT period of this date has already been settled («VAT settled until»). Supplier invoices, discounts and write-offs dated up to this day can no longer be recorded."
+      "vat_period_settled": "VAT is settled up to today. A discount or write-off dated up to today can only be booked from tomorrow."
     },
     "vatDeclaredTitle": "Input tax as on the receipt",
     "vatDeclaredHelp": "Leave empty to let hocX calculate. If the receipt shows a different amount, enter it here – a few centimes of difference are allowed (at most 5 ct. or 1 ct. per line).",
@@ -2526,14 +2526,17 @@
     "takeoverDiscount": "less discount {amount}",
     "vatReport": "Input tax",
     "vatReportTitle": "Input tax by rate",
-    "vatReportHint": "Recorded supplier invoices by invoice date, less discounts, write-offs and cancellations by their date. Not a VAT return.",
+    "vatReportHint": "Recorded supplier invoices by VAT period (otherwise invoice date), less discounts, write-offs and cancellations by their date. No VAT return.",
     "vatReportFrom": "From",
     "vatReportTo": "To",
     "vatReportRate": "Rate",
     "vatReportCaptured": "Recorded",
     "vatReportReduced": "Reductions",
     "vatReportEmpty": "No input tax in this period.",
-    "vatReportTotal": "Total input tax"
+    "vatReportTotal": "Total input tax",
+    "vatDateLabel": "VAT period",
+    "vatDateShiftHint": "This date lies in a period that has been settled or closed. The invoice is still recorded; expense and input VAT count from {date}.",
+    "vatDateShifted": "The invoice date lies in a period that has been settled or closed. Expense and input VAT count from {date}."
   },
   "postingAccounts": {
     "loadFailed": "The accounts or categories could not be loaded. Please reload the page.",

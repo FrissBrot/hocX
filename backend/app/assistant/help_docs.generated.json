@@ -3094,7 +3094,7 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "lteil. Das PDF zeigt je Position den Satz, darunter Total exkl. MWST, die Steuer je Satz, die Rundung auf 5 Rappen, Total inkl. MWST und die MWST-Nummer. Der QR-Zahlteil enthält das gerundete Total inkl. MWST.\nBuchungen. Mit Buchhaltung bucht das Ausstellen «Debitoren (Total inkl. MWST) an Ertrag (netto) und Steuerkonto (MWST)»; die Zahlung bucht wie bisher «Bank an Debitoren». Ohne Buchhaltung teilt hocX jede Zahlung im Verhältnis der Rechnung auf Ertragskonten und Steuerkonto auf. Gutschrift und Storno mindern Ertrag und Steuer im gleichen Verhältnis. Teilzahlungen und Teilgutschriften rechnet hocX fortlaufend: Ist die Rechnung ganz beglichen, entspricht die gebuchte Steuer genau der Steuer der Rechnung. Ist die Rechnung einem Projekt zugeordnet, zählt das Projekt nur den Netto-Erlös; die Steuer gehört keinem Projekt und keinem Termin.\nMWST abgerechnet bis. Hast du die MWST für eine Periode mit der ESTV abgerechnet, trägst du unter Rechnungen › Einstellungen im Abschnitt Mehrwertsteuer das Datum bei MWST abgerechnet bis ein (nicht in der Zukunft). Danach ändert sich die MWST dieses Zeitraums nicht mehr:\n- Rechnungen und Gutschriften mit einem Datum bis zu diesem Tag lehnt hocX ab",
+   "text": "lteil. Das PDF zeigt je Position den Satz, darunter Total exkl. MWST, die Steuer je Satz, die Rundung auf 5 Rappen, Total inkl. MWST und die MWST-Nummer. Der QR-Zahlteil enthält das gerundete Total inkl. MWST.\nBuchungen. Mit Buchhaltung bucht das Ausstellen «Debitoren (Total inkl. MWST) an Ertrag (netto) und Steuerkonto (MWST)»; die Zahlung bucht wie bisher «Bank an Debitoren». Ohne Buchhaltung teilt hocX jede Zahlung im Verhältnis der Rechnung auf Ertragskonten und Steuerkonto auf. Gutschrift und Storno mindern Ertrag und Steuer im gleichen Verhältnis. Teilzahlungen und Teilgutschriften rechnet hocX fortlaufend: Ist die Rechnung ganz beglichen, entspricht die gebuchte Steuer genau der Steuer der Rechnung. Ist die Rechnung einem Projekt zugeordnet, zählt das Projekt nur den Netto-Erlös; die Steuer gehört keinem Projekt und keinem Termin.\nMWST abgerechnet bis. Hast du die MWST für eine Periode mit der ESTV abgerechnet, trägst du unter Rechnungen › Einstellungen im Abschnitt Mehrwertsteuer das Datum bei MWST abgerechnet bis ein (nicht in der Zukunft). Danach ändert sich die MWST dieses Zeitraums nicht mehr:\n- Kundenrechnungen und Gutschriften mit einem Datum bis zu diesem Tag lehnt h",
    "part": 3
   },
   {
@@ -3103,7 +3103,7 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": " («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»). Dasselbe gilt für Lieferantenrechnungen (Rechnungsdatum) sowie Skonto und Abschreibungen.\n- Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.\n- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.\n- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.\n- Zahlungen sind keine MWST-Belege und bleiben möglich.\n- Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).\nEin späteres Datum kannst du jederzeit eintragen. Ein früheres Datum oder ein leeres Feld lockert die Sperre: Beim Speichern bestätigst du das erneut mit deinem zweiten Faktor. Jede Änderung steht im Audit-Log.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quar",
+   "text": "ocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»).\n- Lieferantenrechnungen mit einem Rechnungsdatum bis zu diesem Tag (z. B. eine verspätet eingetroffene Rechnung) erfasst hocX trotzdem: Das Rechnungsdatum bleibt, Aufwand und Vorsteuer zählen ab dem ersten Tag danach (MWST-Periode, siehe «Lieferantenrechnungen»). Skonto und Abschreibungen mit einem Datum in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach.\n- Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.\n- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.\n- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.\n- Zahlungen sind keine MWST-Belege und bleiben möglich.\n- Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).\nEin späteres Datum kannst du jederzeit eintragen. Ein fr",
    "part": 4
   },
   {
@@ -3112,7 +3112,7 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "tal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "text": "üheres Datum oder ein leeres Feld lockert die Sperre: Beim Speichern bestätigst du das erneut mit deinem zweiten Faktor. Jede Änderung steht im Audit-Log.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
    "part": 5
   },
   {
@@ -3202,7 +3202,7 @@
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "ichung: höchstens 5 Rappen oder 1 Rappen je Zeile dieses Satzes, wenn das mehr ist. Gebucht wird dann der Betrag laut Beleg.\nSkonto und Abschreibung\n- Unter Skonto (%) und Skonto bis haltet ihr die Skonto-Bedingung des Lieferanten fest (z. B. 2 % bis zehn Tage nach Rechnungsdatum). Übernehmt ihr die Rechnung bis zu diesem Tag in einen Zahlungsauftrag, zieht hocX das Skonto vom Zahlbetrag ab; der Bankabgleich bucht dann Zahlung und Skonto zusammen.\n- Bei Zahlung von Hand erfassen könnt ihr ein Skonto angeben – nur zur Restzahlung (Zahlung + Skonto = offener Betrag).\n- Mit Rest abschreiben (mit Grund) bucht ihr einen verbleibenden Restbetrag ohne Zahlung aus, etwa wenn der Lieferant auf einen Rest verzichtet.\n- Skonto und Abschreibung mindern Aufwand und Vorsteuer anteilig (Vorsteuerkorrektur). Mit Buchhaltung bucht hocX «Kreditoren an Aufwand und Vorsteuer», ohne Buchhaltung wird die Aufteilung der Zahlungen angepasst. Beides lässt sich in der Rechnung mit Rückgängig zurücknehmen.\nVorsteuer je Satz\nUnter Vorsteuer seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach Rechnungsdatum, abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchha",
+   "text": "ichung: höchstens 5 Rappen oder 1 Rappen je Zeile dieses Satzes, wenn das mehr ist. Gebucht wird dann der Betrag laut Beleg.\nSkonto und Abschreibung\n- Unter Skonto (%) und Skonto bis haltet ihr die Skonto-Bedingung des Lieferanten fest (z. B. 2 % bis zehn Tage nach Rechnungsdatum). Übernehmt ihr die Rechnung bis zu diesem Tag in einen Zahlungsauftrag, zieht hocX das Skonto vom Zahlbetrag ab; der Bankabgleich bucht dann Zahlung und Skonto zusammen.\n- Bei Zahlung von Hand erfassen könnt ihr ein Skonto angeben – nur zur Restzahlung (Zahlung + Skonto = offener Betrag).\n- Mit Rest abschreiben (mit Grund) bucht ihr einen verbleibenden Restbetrag ohne Zahlung aus, etwa wenn der Lieferant auf einen Rest verzichtet.\n- Skonto und Abschreibung mindern Aufwand und Vorsteuer anteilig (Vorsteuerkorrektur). Mit Buchhaltung bucht hocX «Kreditoren an Aufwand und Vorsteuer», ohne Buchhaltung wird die Aufteilung der Zahlungen angepasst. Beides lässt sich in der Rechnung mit Rückgängig zurücknehmen.\nVorsteuer je Satz\nMWST-Periode. Liegt das Rechnungsdatum in einer abgeschlossenen bzw. abgerechneten Periode (abgeschlossenes Geschäftsjahr oder «MWST abgerechnet bis»), erfasst hocX die Rechnung trotzdem.",
    "part": 3
   },
   {
@@ -3211,11 +3211,20 @@
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "ltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.\nVier-Augen-Prinzip\nUnter Einstellungen schaltet ihr das Vier-Augen-Prinzip je Buch ein (Standard aus; nur mit dem Recht «Einstellungen verwalten»). Dann gibt eine andere Person jede erfasste Rechnung mit Freigeben frei, bevor sie in einen Zahlungsauftrag darf.\nPrivatpersonen als Lieferant\nAdresse und IBAN einer Privatperson sind Kontaktdaten: ihr seht sie nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor. Ohne dieses Recht lässt sich eine solche Rechnung nicht in einen Zahlungsauftrag übernehmen.",
+   "text": " Das Rechnungsdatum bleibt (Beleg, Fälligkeit, Anzeige); Aufwand und Vorsteuer bucht hocX am ersten offenen Tag danach. Der Editor zeigt das beim Rechnungsdatum an, die Detailansicht nennt die MWST-Periode. Skonto und Abschreibungen mit einem Datum in einer solchen Periode bucht hocX ebenfalls am ersten offenen Tag danach.\nUnter Vorsteuer seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach MWST-Periode (sonst Rechnungsdatum), abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchhaltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach MWST-Periode bzw. Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.\nVier-Augen-Prinzip\nUnter Einstellungen schaltet ihr das Vier-Augen-Prinzip je Buch ein (Standard aus; nur mit dem Recht «Einstellungen verwalten»). Dann gibt eine andere Person jede erfasste Rechnung mit Freigeben frei, bevor sie in einen Zahlungsauftrag darf.\nPrivatpersonen als Lieferant\nAdresse und IBAN einer Privatperson sind Kontaktdaten: ihr seht sie nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor. Ohne dieses Recht lässt sich eine solche Rechnung nicht in einen Zahlun",
    "part": 4
   },
   {
-   "id": "finanzen#zahlungsauftraege#64",
+   "id": "finanzen#lieferantenrechnungen#64",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "gsauftrag übernehmen.",
+   "part": 5
+  },
+  {
+   "id": "finanzen#zahlungsauftraege#65",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3224,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#65",
+   "id": "finanzen#zahlungsauftraege#66",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

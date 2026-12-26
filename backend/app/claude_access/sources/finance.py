@@ -236,6 +236,7 @@ class SupplierInvoiceRow:
     discount_bp: int | None
     discount_until: date | None
     in_payment_order: bool
+    vat_date: date | None = None  # MWST-Datum (2250)
 
     @property
     def open_rappen(self) -> int:
@@ -262,7 +263,7 @@ _SUPPLIER_SQL = text(
     """
     SELECT public_id, book_public_id, book_name, currency, status, approved, partner_id, partner_public_id,
            invoice_date, due_date, cancelled_on, total_rappen, vat_rappen, paid_rappen, money_rappen, discount_rappen,
-           write_off_rappen, last_paid_on, discount_bp, discount_until, in_payment_order
+           write_off_rappen, last_paid_on, discount_bp, discount_until, in_payment_order, vat_date
     FROM public.v_assistant_supplier_invoice
     WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
       AND (CAST(:partner AS uuid) IS NULL OR partner_public_id = CAST(:partner AS uuid))
@@ -289,7 +290,7 @@ def supplier_invoices(db: Session, ctx: ToolContext, *, statuses: tuple[str, ...
             paid_rappen=int(row["paid_rappen"]), money_rappen=int(row["money_rappen"]), discount_rappen=int(row["discount_rappen"]),
             write_off_rappen=int(row["write_off_rappen"]), last_paid_on=row["last_paid_on"],
             discount_bp=None if row["discount_bp"] is None else int(row["discount_bp"]), discount_until=row["discount_until"],
-            in_payment_order=bool(row["in_payment_order"]),
+            in_payment_order=bool(row["in_payment_order"]), vat_date=row["vat_date"],
         )
         for row in rows
     ]

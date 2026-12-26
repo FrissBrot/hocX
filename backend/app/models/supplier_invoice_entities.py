@@ -36,6 +36,9 @@ class SupplierInvoice(Base):
     supplier_reference: Mapped[str | None] = mapped_column(Text)
     supplier_reference_key: Mapped[str | None] = mapped_column(Text)
     invoice_date: Mapped[date | None] = mapped_column(Date)
+    # MWST-Datum (2250): Rechnungsdatum, oder - liegt es in einer gesperrten Periode (Jahresabschluss, «MWST abgerechnet
+    # bis») - der erste offene Tag danach; massgebend für Aufwand-/Vorsteuerbuchung und Vorsteuer-Auswertung
+    vat_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date)
     currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"), default="CHF")
     total_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)

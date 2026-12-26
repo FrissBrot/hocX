@@ -24,7 +24,7 @@ from app.api.routes import finance_invoices as routes
 from app.core.swiss_date import swiss_today
 from app.models.entities import FinanceAccount, FinanceBook, LedgerEntry, LedgerLine
 from app.schemas import finance_invoice as sch
-from app.services import fiscal_year_service, invoice_service, invoice_vat_service
+from app.services import fiscal_year_service, invoice_service, invoice_vat_service, supplier_invoice_integrity
 from app.services import supplier_invoice_service as svc
 from tests.bank_setup import income_pid
 from tests.test_assistant_supplier_invoices import _book, _invoice, _partner, _principal
@@ -209,6 +209,11 @@ def test_db_guard_is_the_backstop(db):
             pytest.fail(f"nicht abgelehnt: {sql}")
         conn.execute(text("ROLLBACK TO SAVEPOINT guard"))
         assert "vat_period_settled" in str(exc.value), sql
+    # MWST-Datum einer erfassten Lieferantenrechnung ist unveränderlich (2250, HX006)
+    conn.execute(text("SAVEPOINT guard"))
+    with pytest.raises(DBAPIError, match="supplier_invoice_immutable"):
+        conn.execute(text("UPDATE supplier_invoice SET vat_date = vat_date + 1 WHERE id = :sup"), ids)
+    conn.execute(text("ROLLBACK TO SAVEPOINT guard"))
     # Gegenprobe: am Tag nach der Sperre nimmt der Trigger die Gutschrift an (sonstige Prüfungen unverändert)
     conn.execute(text("SAVEPOINT guard"))
     conn.execute(text("INSERT INTO invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source) "
@@ -224,33 +229,67 @@ def test_db_guard_is_the_backstop(db):
 # --- Handbeispiele Lieferantenrechnungen ------------------------------------------------------------------------------
 
 
-def test_supplier_hand_example_rejects_and_shifts(db):
+def test_supplier_hand_example_shifts_vat_date(db):
     """Lieferantenrechnung brutto 108.10 zum Normalsatz: Vorsteuer 108.10 × 8.1/108.1 = 8.10, erfasst EARLY, Skonto 2.16
-    (Vorsteuer-Anteil 2.16 × 8.1/108.1 = 0.1619 → 0.16) am EARLY. Dann Sperre LOCK.
-    * Erfassen mit Rechnungsdatum LOCK: abgelehnt. Skonto mit Datum LOCK: abgelehnt.
-    * Sperre bis heute: Rückbuchung des Skontos und Storno einer zweiten Rechnung landen am Tag nach heute.
-    Auswertung EARLY..LOCK bleibt 8.10 − 0.16 = 7.94."""
+    (Vorsteuer-Anteil 2.16 × 8.1/108.1 = 0.1619 → 0.16) am EARLY, zweite Rechnung 54.05 (Vorsteuer 4.05). Dann Sperre LOCK.
+    Auswertung EARLY..LOCK = 8.10 − 0.16 + 4.05 = 11.99 und bleibt so (Entscheid 26.12.2026, MWST-Datum):
+    * Verspätete Rechnung 50.00 brutto (Vorsteuer 5000 × 81/1081 = 374.65 → 3.75) mit Rechnungsdatum LOCK wird erfasst;
+      Rechnungsdatum bleibt LOCK, MWST-Datum und Buchung LOCK+1; Vorsteuer 3.75 zählt am LOCK+1.
+    * Skonto 1.00 mit Datum LOCK: am LOCK+1 gebucht. Vorsteuer-Minderung kumuliert über alle Minderungen der Rechnung:
+      (2.16 + 1.00) × 8.1/108.1 = 0.2368 → 0.24, davon schon 0.16 → diese Minderung 0.08.
+    * Sperre bis heute: Rückbuchung des ersten Skontos und Storno der zweiten Rechnung am Tag nach heute; ein Skonto mit
+      Datum heute lässt sich erst morgen buchen (abgelehnt)."""
     tenant, bank, book, admin = _book(db, _name("Lieferant"))
     firm = _partner(db, tenant.id, name="Holzbau Sperrwald AG")
     sup = _invoice(db, book, admin, firm, [(10_810, "normal")], ref="L-1", inv_date=EARLY, due=TODAY + timedelta(days=30))
+    assert sup.vat_date == EARLY and not svc.vat_shifted(sup)
     discount = svc.add_reduction(db, sup, kind="discount", actor_user_id=admin.user_id, amount_rappen=216, on=EARLY)
     second = _invoice(db, book, admin, firm, [(5_405, "normal")], ref="L-2", inv_date=EARLY, due=TODAY + timedelta(days=30))
     _settle(db, admin, LOCK)
     before = _report(db, book, EARLY, LOCK)
-    assert before["in"] == {810: 810 - 16 + 405}  # zweite Rechnung 54.05 × 8.1/108.1 = 4.05
-    with _rejected("vat_period_settled", svc.SupplierInvoiceError):
-        _invoice(db, book, admin, firm, [(5_000, "normal")], ref="L-3", inv_date=LOCK, due=TODAY + timedelta(days=30))
-    with _rejected("vat_period_settled", svc.SupplierInvoiceError):
-        svc.add_reduction(db, sup, kind="discount", actor_user_id=admin.user_id, amount_rappen=100, on=LOCK)
+    assert before["in"] == {810: 810 - 16 + 405} == {810: 1_199}
+    late = _invoice(db, book, admin, firm, [(5_000, "normal")], ref="L-3", inv_date=LOCK, due=TODAY + timedelta(days=30))
+    after = LOCK + timedelta(days=1)
+    assert late.invoice_date == LOCK and late.vat_date == after and svc.vat_shifted(late) and int(late.vat_rappen) == 375
+    assert db.get(LedgerEntry, late.ledger_entry_id).entry_date == after
+    small = svc.add_reduction(db, sup, kind="discount", actor_user_id=admin.user_id, amount_rappen=100, on=LOCK)
+    assert small.paid_on == after
+    _immediate(db)
+    assert _report(db, book, EARLY, LOCK) == before
+    assert _report(db, book, after, after)["in"] == {810: 375 - 8}
     _settle(db, admin, TODAY)
     reversal = svc.reverse_payment(db, discount, actor_user_id=admin.user_id, today=TODAY, note="x")
     assert reversal.paid_on == TODAY + timedelta(days=1)
     gone = svc.cancel(db, second, actor_user_id=admin.user_id, reason="doppelt", today=TODAY)
     assert gone.cancelled_on == TODAY + timedelta(days=1)
+    with _rejected("vat_period_settled", svc.SupplierInvoiceError):
+        svc.add_reduction(db, late, kind="discount", actor_user_id=admin.user_id, amount_rappen=100, on=TODAY)
     _immediate(db)
     assert _report(db, book, EARLY, LOCK) == before
-    # Tag danach: Skonto zurück +0.16, Storno −4.05
-    assert _report(db, book, TODAY + timedelta(days=1), TODAY + timedelta(days=1))["in"] == {810: 16 - 405}
+    # Tag danach: Skonto 2.16 zurück - kumuliert bleiben 1.00 gemindert (Vorsteuer 100 × 81/1081 = 7.49 → 0.07), also
+    # 0.24 − 0.07 = +0.17 zurück; Storno −4.05 → +17 − 405 = −3.88
+    assert _report(db, book, TODAY + timedelta(days=1), TODAY + timedelta(days=1))["in"] == {810: 17 - 405} == {810: -388}
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+
+
+def test_supplier_closed_year_invoice_is_captured_with_vat_date(db):
+    """Abgeschlossenes Vorjahr (ohne MWST-Sperre): Rechnung 80.00 ohne MWST vom 20.12. des Vorjahres wird erfasst (früher
+    abgelehnt), Aufwand 80.00 und Kreditoren −80.00 am ersten Tag des laufenden Jahres; Rechnungsdatum bleibt."""
+    from app.models.entities import FiscalYear
+
+    tenant, bank, book, admin = _book(db, _name("Vorjahr"))
+    firm = _partner(db, tenant.id, name="Malerei Altjahr AG")
+    prior = date(TODAY.year - 1, 12, 20)
+    fiscal_year_service.ensure_years(db, book.tenant_id, book.id, upto=TODAY, since=prior, today=TODAY)
+    for year in db.scalars(select(FiscalYear).where(FiscalYear.book_id == book.id, FiscalYear.start_date <= prior)
+                           .order_by(FiscalYear.start_date)):
+        fiscal_year_service.close_year(db, book.tenant_id, book.id, year.public_id, actor_user_id=admin.user_id, today=TODAY)
+    until = fiscal_year_service.closed_until(db, book.id)
+    inv = _invoice(db, book, admin, firm, [(8_000, None)], ref="V-1", inv_date=prior, due=TODAY + timedelta(days=30))
+    assert inv.invoice_date == prior and inv.vat_date == until + timedelta(days=1)
+    assert db.get(LedgerEntry, inv.ledger_entry_id).entry_date == until + timedelta(days=1)
+    _immediate(db)
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
 
 
 def test_supplier_payment_reversal_not_shifted(db):
@@ -348,11 +387,15 @@ def test_property_settled_period_is_frozen(db, ops, lock_back):
                 done = invoice_service.cancel_invoice(db, customers[0], actor_user_id=admin.user_id, reason="x", cancel_date=on)
                 assert done.cancelled_on == (on if on > lock else lock + timedelta(days=1))  # nur verschoben, wenn gesperrt
             elif op == "capture":
-                suppliers.append(_invoice(db, book, admin, firm, [(5_405, "normal")], ref=f"P-{_RUN[0]}-{index + 1}", inv_date=on,
-                                          due=TODAY + timedelta(days=30)))
+                captured = _invoice(db, book, admin, firm, [(5_405, "normal")], ref=f"P-{_RUN[0]}-{index + 1}", inv_date=on,
+                                    due=TODAY + timedelta(days=30))
+                # MWST-Datum: Rechnungsdatum, ausser gesperrt -> Tag nach der Sperre (Rechnungsdatum bleibt)
+                assert captured.invoice_date == on and captured.vat_date == (on if on > lock else lock + timedelta(days=1))
+                suppliers.append(captured)
             elif op == "discount" and suppliers[-1].status in ("open", "partially_paid") and on >= suppliers[-1].invoice_date:
-                reductions.append(svc.add_reduction(db, suppliers[-1], kind="discount", actor_user_id=admin.user_id,
-                                                    amount_rappen=50, on=on))
+                row = svc.add_reduction(db, suppliers[-1], kind="discount", actor_user_id=admin.user_id, amount_rappen=50, on=on)
+                assert row.paid_on == (on if on > lock else lock + timedelta(days=1))
+                reductions.append(row)
             elif op == "reverse" and reductions:
                 row = svc.reverse_payment(db, reductions.pop(), actor_user_id=admin.user_id, today=TODAY, note="x")
                 assert row.paid_on == (TODAY if TODAY > lock else lock + timedelta(days=1))
@@ -362,14 +405,17 @@ def test_property_settled_period_is_frozen(db, ops, lock_back):
             else:
                 db.execute(text("RELEASE SAVEPOINT op"))
                 continue
-            assert on > lock or op in ("cancel", "reverse", "sup_cancel", "credit"), f"{op} am {on} trotz Sperre {lock} gebucht"
+            assert on > lock or op in ("cancel", "reverse", "sup_cancel", "credit", "capture", "discount"), \
+                f"{op} am {on} trotz Sperre {lock} gebucht"
             _immediate(db)
             db.execute(text("RELEASE SAVEPOINT op"))
         except (invoice_service.InvoiceError, svc.SupplierInvoiceError) as exc:
             db.execute(text("ROLLBACK TO SAVEPOINT op"))
             db.expire_all()
             if exc.code == "vat_period_settled":
-                assert on <= lock or (op == "credit" and max(on, customers[-1].issue_date) <= lock)
+                # Kunden: Datum in der Sperre; Lieferanten-Minderung nur, wenn der Tag nach der Sperre noch Zukunft ist
+                assert (op in ("issue", "credit") and (on <= lock or max(on, customers[-1].issue_date) <= lock)) \
+                    or (op == "discount" and lock >= TODAY), f"{op} am {on}: unerwartet abgelehnt (Sperre {lock})"
             elif exc.code not in ("discount_invalid", "date_before_invoice", "not_cancellable", "credit_too_large",
                                   "amount_exceeds_open", "discount_not_rest"):
                 raise
@@ -390,3 +436,28 @@ def test_assistant_finance_vat_shows_settled_date(db):
     _settle(db, admin, LOCK)
     payload = _payload(_run(db, principal, "finance_vat", {"month_from": month, "month_to": month}))
     assert [entry.get("abgerechnet_bis") for entry in payload["buecher"]] == [LOCK.isoformat()]
+
+
+def test_assistant_supplier_vat_date_and_input_vat(db):
+    """Assistent (2250): finance_supplier_invoices nennt mwst_datum nur bei Verschiebung; die Vorsteuer in finance_vat zählt
+    nach MWST-Datum wie der Bericht der App (Rechnung 108.10 mit Rechnungsdatum LOCK → Vorsteuer 8.10 am LOCK+1)."""
+    tenant, _bank, book, admin = _book(db, _name("KI MWST-Datum"))
+    firm = _partner(db, tenant.id, name="Seilerei Spätfeld AG")
+    normal = _invoice(db, book, admin, firm, [(5_000, None)], ref="K-1", inv_date=EARLY, due=TODAY + timedelta(days=30))
+    _settle(db, admin, LOCK)
+    late = _invoice(db, book, admin, firm, [(10_810, "normal")], ref="K-2", inv_date=LOCK, due=TODAY + timedelta(days=30))
+    after = LOCK + timedelta(days=1)
+    principal = _principal(db, tenant, admin)
+    rows = {r["kennung"]: r for r in _payload(_run(db, principal, "finance_supplier_invoices", {"filter": "all"}))["rechnungen"]}
+    assert rows[str(late.public_id)]["rechnungsdatum"] == LOCK.isoformat()
+    assert rows[str(late.public_id)]["mwst_datum"] == after.isoformat()
+    assert rows[str(normal.public_id)]["mwst_datum"] is None
+    month = after.strftime("%Y-%m")
+    first = after.replace(day=1)
+    last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    vat = _payload(_run(db, principal, "finance_vat", {"month_from": month, "month_to": month}))
+    report = svc.input_vat_report(db, db.get(FinanceBook, book.id), first, last)
+    expected = sum(v["captured"] - v["reduced"] for v in report.values())
+    assert expected >= 810  # die verschobene Rechnung zählt im Monat des MWST-Datums
+    entry = next(e for e in vat["buecher"] if "vorsteuer" in e)
+    assert f"{expected // 100}.{expected % 100:02d}" in principal.unmask(entry["vorsteuer"])
