@@ -58,7 +58,38 @@ def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[
     return items
 
 
-def reminder_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
-    """Erinnerung an Termine (``event.reminder``, Roadmap D2). Gerüst aus D0: bis der Loop
-    ``event_reminders`` gebaut ist, gilt jeder Eintrag als überholt (fail-closed, nichts geht hinaus)."""
-    return {}
+def reminder_items_for(db: Session, notifications: list, recipient_id: int, *, base_url: str | None = None, **_) -> dict[int, dict]:
+    """Erinnerung an Termine (``event.reminder``, Roadmap D2): beim Versand neu geprüft - Erinnerung der
+    Organisation noch an, Termin nicht abgesagt/abgeschaltet/abgeschlossen und am selben Tag wie beim
+    Anlegen (verschoben = neue Erinnerung), Person noch eingeladen und nicht abgemeldet."""
+    from app.models import Tenant
+    from app.notifications import event_reminders
+
+    items: dict[int, dict] = {}
+    for notification in notifications:
+        event = db.get(Event, notification.subject_id) if notification.subject_id else None
+        if event is None or event.tenant_id != notification.tenant_id or not event_reminders.eligible_event(event):
+            continue
+        if not event_reminders.config_of(db.get(Tenant, event.tenant_id))["enabled"]:
+            continue
+        payload = notification.payload or {}
+        start = event.start_time.strftime("%H:%M") if event.start_time else ""
+        if payload.get("date") != event.event_date.isoformat() or payload.get("start", start) != start:
+            continue  # verschoben (Tag oder Zeit): die neue Erinnerung gilt
+        row = db.query(EventAttendance).filter(
+            EventAttendance.tenant_id == event.tenant_id, EventAttendance.event_id == event.id,
+            EventAttendance.participant_id == recipient_id, EventAttendance.no_longer_invited.is_(False),
+        ).first()
+        if row is None or row.rsvp == "declined":
+            continue
+        item = {**_event_data(event), "days": int(payload.get("days") or 0), "ref": str(event.public_id), "open": row.rsvp is None}
+        if row.rsvp is None and not item.get("confidential"):
+            # Knöpfe «Ich komme / Ich komme nicht» (D1): nur für Offene; der Dienst prüft Schalter, Stufe,
+            # Frist und Person selbst und legt den Link an (ohne Commit, der Versand committet)
+            from app.services import event_rsvp_link_service
+
+            links = event_rsvp_link_service.mail_links(db, event, recipient_id, base_url)
+            if links:
+                item["rsvp_links"] = links
+        items[notification.id] = item
+    return items

@@ -16,6 +16,7 @@ Daten und Regeln: ``services/event_attendance_service.py``.
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -190,6 +191,7 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         can_manage=manage, list_visible=list_visible,
         attendance_list_visible=event.attendance_list_visible,
         attendance_list_visible_effective=svc.list_visible_effective(db, event),
+        **_reminder_fields(db, event),
         # Zahlen nur, wenn die Liste für diese Person sichtbar ist (Entscheid 3, 1.18: bei «nein» sieht
         # die eingeladene Person nur die eigene Zeile, auch keine Gesamtzahlen) und die Protokoll-
         # Leseregel sie zulässt (K3-O2). Manage/Leserecht erfüllen list_visible ohnehin.
@@ -210,6 +212,19 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         audit.log(db, action="attendance.reasons_viewed", actor=user, entity_type="event", entity_id=event.id,
                   details={"count": len(reasons)})
     return result
+
+
+def _reminder_fields(db: Session, event: Event) -> dict:
+    """Erinnerung an den Termin (1.19 D2): Schalter und was gilt - für die Oberfläche."""
+    from app.core.swiss_date import swiss_today
+    from app.models import Tenant
+    from app.notifications import event_reminders
+
+    info = event_reminders.next_reminder(db.get(Tenant, event.tenant_id), event, today=swiss_today())
+    return {
+        "reminders_off": bool(event.reminders_off), "reminder_state": info["state"], "reminder_days": info["days"],
+        "reminder_next": date.fromisoformat(info["next"]) if info["next"] else None,
+    }
 
 
 @router.get("/events/attendance-summary", response_model=list[AttendanceSummaryItem])
@@ -290,6 +305,10 @@ def put_attendance_settings(
         # Sichtbarkeit der Liste pro Termin (Entscheid 3, 1.18): None = Vorgabe der Organisation.
         event.attendance_list_visible = payload.attendance_list_visible
         changes["attendance_list_visible"] = payload.attendance_list_visible
+    if "reminders_off" in fields and payload.reminders_off is not None and payload.reminders_off != event.reminders_off:
+        # «Für diesen Termin keine Erinnerung» (1.19 D2)
+        event.reminders_off = payload.reminders_off
+        changes["reminders_off"] = payload.reminders_off
     if "rsvp_link_enabled" in fields and payload.rsvp_link_enabled is not None and payload.rsvp_link_enabled != event.rsvp_link_enabled:
         # An-/Abmelden per Link (1.19 D1, R1): aus zieht die bestehenden Links zurück, damit sie beim
         # erneuten Einschalten nicht wieder gelten

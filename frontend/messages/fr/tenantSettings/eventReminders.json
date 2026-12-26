@@ -1,0 +1,18 @@
+{
+  "eventReminders": {
+    "title": "Rappels de séances",
+    "description": "hocX rappelle aux personnes invitées, sauf celles qui se sont désinscrites, les rendez-vous avec présences – dès 07:00 le jour choisi. Qui n’a pas encore répondu peut s’inscrire ou se désinscrire directement. Chaque personne choisit dans ses notifications : par e-mail ou seulement dans hocX.",
+    "enabled": "Envoyer des rappels",
+    "timesLabel": "Moments",
+    "dayOption": "{count, plural, one {# jour avant} other {# jours avant}}",
+    "add": "Ajouter un moment",
+    "remove": "Retirer « {label} »",
+    "max": "Au maximum trois moments.",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "saveFailed": "Impossible d’enregistrer.",
+    "loadFailed": "Les paramètres n’ont pas pu être chargés.",
+    "emailOff": "L’envoi d’e-mails n’est pas encore configuré sur cette plateforme – d’ici là, les rappels n’apparaissent que dans hocX.",
+    "lateHint": "Les rendez-vous créés après le matin du rappel ne reçoivent pas de rappel tardif. Désactive un rendez-vous précis dans le rendez-vous, sous « Présences »."
+  }
+}
