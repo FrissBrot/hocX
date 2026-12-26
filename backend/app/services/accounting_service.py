@@ -153,63 +153,10 @@ def update_settings(
     result = EnableResult()
     if enabled:
         chart = chart or (book.chart if book else None) or (settings.accounting_chart if settings else None)
-        if chart not in ACCOUNTING_CHARTS:
-            raise LedgerError("Vorlage fehlt", code="chart_required")
-        # Nummern der Geldkonten zuerst prüfen (kein halber Stand)
-        ensure_money_accounts(db, book_id)
-        numbers: dict[int, str] = {}
-        if money_numbers:
-            money = {account.public_id: account for account, _name in money_accounts(db, book_id)}
-            seen: set[str] = set()
-            for public_id, raw in money_numbers.items():
-                account = money.get(public_id)
-                if account is None:
-                    raise LedgerError("Geldkonto nicht gefunden", code="account_not_found")
-                number = validate_number(raw)
-                if number is None:
-                    continue
-                if number in seen:
-                    raise LedgerError("Diese Nummer ist schon vergeben.", code="number_taken")
-                seen.add(number)
-                ledger_service.ensure_number_free(db, book_id, number, exclude_id=account.id)
-                numbers[account.id] = number
-            reserved = {item.number for item in TEMPLATES[chart]}
-            # Eine bestätigte Nummer darf keine Nummer der Vorlage belegen, die noch fehlt
-            missing_template_numbers = reserved - set(
-                db.scalars(select(LedgerAccount.number).where(LedgerAccount.book_id == book_id, LedgerAccount.number.is_not(None)))
-            )
-            if seen & missing_template_numbers:
-                raise LedgerError("Diese Nummer ist für die Vorlage vorgesehen.", code="number_reserved")
-        ledger_service.ensure_chart(db, book_id)  # Kategorien ab Werk zuerst, damit der Plan sie umnummeriert
-        plan = ledger_service.template_plan(db, book_id, chart)
-        result.renumbered = [(account.template_key or "", old, new) for account, old, new in plan.renumber]
-        result.conflicts = list(plan.conflicts)
-        result.added = ledger_service.apply_template(db, book_id, chart, plan=plan)
-        result.grouped = _assign_unparented(db, book_id)
-        for account_id, number in numbers.items():
-            account = db.get(LedgerAccount, account_id)
-            if account is not None and account.number != number:
-                account.number = number
-                result.numbered += 1
-        # Methode/Kontenrahmen des Buchs ist ab FB die Wahrheit.
         if book is not None:
-            switching = book.method != "double" or book.opening_due
-            book.method = "double"
-            book.chart = chart
-            book.updated_by = actor_user_id
-            db.flush()
-            if switching:
-                # Offene Kunden- und Lieferantenrechnungen als Debitoren/Kreditoren eröffnen (nur der offene Teil,
-                # 1.19 Altfehler: früher nie aufgerufen). Widersprüchliche Rohdaten: ganzer Wechsel abgelehnt.
-                from app.services import finance_open_items
-                from app.services.invoice_ledger import LedgerSyncError
-
-                try:
-                    opened = finance_open_items.open_book(db, book, actor_user_id=actor_user_id)
-                except LedgerSyncError as exc:
-                    raise LedgerError("Offene Posten widersprüchlich", code="open_items_inconsistent") from exc
-                result.opened = opened.details()
-        db.flush()
+            result = switch_book_to_double(db, book, chart=chart, money_numbers=money_numbers, actor_user_id=actor_user_id)
+        elif chart not in ACCOUNTING_CHARTS:
+            raise LedgerError("Vorlage fehlt", code="chart_required")
     if settings is None:
         settings = TenantFinanceSettings(tenant_id=tenant_id)
         db.add(settings)
@@ -223,6 +170,75 @@ def update_settings(
     settings.updated_by = actor_user_id
     db.flush()
     return settings, result
+
+
+def switch_book_to_double(
+    db: Session, book, *, chart: str | None, money_numbers: dict[uuid.UUID, str] | None, actor_user_id: int | None,
+) -> EnableResult:
+    """Ein Buch auf doppelte Buchhaltung umstellen (Standard-Buch über ``update_settings``, weitere Bücher über
+    ``finance_method_service``, 1.19 C3): Vorlage anwenden (fehlende Konten ergänzen, Konten ohne Gruppe in die Hauptgruppe
+    ihrer Art), bestätigte Nummern der Geldkonten vergeben, Methode/Kontenrahmen setzen und beim Wechsel die offenen
+    Kunden- und Lieferantenrechnungen als Debitoren/Kreditoren eröffnen (``finance_open_items.open_book``). Alles vorab
+    geprüft; widersprüchliche Rohdaten lehnen den ganzen Wechsel ab (``LedgerError``)."""
+    result = EnableResult()
+    book_id = book.id
+    if chart not in ACCOUNTING_CHARTS:
+        raise LedgerError("Vorlage fehlt", code="chart_required")
+    # Nummern der Geldkonten zuerst prüfen (kein halber Stand)
+    ensure_money_accounts(db, book_id)
+    numbers: dict[int, str] = {}
+    if money_numbers:
+        money = {account.public_id: account for account, _name in money_accounts(db, book_id)}
+        seen: set[str] = set()
+        for public_id, raw in money_numbers.items():
+            account = money.get(public_id)
+            if account is None:
+                raise LedgerError("Geldkonto nicht gefunden", code="account_not_found")
+            number = validate_number(raw)
+            if number is None:
+                continue
+            if number in seen:
+                raise LedgerError("Diese Nummer ist schon vergeben.", code="number_taken")
+            seen.add(number)
+            ledger_service.ensure_number_free(db, book_id, number, exclude_id=account.id)
+            numbers[account.id] = number
+        reserved = {item.number for item in TEMPLATES[chart]}
+        # Eine bestätigte Nummer darf keine Nummer der Vorlage belegen, die noch fehlt
+        missing_template_numbers = reserved - set(
+            db.scalars(select(LedgerAccount.number).where(LedgerAccount.book_id == book_id, LedgerAccount.number.is_not(None)))
+        )
+        if seen & missing_template_numbers:
+            raise LedgerError("Diese Nummer ist für die Vorlage vorgesehen.", code="number_reserved")
+    ledger_service.ensure_chart(db, book_id)  # Kategorien ab Werk zuerst, damit der Plan sie umnummeriert
+    plan = ledger_service.template_plan(db, book_id, chart)
+    result.renumbered = [(account.template_key or "", old, new) for account, old, new in plan.renumber]
+    result.conflicts = list(plan.conflicts)
+    result.added = ledger_service.apply_template(db, book_id, chart, plan=plan)
+    result.grouped = _assign_unparented(db, book_id)
+    for account_id, number in numbers.items():
+        account = db.get(LedgerAccount, account_id)
+        if account is not None and account.number != number:
+            account.number = number
+            result.numbered += 1
+    # Methode/Kontenrahmen des Buchs ist ab FB die Wahrheit.
+    switching = book.method != "double" or book.opening_due
+    book.method = "double"
+    book.chart = chart
+    book.updated_by = actor_user_id
+    db.flush()
+    if switching:
+        # Offene Kunden- und Lieferantenrechnungen als Debitoren/Kreditoren eröffnen (nur der offene Teil,
+        # 1.19 Altfehler: früher nie aufgerufen). Widersprüchliche Rohdaten: ganzer Wechsel abgelehnt.
+        from app.services import finance_open_items
+        from app.services.invoice_ledger import LedgerSyncError
+
+        try:
+            opened = finance_open_items.open_book(db, book, actor_user_id=actor_user_id)
+        except LedgerSyncError as exc:
+            raise LedgerError("Offene Posten widersprüchlich", code="open_items_inconsistent") from exc
+        result.opened = opened.details()
+    db.flush()
+    return result
 
 
 # ── Kontenplan ────────────────────────────────────────────────────────────────

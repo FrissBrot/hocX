@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { MethodSwitchPreview } from "@/components/settings/finance-method-switch";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { Modal } from "@/components/ui/modal";
 import { useRadioGroupKeys } from "@/components/ui/segmented-control";
@@ -11,7 +12,7 @@ import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { reloadForSession } from "@/lib/session-caches";
 import { formatDate } from "@/lib/utils/format";
-import type { AccountingChartKey, AccountingSettings } from "@/types/api";
+import type { AccountingChartKey, AccountingSettings, FinanceBook } from "@/types/api";
 
 const CHARTS: AccountingChartKey[] = ["jugendverein", "verein"];
 
@@ -22,7 +23,7 @@ const CHARTS: AccountingChartKey[] = ["jugendverein", "verein"];
  * und Berichte für doppische Bücher ein. Schalter und zweistufiger Dialog laufen über
  * PUT /api/finance/accounting/settings (settings.manage + Feature accounting). Auditiert.
  */
-export function FinanceAccountingSwitch({ initialSettings, readOnly = false }: { initialSettings: AccountingSettings | null; readOnly?: boolean }) {
+export function FinanceAccountingSwitch({ initialSettings, readOnly = false, previewBook = null }: { initialSettings: AccountingSettings | null; readOnly?: boolean; previewBook?: FinanceBook | null }) {
   const t = useTranslations("tenantSettings.finance");
   const locale = useLocale();
   const showToast = useToast();
@@ -193,6 +194,8 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false }: {
               </ul>
             )}
             <p className="field-help">{t("accountingMoneyNote")}</p>
+            {/* 1.19 C3: genau die Eröffnungsbuchungen der offenen Rechnungen, die das Einschalten schreibt */}
+            {previewBook ? <MethodSwitchPreview bookId={previewBook.id} chart={chart} currency={previewBook.currency} /> : null}
           </div>
         )}
       </Modal>

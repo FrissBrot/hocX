@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, StringConstraints
@@ -36,3 +36,42 @@ class FinanceBookRead(BaseModel):
     is_default: bool
     is_archived: bool
     created_at: datetime
+
+
+# ── Methode umstellen (1.19 Finanz-Reste C3) ──────────────────────────────────
+
+
+class BookMethodSwitch(BaseModel):
+    """Kassenbuch -> doppelte Buchhaltung. Ohne Kontenrahmen gilt der des Buchs (falls schon gewählt)."""
+
+    chart: BookChart | None = None
+
+
+class MethodPreviewLine(BaseModel):
+    account_number: str | None
+    account_name: str
+    debit_rappen: int
+    credit_rappen: int
+    currency: str
+
+
+class MethodPreviewEntry(BaseModel):
+    entry_date: date
+    description: str
+    kind: Literal["receivable", "payable"]
+    document_number: str | None
+    lines: list[MethodPreviewLine]
+
+
+class BookMethodPreview(BaseModel):
+    """Genau die Eröffnungsbuchungen, die die Umstellung schreiben würde (nichts gespeichert)."""
+
+    book_id: uuid.UUID
+    chart: BookChart
+    accounts_added: int
+    receivables: int
+    receivables_rappen: int
+    payables: int
+    payables_rappen: int
+    skipped: list[str]
+    entries: list[MethodPreviewEntry]

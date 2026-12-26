@@ -2878,11 +2878,20 @@
    "anchor": "buchhaltung-einschalten",
    "page_title": "Finanzen & Bussen",
    "heading": "Buchhaltung einschalten",
-   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. Hast du unter MWST abgerechnet bis (siehe «Mehrwertsteuer») ein Datum festgehalten, gilt dasselbe für Rechnungen bis zu diesem Tag: Ihre Eröffnung trägt dann ebenfalls das Datum der Umstellung. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.",
+   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. Hast du unter MWST abgerechnet bis (siehe «Mehrwertsteuer») ein Datum festgehalten, gilt dasselbe für Rechnungen bis zu diesem Tag: Ihre Eröffnung trägt dann ebenfalls das Datum der Umstellung. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.\nIm zweiten Schritt des Dialogs zeigt hocX eine Vorschau der Eröffnungsbuchungen: je offene Rechnung Datum, Beleg, Konto und Betrag im Soll und Haben – genau die Buchungen, die das Einschalten danach schreibt (hocX rechnet sie dafür zur Probe und verwirft das Ergebnis).\nWeitere Bücher umstellen: Ist die Buchhaltung eingeschaltet, stellst du ein weiteres Buch, das als Kassenbuch geführt wird, unter Einstellungen › Finanzen › Finanzbücher im Menü des Buchs mit Auf doppelte Buchhaltung umstellen um. Der Dialog fragt nach dem Kontenrahmen und zeigt dieselbe Vorschau; Umstellen legt den Kontenplan an und eröffnet die offenen Rechnungen nach denselben Regeln. Bisherige Buchungen und",
    "part": 1
   },
   {
-   "id": "finanzen#kontenplan#26",
+   "id": "finanzen#buchhaltung-einschalten#26",
+   "page": "benutzer/finanzen/",
+   "anchor": "buchhaltung-einschalten",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Buchhaltung einschalten",
+   "text": " abgeschlossene Jahre bleiben unverändert; zurück zum Kassenbuch geht es nicht. Die Umstellung steht im Audit-Log.",
+   "part": 2
+  },
+  {
+   "id": "finanzen#kontenplan#27",
    "page": "benutzer/finanzen/",
    "anchor": "kontenplan",
    "page_title": "Finanzen & Bussen",
@@ -2891,7 +2900,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#journal#27",
+   "id": "finanzen#journal#28",
    "page": "benutzer/finanzen/",
    "anchor": "journal",
    "page_title": "Finanzen & Bussen",
@@ -2900,7 +2909,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#abschreibungen#28",
+   "id": "finanzen#abschreibungen#29",
    "page": "benutzer/finanzen/",
    "anchor": "abschreibungen",
    "page_title": "Finanzen & Bussen",
@@ -2909,7 +2918,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#abschreibungen#29",
+   "id": "finanzen#abschreibungen#30",
    "page": "benutzer/finanzen/",
    "anchor": "abschreibungen",
    "page_title": "Finanzen & Bussen",
@@ -2918,7 +2927,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#berichte#30",
+   "id": "finanzen#berichte#31",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2927,7 +2936,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#berichte#31",
+   "id": "finanzen#berichte#32",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2936,7 +2945,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#berichte#32",
+   "id": "finanzen#berichte#33",
    "page": "benutzer/finanzen/",
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
@@ -2945,7 +2954,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#umbuchung#33",
+   "id": "finanzen#umbuchung#34",
    "page": "benutzer/finanzen/",
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
@@ -2954,7 +2963,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#umbuchung#34",
+   "id": "finanzen#umbuchung#35",
    "page": "benutzer/finanzen/",
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
@@ -2963,7 +2972,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#budget#35",
+   "id": "finanzen#budget#36",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2972,7 +2981,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#36",
+   "id": "finanzen#budget#37",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -2981,7 +2990,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#finanzbeschluss#37",
+   "id": "finanzen#finanzbeschluss#38",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2990,7 +2999,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#finanzbeschluss#38",
+   "id": "finanzen#finanzbeschluss#39",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -2999,7 +3008,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projektbudget#39",
+   "id": "finanzen#projektbudget#40",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -3008,7 +3017,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projektbudget#40",
+   "id": "finanzen#projektbudget#41",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -3017,7 +3026,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#41",
+   "id": "finanzen#aufgabenpaket-budget#42",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -3026,7 +3035,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#42",
+   "id": "finanzen#aufgabenpaket-budget#43",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -3035,7 +3044,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projekt-kostenstelle#43",
+   "id": "finanzen#projekt-kostenstelle#44",
    "page": "benutzer/finanzen/",
    "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
@@ -3044,7 +3053,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projekt-kostenstelle#44",
+   "id": "finanzen#projekt-kostenstelle#45",
    "page": "benutzer/finanzen/",
    "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
@@ -3053,7 +3062,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#45",
+   "id": "finanzen#rechnungen#46",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3062,7 +3071,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#46",
+   "id": "finanzen#rechnungen#47",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3071,7 +3080,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#47",
+   "id": "finanzen#rechnungen#48",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3080,7 +3089,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#48",
+   "id": "finanzen#mwst#49",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3089,7 +3098,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#mwst#49",
+   "id": "finanzen#mwst#50",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3098,7 +3107,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#mwst#50",
+   "id": "finanzen#mwst#51",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3107,7 +3116,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#51",
+   "id": "finanzen#mwst#52",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3116,7 +3125,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#mwst#52",
+   "id": "finanzen#mwst#53",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3125,7 +3134,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#mwst#53",
+   "id": "finanzen#mwst#54",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3134,7 +3143,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#beitraege#54",
+   "id": "finanzen#beitraege#55",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3143,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#55",
+   "id": "finanzen#beitraege#56",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3152,7 +3161,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#56",
+   "id": "finanzen#beitraege#57",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3161,7 +3170,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#57",
+   "id": "finanzen#bankabgleich#58",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3170,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bankabgleich#58",
+   "id": "finanzen#bankabgleich#59",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3179,7 +3188,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#59",
+   "id": "finanzen#bankabgleich#60",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3188,7 +3197,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#erinnerungen#60",
+   "id": "finanzen#erinnerungen#61",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3197,7 +3206,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kassenuebergabe#61",
+   "id": "finanzen#kassenuebergabe#62",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3206,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#62",
+   "id": "finanzen#lieferantenrechnungen#63",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#63",
+   "id": "finanzen#lieferantenrechnungen#64",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3224,7 +3233,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#64",
+   "id": "finanzen#lieferantenrechnungen#65",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3233,7 +3242,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#65",
+   "id": "finanzen#lieferantenrechnungen#66",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3242,7 +3251,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#66",
+   "id": "finanzen#lieferantenrechnungen#67",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3251,7 +3260,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#67",
+   "id": "finanzen#lieferantenrechnungen#68",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3260,7 +3269,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#zahlungsauftraege#68",
+   "id": "finanzen#zahlungsauftraege#69",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3269,7 +3278,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#69",
+   "id": "finanzen#zahlungsauftraege#70",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

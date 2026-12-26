@@ -30,13 +30,18 @@ export default async function FinanceSettingsPage() {
   ) : null;
   // Finanzbücher (FB, 1.18): mehrere Bücher je Organisation
   const books = (await backendFetchWithSession<FinanceBook[]>("/api/finance/books")) ?? [];
-  const booksSection = <FinanceBooksSettings initialBooks={books} readOnly={readOnly} />;
   // Buchhaltung einschalten (F-Journal, 1.18): nur für Personen mit finances.read sichtbar (Endpunkt
   // verlangt es); ohne gebuchtes Feature accounting blendet die Komponente sich selbst aus.
   const accountingSettings = can(session, "finances.read")
     ? await backendFetchWithSession<AccountingSettings>("/api/finance/accounting/settings").catch(() => null)
     : null;
-  const accountingSection = accountingSettings ? <FinanceAccountingSwitch initialSettings={accountingSettings} readOnly={readOnly} /> : null;
+  // Methode umstellen (1.19 C3) nur mit eingeschalteter, voll gebuchter Buchhaltung und Finanzen verwalten
+  const canSwitch = Boolean(accountingSettings?.enabled && accountingSettings.feature === "full" && can(session, "finances.manage"));
+  const booksSection = <FinanceBooksSettings initialBooks={books} readOnly={readOnly} accountingEnabled={canSwitch} />;
+  const defaultBook = books.find((book) => book.is_default && book.method === "cashbook" && !book.is_archived) ?? null;
+  const accountingSection = accountingSettings ? (
+    <FinanceAccountingSwitch initialSettings={accountingSettings} readOnly={readOnly} previewBook={can(session, "finances.manage") ? defaultBook : null} />
+  ) : null;
 
   return (
     <AppShell initialSession={session}>

@@ -2285,6 +2285,18 @@
         "kassier"
       ]
     },
+    "POST /api/finance/books/{book_id}/method": {
+      "handler": "finance_book.switch_method",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/method-preview": {
+      "handler": "finance_book.preview_method_switch",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/finance/books/{book_id}/unarchive": {
       "handler": "finance_book.unarchive_book",
       "allowed": [

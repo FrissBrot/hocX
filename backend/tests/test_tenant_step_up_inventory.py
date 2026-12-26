@@ -63,6 +63,9 @@ NO_STEP_UP = {
     "event_field_config.put_event_field_config": _SETTINGS,
     "event_field_config.put_event_reminder_settings": _SETTINGS,
     "finance_accounting.put_accounting_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
+    # 1.19 C3: wie put_accounting_settings (nur Einschalten/Umstellen, nie Ausschalten); Vorschau speichert nichts
+    "finance_book.switch_method": "Finanzeinstellung wie Buchhaltung einschalten; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
+    "finance_book.preview_method_switch": "Vorschau (speichert nichts, SAVEPOINT verworfen); POST wegen Probebuchung",
     "finance_bank.put_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
     "finance_supplier_invoices.put_settings": "Vier-Augen-Schalter Lieferantenrechnungen; frische Bestätigung über finance_confirm (finance.supplier_four_eyes)",
     "finance_settings.update_finance_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",

@@ -1006,6 +1006,35 @@
       "archived": "Un livre archivé ne peut pas être le livre par défaut.",
       "default_missing": "Le livre par défaut n'a pas pu être créé.",
       "generic": "L'action a échoué."
+    },
+    "methodSwitch": {
+      "menu": "Passer à la comptabilité en partie double",
+      "title": "Passer « {book} » à la comptabilité en partie double",
+      "submit": "Changer",
+      "done": "Le livre utilise maintenant la comptabilité en partie double.",
+      "lead": "hocX crée le plan comptable et ouvre les factures clients et fournisseurs impayées comme débiteurs et créanciers (seulement la part ouverte). L’aperçu montre exactement ces écritures.",
+      "loading": "Calcul de l’aperçu …",
+      "summary": "Seront ouvertes {receivables, plural, one {# facture client} other {# factures clients}} ({receivablesAmount}) et {payables, plural, one {# facture fournisseur} other {# factures fournisseurs}} ({payablesAmount}).",
+      "skipped": "Non ouvertes (données contradictoires, signalées par le contrôle) : {numbers}",
+      "noEntries": "Aucune facture ouverte – aucune écriture d’ouverture.",
+      "colDate": "Date",
+      "colDocument": "Pièce",
+      "colAccount": "Compte",
+      "colDebit": "Débit",
+      "colCredit": "Crédit",
+      "kind": {
+        "receivable": "Facture",
+        "payable": "Facture fournisseur"
+      },
+      "rules": "Date = date de facture ; si elle tombe dans un exercice clôturé ou une période TVA décomptée, le premier jour ouvert. Les écritures existantes et les exercices clôturés restent inchangés. Le retour au livre de caisse n’est pas possible.",
+      "errors": {
+        "already_double": "Le livre utilise déjà la comptabilité en partie double.",
+        "book_archived": "Un livre archivé ne peut pas être changé.",
+        "accounting_disabled": "Activez d’abord la comptabilité de l’organisation.",
+        "open_items_inconsistent": "Les postes ouverts sont contradictoires ; veuillez d’abord consulter le contrôle.",
+        "chart_required": "Veuillez choisir un plan comptable.",
+        "generic": "Le changement a échoué."
+      }
     }
   },
   "budget": {
