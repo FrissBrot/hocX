@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -155,6 +155,20 @@ def _audit_address_view(db: Session, user: CurrentUser, invoice: Invoice) -> Non
     invoice_service.audit_address_view(db, viewer=user, invoice=invoice)
 
 
+def _partner_block(db: Session, invoice: Invoice) -> dict:
+    """Mahnsperre über den Zahler (1.19 M-a) sichtbar machen, damit eine ausbleibende Mahnung erklärt ist."""
+    if invoice.partner_id is None:
+        return {}
+    from app.models.partner_entities import BusinessPartner
+
+    partner = db.scalar(select(BusinessPartner).where(BusinessPartner.id == invoice.partner_id,
+                                                      BusinessPartner.tenant_id == invoice.tenant_id))
+    if partner is None or not partner.reminder_block_reason:
+        return {}
+    return {"partner_reminder_block_reason": partner.reminder_block_reason,
+            "partner_reminder_block_until": partner.reminder_block_until}
+
+
 def _pub(db: Session, model, internal_id: int | None) -> uuid.UUID | None:
     if internal_id is None:
         return None
@@ -217,6 +231,8 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         project_id=_pub(db, Project, invoice.project_id),
         project_title=_project_title(db, user, invoice.project_id),
         reminder_level=invoice.reminder_level,
+        reminder_block_reason=invoice.reminder_block_reason, reminder_block_until=invoice.reminder_block_until,
+        **_partner_block(db, invoice),
         vat=_vat_read(invoice),
         lines=[
             sch.InvoiceLineRead(
@@ -286,7 +302,7 @@ def _settings_read(book: FinanceBook, db: Session | None = None) -> sch.InvoiceS
         except qr_bill.QrBillError:
             iban_type = "iban"
     eff = invoice_service.effective_iban(db, book.tenant_id, book) if db is not None else None
-    reminder_days = sorted({int(d) for d in (book.reminder_after_days or []) if d})[:2]
+    reminder_days = sorted({int(d) for d in (book.reminder_after_days or []) if d})[:3]
     return sch.InvoiceSettingsRead(
         qr_iban=book.qr_iban, qr_iban_type=iban_type,
         effective_iban=eff["iban"] if eff else book.qr_iban, effective_iban_source=eff["source"] if eff else ("book" if book.qr_iban else "none"),
@@ -878,6 +894,95 @@ def print_invoices(payload: sch.PrintRequest, book: Annotated[uuid.UUID | None, 
     writer.write(buffer)
     return Response(content=buffer.getvalue(), media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="Rechnungen.pdf"'})
+
+
+# --- Mahnschreiben (1.19 M-b, Entscheide M4/M5) -------------------------------------------------------------
+
+
+def _reminder_pair(db: Session, user: CurrentUser, reminder_id: uuid.UUID):
+    from app.models.entities import InvoiceReminder
+
+    reminder = public_id_service.get_by_public_id(db, InvoiceReminder, reminder_id, tenant_id=user.current_tenant_id)
+    invoice = db.get(Invoice, reminder.invoice_id) if reminder is not None else None
+    if reminder is None or invoice is None or invoice.tenant_id != user.current_tenant_id or reminder.status == "cancelled":
+        raise HTTPException(status_code=404, detail="Reminder not found")
+    return reminder, invoice
+
+
+@router.get("/finance/invoices/reminders/{reminder_id}/pdf")
+def reminder_pdf_route(reminder_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Mahnschreiben mit QR-Zahlteil über den offenen Rest. Gleiche Rechte wie das Rechnungs-PDF (Adresse)."""
+    from app.documents import reminder_pdf
+
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    reminder, invoice = _reminder_pair(db, user, reminder_id)
+    from app.services import invoice_reminder_service
+
+    if invoice_reminder_service.blocked(db, invoice, swiss_today()):
+        raise HTTPException(status_code=409, detail={"code": "blocked", "message": "Für diese Rechnung gilt eine Mahnsperre."})
+    _require_address_right(invoice, user)
+    try:
+        pdf, _ = reminder_pdf.render(db, reminder, invoice)
+    except reminder_pdf.ReminderPdfError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    except Exception as exc:  # Renderfehler kuratiert, Detail ins Fehlerprotokoll
+        raise HTTPException(status_code=500, detail={"code": "render_failed", "message": "PDF konnte nicht erzeugt werden"}) from exc
+    _audit_address_view(db, user, invoice)
+    filename = f"Mahnung-{(invoice.number or 'Rechnung').replace('/', '-')}-{reminder.level}.pdf"
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{filename}"'})
+
+
+@router.post("/finance/invoices/reminders/post-print")
+def print_reminders_for_post(payload: sch.ReminderPrintRequest, db: Session = Depends(get_db),
+                             user: CurrentUser = Depends(get_current_user)):
+    """Sammel-PDF für den Briefversand (Entscheid M4): je ausgewählte Erinnerung ohne E-Mail-Empfänger das Mahnschreiben
+    und die Originalrechnung. Nur für die Kasse mit zweitem Faktor wie der Sammeldruck, protokolliert ohne Namen."""
+    from app.documents import reminder_pdf
+    from app.models.entities import InvoiceReminder
+    from app.services import invoice_reminder_service
+
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    if not user.mfa_verified:
+        raise HTTPException(status_code=403, detail={"code": "mfa_required", "message": "Zweiter Faktor nötig"})
+    pairs = []
+    for public_id in payload.ids[:500]:
+        reminder = public_id_service.get_by_public_id(db, InvoiceReminder, public_id, tenant_id=user.current_tenant_id)
+        invoice = db.get(Invoice, reminder.invoice_id) if reminder is not None else None
+        if reminder is None or invoice is None or invoice.tenant_id != user.current_tenant_id \
+                or reminder.status == "cancelled" or invoice.status not in ("issued", "partially_paid"):
+            continue
+        if invoice_reminder_service.blocked(db, invoice, swiss_today()):
+            continue  # Mahnsperre (M6) gilt auch für Briefe
+        if ((invoice.recipient_snapshot or {}).get("email") or "").strip():
+            continue  # per E-Mail zugestellt
+        if reminder_pdf.open_rappen(db, invoice) <= 0:
+            continue
+        pairs.append((reminder, invoice))
+    if not pairs:
+        raise HTTPException(status_code=422, detail={"code": "no_reminders", "message": "Keine Briefe zu drucken"})
+    if any(invoice_service.address_protected(invoice) for _r, invoice in pairs):
+        _require_contact_details(user)
+    # Gedruckte Vorschläge gelten als per Post versendet (Frist = die gedruckte), Druck als Zustellung festgehalten
+    now = datetime.now(invoice_reminder_service.TZ)
+    for reminder, invoice in pairs:
+        if reminder.status == "proposed":
+            reminder.status, reminder.sent_at = "sent", now
+            reminder.due_on = invoice_reminder_service.deadline(db.get(FinanceBook, invoice.book_id), now.date())
+            reminder.created_by = reminder.created_by or user.user_id
+        db.add(InvoiceDelivery(tenant_id=invoice.tenant_id, invoice_id=invoice.id, channel="print", status="sent",
+                               to_address="", created_by=user.user_id))
+    db.flush()
+    try:
+        content = reminder_pdf.render_many(db, pairs)
+    except reminder_pdf.ReminderPdfError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    audit.log(db, action="finance_reminders.printed", actor=user, entity_type="finance_book", entity_id=None,
+              details={"count": len(pairs)}, commit=False)
+    db.commit()
+    return Response(content=content, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="Mahnungen.pdf"'})
 
 
 # --- Meine Rechnungen --------------------------------------------------------------------------

@@ -180,6 +180,7 @@ def get_settings(book: Annotated[uuid.UUID | None, Query()] = None,
     return sch.BankSettingsRead(
         bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
         reminder_after_days=list(book_obj.reminder_after_days or [10, 30]),
+        reminder_deadline_days=int(book_obj.reminder_deadline_days or 10),
     )
 
 
@@ -197,14 +198,22 @@ def put_settings(payload: sch.BankSettingsWrite, book: Annotated[uuid.UUID | Non
         require_permission(user, P.SETTINGS_MANAGE)
     book_obj.bank_match_mode = payload.bank_match_mode
     book_obj.reminder_mode = payload.reminder_mode
-    book_obj.reminder_after_days = list(payload.reminder_after_days)
+    days = [int(d) for d in payload.reminder_after_days]
+    if days != sorted(set(days)):
+        raise HTTPException(status_code=422, detail={"code": "stage_days_not_ascending",
+                                                     "message": "Die Tage je Stufe müssen aufsteigen."})
+    book_obj.reminder_after_days = days
+    book_obj.reminder_deadline_days = payload.reminder_deadline_days
     audit.log(db, action="finance.bank_settings_updated", actor=user, entity_type="finance_book",
               entity_id=book_obj.id, details={"bank_match_mode": payload.bank_match_mode,
-                                              "reminder_mode": payload.reminder_mode}, commit=False)
+                                              "reminder_mode": payload.reminder_mode,
+                                              "reminder_after_days": list(book_obj.reminder_after_days),
+                                              "reminder_deadline_days": payload.reminder_deadline_days}, commit=False)
     db.commit()
     return sch.BankSettingsRead(
         bank_match_mode=book_obj.bank_match_mode, reminder_mode=book_obj.reminder_mode,
         reminder_after_days=list(book_obj.reminder_after_days or []),
+        reminder_deadline_days=int(book_obj.reminder_deadline_days or 10),
     )
 
 
@@ -644,6 +653,7 @@ def list_reminders(book: Annotated[uuid.UUID | None, Query()] = None,
     book_id = _resolve_book_id(db, user.current_tenant_id, book)
     rows = invoice_reminder_service.list_proposed(db, user.current_tenant_id, book_id or None)
     reminders: list[sch.ReminderRead] = []
+    books: dict[int, FinanceBook | None] = {}
     for reminder, invoice in rows:
         name = (invoice.recipient_snapshot or {}).get("name", "")
         settled = sum(p.amount_rappen for p in invoice_service.payments_of(db, invoice.id))
@@ -651,7 +661,10 @@ def list_reminders(book: Annotated[uuid.UUID | None, Query()] = None,
             id=reminder.public_id, invoice_id=invoice.public_id, invoice_number=invoice.number,
             recipient_name=name, amount_rappen=invoice.total_rappen, open_rappen=invoice.total_rappen - settled,
             due_date=invoice.due_date, level=reminder.level, status=reminder.status, mode=reminder.mode,
-            created_at=reminder.created_at,
+            created_at=reminder.created_at, due_on=reminder.due_on,
+            kind=invoice_reminder_service.stage_kind(reminder.level, invoice_reminder_service.stage_count(
+                books.setdefault(invoice.book_id, db.get(FinanceBook, invoice.book_id)))),
+            blocked=invoice_reminder_service.blocked(db, invoice, swiss_today()),
         ))
     return sch.ReminderListRead(reminders=reminders, pending=invoice_reminder_service.pending_count(db, user.current_tenant_id, book_id or None))
 
@@ -673,6 +686,23 @@ def send_reminders(payload: sch.SendRemindersRequest, db: Session = Depends(get_
     return sch.SendRemindersResult(**result)
 
 
+@router.post("/finance/invoices/reminders/{reminder_id}/mark-sent", status_code=204)
+def mark_reminder_sent_by_post(reminder_id: uuid.UUID, db: Session = Depends(get_db),
+                               user: CurrentUser = Depends(get_current_user)):
+    """Erinnerung per Post versendet (Empfänger ohne E-Mail, 1.19 M-a): Versand und neue Frist festhalten."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    try:
+        reminder = invoice_reminder_service.mark_sent_by_post(db, tenant_id=user.current_tenant_id,
+                                                              reminder_public_id=reminder_id, actor_user_id=user.user_id)
+        audit.log(db, action="finance.reminder_marked_sent", actor=user, entity_type="invoice_reminder",
+                  entity_id=reminder.id, details={"level": reminder.level, "channel": "post"}, commit=False)
+        db.commit()
+    except invoice_reminder_service.ReminderError as exc:
+        # vor jedem Schreiben geprüft (nichts zurückzurollen)
+        raise _error(exc, status_code=404 if exc.code == "not_found" else 409) from exc
+
+
 @router.post("/finance/invoices/reminders/{reminder_id}/cancel", status_code=204)
 def cancel_reminder(reminder_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_MANAGE)
@@ -683,3 +713,101 @@ def cancel_reminder(reminder_id: uuid.UUID, db: Session = Depends(get_db), user:
     except invoice_reminder_service.ReminderError as exc:
         db.rollback()
         raise _error(exc, status_code=404) from exc
+
+
+
+# ── Mahnsperre je Rechnung (1.19 M-a, Entscheid M6) ─────────────────────────────────────────────
+
+
+def _check_until(until) -> None:
+    if until is not None and until < swiss_today():
+        raise HTTPException(status_code=422, detail={"code": "until_past", "message": "Das Datum liegt in der Vergangenheit."})
+
+
+def _invoice_or_404(db: Session, user: CurrentUser, invoice_id: uuid.UUID) -> Invoice:
+    invoice = public_id_service.get_by_public_id(db, Invoice, invoice_id, tenant_id=user.current_tenant_id)
+    if invoice is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
+
+
+@router.put("/finance/invoices/{invoice_id}/reminder-block", response_model=sch.ReminderBlockRead)
+def set_invoice_reminder_block(invoice_id: uuid.UUID, payload: sch.ReminderBlockWrite,
+                               db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Keine Erinnerungen/Mahnungen für diese Rechnung (z. B. Ratenzahlung) - mit Grund, optional bis und mit Datum."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    if invoice.status not in ("issued", "partially_paid"):
+        raise HTTPException(status_code=409, detail={"code": "invoice_not_open", "message": "Nur offene Rechnungen."})
+    _check_until(payload.until)
+    invoice.reminder_block_reason = payload.reason
+    invoice.reminder_block_until = payload.until
+    audit.log(db, action="finance_invoice.reminder_blocked", actor=user, entity_type="invoice", entity_id=invoice.id,
+              details={"until": payload.until.isoformat() if payload.until else None}, commit=False)
+    db.commit()
+    return sch.ReminderBlockRead(reason=invoice.reminder_block_reason, until=invoice.reminder_block_until)
+
+
+@router.delete("/finance/invoices/{invoice_id}/reminder-block", response_model=sch.ReminderBlockRead)
+def clear_invoice_reminder_block(invoice_id: uuid.UUID, db: Session = Depends(get_db),
+                                 user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    if invoice.reminder_block_reason is None:
+        return sch.ReminderBlockRead(reason=None, until=None)
+    invoice.reminder_block_reason = None
+    invoice.reminder_block_until = None
+    audit.log(db, action="finance_invoice.reminder_unblocked", actor=user, entity_type="invoice", entity_id=invoice.id,
+              details={}, commit=False)
+    db.commit()
+    return sch.ReminderBlockRead(reason=None, until=None)
+
+
+# ── Mahnsperre je Geschäftspartner (1.19 M-a, Entscheid M6): gilt für alle Rechnungen an diesen Partner ─────
+
+
+def _partner_or_404(db: Session, user: CurrentUser, partner_id: uuid.UUID):
+    from app.models.partner_entities import BusinessPartner
+
+    partner = public_id_service.get_by_public_id(db, BusinessPartner, partner_id, tenant_id=user.current_tenant_id)
+    if partner is None:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    return partner
+
+
+@router.put("/finance/partners/{partner_id}/reminder-block", response_model=sch.ReminderBlockRead)
+def set_partner_reminder_block(partner_id: uuid.UUID, payload: sch.ReminderBlockWrite,
+                               db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Keine Erinnerungen/Mahnungen an diesen Zahler (alle seine Rechnungen), mit Grund, optional bis und mit Datum."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    require_permission(user, P.PARTNERS_MANAGE)  # ändert den Geschäftspartner: Recht wie die Partner-Routen
+    require_feature(user, F.BUSINESS_PARTNERS)
+    _check_until(payload.until)
+    partner = _partner_or_404(db, user, partner_id)
+    partner.reminder_block_reason = payload.reason
+    partner.reminder_block_until = payload.until
+    audit.log(db, action="business_partner.reminder_blocked", actor=user, entity_type="business_partner",
+              entity_id=partner.id, details={"until": payload.until.isoformat() if payload.until else None}, commit=False)
+    db.commit()
+    return sch.ReminderBlockRead(reason=partner.reminder_block_reason, until=partner.reminder_block_until)
+
+
+@router.delete("/finance/partners/{partner_id}/reminder-block", response_model=sch.ReminderBlockRead)
+def clear_partner_reminder_block(partner_id: uuid.UUID, db: Session = Depends(get_db),
+                                 user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    require_permission(user, P.PARTNERS_MANAGE)
+    require_feature(user, F.BUSINESS_PARTNERS)
+    partner = _partner_or_404(db, user, partner_id)
+    if partner.reminder_block_reason is None:
+        return sch.ReminderBlockRead(reason=None, until=None)
+    partner.reminder_block_reason = None
+    partner.reminder_block_until = None
+    audit.log(db, action="business_partner.reminder_unblocked", actor=user, entity_type="business_partner",
+              entity_id=partner.id, details={}, commit=False)
+    db.commit()
+    return sch.ReminderBlockRead(reason=None, until=None)

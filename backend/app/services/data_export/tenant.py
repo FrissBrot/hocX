@@ -409,8 +409,9 @@ def _journals(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
     for book in _rows(db, "SELECT id, name FROM finance_book WHERE tenant_id = :t ORDER BY sort_index, id", {"t": tenant_id}):
         rows = _rows(db, """
             SELECT e.entry_number, e.entry_date, e.description, e.source, a.number AS account_number, a.name AS account_name,
-                   l.debit_rappen, l.credit_rappen, l.currency
+                   l.debit_rappen, l.credit_rappen, COALESCE(l.currency, b.currency) AS currency
             FROM ledger_entry e
+            JOIN finance_book b ON b.id = e.book_id AND b.tenant_id = e.tenant_id
             JOIN ledger_line l ON l.entry_id = e.id AND l.tenant_id = e.tenant_id
             JOIN ledger_account a ON a.id = l.ledger_account_id AND a.tenant_id = e.tenant_id
             WHERE e.tenant_id = :t AND e.book_id = :b

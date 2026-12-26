@@ -3454,6 +3454,10 @@ export type InvoiceRead = {
   lines: InvoiceLine[];
   payments: InvoicePayment[];
   deliveries: InvoiceDelivery[];
+  reminder_block_reason?: string | null;
+  reminder_block_until?: string | null;
+  partner_reminder_block_reason?: string | null;
+  partner_reminder_block_until?: string | null;
 };
 
 /** Eingabe einer Rechnungsposition (POST/PATCH). Betrag als Ganzzahl in Rappen. */
@@ -6005,6 +6009,8 @@ export type BankSettings = {
   bank_match_mode: BankMatchMode;
   reminder_mode: BankMatchMode;
   reminder_after_days: number[];
+  // 1.19 M-a: neue Frist je Mahnung (Tage)
+  reminder_deadline_days?: number;
 };
 
 export type BankMoneyAccount = { id: string; name: string; open_lines: number };
@@ -6114,6 +6120,10 @@ export type InvoiceReminder = {
   status: "proposed" | "sent" | "cancelled" | string;
   mode: "manual" | "auto" | string;
   created_at: string;
+  // 1.19 M-a: reminder | dunning_first | dunning_last
+  kind?: "reminder" | "dunning_first" | "dunning_last";
+  blocked?: boolean;
+  due_on?: string | null;
 };
 export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
 export type SendRemindersResult = { sent: number; skipped: number };

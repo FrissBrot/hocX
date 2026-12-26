@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { browserApiFetch } from "@/lib/api/client";
+import { getAndDownload, postAndDownload } from "@/lib/download";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { useToast } from "@/contexts/toast-context";
 import { formatDate } from "@/lib/utils/format";
@@ -73,6 +75,32 @@ export function RemindersPanel({ bk, money, canWrite }: {
     }
   }
 
+  // Empfänger ohne E-Mail (1.19 M-a): per Post versendet -> neue Frist, die nächste Stufe wird möglich
+  async function markSent(id: string) {
+    setBusy(true);
+    try {
+      await browserApiFetch(bk(`/api/finance/invoices/reminders/${id}/mark-sent`), { method: "POST" });
+      showToast(t("reminders.markedSent"), "success");
+      await load();
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "reminders.markSentFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Sammel-PDF für den Briefversand (1.19 M-b): ausgewählte Erinnerungen an Empfänger ohne E-Mail
+  async function printForPost(ids: string[]) {
+    setBusy(true);
+    try {
+      await postAndDownload(bk("/api/finance/invoices/reminders/post-print"), { ids }, "Mahnungen.pdf");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "reminders.printFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function cancel(id: string) {
     setBusy(true);
     try {
@@ -91,6 +119,9 @@ export function RemindersPanel({ bk, money, canWrite }: {
         title={t("reminders.title")}
         actions={canWrite ? (
           <>
+            <button type="button" className="button-secondary button-ghost" disabled={busy || selected.size === 0} onClick={() => void printForPost([...selected])}>
+              {t("reminders.printForPost", { count: selected.size })}
+            </button>
             <button type="button" className="button-secondary button-ghost" disabled={busy || selected.size === 0} onClick={() => void send([...selected])}>
               {t("reminders.sendSelected", { count: selected.size })}
             </button>
@@ -125,11 +156,21 @@ export function RemindersPanel({ bk, money, canWrite }: {
             <td>{r.recipient_name}</td>
             <td className="num num-end">{money(r.open_rappen)}</td>
             <td className="num">{r.due_date ? formatDate(r.due_date) : "–"}</td>
-            <td>{t("reminders.levelLabel", { level: r.level })}</td>
+            <td>
+              {r.kind ? t(`bank.stageKind.${r.kind}`) : t("reminders.levelLabel", { level: r.level })}
+              {r.blocked ? <> <Badge variant="neutral">{t("reminders.blockedBadge")}</Badge></> : null}
+            </td>
             <td>{t(`reminders.mode.${r.mode}`)}</td>
             <td className="num-end">
               {canWrite ? (
-                <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => void cancel(r.id)}>{t("reminders.cancel")}</button>
+                <>
+                  <button type="button" className="button-secondary button-ghost" disabled={busy || r.blocked}
+                    onClick={() => void getAndDownload(bk(`/api/finance/invoices/reminders/${r.id}/pdf`), "Mahnung.pdf").catch((error) => showToast(financeErrorMessage(error, t, "reminders.printFailed"), "error"))}>
+                    {t("reminders.letter")}
+                  </button>
+                  <button type="button" className="button-secondary button-ghost" disabled={busy || r.blocked} onClick={() => void markSent(r.id)}>{t("reminders.markSent")}</button>
+                  <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => void cancel(r.id)}>{t("reminders.cancel")}</button>
+                </>
               ) : null}
             </td>
           </tr>

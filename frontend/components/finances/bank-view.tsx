@@ -416,19 +416,31 @@ function ReconcileView({
   );
 }
 
+/** Bezeichnung einer Stufe wie der Server (invoice_reminder_service.stage_kind). */
+export function stageKind(level: number, stageCount: number): "reminder" | "dunning_first" | "dunning_last" {
+  if (level <= 1) return "reminder";
+  if (stageCount === 2) return "dunning_last";
+  return level === 2 ? "dunning_first" : "dunning_last";
+}
+
 function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   open: boolean; settings: BankSettings; canWrite: boolean; t: TFunc; onClose: () => void; onSave: (next: BankSettings) => void;
 }) {
   const [draft, setDraft] = useState<BankSettings>(settings);
-  const [twoStages, setTwoStages] = useState(draft.reminder_after_days.length > 1);
+  // 1.19 M-a (Entscheid M1): 1 bis 3 Stufen je Buch; die Tage gelten ab Fälligkeit, jede Stufe wartet zudem die Frist ab
+  const [stages, setStages] = useState(Math.min(3, Math.max(1, draft.reminder_after_days.length)));
+  const defaults = [10, 30, 60];
+  // Frist als Text erfassen und erst beim Verlassen/Speichern begrenzen (sonst wird «15» beim Tippen zu 5)
+  const [deadlineText, setDeadlineText] = useState(String(draft.reminder_deadline_days ?? 10));
+  const clampDeadline = (value: string) => Math.max(5, Math.min(60, Number(value) || 10));
   function setDay(index: number, value: number) {
     const days = [...draft.reminder_after_days];
     days[index] = value;
     setDraft({ ...draft, reminder_after_days: days });
   }
   function submit() {
-    const days = twoStages ? draft.reminder_after_days.slice(0, 2) : draft.reminder_after_days.slice(0, 1);
-    onSave({ ...draft, reminder_after_days: days });
+    const days = Array.from({ length: stages }, (_, i) => draft.reminder_after_days[i] ?? defaults[i]).sort((a, b) => a - b);
+    onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText) });
     onClose();
   }
   return (
@@ -453,18 +465,30 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
         />
         <div className="bank-reminder-days">
           <label className="field-stack">
-            <span className="field-label">{t("bank.stage1Days")}</span>
-            <input type="number" min={1} max={365} value={draft.reminder_after_days[0] ?? 10} disabled={!canWrite}
-              onChange={(e) => setDay(0, Math.max(1, Math.min(365, Number(e.target.value) || 1)))} />
+            <span className="field-label">{t("bank.stageCount")}</span>
+            <SearchableSelect<number, number>
+              options={[1, 2, 3]}
+              getId={(n) => n}
+              getLabel={(n) => t("bank.stageCountOption", { count: n })}
+              value={stages}
+              onChange={(n) => n && setStages(n)}
+              disabled={!canWrite}
+            />
           </label>
-          <Switch checked={twoStages} onChange={setTwoStages} disabled={!canWrite} label={t("bank.secondStage")} />
-          {twoStages ? (
-            <label className="field-stack">
-              <span className="field-label">{t("bank.stage2Days")}</span>
-              <input type="number" min={1} max={365} value={draft.reminder_after_days[1] ?? 30} disabled={!canWrite}
-                onChange={(e) => setDay(1, Math.max(1, Math.min(365, Number(e.target.value) || 1)))} />
+          {Array.from({ length: stages }, (_, i) => (
+            <label key={i} className="field-stack">
+              <span className="field-label">{t("bank.stageDays", { kind: t(`bank.stageKind.${stageKind(i + 1, stages)}`) })}</span>
+              <input type="number" min={1} max={365} value={draft.reminder_after_days[i] ?? defaults[i]} disabled={!canWrite}
+                onChange={(e) => setDay(i, Math.max(1, Math.min(365, Number(e.target.value) || 1)))} />
             </label>
-          ) : null}
+          ))}
+          <label className="field-stack">
+            <span className="field-label">{t("bank.deadlineDays")}</span>
+            <input type="number" min={5} max={60} value={deadlineText} disabled={!canWrite}
+              onChange={(e) => setDeadlineText(e.target.value)}
+              onBlur={() => setDeadlineText(String(clampDeadline(deadlineText)))} />
+            <span className="field-help">{t("bank.deadlineHelp")}</span>
+          </label>
         </div>
         <p className="muted">{t("bank.noFeesNote")}</p>
       </div>

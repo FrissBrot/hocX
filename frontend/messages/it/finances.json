@@ -1602,7 +1602,24 @@
       "loadFailed": "Non è stato possibile caricare la valutazione IVA.",
       "settledUntil": "IVA conteggiata fino al {date}: in questo periodo non nascono più nuovi documenti IVA."
     },
-    "linesTotal": "Totale posizioni"
+    "linesTotal": "Totale posizioni",
+    "reminderBlock": {
+      "open": "Blocca solleciti",
+      "title": "Nessun promemoria o sollecito",
+      "help": "hocX non propone né invia promemoria o solleciti per questa fattura (p. es. pagamento rateale concordato).",
+      "reason": "Motivo",
+      "until": "Bloccato fino al (incluso, facoltativo)",
+      "untilHelp": "Vuoto = finché non togli il blocco.",
+      "save": "Blocca",
+      "cancel": "Annulla",
+      "saved": "Blocco solleciti impostato.",
+      "cleared": "Blocco solleciti tolto.",
+      "failed": "Il blocco non può essere salvato.",
+      "active": "Solleciti bloccati: {reason}",
+      "activeUntil": "Solleciti bloccati fino al {date}: {reason}",
+      "clear": "Togli blocco",
+      "viaPartner": "Solleciti bloccati tramite il pagatore: {reason}"
+    }
   },
   "myInvoices": {
     "title": "Le mie fatture",
@@ -1834,9 +1851,6 @@
     "autoMatchHelp": "Le corrispondenze chiare (riferimento corretto, importo esatto) vengono contabilizzate automaticamente all'importazione. Il resto va alla cassa. Ogni registrazione automatica può essere annullata.",
     "autoReminderLabel": "Invia i solleciti automaticamente",
     "autoReminderHelp": "Le fatture scadute ricevono un sollecito automatico via e-mail. Se disattivato, hocX propone solo i solleciti; la cassa li invia con un clic.",
-    "stage1Days": "1° sollecito dopo (giorni)",
-    "stage2Days": "2° sollecito dopo (giorni)",
-    "secondStage": "Secondo sollecito",
     "noFeesNote": "I solleciti non contengono spese.",
     "pickInvoiceTitle": "Scegli un'altra fattura",
     "pickInvoiceHint": "Assegna il pagamento di {amount} a una fattura aperta.",
@@ -1871,6 +1885,19 @@
       "cross_book_already_reversed": "Il giroconto di questo pagamento è già stornato.",
       "cross_book_same_book": "Il conto di liquidità dell’altro libro appartiene allo stesso libro del conto bancario."
     },
+    "stageCount": "Numero di livelli",
+    "stageCountOption": "{count, plural, one {# livello} other {# livelli}}",
+    "stageDays": "{kind}: giorni dopo la scadenza",
+    "deadlineDays": "Nuovo termine di pagamento per sollecito (giorni)",
+    "deadlineHelp": "Ogni sollecito indica questo termine; il livello successivo arriva solo dopo.",
+    "stageKind": {
+      "reminder": "Promemoria di pagamento",
+      "dunning_first": "1° sollecito",
+      "dunning_last": "Ultimo sollecito"
+    },
+    "stage1Days": "1° sollecito dopo (giorni)",
+    "stage2Days": "2° sollecito dopo (giorni)",
+    "secondStage": "Secondo sollecito",
     "csv": {
       "open": "Importa CSV o Excel",
       "title": "Estratto conto in CSV o Excel",
@@ -1976,7 +2003,14 @@
     "sendSelected": "{count, plural, =0 {Invia selezionati} other {Invia #}}",
     "sendAll": "{count, plural, =0 {Invia tutti} other {Invia tutti i #}}",
     "cancel": "Scarta",
-    "sentResult": "{sent} inviati, {skipped} ignorati."
+    "sentResult": "{sent} inviati, {skipped} ignorati.",
+    "markSent": "Inviato per posta",
+    "markedSent": "Registrato come inviato per posta.",
+    "markSentFailed": "Non è stato possibile registrarlo.",
+    "blockedBadge": "bloccato",
+    "printForPost": "Stampa lettere ({count})",
+    "letter": "Lettera",
+    "printFailed": "Non è stato possibile creare le lettere."
   },
   "journal": {
     "lead": "Tutte le registrazioni per dare e avere.",

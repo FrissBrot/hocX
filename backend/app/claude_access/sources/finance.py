@@ -514,3 +514,37 @@ def finance_month(db: Session, ctx: ToolContext, *, month_from: date, month_to: 
         )
         for row in rows
     ]
+
+
+
+# --- Mahnwesen (1.19 M-a, Sicht v_assistant_finance_dunning aus Migration 2300) ------------------------------------
+
+@dataclass(frozen=True)
+class DunningRow:
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    metric: str  # reminders_proposed | reminders_sent (Frist läuft) | blocked
+    level: int | None
+    item_count: int
+    sum_rappen: int
+
+
+_DUNNING_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, metric, level, item_count, sum_rappen
+    FROM public.v_assistant_finance_dunning
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+    ORDER BY book_name, metric, level NULLS FIRST
+    """
+)
+
+
+def finance_dunning(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = None) -> list[DunningRow]:
+    rows = db.execute(_DUNNING_SQL, {"book": book}).mappings().all()
+    return [
+        DunningRow(book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
+                   metric=row["metric"], level=None if row["level"] is None else int(row["level"]),
+                   item_count=int(row["item_count"]), sum_rappen=int(row["sum_rappen"]))
+        for row in rows
+    ]

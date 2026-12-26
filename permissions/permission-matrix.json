@@ -2662,6 +2662,14 @@
         "kassier"
       ]
     },
+    "POST /api/finance/invoices/reminders/post-print": {
+      "handler": "finance_invoices.print_reminders_for_post",
+      "allowed": [
+        "admin",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "POST /api/finance/invoices/reminders/send": {
       "handler": "finance_bank.send_reminders",
       "allowed": [
@@ -2675,6 +2683,23 @@
         "admin",
         "kassier"
       ]
+    },
+    "POST /api/finance/invoices/reminders/{reminder_id}/mark-sent": {
+      "handler": "finance_bank.mark_reminder_sent_by_post",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/reminders/{reminder_id}/pdf": {
+      "handler": "finance_invoices.reminder_pdf_route",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
     },
     "GET /api/finance/invoices/settings": {
       "handler": "finance_invoices.get_invoice_settings",
@@ -2754,6 +2779,20 @@
         "kassier"
       ],
       "serves_files": true
+    },
+    "DELETE /api/finance/invoices/{invoice_id}/reminder-block": {
+      "handler": "finance_bank.clear_invoice_reminder_block",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/invoices/{invoice_id}/reminder-block": {
+      "handler": "finance_bank.set_invoice_reminder_block",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
     },
     "POST /api/finance/invoices/{invoice_id}/send": {
       "handler": "finance_invoices.send_invoice",
@@ -2874,6 +2913,20 @@
         "admin",
         "president",
         "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/partners/{partner_id}/reminder-block": {
+      "handler": "finance_bank.clear_partner_reminder_block",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/partners/{partner_id}/reminder-block": {
+      "handler": "finance_bank.set_partner_reminder_block",
+      "allowed": [
+        "admin",
         "kassier"
       ]
     },

@@ -77,13 +77,15 @@ def _book_entry(by_book: dict, masker, public_id, name: str, currency: str) -> d
         "Von hocX gerechnete Finanzkennzahlen der Organisation (nur Summen und Anzahlen, keine Einzelbuchungen, "
         "Personen, Rechnungsnummern oder IBAN): Ergebnis/Ertrag/Aufwand je Geschäftsjahr und Buch, offene und "
         "überfällige Rechnungen (Anzahl, Summe), bezahlte Beiträge je Lauf (Anzahl, Summe), Kontoauszüge offen zur "
-        "Prüfung (Anzahl), Saldo je Geldkonto. Beträge kommen als Platzhalter [Betrag n], Anzahlen im Block zahlen."
+        "Prüfung (Anzahl), Saldo je Geldkonto, Mahnwesen (vorgeschlagene und laufende Mahnungen je Stufe, Rechnungen mit "
+        "Mahnsperre). Beträge kommen als Platzhalter [Betrag n], Anzahlen im Block zahlen."
     ),
     assistant_description=(
         "Finanzzahlen (hocX rechnet): Ergebnis/Ertrag/Aufwand je Geschäftsjahr, offene/überfällige Rechnungen "
         "(Anzahl + Summe), bezahlte Beiträge je Lauf, Kontoauszüge offen zur Prüfung (Anzahl), Saldo je Geldkonto. "
         "Für «wie steht die Kasse», «wie viel ist noch offen/überfällig», «Ergebnis/Gewinn/Verlust letztes Jahr», "
-        "«wie viele Beiträge sind bezahlt». Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+        "«wie viele Beiträge sind bezahlt», «wie viele Mahnungen sind offen/laufen», «welche Rechnungen sind gesperrt» "
+        "(mahnwesen; Stufe 1 = Erinnerung). Beträge kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
     ),
 )
 def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Output:
@@ -133,6 +135,20 @@ def finance_numbers(db, principal: ToolContext, args: FinanceNumbersInput) -> Ou
                 book["geldkonten"].append({
                     "konto": masked(masker, row.label), "saldo": _amount(masker, row.sum_rappen, row.currency),
                 })
+
+    # Mahnwesen (1.19 M-a): Vorschläge und laufende Mahnungen je Stufe, gesperrte Rechnungen (nur mit Rechnungsstellung)
+    if principal.user.has_feature("invoicing", write=False):
+        for row in source.finance_dunning(db, principal, book=args.book):
+            book = _book_entry(by_book, masker, row.book_public_id, row.book_name, row.currency)
+            mahn = book.setdefault("mahnwesen", {"vorgeschlagen": [], "versendet_frist_laeuft": [], "gesperrt_summe": None})
+            counts = book["_counts"]
+            if row.metric == "blocked":
+                counts["mahnsperre"] = row.item_count
+                mahn["gesperrt_summe"] = _amount(masker, row.sum_rappen, row.currency)
+            else:
+                key = "vorgeschlagen" if row.metric == "reminders_proposed" else "versendet_frist_laeuft"
+                counts[f"mahnungen_{key}_stufe_{row.level}"] = row.item_count
+                mahn[key].append({"stufe": row.level, "offen": _amount(masker, row.sum_rappen, row.currency)})
 
     buecher = []
     for entry in by_book.values():

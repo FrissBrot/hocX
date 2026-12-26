@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1350 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 929
+- Routen gesamt: 1357 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 936
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 52
+- Routen, die Dateiinhalt ausliefern: 54
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -64,6 +64,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/events/{event_id}/receipts-export` | finance_receipts.export_event_receipts | finances.read |
 | `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/invoices/print` | finance_invoices.print_invoices | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `POST /api/finance/invoices/reminders/post-print` | finance_invoices.print_reminders_for_post | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
+| `GET /api/finance/invoices/reminders/{reminder_id}/pdf` | finance_invoices.reminder_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `GET /api/finance/invoices/{invoice_id}/pdf` | finance_invoices.invoice_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `POST /api/finance/payment-orders/{order_id}/pain001` | finance_payment_orders.export_pain001 | finances.manage · je nach Fall: participants.contact_details · Feature finance |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
@@ -659,8 +661,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/invoices/print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `GET /api/finance/invoices/recipients` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/reminders` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/invoices/reminders/post-print` | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `POST /api/finance/invoices/reminders/send` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/reminders/{reminder_id}/cancel` | finances.manage · Feature invoicing |
+| `POST /api/finance/invoices/reminders/{reminder_id}/mark-sent` | finances.manage · Feature invoicing |
+| `GET /api/finance/invoices/reminders/{reminder_id}/pdf` | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
 | `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/vat-report` | finances.read · Feature invoicing (lesen) |
@@ -671,6 +676,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/invoices/{invoice_id}/issue` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/payments` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/{invoice_id}/pdf` | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
+| `DELETE /api/finance/invoices/{invoice_id}/reminder-block` | finances.manage · Feature invoicing |
+| `PUT /api/finance/invoices/{invoice_id}/reminder-block` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/send` | finances.manage · Feature invoicing |
 | `GET /api/finance/journal` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/journal` | finances.manage · Feature accounting |
@@ -687,6 +694,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `PATCH /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger/balances` | finances.read |
+| `DELETE /api/finance/partners/{partner_id}/reminder-block` | finances.manage, partners.manage · Feature business_partners, invoicing |
+| `PUT /api/finance/partners/{partner_id}/reminder-block` | finances.manage, partners.manage · Feature business_partners, invoicing |
 | `GET /api/finance/payers` | finances.read, partners.read · Feature business_partners (lesen), invoicing (lesen) |
 | `POST /api/finance/payers` | finances.manage, partners.read · je nach Fall: participants.contact_details, partners.manage · Feature business_partners, invoicing |
 | `POST /api/finance/payers/{link_id}/confirm` | finances.manage, partners.read · Feature business_partners, invoicing |

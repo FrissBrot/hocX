@@ -2,7 +2,10 @@
 
 Der Job ``finance_reminders`` (täglich ab 06:00 Europe/Zurich) legt je überfällige Rechnung und je
 Stufe einen Vorschlag (``invoice_reminder``) an. Die Stufen und ihre Tage kommen aus dem Buch
-(``finance_book.reminder_after_days``, höchstens zwei). ``reminder_mode``:
+(``finance_book.reminder_after_days``, höchstens drei). ``reminder_mode``:
+
+1.19 M-a (Entscheide M1/M3/M6): bis drei Stufen, jede versendete Mahnung setzt eine neue Frist (``due_on``), die nächste
+Stufe kommt erst danach; Mahnsperre je Rechnung bzw. je Geschäftspartner unterdrückt Vorschlag und Versand.
 
 * ``suggest`` (Standard): Vorschlag (``mode='manual'``). Die Kasse sieht «n Erinnerungen bereit» und
   sendet sie gesammelt mit einem Klick.
@@ -45,10 +48,60 @@ class ReminderError(ValueError):
         self.code = code
 
 
+MAX_STAGES = 3
+
+
 def _stages(book: FinanceBook) -> list[int]:
-    # Aufsteigend sortiert (Stufe 1 = früher): eine absteigende Eingabe darf Stufe 1 nicht überspringen.
+    # Aufsteigend sortiert (Stufe 1 = früher): eine absteigende Eingabe darf Stufe 1 nicht überspringen. 1.19 M-a: bis 3.
     days = sorted({int(d) for d in (book.reminder_after_days or []) if d})
-    return days[:2]
+    return days[:MAX_STAGES]
+
+
+def stage_kind(level: int, stage_count: int) -> str:
+    """Bezeichnung der Stufe (Entscheid M1): eine Stufe = Erinnerung; zwei = Erinnerung, Mahnung; drei = Erinnerung,
+    1. Mahnung, 2. und letzte Mahnung. Rückgabe ist ein Schlüssel für Oberfläche und Mahnschreiben."""
+    if level <= 1:
+        return "reminder"
+    if stage_count == 2:
+        return "dunning_last"
+    return "dunning_first" if level == 2 else "dunning_last"
+
+
+def blocked(db: Session, invoice: Invoice, today) -> bool:
+    """Mahnsperre (Entscheid M6) je Rechnung oder je Geschäftspartner des Zahlers: Grund gesetzt und (unbefristet oder
+    bis und mit heute)."""
+    if invoice.reminder_block_reason and (invoice.reminder_block_until is None or invoice.reminder_block_until >= today):
+        return True
+    if invoice.partner_id is not None:
+        from app.models.partner_entities import BusinessPartner
+
+        partner = db.scalar(select(BusinessPartner).where(BusinessPartner.id == invoice.partner_id,
+                                                          BusinessPartner.tenant_id == invoice.tenant_id))
+        if partner is not None and partner.reminder_block_reason and (
+            partner.reminder_block_until is None or partner.reminder_block_until >= today
+        ):
+            return True
+    return False
+
+
+def _previous_deadline_passed(db: Session, invoice_id: int, level: int, today) -> bool:
+    """Nächste Stufe erst, wenn die vorige versendet ist und ihre neue Frist (Entscheid M3) abgelaufen ist."""
+    if level <= 1:
+        return True
+    previous = db.scalar(select(InvoiceReminder).where(
+        InvoiceReminder.invoice_id == invoice_id, InvoiceReminder.level == level - 1, InvoiceReminder.status == "sent",
+    ))
+    if previous is None:
+        return False
+    due_on = previous.due_on
+    if due_on is None and previous.sent_at is not None:  # Rückfall (Bestand ohne Frist): Versandtag + Frist des Buchs
+        book = db.scalar(select(FinanceBook).join(Invoice, Invoice.book_id == FinanceBook.id).where(Invoice.id == invoice_id))
+        due_on = deadline(book, previous.sent_at.astimezone(TZ).date()) if book is not None else None
+    return due_on is not None and due_on < today
+
+
+def deadline(book: FinanceBook, sent_on) -> object:
+    return sent_on + timedelta(days=int(book.reminder_deadline_days or 10))
 
 
 def _has_reminder(db: Session, invoice_id: int, level: int) -> bool:
@@ -125,13 +178,17 @@ def scan(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         if not stages:
             continue
         overdue_days = (today - invoice.due_date).days
-        # Niedrigste fällige Stufe ohne bestehende Erinnerung (eine Stufe je Lauf: natürliche Eskalation).
+        # Niedrigste fällige Stufe ohne bestehende Erinnerung (eine Stufe je Lauf: natürliche Eskalation). Ab Stufe 2 erst
+        # nach Ablauf der Frist der vorigen Mahnung (M3).
         target_level: int | None = None
         for level, after in enumerate(stages, start=1):
             if overdue_days >= after and not _has_reminder(db, invoice.id, level):
-                target_level = level
+                target_level = level if _previous_deadline_passed(db, invoice.id, level, today) else None
                 break
         if target_level is None:
+            continue
+        if blocked(db, invoice, today):
+            counts["suppressed"] += 1
             continue
         if _suppressed(db, invoice, now):
             counts["suppressed"] += 1
@@ -149,6 +206,7 @@ def scan(db: Session, *, now: datetime | None = None) -> dict[str, int]:
                 reminder.delivery_id = delivery.id
                 reminder.status = "sent"
                 reminder.sent_at = now
+                reminder.due_on = deadline(book, today)
                 counts["auto_sent"] += 1
             else:
                 counts["proposed"] += 1  # keine E-Mail-Adresse: bleibt Vorschlag (Kasse druckt)
@@ -198,17 +256,50 @@ def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid
             reminder.status = "cancelled"
             result["skipped"] += 1
             continue
+        now = datetime.now(TZ)
+        if blocked(db, invoice, now.date()):
+            result["skipped"] += 1  # inzwischen gesperrt: Vorschlag bleibt, wird nicht versendet
+            continue
         delivery = _enqueue_delivery(db, invoice)
         if delivery is None:
             result["skipped"] += 1
             continue
+        book = db.get(FinanceBook, invoice.book_id)
         reminder.delivery_id = delivery.id
         reminder.status = "sent"
-        reminder.sent_at = datetime.now(TZ)
+        reminder.sent_at = now
+        reminder.due_on = deadline(book, now.date()) if book is not None else None
         reminder.created_by = reminder.created_by or actor_user_id
         result["sent"] += 1
     db.flush()
     return result
+
+
+def mark_sent_by_post(db: Session, *, tenant_id: int, reminder_public_id: uuid.UUID, actor_user_id: int) -> InvoiceReminder:
+    """Vorschlag als «per Post versendet» markieren (Empfänger ohne E-Mail): setzt Versand und neue Frist ohne E-Mail, damit
+    die nächste Stufe möglich wird. Gesperrte oder nicht mehr offene Rechnungen werden abgelehnt."""
+    reminder = public_id_service.get_by_public_id(db, InvoiceReminder, reminder_public_id, tenant_id=tenant_id)
+    if reminder is not None:
+        reminder = lock_row(db, reminder)
+    if reminder is None or reminder.status != "proposed":
+        raise ReminderError("Erinnerung nicht gefunden oder bereits versendet.", code="not_found")
+    invoice = db.get(Invoice, reminder.invoice_id)
+    now = datetime.now(TZ)
+    if invoice is None or invoice.status not in _OPEN_STATUS:
+        raise ReminderError("Die Rechnung ist nicht mehr offen.", code="invoice_not_open")
+    if blocked(db, invoice, now.date()):
+        raise ReminderError("Für diese Rechnung gilt eine Mahnsperre.", code="blocked")
+    book = db.get(FinanceBook, invoice.book_id)
+    reminder.status = "sent"
+    reminder.sent_at = now
+    reminder.due_on = deadline(book, now.date()) if book is not None else None
+    reminder.created_by = reminder.created_by or actor_user_id
+    db.flush()
+    return reminder
+
+
+def stage_count(book: FinanceBook | None) -> int:
+    return len(_stages(book)) if book is not None else 1
 
 
 def cancel_proposed(db: Session, *, tenant_id: int, reminder_public_id: uuid.UUID) -> None:
