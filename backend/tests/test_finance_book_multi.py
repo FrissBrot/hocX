@@ -18,6 +18,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 
+from app.core.swiss_date import swiss_today
 from app.models.entities import FinanceTransaction, LedgerAccount
 from app.schemas.journal import JournalLineWrite
 from app.services import finance_book_service, journal_service, ledger_service
@@ -56,8 +57,8 @@ def test_second_book_mirror_balances_isolated(db):
     acc1 = make_finance_account(db, t, name="Kasse A", book_id=default.id)
     acc2 = make_finance_account(db, t, name="Kasse B", book_id=book2.id)
     _immediate(db)
-    _post(db, acc1.id, 100, date.today())
-    _post(db, acc2.id, 40, date.today())
+    _post(db, acc1.id, 100, swiss_today())
+    _post(db, acc2.id, 40, swiss_today())
     _immediate(db)
     # Jeder Geldkonto-Saldo ist der seines Buchs, nichts vermischt sich.
     assert _money_saldo(db, acc1.id) == 10000
@@ -78,7 +79,7 @@ def test_fiscal_year_closed_is_per_book(db):
     book2 = finance_book_service.create_book(db, t, name="Buch B", method="cashbook", chart=None, currency=None, actor_user_id=None)
     acc_a = make_finance_account(db, t, name="Kasse A", book_id=default.id)
     acc_b = make_finance_account(db, t, name="Kasse B", book_id=book2.id)
-    last_year = date.today().year - 1
+    last_year = swiss_today().year - 1
     db.execute(
         text(
             "INSERT INTO fiscal_year (tenant_id, book_id, start_date, end_date, label, status, closed_at) "
@@ -105,7 +106,7 @@ def test_entry_number_runs_per_book(db):
     t = make_tenant(db, name="Iso Number").id
     default = finance_book_service.ensure_default(db, t)
     book2 = finance_book_service.create_book(db, t, name="Buch B", method="cashbook", chart=None, currency=None, actor_user_id=None)
-    today = date.today()
+    today = swiss_today()
 
     def add_entry(book_id: int, desc: str) -> int:
         return db.execute(
@@ -136,7 +137,7 @@ def test_tx_book_must_match_account_book(db):
                     "INSERT INTO finance_transaction (account_id, book_id, amount, description, transaction_date) "
                     "VALUES (:a, :b, 5, 'x', :on)"
                 ),
-                {"a": acc.id, "b": book2.id, "on": date.today()},
+                {"a": acc.id, "b": book2.id, "on": swiss_today()},
             )
     assert "finance_tx_book_mismatch" in str(exc.value) or "HX003" in str(exc.value)
 
@@ -155,7 +156,7 @@ def test_guard_blocks_deleting_book_with_closed_years(db):
     t = make_tenant(db, name="Iso DelClosed").id
     finance_book_service.ensure_default(db, t)
     book2 = finance_book_service.create_book(db, t, name="Buch B", method="cashbook", chart=None, currency=None, actor_user_id=None)
-    last_year = date.today().year - 1
+    last_year = swiss_today().year - 1
     db.execute(
         text(
             "INSERT INTO fiscal_year (tenant_id, book_id, start_date, end_date, label, status, closed_at) "
@@ -183,7 +184,7 @@ def test_method_downgrade_blocked_by_balance_account_with_lines(db):
         {"t": t, "b": book.id},
     ).scalar_one()
     _immediate(db)
-    _post(db, acc.id, 100, date.today(), category_id=asset)  # Spiegel: Bank an Darlehen (source 'simple')
+    _post(db, acc.id, 100, swiss_today(), category_id=asset)  # Spiegel: Bank an Darlehen (source 'simple')
     _immediate(db)
     with pytest.raises(DBAPIError) as exc:
         with db.begin_nested():
@@ -207,7 +208,7 @@ def test_journal_money_line_transaction_carries_book(db):
     )
     _immediate(db)
     journal_service.create_journal(
-        db, t, book.id, actor_user_id=None, entry_date=date.today(), description="Beitrag bar", source="journal",
+        db, t, book.id, actor_user_id=None, entry_date=swiss_today(), description="Beitrag bar", source="journal",
         lines=[
             JournalLineWrite(account_id=money_public, debit_rappen=5000, credit_rappen=0),
             JournalLineWrite(account_id=income_public, debit_rappen=0, credit_rappen=5000),

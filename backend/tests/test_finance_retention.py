@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime
 import pytest
 from sqlalchemy import select, text
 
+from app.core.swiss_date import swiss_today
 from app.core.storage import MAIN, get_object_store
 from app.models import FinanceReceipt, FinanceTransaction, FiscalYear, RetentionProposal, StoredFile
 from app.models.entities import BankStatementImport, BankStatementLine, Invoice, InvoicePayment
@@ -27,8 +28,8 @@ def _isolated_storage(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "thumbnail_root", str(tmp_path / "thumbnails"))
 
 
-OLD = date.today().year - 12           # Jahresende liegt > 10 Jahre zurück -> fällig
-RECENT = date.today().year - 1         # Vorjahr -> nicht fällig
+OLD = swiss_today().year - 12           # Jahresende liegt > 10 Jahre zurück -> fällig
+RECENT = swiss_today().year - 1         # Vorjahr -> nicht fällig
 
 
 def _closed_year(db, tenant_id, book_id, year: int) -> FiscalYear:

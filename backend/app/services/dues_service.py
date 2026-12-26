@@ -40,6 +40,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.core.error_log import record_system_error
 from app.core.tenant_scope import tenant_scope
 from app.documents import invoice_pdf
@@ -165,7 +166,7 @@ def _eligible(db: Session, tenant_id: int, user_ids: set[int]) -> set[int]:
     Spiegelt ``circle_source_service._eligible``."""
     if not user_ids:
         return set()
-    today = date.today()
+    today = swiss_today()
     rows = db.scalars(
         select(AppUser.id).where(
             AppUser.tenant_id == tenant_id,
@@ -259,7 +260,7 @@ def _payer_date(run: DuesRun) -> date:
     """Stichtag der Zahler-Zuordnung: das Rechnungsdatum des Laufs, aber nie vor heute - ein heute
     bestätigter Zahler gilt auch für einen rückdatierten Lauf (sonst ginge die Rechnung still an das Kind);
     für einen vordatierten Lauf zählt die dann gültige Zuordnung."""
-    today = date.today()
+    today = swiss_today()
     return max(run.issue_date, today) if run.issue_date else today
 
 
@@ -399,7 +400,7 @@ def create_run(
     book = _book(db, tenant_id, book_id)
     fy = _fiscal_year(db, tenant_id, book_id, fiscal_year_public_id)
     types = _resolve_types(db, tenant_id, book_id, dues_type_public_ids)
-    issue = issue_date or date.today()
+    issue = issue_date or swiss_today()
     _require_vat_open(db, book_id, issue)
     due = due_date or (issue + timedelta(days=int(book.payment_terms_days or 30)))
 
@@ -735,7 +736,7 @@ def member_status(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int,
     Vergangenheit. Reine Ableitung aus ``invoice``."""
     if not user_ids:
         return {}
-    today = date.today()
+    today = swiss_today()
     result: dict[int, str] = {}
     # «Betrifft» (GP4): auch Rechnungen, die ein Zahler für das Mitglied erhält, zählen für das Mitglied;
     # Rechnungen, die das Mitglied als Zahler für andere erhält, nicht.

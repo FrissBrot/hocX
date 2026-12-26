@@ -37,6 +37,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.documents.locking import lock_row
 from app.models.entities import (
     Event,
@@ -409,7 +410,7 @@ def create_draft(db: Session, *, tenant_id: int, book_id: int, actor_user_id: in
     db.add(invoice)
     db.flush()
     _replace_lines(db, invoice, book, data.lines)
-    _apply_amounts(db, invoice, book, data.invoice_date or date.today(), strict=False)
+    _apply_amounts(db, invoice, book, data.invoice_date or swiss_today(), strict=False)
     return invoice
 
 
@@ -422,7 +423,7 @@ def update_draft(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, d
     book = _book(db, invoice.tenant_id, invoice.book_id)
     _apply_header(db, invoice, data)
     _replace_lines(db, invoice, book, data.lines)
-    _apply_amounts(db, invoice, book, data.invoice_date or date.today(), strict=False)
+    _apply_amounts(db, invoice, book, data.invoice_date or swiss_today(), strict=False)
     invoice.lock_version += 1
     invoice.updated_by = actor_user_id
     invoice.updated_at = _now()

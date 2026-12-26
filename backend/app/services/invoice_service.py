@@ -560,7 +560,7 @@ def update_draft(
         _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
     elif set_draft_issue_date or set_service_date:
         # Geplantes Datum bzw. Leistungsdatum bestimmt im Entwurf den gültigen Steuersatz (1.19 MW): neu rechnen
-        _apply_amounts(db, invoice, lines_of(db, invoice.id), invoice.draft_issue_date or date.today())
+        _apply_amounts(db, invoice, lines_of(db, invoice.id), invoice.draft_issue_date or swiss_today())
     invoice.updated_by = actor_user_id
     db.flush()
     return invoice
@@ -626,7 +626,7 @@ def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, ac
         db.add(line)
         new_lines.append(line)
     db.flush()
-    _apply_amounts(db, invoice, new_lines, invoice.draft_issue_date or date.today())
+    _apply_amounts(db, invoice, new_lines, invoice.draft_issue_date or swiss_today())
     db.flush()
 
 
@@ -642,7 +642,7 @@ def issue_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, issue_da
     book = _book(db, invoice.tenant_id, invoice.book_id)
     _refresh_recipient_snapshot(db, invoice)
     # Rangfolge: ausdrücklich übergebenes Datum > im Entwurf geplantes Datum > heute.
-    issue = issue_date or invoice.draft_issue_date or date.today()
+    issue = issue_date or invoice.draft_issue_date or swiss_today()
     _require_vat_open(db, invoice, issue)
     # Beträge mit dem Rechnungsdatum festlegen (1.19 MW: gültiger Steuersatz, Nummer/Konto/Rundung des Buchs als
     # Schnappschuss; ohne MWST unverändert Summe der Positionen). Danach eingefroren (HX006).
@@ -1137,7 +1137,7 @@ def credit_invoice(
         raise InvoiceError("Die Gutschrift ist grösser als der offene Betrag.", code="credit_too_large")
     if not (reason or "").strip():
         raise InvoiceError("Für eine Gutschrift ist ein Grund nötig.", code="reason_required")
-    when = credit_date or date.today()
+    when = credit_date or swiss_today()
     _require_vat_open(db, invoice, when)
     book = _book(db, invoice.tenant_id, invoice.book_id)
     if book.method == "double":
@@ -1235,7 +1235,7 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
     # (wie beim Jahresabschluss); die MWST-Auswertung zählt das Storno dann in der offenen Periode.
     from app.services import fiscal_year_service
 
-    when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, cancel_date or date.today())
+    when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, cancel_date or swiss_today())
     book = _book(db, invoice.tenant_id, invoice.book_id)
     plain_issue = (invoice.ledger_entry_id is not None and invoice.opening_entry_id is None
                    and not any(row.ledger_entry_id for row in payments_of(db, invoice.id)))

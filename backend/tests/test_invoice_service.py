@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
+from app.core.swiss_date import swiss_today
 from app.api.routes import finance_accounting as accounting_routes
 from app.api.routes import finance_invoices as routes
 from app.models.entities import (
@@ -35,7 +36,7 @@ pytestmark = pytest.mark.serial
 
 FEATURES = frozenset({"finance", "accounting", "invoicing"} | set(GRANDFATHERED_FEATURES))
 QR_IBAN = "CH4431999123000889012"
-TODAY = date.today()
+TODAY = swiss_today()
 
 
 def _immediate(db):

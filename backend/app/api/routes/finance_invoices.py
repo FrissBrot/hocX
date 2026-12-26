@@ -270,7 +270,7 @@ def _vat_settings_read(db: Session, book: FinanceBook) -> sch.VatSettingsRead:
         vat_account_id=_pub(db, LedgerAccount, book.vat_account_id),
         rounding_rappen=int(book.vat_rounding_rappen or 1),
         rates=[rate_read(r) for r in invoice_vat_service.rates_of(db, book.id)],
-        current_rates=[rate_read(r) for r in invoice_vat_service.current_rates(db, book.id, date.today())],
+        current_rates=[rate_read(r) for r in invoice_vat_service.current_rates(db, book.id, swiss_today())],
         suggestions=[sch.VatRateSuggestion(code=x.code, rate_bp=x.rate_bp, valid_from=x.valid_from)
                      for x in invoice_vat_service.RATE_SUGGESTIONS],
         settled_until=book.vat_settled_until,
@@ -434,7 +434,7 @@ def list_invoices(
         # 500er-Fenster wirklich diese Rechnungen enthält (nicht die neuesten aller Status).
         query = query.where(Invoice.status.in_(("cancelled", "credited")))
     if overdue:
-        query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+        query = query.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < swiss_today())
     invoices = list(db.scalars(query.order_by(Invoice.id.desc()).limit(500)))
 
     channels = _last_delivery_channels(db, [inv.id for inv in invoices])
@@ -445,7 +445,7 @@ def list_invoices(
             recipient_name=inv.recipient_snapshot.get("name", ""), currency=inv.currency,
             total_rappen=inv.total_rappen, open_rappen=inv.total_rappen - inv.paid_rappen,
             issue_date=inv.issue_date, due_date=inv.due_date,
-            overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < date.today()),
+            overdue=(inv.status in ("issued", "partially_paid") and inv.due_date is not None and inv.due_date < swiss_today()),
             delivery_channel=_delivery_channel(inv, channels.get(inv.id), member_partners),
         )
         for inv in invoices
@@ -540,7 +540,7 @@ def _summary(db: Session, tenant_id: int, book_id: int) -> sch.InvoiceSummary:
         base.where(Invoice.status.in_(("issued", "partially_paid")))
     ).one()
     overdue_count, overdue_sum = db.execute(
-        base.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < date.today())
+        base.where(Invoice.status.in_(("issued", "partially_paid")), Invoice.due_date < swiss_today())
     ).one()
     paid_count, paid_sum = db.execute(
         select(func.count(), func.coalesce(func.sum(Invoice.total_rappen), 0)).where(
