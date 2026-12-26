@@ -297,6 +297,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 |---|---|---|---|---|
 | RL-01 | P2 | Neuer Weg ohne Anmeldung: persönlicher Link, mit dem eine eingeladene Person für einen Termin zu- oder absagt. Umsetzung nach dem Muster des persönlichen Abgabe-Links: zufälliger Schlüssel, nur der Hash gespeichert, Schlüssel nur im URL-Fragment und im POST-Body; Öffnen ändert nichts, erst die Bestätigung schreibt (Kanal «link», auditiert ohne Grund); Grund nur aus fester Auswahl, keine freie Notiz; bei jedem Abruf neu geprüft (Widerruf, Ablauf 7 Tage nach dem Termin, Organisation gesperrt, Schalter, Anwesenheit, Stufe höchstens «intern», Person aktiv und eingeladen); jede ungültige Anfrage dieselbe Antwort; Rate-Limit je IP und je Link; Systemkontext nur für die Hash-Suche, danach Mandant des Links gebunden; Tabelle mit RLS und ohne Zugriff für Connector, Assistent, Abgabebox und Foto-Dienst; in der Zugangslinks-Übersicht registriert und widerrufbar | umgesetzt (1.19) | `backend/app/services/event_rsvp_link_service.py` (`issue`, `mail_links`, `resolve`, `answer`, `revoke_for_event`, `cleanup`), `backend/app/api/routes/public_event_rsvp.py`, `backend/app/public_links/providers.py` (`_event_rsvp`), Migration `backend/alembic/versions/2240_event_rsvp_token.py`; Tests `backend/tests/test_event_rsvp_link.py`, `backend/tests/test_migration_2240_event_rsvp_token.py`, `backend/tests/test_public_link_registry.py` |
 
+## Versand Einladung/Protokoll 1.19 (D3)
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| MD-01 | P2 | Protokoll-PDF als Mail-Anhang ist ein unverschlüsselter Export mit Personendaten (SECURITY-RULES 4.4): nur abgeschlossene Protokolle bis «intern», nur an Personen der Organisation mit Leserecht auf Protokoll und PDF (beim Versand je Person neu geprüft, Empfänger nur serverseitig), eine Mail je Person, Grösse ≤ Mail-Grenze, sonst Link; vertraulich nie Anhang und ohne Traktandentitel; ohne Inhalt auditiert (`protocol.mail_exported`) | umgesetzt (1.19) | `backend/app/services/meeting_dispatch_service.py` (`final_pdf`, `protocol_candidates`), `backend/app/notifications/meetings.py` (`items_for`), `SECURITY-RULES.md` 4.4; Tests `backend/tests/test_meeting_dispatch.py` |
+
 ## Nachtlauf- und Review-Funde 1.17
 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |

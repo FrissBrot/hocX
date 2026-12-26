@@ -72,6 +72,8 @@ type Props = {
   onCancel: () => void;
   /** Schliessen nach dem Abschliessen */
   onDone: () => void;
+  /** Angebot «Jetzt versenden» nach dem Abschliessen (1.19 D3, kein Auto-Versand R11; nur mit meetings.edit) */
+  onSend?: () => void;
   /** Abschluss-Check (1.18): «Zur Stelle springen» - der Aufrufer schliesst den Dialog und hebt den Block hervor */
   onJumpToFinding?: (finding: CloseCheckFinding) => void;
   /** Abschluss-Check: etwas wurde angelegt (Pendenz, Termin, Stufe) - Editor lädt neu */
@@ -97,8 +99,9 @@ function Icon({ name }: { name: "lock" | "doc" | "mail" | "template" | "undo" | 
 
 type Group = { id: string; label: string; changes: { key: string; label: string }[] };
 
-export function FinishProtocolDialog({ open, protocolId, protocolTitle, otherEditors, todos, sheet = false, onFinish, onCancel, onDone, onJumpToFinding, onCheckChanged }: Props) {
+export function FinishProtocolDialog({ open, protocolId, protocolTitle, otherEditors, todos, sheet = false, onFinish, onCancel, onDone, onSend, onJumpToFinding, onCheckChanged }: Props) {
   const t = useTranslations("protocols.editor.finish");
+  const tDispatch = useTranslations("meetingDispatch");
   const tChanges = useTranslations("protocols.editor.templateChanges");
   const tBlocks = useTranslations("protocols.editor.blocks");
   const tCommon = useTranslations("common");
@@ -307,6 +310,11 @@ export function FinishProtocolDialog({ open, protocolId, protocolTitle, otherEdi
         {pdfUrl ? (
           <button type="button" className="button-secondary" onClick={() => window.open(pdfUrl, "_blank", "noopener,noreferrer")}>
             {t("openPdf")}
+          </button>
+        ) : null}
+        {onSend ? (
+          <button type="button" className="button-secondary" data-help-id="protocols.dispatch_offer" onClick={onSend}>
+            {tDispatch("offerAfterFinish")}
           </button>
         ) : null}
         <button type="button" className="button-primary" ref={doneRef} onClick={onDone}>

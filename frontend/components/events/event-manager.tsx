@@ -97,6 +97,8 @@ type Props = {
   canPickPeople?: boolean;
   /** finances.read mit Feature «finance»: Knopf «Abrechnung» im Termin-Dialog (1.16) */
   canSeeSettlement?: boolean;
+  /** meetings.edit: «Einladung senden» im Termin-Dialog (1.19 D3) */
+  canSendInvitation?: boolean;
 };
 
 export function EventManager({
@@ -110,6 +112,7 @@ export function EventManager({
   canManageActivities = false,
   canPickPeople = true,
   canSeeSettlement = false,
+  canSendInvitation = false,
 }: Props) {
   const t = useTranslations("events");
   const eventSourceName = useEventSourceName();
@@ -1082,6 +1085,7 @@ export function EventManager({
           canPickPeople={canPickPeople}
           canManageActivities={canManageActivities}
           canSeeSettlement={canSeeSettlement}
+          canSendInvitation={canSendInvitation}
           onCreated={(saved) => {
             setEvents((current) => [saved, ...current]);
             // Derselbe Dialog arbeitet mit dem neuen Termin weiter (Autosave).

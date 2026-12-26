@@ -98,7 +98,8 @@ class EmailConfig:
 
 @dataclass(frozen=True)
 class Attachment:
-    """Anhang einer Mail (1.18 F4): nur PDF, höchstens 2 MB. Für die QR-Rechnung per Mail."""
+    """Anhang einer Mail: PDF (QR-Rechnung 1.18 F4, Protokoll 1.19 D3) oder Kalenderdatei (Einladung
+    1.19 D3), höchstens 2 MB."""
 
     filename: str
     content: bytes
@@ -106,6 +107,7 @@ class Attachment:
 
 
 MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024
+ALLOWED_ATTACHMENT_TYPES = frozenset({"application/pdf", "text/calendar"})
 
 
 @dataclass(frozen=True)
@@ -209,13 +211,13 @@ def _message(config: EmailConfig, email: OutgoingEmail) -> EmailMessage:
     message.set_content(email.text)
     message.add_alternative(email.html, subtype="html")
     for attachment in email.attachments:
-        if attachment.content_type != "application/pdf":
-            raise ValueError("Nur PDF-Anhänge sind erlaubt")
+        # Erlaubt: PDF (Rechnung 1.18, Protokoll 1.19 D3) und die Kalenderdatei einer Einladung (1.19 D3)
+        if attachment.content_type not in ALLOWED_ATTACHMENT_TYPES:
+            raise ValueError("Nur PDF- und Kalender-Anhänge sind erlaubt")
         if len(attachment.content) > MAX_ATTACHMENT_BYTES:
             raise ValueError("Anhang überschreitet 2 MB")
-        message.add_attachment(
-            attachment.content, maintype="application", subtype="pdf", filename=attachment.filename
-        )
+        maintype, subtype = attachment.content_type.split("/", 1)
+        message.add_attachment(attachment.content, maintype=maintype, subtype=subtype, filename=attachment.filename)
     return message
 
 
