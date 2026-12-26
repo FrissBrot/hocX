@@ -9,7 +9,9 @@ gescoped (Mandantentrennung). Vollautomatik bucht **nur** ``exact`` und nie buch
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
+from types import SimpleNamespace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -96,6 +98,25 @@ def import_statement(
     Kindprozess, Zeilen anlegen (überlappende überspringen), Abgleich und - bei ``bank_match_mode='auto'``
     - Vollautomatik der ``exact``-Zeilen. ``data`` wird nie gespeichert."""
     sha = camt.file_sha256(data)
+    _reject_duplicate_file(db, tenant_id, sha)
+    statement = camt.parse_camt(data)
+    return import_parsed(
+        db, tenant_id=tenant_id, finance_account=finance_account, actor_user_id=actor_user_id, sha=sha,
+        fmt=statement.format, message_id=statement.message_id, period_from=statement.period_from,
+        period_to=statement.period_to, lines=statement.lines, has_invoicing=has_invoicing,
+    )
+
+
+def _account_currency(db: Session, account: FinanceAccount) -> str:
+    """ISO-Währung der Zeilen: Kontowährung, wenn sie ein ISO-Code ist, sonst die des Buchs."""
+    label = (account.currency_label or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{3}", label):
+        return label
+    book = db.get(FinanceBook, account.book_id)
+    return (book.currency if book is not None else "CHF")[:3]
+
+
+def _reject_duplicate_file(db: Session, tenant_id: int, sha: str) -> None:
     existing = db.scalar(
         select(BankStatementImport).where(
             BankStatementImport.tenant_id == tenant_id, BankStatementImport.file_sha256 == sha
@@ -104,7 +125,81 @@ def import_statement(
     if existing is not None:
         raise BankStatementError("Dieser Kontoauszug wurde bereits importiert.", code="duplicate_import")
 
-    statement = camt.parse_camt(data)
+
+def import_csv(
+    db: Session, *, tenant_id: int, finance_account: FinanceAccount, actor_user_id: int, data: bytes,
+    statement, has_invoicing: bool, auto_book: bool = True,
+) -> BankStatementImport:
+    """CSV-/Excel-Kontoauszug (1.19 C4) nach Spaltenzuordnung (``bank_import.csv_statement``): derselbe Weg wie camt
+    (Doppelimport über den Datei-Hash, überlappende Zeilen über die Zeilen-Kennung, Abgleich, Vollautomatik)."""
+    from app.services.bank_import import csv_statement
+
+    sha = camt.file_sha256(data)
+    _reject_duplicate_file(db, tenant_id, sha)
+    csv_statement.require_complete(statement)
+    lines = csv_statement.to_lines(statement, _account_currency(db, finance_account))
+    dates = sorted(line["booking_date"] for line in lines if line.get("booking_date"))
+    return import_parsed(
+        db, tenant_id=tenant_id, finance_account=finance_account, actor_user_id=actor_user_id, sha=sha, fmt="csv",
+        message_id=None, period_from=dates[0] if dates else None, period_to=dates[-1] if dates else None, lines=lines,
+        has_invoicing=has_invoicing, auto_book=auto_book,
+    )
+
+
+def similar_line_count(db: Session, finance_account_id: int, lines: list[dict]) -> int:
+    """Zeilen, zu denen es auf dem Konto schon eine Zeile mit gleichem Datum und Betrag gibt, aber mit anderer Kennung
+    (z. B. aus einem camt-Auszug oder vor einer Zuordnungsänderung): mögliche Doppelte, die Kasse bestätigt."""
+    refs = {_bank_ref(line, finance_account_id) for line in lines}
+    dates = sorted(_parse_date(line.get("booking_date")) for line in lines if _parse_date(line.get("booking_date")))
+    if not dates:
+        return 0
+    existing: dict[tuple, int] = {}
+    for booking_date, amount in db.execute(select(BankStatementLine.booking_date, BankStatementLine.amount_rappen).where(
+        BankStatementLine.finance_account_id == finance_account_id, BankStatementLine.bank_ref.not_in(refs) if refs else True,
+        BankStatementLine.booking_date.between(dates[0], dates[-1]),
+    )):
+        key = (booking_date.isoformat() if booking_date else "", int(amount))
+        existing[key] = existing.get(key, 0) + 1
+    count = 0
+    for line in lines:
+        key = (line.get("booking_date") or "", int(line.get("amount_rappen") or 0))
+        if existing.get(key, 0) > 0:
+            existing[key] -= 1
+            count += 1
+    return count
+
+
+def partial_group_count(db: Session, finance_account_id: int, lines: list[dict]) -> int:
+    """Gruppen gleicher Buchungen (Datum, Betrag, Saldo), die nur teilweise schon eingelesen sind: welche der gleichen
+    Zeilen neu ist, lässt sich nicht sicher sagen (Referenz/Zahler könnten vertauscht sein) - die Kasse prüft."""
+    groups: dict[str, list[str]] = {}
+    for line in lines:
+        groups.setdefault(line.get("_group") or "", []).append(_bank_ref(line, finance_account_id))
+    multi = {key: refs for key, refs in groups.items() if len(refs) > 1}
+    if not multi:
+        return 0
+    known = set(db.scalars(select(BankStatementLine.bank_ref).where(
+        BankStatementLine.finance_account_id == finance_account_id,
+        BankStatementLine.bank_ref.in_([r for refs in multi.values() for r in refs]))))
+    return sum(1 for refs in multi.values() if 0 < len(known & set(refs)) < len(refs))
+
+
+def known_line_count(db: Session, finance_account_id: int, lines: list[dict]) -> int:
+    """Wie viele dieser Zeilen schon importiert sind (überlappender Auszug, werden übersprungen)."""
+    refs = {_bank_ref(line, finance_account_id) for line in lines}
+    if not refs:
+        return 0
+    return int(db.scalar(select(func.count()).select_from(BankStatementLine).where(
+        BankStatementLine.finance_account_id == finance_account_id, BankStatementLine.bank_ref.in_(refs))) or 0)
+
+
+def import_parsed(
+    db: Session, *, tenant_id: int, finance_account: FinanceAccount, actor_user_id: int, sha: str, fmt: str,
+    message_id: str | None, period_from: str | None, period_to: str | None, lines: list[dict], has_invoicing: bool,
+    auto_book: bool = True,
+) -> BankStatementImport:
+    """Geparste Zeilen (camt oder CSV) anlegen, abgleichen und bei Vollautomatik sichere Treffer buchen."""
+    statement = SimpleNamespace(format=fmt, message_id=message_id, period_from=period_from, period_to=period_to, lines=lines)
 
     record = BankStatementImport(
         tenant_id=tenant_id,
@@ -158,7 +253,7 @@ def import_statement(
     rematch_import(db, record, has_invoicing=has_invoicing)
 
     book = db.get(FinanceBook, finance_account.book_id)
-    if book is not None and book.bank_match_mode == "auto":
+    if auto_book and book is not None and book.bank_match_mode == "auto":
         auto_book_exact(db, record, actor_user_id=actor_user_id)
 
     audit.log(

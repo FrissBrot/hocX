@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
+import { BankCsvImport } from "@/components/finances/bank-csv-import";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
@@ -66,6 +67,8 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
   const [assigning, setAssigning] = useState<BankLine | null>(null);
   const [booking, setBooking] = useState<BankLine | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // CSV-/Excel-Kontoauszug mit Spaltenzuordnung (1.19 C4)
+  const [csvOpen, setCsvOpen] = useState(false);
 
   function bankError(error: unknown, fallbackKey: string): string {
     const detailObj = (error ?? {}) as { detail?: unknown };
@@ -213,8 +216,22 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
             <button type="button" className="button-primary" onClick={runImport} disabled={busy || !accountId} data-help-id="finances.bank.import">
               {t("bank.import")}
             </button>
+            <button type="button" className="button-secondary" onClick={() => setCsvOpen(true)} disabled={busy || !accountId} data-help-id="finances.bank.csv_import">
+              {t("bank.csv.open")}
+            </button>
           </div>
           {accountId ? <p className="muted bank-open-note">{t("bank.openLines", { count: accountOpenLines })}</p> : null}
+          <BankCsvImport
+            open={csvOpen}
+            accountId={accountId}
+            currency={currency}
+            onClose={() => setCsvOpen(false)}
+            onImported={(data) => {
+              setCsvOpen(false);
+              setDetail(data);
+              void Promise.all([refreshImports(), refreshAccounts()]);
+            }}
+          />
         </section>
       ) : null}
 

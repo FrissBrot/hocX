@@ -89,18 +89,34 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
     return `/api/finance/journal?${params.toString()}`;
   }, [bookQ, yearId, accountId, eventId, source]);
 
+  // Antworten in falscher Reihenfolge (schneller Buch-/Filterwechsel): nur die letzte Anfrage zählt (1.19 C5)
+  const requestSeq = useRef(0);
   const reload = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     try {
       const data = await browserApiFetch<JournalList>(buildPath(0));
+      if (seq !== requestSeq.current) return;
       setEntries(data?.items ?? []);
       setHasMore(data?.has_more ?? false);
     } catch {
-      showToast(t("journal.loadFailed"), "error");
+      if (seq === requestSeq.current) showToast(t("journal.loadFailed"), "error");
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   }, [buildPath, showToast, t]);
+
+  // Buchwechsel (?book=): Konto- und Terminfilter gehören zum alten Buch, das Jahr ebenso - zurücksetzen, sonst
+  // ginge ein veralteter Filter mit dem neuen Buch an den Server (1.19 C5, JournalView-Robustheit)
+  const lastBook = useRef(bookQ);
+  useEffect(() => {
+    if (lastBook.current === bookQ) return;
+    lastBook.current = bookQ;
+    setYearId(null);
+    setAccountId(null);
+    setEventId(null);
+    setExpanded(new Set());
+  }, [bookQ]);
 
   // Erster Render nutzt die Server-Daten; danach auf Filterwechsel neu laden
   const firstRender = useRef(true);
@@ -119,15 +135,17 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
   }, [bookQ, canWrite]);
 
   async function loadMore() {
+    const seq = ++requestSeq.current;
     setLoading(true);
     try {
       const data = await browserApiFetch<JournalList>(buildPath(entries.length));
+      if (seq !== requestSeq.current) return;
       setEntries((prev) => [...prev, ...(data?.items ?? [])]);
       setHasMore(data?.has_more ?? false);
     } catch {
-      showToast(t("journal.loadFailed"), "error");
+      if (seq === requestSeq.current) showToast(t("journal.loadFailed"), "error");
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   }
 
