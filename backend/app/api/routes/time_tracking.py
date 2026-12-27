@@ -271,6 +271,7 @@ def _entry_read(db: Session, entry: TimeEntry, access: svc.EntryAccess, projects
     project = (projects or {}).get(entry.project_id) or db.get(Project, entry.project_id)
     activity = (activities or {}).get(entry.activity_type_id) or db.get(ActivityType, entry.activity_type_id)
     amounts = access.sees_amounts(project)
+    able = svc.abilities(access, entry, project)
     person_public = public_id_service.resolve_public_id(db, AppUser, entry.person_user_id) if entry.person_user_id else None
     return sch.EntryRead(
         id=entry.public_id, person=sch.Ref(id=person_public, name=entry.person_name),
@@ -284,6 +285,7 @@ def _entry_read(db: Session, entry: TimeEntry, access: svc.EntryAccess, projects
         decided_at=entry.decided_at, corrected_at=entry.corrected_at, correction_reason=entry.correction_reason,
         rate_rappen=entry.rate_rappen if amounts else None,
         lock_version=entry.lock_version,
+        can_edit=able.can_edit, can_decide=able.can_decide, can_correct=able.can_correct,
     )
 
 
@@ -508,6 +510,69 @@ def export_entries(payload: sch.ExportRequest, db: Session = Depends(get_db), us
     _commit(db, "Export could not be logged")
     return Response(content=content, media_type=media_type,
                     headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
+
+
+@router.get("/time/suggestions", response_model=list[sch.SuggestionRead])
+def time_suggestions(date_from: date = Query(), date_to: date = Query(), db: Session = Depends(get_db),
+                     user: CurrentUser = Depends(get_current_user)):
+    """Termine eines Projekts im Zeitraum (höchstens 31 Tage), an denen die Person beteiligt war und die sich als Zeit
+    übernehmen lassen (Brief 74). Nur lesen: übernommen wird über POST /time/entries als Entwurf."""
+    _entry_write_access(user)
+    try:
+        rows = svc.suggestions(db, user, date_from, date_to)
+    except svc.TimeError as exc:
+        raise _error(exc) from exc
+    return [sch.SuggestionRead(event_id=row.event.public_id, title=row.event.title, work_date=row.event.event_date,
+                               start_time=row.event.start_time, end_time=row.event.end_time, minutes=row.minutes,
+                               project=sch.ProjectRef(id=row.project.public_id, number=row.project.number, title=row.project.title))
+            for row in rows]
+
+
+@router.post("/time/timesheet.pdf")
+def timesheet_report_pdf(payload: sch.TimesheetRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Stundennachweis als PDF (Brief 77) über die sichtbaren Einträge (dieselbe Sicht wie Liste und Auswertung:
+    eigene Zeit, als Leitung die eigenen Projekte, mit «Alle Zeiten ansehen» alle sichtbaren). Ein Dokument zum
+    Ausdrucken bzw. für den Kunden wie die Beilage zur Rechnung (SECURITY-RULES 4.4, Ausnahme P8): keine Sätze,
+    keine Beträge, Projekttitel nur sichtbarer Projekte. Ohne Inhalt auditiert."""
+    _read_access(user)
+    from app.documents import timesheet_pdf as pdf_module
+    from app.documents.strings import normalize_language
+    from app.models import Tenant
+    from app.models.partner_entities import BusinessPartner
+
+    if (payload.date_to - payload.date_from).days > 366:
+        raise HTTPException(status_code=422, detail={"code": "time_out_of_range", "message": "Ungültige Angabe"})
+    flt = _filter(db, user, date_from=payload.date_from, date_to=payload.date_to, project_id=payload.project_id,
+                  person_id=payload.person_id, status=payload.status, mine=payload.mine)
+    try:
+        entries, projects, activities, access = svc.timesheet_entries(db, user, flt)
+    except svc.TimeError as exc:
+        raise _error(exc) from exc
+    visible = {pid for pid, project in projects.items() if access.scope.allows(project)}
+    project = projects.get(flt.project_id) if flt.project_id and flt.project_id > 0 else None
+    project_label = f"{project.number} · {project.title}" if project is not None and project.id in visible else None
+    customer = None
+    if project is not None and project.partner_id and user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False):
+        partner = db.get(BusinessPartner, project.partner_id)
+        customer = partner.display_name if partner is not None and partner.tenant_id == user.current_tenant_id else None
+    people = {row.person_name for row in entries}
+    person_label = next(iter(people)) if (flt.person_id or payload.mine) and len(people) == 1 else None
+    tenant = db.get(Tenant, user.current_tenant_id)
+    try:
+        data = pdf_module.build_report_data(
+            entries, projects, activities, lang=normalize_language(user.preferred_language), organisation=tenant.name if tenant else "",
+            project_label=project_label, customer=customer, person_label=person_label, date_from=payload.date_from,
+            date_to=payload.date_to, statuses=flt.statuses, visible_project_ids=visible, show_persons=payload.with_persons,
+            show_texts=payload.with_texts, signatures=payload.with_signatures)
+    except pdf_module.TimesheetError as exc:
+        raise HTTPException(status_code=409, detail={"code": "time_no_entries", "message": "Keine Einträge"}) from exc
+    pdf = pdf_module.compile_pdf(data)
+    AuditService().log(db, action="time_entry.timesheet_downloaded", actor=user, tenant_id=user.current_tenant_id,
+                       details={"rows": len(entries), "persons": payload.with_persons, "texts": payload.with_texts,
+                                "encrypted": False}, commit=False)
+    _commit(db, "Timesheet could not be logged")
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="Stundennachweis.pdf"', "Cache-Control": "no-store"})
 
 
 # ── Monatssperre ─────────────────────────────────────────────────────────

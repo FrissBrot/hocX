@@ -2904,6 +2904,246 @@
         "fr": "ajouter ligne projet activité",
         "it": "aggiungere riga progetto attività"
       }
+    },
+    {
+      "id": "time.approvals",
+      "kind": "page",
+      "route": "/time/approvals",
+      "title_key": "time.approvals.title",
+      "permission": "time.approve",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "freigaben"
+      },
+      "hint": {
+        "de": "Eingereichte Zeit der eigenen Projekte je Person und Woche freigeben oder mit Grund zurückweisen.",
+        "en": "Approve submitted time of your own projects per person and week or reject it with a reason.",
+        "fr": "Valider le temps soumis de tes projets par personne et semaine ou le refuser avec un motif.",
+        "it": "Approvare il tempo inviato dei propri progetti per persona e settimana o respingerlo con un motivo."
+      },
+      "keywords": {
+        "de": "freigabe freigeben zeit zurückweisen stunden prüfen projektleitung",
+        "en": "approve time reject hours review project lead",
+        "fr": "valider temps refuser heures direction projet",
+        "it": "approvare tempo respingere ore direzione progetto"
+      }
+    },
+    {
+      "id": "time.approvals.approve_all",
+      "kind": "action",
+      "route": "/time/approvals",
+      "title_key": "time.approvals.approve",
+      "permission": "time.approve",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "freigaben"
+      },
+      "hint": {
+        "de": "Alle freigebbaren Einträge einer Person und Woche auf einmal freigeben.",
+        "en": "Approve all approvable entries of a person and week at once.",
+        "fr": "Valider d'un coup toutes les saisies validables d'une personne et semaine.",
+        "it": "Approvare in una volta tutte le registrazioni approvabili di una persona e settimana."
+      },
+      "keywords": {
+        "de": "alle freigeben",
+        "en": "approve all",
+        "fr": "tout valider",
+        "it": "approvare tutto"
+      }
+    },
+    {
+      "id": "time.approvals.correct",
+      "kind": "action",
+      "route": "/time/approvals",
+      "title_key": "time.approvals.correct",
+      "permission": "time.approve",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "freigaben"
+      },
+      "hint": {
+        "de": "Freigegebenen Eintrag mit Begründung korrigieren; er bleibt freigegeben.",
+        "en": "Correct an approved entry with a reason; it stays approved.",
+        "fr": "Corriger une saisie validée avec un motif ; elle reste validée.",
+        "it": "Correggere una registrazione approvata con un motivo; resta approvata."
+      },
+      "keywords": {
+        "de": "korrigieren korrektur begründung",
+        "en": "correct correction reason",
+        "fr": "corriger correction motif",
+        "it": "correggere correzione motivo"
+      }
+    },
+    {
+      "id": "time.reports",
+      "kind": "page",
+      "route": "/time/reports",
+      "title_key": "time.reports.title",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "auswertung"
+      },
+      "hint": {
+        "de": "Stunden nach Projekt, Person, Tätigkeit oder Woche mit verrechenbar, verrechnet und offen.",
+        "en": "Hours by project, person, activity or week with billable, billed and open.",
+        "fr": "Heures par projet, personne, activité ou semaine avec facturable, facturé et ouvert.",
+        "it": "Ore per progetto, persona, attività o settimana con fatturabile, fatturato e aperto."
+      },
+      "keywords": {
+        "de": "auswertung stunden summe projekt person tätigkeit woche",
+        "en": "report hours total project person activity week",
+        "fr": "évaluation heures total projet personne activité semaine",
+        "it": "valutazione ore totale progetto persona attività settimana"
+      }
+    },
+    {
+      "id": "time.reports.csv",
+      "kind": "action",
+      "route": "/time/reports",
+      "title_key": "time.reports.csvTitle",
+      "permission": "time.approve",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "auswertung"
+      },
+      "hint": {
+        "de": "Einträge als verschlüsseltes CSV (ZIP mit Passwort) herunterladen.",
+        "en": "Download entries as an encrypted CSV (ZIP with password).",
+        "fr": "Télécharger les saisies en CSV chiffré (ZIP avec mot de passe).",
+        "it": "Scaricare le registrazioni come CSV cifrato (ZIP con password)."
+      },
+      "keywords": {
+        "de": "csv export excel zeiterfassung",
+        "en": "csv export time tracking",
+        "fr": "csv export saisie du temps",
+        "it": "csv esportazione registrazione tempo"
+      }
+    },
+    {
+      "id": "time.reports.timesheet",
+      "kind": "action",
+      "route": "/time/reports",
+      "title_key": "time.reports.timesheetTitle",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "auswertung"
+      },
+      "hint": {
+        "de": "Stundennachweis als PDF je Projekt oder Person, mit oder ohne Text, Personen und Unterschriftszeilen.",
+        "en": "Timesheet as PDF per project or person, with or without text, people and signature lines.",
+        "fr": "Relevé des heures en PDF par projet ou personne, avec ou sans texte, personnes et lignes de signature.",
+        "it": "Rapporto ore in PDF per progetto o persona, con o senza testo, persone e righe per la firma."
+      },
+      "keywords": {
+        "de": "stundennachweis pdf rapport stundenrapport kunde",
+        "en": "timesheet pdf report customer",
+        "fr": "relevé des heures pdf client",
+        "it": "rapporto ore pdf cliente"
+      }
+    },
+    {
+      "id": "time.suggestions.open",
+      "kind": "action",
+      "route": "/time",
+      "title_key": "time.suggestions.title",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "zeit-aus-terminen"
+      },
+      "hint": {
+        "de": "Termine eines Projekts, an denen du beteiligt warst, als Zeit-Entwürfe übernehmen.",
+        "en": "Take events of a project you took part in as time drafts.",
+        "fr": "Reprendre comme brouillons de temps les rendez-vous d'un projet auxquels tu as participé.",
+        "it": "Riprendere come bozze di tempo gli appuntamenti di un progetto ai quali hai partecipato."
+      },
+      "keywords": {
+        "de": "termin übernehmen vorschlag sitzung zeit",
+        "en": "event take suggestion meeting time",
+        "fr": "rendez-vous reprendre suggestion séance temps",
+        "it": "appuntamento riprendere proposta riunione tempo"
+      }
+    },
+    {
+      "id": "settings.time",
+      "kind": "setting",
+      "route": "/tenant-settings/time",
+      "title_key": "nav.timeSettings",
+      "permission": "time.manage",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "einstellungen"
+      },
+      "hint": {
+        "de": "Tätigkeiten mit Sätzen, abweichende Sätze je Projekt oder Kunde, Rundung (Viertelstunde/6 Minuten) und Monatssperre.",
+        "en": "Activities with rates, different rates per project or customer, rounding (quarter hour/6 minutes) and month lock.",
+        "fr": "Activités avec tarifs, tarifs différents par projet ou client, arrondi (quart d'heure/6 minutes) et verrouillage mensuel.",
+        "it": "Attività con tariffe, tariffe diverse per progetto o cliente, arrotondamento (quarto d'ora/6 minuti) e blocco mensile."
+      },
+      "keywords": {
+        "de": "tätigkeit satz stundensatz rundung viertelstunde monatssperre zeit einstellungen",
+        "en": "activity rate hourly rate rounding month lock time settings",
+        "fr": "activité tarif horaire arrondi verrouillage temps paramètres",
+        "it": "attività tariffa oraria arrotondamento blocco tempo impostazioni"
+      }
+    },
+    {
+      "id": "time.settings.new_activity",
+      "kind": "action",
+      "route": "/tenant-settings/time",
+      "title_key": "time.settings.newActivity",
+      "permission": "time.manage",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "einstellungen"
+      },
+      "hint": {
+        "de": "Neue Tätigkeit mit Standard «verrechenbar» und Satz je Stunde anlegen.",
+        "en": "Create a new activity with default “billable” and hourly rate.",
+        "fr": "Créer une nouvelle activité avec « facturable » par défaut et tarif horaire.",
+        "it": "Creare una nuova attività con «fatturabile» predefinito e tariffa oraria."
+      },
+      "keywords": {
+        "de": "tätigkeit anlegen neu",
+        "en": "new activity create",
+        "fr": "nouvelle activité créer",
+        "it": "nuova attività creare"
+      }
+    },
+    {
+      "id": "time.settings.lock_month",
+      "kind": "action",
+      "route": "/tenant-settings/time",
+      "title_key": "time.settings.lock",
+      "permission": "time.manage",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "einstellungen"
+      },
+      "hint": {
+        "de": "Einen Monat sperren: danach keine Erfassung, Änderung oder Freigabe mehr, Verrechnen bleibt möglich.",
+        "en": "Lock a month: afterwards no recording, change or approval, billing remains possible.",
+        "fr": "Verrouiller un mois : plus de saisie, modification ou validation, la facturation reste possible.",
+        "it": "Bloccare un mese: poi nessuna registrazione, modifica o approvazione, la fatturazione resta possibile."
+      },
+      "keywords": {
+        "de": "monat sperren monatsabschluss sperre",
+        "en": "lock month month end",
+        "fr": "verrouiller mois clôture",
+        "it": "bloccare mese chiusura"
+      }
     }
   ]
 }

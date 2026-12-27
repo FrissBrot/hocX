@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { MobileFab } from "@/components/mobile/mobile-ui";
 import { TimeEntryDialog, type ProxyPerson, type TimeEntryPreset } from "@/components/time/time-entry-dialog";
 import { TimeStatusBadge, isEditable, worstStatus } from "@/components/time/time-status";
+import { TimeSuggestions } from "@/components/time/time-suggestions";
 import { useTimeBase, useTimeError, type TimeBase } from "@/components/time/use-time-base";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
@@ -168,6 +169,15 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
         </div>
       </div>
       {proxyName ? <StatusBanner tone="info" message={t("week.proxyBanner", { name: proxyName })} /> : null}
+      {canTrack && online && !personId && !base.loading ? (
+        <TimeSuggestions
+          base={base}
+          monday={monday}
+          mobile={isMobile}
+          lastActivityId={[...entries, ...previous].sort((a, b) => b.work_date.localeCompare(a.work_date))[0]?.activity?.id ?? null}
+          onTaken={reload}
+        />
+      ) : null}
 
       {base.loading || loading || base.failed || failed ? (
         <LoadState failed={base.failed || failed} onRetry={() => { base.reload(); reload(); }} />

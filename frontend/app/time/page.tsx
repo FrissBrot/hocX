@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { MyTimeView } from "@/components/time/my-time-view";
+import { TimeTabs } from "@/components/time/time-tabs";
 import { AppShell } from "@/components/ui/app-shell";
 import { FeatureNotice } from "@/components/ui/feature-notice";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
@@ -29,6 +30,7 @@ export default async function TimePage() {
   return (
     <AppShell initialSession={session}>
       {access === "read_only" ? <FeatureNotice feature="time_tracking" access={access} /> : null}
+      <TimeTabs active="/time" approvals={access === "full" && can(session, "time.approve")} reports />
       <MyTimeView ownUserId={session.user?.id ?? null} canTrack={access === "full" && can(session, "time.track")} proxyPeople={proxy} />
     </AppShell>
   );

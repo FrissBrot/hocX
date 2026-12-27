@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Zeiterfassung: Freigaben, Auswertung, Einstellungen.** «Zeit › Freigaben» für die Projektleitung (je Person und Woche, Freigeben einzeln, gesammelt oder «Alle freigeben», Zurückweisen mit Grund, Korrigieren mit Begründung, Markierungen bei mehr als 10 h am Tag, Sonntag oder fehlendem Text, Stundenbudget; die eigene Zeit gibt nie die Leitung selbst frei). «Zeit › Auswertung» mit Summen nach Projekt, Person, Tätigkeit oder Woche (verrechenbar, verrechnet, offen), Balken je Woche, verschlüsseltem CSV und Stundennachweis-PDF je Projekt oder Person (mit/ohne Text, Personen, Unterschriftszeilen). «Einstellungen › Zeit» für Tätigkeiten, abweichende Sätze je Projekt oder Kunde, Rundung (Viertelstunde/6 Minuten) und Monatssperre. In «Meine Zeit» schlägt hocX Termine eines Projekts, an denen du beteiligt warst, zum Übernehmen vor – es wird nichts automatisch erfasst.

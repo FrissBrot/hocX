@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1391 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 970
+- Routen gesamt: 1393 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 972
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 55
+- Routen, die Dateiinhalt ausliefern: 56
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -96,6 +96,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/thumbnail` | submission_assignments.get_submission_file_thumbnail | submissions.read |
 | `GET /api/tenant-data-exports/{export_id}/download` | tenant_data_export.download_tenant_data_export | data.export |
 | `POST /api/time/export` | time_tracking.export_entries | time.approve oder time.read_all · Feature time_tracking (lesen) |
+| `POST /api/time/timesheet.pdf` | time_tracking.timesheet_report_pdf | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 
 ## Eigenes Sicherheitsmodell (begründete Ausnahmen)
 
@@ -1290,6 +1291,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/time/report` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `GET /api/time/settings` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `PUT /api/time/settings` | time.manage · Feature time_tracking |
+| `GET /api/time/suggestions` | time.approve oder time.track · Feature time_tracking |
+| `POST /api/time/timesheet.pdf` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `GET /api/todo-assign-groups` | meetings.edit, participants.read |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |

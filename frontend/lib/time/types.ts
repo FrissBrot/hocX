@@ -33,8 +33,10 @@ export type TimeEntry = {
   corrected_at: string | null;
   correction_reason: string | null;
   rate_rappen: number | null;
-  /** Darf diese Person den eingereichten Eintrag freigeben/zurückweisen (Leitung, nie eigene Zeit)? */
+  /** Benutzerführung vom Backend (time_service.abilities): ändern, freigeben/zurückweisen, korrigieren */
+  can_edit?: boolean;
   can_decide?: boolean;
+  can_correct?: boolean;
   lock_version: number;
 };
 

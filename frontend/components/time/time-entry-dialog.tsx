@@ -92,7 +92,8 @@ export function TimeEntryDialog({ base, entry, preset, fixedProjectId, proxyPeop
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const editable = entry === null || isEditable(entry);
+  // Backend sagt, ob diese Person ändern darf (z. B. nicht den Entwurf einer anderen Person); ältere Antworten ohne Feld: Status
+  const editable = entry === null || (entry.can_edit ?? isEditable(entry));
   const locked = base.isLocked(workDate) || (entry !== null && base.isLocked(entry.work_date));
   const readOnly = !editable || locked || !canTrack;
   const activeActivities = base.activities.filter((activity) => activity.archived_at === null || activity.id === activityId);

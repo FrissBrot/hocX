@@ -9478,6 +9478,36 @@
         "time_tracking"
       ]
     },
+    "GET /api/time/suggestions": {
+      "handler": "time_tracking.time_suggestions",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/timesheet.pdf": {
+      "handler": "time_tracking.timesheet_report_pdf",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ],
+      "branches": [
+        "partners.read"
+      ],
+      "serves_files": true
+    },
     "GET /api/todo-assign-groups": {
       "handler": "todo_assign_groups.list_todo_assign_groups",
       "requires": [

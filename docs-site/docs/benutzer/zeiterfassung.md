@@ -67,3 +67,53 @@ In der Projektakte zeigt der Reiter **Zeit** die Kennzahlen (Erfasst, Verrechenb
 Freigegeben), die Summen je Tätigkeit und alle Einträge, die du sehen darfst. Mit **Zeit erfassen** erfasst du
 direkt auf dieses Projekt. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht dort nur die
 eigene Zeit. Die Stunden sind je Eintrag gerundet, wie auf der Rechnung.
+
+## Zeit aus Terminen übernehmen {#zeit-aus-terminen}
+
+Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen
+ohne Absage), zeigt **Meine Zeit** den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.
+**Ansehen** öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst
+du die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. **Nicht mehr
+vorschlagen** blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Hast du am Tag schon
+Zeit auf das Projekt erfasst, erscheint der Termin nicht mehr.
+
+## Freigaben {#freigaben}
+
+Unter **Zeit › Freigaben** prüft die Projektleitung (Recht **Zeit freigeben**) die eingereichte Zeit ihrer
+Projekte, gruppiert je Person und Woche. Oben stehen die Kennzahlen Eingereicht, Freigegeben im laufenden Monat
+und – bei gewähltem Projekt – das Stundenbudget.
+
+- **Freigeben** gibt einen Eintrag frei, **Alle freigeben** alle freigebbaren einer Gruppe; mit den Häkchen lassen
+  sich mehrere auf einmal freigeben oder zurückweisen.
+- **Zurückweisen** verlangt einen Grund; er geht an die Person, die den Eintrag korrigiert und erneut einreicht.
+- Markierungen weisen auf Auffälligkeiten hin: **Mehr als 10 h an einem Tag**, **Eintrag am Sonntag**, **Ohne Text**.
+- **Korrigieren** ändert einen freigegebenen Eintrag (Dauer, Text, verrechenbar) mit Begründung; er bleibt
+  freigegeben. «Verrechenbar» lässt sich vor der Freigabe nur von der Person selbst ändern.
+- Die eigene und selbst erfasste Zeit erscheint nie als freigebbar (Vier-Augen-Prinzip).
+
+## Auswertung und Stundennachweis {#auswertung}
+
+**Zeit › Auswertung** zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,
+Tätigkeit oder Woche mit den Spalten **Davon verrechenbar**, **Verrechnet** und **Offen** (freigegeben,
+verrechenbar, noch nicht verrechnet) und ein Balkendiagramm **Stunden je Woche** mit **Werte als Tabelle**. Ohne
+Freigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.
+
+- **CSV** (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit
+  Passwort herunter.
+- **Stundennachweis** erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit
+  Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne
+  Sätze und Beträge.
+
+## Einstellungen › Zeit {#einstellungen}
+
+Unter **Einstellungen › Zeit** (Recht **Zeiterfassung einrichten**):
+
+- **Tätigkeiten** mit Standard «verrechenbar» und **Satz je Stunde**. Eine verwendete Tätigkeit lässt sich nur
+  archivieren. Über **Abweichende Sätze** gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer
+  Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.
+- **Rundung**: **Viertelstunde** oder **6 Minuten**, je Eintrag kaufmännisch. Die Umstellung gilt für neu erfasste
+  und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.
+- **Monatssperre**: **Monat sperren** friert einen Monat ein (offene Einträge erst nach Rückfrage), **Entsperren**
+  hebt die Sperre auf. Verrechnen bleibt im gesperrten Monat möglich.
+
+Sätze je Person und interne Kostensätze gibt es nicht.
