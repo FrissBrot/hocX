@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.trash_scope import include_trashed
 from app.models import RetentionProposal, StoredFile, SubmissionUpload, TenantRetentionPolicy
-from app.services import contact_exit_blockers, finance_retention_service
+from app.services import contact_exit_blockers, finance_archive_service, finance_retention_service
 
 _logger = logging.getLogger(__name__)
 
@@ -134,6 +134,10 @@ def _candidates(db: Session, policy: TenantRetentionPolicy, *, only: tuple[str, 
     if policy.finance_years and kind in (None, finance_retention_service.KIND):
         only_subject = subject if kind == finance_retention_service.KIND else None
         found += finance_retention_service.due_fiscal_years(db, policy.tenant_id, policy.finance_years, only=only_subject)
+    # Finanz-Archiv (1.19 B0): importierte Altjahre mit derselben Finanzfrist, nie auto_apply (nicht in AUTO_KINDS).
+    if policy.finance_years and kind in (None, finance_archive_service.KIND_RETENTION):
+        only_subject = subject if kind == finance_archive_service.KIND_RETENTION else None
+        found += finance_archive_service.due_batches(db, policy.tenant_id, policy.finance_years, only=only_subject)
     return found
 
 
@@ -322,6 +326,10 @@ def _apply(db: Session, tenant_id: int, kind: str, subject_id: int) -> None:
         # Finanzdaten des Geschäftsjahres (Rechnungen, Zahlungen, Kontoauszugzeilen, Belege) löschen;
         # das Journal bleibt. Mandanten- und buchscharf, idempotent.
         finance_retention_service.delete_fiscal_year_data(db, tenant_id, subject_id)
+        return
+    if kind == finance_archive_service.KIND_RETENTION:
+        # Archivstapel samt Zeilen löschen (mandantenscharf, idempotent; berührt die Buchhaltung nie)
+        finance_archive_service.delete_batch(db, tenant_id, subject_id)
         return
     raise ValueError(f"Unbekannte Art: {kind}")
 

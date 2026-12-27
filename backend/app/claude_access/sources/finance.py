@@ -619,3 +619,53 @@ def finance_dunning(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = N
                    item_count=int(row["item_count"]), sum_rappen=int(row["sum_rappen"]))
         for row in rows
     ]
+
+
+# --- Finanz-Archiv (1.19 B0, Sicht v_assistant_finance_archive aus Migration finance_archive) ---------------------
+
+@dataclass(frozen=True)
+class ArchiveRow:
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    batch_public_id: uuid.UUID
+    year_label: str
+    year_start: date
+    year_end: date
+    imported_on: date
+    category: str
+    account_number: str | None
+    account_name: str | None
+    entry_count: int
+    income_rappen: int
+    expense_rappen: int
+    warning_count: int
+    unreadable_count: int
+
+
+_ARCHIVE_SQL = text(
+    """
+    SELECT book_public_id, book_name, currency, batch_public_id, year_label, year_start, year_end, imported_on, category,
+           account_number, account_name, entry_count, income_rappen, expense_rappen, warning_count, unreadable_count
+    FROM public.v_assistant_finance_archive
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+    ORDER BY book_name, book_public_id, year_start, category
+    """
+)
+
+
+def finance_archive(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = None) -> list[ArchiveRow]:
+    """Je (Buch, Archivjahr, Kategorie) Anzahl, Einnahmen, Ausgaben, auffällige/unlesbare Zeilen. Die Sicht scopt selbst
+    auf den gebundenen Mandanten; nur Aggregate (keine Einzelzeilen, Texte oder Belegnummern)."""
+    rows = db.execute(_ARCHIVE_SQL, {"book": book}).mappings().all()
+    return [
+        ArchiveRow(
+            book_public_id=row["book_public_id"], book_name=row["book_name"], currency=row["currency"],
+            batch_public_id=row["batch_public_id"], year_label=row["year_label"], year_start=row["year_start"],
+            year_end=row["year_end"], imported_on=row["imported_on"], category=row["category"] or "",
+            account_number=row["account_number"], account_name=row["account_name"], entry_count=int(row["entry_count"]),
+            income_rappen=int(row["income_rappen"]), expense_rappen=int(row["expense_rappen"]),
+            warning_count=int(row["warning_count"]), unreadable_count=int(row["unreadable_count"]),
+        )
+        for row in rows
+    ]

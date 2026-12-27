@@ -5551,7 +5551,7 @@ class RetentionProposal(Base):
     __tablename__ = "retention_proposal"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('submission_upload', 'gallery_image', 'finance_year', 'contact_exit')", name="ck_retention_proposal_kind",
+            "kind IN ('submission_upload', 'gallery_image', 'finance_year', 'contact_exit', 'finance_archive')", name="ck_retention_proposal_kind",
         ),
         CheckConstraint("status IN ('open', 'applied', 'dismissed')", name="ck_retention_proposal_status"),
         UniqueConstraint("tenant_id", "kind", "subject_id", name="uq_retention_proposal_subject"),

@@ -65,7 +65,14 @@
     "colAccount": "Compte de trésorerie",
     "changeUp": "▲ forte hausse",
     "changeDown": "▼ forte baisse",
-    "changeNew": "nouveau"
+    "changeNew": "nouveau",
+    "yearsTitle": "Comparaison sur plusieurs années",
+    "includeArchive": "Inclure les années d’archive",
+    "includeArchiveHelp": "Les anciennes comptabilités importées (archive financière) apparaissent hachurées et ne sont pas vérifiées.",
+    "yearsAria": "Recettes et dépenses par exercice ; années d’archive hachurées",
+    "colYear": "Exercice",
+    "archiveLegend": "Archive, non vérifiée",
+    "archiveTick": "{year} (archive)"
   },
   "financeDeficit": "Déficit",
   "financeMonthTooltip": "{month} : {value}",

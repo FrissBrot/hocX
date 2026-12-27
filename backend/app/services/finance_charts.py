@@ -773,3 +773,47 @@ def compute(
         group_id=group.public_id if group is not None else None,
         period=period,
     )
+
+
+# ── Jahresvergleich über mehrere Jahre (1.19 B0) ─────────────────────────────────
+
+
+@dataclass(frozen=True)
+class YearTotal:
+    """Ertrag/Aufwand eines Geschäftsjahrs (Rappen). ``source`` = ``ledger`` (Buchhaltung) oder ``archive``
+    (Finanz-Archiv, ungeprüft) - nie verschmolzen, auch wenn sich Jahre überschneiden."""
+
+    label: str
+    start: date
+    end: date
+    income_rappen: int
+    expense_rappen: int
+    source: str
+
+
+def ledger_years(db: Session, book: FinanceBook, *, currency: str, today: date) -> list[YearTotal]:
+    """Ertrag/Aufwand je Geschäftsjahr des Buchs aus dem Hauptbuch (gleiche Regel wie die Erfolgsrechnung: Ertrag =
+    Haben − Soll der Ertrags-, Aufwand = Soll − Haben der Aufwandkonten, Blattkonten, Zeilen in der Buchwährung). Nur
+    Jahre, die begonnen haben. Archivdaten fliessen hier nie ein."""
+    years = list(db.scalars(
+        select(FiscalYear).where(FiscalYear.tenant_id == book.tenant_id, FiscalYear.book_id == book.id, FiscalYear.start_date <= today)
+        .order_by(FiscalYear.start_date)
+    ))
+    out = []
+    for year in years:
+        income = func.coalesce(func.sum(LedgerLine.credit_rappen - LedgerLine.debit_rappen).filter(LedgerAccount.kind == "income"), 0)
+        expense = func.coalesce(func.sum(LedgerLine.debit_rappen - LedgerLine.credit_rappen).filter(LedgerAccount.kind == "expense"), 0)
+        inc, exp = db.execute(
+            select(income, expense)
+            .select_from(LedgerLine)
+            .join(LedgerEntry, LedgerEntry.id == LedgerLine.entry_id)
+            .join(LedgerAccount, LedgerAccount.id == LedgerLine.ledger_account_id)
+            .where(
+                LedgerLine.tenant_id == book.tenant_id, LedgerLine.book_id == book.id, LedgerLine.currency == currency,
+                LedgerAccount.kind.in_(("income", "expense")), LedgerAccount.is_group.is_(False),
+                LedgerEntry.entry_date >= year.start_date, LedgerEntry.entry_date <= year.end_date,
+            )
+        ).one()
+        out.append(YearTotal(label=year.label, start=year.start_date, end=year.end_date, income_rappen=int(inc),
+                             expense_rappen=int(exp), source="ledger"))
+    return out

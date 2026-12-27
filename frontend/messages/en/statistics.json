@@ -65,7 +65,14 @@
     "colAccount": "Cash account",
     "changeUp": "▲ up sharply",
     "changeDown": "▼ down sharply",
-    "changeNew": "new"
+    "changeNew": "new",
+    "yearsTitle": "Year comparison over the years",
+    "includeArchive": "Include archive years",
+    "includeArchiveHelp": "Imported old accounts (finance archive) are shown hatched and are unverified.",
+    "yearsAria": "Income and expenses per financial year; archive years hatched",
+    "colYear": "Financial year",
+    "archiveLegend": "Archive, unverified",
+    "archiveTick": "{year} (archive)"
   },
   "financeDeficit": "Deficit",
   "financeMonthTooltip": "{month}: {value}",

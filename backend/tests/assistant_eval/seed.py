@@ -742,6 +742,25 @@ def _suppliers(db, world: World, people) -> None:
     world.truth["kreditoren.ueberfaellig"] = sum(1 for item in SUPPLIER_INVOICES if item[3] < 0)
     world.truth["kreditoren.diese_woche"] = sum(1 for item in SUPPLIER_INVOICES if 0 <= item[3] <= 6)
     world.truth["kreditoren.skonto"] = sum(1 for item in SUPPLIER_INVOICES if item[4] is not None and item[4] >= 0)
+    # Finanz-Archiv (1.19 B0): Altjahr 2019 aus einer Excel-Kasse, «Was gaben wir 2019 für Material aus?»
+    from app.models.finance_archive_entities import FinanceArchiveBatch, FinanceArchiveEntry
+
+    batch = FinanceArchiveBatch(tenant_id=world.tenant_id, book_id=book.id, year_label="2019", year_start=date(2019, 1, 1),
+                                year_end=date(2019, 12, 31), source_filename="Kasse 2019.xlsx", source_format="xlsx")
+    db.add(batch)
+    db.flush()
+    for row, (day, text_value, category, rappen) in enumerate(ARCHIVE_2019, start=2):
+        db.add(FinanceArchiveEntry(tenant_id=world.tenant_id, book_id=book.id, batch_id=batch.id, row_number=row,
+                                   entry_date=day, description=text_value, category=category, amount_rappen=rappen))
+    db.flush()
+    world.truth["archiv.2019.material"] = -sum(r for _d, _t, c, r in ARCHIVE_2019 if c == "Material")
+
+
+ARCHIVE_2019 = [
+    (date(2019, 3, 2), "Seile und Blachen", "Material", -18_050),
+    (date(2019, 5, 11), "Zeltreparatur", "Material", -42_000),
+    (date(2019, 1, 15), "Jahresbeiträge", "Beiträge", 240_000),
+]
 
 
 def _lists(db, world: World, people) -> None:

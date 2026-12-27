@@ -12124,3 +12124,19 @@ p.assignment-visibility-note-inline { margin: var(--space-1) 0 0; padding-top: 0
   margin: 0;
   padding-left: var(--space-4);
 }
+
+/* Finanz-Archiv im Jahresvergleich (1.19 B0): Archivjahre schraffiert mit gestricheltem Rand, Legende mit Muster
+   (nicht nur über die Farbe unterscheidbar). */
+.fd-years { display: grid; gap: var(--space-3); }
+.fd-swatch {
+  display: inline-block;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+.fd-swatch-income { background: var(--chart-1); }
+.fd-swatch-expense { background: var(--chart-2); }
+.fd-swatch-archive {
+  border: 1px dashed var(--text);
+  background: repeating-linear-gradient(45deg, var(--text) 0 2px, transparent 2px 5px);
+}

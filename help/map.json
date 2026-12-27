@@ -842,6 +842,30 @@
       }
     },
     {
+      "id": "statistics.finance_years",
+      "kind": "action",
+      "route": "/statistics",
+      "title_key": "statistics.financeCharts.yearsTitle",
+      "permission": "finances.read",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/statistik/",
+        "anchor": "jahresvergleich-uber-die-jahre"
+      },
+      "hint": {
+        "de": "Jahresvergleich über die Jahre: Einnahmen und Ausgaben je Geschäftsjahr; Archivjahre schraffiert und per Schalter ausblendbar.",
+        "en": "Year comparison over the years: income and expenses per financial year; archive years hatched and can be hidden with a switch.",
+        "fr": "Comparaison sur plusieurs années : recettes et dépenses par exercice ; années d’archive hachurées, masquables par un interrupteur.",
+        "it": "Confronto negli anni: entrate e uscite per esercizio; anni d’archivio tratteggiati e nascondibili con un interruttore."
+      },
+      "keywords": {
+        "de": "jahresvergleich mehrjahr archiv schraffiert jahre",
+        "en": "year comparison multi-year archive hatched",
+        "fr": "comparaison annuelle plusieurs années archive",
+        "it": "confronto annuale pluriennale archivio"
+      }
+    },
+    {
       "id": "finances.transfer",
       "kind": "action",
       "route": "/finances",
@@ -935,6 +959,54 @@
         "en": "confirm handover accept freeze",
         "fr": "confirmer remise figer",
         "it": "confermare consegna congelare"
+      }
+    },
+    {
+      "id": "finances.archive",
+      "kind": "page",
+      "route": "/finances/archive",
+      "title_key": "nav.financeArchive",
+      "permission": "finances.read",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzarchiv/",
+        "anchor": "archiv-ansehen"
+      },
+      "hint": {
+        "de": "Finanz-Archiv: alte Buchhaltungen aus Excel oder CSV als Archiv ansehen – für Statistik und Kontrolle, nicht Teil der Buchhaltung (ungeprüft).",
+        "en": "Finance archive: view old accounts from Excel or CSV as an archive – for statistics and review, not part of the accounts (unverified).",
+        "fr": "Archive financière : consulter d’anciennes comptabilités Excel ou CSV en archive – pour la statistique et le contrôle, hors comptabilité (non vérifiée).",
+        "it": "Archivio finanziario: consultare vecchie contabilità da Excel o CSV come archivio – per statistiche e controllo, fuori dalla contabilità (non verificato)."
+      },
+      "keywords": {
+        "de": "archiv alte buchhaltung excel kassenbuch altjahre ungeprüft",
+        "en": "archive old accounts excel cash book past years unverified",
+        "fr": "archive ancienne comptabilité excel livre de caisse non vérifiée",
+        "it": "archivio vecchia contabilità excel libro cassa non verificato"
+      }
+    },
+    {
+      "id": "finances.archive.import",
+      "kind": "action",
+      "route": "/finances/archive",
+      "title_key": "finances.archive.importButtonOpen",
+      "permission": "finances.manage",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzarchiv/",
+        "anchor": "alte-buchhaltung-importieren"
+      },
+      "hint": {
+        "de": "Alte Buchhaltung importieren: Datei wählen, Spalten zuordnen, Auffälligkeiten prüfen; je Geschäftsjahr ein Archiv, ein neuer Import ersetzt den alten.",
+        "en": "Import old accounts: choose a file, map the columns, check the issues; one archive per financial year, a new import replaces the old one.",
+        "fr": "Importer une ancienne comptabilité : choisir le fichier, associer les colonnes, vérifier les anomalies ; une archive par exercice, un nouvel import remplace l’ancien.",
+        "it": "Importare una vecchia contabilità: scegliere il file, associare le colonne, verificare le anomalie; un archivio per esercizio, un nuovo import sostituisce il precedente."
+      },
+      "keywords": {
+        "de": "importieren excel csv alte kasse archiv hochladen",
+        "en": "import excel csv old cash archive upload",
+        "fr": "importer excel csv ancienne caisse archive",
+        "it": "importare excel csv vecchia cassa archivio"
       }
     },
     {

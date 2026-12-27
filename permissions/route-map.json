@@ -3731,6 +3731,51 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/archive": {
+      "handler": "finance_archive.list_archive",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
+    "POST /api/finance/archive/imports": {
+      "handler": "finance_archive.import_archive",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/finance/archive/preview": {
+      "handler": "finance_archive.preview_archive",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/finance/archive/{batch_id}": {
+      "handler": "finance_archive.delete_archive",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/finance/archive/{batch_id}": {
+      "handler": "finance_archive.get_archive",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
     "GET /api/finance/assets": {
       "handler": "finance_assets.list_assets",
       "requires": [
@@ -8006,6 +8051,15 @@
     },
     "GET /api/statistics/finance-charts": {
       "handler": "finance_charts.get_finance_charts",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
+    "GET /api/statistics/finance-years": {
+      "handler": "finance_archive.finance_years",
       "requires": [
         "finances.read"
       ],
