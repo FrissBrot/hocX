@@ -411,6 +411,7 @@
     "project_linked_elsewhere": "Der Eintrag gehört zu einem anderen Projekt, das du nicht siehst.",
     "project_linked_elsewhere_ended": "Der Eintrag gehört zu einem beendeten Projekt.",
     "project_link_item_frozen": "Pendenzen eines abgeschlossenen Protokolls lassen sich nicht mehr zuordnen.",
-    "project_link_item_not_found": "Eintrag nicht gefunden oder nicht bearbeitbar."
+    "project_link_item_not_found": "Eintrag nicht gefunden oder nicht bearbeitbar.",
+    "project_time_open": "Zuerst die Zeit einreichen und freigeben: Entwürfe und eingereichte Zeit sperren den Abschluss."
   }
 }

@@ -411,6 +411,7 @@
     "project_linked_elsewhere": "L’elemento appartiene a un altro progetto che non vedi.",
     "project_linked_elsewhere_ended": "L’elemento appartiene a un progetto terminato.",
     "project_link_item_frozen": "I compiti di un verbale concluso non si possono più collegare.",
-    "project_link_item_not_found": "Elemento non trovato o non modificabile."
+    "project_link_item_not_found": "Elemento non trovato o non modificabile.",
+    "project_time_open": "Prima invia e approva il tempo: bozze e tempo inviato bloccano la conclusione."
   }
 }
