@@ -131,6 +131,21 @@
 }
 
 /* ── Akte: Kopf ────────────────────────────────────────────────────── */
+/* Grid-Kinder dürfen schrumpfen (sonst drücken Reiter und Tabellen die Seite am Handy breiter) */
+.project-file > *,
+.projects-page > * {
+  min-width: 0;
+}
+
+.project-file .tabs-list {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.project-file .tabs-trigger {
+  flex-shrink: 0;
+}
+
 .project-breadcrumb {
   font-size: var(--text-sm);
 }
