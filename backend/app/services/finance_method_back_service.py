@@ -14,8 +14,8 @@ Regeln (Brief Nr. 91, Entscheid «blockieren bis erledigt», Finanz-Review 27.12
   Überzahlungen, jedes Bilanzkonto ausser Geldkonten und Eigenkapital mit Saldo ≠ 0 (Debitoren, Kreditoren,
   Abgrenzungen, Anlagen, MWST, Darlehen …) und Buchungen der doppelten Buchhaltung ab dem Stichtag.
 * **Nichts wird umgebucht.** Die Umstellung ändert nur die Methode und hält ``cashbook_since`` fest. Abgeschlossene Jahre
-  bleiben in ihrer Methode (Bilanz, Erfolgsrechnung, Journal lesbar). Ab ``cashbook_since`` verhindert die Datenbank
-  jede Buchung der doppelten Buchhaltung (Trigger ``hocx_ledger_entry_cashbook_guard``, HX030); Rechnungen und
+  bleiben in ihrer Methode (Bilanz, Erfolgsrechnung, Journal lesbar). Nach der Umstellung verhindert die Datenbank
+  jede neue Buchung der doppelten Buchhaltung, an jedem Datum (auch in einem wiedereröffneten Vorjahr) (Trigger ``hocx_ledger_entry_cashbook_guard``, HX030); Rechnungen und
   Lieferantenrechnungen aus der Doppel-Zeit lassen sich im Kassenbuch nicht mehr ändern (``double_era_invoice``).
   Salden vorher = nachher (Tests). Der Integritätslauf ``finance_method_consistency`` meldet Verstösse.
 
@@ -189,8 +189,9 @@ def request(db: Session, book: FinanceBook, *, understood: bool, actor_user_id: 
     Buch (wie der Jahresabschluss), prüft alles erneut; bei einem Hindernis nichts geändert (``blocked``). Flush."""
     if not understood:
         raise MethodBackError("Bitte bestätigen: «Ich habe verstanden».", code="not_understood")
-    book = lock_row(db, book)
+    # Sperrreihenfolge wie die Buchungsdienste (erst Beratungssperre je Buch, dann Zeile) - keine Verklemmung (Review N2)
     fiscal_year_service._lock(db, book.id)
+    book = lock_row(db, book)
     today = today or swiss_today()
     result = check(db, book, today=today)
     if not result.allowed:

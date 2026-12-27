@@ -1010,6 +1010,7 @@
       "default_archived": "Le livre par défaut ne peut pas être archivé.",
       "archived": "Un livre archivé ne peut pas être le livre par défaut.",
       "default_missing": "Le livre par défaut n'a pas pu être créé.",
+      "accounting_disabled": "Activez d’abord la comptabilité de l’organisation.",
       "generic": "L'action a échoué."
     },
     "methodBack": {

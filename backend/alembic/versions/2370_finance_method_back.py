@@ -12,8 +12,9 @@ Mockup Nr. 91 Fassung 2). Nichts wird umgebucht:
   eines Geschäftsjahrs des Buchs ist, alle früheren Jahre abgeschlossen sind, ab dort keine Buchung der doppelten
   Buchhaltung besteht und alle Bilanzkonten ausser Geldkonten und Eigenkapital ausgeglichen sind (ohne Stichtag bleibt
   die bisherige Sperre); ``cashbook_since`` eines Kassenbuchs ist danach fest;
-* Trigger ``hocx_ledger_entry_cashbook_guard`` (HX030): in einem Kassenbuch mit ``cashbook_since`` keine Buchung der
-  doppelten Buchhaltung (Hauptbuch-Buchung ohne einfache Kassenbuch-Buchung) ab diesem Tag - weder neu noch verschoben.
+* Trigger ``hocx_ledger_entry_cashbook_guard`` (HX030): in einem Kassenbuch mit ``cashbook_since`` keine neue oder
+  verschobene Buchung der doppelten Buchhaltung (Hauptbuch-Buchung ohne einfache Kassenbuch-Buchung), an keinem Datum
+  (auch nicht in einem wiedereröffneten Vorjahr).
 
 Bestand: alle neuen Spalten leer, keine Datenänderung (Qualitätsregel Finanzen 10).
 """
@@ -38,8 +39,11 @@ BEGIN
     -- FOR SHARE ohne Methodenfilter: wartet auf eine laufende Umstellung (FOR UPDATE der Buchzeile) und liest danach
     -- deren Stand (sonst rutschte eine Buchung zwischen Prüfung und Umstellung durch)
     SELECT method, cashbook_since INTO book_method, since FROM public.finance_book WHERE id = NEW.book_id FOR SHARE;
-    IF book_method = 'cashbook' AND since IS NOT NULL AND NEW.entry_date >= since THEN
-        RAISE EXCEPTION 'HX030: Das Buch führt ab % ein Kassenbuch (keine Buchung der doppelten Buchhaltung)', since
+    -- An jedem Datum: auch ein wiedereröffnetes Vorjahr bekommt im umgestellten Buch keine doppische Buchung mehr (sonst
+    -- entstünden dort neue Bilanzsalden, die das Kassenbuch nicht kennt; Finanz-Review N1). Vor dem Stichtag sind beim
+    -- Umstellen alle Jahre abgeschlossen, es fällt also nichts Legitimes weg.
+    IF book_method = 'cashbook' AND since IS NOT NULL THEN
+        RAISE EXCEPTION 'HX030: Das Buch führt seit % ein Kassenbuch (keine Buchung der doppelten Buchhaltung)', since
             USING ERRCODE = 'P0001';
     END IF;
     RETURN NEW;

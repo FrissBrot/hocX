@@ -1010,6 +1010,7 @@
       "default_archived": "The default book cannot be archived.",
       "archived": "An archived book cannot be the default.",
       "default_missing": "The default book could not be created.",
+      "accounting_disabled": "Turn on the organisation’s accounting first.",
       "generic": "The action failed."
     },
     "methodBack": {

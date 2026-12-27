@@ -1010,6 +1010,7 @@
       "default_archived": "Das Standard-Buch kann nicht archiviert werden.",
       "archived": "Ein archiviertes Buch kann nicht Standard sein.",
       "default_missing": "Standard-Buch konnte nicht angelegt werden.",
+      "accounting_disabled": "Zuerst die Buchhaltung der Organisation einschalten.",
       "generic": "Die Aktion ist fehlgeschlagen."
     },
     "methodBack": {

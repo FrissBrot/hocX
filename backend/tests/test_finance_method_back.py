@@ -116,6 +116,16 @@ def test_immediate_switch_changes_nothing_and_locks_journal(db):
         _journal(db, fresh, admin, swiss_today(), [("prepaid_expenses", 100, 0), ("material", 0, 100)])
     assert "HX030" in str(exc.value)
     nested.rollback()
+    # Auch ein wiedereröffnetes Vorjahr bekommt keine doppische Buchung mehr (Finanz-Review N1)
+    prior = db.scalar(select(FiscalYear).where(FiscalYear.book_id == book.id, FiscalYear.end_date < year.start_date)
+                      .order_by(FiscalYear.start_date.desc()).limit(1))
+    fiscal_year_service.reopen_year(db, tenant.id, book.id, prior.public_id, actor_user_id=admin.user_id, reason="Test")
+    db.flush()
+    nested = db.begin_nested()
+    with pytest.raises(DBAPIError) as exc:
+        _journal(db, fresh, admin, last_year, [("material", 1_000, 0), ("accrued_liabilities", 0, 1_000)])
+    assert "HX030" in str(exc.value)
+    nested.rollback()
     # Stichtag eines Kassenbuchs ist fest
     nested = db.begin_nested()
     with pytest.raises(DBAPIError):

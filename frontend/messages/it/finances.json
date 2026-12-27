@@ -1010,6 +1010,7 @@
       "default_archived": "Il libro predefinito non può essere archiviato.",
       "archived": "Un libro archiviato non può essere quello predefinito.",
       "default_missing": "Impossibile creare il libro predefinito.",
+      "accounting_disabled": "Attivare prima la contabilità dell’organizzazione.",
       "generic": "Azione non riuscita."
     },
     "methodBack": {

@@ -62,7 +62,7 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false, accountin
       : "";
     const known = new Set([
       "name_invalid", "method_invalid", "chart_required", "chart_invalid", "not_found",
-      "default_archived", "archived", "default_missing",
+      "default_archived", "archived", "default_missing", "accounting_disabled",
     ]);
     return known.has(code) ? t(`books.errors.${code}`) : t("books.errors.generic");
   }
