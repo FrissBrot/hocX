@@ -48,7 +48,7 @@ test.describe("Zeiterfassung: Meine Zeit", () => {
 
     await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
     const dialog = page.getByRole("dialog", { name: "Zeit erfassen" });
-    await dialog.getByRole("button", { name: "Projekt wählen" }).click();
+    await dialog.getByRole("button", { name: "Projekt", exact: true }).click();
     await page.getByRole("option", { name: new RegExp(projectTitle) }).click();
     await dialog.getByRole("button", { name: "Montage" }).click();
     await dialog.getByLabel(/^Dauer/).fill("1:30");
@@ -87,7 +87,7 @@ test.describe("Zeiterfassung: Meine Zeit", () => {
     await expect(page.locator(".time-week-strip")).toBeVisible();
     await page.getByRole("button", { name: "Zeit erfassen" }).click();
     const sheet = page.getByRole("dialog", { name: "Zeit erfassen" });
-    await sheet.getByRole("button", { name: "Projekt wählen" }).click();
+    await sheet.getByRole("button", { name: "Projekt", exact: true }).click();
     await page.getByRole("option", { name: new RegExp(projectTitle) }).click();
     await sheet.getByRole("button", { name: "Montage" }).click();
     await sheet.getByRole("button", { name: "0:30" }).click();
