@@ -20,6 +20,7 @@ import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceBook, FiscalYear, JournalEntry, JournalList, JournalSource, JournalTemplate, LedgerAccountNode } from "@/types/api";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 type Props = {
   books: FinanceBook[];
@@ -286,7 +287,7 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
           templates={templates}
           currency={currency}
           bk={(path) => withBook(path, bookQ)}
-          initialDate={new Date().toISOString().slice(0, 10)}
+          initialDate={swissDateToday()}
           initialTemplate={modalTemplate}
           onClose={() => { setModalOpen(false); setModalTemplate(null); }}
           onSaved={onCreated}

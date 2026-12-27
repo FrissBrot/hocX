@@ -10,11 +10,12 @@ import { getAndDownload } from "@/lib/download";
 import { useToast } from "@/contexts/toast-context";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { MyInvoice } from "@/types/api";
+import { isDueDatePassed } from "@/lib/invoices/overdue";
 
 function isOverdue(invoice: MyInvoice): boolean {
   if (!invoice.due_date || invoice.open_rappen <= 0) return false;
   if (invoice.status !== "issued" && invoice.status !== "partially_paid") return false;
-  return invoice.due_date < new Date().toISOString().slice(0, 10);
+  return isDueDatePassed(invoice.due_date);
 }
 
 function useMoney() {

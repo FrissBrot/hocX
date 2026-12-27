@@ -17,11 +17,13 @@ import { useToast } from "@/contexts/toast-context";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils/format";
 import type { FinanceAccount, InvoiceRead } from "@/types/api";
+import { isDueDatePassed } from "@/lib/invoices/overdue";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 type ActionModal = "none" | "pay" | "credit" | "cancel";
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 /**
@@ -77,7 +79,7 @@ export function InvoiceDetail({
   const canCancel = status === "issued";
   const canPdf = status !== "draft";
   const openPositive = invoice.open_rappen > 0;
-  const pastDue = invoice.due_date ? invoice.due_date < todayIso() : false;
+  const pastDue = isDueDatePassed(invoice.due_date);
   const overdue = !!invoice.due_date && openPositive && (status === "issued" || status === "partially_paid") && pastDue;
 
   useEffect(() => {

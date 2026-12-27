@@ -23,6 +23,7 @@ import type {
   LedgerAccountChart,
   LedgerAccountNode,
 } from "@/types/api";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 type RecipientMode = "member" | "third_party";
 type Language = "de" | "en" | "fr" | "it";
@@ -35,7 +36,7 @@ function toRappen(input: string): number | null {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 /** ISO-Datum um Tage verschieben (reine Anzeige, UTC-stabil). */
