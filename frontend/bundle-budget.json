@@ -661,6 +661,11 @@
       "css_gzip_kb": 54,
       "css_raw_kb": 317
     },
+    "/projects/settings": {
+      "js_gzip_kb": 298,
+      "css_gzip_kb": 46,
+      "css_raw_kb": 275
+    },
     "/protected-download": {
       "js_gzip_kb": 289,
       "css_gzip_kb": 44,
