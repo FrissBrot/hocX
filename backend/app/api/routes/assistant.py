@@ -45,7 +45,7 @@ from app.core.security import CurrentUser, get_current_user, require_feature, re
 from app.services.audit_service import AuditService
 from app.core.offload import run_coroutine_in_thread
 from app.api.routes.events import EventFreeImportTextRequest
-from app.schemas.event import EventFreeImportAnalysis
+from app.schemas.event import EventFreeImportAiReplay, EventFreeImportAnalysis
 
 router = APIRouter()
 audit = AuditService()
@@ -105,6 +105,9 @@ class TenantImportUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool
+    # 1.19 I5: «Bei Bedarf mit KI deuten» (None = unverändert); Einschalten nur mit bestätigtem Hinweis
+    ai_enabled: bool | None = None
+    ai_acknowledged: bool = False
 
 
 class TenantUpdate(BaseModel):
@@ -135,7 +138,9 @@ def _status(db: Session, user: CurrentUser) -> dict:
             "history_days": history.retention_days(db, user.current_tenant_id, platform.history_max_days),
             # Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag, Ziele (heute nur Termine)
             "import_available": importable,
-            "import_targets": ["events"] if importable else []}
+            "import_targets": ["events"] if importable else [],
+            # 1.19 I5: KI-Deutung von Importen möglich (Angebot je Datei in der Antwort der Deutung)
+            "import_ai_available": importable and settings_service.import_ai_reason(db, user, platform) is None}
 
 
 @router.get("/assistant/status")
@@ -143,7 +148,7 @@ def get_assistant_status(db: Session = Depends(get_db), user: CurrentUser = Depe
     if not user.can(P.ASSISTANT_USE):
         return {"available": False, "reason": "permission_missing", "max_question_chars": 0, "data_available": False,
                 "data_confidential": False, "tariffs": {}, "history_days": 0, "quota": None, "import_available": False,
-                "import_targets": []}
+                "import_targets": [], "import_ai_available": False}
     return _status(db, user)
 
 
@@ -304,7 +309,11 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
         # Verlauf (1630): Wahl der Organisation und Obergrenze der Plattform
         "history": {"days": int(row.history_days) if row is not None else 0, "max_days": platform.history_max_days},
         # Importe über den Assistenten (1.19 I4): Schalter der Organisation, Ziele
-        "import": {"enabled": bool(row and row.import_enabled), "targets": ["events"]},
+        "import": {"enabled": bool(row and row.import_enabled), "targets": ["events"],
+                   # 1.19 I5: KI-Deutung (Schalter, Grund falls nicht angeboten, Tarif wie eine Datenfrage)
+                   "ai_enabled": bool(row and row.import_ai_enabled),
+                   "ai_offer_reason": settings_service.import_ai_offer_reason(db, user, platform),
+                   "ai_tariff": platform.models.I.tariff},
     }
 
 
@@ -384,17 +393,32 @@ def put_assistant_tenant_import(payload: TenantImportUpdate, db: Session = Depen
     Funktion, angebotenem Assistenten und frischer Anmeldung. Ohne eigene Bestätigung: nichts geht an den
     Anbieter, die Deutung ist lokal, angelegt wird nur über den Import mit dem Recht der Person."""
     require_permission(user, P.SETTINGS_MANAGE)
-    if payload.enabled:
+    previous = settings_service.tenant_row(db, user.current_tenant_id)
+    was_enabled = bool(previous and previous.import_enabled)
+    was_ai = bool(previous and previous.import_ai_enabled)
+    ai_on = bool(payload.enabled and payload.ai_enabled and not was_ai)
+    if payload.enabled and (not was_enabled or ai_on):
         require_feature(user, F.ASSISTANT)
         reason = settings_service.offer_reason(db, user)
         if reason is not None:
             raise _unavailable(reason)
+    if ai_on:
+        # 1.19 I5: KI-Deutung schickt künftig Spaltenprofile und pseudonymisierten Text an den Anbieter
+        reason = settings_service.import_ai_offer_reason(db, user)
+        if reason is not None:
+            raise _unavailable(reason)
+        if not payload.ai_acknowledged:
+            raise HTTPException(status_code=422, detail={"code": "assistant_ack_required", "message": "Hinweis bestätigen", "params": {}})
+    if payload.enabled and (not was_enabled or ai_on):
         # Neue Möglichkeit für alle Personen der Organisation: frische Anmeldung wie bei den anderen Schaltern
         require_recent_auth(user, kind=ADMIN, action="assistant.tenant_import_enable")
-    previous = settings_service.tenant_row(db, user.current_tenant_id)
     settings_service.set_tenant_import(db, user.current_tenant_id, payload.enabled, actor_user_id=user.user_id)
+    if payload.ai_enabled is not None:
+        settings_service.set_tenant_import_ai(db, user.current_tenant_id, bool(payload.ai_enabled and payload.enabled), actor_user_id=user.user_id)
+    current = settings_service.tenant_row(db, user.current_tenant_id)
     audit.log(db, action="assistant.tenant_import_updated", actor=user, tenant_id=user.current_tenant_id, entity_type="assistant_tenant",
-              details={"enabled": payload.enabled, "previous": bool(previous and previous.import_enabled)})
+              details={"enabled": payload.enabled, "previous": was_enabled,
+                       "ai_enabled": bool(current and current.import_ai_enabled), "ai_previous": was_ai})
     db.commit()
     return _tenant(db, user)
 
@@ -416,10 +440,59 @@ def _require_import(db: Session, user: CurrentUser) -> None:
                                                      "params": {"reason": reason}})
 
 
-@router.post("/assistant/import/analyze-text", response_model=EventFreeImportAnalysis)
-def assistant_import_text(payload: EventFreeImportTextRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Eingefügter Text im Dock (E13) → Terminvorschlag, lokal gedeutet (I2)."""
+class AssistantImportTextRequest(EventFreeImportTextRequest):
+    """Text im Dock (E13) und Wunsch zur KI-Deutung (1.19 I5): ``ai`` = jetzt mit KI deuten, ``ai_ack`` = der
+    Bestätigungssatz für diesen Text wurde gezeigt und bestätigt (E5), ``ai_replay`` = Ergebnis einer früheren
+    KI-Deutung desselben Texts (Antworten auf Rückfragen, ohne neuen Aufruf)."""
+
+    ai: bool = False
+    ai_ack: bool = False
+    ai_replay: EventFreeImportAiReplay | None = None
+
+
+def _parse_replay(raw: str) -> dict | None:
+    if not raw:
+        return None
+    if len(raw) > 100_000:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "ai_replay ist zu lang"})
+    try:
+        return EventFreeImportAiReplay.model_validate_json(raw).model_dump()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": "import_options_invalid", "message": "ai_replay ist ungültig"}) from exc
+
+
+def _analysis_error(exc: ValueError) -> HTTPException:
+    from app.services import event_free_import
+
+    code = str(exc) if str(exc) in event_free_import.ERROR_CODES else "free_import_unreadable"
+    return HTTPException(status_code=400, detail={"code": code, "message": code})
+
+
+def _with_ai(db: Session, user: CurrentUser, grid: list[list[str]], request, *, filename: str | None, answers,
+             uncertain: set[int] | None = None, reading: dict | None = None) -> dict:
+    """Lokale Deutung (I2/I3) und - wenn freigegeben, nötig und bestätigt - die KI-Deutung (I5, ``import_ai``).
+    Beides nur als Vorschlag; angelegt wird erst über ``POST /events/import-rows``."""
     from app.api.routes import events as event_routes
+    from app.assistant import import_ai
+    from app.services import event_free_import
+
+    def analyze(*, grid: list[list[str]] = grid, evidence=None, ai_roles=None, ai_header_index=None) -> dict:
+        try:
+            return event_free_import.analyze(
+                db, user, grid, source="assistant", filename=filename, answers=answers.as_answers(), uncertain_source_rows=uncertain,
+                reading=reading, ai_roles=ai_roles, ai_header_index=ai_header_index, evidence=evidence,
+                **event_routes._import_scope(user, None),
+            )
+        except ValueError as exc:
+            raise _analysis_error(exc) from exc
+
+    return import_ai.augment(db, user, grid, analyze(), request, analyze)
+
+
+@router.post("/assistant/import/analyze-text", response_model=EventFreeImportAnalysis)
+def assistant_import_text(payload: AssistantImportTextRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eingefügter Text im Dock (E13) → Terminvorschlag, lokal gedeutet (I2), auf Wunsch mit KI (I5, Form B)."""
+    from app.assistant import import_ai
     from app.services import event_free_import, tabular_import
 
     _require_import(db, user)
@@ -428,40 +501,55 @@ def assistant_import_text(payload: EventFreeImportTextRequest, db: Session = Dep
         grid = event_free_import.grid_from_text(payload.text)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"code": f"free_import_{exc}", "message": str(exc)}) from exc
-    return event_routes._free_analysis(db, user, grid, source="assistant", filename=None, answers=payload.answers)
+    request = import_ai.Request(run=payload.ai, acknowledged=payload.ai_ack,
+                                replay=payload.ai_replay.model_dump() if payload.ai_replay else None)
+    return _with_ai(db, user, grid, request, filename=None, answers=payload.answers)
 
 
 @router.post("/assistant/import/analyze-file", response_model=EventFreeImportAnalysis)
 async def assistant_import_file(
     file: UploadFile = File(...),
     answers: str = Form(default=""),
+    ai: bool = Form(default=False),
+    ai_ack: bool = Form(default=False),
+    ai_replay: str = Form(default=""),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    return await run_coroutine_in_thread(_assistant_import_file_impl, file=file, answers=answers, db=db, user=user)
+    return await run_coroutine_in_thread(_assistant_import_file_impl, file=file, answers=answers, ai=ai, ai_ack=ai_ack,
+                                         ai_replay=ai_replay, db=db, user=user)
 
 
 async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
     file: UploadFile = File(...),
     answers: str = Form(default=""),
+    ai: bool = Form(default=False),
+    ai_ack: bool = Form(default=False),
+    ai_replay: str = Form(default=""),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Datei im Dock → Terminvorschlag: Excel/CSV/Text über die Tabellen-Sandbox (I2), Foto/PDF über die lokale
-    Texterkennung (I3). Höchstens 10 Dateien je Stunde und Person; nichts wird gespeichert."""
+    Texterkennung (I3), auf Wunsch mit KI (I5: Tabellen nur als Spaltenprofil, Text aus Bildern pseudonymisiert, das
+    Bild selbst nie). Höchstens 10 Dateien je Stunde und Person; nichts wird gespeichert."""
     from app.api.routes import events as event_routes
+    from app.assistant import import_ai
     from app.core.csv_limits import CsvTooManyRows
     from app.core.rate_limit import enforce_rate_limit
-    from app.services import event_free_import, event_image_import, tabular_import
+    from app.services import event_image_import, tabular_import
 
     _require_import(db, user)
     parsed_answers = event_routes._parse_answers(answers if isinstance(answers, str) else "")
+    request = import_ai.Request(run=ai is True, acknowledged=ai_ack is True, replay=_parse_replay(ai_replay if isinstance(ai_replay, str) else ""))
     tabular_import.prepare_import(db, user)
     raw_bytes = await tabular_import.read_upload_limited(file, event_image_import.MAX_IMAGE_BYTES)
     if raw_bytes is None:
         raise HTTPException(status_code=413, detail={"code": "free_import_image_too_large", "message": "too large",
                                                      "params": {"max_mb": event_image_import.MAX_IMAGE_BYTES // 1024 // 1024}})
-    enforce_rate_limit(f"assistant-import:{user.user_id}", limit=IMPORT_FILES_PER_HOUR, period_seconds=3600, fail_open=True)
+    # Dieselbe Datei erneut mit KI deuten (bestätigt, freigegeben) zählt auf die eigene Grenze der KI-Deutung
+    # (``import_ai.AI_FILES_PER_HOUR``), nicht ein zweites Mal auf die Dateigrenze
+    if not import_ai.runnable(db, user, request):
+        enforce_rate_limit(f"assistant-import:{user.user_id}", limit=IMPORT_FILES_PER_HOUR, period_seconds=3600, fail_open=True)
     if event_image_import.is_image_or_pdf(raw_bytes, file.filename):
         # Texterkennung: gemeinsame Grenze mit dem Bild-Import der Terminseite (nicht 10 + 10 je Stunde)
         from app.api.routes.events import IMAGE_RATE_LIMIT, IMAGE_RATE_PERIOD_SECONDS
@@ -472,14 +560,8 @@ async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_th
         except event_image_import.ImageImportError as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
         uncertain = {index + 1 for index in reading.layout.low_confidence_rows()}
-        try:
-            return event_free_import.analyze(
-                db, user, reading.layout.grid, source="assistant", filename=file.filename, answers=parsed_answers.as_answers(),
-                uncertain_source_rows=uncertain, reading=reading.summary(), **event_routes._import_scope(user, None),
-            )
-        except ValueError as exc:
-            code = str(exc) if str(exc) in event_free_import.ERROR_CODES else "free_import_unreadable"
-            raise HTTPException(status_code=400, detail={"code": code, "message": code}) from exc
+        return _with_ai(db, user, reading.layout.grid, request, filename=file.filename, answers=parsed_answers, uncertain=uncertain,
+                        reading=reading.summary())
     if len(raw_bytes) > tabular_import.MAX_TABULAR_IMPORT_BYTES:
         max_mb = tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024
         raise HTTPException(status_code=413, detail={"code": "tabular_too_large", "message": "too large", "params": {"max_mb": max_mb}})
@@ -489,7 +571,7 @@ async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_th
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except tabular_import.TabularImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
-    return event_routes._free_analysis(db, user, grid, source="assistant", filename=file.filename, answers=parsed_answers)
+    return _with_ai(db, user, grid, request, filename=file.filename, answers=parsed_answers)
 
 
 @router.put("/assistant/tenant/history")

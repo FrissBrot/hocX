@@ -58,7 +58,8 @@
         "R": "R · Routing",
         "S": "S · Help",
         "M": "M · Data",
-        "L": "L · Thorough"
+        "L": "L · Thorough",
+        "I": "I · Import interpretation"
       },
       "model": "Model",
       "fallback": "Fallback",
@@ -184,7 +185,9 @@
       "needsConfirmation": "First enter the date and reference of the confirmation.",
       "pledgeTitle": "Data questions · provider confirmation",
       "confirmedBadge": "Confirmed on {date}",
-      "notConfirmedBadge": "Not confirmed"
+      "notConfirmedBadge": "Not confirmed",
+      "importAi": "AI interpretation of imports",
+      "importAiHelp": "Separate release. Before switching on, check that the provider's confirmation also covers text from files. Organisations switch AI interpretation on themselves."
     }
   }
 }

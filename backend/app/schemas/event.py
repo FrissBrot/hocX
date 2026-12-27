@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, time
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import object_session
@@ -297,6 +297,8 @@ class EventImportPreviewRow(BaseModel):
     raw: str | None = None
     series_id: str | None = None
     notes: list[EventImportWarning] = []
+    # KI-Deutung Form B (1.19 I5): Zeile des Texts, aus der die KI diesen Termin gelesen hat (Beleg; Text in ``raw``)
+    evidence_line: int | None = None
 
 
 class EventImportNewTag(BaseModel):
@@ -346,6 +348,8 @@ class EventFreeImportColumn(BaseModel):
     index: int
     header: str
     role: str
+    # rules | ai (1.19 I5: Zuordnung aus der KI-Deutung des Spaltenprofils)
+    source: str = "rules"
 
 
 class EventFreeImportReading(BaseModel):
@@ -355,6 +359,35 @@ class EventFreeImportReading(BaseModel):
     cropped: bool
     is_table: bool
     few_words: bool
+
+
+class EventFreeImportAiReplay(BaseModel):
+    """Ergebnis einer KI-Deutung zum erneuten Deuten ohne neuen Aufruf (Antworten auf Rückfragen). Wird wie eine
+    Eingabe der Person geprüft: Form A nur Zuordnung, Form B nur Werte, die in der jeweiligen Zeile stehen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    form: Literal["columns", "text"]
+    header_row: int | None = Field(default=None, ge=0, le=19)
+    roles: dict[int, str] = Field(default_factory=dict, max_length=50)
+    rows: list[list[str]] = Field(default_factory=list, max_length=100)
+
+
+class EventFreeImportAi(BaseModel):
+    # columns (Form A, Spaltenprofil) | text (Form B, pseudonymisierter Text) | None (keine KI-Deutung möglich)
+    form: str | None = None
+    # Angebot: die Regeln liessen etwas offen und die KI-Deutung wäre möglich
+    offered: bool = False
+    # Warum keine KI-Deutung: personal_data | too_large | not_needed | quota | unavailable | ...
+    blocked: str | None = None
+    used: bool = False
+    # Fehler beim Anbieter (Deutung bleibt lokal): unavailable | busy | bad_response
+    error: str | None = None
+    # Von der KI gelieferte Werte ohne Beleg im gesendeten Text (verworfen)
+    dropped: int = 0
+    provider: str | None = None
+    tariff: int = 0
+    replay: EventFreeImportAiReplay | None = None
 
 
 class EventFreeImportAnalysis(BaseModel):
@@ -375,6 +408,8 @@ class EventFreeImportAnalysis(BaseModel):
     ignored_rows: int = 0
     # Bild/PDF (1.19 I3): was die lokale Texterkennung gelesen hat (ohne Inhalte)
     reading: EventFreeImportReading | None = None
+    # KI-Deutung (1.19 I5, nur im Assistenten): Angebot bzw. Ergebnis; None = nicht vorgesehen
+    ai: EventFreeImportAi | None = None
 
 
 class EventImportResult(BaseModel):

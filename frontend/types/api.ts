@@ -2407,6 +2407,8 @@ export type EventImportPreviewRow = {
   raw?: string | null;
   series_id?: string | null;
   notes?: { code: string; params: Record<string, string | number> }[];
+  /** KI-Deutung Form B (1.19 I5): Zeile der Quelle, aus der die KI den Termin gelesen hat (Text in `raw`). */
+  evidence_line?: number | null;
 };
 
 export type EventImportPreview = {
@@ -2447,10 +2449,27 @@ export type EventFreeImportAnalysis = {
   assumptions: { code: string; params: Record<string, string | number> }[];
   questions: { kind: "year" | "series"; options?: number[]; rows?: number | null; series_id?: string | null; problem?: string | null; max?: number | null }[];
   series: EventFreeImportSeries[];
-  columns: { index: number; header: string; role: string }[];
+  columns: { index: number; header: string; role: string; source?: "rules" | "ai" }[];
   ignored_rows: number;
   /** Bild/PDF (1.19 I3): was die lokale Texterkennung gelesen hat. */
   reading?: { words: number; mean_confidence: number; pages: number; cropped: boolean; is_table: boolean; few_words: boolean } | null;
+  /** KI-Deutung (1.19 I5, nur im Assistenten): Angebot, Ergebnis oder Grund. */
+  ai?: EventFreeImportAi | null;
+};
+
+/** Ergebnis einer KI-Deutung zum erneuten Deuten ohne neuen Aufruf (wird vom Server wie eine Eingabe geprüft). */
+export type EventFreeImportAiReplay = { form: "columns" | "text"; header_row: number | null; roles: Record<string, string>; rows: string[][] };
+
+export type EventFreeImportAi = {
+  form: "columns" | "text" | null;
+  offered: boolean;
+  blocked: "personal_data" | "too_large" | "not_needed" | "quota" | "rate_limited" | null;
+  used: boolean;
+  error: "unavailable" | "busy" | "bad_response" | null;
+  dropped: number;
+  provider: string | null;
+  tariff: number;
+  replay: EventFreeImportAiReplay | null;
 };
 
 /** Antworten auf Rückfragen der Deutung (zustandslos, mit der nächsten Deutung gesendet). */

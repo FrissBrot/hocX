@@ -319,7 +319,26 @@
       "targetMembers": "Mitglieder",
       "later": "kommt später",
       "saved": "Gespeichert",
-      "saveFailed": "Konnte nicht gespeichert werden"
+      "saveFailed": "Konnte nicht gespeichert werden",
+      "ai": {
+        "switchLabel": "Bei Bedarf mit KI deuten",
+        "switchHelp": "Nur wenn hocX eine Datei nicht selbst deuten kann und die Person es für diese Datei bestätigt.",
+        "points": {
+          "0": "Geht hinaus: Spaltentitel und Form der Werte; Text aus Bildern und eingefügter Text pseudonymisiert.",
+          "1": "Geht nie hinaus: Bilder, Listen mit Personendaten, Finanzdaten.",
+          "2": "Verarbeitet von {provider} (Schweiz). Die KI kann nichts anlegen oder ändern.",
+          "3": "{count, plural, =0 {Zählt nicht im Kontingent.} one {Jede KI-Deutung zählt wie eine Datenfrage (# Frage); lokal gedeutet zählt nicht.} other {Jede KI-Deutung zählt wie eine Datenfrage (# Fragen); lokal gedeutet zählt nicht.}}"
+        },
+        "providerFallback": "dem KI-Anbieter",
+        "reasons": {
+          "platform_off": "Auf der Plattform noch nicht freigegeben.",
+          "not_in_pilot": "Zurzeit nur für Pilot-Organisationen.",
+          "feature_not_booked": "Der Assistent ist im Abo nicht enthalten."
+        },
+        "confirmTitle": "KI-Deutung einschalten?",
+        "confirmMessage": "Kann hocX eine Datei nicht selbst deuten, gehen nach Bestätigung der Person Spaltentitel und die Form der Werte bzw. pseudonymisierter Text an {provider} (Schweiz). Bilder, Listen mit Personendaten und Finanzdaten gehen nie hinaus.",
+        "confirmAction": "Einschalten"
+      }
     }
   },
   "steps": {
@@ -469,7 +488,9 @@
       "used": "Übernommen.",
       "discarded": "Verworfen.",
       "discard": "Verwerfen",
-      "open": "Vorschau öffnen"
+      "open": "Vorschau öffnen",
+      "withAi": "Mit KI gedeutet",
+      "columnAi": "Spalte ‹{header}› = {field} (KI)"
     },
     "preview": {
       "title": "Vorschau: Termine",
@@ -487,7 +508,30 @@
       "unavailable": "Importe über den Assistenten sind für dich gerade nicht verfügbar.",
       "failed": "Die Liste konnte nicht gelesen werden."
     },
-    "takePhoto": "Foto aufnehmen"
+    "takePhoto": "Foto aufnehmen",
+    "ai": {
+      "offerTitle": "Mit KI deuten?",
+      "confirmColumns": "hocX konnte nicht alle Spalten zuordnen. Für «{name}» gehen nur die Spaltentitel und die Form der Werte an {provider} (Schweiz), keine Inhalte.",
+      "confirmText": "hocX konnte die Liste nicht ganz lesen. Für «{name}» geht der erkannte Text pseudonymisiert an {provider} (Schweiz). Ein Bild bleibt in hocX.",
+      "tariff": "{count, plural, =0 {Zählt nicht im Kontingent.} one {Zählt wie eine Datenfrage (# Frage).} other {Zählt wie eine Datenfrage (# Fragen).}}",
+      "run": "Mit KI deuten",
+      "running": "Wird gedeutet …",
+      "usedColumns": "Spalten mit KI zugeordnet ({provider}). Prüfe die Vorschau.",
+      "usedText": "Liste mit KI zerlegt ({provider}); jeder Termin zeigt seine Zeile. Prüfe die Vorschau.",
+      "dropped": "{count, plural, one {# Angabe ohne Beleg in der Datei verworfen.} other {# Angaben ohne Beleg in der Datei verworfen.}}",
+      "providerFallback": "den KI-Anbieter",
+      "blocked": {
+        "personal_data": "Die Liste enthält Personendaten. hocX deutet sie nur lokal, ohne KI.",
+        "too_large": "Die Datei ist für die KI-Deutung zu gross. hocX deutet sie nur lokal.",
+        "quota": "Das Kontingent reicht nicht für eine KI-Deutung. hocX deutet nur lokal.",
+        "rate_limited": "Für diese Stunde sind keine KI-Deutungen mehr möglich. hocX deutet nur lokal."
+      },
+      "errors": {
+        "unavailable": "Die KI-Deutung ist gerade nicht erreichbar. Ordne offene Spalten in der Vorschau selbst zu.",
+        "busy": "Der Assistent ist gerade ausgelastet. Versuche die KI-Deutung später noch einmal.",
+        "bad_response": "Die KI-Deutung war nicht brauchbar und wurde verworfen. Nichts wurde abgebucht."
+      }
+    }
   },
   "sourceMark": {
     "found": "Fundstelle markiert. Escape entfernt die Markierung.",

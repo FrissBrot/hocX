@@ -58,7 +58,8 @@
         "R": "R · Classement",
         "S": "S · Aide",
         "M": "M · Données",
-        "L": "L · Approfondi"
+        "L": "L · Approfondi",
+        "I": "I · Interprétation d'imports"
       },
       "model": "Modèle",
       "fallback": "Secours",
@@ -184,7 +185,9 @@
       "needsConfirmation": "Saisis d'abord la date et la référence de la confirmation.",
       "pledgeTitle": "Questions sur les données · confirmation du fournisseur",
       "confirmedBadge": "Confirmé le {date}",
-      "notConfirmedBadge": "Non confirmé"
+      "notConfirmedBadge": "Non confirmé",
+      "importAi": "Interprétation des imports par l'IA",
+      "importAiHelp": "Autorisation distincte. Avant d'activer, vérifier que la confirmation du fournisseur couvre aussi le texte des fichiers. Les organisations activent elles-mêmes l'interprétation par l'IA."
     }
   }
 }

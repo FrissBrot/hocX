@@ -337,6 +337,32 @@ die angelegten Termine, **Alle anzeigen** und **Rückgängig** (30 Tage, siehe
 - Einschalten: Einstellungen › Assistent › **Importe über den Assistenten** (Standard aus). Ziele
   sind heute nur Termine; Listen und Mitglieder kommen später.
 
+### Mit KI deuten {#import-ki}
+
+Kann hocX eine Datei nicht ganz selbst deuten – etwa Spalten mit unbekannten Titeln oder eine Liste,
+in der Titel, Datum und Ort auf getrennten Zeilen stehen –, bietet die Vorschlagskarte **Mit KI
+deuten?** an. Das geht nur, wenn die Organisation **Bei Bedarf mit KI deuten** eingeschaltet hat
+(Standard aus) und die Plattform es freigegeben hat. Die Karte sagt für jede Datei vorher in einem
+Satz, was hinausgeht; erst der Knopf **Mit KI deuten** schickt es an den Anbieter (Infomaniak,
+Schweiz):
+
+- **Tabellen** (Excel, CSV, Tabellen aus Fotos): nur die **Spaltentitel und die Form der Werte**
+  («TT.MM.JJJJ», «HH:MM», «Text, 2 Wörter»), **keine Inhalte**. Die KI ordnet nur Spalten zu, die
+  hocX offen gelassen hat.
+- **Text** (eingefügter Text, Fotos und PDFs ohne Spalten): der erkannte Text, **pseudonymisiert** –
+  bekannte Personen, Kontaktdaten, Kennnummern und Beträge werden durch Platzhalter ersetzt, ebenso
+  Namen nach «Leitung», «Kontakt» oder «verantwortlich». Namen ohne solche Angabe, die hocX nicht
+  kennt, können stehen bleiben.
+- **Nie:** das Bild selbst, Listen mit Personendaten (z. B. mit AHV-Nummer, IBAN, Geburtsdatum oder
+  vielen Telefonnummern) und Finanzdaten – diese deutet hocX nur lokal und sagt das auf der Karte.
+
+Die KI schreibt nichts und hat keine Werkzeuge. Jede Angabe, die sie liefert, muss wörtlich in der
+Datei stehen (**Quelle: Zeile …** auf jeder Karte der Vorschau); was nicht belegt ist, verwirft hocX
+und zählt es auf der Karte. Datum und Uhrzeit rechnet hocX selbst. Eine KI-Deutung zählt wie eine
+Datenfrage im Kontingent; die lokale Deutung zählt nicht. Höchstens 10 KI-Deutungen je Stunde und
+Person. Ist der Anbieter nicht erreichbar oder das Kontingent aufgebraucht, bleibt der lokale
+Vorschlag – offene Spalten ordnest du in der Vorschau selbst zu.
+
 ## Einschalten für die Organisation {#einschalten}
 
 Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltest du den Assistenten für

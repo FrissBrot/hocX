@@ -319,7 +319,26 @@
       "targetMembers": "Membri",
       "later": "in arrivo",
       "saved": "Salvato",
-      "saveFailed": "Impossibile salvare"
+      "saveFailed": "Impossibile salvare",
+      "ai": {
+        "switchLabel": "Interpretare con l'IA se necessario",
+        "switchHelp": "Solo se hocX non riesce a interpretare un file da sé e la persona lo conferma per questo file.",
+        "points": {
+          "0": "Viene inviato: titoli delle colonne e forma dei valori; testo dalle immagini e testo incollato pseudonimizzati.",
+          "1": "Non viene mai inviato: immagini, liste con dati personali, dati finanziari.",
+          "2": "Elaborato da {provider} (Svizzera). L'IA non può creare né modificare nulla.",
+          "3": "{count, plural, =0 {Non conta nel contingente.} one {Ogni interpretazione con l'IA conta come una domanda sui dati (# domanda); l'interpretazione locale non conta.} other {Ogni interpretazione con l'IA conta come una domanda sui dati (# domande); l'interpretazione locale non conta.}}"
+        },
+        "providerFallback": "il fornitore di IA",
+        "reasons": {
+          "platform_off": "Non ancora autorizzato sulla piattaforma.",
+          "not_in_pilot": "Per ora solo per le organizzazioni pilota.",
+          "feature_not_booked": "L'assistente non è compreso nell'abbonamento."
+        },
+        "confirmTitle": "Attivare l'interpretazione con l'IA?",
+        "confirmMessage": "Se hocX non riesce a interpretare un file da sé, dopo la conferma della persona vengono inviati a {provider} (Svizzera) i titoli delle colonne e la forma dei valori oppure un testo pseudonimizzato. Immagini, liste con dati personali e dati finanziari non vengono mai inviati.",
+        "confirmAction": "Attiva"
+      }
     }
   },
   "steps": {
@@ -469,7 +488,9 @@
       "used": "Importato.",
       "discarded": "Scartato.",
       "discard": "Scarta",
-      "open": "Apri anteprima"
+      "open": "Apri anteprima",
+      "withAi": "Interpretato con l'IA",
+      "columnAi": "Colonna ‹{header}› = {field} (IA)"
     },
     "preview": {
       "title": "Anteprima: eventi",
@@ -487,7 +508,30 @@
       "unavailable": "Le importazioni tramite l'assistente non sono disponibili per te in questo momento.",
       "failed": "Non è stato possibile leggere l'elenco."
     },
-    "takePhoto": "Scatta foto"
+    "takePhoto": "Scatta foto",
+    "ai": {
+      "offerTitle": "Interpretare con l'IA?",
+      "confirmColumns": "hocX non ha potuto assegnare tutte le colonne. Per «{name}» vengono inviati a {provider} (Svizzera) solo i titoli delle colonne e la forma dei valori, nessun contenuto.",
+      "confirmText": "hocX non ha potuto leggere tutta la lista. Per «{name}» il testo riconosciuto viene inviato pseudonimizzato a {provider} (Svizzera). Un'immagine resta in hocX.",
+      "tariff": "{count, plural, =0 {Non conta nel contingente.} one {Conta come una domanda sui dati (# domanda).} other {Conta come una domanda sui dati (# domande).}}",
+      "run": "Interpretare con l'IA",
+      "running": "Interpretazione …",
+      "usedColumns": "Colonne assegnate con l'IA ({provider}). Controlla l'anteprima.",
+      "usedText": "Lista suddivisa con l'IA ({provider}); ogni appuntamento mostra la sua riga. Controlla l'anteprima.",
+      "dropped": "{count, plural, one {# indicazione senza riscontro nel file scartata.} other {# indicazioni senza riscontro nel file scartate.}}",
+      "providerFallback": "il fornitore di IA",
+      "blocked": {
+        "personal_data": "La lista contiene dati personali. hocX la interpreta solo localmente, senza IA.",
+        "too_large": "Il file è troppo grande per l'interpretazione con l'IA. hocX lo interpreta solo localmente.",
+        "quota": "Il contingente non basta per un'interpretazione con l'IA. hocX interpreta solo localmente.",
+        "rate_limited": "Per quest'ora non sono più possibili interpretazioni con l'IA. hocX interpreta solo localmente."
+      },
+      "errors": {
+        "unavailable": "L'interpretazione con l'IA al momento non è raggiungibile. Assegna tu le colonne aperte nell'anteprima.",
+        "busy": "L'assistente è molto occupato. Riprova più tardi l'interpretazione con l'IA.",
+        "bad_response": "L'interpretazione con l'IA non era utilizzabile ed è stata scartata. Non è stato addebitato nulla."
+      }
+    }
   },
   "sourceMark": {
     "found": "Passaggio evidenziato. Esc rimuove l’evidenziazione.",

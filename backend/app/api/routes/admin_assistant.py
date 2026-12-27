@@ -52,6 +52,8 @@ class PlatformUpdate(BaseModel):
     provider_confirmed_ref: str | None = Field(max_length=200)
     # Verlauf (1630): Obergrenze für alle Organisationen (None = unverändert)
     history_max_days: Literal[0, 7, 30] | None = None
+    # 1.19 I5: KI-Deutung von Importdateien (None = unverändert); von «niemand» weg nur mit Bestätigung des Anbieters
+    import_ai_availability: Literal["none", "pilot", "all"] | None = None
 
 
 class CostCapUpdate(BaseModel):
@@ -96,6 +98,7 @@ def _read(db: Session) -> dict:
         },
         "availability": platform.availability,
         "data_availability": platform.data_availability,
+        "import_ai_availability": platform.import_ai_availability,
         "provider_confirmed_on": platform.provider_confirmed_on,
         "provider_confirmed_ref": platform.provider_confirmed_ref,
         "paused": platform.paused,
@@ -143,6 +146,7 @@ def put_assistant(payload: PlatformUpdate, db: Session = Depends(get_db), admin:
             monthly_budget_chf=payload.monthly_budget_chf, help_per_day=payload.help_per_day,
             data_availability=payload.data_availability, provider_confirmed_on=payload.provider_confirmed_on,
             provider_confirmed_ref=payload.provider_confirmed_ref, history_max_days=payload.history_max_days,
+            import_ai_availability=payload.import_ai_availability,
         )
     except settings_service.ProviderConfirmationMissing as exc:
         db.rollback()
@@ -154,6 +158,7 @@ def put_assistant(payload: PlatformUpdate, db: Session = Depends(get_db), admin:
                        "help_per_day": payload.help_per_day, "data_availability": payload.data_availability,
                        "provider_confirmed_on": payload.provider_confirmed_on.isoformat() if payload.provider_confirmed_on else None,
                        "provider_confirmed_ref": payload.provider_confirmed_ref, "history_max_days": payload.history_max_days,
+                       "import_ai_availability": payload.import_ai_availability,
                        "models": {stage: {"model": row.model, "fallback": row.fallback, "tariff": row.tariff} for stage, row in
                                   ((stage, getattr(payload.models, stage)) for stage in settings_service.STAGES)}})
     db.commit()

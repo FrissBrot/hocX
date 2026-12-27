@@ -156,7 +156,8 @@
       "checkHint": "Aus einem Bild gelesen: bitte Daten und Uhrzeiten prüfen. Unsicher gelesene Zeilen sind abgewählt."
     },
     "cardsLabel": "Erkannte Termine",
-    "noDate": "ohne Datum"
+    "noDate": "ohne Datum",
+    "evidence": "Quelle: Zeile {line} · {text}"
   },
   "importBatches": {
     "open": "Frühere Importe",
