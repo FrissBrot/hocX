@@ -915,7 +915,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/participants/{participant_id}/templates` | participants.manage |
 | `GET /api/partners` | partners.read · Feature business_partners (lesen) |
 | `POST /api/partners` | partners.manage · Feature business_partners |
-| `GET /api/partners/similar` | partners.manage, partners.read · Feature business_partners (lesen) |
+| `POST /api/partners/similar` | partners.manage, partners.read · Feature business_partners (lesen) |
 | `DELETE /api/partners/{partner_id}` | partners.manage · Feature business_partners |
 | `GET /api/partners/{partner_id}` | partners.read · Feature business_partners (lesen) |
 | `PUT /api/partners/{partner_id}` | partners.manage · Feature business_partners |

@@ -91,10 +91,11 @@ export type PartnerCreditRow = {
 };
 
 export type PartnerSummary = {
-  invoices: number;
-  supplier_invoices: number;
-  projects: number;
-  payer_links: number;
+  /** Zähler nur mit dem Recht des Bereichs, sonst null */
+  invoices: number | null;
+  supplier_invoices: number | null;
+  projects: number | null;
+  payer_links: number | null;
   can_delete: boolean;
   finance: {
     invoices: PartnerInvoiceRow[];

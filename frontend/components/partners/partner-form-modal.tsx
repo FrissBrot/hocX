@@ -105,9 +105,9 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
     }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      const params = new URLSearchParams({ name: fullName });
-      if (draft.postal_code.trim()) params.set("postal_code", draft.postal_code.trim());
-      browserApiFetch<{ items: PartnerSimilar[] }>(`/api/partners/similar?${params.toString()}`, { signal: controller.signal })
+      // POST: Name und PLZ gehören nicht in die URL (Zugriffsprotokolle)
+      const body = { name: fullName, postal_code: draft.postal_code.trim() || null };
+      browserApiFetch<{ items: PartnerSimilar[] }>("/api/partners/similar", { method: "POST", body: JSON.stringify(body), signal: controller.signal })
         .then((result) => { setSimilar(result.items); setAcknowledged(false); })
         .catch(() => setSimilar([]));
     }, SIMILAR_DELAY_MS);
