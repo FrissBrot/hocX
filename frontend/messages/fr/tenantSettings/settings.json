@@ -135,6 +135,8 @@
     "accountingEnabledHelp": "Le plan comptable, le journal et les rapports sont disponibles sous « Caisse ».",
     "accountingTurnOn": "Activer la comptabilité",
     "accountingTurnOff": "Désactiver la comptabilité",
+    "accountingTurnOffToCashbook": "Passer au livre de caisse",
+    "accountingOffBooksDouble": "Passez d’abord chaque livre au livre de caisse (Paramètres › Livres financiers).",
     "accountingOn": "Comptabilité activée",
     "accountingOff": "Comptabilité désactivée",
     "accountingSaveFailed": "Le réglage n’a pas pu être enregistré.",

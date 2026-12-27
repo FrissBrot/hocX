@@ -151,6 +151,14 @@ def update_settings(
     settings = get_settings(db, tenant_id, lock=True)
     book = db.get(FinanceBook, book_id)
     result = EnableResult()
+    if not enabled and settings is not None and settings.accounting_enabled:
+        # Sicherer Weg (1.19): Ausschalten nur, wenn kein Buch mehr doppelt geführt wird. Vorher lief ein doppisches Buch
+        # unsichtbar weiter (Rechnungen buchten Debitoren, Journal/Berichte gesperrt). Rückweg je Buch:
+        # finance_method_back_service (Prüfliste, Jahresbeginn).
+        double = db.scalar(select(func.count()).select_from(FinanceBook).where(
+            FinanceBook.tenant_id == tenant_id, FinanceBook.method == "double", FinanceBook.is_archived.is_(False)))
+        if double:
+            raise LedgerError("Zuerst jedes Buch auf das Kassenbuch umstellen.", code="books_double")
     if enabled:
         chart = chart or (book.chart if book else None) or (settings.accounting_chart if settings else None)
         if book is not None:
@@ -223,6 +231,8 @@ def switch_book_to_double(
     # Methode/Kontenrahmen des Buchs ist ab FB die Wahrheit.
     switching = book.method != "double" or book.opening_due
     book.method = "double"
+    # Wieder doppelt (nach einem Rückweg, 1.19): die Kassenbuch-Marke entfällt (Journal wieder erlaubt)
+    book.cashbook_since = None
     book.chart = chart
     book.updated_by = actor_user_id
     db.flush()

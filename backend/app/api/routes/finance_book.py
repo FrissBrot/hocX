@@ -25,10 +25,13 @@ from app.schemas.finance_book import (
     FinanceBookCreate,
     FinanceBookRead,
     FinanceBookRename,
+    MethodBackBlockerRead,
+    MethodBackCheckRead,
+    MethodBackRequest,
     MethodPreviewEntry,
     MethodPreviewLine,
 )
-from app.services import finance_book_service, finance_method_service, ledger_service, public_id_service
+from app.services import finance_book_service, finance_method_back_service, finance_method_service, ledger_service, public_id_service
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -43,6 +46,7 @@ def _read(book: FinanceBook) -> FinanceBookRead:
     return FinanceBookRead(
         id=book.public_id, name=book.name, method=book.method, chart=book.chart, currency=book.currency,
         is_default=book.is_default, is_archived=book.is_archived, created_at=book.created_at,
+        cashbook_since=book.cashbook_since, cashbook_planned_from=book.cashbook_planned_from,
     )
 
 
@@ -251,3 +255,78 @@ def switch_method(
     )
     db.commit()
     return _read(book)
+
+
+# ── Rückweg: doppelte Buchhaltung -> Kassenbuch (1.19, Mockup Nr. 91 Fassung 2) ───────────────────
+
+
+def _back_access(user: CurrentUser) -> None:
+    """Wie das Ausschalten der Buchhaltung: Einstellungen und Finanzen verwalten und - weil die Methode bestimmt, was
+    künftig gebucht und abgeschlossen wird - Jahresabschluss (``finances.close``, vgl. Security-Review F1 am Schalter)."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    require_permission(user, P.FINANCES_MANAGE)
+    require_permission(user, P.FINANCES_CLOSE)
+    require_feature(user, F.FINANCE, write=True)
+
+
+def _back_error(exc: finance_method_back_service.MethodBackError) -> HTTPException:
+    status_code = 422 if exc.code == "not_understood" else 409
+    return HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)})
+
+
+def _back_read(result: finance_method_back_service.BackCheck) -> MethodBackCheckRead:
+    return MethodBackCheckRead(
+        book_id=result.book.public_id, effective_from=result.effective_from, effective_label=result.effective_label,
+        immediate=result.immediate, planned=result.book.cashbook_planned_from is not None, allowed=result.allowed,
+        blockers=[MethodBackBlockerRead(code=b.code, count=b.count, amount_rappen=b.amount_rappen, details=b.details)
+                  for b in result.blockers],
+        closed_years=result.closed_years, open_years_before=result.open_years_before,
+    )
+
+
+@router.get("/finance/books/{book_id}/method-back", response_model=MethodBackCheckRead)
+def check_method_back(book_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Prüfliste und Stichtag der Umstellung auf das Kassenbuch (nur lesen)."""
+    _back_access(user)
+    book = _book_or_404(db, user, book_id)
+    try:
+        return _back_read(finance_method_back_service.check(db, book))
+    except finance_method_back_service.MethodBackError as exc:
+        raise _back_error(exc) from exc
+
+
+@router.post("/finance/books/{book_id}/method-back", response_model=MethodBackCheckRead)
+def request_method_back(
+    book_id: uuid.UUID, payload: MethodBackRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Auf das Kassenbuch umstellen (sofort zum Beginn des laufenden Jahres) bzw. auf den nächsten Jahresbeginn planen.
+    Blockiert, solange die Prüfliste etwas meldet. Nichts wird umgebucht. Auditiert."""
+    _back_access(user)
+    book = _book_or_404(db, user, book_id)
+    try:
+        result = finance_method_back_service.request(db, book, understood=payload.understood, actor_user_id=user.user_id)
+    except finance_method_back_service.MethodBackError as exc:
+        # Erwartete Ablehnungen fallen vor dem ersten Schreiben (Sperre und Prüfung zuerst): kein Rollback nötig
+        raise _back_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Method could not be switched") from exc
+    action = "finance_book.method_switched" if result.immediate else "finance_book.method_switch_planned"
+    audit.log(db, action=action, actor=user, entity_type="finance_book", entity_id=result.book.id,
+              details={"method": "cashbook", "from": result.effective_from.isoformat()}, commit=False)
+    db.commit()
+    return _back_read(result)
+
+
+@router.delete("/finance/books/{book_id}/method-back", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_method_back(book_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Geplante Umstellung auf das Kassenbuch aufheben."""
+    _back_access(user)
+    book = _book_or_404(db, user, book_id)
+    try:
+        finance_method_back_service.cancel(db, book, actor_user_id=user.user_id)
+    except finance_method_back_service.MethodBackError as exc:
+        raise _back_error(exc) from exc
+    audit.log(db, action="finance_book.method_switch_cancelled", actor=user, entity_type="finance_book", entity_id=book.id,
+              details={"method": "cashbook"}, commit=False)
+    db.commit()

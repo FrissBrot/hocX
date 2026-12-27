@@ -64,6 +64,8 @@ _DB_CODES = {
     "fiscal_year_closed": "fiscal_year_closed",
     "uq_ledger_entry_reversal": "already_reversed",
     "ledger_line_tenant_mismatch": "account_not_found",
+    # Rückweg doppelt -> Kassenbuch (1.19): ab cashbook_since keine Journalbuchung (Trigger hocx_ledger_entry_cashbook_guard)
+    "HX030": "cashbook_period",
 }
 
 

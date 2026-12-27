@@ -3266,6 +3266,21 @@ export type FinanceBook = {
   is_default: boolean;
   is_archived: boolean;
   created_at: string;
+  /** Rückweg doppelt -> Kassenbuch (1.19): erster Tag im Kassenbuch bzw. geplante Umstellung. */
+  cashbook_since?: string | null;
+  cashbook_planned_from?: string | null;
+};
+
+export type MethodBackCheck = {
+  book_id: string;
+  effective_from: string;
+  effective_label: string;
+  immediate: boolean;
+  planned: boolean;
+  allowed: boolean;
+  blockers: { code: "receivables" | "fees" | "payables" | "credits" | "balances" | "future_entries"; count: number; amount_rappen: number; details: string[] }[];
+  closed_years: number;
+  open_years_before: number;
 };
 
 // Rechnungen mit QR (F4, 1.18). Alle Beträge als Ganzzahl in Rappen (Grundsatz F0).

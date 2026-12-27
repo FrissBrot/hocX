@@ -1012,6 +1012,47 @@
       "default_missing": "The default book could not be created.",
       "generic": "The action failed."
     },
+    "methodBack": {
+      "menu": "Switch to cash book",
+      "menuPlanned": "Switch to cash book (planned)",
+      "title": "Change method: {book} → cash book",
+      "loading": "Checking …",
+      "effectiveNow": "Applies from {date} (start of financial year {year}): the current year has no double-entry booking yet.",
+      "effectiveNext": "Switching is only possible for the next financial year: applies from {date} ({year}). Until then the book stays double-entry; hocX switches on that date after checking again.",
+      "plannedState": "Switch to the cash book planned from {date}. hocX checks again on that date; if something blocks it, the book stays double-entry.",
+      "checksTitle": "Checklist",
+      "blockers": {
+        "receivables": "{count, plural, one {# open customer invoice} other {# open customer invoices}} (receivables, incl. reminders): {amount}",
+        "fees": "{count, plural, one {# invoice} other {# invoices}} with open reminder fees: {amount}",
+        "payables": "{count, plural, one {# open supplier invoice} other {# open supplier invoices}} (payables): {amount}",
+        "credits": "{count, plural, one {# open credit} other {# open credits}} from overpayments: {amount}",
+        "balances": "{count, plural, one {# balance sheet account} other {# balance sheet accounts}} with a balance (accruals, assets, VAT, loans …):",
+        "future_entries": "{count, plural, one {# double-entry booking} other {# double-entry bookings}} from the cut-off date"
+      },
+      "nothingBlocks": "Nothing stands in the way: no open items, all balance sheet accounts except cash and equity are balanced.",
+      "closedYears": "{count, plural, =0 {No closed years} one {# closed year stays double-entry} other {# closed years stay double-entry}} – nothing is rebooked.",
+      "openYearsBefore": "{count, plural, one {# open year} other {# open years}} before the cut-off date {count, plural, one {stays} other {stay}} double-entry; closing entries there remain possible.",
+      "blockedHint": "Settle first, then switch: pay or write off open items and balance the accounts.",
+      "consequences": "From {date} the book is a simple cash book: balance sheet, journal and accruals no longer apply for the coming years, invoices are only booked when paid. Earlier years stay readable with balance sheet, income statement and journal.",
+      "understood": "I understand",
+      "submit": "Switch",
+      "submitPlan": "Plan the switch",
+      "cancelPlan": "Cancel the plan",
+      "done": "The book is now a cash book.",
+      "planned": "Switch to the cash book planned from {date}.",
+      "cancelled": "Planned switch cancelled.",
+      "plannedBadge": "Cash book from {date}",
+      "sinceBadge": "Cash book since {date}",
+      "errors": {
+        "blocked": "The switch is blocked – see the checklist.",
+        "not_understood": "Please confirm “I understand”.",
+        "already_cashbook": "The book is already a cash book.",
+        "already_planned": "The switch is already planned.",
+        "not_planned": "No switch is planned.",
+        "book_archived": "An archived book cannot be switched.",
+        "generic": "The switch did not work."
+      }
+    },
     "methodSwitch": {
       "menu": "Switch to double-entry bookkeeping",
       "title": "Switch “{book}” to double-entry bookkeeping",
@@ -2141,6 +2182,7 @@
     "savedWithoutReceipts": "Posted, but the receipts could not be attached.",
     "errors": {
       "generic": "The entry failed.",
+      "cashbook_period": "From this date the book is a cash book – there are no journal entries there.",
       "unbalanced": "Debit and credit do not match.",
       "account_is_group": "Groups cannot hold entries.",
       "fiscal_year_closed": "The date is in a closed fiscal year.",

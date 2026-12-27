@@ -135,6 +135,8 @@
     "accountingEnabledHelp": "Kontenplan, Journal und Berichte stehen unter «Kasse» bereit.",
     "accountingTurnOn": "Buchhaltung einschalten",
     "accountingTurnOff": "Buchhaltung ausschalten",
+    "accountingTurnOffToCashbook": "Auf Kassenbuch umstellen",
+    "accountingOffBooksDouble": "Zuerst jedes Buch auf das Kassenbuch umstellen (Einstellungen › Finanzbücher).",
     "accountingOn": "Buchhaltung eingeschaltet",
     "accountingOff": "Buchhaltung ausgeschaltet",
     "accountingSaveFailed": "Die Einstellung konnte nicht gespeichert werden.",

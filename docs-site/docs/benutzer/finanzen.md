@@ -305,7 +305,15 @@ Für Organisationen, die eine Bilanz und eine Erfolgsrechnung brauchen, zum Beis
 
 Im zweiten Schritt des Dialogs zeigt hocX eine **Vorschau der Eröffnungsbuchungen**: je offene Rechnung Datum, Beleg, Konto und Betrag im **Soll** und **Haben** – genau die Buchungen, die das Einschalten danach schreibt (hocX rechnet sie dafür zur Probe und verwirft das Ergebnis).
 
-**Weitere Bücher umstellen:** Ist die Buchhaltung eingeschaltet, stellst du ein weiteres Buch, das als Kassenbuch geführt wird, unter **Einstellungen › Finanzen › Finanzbücher** im Menü des Buchs mit **Auf doppelte Buchhaltung umstellen** um. Der Dialog fragt nach dem Kontenrahmen und zeigt dieselbe Vorschau; **Umstellen** legt den Kontenplan an und eröffnet die offenen Rechnungen nach denselben Regeln. Bisherige Buchungen und abgeschlossene Jahre bleiben unverändert; zurück zum Kassenbuch geht es nicht. Die Umstellung steht im Audit-Log.
+**Weitere Bücher umstellen:** Ist die Buchhaltung eingeschaltet, stellst du ein weiteres Buch, das als Kassenbuch geführt wird, unter **Einstellungen › Finanzen › Finanzbücher** im Menü des Buchs mit **Auf doppelte Buchhaltung umstellen** um. Der Dialog fragt nach dem Kontenrahmen und zeigt dieselbe Vorschau; **Umstellen** legt den Kontenplan an und eröffnet die offenen Rechnungen nach denselben Regeln. Bisherige Buchungen und abgeschlossene Jahre bleiben unverändert. Den Weg zurück beschreibt «Zurück zum Kassenbuch». Die Umstellung steht im Audit-Log.
+
+### Zurück zum Kassenbuch {#zurueck-zum-kassenbuch}
+
+Ein Buch mit doppelter Buchhaltung stellst du unter **Einstellungen › Finanzen › Finanzbücher** im Menü des Buchs mit **Auf Kassenbuch umstellen** zurück; beim Standard-Buch führt auch **Auf Kassenbuch umstellen** im Abschnitt **Buchhaltung** dorthin. Die Umstellung gilt immer ab einem **Jahresbeginn**: sofort ab Beginn des laufenden Geschäftsjahrs, wenn es noch keine Buchung der doppelten Buchhaltung enthält (nur Kassenbuch-Buchungen), sonst ab dem Beginn des nächsten Geschäftsjahrs. Dann wird sie **geplant**; hocX stellt am Stichtag nach erneuter Prüfung um, mit **Planung aufheben** lässt sie sich zurücknehmen.
+
+Die **Prüfliste** zeigt, was der Umstellung entgegensteht, und sperrt sie, bis alles erledigt ist: offene Kundenrechnungen (Debitoren, inklusive Mahnungen), offene Mahngebühren, offene Lieferantenrechnungen (Kreditoren), offene Guthaben aus Überzahlungen und jedes Bilanzkonto mit einem Saldo ausser Geldkonten und Eigenkapital – etwa Abgrenzungen, Anlagen, MWST oder Darlehen. Offene Posten begleichst oder buchst du vorher aus, Salden gleichst du aus. Bestätigt wird mit dem Häkchen **Ich habe verstanden**.
+
+**Nichts wird umgebucht.** Ab dem Stichtag führt das Buch ein einfaches Kassenbuch: Bilanz, Journal und Abgrenzungen entfallen für die kommenden Jahre, Rechnungen buchen erst die Zahlung. Abgeschlossene Jahre bleiben in ihrer Methode; Journal und Berichte der früheren Jahre bleiben lesbar, und in noch offenen Vorjahren sind Abschlussbuchungen weiter möglich. Eine Journalbuchung ab dem Stichtag lehnt hocX ab. Die Buchhaltung der Organisation lässt sich erst ausschalten, wenn kein Buch mehr doppelt geführt wird. Umstellung, Planung und Aufheben stehen im Audit-Log.
 
 ## Kontenplan {#kontenplan}
 

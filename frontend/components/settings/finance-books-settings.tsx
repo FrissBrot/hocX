@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { MethodBackModal } from "@/components/settings/finance-method-back";
 import { MethodSwitchModal } from "@/components/settings/finance-method-switch";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -16,6 +17,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { reloadForSession } from "@/lib/session-caches";
+import { formatDate } from "@/lib/utils/format";
 import type { FinanceBook } from "@/types/api";
 
 type Method = "cashbook" | "double";
@@ -40,6 +42,8 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false, accountin
   const [renaming, setRenaming] = useState<FinanceBook | null>(null);
   // Methode umstellen (1.19 C3): weiteres Buch Kassenbuch -> doppelt, nur bei eingeschalteter Buchhaltung
   const [switching, setSwitching] = useState<FinanceBook | null>(null);
+  // Rückweg doppelt -> Kassenbuch (1.19): Prüfliste, Stichtag, Pflicht-Häkchen
+  const [switchingBack, setSwitchingBack] = useState<FinanceBook | null>(null);
   const [draft, setDraft] = useState<{ name: string; method: Method; chart: Chart; currency: string }>({
     name: "", method: "cashbook", chart: "verein", currency: "",
   });
@@ -229,6 +233,9 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false, accountin
       ...(accountingEnabled && !book.is_default && !book.is_archived && book.method === "cashbook"
         ? [{ label: t("books.methodSwitch.menu"), onClick: () => setSwitching(book) }]
         : []),
+      ...(!book.is_archived && book.method === "double"
+        ? [{ label: book.cashbook_planned_from ? t("books.methodBack.menuPlanned") : t("books.methodBack.menu"), onClick: () => setSwitchingBack(book) }]
+        : []),
       ...(book.is_default
         ? []
         : [{ label: book.is_archived ? t("books.unarchive") : t("books.archive"), onClick: () => void toggleArchive(book), danger: !book.is_archived }]),
@@ -256,6 +263,8 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false, accountin
             <td>
               {book.is_default ? <Badge variant="info">{t("books.defaultBadge")}</Badge> : null}
               {book.is_archived ? <Badge variant="neutral">{t("books.archivedBadge")}</Badge> : null}
+              {book.cashbook_planned_from ? <Badge variant="warning">{t("books.methodBack.plannedBadge", { date: formatDate(book.cashbook_planned_from) })}</Badge> : null}
+              {book.method === "cashbook" && book.cashbook_since ? <Badge variant="neutral">{t("books.methodBack.sinceBadge", { date: formatDate(book.cashbook_since) })}</Badge> : null}
             </td>
             <td>{canWrite ? rowActions(book) : null}</td>
           </tr>
@@ -265,11 +274,18 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false, accountin
       {createModal}
       {renameModal}
       {canWrite ? (
+        <>
+        <MethodBackModal
+          book={switchingBack}
+          onClose={() => setSwitchingBack(null)}
+          onDone={() => { setSwitchingBack(null); void reload(); reloadForSession("/tenant-settings/finance"); }}
+        />
         <MethodSwitchModal
           book={switching}
           onClose={() => setSwitching(null)}
           onDone={() => { setSwitching(null); void reload(); reloadForSession("/tenant-settings/finance"); }}
         />
+        </>
       ) : null}
     </ProfileSection>
   );

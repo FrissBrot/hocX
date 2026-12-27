@@ -135,6 +135,8 @@
     "accountingEnabledHelp": "Chart of accounts, journal and reports are available under “Cash”.",
     "accountingTurnOn": "Enable accounting",
     "accountingTurnOff": "Disable accounting",
+    "accountingTurnOffToCashbook": "Switch to cash book",
+    "accountingOffBooksDouble": "First switch every book to the cash book (Settings › Finance books).",
     "accountingOn": "Accounting enabled",
     "accountingOff": "Accounting disabled",
     "accountingSaveFailed": "The setting could not be saved.",
