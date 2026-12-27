@@ -232,7 +232,7 @@ def cost_targets(db: Session, principal: ToolContext, project_id: int) -> list:
 
 
 def billing_row(db: Session, principal: ToolContext, project_id: int):
-    """Verrechnung/Nachkalkulation eines Projekts aus der Sicht der Werkzeug-Rolle (Migration 2370): Minuten nach Stand,
+    """Verrechnung/Nachkalkulation eines Projekts aus der Sicht der Werkzeug-Rolle (Migration 2380): Minuten nach Stand,
     offene Beträge, Beträge in Entwürfen und verrechnet - ohne Personen, Texte und Sätze (dieselbe Rechnung wie
     ``project_billing_service.summary``)."""
     return db.execute(text(

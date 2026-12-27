@@ -3581,7 +3581,7 @@ class InvoiceLine(Base):
     # Rechnungsdatum festgelegt). amount_rappen ist der NETTO-Betrag. Leer = ohne MWST.
     vat_code: Mapped[str | None] = mapped_column(Text)
     vat_rate_bp: Mapped[int | None] = mapped_column(Integer)
-    # Verrechnung (1.19 P8, 2370): Herkunftsmarke einer aus Projekt-Leistungen erzeugten Zeile. Menge und Satz kommen
+    # Verrechnung (1.19 P8, 2380): Herkunftsmarke einer aus Projekt-Leistungen erzeugten Zeile. Menge und Satz kommen
     # immer aus ``billing_item`` (gleicher ``line_key``); Invariante als Constraint-Trigger (HX016).
     billing_key: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     billing_source: Mapped[str | None] = mapped_column(Text)

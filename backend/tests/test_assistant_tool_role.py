@@ -145,7 +145,7 @@ _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_ass
                   "v_assistant_business_partner", "v_assistant_partner_payer_link", "v_assistant_partner_receivable",
                   # 1.19 (Migration 2190, P9): Kostenstelle eines Projekts
                   "v_assistant_project_finance", "v_assistant_project_cost_target",
-                  # 1.19 (Migration 2370, P8): Verrechnung je Projekt
+                  # 1.19 (Migration 2380, P8): Verrechnung je Projekt
                   "v_assistant_project_billing",
                   # 1.19 (Migration 2230): «MWST abgerechnet bis» je Buch
                   "v_assistant_finance_vat_settled",

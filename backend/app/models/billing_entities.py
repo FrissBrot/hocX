@@ -1,4 +1,4 @@
-"""Verrechnung (1.19 P8, Migration «2370_project_billing»).
+"""Verrechnung (1.19 P8, Migration «2380_project_billing»).
 
 ``project_charge``: Position von Hand am Projekt (Material, Spesen, Pauschale). ``billing_item``: eine Zeile je
 verrechneter Leistung (Zeiteintrag oder Position) mit eingefrorener Menge und Satz; je Quelle höchstens eine aktive
