@@ -31,6 +31,8 @@ export type AssistantStatus = {
   /** Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag; Ziele (heute nur Termine). */
   import_available?: boolean;
   import_targets?: string[];
+  /** 1.19 I5: KI-Deutung von Importen für diese Person möglich (Angebot je Datei in der Deutung). */
+  import_ai_available?: boolean;
 };
 
 const STATUS_PATH = "/api/assistant/status";

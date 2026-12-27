@@ -156,7 +156,8 @@
       "checkHint": "Read from an image: please check dates and times. Rows read with low certainty are deselected."
     },
     "cardsLabel": "Recognised events",
-    "noDate": "no date"
+    "noDate": "no date",
+    "evidence": "Source: line {line} · {text}"
   },
   "importBatches": {
     "open": "Previous imports",

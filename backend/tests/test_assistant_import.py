@@ -50,7 +50,7 @@ def _ready(db, *, role: str = "writer", import_on: bool = True):
 
 
 def _text(db, user, value: str):
-    return routes.assistant_import_text(payload=event_routes.EventFreeImportTextRequest(text=value), db=db, user=user)
+    return routes.assistant_import_text(payload=routes.AssistantImportTextRequest(text=value), db=db, user=user)
 
 
 def _file(db, user, data: bytes, filename: str):
@@ -79,7 +79,8 @@ def test_admin_switches_import_on_and_off_with_audit(db):
     routes.put_assistant_tenant_import(payload=routes.TenantImportUpdate(enabled=False), db=db, user=admin)
     actions = db.execute(text("SELECT details_json FROM audit_log WHERE action = 'assistant.tenant_import_updated' AND tenant_id = :t ORDER BY id"),
                          {"t": tenant.id}).scalars().all()
-    assert actions == [{"enabled": True, "previous": False}, {"enabled": False, "previous": True}]
+    assert actions == [{"enabled": True, "previous": False, "ai_enabled": False, "ai_previous": False},
+                       {"enabled": False, "previous": True, "ai_enabled": False, "ai_previous": False}]
     with pytest.raises(HTTPException) as caught:
         routes.put_assistant_tenant_import(payload=routes.TenantImportUpdate(enabled=True), db=db, user=writer)
     assert caught.value.status_code == 403

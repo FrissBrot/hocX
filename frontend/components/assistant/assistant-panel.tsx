@@ -391,8 +391,22 @@ export function AssistantPanel({
   async function answerImport(key: number, item: Extract<ImportItem, { kind: "proposal" }>, answers: typeof EMPTY_ANSWERS) {
     setImportBusy(true);
     try {
-      const analysis = await analyzeImport(item.input, answers);
+      // Mit KI gedeutet: das Ergebnis mitsenden (kein neuer Aufruf, keine Abbuchung)
+      const analysis = await analyzeImport(item.input, answers, { replay: item.aiReplay ?? null });
       updateImport(key, () => ({ ...item, analysis, answers }));
+    } catch (error) {
+      setMessages((current) => [...current, { key: nextKey++, role: "error", text: importError(error) }]);
+    } finally {
+      setImportBusy(false);
+    }
+  }
+
+  // «Mit KI deuten» (1.19 I5): die Person hat den Satz für diese Datei gesehen und bestätigt (E5)
+  async function aiImport(key: number, item: Extract<ImportItem, { kind: "proposal" }>) {
+    setImportBusy(true);
+    try {
+      const analysis = await analyzeImport(item.input, item.answers, { run: true });
+      updateImport(key, () => ({ ...item, analysis, aiReplay: analysis.ai?.replay ?? null }));
     } catch (error) {
       setMessages((current) => [...current, { key: nextKey++, role: "error", text: importError(error) }]);
     } finally {
@@ -1009,6 +1023,8 @@ export function AssistantPanel({
                     item={message.item}
                     onOpen={() => { setImportKey(message.key); setView("import"); }}
                     onDiscard={() => updateImport(message.key, (item) => ({ ...item, discarded: true }))}
+                    onAi={() => message.item.kind === "proposal" && void aiImport(message.key, message.item)}
+                    aiBusy={importBusy}
                   />
                 ) : (
                   <ImportResultCard item={message.item} onClose={onClose} onUndo={() => message.item.kind === "result" && void undoFromDock(message.key, message.item)} />

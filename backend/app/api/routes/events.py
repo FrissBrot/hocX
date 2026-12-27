@@ -417,10 +417,18 @@ def import_events_rows(payload: EventImportRowsRequest, db: Session = Depends(ge
     if payload.options is None or payload.options.selected_rows is None:
         # Zeilen als Daten nur mit ausdrücklicher Auswahl (E8): nichts wird still mitgenommen
         raise HTTPException(status_code=400, detail={"code": "import_selection_required", "message": "selected_rows fehlt"})
+    source = payload.source
+    if source == "assistant":
+        # Herkunft im Stapel/Audit nur, wenn der Import über den Assistenten für die Person möglich ist (I6-Review);
+        # sonst zählt es als eingefügter Text - kein zusätzliches Recht in beide Richtungen
+        from app.assistant import settings_service
+
+        if not user.can(P.ASSISTANT_USE) or settings_service.import_reason(db, user) is not None:
+            source = "text"
     tabular_import.prepare_import(db, user)
     try:
         created = service.import_table(
-            db, _rows_table(payload), user=user, options=payload.options, source=payload.source, file_format="rows",
+            db, _rows_table(payload), user=user, options=payload.options, source=source, file_format="rows",
             **_import_scope(user, payload.column_map),
         )
     except ImportSelectionError as exc:

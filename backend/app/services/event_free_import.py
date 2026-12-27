@@ -298,9 +298,15 @@ def interpret(
     filename: str | None = None,
     answers: Answers | None = None,
     row_offset: int = 1,
+    ai_roles: dict[int, str] | None = None,
+    ai_header_index: int | None = None,
 ) -> Proposal:
     """Deutet ein Raster (Datei-Zeilen oder Text-Zeilen) zu einem Vorschlag. ``known_*``: Vergleichsform
-    (``fold``) → Schreibweise im Bestand. ``row_offset``: Nummer der ersten Rasterzeile (Herkunft)."""
+    (``fold``) → Schreibweise im Bestand. ``row_offset``: Nummer der ersten Rasterzeile (Herkunft).
+
+    ``ai_roles``/``ai_header_index`` (1.19 I5, Form A): Zuordnung aus der KI-Deutung des Spaltenprofils. Sie füllt
+    nur, was die Regeln offen lassen (Spalten ohne Rolle, Kopfzeile nicht gefunden); eine Rolle, die es nur einmal
+    gibt (Datum, Titel …), ersetzt nie eine Regel-Zuordnung. In ``columns`` steht die Herkunft (``rules``/``ai``)."""
     answers = answers or Answers()
     known_locations = known_locations or {}
     known_tags = known_tags or {}
@@ -309,13 +315,17 @@ def interpret(
         raise ValueError("too_large")
     grid = [[" ".join(str(cell or "").split()) for cell in row] for row in grid]
     header_index = _find_header(grid)
+    if header_index is None and ai_header_index is not None and 0 <= ai_header_index < min(len(grid), HEADER_SCAN_ROWS):
+        header_index = ai_header_index
     columns = _classify(grid, header_index, set(known_locations), set(known_tags))
+    from_ai = _merge_ai_roles(columns.roles, ai_roles or {}, max((len(row) for row in grid), default=0))
     width = max((len(row) for row in grid), default=0)
     # Eine Spalte (Text, Liste ohne Tabelle): jede Zeile als freie Zeile lesen
     has_date_column = width > 1 and "date" in columns.roles.values()
     header = grid[header_index] if header_index is not None else []
     proposal.columns = [
-        {"index": column, "header": (header[column] if column < len(header) else "")[:200], "role": role}
+        {"index": column, "header": (header[column] if column < len(header) else "")[:200], "role": role,
+         "source": "ai" if column in from_ai else "rules"}
         for column, role in sorted(columns.roles.items())
     ]
     hints = fp.year_hints(filename or "")
@@ -376,6 +386,28 @@ def interpret(
     if len(proposal.rows) > MAX_RESULT_ROWS:
         raise ValueError("too_many_rows")
     return proposal
+
+
+# Rollen, die die KI-Deutung (Form A) vergeben darf; «ignore» = Spalte bewusst nicht verwenden
+AI_ROLES = ("date", "end_date", "weekday", "time", "end_time", "title", "location", "tag", "description", "leadership_ids", "ignore")
+_UNIQUE_ROLES = frozenset({"date", "end_date", "weekday", "time", "end_time", "title"})
+
+
+def _merge_ai_roles(roles: dict[int, str], ai_roles: dict[int, str], width: int) -> set[int]:
+    """KI-Zuordnung (Form A) in die Regel-Zuordnung übernehmen, ohne Regeln zu überschreiben. Gibt die Spalten zurück,
+    die ihre Rolle aus der KI haben."""
+    taken = {role for role in roles.values() if role in _UNIQUE_ROLES}
+    from_ai: set[int] = set()
+    for column, role in sorted(ai_roles.items()):
+        if not 0 <= column < width or role not in AI_ROLES or role == "ignore" or column in roles:
+            continue
+        if role in _UNIQUE_ROLES and role in taken:
+            continue
+        roles[column] = role
+        if role in _UNIQUE_ROLES:
+            taken.add(role)
+        from_ai.add(column)
+    return from_ai
 
 
 def _row_has_role_value(row: list[str], roles: dict[int, str], role: str) -> bool:
@@ -721,7 +753,9 @@ ERROR_CODES = frozenset({
 
 def analyze(db, user, grid: list[list[str]], *, source: str, filename: str | None, answers: Answers,
             tenant_id: int, column_map=None, people_allowed: bool = False, contacts_allowed: bool = False,
-            uncertain_source_rows: set[int] | None = None, reading: dict | None = None) -> dict:
+            uncertain_source_rows: set[int] | None = None, reading: dict | None = None,
+            ai_roles: dict[int, str] | None = None, ai_header_index: int | None = None,
+            evidence: dict[int, tuple[int, str]] | None = None) -> dict:
     """Deutet das Raster mit den Orten und Tags, die die Person sieht, und prüft die Ergebnistabelle wie der
     Datei-Import (I1: Pflichtfelder, Personen, Dubletten, neue Tags). Gibt Vorschlag und Vorschau zurück;
     angelegt wird erst über ``POST /events/import-rows`` mit Auswahl."""
@@ -737,10 +771,19 @@ def analyze(db, user, grid: list[list[str]], *, source: str, filename: str | Non
     try:
         proposal = interpret(
             grid, source=source, today=swiss_today(), known_locations=known_locations, known_tags=known_tags,
-            filename=filename, answers=answers,
+            filename=filename, answers=answers, ai_roles=ai_roles, ai_header_index=ai_header_index,
         )
     except ValueError as exc:
         raise ValueError(f"free_import_{exc}") from exc
+    # KI-Deutung Form B (1.19 I5): Zeilen des Rasters stammen aus Zeilen des Texts - Herkunft und Beleg (Zeile und
+    # ihr Text in der Schreibweise der Datei) je Termin, damit jede gedeutete Angabe ihre Quelle zeigt
+    cited: dict[int, int] = {}
+    if evidence:
+        for entry in proposal.rows:
+            found = evidence.get(entry.source_row)
+            if found is not None:
+                cited[id(entry)] = found[0]
+                entry.source_row, entry.raw = found[0], found[1][:RAW_PREVIEW_CHARS]
     # Bild/PDF (I3): unsicher gelesene Zeilen der Quelle markieren (auch Termine einer Wiederholung daraus)
     for entry in proposal.rows:
         if uncertain_source_rows and entry.source_row in uncertain_source_rows:
@@ -758,6 +801,7 @@ def analyze(db, user, grid: list[list[str]], *, source: str, filename: str | Non
         row["raw"] = entry.raw
         row["series_id"] = entry.series_id
         row["notes"] = [note.as_dict() for note in entry.uncertain]
+        row["evidence_line"] = cited.get(id(entry))
         if entry.date_error and not row.get("error_code"):
             row["error_code"] = "startDateFormat"
     return {
