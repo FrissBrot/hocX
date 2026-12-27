@@ -294,6 +294,23 @@ def create_project(payload: sch.ProjectCreate, db: Session = Depends(get_db), us
     return _respond(db, user, project)
 
 
+@router.get("/projects/adoption-candidates", response_model=list[sch.AdoptionCandidateRead])
+def project_adoption_candidates(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Übernahme «Anlässe aus bestehenden Lagerbudgets» (Brief 70): Termine mit Budget ohne Projekt. Budgets sind
+    Finanzdaten (Leserecht Finanzen + Buchhaltung); anlegen und verknüpfen prüfen die bestehenden Routen."""
+    _write_access(user)
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.ACCOUNTING, write=False)
+    return [
+        sch.AdoptionCandidateRead(
+            event_id=row.event_id, title=row.title, event_date=row.event_date, event_end_date=row.event_end_date,
+            budgets=[sch.AdoptionBudgetRead(book=book, fiscal_year=year, year_closed=closed) for book, year, closed in row.budgets],
+            booking_count=row.booking_count,
+        )
+        for row in akte.adoption_candidates(db, user)
+    ]
+
+
 @router.get("/projects/{project_id}", response_model=sch.ProjectRead)
 def get_project(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _read_access(user)

@@ -23,10 +23,17 @@ export default async function ProjectsPage() {
   }
   if (!can(session, "projects.read")) redirect("/");
   const { types, people } = await loadProjectBasics(session);
+  const access = projectAccess(session);
   return (
     <AppShell initialSession={session}>
       {feature === "read_only" ? <FeatureNotice feature="projects" access={feature} /> : null}
-      <ProjectsView access={projectAccess(session)} types={types} people={people} ownUserId={session.user?.id ?? null} />
+      <ProjectsView
+        access={access}
+        types={types}
+        people={people}
+        ownUserId={session.user?.id ?? null}
+        canSuggestFromBudgets={access.manage && access.accounting && access.meetingsEdit}
+      />
     </AppShell>
   );
 }

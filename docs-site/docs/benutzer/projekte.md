@@ -95,3 +95,27 @@ Zeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.
 
 **Wiederöffnen** verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich
 **archivieren**; **Löschen** geht nur, solange nichts daran hängt.
+
+## Anlässe aus bestehenden Terminen übernehmen {#uebernahme}
+
+Gibt es Termine mit einem Projekt- oder Lagerbudget, die noch zu keinem Anlass gehören, zeigt die
+Liste den Knopf **Aus bestehenden Terminen übernehmen** (mit «Projekte verwalten», Leserecht Finanzen
+und Buchhaltung). Im Dialog hakst du die Termine an, passt je Zeile **Titel des Anlasses** und
+**Projektart** an und fasst mit **Zu einem Anlass zusammenfassen** mehrere Termine zusammen
+(zum Beispiel Vorweekend und Lager). **Anlässe anlegen** legt die Anlässe an und hängt die Termine
+an; mit **Später** schliesst du den Dialog, ohne etwas zu ändern. Nichts geschieht automatisch.
+
+Budgets und Buchungen bleiben unverändert. Buchungen auf diesen Terminen ohne Projekt zeigt der
+Reiter **Finanzen** des Anlasses als Hinweis; hocX hängt sie nicht still um.
+
+## Projektarten {#projektarten}
+
+Unter **Einstellungen › Projektarten** (mit «Projekte verwalten») legst du fest, welche Arten es gibt.
+Mitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen
+sich umbenennen und deaktivieren, aber nicht löschen. Mit **Neue Projektart** legst du eigene an.
+
+Je Art wählst du **Name**, **Begriff** (Anlass, Projekt, Auftrag oder Mandat), die **Sichtbaren Reiter**
+(Übersicht und Verlauf sind immer dabei) sowie **Zeiterfassung an**, **Freigabe durch Projektleitung
+nötig** und **Projekt ist Pflicht für Zeit** – die Zeit-Schalter nur mit gebuchter Zeiterfassung.
+Ein ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den
+Pfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.

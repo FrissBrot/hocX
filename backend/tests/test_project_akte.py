@@ -248,3 +248,32 @@ def test_open_time_blocks_close_and_counts_need_time_sight(db):
     assert blocked.value.status_code == 409 and blocked.value.detail["code"] == "project_time_open"
     # Abbrechen bleibt möglich (mit Begründung)
     routes.cancel_project(org["project"].id, sch.ProjectClose(reason="Kunde hat abgesagt", lock_version=project.lock_version), db=db, user=lead)
+
+
+# ── Übernahme aus Lagerbudgets (Brief 70) ─────────────────────────────────
+
+
+def test_adoption_candidates_list_budget_events_without_project(db):
+    from app.api.routes import finance_project_budget as budget_routes
+    from app.schemas.project_budget import ProjectBudgetLineWrite
+    from tests.test_project_budget_api import _setup as budget_setup
+
+    tenant, admin, _book, member_fees, camp = budget_setup(db, "Akte Übernahme")
+    budget_routes.set_project_budget_line(camp.public_id, member_fees.public_id, ProjectBudgetLineWrite(amount_rappen=50_000, note=None),
+                                          db=db, user=admin)
+    other = make_event(db, tenant.id, title="Ohne Budget")
+    boss = make_current_user(tenant.id, user_id=admin.user_id, features=frozenset(FEATURES | {"accounting", "finance"}),
+                             permissions=EDITOR | {P.FINANCES_READ.value}, max_classification=2)
+    boss.mfa_verified = True
+    rows = routes.project_adoption_candidates(db=db, user=boss)
+    assert [row.title for row in rows] == ["Pfingstlager"]
+    assert rows[0].booking_count >= 1 and rows[0].budgets[0].year_closed is False
+    assert other.public_id not in {row.event_id for row in rows}
+    # Angelegt und verknüpft: kein Vorschlag mehr
+    created = _create(db, boss, title="Pfingstlager 2027")
+    _link(db, boss, created.id, "event", camp.public_id)
+    assert routes.project_adoption_candidates(db=db, user=boss) == []
+    # Ohne Leserecht Finanzen: 403
+    with pytest.raises(HTTPException) as denied:
+        routes.project_adoption_candidates(db=db, user=_user(tenant.id, EDITOR, user_id=admin.user_id))
+    assert denied.value.status_code == 403

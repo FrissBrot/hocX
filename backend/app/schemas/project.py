@@ -235,6 +235,21 @@ class ProjectHistoryEntryRead(BaseModel):
     status_to: str | None
 
 
+class AdoptionBudgetRead(BaseModel):
+    book: str
+    fiscal_year: str
+    year_closed: bool
+
+
+class AdoptionCandidateRead(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    event_date: date
+    event_end_date: date | None
+    budgets: list[AdoptionBudgetRead]
+    booking_count: int
+
+
 # ── Projektarten ─────────────────────────────────────────────────────────
 
 

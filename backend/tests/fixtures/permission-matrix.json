@@ -4592,6 +4592,14 @@
         "writer"
       ]
     },
+    "GET /api/projects/adoption-candidates": {
+      "handler": "projects.project_adoption_candidates",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
     "DELETE /api/projects/{project_id}": {
       "handler": "projects.delete_project",
       "allowed": [

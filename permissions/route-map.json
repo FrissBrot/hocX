@@ -6806,6 +6806,17 @@
         "partners.read"
       ]
     },
+    "GET /api/projects/adoption-candidates": {
+      "handler": "projects.project_adoption_candidates",
+      "requires": [
+        "finances.read",
+        "projects.manage"
+      ],
+      "features": [
+        "accounting (lesen)",
+        "projects"
+      ]
+    },
     "DELETE /api/projects/{project_id}": {
       "handler": "projects.delete_project",
       "requires": [

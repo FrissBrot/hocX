@@ -110,7 +110,7 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       // Projekte (1.19 P2): eigene Gruppe; im Verein ohne Zeiterfassung/Verrechnung heisst die Liste «Anlässe»
       titleKey: "groups.projects",
       links: can(session, "projects.read")
-        ? [{ href: "/projects", labelKey: isEventView(session) ? "projectsEvents" : "projects", icon: "projects" as const }]
+        ? [{ href: "/projects", labelKey: isEventView(session) ? "projectsEvents" : "projects", icon: "projects" as const, exclude: ["/projects/settings"] }]
         : [],
     },
     {
@@ -167,6 +167,10 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
               href: "/templates", labelKey: "sessionTemplates", icon: "templates" as const, match: ["/elements", "/cycles"],
               area: { titleKey: "groups.sessions", hrefs: ["/protocols", "/agenda"] },
             }]
+          : []),
+        // Projektarten (1.19 P2): projects.manage mit gebuchtem Feature (Seite /projects/settings)
+        ...(can(session, "projects.manage")
+          ? [{ href: "/projects/settings", labelKey: "projectTypes", icon: "projectTypes" as const, area: { titleKey: "groups.projects", hrefs: ["/projects"] } }]
           : []),
         // Termine (1.12): Spezialfelder der Termine, vorher im Organisationsprofil. Zahnrad im
         // Kalender führt hierher (vorher zu den Sitzungsvorlagen, die mit Terminen nichts regeln).
