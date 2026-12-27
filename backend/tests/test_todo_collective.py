@@ -29,6 +29,7 @@ from app.schemas.protocol import (
     TodoCollectiveMemberAdd,
     TodoDetailsUpdate,
 )
+from app.services import todo_collective_service
 from app.services.access_service import AccessService
 from app.services.calendar_feed_service import visible_todos
 from app.services.statistics_common import fetch_todo_rows
@@ -327,3 +328,21 @@ def test_deleting_the_parent_does_not_drop_a_running_fine_of_a_child(db, org, mo
     # Wer die Busse nicht selbst trägt, darf löschen; die Kinder gehen mit
     todo_routes.delete_todo(todo_id=parent.public_id, db=db, user=org.users["timo"])
     assert not db.scalars(select(ProtocolTodo).where(ProtocolTodo.parent_id == parent.id)).all()
+
+
+def test_close_keeps_person_completed_in_the_meantime(db, org, monkeypatch):
+    """«Offene abbrechen und abschliessen»: die Liste der offenen Personen wird vor dem Schreiben
+    gelesen. Wird eine Person dazwischen erledigt (parallele Anfrage), darf der Abschluss sie nicht
+    auf «abgebrochen» zurücksetzen: ihre Erledigung samt Busse ginge verloren."""
+    parent = _create(db, org)
+    children = _children(db, parent)
+    lea_child = children[org.people["lea"].id]
+    stale = todo_collective_service.open_children(db, parent.id)
+    assert lea_child.id in {child.id for child in stale}
+    todo_routes.patch_todo(
+        todo_id=lea_child.public_id, payload=ProtocolTodoUpdate(todo_status_id=_status_id(db, "done")), db=db, user=org.users["lea"],
+    )
+    monkeypatch.setattr(todo_collective_service, "open_children", lambda _db, _parent_id: stale)
+    item = todo_routes.close_collective(todo_id=parent.public_id, db=db, user=org.users["timo"])
+    codes = {m.name: m.todo_status_code for m in item.collective_members}
+    assert codes == {"Lea Muster": "done", "Nico Muster": "cancelled", "Mia Muster": "cancelled"}

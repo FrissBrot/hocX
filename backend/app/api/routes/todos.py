@@ -1214,6 +1214,7 @@ def close_collective(
         raise HTTPException(status_code=409, detail={"code": "todo_collective_submission_parent", "message": _COLLECTIVE_MESSAGES["todo_collective_submission_parent"]})
     cancelled_id = todo_status_service.status_id_for(db, "cancelled")
     open_children = todo_collective_service.open_children(db, existing.id)
+    open_status_ids = {todo_status_service.status_id_for(db, code) for code in ("open", "in_progress")}
     can_manage_fines = user.can(P.FINES_MANAGE)
     try:
         # Erst alle prüfen (gebüsste Person selbst), dann schreiben
@@ -1225,6 +1226,11 @@ def close_collective(
     _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user, writes_content=False)  # nur Status
     try:
         for child in open_children:
+            # Zeile sperren und frisch lesen: wurde die Person inzwischen erledigt (oder abgebrochen),
+            # bleibt das so - sonst würde ihre Erledigung samt eingefrorener Busse überschrieben
+            db.refresh(child, with_for_update=True)
+            if child.todo_status_id not in open_status_ids:
+                continue
             previous_status_id = child.todo_status_id
             service.update_todo(
                 db, child.id, ProtocolTodoUpdate(todo_status_id=cancelled_id), actor_user_id=user.user_id, can_manage_fines=can_manage_fines,
