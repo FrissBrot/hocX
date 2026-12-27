@@ -1397,6 +1397,12 @@
         "admin"
       ]
     },
+    "GET /api/event-reminder-settings/preview": {
+      "handler": "event_field_config.get_event_reminder_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/events": {
       "handler": "events.list_events",
       "allowed": [
@@ -2063,6 +2069,45 @@
       "handler": "finance.create_transaction",
       "allowed": [
         "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/archive": {
+      "handler": "finance_archive.list_archive",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/archive/imports": {
+      "handler": "finance_archive.import_archive",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/archive/preview": {
+      "handler": "finance_archive.preview_archive",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/archive/{batch_id}": {
+      "handler": "finance_archive.delete_archive",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/archive/{batch_id}": {
+      "handler": "finance_archive.get_archive",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
         "kassier"
       ]
     },
@@ -5650,6 +5695,15 @@
     },
     "GET /api/statistics/finance-charts": {
       "handler": "finance_charts.get_finance_charts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/statistics/finance-years": {
+      "handler": "finance_archive.finance_years",
       "allowed": [
         "admin",
         "president",

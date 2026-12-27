@@ -2693,6 +2693,69 @@
    "part": 0
   },
   {
+   "id": "finanzarchiv##0",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": null,
+   "page_title": "Finanz-Archiv",
+   "heading": "Finanz-Archiv",
+   "text": "Viele Organisationen haben ihre Kasse früher in Excel geführt. Unter Kasse › Archiv lassen sich\nsolche alten Buchhaltungen als Archiv ablegen – für die Statistik über mehrere Jahre und für die\nspätere Kontrolle, etwa durch die Revision. Archivdaten sind nicht Teil der Buchhaltung: Sie\nverändern keine Salden, keinen Jahresabschluss, keine Budgets und keine Rechnungen, und sie erscheinen\nnie im Journal. Überall, wo Archivzahlen stehen, sind sie als Import/Archiv (ungeprüft)\ngekennzeichnet.",
+   "part": 0
+  },
+  {
+   "id": "finanzarchiv#rechte#1",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "rechte",
+   "page_title": "Finanz-Archiv",
+   "heading": "Wer was darf",
+   "text": "- Ansehen: wer Finanzen sehen darf (auch die Revision).\n- Importieren, ersetzen und löschen: wer das Recht Finanzen verwalten hat.\nEs gibt kein eigenes Recht für das Archiv; es gelten dieselben Rechte wie für die Kasse.",
+   "part": 0
+  },
+  {
+   "id": "finanzarchiv#alte-buchhaltung-importieren#2",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "alte-buchhaltung-importieren",
+   "page_title": "Finanz-Archiv",
+   "heading": "Alte Buchhaltung importieren",
+   "text": "1. Kasse › Archiv öffnen und Alte Buchhaltung importieren wählen.\n2. Eine Excel-Datei (.xlsx) oder CSV-Datei wählen (höchstens 5 MB und 2000 Zeilen; grössere Dateien\n bitte aufteilen). Steht über der Tabelle eine Titelzeile, findet hocX die Kopfzeile selbst.\n3. Die Spalten zuordnen: Datum (Pflicht), Text, entweder Betrag (+ Einnahme, − Ausgabe)\n oder getrennt Einnahme und Ausgabe, dazu optional Kategorie, Saldo und\n Beleg-Nr. Unter jeder Zuordnung steht ein Beispielwert aus der Datei. Datumsformat und\n Dezimalzeichen erkennt hocX; beides lässt sich ändern. Beträge wie «1’234.50», «1'234.50» oder\n «1.234,50» werden verstanden.\n4. Geschäftsjahr: Standard ist Aus dem Datum (je Jahr ein Import) – eine Datei darf mehrere\n Jahre enthalten, je Geschäftsjahr entsteht ein eigener Import. Ein abweichendes Geschäftsjahr des\n Buchs (z. B. 01.08.–31.07.) wird berücksichtigt. Wird ein Jahr fest gewählt, kommen alle Zeilen in\n dieses Jahr; Daten ausserhalb werden markiert.\n5. Kategorie → Konto: Die Kategorie bleibt als Text erhalten. hocX schlägt dazu ein Konto aus dem\n heutigen Kontenplan vor; den Vorschlag bestätigen oder Kein Konto wählen.\n6. Die Vorschau prüfen. Jede Zeile wird übernommen – a",
+   "part": 0
+  },
+  {
+   "id": "finanzarchiv#alte-buchhaltung-importieren#3",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "alte-buchhaltung-importieren",
+   "page_title": "Finanz-Archiv",
+   "heading": "Alte Buchhaltung importieren",
+   "text": "uch fehlerhafte. Auffälligkeiten stehen in der\n Spalte Auffälligkeiten, zum Beispiel «Betrag fehlt», «Betrag nicht lesbar», «Kategorie fehlt»,\n «Datum ungültig» oder «Saldo stimmt nicht». Was hocX nicht lesen kann, steht kursiv als Rohwert.\n Mit Nur Auffällige lassen sich die betroffenen Zeilen herausfiltern.\n7. Als Archiv importieren wählen.\nZeilen wie «Total» oder «Saldovortrag» erkennt hocX als Summenzeile bzw. Übertrag: Sie\nwerden mit abgelegt, zählen aber nicht als Einnahme oder Ausgabe.\nGibt es für ein Geschäftsjahr schon einen Import, fragt hocX nach («Bisherigen Import ersetzen?»).\nEin neuer Import ersetzt den alten vollständig; dieselbe Datei ergibt dabei wieder genau dasselbe\nArchiv. Gibt es für ein Jahr schon Buchungen in hocX, weist hocX darauf hin – das Archiv wird nie mit\nihnen verrechnet.",
+   "part": 1
+  },
+  {
+   "id": "finanzarchiv#archiv-ansehen#4",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "archiv-ansehen",
+   "page_title": "Finanz-Archiv",
+   "heading": "Archiv ansehen",
+   "text": "Die Liste zeigt je Import das Geschäftsjahr, die Ursprungsdatei, wann und von wem importiert wurde,\ndie Zahl der Zeilen, die auffälligen Zeilen sowie Einnahmen und Ausgaben. Über das Menü lässt sich\nein Jahr Öffnen, Ersetzen oder Löschen.\nEin geöffnetes Archivjahr zeigt oben die Kennzeichnung Import/Archiv (ungeprüft) und die Herkunft\n(Datei, Datum), darunter die Summen je Kategorie mit Total (ungeprüft) und alle Zeilen mit\nSuche und dem Filter Nur Auffällige. Archivzeilen lassen sich nicht bearbeiten, nur als Ganzes\nersetzen oder löschen.",
+   "part": 0
+  },
+  {
+   "id": "finanzarchiv#statistik#5",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "statistik",
+   "page_title": "Finanz-Archiv",
+   "heading": "Statistik und Assistent",
+   "text": "In der Statistik erscheinen Archivjahre im\nJahresvergleich über die Jahre schraffiert und als Archiv, ungeprüft bezeichnet; der Schalter\nArchiv-Jahre einbeziehen blendet sie aus. Der KI-Assistent beantwortet Fragen wie «Was gaben wir\n2019 für Material aus?» aus dem Archiv – immer mit dem Hinweis «Archiv, ungeprüft». Die Zahlen rechnet\nhocX selbst.",
+   "part": 0
+  },
+  {
+   "id": "finanzarchiv#aufbewahrung#6",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "aufbewahrung",
+   "page_title": "Finanz-Archiv",
+   "heading": "Export und Aufbewahrung",
+   "text": "Der Export der Organisation und das Finanzarchiv vor einer Löschung der Organisation enthalten das Archiv als\neigene Tabelle «Finanz-Archiv (ungeprüft)». Unter den Datenschutz-Einstellungen schlägt hocX ein\nArchivjahr zum Löschen vor, sobald dessen Ende länger zurückliegt als die Aufbewahrungsfrist für\nFinanzdaten; gelöscht wird erst nach Bestätigung.",
+   "part": 0
+  },
+  {
    "id": "finanzen##0",
    "page": "benutzer/finanzen/",
    "anchor": null,
@@ -5087,7 +5150,16 @@
    "part": 1
   },
   {
-   "id": "statistik#gruppen#7",
+   "id": "statistik#jahresvergleich-uber-die-jahre#7",
+   "page": "benutzer/statistik/",
+   "anchor": "jahresvergleich-uber-die-jahre",
+   "page_title": "Statistik",
+   "heading": "Jahresvergleich über die Jahre",
+   "text": "Unter den Finanz-Diagrammen zeigt Jahresvergleich über die Jahre die Einnahmen und Ausgaben je\nGeschäftsjahr des gewählten Buchs. Sind alte Buchhaltungen im Finanz-Archiv\nabgelegt, erscheinen diese Jahre zusätzlich – schraffiert, mit gestricheltem Rand, in der\nBeschriftung als «(Archiv)» und in der Legende als Archiv, ungeprüft. Sie werden nie mit den\nJahren der Buchhaltung zusammengerechnet, auch wenn ein Jahr in beiden vorkommt. Mit dem Schalter\nArchiv-Jahre einbeziehen lassen sie sich ausblenden. In der konsolidierten Sicht über mehrere\nBücher erscheint dieser Vergleich nicht.",
+   "part": 0
+  },
+  {
+   "id": "statistik#gruppen#8",
    "page": "benutzer/statistik/",
    "anchor": "gruppen",
    "page_title": "Statistik",
@@ -5096,7 +5168,7 @@
    "part": 0
   },
   {
-   "id": "statistik#sichtbarkeit#8",
+   "id": "statistik#sichtbarkeit#9",
    "page": "benutzer/statistik/",
    "anchor": "sichtbarkeit",
    "page_title": "Statistik",
@@ -5335,7 +5407,7 @@
    "anchor": "erinnerungen",
    "page_title": "Termine",
    "heading": "Erinnerungen an Sitzungen",
-   "text": "Unter Einstellungen › Termine › Erinnerungen an Sitzungen schaltet die Organisation\nErinnerungen ein (Erinnerungen senden) und wählt bis zu drei Zeitpunkte in Tagen vor dem\nTermin (Vorgabe «2 Tage vorher»). Nach dem Update auf 1.19 sind Erinnerungen ausgeschaltet.\n- Erinnert werden alle Eingeladenen eines Termins mit Anwesenheit, ausser wer sich abgemeldet\n hat – am gewählten Tag ab 07:00 Uhr, je Termin und Zeitpunkt einmal. Mehrere Termine am selben\n Morgen kommen in einer Nachricht.\n- Keine Erinnerung für abgesagte Termine, abgeschlossene Anwesenheit und Personen, die nicht mehr\n eingeladen sind. Wird ein Termin verschoben, erinnert hocX zum neuen Datum neu. Wird ein Termin\n erst nach dem Erinnerungsmorgen angelegt, gibt es keine nachträgliche Erinnerung.\n- Im Termin unter Anwesenheit schaltet der Schalter Erinnerung sie für diesen Termin ab\n («Für diesen Termin keine Erinnerung»); dort steht auch, wann die nächste Erinnerung kommt.\n- Wer noch nicht geantwortet hat, findet in der E-Mail Ich komme und Ich komme nicht – wenn\n An-/Abmelden per Link für den Termin erlaubt ist. Die Antwort wird erst auf der Seite\n bestätigt.\n- Bei vertraulichen Terminen enthält die E-Mail weder Titel ",
+   "text": "Unter Einstellungen › Termine › Erinnerungen an Sitzungen schaltet die Organisation\nErinnerungen ein (Erinnerungen senden) und wählt bis zu drei Zeitpunkte in Tagen vor dem\nTermin (Vorgabe «2 Tage vorher»). Nach dem Update auf 1.19 sind Erinnerungen ausgeschaltet.\n- Erinnert werden Eingeladene eines Termins mit Anwesenheit – am gewählten Tag ab 07:00 Uhr, je\n Termin und Zeitpunkt einmal. Mehrere Termine am selben Morgen kommen in einer Nachricht. Unter\n An wen wählst du: Alle Eingeladenen ausser Abgemeldeten (Vorgabe, so war es bisher),\n Nur wer noch nicht geantwortet hat oder Nur Angemeldete. Wer sich abgemeldet hat, wird nie\n erinnert; bei «nur wer noch nicht geantwortet hat» fällt die Erinnerung weg, sobald jemand\n geantwortet hat.\n- Die Vorschau der Nachricht unter der Karte zeigt Betreff und Aussehen der E-Mail – mit dem\n nächsten Termin mit Anwesenheit (sonst einem Beispiel). Die Knöpfe stehen nur da, wo der Link für\n den Termin erlaubt ist; vertrauliche Termine erscheinen nur als neutraler Hinweis. Die Vorschau\n legt keinen echten Link an.\n- Eigene Zeitpunkte je Sitzungsvorlage: In den Vorlageneinstellungen (Bereich «Anwesenheit»)\n wählst du bei Erinnerungen dieser Vorlage z",
    "part": 0
   },
   {
@@ -5344,7 +5416,7 @@
    "anchor": "erinnerungen",
    "page_title": "Termine",
    "heading": "Erinnerungen an Sitzungen",
-   "text": "noch Ort, nur einen Hinweis mit Link.\n- Ob per E-Mail oder nur in hocX, wählt jede Person unter Benachrichtigungen\n («Erinnerung an Sitzungen»).",
+   "text": "wischen Vorgabe der Organisation verwenden und\n Eigene Zeitpunkte (mit eigenem «An wen» oder «Wie die Organisation»). Es gilt: Schalter am\n Termin vor der Vorlage vor der Organisation. Der Schalter der Organisation bleibt der\n Hauptschalter – ist er aus, gibt es nirgends Erinnerungen.\n- Keine Erinnerung für abgesagte Termine, abgeschlossene Anwesenheit und Personen, die nicht mehr\n eingeladen sind. Wird ein Termin verschoben, erinnert hocX zum neuen Datum neu. Wird ein Termin\n erst nach dem Erinnerungsmorgen angelegt, gibt es keine nachträgliche Erinnerung.\n- Im Termin unter Anwesenheit schaltet der Schalter Erinnerung sie für diesen Termin ab\n («Für diesen Termin keine Erinnerung»); dort steht auch, wann die nächste Erinnerung kommt.\n- Wer noch nicht geantwortet hat, findet in der E-Mail Ich komme und Ich komme nicht – wenn\n An-/Abmelden per Link für den Termin erlaubt ist. Die Antwort wird erst auf der Seite\n bestätigt.\n- Bei vertraulichen Terminen enthält die E-Mail weder Titel noch Ort, nur einen Hinweis mit Link.\n- Ob per E-Mail oder nur in hocX, wählt jede Person unter Benachrichtigungen\n («Erinnerung an Sitzungen»).",
    "part": 1
   },
   {

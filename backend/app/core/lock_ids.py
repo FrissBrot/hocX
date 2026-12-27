@@ -265,7 +265,7 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "finance_opening_backfill": 202602191,
     # Rückweg doppelt -> Kassenbuch (1.19, services/finance_method_back_service.py): täglich die Invariante «ab
     # cashbook_since keine Buchung der doppelten Buchhaltung, Stichtag = Jahresbeginn» melden, nie korrigieren.
-    "finance_method_consistency": 202602381,
+    "finance_method_consistency": 202602391,
     # Erinnerungen an Sitzungen/Termine (1.19 D2, notifications/event_reminders.py): ab 07:00 Ortszeit
     # je Termin, Abstand und Zeitpunkt einmal. 202602250 nach der Migrationsnummer.
     "event_reminders": 202602250,

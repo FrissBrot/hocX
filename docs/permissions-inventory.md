@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1371 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 950
+- Routen gesamt: 1378 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 957
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 54
@@ -482,6 +482,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/event-field-config` | settings.manage |
 | `GET /api/event-reminder-settings` | settings.manage |
 | `PUT /api/event-reminder-settings` | settings.manage |
+| `GET /api/event-reminder-settings/preview` | settings.manage |
 | `GET /api/events` | meetings.read |
 | `POST /api/events` | meetings.edit |
 | `GET /api/events/attendance-summary` | meetings.read |
@@ -582,6 +583,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/accounts/{account_id}/summary` | finances.read |
 | `GET /api/finance/accounts/{account_id}/transactions` | finances.read |
 | `POST /api/finance/accounts/{account_id}/transactions` | finances.manage |
+| `GET /api/finance/archive` | finances.read · Feature finance (lesen) |
+| `POST /api/finance/archive/imports` | finances.manage · Feature finance |
+| `POST /api/finance/archive/preview` | finances.manage · Feature finance |
+| `DELETE /api/finance/archive/{batch_id}` | finances.manage · Feature finance |
+| `GET /api/finance/archive/{batch_id}` | finances.read · Feature finance (lesen) |
 | `GET /api/finance/assets` | finances.read · Feature accounting (lesen) |
 | `POST /api/finance/assets` | finances.manage · Feature accounting |
 | `DELETE /api/finance/assets/{asset_id}` | finances.manage · Feature accounting |
@@ -1112,6 +1118,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
 | `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public + files.read oder photos.read · je nach Fall: photos.read · Feature photo_sharing |
 | `GET /api/statistics/finance-charts` | finances.read · Feature finance (lesen) |
+| `GET /api/statistics/finance-years` | finances.read · Feature finance (lesen) |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/history` | settings.manage |
 | `GET /api/storage/usage` | settings.manage |
