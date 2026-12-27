@@ -4,8 +4,8 @@
   Reine nullable Spalte auf einer bestehenden Tabelle; keine Daten ändern, keine neue Tabelle (RLS der
   Tabelle ``template`` gilt unverändert).
 
-Revision ID: 2360_event_reminder_template
-Revises: 2350_submission_display_date
+Revision ID: 2370_event_reminder_template
+Revises: 2360_assistant_import_ai
 Create Date: 2026-12-27
 """
 
@@ -13,8 +13,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision = "2360_event_reminder_template"
-down_revision = "2350_submission_display_date"
+revision = "2370_event_reminder_template"
+down_revision = "2360_assistant_import_ai"
 branch_labels = None
 depends_on = None
 

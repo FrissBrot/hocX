@@ -677,7 +677,25 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#29",
+   "id": "assistent#import-ki#29",
+   "page": "benutzer/assistent/",
+   "anchor": "import-ki",
+   "page_title": "KI-Assistent",
+   "heading": "Mit KI deuten",
+   "text": "Kann hocX eine Datei nicht ganz selbst deuten – etwa Spalten mit unbekannten Titeln oder eine Liste,\nin der Titel, Datum und Ort auf getrennten Zeilen stehen –, bietet die Vorschlagskarte Mit KI\ndeuten? an. Das geht nur, wenn die Organisation Bei Bedarf mit KI deuten eingeschaltet hat\n(Standard aus) und die Plattform es freigegeben hat. Die Karte sagt für jede Datei vorher in einem\nSatz, was hinausgeht; erst der Knopf Mit KI deuten schickt es an den Anbieter (Infomaniak,\nSchweiz):\n- Tabellen (Excel, CSV, Tabellen aus Fotos): nur die Spaltentitel und die Form der Werte\n («TT.MM.JJJJ», «HH:MM», «Text, 2 Wörter»), keine Inhalte. Die KI ordnet nur Spalten zu, die\n hocX offen gelassen hat.\n- Text (eingefügter Text, Fotos und PDFs ohne Spalten): der erkannte Text, pseudonymisiert –\n bekannte Personen, Kontaktdaten, Kennnummern und Beträge werden durch Platzhalter ersetzt, ebenso\n Namen nach «Leitung», «Kontakt» oder «verantwortlich». Namen ohne solche Angabe, die hocX nicht\n kennt, können stehen bleiben.\n- Nie: das Bild selbst, Listen mit Personendaten (z. B. mit AHV-Nummer, IBAN, Geburtsdatum oder\n vielen Telefonnummern) und Finanzdaten – diese deutet hocX nur lokal und sagt das auf der",
+   "part": 0
+  },
+  {
+   "id": "assistent#import-ki#30",
+   "page": "benutzer/assistent/",
+   "anchor": "import-ki",
+   "page_title": "KI-Assistent",
+   "heading": "Mit KI deuten",
+   "text": " Karte.\nDie KI schreibt nichts und hat keine Werkzeuge. Jede Angabe, die sie liefert, muss wörtlich in der\nDatei stehen (Quelle: Zeile … auf jeder Karte der Vorschau); was nicht belegt ist, verwirft hocX\nund zählt es auf der Karte. Datum und Uhrzeit rechnet hocX selbst. Eine KI-Deutung zählt wie eine\nDatenfrage im Kontingent; die lokale Deutung zählt nicht. Höchstens 10 KI-Deutungen je Stunde und\nPerson. Ist der Anbieter nicht erreichbar oder das Kontingent aufgebraucht, bleibt der lokale\nVorschlag – offene Spalten ordnest du in der Vorschau selbst zu.",
+   "part": 1
+  },
+  {
+   "id": "assistent#einschalten#31",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -686,7 +704,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#30",
+   "id": "assistent#einschalten#32",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -695,7 +713,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#31",
+   "id": "assistent#kontingent#33",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -704,7 +722,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#32",
+   "id": "assistent#pakete#34",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -713,7 +731,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#33",
+   "id": "assistent#pakete#35",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -722,7 +740,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#34",
+   "id": "assistent#monatsgrenze#36",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -731,7 +749,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#35",
+   "id": "assistent#datenschutz#37",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -740,22 +758,31 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#36",
+   "id": "assistent#datenschutz#38",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "etzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der\n Assistent liest. Kalenderdaten, Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protoko",
+   "text": "etzt hocX die echten\n Angaben wieder ein - der Anbieter sieht sie nie. Das gilt für eure Frage und für alle Daten, die der\n Assistent liest. Kalenderdaten, Sitzungs- und Traktandennummern bleiben stehen,\n Geburtsdaten gehen nie hinaus. Die Erkennung läuft in hocX selbst, ohne externen Dienst.\n Grenzen: nicht erfasste Spitznamen, Namen von Personen ausserhalb eurer Organisation, ungewöhnliche\n Schreibweisen (z. B. Nummern in Worten) und Beträge ohne Währung erkennt hocX nicht sicher. Ein\n Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.\n Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die\n Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.\n- Importe über den Assistenten: Ohne KI-Deutung geht nichts an den Anbieter. Mit Mit KI deuten\n (nur wenn eure Organisation es eingeschaltet hat, Bestätigung je Datei) gehen bei Tabellen nur\n Spaltentitel und die Form der Werte hinaus, bei Text der erkannte Text pseudonymisiert; das Bild selbst,\n Listen mit Personendaten und Finanzdaten nie. Namen, die hocX nicht kennt, ersetzt die Pseudonymisierung\n in Dateien nur nach einer Rol",
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#37",
+   "id": "assistent#datenschutz#39",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "llen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
+   "text": "lenangabe («Leitung», «Kontakt», «verantwortlich»). Datei, Text und\n Vorschlag werden nicht gespeichert; hocX zählt eine KI-Deutung ohne Inhalt wie eine Frage (siehe\n Mit KI deuten).\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (ve",
    "part": 2
+  },
+  {
+   "id": "assistent#datenschutz#40",
+   "page": "benutzer/assistent/",
+   "anchor": "datenschutz",
+   "page_title": "KI-Assistent",
+   "heading": "Datenschutz",
+   "text": "rbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
+   "part": 3
   },
   {
    "id": "aufgabenpakete##0",

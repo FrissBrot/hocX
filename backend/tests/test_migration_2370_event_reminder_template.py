@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2360_event_reminder_template (Erinnerung je Vorlage).
+"""Deploy-naher Migrationstest für 2370_event_reminder_template (Erinnerung je Vorlage).
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2360_event_reminder_template"
+REVISION = "2370_event_reminder_template"
 
 
 def _seed(engine) -> dict:
@@ -24,7 +24,7 @@ def _seed(engine) -> dict:
         def q(sql: str, **params):
             return conn.execute(text(sql), params).scalar()
 
-        tenant = q("INSERT INTO tenant (name) VALUES ('Migration Org 2360') RETURNING id")
+        tenant = q("INSERT INTO tenant (name) VALUES ('Migration Org 2370') RETURNING id")
         template = q("INSERT INTO template (tenant_id, name) VALUES (:t, 'Leitungsteam') RETURNING id", t=tenant)
     return {"tenant": tenant, "template": template}
 
@@ -43,7 +43,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2360") as (url, engine):
+    with deploy_db("m2370") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

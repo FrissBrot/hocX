@@ -3031,6 +3031,7 @@
         "meetings.edit"
       ],
       "branches": [
+        "assistant.use",
         "participants.contacts",
         "participants.read"
       ]
