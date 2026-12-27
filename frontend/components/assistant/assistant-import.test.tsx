@@ -118,4 +118,30 @@ describe("Importe über den Assistenten (1.19 I4)", () => {
     expect(askMock).not.toHaveBeenCalled();
     expect(apiFetch.mock.calls[0][0]).toBe("/api/assistant/import/analyze-text");
   });
+
+  it("KI-Deutung (1.19 I5): erst nach Klick mit Bestätigungssatz, Rückfragen ohne neuen Aufruf", async () => {
+    const offered = { ...analysis, ai: { form: "text", offered: true, blocked: null, used: false, error: null, dropped: 0, provider: "Infomaniak", tariff: 5, replay: null } };
+    const replay = { form: "text", header_row: null, roles: {}, rows: [["1", "1", "14.3.2027", "", "", "", "Waldtag", "", "", ""]] };
+    const used = { ...analysis, ai: { ...offered.ai, offered: false, used: true, dropped: 1, replay } };
+    apiFetch.mockImplementation(async (url: string, init: { body: string }) => {
+      if (url !== "/api/assistant/import/analyze-text") throw new Error(url);
+      const body = JSON.parse(init.body);
+      return body.ai || body.ai_replay ? used : offered;
+    });
+    render(<AssistantPanel onClose={vi.fn()} pageLabel="Termine" area="events" maxChars={500} importAvailable onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Datei oder Text anhängen" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Text als Terminliste deuten" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Deine Frage" }), { target: { value: "Waldtag 14.3.2027" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Vorschlag erstellen" }));
+    });
+    expect(await screen.findByText(/geht der erkannte Text pseudonymisiert an Infomaniak \(Schweiz\)/)).toBeTruthy();
+    expect(JSON.parse(apiFetch.mock.calls[0][1].body).ai).toBeUndefined();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Mit KI deuten" }));
+    });
+    expect(JSON.parse(apiFetch.mock.calls[1][1].body)).toMatchObject({ ai: true, ai_ack: true });
+    expect(await screen.findByText("Mit KI gedeutet")).toBeTruthy();
+    expect(screen.getByText("1 Angabe ohne Beleg in der Datei verworfen.")).toBeTruthy();
+  });
 });

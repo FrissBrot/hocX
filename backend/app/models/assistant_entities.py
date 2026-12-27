@@ -35,6 +35,9 @@ class AssistantPlatform(Base):
         CheckConstraint("data_availability = 'none' OR (provider_confirmed_on IS NOT NULL AND provider_confirmed_ref IS NOT NULL)",
                         name="ck_assistant_platform_data_confirmed"),
         CheckConstraint("history_max_days IN (0, 7, 30)", name="ck_assistant_platform_history_max_days"),
+        CheckConstraint("import_ai_availability IN ('none', 'pilot', 'all')", name="ck_assistant_platform_import_ai_availability"),
+        CheckConstraint("import_ai_availability = 'none' OR (provider_confirmed_on IS NOT NULL AND provider_confirmed_ref IS NOT NULL)",
+                        name="ck_assistant_platform_import_ai_confirmed"),
         Index("idx_assistant_platform_updated_by", "updated_by_admin_id"),
     )
 
@@ -57,6 +60,8 @@ class AssistantPlatform(Base):
     provider_confirmed_ref: Mapped[str | None] = mapped_column(Text)
     # Verlauf (1630): Obergrenze der Plattform (0 / 7 / 30 Tage) - Organisationen wählen kürzer, nie länger
     history_max_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("30"), default=30)
+    # 1.19 I5: KI-Deutung von Importdateien (none/pilot/all, Standard niemand, nur mit Bestätigung des Anbieters)
+    import_ai_availability: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'none'"), default="none")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
 
@@ -72,6 +77,7 @@ class AssistantTenant(Base):
         # Finanzzahlen (1.18) sind vertrauliche Inhalte: nur zusammen mit «vertraulich» (und damit Daten)
         CheckConstraint("NOT data_finance OR data_confidential", name="ck_assistant_tenant_data_finance"),
         CheckConstraint("history_days IN (0, 7, 30)", name="ck_assistant_tenant_history_days"),
+        CheckConstraint("NOT import_ai_enabled OR import_enabled", name="ck_assistant_tenant_import_ai"),
     )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
@@ -93,6 +99,8 @@ class AssistantTenant(Base):
     data_finance: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Importe über den Assistenten (1.19 I4, Migration 2110): Datei/Text → lokaler Vorschlag, Standard aus
     import_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # 1.19 I5: «Bei Bedarf mit KI deuten» (Standard aus, nur zusammen mit import_enabled)
+    import_ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Verlauf (1630): 0 = kein Verlauf (Standard), 7 oder 30 Tage; wirksam höchstens die Obergrenze der Plattform
     history_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
@@ -124,7 +132,7 @@ class AssistantQuestion(Base):
     __table_args__ = (
         CheckConstraint("area ~ '^[a-z][a-z_]{0,31}$'", name="ck_assistant_question_area"),
         CheckConstraint(
-            "path IN ('rule', 'help', 'navigation', 'access', 'data', 'greeting', 'off_topic', 'unclear')",
+            "path IN ('rule', 'help', 'navigation', 'access', 'data', 'greeting', 'off_topic', 'unclear', 'import')",
             name="ck_assistant_question_path",
         ),
         CheckConstraint(
@@ -138,7 +146,7 @@ class AssistantQuestion(Base):
         CheckConstraint(
             "tokens_in >= 0 AND tokens_out >= 0 AND credits >= 0 AND duration_ms >= 0", name="ck_assistant_question_counts",
         ),
-        CheckConstraint("stage IS NULL OR stage IN ('S', 'M', 'L')", name="ck_assistant_question_stage"),
+        CheckConstraint("stage IS NULL OR stage IN ('S', 'M', 'L', 'I')", name="ck_assistant_question_stage"),
         CheckConstraint("tool_calls BETWEEN 0 AND 100", name="ck_assistant_question_tool_calls"),
         CheckConstraint("placeholders IS NULL OR jsonb_typeof(placeholders) = 'object'", name="ck_assistant_question_placeholders"),
         Index("idx_assistant_question_tenant_at", "tenant_id", "at"),

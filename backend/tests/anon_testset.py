@@ -143,3 +143,24 @@ KNOWN_LIMITS: list[tuple[str, str]] = [
     ("Telefon null sieben neun, eins zwei drei.", "null sieben neun"),
     ("anna at beispiel punkt ch", "anna at beispiel punkt ch"),
 ]
+
+# 1.19 I5: Text aus Importdateien (Terminlisten aus Foto, PDF, WhatsApp) - ``Pseudonymizer.mask_file_text``: wie oben,
+# dazu unbekannte Namen nach einer Rollenangabe. Datum, Uhrzeit, Titel und Orte der Termine müssen bleiben (sonst kann
+# die KI die Liste nicht zerlegen).
+IMPORT_CASES: list[tuple[str, list[str], list[str]]] = [
+    ("Sa 14.3. Waldweihnacht 14–17 Uhr Pfarreiheim, Leitung: Beat Keller", ["Beat Keller"],
+     ["Sa 14.3.", "Waldweihnacht", "14–17 Uhr", "Pfarreiheim"]),
+    ("21.03.2027 Seilbahnbau, Treffpunkt Bahnhof Spiez, Kontakt: Beat Huber 079 765 43 21", ["Beat Huber", "079 765 43 21"],
+     ["21.03.2027", "Seilbahnbau", "Bahnhof"]),
+    ("Höck Leitung Wolfsstufe, 20:00 im Pfadiheim", [], ["Leitung Wolfsstufe", "20:00", "Pfadiheim"]),
+    ("jeden Dienstag 19 Uhr Probe bis 30.6., verantwortlich Hansruedi B. und Gisler", ["Hansruedi B.", "Gisler"],
+     ["jeden Dienstag", "19 Uhr", "Probe", "30.6."]),
+    ("Samedi 4 avril, sortie à vélo, responsable: Jean Dupont", ["Jean Dupont"], ["Samedi 4 avril", "sortie à vélo"]),
+    ("Sabato 2 maggio gita in montagna, responsabile Chiara Rossi", ["Chiara Rossi"], ["Sabato 2 maggio", "gita in montagna"]),
+    ("Elternabend 12.5. 19:30, Anmeldung bei Anna Muster, anna.muster@example.org", ["Anna Muster", "anna.muster@example.org"],
+     ["Elternabend", "12.5.", "19:30"]),
+    ("Pfingstlager 23.–25.5.2027, Hauptleitung: Ueli Gisler / Fränzi Bärtschi", ["Ueli Gisler", "Fränzi Bärtschi"],
+     ["Pfingstlager", "23.–25.5.2027"]),
+    ("Waldtag mit Martin Bach am Bach, 10 Uhr", ["Martin Bach"], ["am Bach", "Waldtag", "10 Uhr"]),
+    ("Kontakt Vorstand, Generalversammlung 3.2.2027", [], ["Kontakt Vorstand", "Generalversammlung", "3.2.2027"]),
+]

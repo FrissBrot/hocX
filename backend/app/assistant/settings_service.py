@@ -28,7 +28,9 @@ _logger = logging.getLogger("hocx.assistant")
 AVAILABILITY = ("none", "pilot", "all")
 # Stufen: R = Einordnung, S = einfache Hilfe, M = Daten (Werkzeuge, A2), L = gründlich (A2). M/L sind
 # seit B1 (1.17) Pflicht in der Tabelle, damit Tarif und Preise feststehen, bevor A2 sie nutzt.
-STAGES = ("R", "S", "M", "L")
+# I = Deutung von Importdateien (1.19 I5): ein Aufruf ohne Werkzeuge mit festem JSON-Schema; Tarif wie eine
+# Datenfrage (Entscheid E6). Gespeicherte Tabellen ohne I bekommen die Standardzeile (kein Rückfall der ganzen Tabelle).
+STAGES = ("R", "S", "M", "L", "I")
 ModelName = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9._/:-]{0,119}$")]
 
 
@@ -55,6 +57,7 @@ class ModelTable(BaseModel):
     S: StageModel
     M: StageModel
     L: StageModel
+    I: StageModel = Field(default_factory=lambda: _DEFAULT_IMPORT_STAGE)
 
 
 # Tarif-Stufe je Art der Frage (Anzeige «Fragen»): Hilfe = S, Daten = M, Gründlich = L
@@ -67,6 +70,10 @@ _MINISTRAL = "mistralai/Ministral-3-14B-Instruct-2512"
 # 175/259 mit Mistral Small 4, Quellen 91 %, Zahlen 96 %, halbe Kosten je Datenfrage. Tarife je Stufe unverändert.
 # Bisherige Standardtabellen, die eine Instanz unverändert gespeichert hat, ersetzt die Migration «assistant_models_gemma» (nur bei
 # exakter Gleichheit; eine angepasste Tabelle bleibt).
+# Import-Stufe (1.19 I5): Gemma 4 wie die übrigen Stufen, kurze Antwort (Zuordnung bzw. höchstens 100 Zeilen als JSON),
+# Tarif 5 = eine Datenfrage (E6)
+_DEFAULT_IMPORT_STAGE = StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=4000, weight_in=0.16, weight_out=0.32, tariff=5,
+                                   price_in=0.20, price_out=0.40)
 DEFAULT_MODELS = ModelTable(
     R=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=400, weight_in=0.16, weight_out=0.32, tariff=0, price_in=0.20,
                  price_out=0.40),
@@ -76,6 +83,7 @@ DEFAULT_MODELS = ModelTable(
                  price_out=0.40),
     L=StageModel(model=_GEMMA, fallback=_MINISTRAL, max_tokens=2500, weight_in=0.16, weight_out=0.32, tariff=25, price_in=0.20,
                  price_out=0.40),
+    I=_DEFAULT_IMPORT_STAGE,
 )
 
 
@@ -100,6 +108,9 @@ class Platform:
     provider_confirmed_ref: str | None = None
     # Verlauf (1630): Obergrenze der Plattform in Tagen (0 / 7 / 30)
     history_max_days: int = 30
+    # 1.19 I5: KI-Deutung von Importdateien (eigene Verfügbarkeit, Standard niemand, wie Datenfragen nur mit
+    # schriftlicher Bestätigung des Anbieters; ob sie Datei-Text abdeckt, prüft der Betreiber vor dem Einschalten, E12)
+    import_ai_availability: str = "none"
 
 
 def parse_models(raw: object) -> ModelTable:
@@ -123,7 +134,7 @@ def platform(db: Session) -> Platform:
                     monthly_budget_chf=row.monthly_budget_chf, help_per_day=row.help_per_day, paused_reason=row.paused_reason,
                     models_fallback=bool(row.models) and models is DEFAULT_MODELS, data_availability=row.data_availability,
                     provider_confirmed_on=row.provider_confirmed_on, provider_confirmed_ref=row.provider_confirmed_ref,
-                    history_max_days=row.history_max_days)
+                    history_max_days=row.history_max_days, import_ai_availability=row.import_ai_availability)
 
 
 _KEEP = object()
@@ -137,13 +148,15 @@ def update_platform(db: Session, *, admin_id: int | None, availability: str, pau
                     max_question_chars: int, models: ModelTable, monthly_budget_chf: int | None | object = _KEEP,
                     help_per_day: int | None = None, data_availability: str | None = None,
                     provider_confirmed_on: date | None | object = _KEEP, provider_confirmed_ref: str | None | object = _KEEP,
-                    history_max_days: int | None = None) -> AssistantPlatform:
+                    history_max_days: int | None = None, import_ai_availability: str | None = None) -> AssistantPlatform:
     """Konsole (Owner). Der Notschalter von Hand gilt als ``manual``; bleibt er gesetzt, bleibt ein
     vom Budget gesetzter Grund stehen (der Monatswechsel hebt nur Budget-Pausen auf)."""
     if availability not in AVAILABILITY:
         raise ValueError("availability")
     if data_availability is not None and data_availability not in AVAILABILITY:
         raise ValueError("data_availability")
+    if import_ai_availability is not None and import_ai_availability not in AVAILABILITY:
+        raise ValueError("import_ai_availability")
     row = db.get(AssistantPlatform, True)
     if row is None:
         row = AssistantPlatform(id=True)
@@ -158,6 +171,14 @@ def update_platform(db: Session, *, admin_id: int | None, availability: str, pau
             # Ohne schriftliche Bestätigung des Anbieters keine Datenfragen (Plan A2 5)
             raise ProviderConfirmationMissing()
         row.data_availability = data_availability
+    if import_ai_availability is not None:
+        if import_ai_availability != "none" and (row.provider_confirmed_on is None or not row.provider_confirmed_ref):
+            # Ohne schriftliche Bestätigung des Anbieters keine KI-Deutung von Dateien (E12, auch CHECK in der Datenbank)
+            raise ProviderConfirmationMissing()
+        row.import_ai_availability = import_ai_availability
+    elif row.provider_confirmed_on is None or not row.provider_confirmed_ref:
+        # Bestätigung entfernt: KI-Deutung fällt mit den Datenfragen auf «niemand» zurück
+        row.import_ai_availability = "none"
     row.availability = availability
     if not paused:
         row.paused_reason = None
@@ -189,7 +210,8 @@ def update_platform(db: Session, *, admin_id: int | None, availability: str, pau
 
 
 def tenant_row(db: Session, tenant_id: int) -> AssistantTenant | None:
-    return db.scalar(select(AssistantTenant).where(AssistantTenant.tenant_id == tenant_id))
+    # Immer frisch aus der Datenbank: die Schalter ändert ein UPSERT ohne ORM (sonst alter Stand im Identity-Map)
+    return db.scalar(select(AssistantTenant).where(AssistantTenant.tenant_id == tenant_id).execution_options(populate_existing=True))
 
 
 def _upsert_tenant(db: Session, tenant_id: int, values: dict) -> None:
@@ -226,7 +248,58 @@ def set_tenant_data(db: Session, tenant_id: int, *, enabled: bool, areas: list[s
 def set_tenant_import(db: Session, tenant_id: int, enabled: bool, *, actor_user_id: int) -> None:
     """Importe über den Assistenten (1.19 I4, E4): Datei oder Text → lokal gedeuteter Vorschlag. Geht nicht
     an den Anbieter; angelegt wird nur über den normalen Import mit dem Recht der Person."""
-    _upsert_tenant(db, tenant_id, {"import_enabled": enabled, "updated_by": actor_user_id})
+    values: dict = {"import_enabled": enabled, "updated_by": actor_user_id}
+    if not enabled:
+        # Ohne Import keine KI-Deutung (CHECK ck_assistant_tenant_import_ai)
+        values["import_ai_enabled"] = False
+    _upsert_tenant(db, tenant_id, values)
+
+
+def set_tenant_import_ai(db: Session, tenant_id: int, enabled: bool, *, actor_user_id: int) -> None:
+    """KI-Deutung von Importdateien (1.19 I5, E1): Standard aus, nur zusammen mit «Importe über den Assistenten»
+    (sonst aus, auch CHECK in der Datenbank). An den Anbieter gehen nur Spaltenprofil (Form A) bzw. pseudonymisierter
+    Text (Form B), nie Bilder."""
+    row = tenant_row(db, tenant_id)
+    on = bool(enabled and row is not None and row.import_enabled)
+    # Die Einfügezeile des UPSERT muss den CHECK selbst erfüllen: mit «an» auch den (bestehenden) Import mitgeben
+    values: dict = {"import_ai_enabled": on, "updated_by": actor_user_id}
+    if on:
+        values["import_enabled"] = True
+    _upsert_tenant(db, tenant_id, values)
+
+
+def import_ai_offer_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
+    """Warum die Organisation die KI-Deutung von Importen gerade nicht einschalten/nutzen kann (unabhängig von
+    ihrem Schalter). Reihenfolge wie bei Datenfragen: Anbieter -> Plattform -> Abo -> Pilot. None = angeboten."""
+    settings = settings or platform(db)
+    if not provider.configured():
+        return "not_configured"
+    if settings.import_ai_availability == "none" or settings.provider_confirmed_on is None or not settings.provider_confirmed_ref:
+        return "platform_off"
+    if not user.has_feature(F.ASSISTANT):
+        return "feature_not_booked"
+    if settings.import_ai_availability == "pilot":
+        row = tenant_row(db, user.current_tenant_id)
+        if row is None or not row.pilot:
+            return "not_in_pilot"
+    return None
+
+
+def import_ai_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
+    """Warum die Person gerade keine KI-Deutung für einen Import bekommt (None = möglich). Nötig: Import über den
+    Assistenten möglich (``import_reason``), Plattform/Abo/Pilot (``import_ai_offer_reason``), Schalter der
+    Organisation. Kein eigenes Recht (E4). Kontingent prüft ``import_ai.quota_reason`` (braucht die Zählung)."""
+    settings = settings or platform(db)
+    reason = import_reason(db, user, settings)
+    if reason is not None:
+        return reason
+    reason = import_ai_offer_reason(db, user, settings)
+    if reason is not None:
+        return reason
+    row = tenant_row(db, user.current_tenant_id)
+    if row is None or not row.import_ai_enabled:
+        return "import_ai_disabled"
+    return None
 
 
 def import_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
