@@ -411,6 +411,7 @@
     "project_linked_elsewhere": "L’élément appartient à un autre projet que tu ne vois pas.",
     "project_linked_elsewhere_ended": "L’élément appartient à un projet terminé.",
     "project_link_item_frozen": "Les tâches d’un procès-verbal clôturé ne peuvent plus être rattachées.",
-    "project_link_item_not_found": "Élément introuvable ou non modifiable."
+    "project_link_item_not_found": "Élément introuvable ou non modifiable.",
+    "project_time_open": "Soumets et valide d’abord le temps : les brouillons et le temps soumis bloquent la clôture."
   }
 }

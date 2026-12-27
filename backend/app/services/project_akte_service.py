@@ -161,21 +161,25 @@ class CloseCheck:
     unbilled_rappen: int | None
     invoices_open: int | None
     supplier_invoices_open: int | None
+    # Zeit im Entwurf oder eingereicht (auch ohne Sicht auf die Anzahlen)
+    time_open: bool = False
 
     @property
     def blocked(self) -> bool:
-        """Zeit im Entwurf oder eingereicht (nicht freigegeben) sperrt den Abschluss: danach ist die Zeit eingefroren."""
-        return bool(self.time_draft) or bool(self.time_submitted)
+        """Zeit im Entwurf oder eingereicht (nicht freigegeben) sperrt den Abschluss (``project_service.close`` prüft
+        dasselbe): danach ist die Zeit eingefroren."""
+        return self.time_open or bool(self.time_draft) or bool(self.time_submitted)
 
 
 def close_check(db: Session, user: CurrentUser, project: Project) -> CloseCheck:
     from app.models.entities import Invoice
-    from app.models.supplier_invoice_entities import OPEN_STATUSES as SUPPLIER_OPEN, SupplierInvoice
+    from app.models.supplier_invoice_entities import OPEN_STATUSES as SUPPLIER_OPEN, SupplierInvoice, SupplierInvoiceLine
     from app.models.time_entities import TimeEntry
 
     todos, _ = projects.list_links(db, user, project, "todo")
     todos_open = sum(1 for item in todos if _is_open_todo(item.status))
     time_draft = time_submitted = None
+    time_open = False
     if user.has_feature(F.TIME_TRACKING, write=False):
         rows = dict(db.execute(
             select(TimeEntry.status, func.count()).where(
@@ -183,14 +187,16 @@ def close_check(db: Session, user: CurrentUser, project: Project) -> CloseCheck:
                 TimeEntry.status.in_(("draft", "submitted")),
             ).group_by(TimeEntry.status)
         ).all())
-        # Nur Anzahlen (wer abschliessen darf, leitet das Projekt oder verwaltet Projekte)
-        time_draft, time_submitted = int(rows.get("draft", 0)), int(rows.get("submitted", 0))
+        time_open = bool(rows.get("draft") or rows.get("submitted"))
+        # Anzahlen nur mit Sicht auf die Zeit des Projekts (Entwürfe anderer sieht sonst nur die Person selbst)
+        if may_see_hours(db, user, project):
+            time_draft, time_submitted = int(rows.get("draft", 0)), int(rows.get("submitted", 0))
     unbilled_minutes = unbilled_rappen = None
     if may_see_billing(user):
         from app.services import project_billing_service
 
         result = project_billing_service.summary(db, project)
-        unbilled_minutes = result.minutes_open
+        unbilled_minutes = result.minutes_open if user.has_feature(F.TIME_TRACKING, write=False) else None
         unbilled_rappen = result.open_time_rappen + result.charges_open_rappen
     invoices_open = supplier_open = None
     if user.can(P.FINANCES_READ):
@@ -198,11 +204,13 @@ def close_check(db: Session, user: CurrentUser, project: Project) -> CloseCheck:
             invoices_open = int(db.scalar(select(func.count()).select_from(Invoice).where(
                 Invoice.tenant_id == project.tenant_id, Invoice.project_id == project.id,
                 Invoice.status.in_(("issued", "partially_paid")))) or 0)
-        if user.has_feature(F.BUSINESS_PARTNERS, write=False):
-            supplier_open = int(db.scalar(select(func.count()).select_from(SupplierInvoice).where(
-                SupplierInvoice.tenant_id == project.tenant_id, SupplierInvoice.project_id == project.id,
+        if user.has_feature(F.FINANCE, write=False) and user.has_feature(F.BUSINESS_PARTNERS, write=False):
+            # Das Projekt steht an den Zeilen der Lieferantenrechnung
+            supplier_open = int(db.scalar(select(func.count(func.distinct(SupplierInvoice.id))).select_from(SupplierInvoice).join(
+                SupplierInvoiceLine, SupplierInvoiceLine.invoice_id == SupplierInvoice.id).where(
+                SupplierInvoice.tenant_id == project.tenant_id, SupplierInvoiceLine.project_id == project.id,
                 SupplierInvoice.status.in_(SUPPLIER_OPEN))) or 0)
-    return CloseCheck(todos_open=todos_open, time_draft=time_draft, time_submitted=time_submitted,
+    return CloseCheck(todos_open=todos_open, time_draft=time_draft, time_submitted=time_submitted, time_open=time_open,
                       unbilled_minutes=unbilled_minutes, unbilled_rappen=unbilled_rappen,
                       invoices_open=invoices_open, supplier_invoices_open=supplier_open)
 
@@ -303,13 +311,18 @@ def history(db: Session, user: CurrentUser, project: Project) -> list[HistoryEnt
     names = {user_row.id: user_row.display_name for user_row in db.scalars(
         select(AppUser).where(AppUser.tenant_id == project.tenant_id, AppUser.id.in_(actor_ids or {0})))}
     readers = projects._Readers(db, user)
+    visible_fields = set(_FIELD_NAMES)
+    if not may_see_billing(user):
+        visible_fields -= {"budget_minutes", "budget_rappen", "billing_mode"}
+    if not (user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False)):
+        visible_fields.discard("partner_id")
     entries: list[HistoryEntry] = []
     for row in rows:
         action = row.action.removeprefix("project.")
         details: dict[str, Any] = row.details_json or {}
         entry = HistoryEntry(at=row.created_at, action=action, actor_name=names.get(row.actor_user_id))
         if action == "updated":
-            entry.fields = sorted(name for name in details.get("fields", []) if name in _FIELD_NAMES)
+            entry.fields = sorted(name for name in details.get("fields", []) if name in visible_fields)
         elif action == "status_changed":
             entry.status_from, entry.status_to = details.get("from"), details.get("to")
         elif action in ("linked", "unlinked"):

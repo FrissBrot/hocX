@@ -222,3 +222,29 @@ def test_history_lists_changes_and_hides_invisible_links(db, org):
     seen = routes.project_history(created.id, db=db, user=internal)
     linked = [entry for entry in seen if entry.action == "linked"]
     assert [entry.item_title for entry in linked] == ["Ausflug"]
+
+
+# ── Zeit sperrt den Abschluss (Security-Review: auch im Backend, Anzahlen nur mit Zeit-Sicht) ─────────────────
+
+
+@pytest.mark.serial
+def test_open_time_blocks_close_and_counts_need_time_sight(db):
+    from tests.test_project_billing import _entry, _org
+
+    org = _org(db, "Akte Zeit")
+    _entry(db, org, 60, approve=False)
+    lead = org["user"]
+    check = routes.project_close_check(org["project"].id, db=db, user=lead)
+    assert check.blocked is True and check.time_draft == 1
+    manager = make_app_user(db, email=f"akte-mgr-{org['tenant'].id}@example.com", tenant_id=org["tenant"].id)
+    plain = make_current_user(org["tenant"].id, user_id=manager.id, permissions=MANAGE,
+                              features=frozenset({"projects", "time_tracking"}), max_classification=2)
+    plain.mfa_verified = True
+    hidden = routes.project_close_check(org["project"].id, db=db, user=plain)
+    assert hidden.blocked is True and hidden.time_draft is None and hidden.time_submitted is None
+    project = routes.get_project(org["project"].id, db=db, user=lead)
+    with pytest.raises(HTTPException) as blocked:
+        routes.close_project(org["project"].id, sch.ProjectClose(reason=None, lock_version=project.lock_version), db=db, user=lead)
+    assert blocked.value.status_code == 409 and blocked.value.detail["code"] == "project_time_open"
+    # Abbrechen bleibt möglich (mit Begründung)
+    routes.cancel_project(org["project"].id, sch.ProjectClose(reason="Kunde hat abgesagt", lock_version=project.lock_version), db=db, user=lead)

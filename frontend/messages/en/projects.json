@@ -411,6 +411,7 @@
     "project_linked_elsewhere": "The item belongs to another project you cannot see.",
     "project_linked_elsewhere_ended": "The item belongs to an ended project.",
     "project_link_item_frozen": "Tasks of a closed meeting can no longer be linked.",
-    "project_link_item_not_found": "Item not found or not editable."
+    "project_link_item_not_found": "Item not found or not editable.",
+    "project_time_open": "Submit and approve the time first: drafts and submitted time block closing."
   }
 }
