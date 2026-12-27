@@ -250,6 +250,19 @@ class AdoptionCandidateRead(BaseModel):
     booking_count: int
 
 
+class ItemProjectRef(BaseModel):
+    id: uuid.UUID
+    number: int
+    title: str
+    status: ProjectStatus
+
+
+class ItemProjectRead(BaseModel):
+    project: ItemProjectRef | None
+    hidden: bool
+    can_change: bool
+
+
 # ── Projektarten ─────────────────────────────────────────────────────────
 
 

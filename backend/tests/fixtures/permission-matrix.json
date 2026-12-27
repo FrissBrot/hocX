@@ -4600,6 +4600,16 @@
         "writer"
       ]
     },
+    "GET /api/projects/item-project": {
+      "handler": "projects.project_of_item",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "DELETE /api/projects/{project_id}": {
       "handler": "projects.delete_project",
       "allowed": [

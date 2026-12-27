@@ -627,5 +627,16 @@
     "back": "Zurück",
     "invalidTarget": "Dieser Link ist ungültig. Öffne die Datei erneut in hocX.",
     "exportButton": "Verschlüsselt herunterladen"
+  },
+  "projectField": {
+    "label": "Projekt",
+    "none": "Kein Projekt",
+    "search": "Projekt suchen",
+    "noMatches": "Keine offenen Projekte gefunden",
+    "hidden": "Gehört zu einem anderen Projekt",
+    "hiddenHint": "Das Projekt siehst du nicht; ändern kann es, wer es sieht.",
+    "lockedHint": "Ändern geht nur mit Bearbeitungsrecht und bei einem offenen Projekt.",
+    "saved": "Projekt gespeichert",
+    "failed": "Projekt konnte nicht gespeichert werden."
   }
 }

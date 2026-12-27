@@ -403,3 +403,34 @@ def adoption_candidates(db: Session, user: CurrentUser) -> list[AdoptionCandidat
             candidate.booking_count = int(counts.get(event_id, 0))
     return list(found.values())
 
+
+# ── Feld «Projekt» in bestehenden Dialogen (Brief 67) ─────────────────────
+
+
+@dataclass
+class ItemProject:
+    project: Project | None
+    hidden: bool
+    can_change: bool
+
+
+def item_project(db: Session, user: CurrentUser, kind: str, item_id: uuid.UUID) -> ItemProject | None:
+    """Projekt eines Objekts für das Feld «Projekt»: ``None`` = Objekt unbekannt/nicht lesbar (404). Hängt es an einem
+    Projekt, das die Person nicht sieht, nur ``hidden`` (welches, bleibt verborgen; ändern dann nicht möglich)."""
+    spec = projects.LINK_KINDS.get(kind)
+    if spec is None:
+        raise projects.ProjectError("link_kind_invalid", field="kind")
+    row = projects._load_item(db, user.current_tenant_id, kind, item_id)
+    readers = projects._Readers(db, user)
+    if row is None or not readers.can_read(kind, row):
+        return None
+    project = db.get(Project, row.project_id) if row.project_id is not None else None
+    visible = project is not None and projects.scope_for(db, user).allows(project)
+    writable = readers.can_write(kind, row)
+    # «An einem anderen Projekt» nur für wer das Objekt schreiben darf (wie die akzeptierte 409 beim Verknüpfen);
+    # wer nur liest, sieht kein Projekt und keinen Hinweis
+    hidden = project is not None and not visible and writable
+    frozen = visible and (project.archived_at is not None or project.status in ENDED_STATUSES)
+    return ItemProject(project=project if visible else None, hidden=hidden,
+                       can_change=writable and not (project is not None and not visible) and not frozen)
+

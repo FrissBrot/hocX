@@ -277,3 +277,31 @@ def test_adoption_candidates_list_budget_events_without_project(db):
     with pytest.raises(HTTPException) as denied:
         routes.project_adoption_candidates(db=db, user=_user(tenant.id, EDITOR, user_id=admin.user_id))
     assert denied.value.status_code == 403
+
+
+# ── Feld «Projekt» (Brief 67) ─────────────────────────────────────────────
+
+
+def test_item_project_shows_only_visible_project(db, org):
+    tenant, actor = org
+    boss = _user(tenant.id, EDITOR, user_id=actor.id)
+    secret_project = _create(db, boss, title="Geheimprojekt", classification=2)
+    event = make_event(db, tenant.id, title="Sitzung")
+    loose = make_event(db, tenant.id, title="Ohne Projekt")
+    _link(db, boss, secret_project.id, "event", event.public_id)
+    seen = routes.project_of_item(kind="event", item_id=event.public_id, db=db, user=boss)
+    assert seen.project is not None and seen.project.title == "Geheimprojekt" and seen.can_change is True
+    member = make_app_user(db, email="akte-feld@example.com", tenant_id=tenant.id)
+    internal = _user(tenant.id, EDITOR, user_id=member.id, level=1)
+    hidden = routes.project_of_item(kind="event", item_id=event.public_id, db=db, user=internal)
+    assert hidden.project is None and hidden.hidden is True and hidden.can_change is False
+    free = routes.project_of_item(kind="event", item_id=loose.public_id, db=db, user=internal)
+    assert free.project is None and free.hidden is False and free.can_change is True
+    stranger = make_tenant(db, "Fremd Feld")
+    foreign = make_event(db, stranger.id, title="Fremd")
+    with pytest.raises(HTTPException) as missing:
+        routes.project_of_item(kind="event", item_id=foreign.public_id, db=db, user=boss)
+    assert missing.value.status_code == 404
+    reader = _user(tenant.id, READ | {P.MEETINGS_READ.value}, user_id=member.id, level=1)
+    quiet = routes.project_of_item(kind="event", item_id=event.public_id, db=db, user=reader)
+    assert quiet.project is None and quiet.hidden is False and quiet.can_change is False

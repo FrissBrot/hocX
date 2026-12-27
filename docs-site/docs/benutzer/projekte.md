@@ -119,3 +119,12 @@ Je Art wählst du **Name**, **Begriff** (Anlass, Projekt, Auftrag oder Mandat), 
 nötig** und **Projekt ist Pflicht für Zeit** – die Zeit-Schalter nur mit gebuchter Zeiterfassung.
 Ein ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den
 Pfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.
+
+## Feld «Projekt» in Termin und Pendenz {#feld-projekt}
+
+Im Termin-Dialog (bei bestehenden Terminen) und in der Pendenz steht das Feld **Projekt**. Die Suche
+findet offene Projekte über Titel oder Nummer; **Kein Projekt** löst die Zuordnung. Ändern darf, wer
+den Termin bzw. die Pendenz bearbeiten darf, und nur bei einem offenen Projekt. Gehört der Eintrag zu
+einem Projekt, das du nicht siehst, steht dort «Gehört zu einem anderen Projekt». In der Buchungsmaske,
+bei Lieferantenrechnungen und in der Zeiterfassung gibt es das Feld schon (siehe
+[Finanzen](finanzen.md#projekt-kostenstelle)).

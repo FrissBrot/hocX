@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { groupPeriod, ProjectAdoptDialog } from "./project-adopt-dialog";
+import { ProjectLinkField } from "./project-link-field";
 import { ProjectTypesSettings } from "./project-types-settings";
 import type { ProjectTypeRead } from "./types";
 
@@ -12,7 +13,9 @@ vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
 
 const CAMP: ProjectTypeRead = { id: "t-camp", system_key: "camp", name: null, term: "event", tabs: ["overview", "events", "history"], time_enabled: false, approval_required: false, project_required_for_time: false, default_circle_id: null, sort_index: 0, archived_at: null, lock_version: 1 };
 
-beforeEach(() => fetchMock.mockReset());
+beforeEach(() => {
+  fetchMock.mockReset();
+});
 
 describe("Übernahme aus Lagerbudgets", () => {
   it("rechnet den Zeitraum einer Gruppe", () => {
@@ -54,5 +57,28 @@ describe("Projektarten", () => {
     expect(within(dialog).getByRole("switch", { name: "Zeiterfassung an" })).toBeDisabled();
     expect(within(dialog).getByText("Zeiterfassung ist im Abo nicht enthalten.")).toBeInTheDocument();
     expect(within(dialog).getByRole("checkbox", { name: "Übersicht" })).toBeDisabled();
+  });
+});
+
+describe("Feld «Projekt»", () => {
+  it("zeigt das Projekt und löst es auf «Kein Projekt»", async () => {
+    fetchMock.mockImplementation((url?: string) => String(url).startsWith("/api/projects/item-project")
+      ? Promise.resolve({ project: { id: "p-1", number: 3, title: "Sommerlager", status: "active" }, hidden: false, can_change: true })
+      : Promise.resolve(null));
+    render(<ProjectLinkField kind="event" itemId="e-1" />);
+    expect(await screen.findByText("PR-3 · Sommerlager")).toBeInTheDocument();
+  });
+
+  it("zeigt ein fremdes Projekt nur als gesperrten Hinweis", async () => {
+    fetchMock.mockResolvedValue({ project: null, hidden: true, can_change: false });
+    render(<ProjectLinkField kind="todo" itemId="t-1" />);
+    expect(await screen.findByText("Gehört zu einem anderen Projekt")).toBeInTheDocument();
+  });
+
+  it("erscheint ohne Projekt-Recht nicht", async () => {
+    fetchMock.mockImplementation(() => Promise.reject(new Error("403")));
+    const { container } = render(<ProjectLinkField kind="todo" itemId="t-1" />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
   });
 });

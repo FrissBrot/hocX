@@ -4421,6 +4421,15 @@
    "part": 0
   },
   {
+   "id": "projekte#feld-projekt#12",
+   "page": "benutzer/projekte/",
+   "anchor": "feld-projekt",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Feld «Projekt» in Termin und Pendenz",
+   "text": "Im Termin-Dialog (bei bestehenden Terminen) und in der Pendenz steht das Feld Projekt. Die Suche\nfindet offene Projekte über Titel oder Nummer; Kein Projekt löst die Zuordnung. Ändern darf, wer\nden Termin bzw. die Pendenz bearbeiten darf, und nur bei einem offenen Projekt. Gehört der Eintrag zu\neinem Projekt, das du nicht siehst, steht dort «Gehört zu einem anderen Projekt». In der Buchungsmaske,\nbei Lieferantenrechnungen und in der Zeiterfassung gibt es das Feld schon (siehe\nFinanzen).",
+   "part": 0
+  },
+  {
    "id": "protokolle##0",
    "page": "benutzer/protokolle/",
    "anchor": null,

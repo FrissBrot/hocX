@@ -6817,6 +6817,15 @@
         "projects"
       ]
     },
+    "GET /api/projects/item-project": {
+      "handler": "projects.project_of_item",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ]
+    },
     "DELETE /api/projects/{project_id}": {
       "handler": "projects.delete_project",
       "requires": [
