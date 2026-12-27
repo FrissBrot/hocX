@@ -512,7 +512,7 @@
     "ai": {
       "offerTitle": "Interpréter avec l'IA ?",
       "confirmColumns": "hocX n'a pas pu attribuer toutes les colonnes. Pour «{name}», seuls les titres des colonnes et la forme des valeurs sont envoyés à {provider} (Suisse), aucun contenu.",
-      "confirmText": "hocX n'a pas pu lire toute la liste. Pour «{name}», le texte reconnu est envoyé pseudonymisé à {provider} (Suisse). Une image reste dans hocX.",
+      "confirmText": "hocX n'a pas pu lire toute la liste. Pour «{name}», le texte reconnu est envoyé pseudonymisé à {provider} (Suisse). Une image reste dans hocX. Les noms que hocX ne connaît pas peuvent subsister.",
       "tariff": "{count, plural, =0 {Ne compte pas dans le contingent.} one {Compte comme une question sur les données (# question).} other {Compte comme une question sur les données (# questions).}}",
       "run": "Interpréter avec l'IA",
       "running": "Interprétation …",
@@ -529,7 +529,8 @@
       "errors": {
         "unavailable": "L'interprétation par l'IA n'est pas joignable pour le moment. Attribue toi-même les colonnes ouvertes dans l'aperçu.",
         "busy": "L'assistant est très sollicité. Réessaie l'interprétation par l'IA plus tard.",
-        "bad_response": "L'interprétation par l'IA n'était pas utilisable et a été rejetée. Rien n'a été décompté."
+        "bad_response": "L'interprétation par l'IA n'était pas utilisable et a été rejetée. Rien n'a été décompté.",
+        "no_result": "L'IA n'a rien trouvé qui figure dans le fichier. Rien n'a été décompté."
       }
     }
   },

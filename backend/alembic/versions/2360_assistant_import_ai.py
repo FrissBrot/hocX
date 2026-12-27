@@ -49,6 +49,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("SET CONSTRAINTS ALL IMMEDIATE")
     # Zählzeilen der KI-Deutung haben im alten Stand keinen Platz (nur Zahlen, kein Inhalt)
     op.execute("DELETE FROM public.assistant_question WHERE path = 'import' OR stage = 'I'")
     op.execute("ALTER TABLE public.assistant_question DROP CONSTRAINT ck_assistant_question_stage")
@@ -62,3 +63,4 @@ def downgrade() -> None:
         "ALTER TABLE public.assistant_platform DROP CONSTRAINT IF EXISTS ck_assistant_platform_import_ai_confirmed, "
         "DROP CONSTRAINT IF EXISTS ck_assistant_platform_import_ai_availability, DROP COLUMN IF EXISTS import_ai_availability"
     )
+    op.execute("SET CONSTRAINTS ALL DEFERRED")

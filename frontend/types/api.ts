@@ -2465,7 +2465,7 @@ export type EventFreeImportAi = {
   offered: boolean;
   blocked: "personal_data" | "too_large" | "not_needed" | "quota" | "rate_limited" | null;
   used: boolean;
-  error: "unavailable" | "busy" | "bad_response" | null;
+  error: "unavailable" | "busy" | "bad_response" | "no_result" | null;
   dropped: number;
   provider: string | null;
   tariff: number;

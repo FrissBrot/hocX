@@ -548,7 +548,10 @@ async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_th
                                                      "params": {"max_mb": event_image_import.MAX_IMAGE_BYTES // 1024 // 1024}})
     # Dieselbe Datei erneut mit KI deuten (bestätigt, freigegeben) zählt auf die eigene Grenze der KI-Deutung
     # (``import_ai.AI_FILES_PER_HOUR``), nicht ein zweites Mal auf die Dateigrenze
-    if not import_ai.runnable(db, user, request):
+    if import_ai.runnable(db, user, request):
+        # Zählt erst nach dem Entscheid: KI-Grenze, wenn die KI wirklich gefragt wird, sonst doch die Dateigrenze
+        request.file_limit_pending = True
+    else:
         enforce_rate_limit(f"assistant-import:{user.user_id}", limit=IMPORT_FILES_PER_HOUR, period_seconds=3600, fail_open=True)
     if event_image_import.is_image_or_pdf(raw_bytes, file.filename):
         # Texterkennung: gemeinsame Grenze mit dem Bild-Import der Terminseite (nicht 10 + 10 je Stunde)

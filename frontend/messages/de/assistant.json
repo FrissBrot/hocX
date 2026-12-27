@@ -512,7 +512,7 @@
     "ai": {
       "offerTitle": "Mit KI deuten?",
       "confirmColumns": "hocX konnte nicht alle Spalten zuordnen. Für «{name}» gehen nur die Spaltentitel und die Form der Werte an {provider} (Schweiz), keine Inhalte.",
-      "confirmText": "hocX konnte die Liste nicht ganz lesen. Für «{name}» geht der erkannte Text pseudonymisiert an {provider} (Schweiz). Ein Bild bleibt in hocX.",
+      "confirmText": "hocX konnte die Liste nicht ganz lesen. Für «{name}» geht der erkannte Text pseudonymisiert an {provider} (Schweiz). Ein Bild bleibt in hocX. Namen, die hocX nicht kennt, können stehen bleiben.",
       "tariff": "{count, plural, =0 {Zählt nicht im Kontingent.} one {Zählt wie eine Datenfrage (# Frage).} other {Zählt wie eine Datenfrage (# Fragen).}}",
       "run": "Mit KI deuten",
       "running": "Wird gedeutet …",
@@ -529,7 +529,8 @@
       "errors": {
         "unavailable": "Die KI-Deutung ist gerade nicht erreichbar. Ordne offene Spalten in der Vorschau selbst zu.",
         "busy": "Der Assistent ist gerade ausgelastet. Versuche die KI-Deutung später noch einmal.",
-        "bad_response": "Die KI-Deutung war nicht brauchbar und wurde verworfen. Nichts wurde abgebucht."
+        "bad_response": "Die KI-Deutung war nicht brauchbar und wurde verworfen. Nichts wurde abgebucht.",
+        "no_result": "Die KI fand nichts, was in der Datei belegt ist. Nichts wurde abgebucht."
       }
     }
   },

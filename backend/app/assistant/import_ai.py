@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.assistant import credits, provider, settings_service
@@ -74,9 +75,15 @@ TEXT_FIELDS = ("date", "end_date", "time", "end_time", "title", "location", "tag
 _TEXT_HEADERS = ("Datum", "Bis Datum", "Beginn", "Ende", "Anlass", "Ort", "Stufe", "Bemerkung")
 _TEXT_ROLES = {0: "date", 1: "end_date", 2: "time", 3: "end_time", 4: "title", 5: "location", 6: "tag", 7: "description"}
 
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f​-‏‪-‮⁦-⁩]")
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]")
+# Unsichtbare Zeichen (weiches Trennzeichen, Nullbreite, Wortverbinder, BOM) werden entfernt, nicht zu Leerraum: sonst
+# entgingen «756.12<SHY>34…» oder «anna<ZWSP>@…» den Mustern
+_INVISIBLE = re.compile(r"[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]")
 _URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _BIRTH_WORD = re.compile(r"(?i)(?<![\w])(?:geb\.|geboren|jahrgang|né(?:e)? le|nato il|nata il|born|date of birth|geburtsdatum)(?![\w])")
+# Datum mit vierstelligem Jahr (Geburtsdaten ohne Stichwort: Jahre weit vor heute)
+_YEAR_DATE = re.compile(r"(?<!\d)\d{1,2}\.\s?\d{1,2}\.\s?((?:19|20)\d{2})(?!\d)")
+OLD_YEAR_GAP = 3
 _NUMBER = re.compile(r"^[+-]?[\d'’ .,]+$")
 _DATE_DMY = re.compile(r"^\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}$")
 _DATE_DM = re.compile(r"^\d{1,2}\.\s?\d{1,2}\.?$")
@@ -167,9 +174,16 @@ def _lines(grid: list[list[str]]) -> list[tuple[int, str]]:
     return result
 
 
-def personal_data(text: str) -> bool:
-    """Liste mit Personendaten (Form B ausgeschlossen, E1): AHV-Nummer, IBAN, Geburtsdatum-Stichwort oder gehäufte
-    Kontakte. Dann deutet hocX nur lokal und sagt das."""
+def personal_data(text: str, *, today_year: int | None = None) -> bool:
+    """Liste mit Personendaten (Form B ausgeschlossen, E1): AHV-Nummer, IBAN, Geburtsdatum-Stichwort, gehäufte
+    Kontakte oder mehrere Daten mit Jahren weit vor heute (Geburtsdaten ohne Stichwort). Geprüft wird der bereinigte
+    Text (ohne unsichtbare Zeichen). Dann deutet hocX nur lokal und sagt das."""
+    from datetime import date
+
+    text = _clean_lines(text)
+    year = today_year or date.today().year
+    if sum(1 for match in _YEAR_DATE.finditer(text) if int(match.group(1)) < year - OLD_YEAR_GAP) >= 2:
+        return True
     if _AHV.search(text) or _IBAN.search(text) or _BIRTH_WORD.search(text):
         return True
     contacts = len(_EMAIL.findall(text)) + len(_PHONE_CH.findall(text)) + len(_PHONE_INTL.findall(text))
@@ -250,7 +264,7 @@ def _guess_header(grid: list[list[str]]) -> int | None:
             continue
         # Nur ganze Zellen, die selbst ein Wert sind (Datum, Uhrzeit, Zahl); ein Titel darf Ziffern enthalten
         if any(_DATE_DMY.match(cell) or _DATE_ISO.match(cell) or _DATE_DM.match(cell) or _CLOCK_ONLY.match(cell) or _NUMBER.match(cell)
-               for cell in cells):
+               or efi._is_weekday_cell(cell) or efi._is_date_cell(cell) or efi._is_time_cell(cell) or _EMAIL.search(cell) for cell in cells):
             return None
         return index
     return None
@@ -262,6 +276,8 @@ class Profile:
     header_known: bool
     indices: list[int]
     text: str
+    # Kopfzeile nur vermutet: Titel nicht gesendet, das Modell bestätigt sie mit ``has_header``
+    guessed: bool = False
 
 
 def column_profile(grid: list[list[str]], analysis: dict, anon: Pseudonymizer) -> Profile:
@@ -270,6 +286,11 @@ def column_profile(grid: list[list[str]], analysis: dict, anon: Pseudonymizer) -
     header_known = header_index is not None
     if header_index is None:
         header_index = _guess_header(grid)
+        # Nur vermutet: eine Zeile mit Namen über einer Datumsspalte sieht aus wie eine Kopfzeile - ihre Zellen gehen nie
+        # als Titel hinaus (Security-Review I5), nur ihre Form; das Modell bestätigt sie mit ``has_header``
+        guessed = header_index is not None
+    else:
+        guessed = False
     rule_header = header_index
     header = grid[rule_header] if rule_header is not None else []
     data = grid[rule_header + 1:] if rule_header is not None else grid
@@ -289,12 +310,28 @@ def column_profile(grid: list[list[str]], analysis: dict, anon: Pseudonymizer) -
         share = round(100 * count / len(filled)) if filled else 0
         second = [name for name, _n in shapes.most_common(3)[1:]]
         described = f"{shape} ({share} %)" + (f", sonst {', '.join(second)}" if second else "")
-        sent_title = anon.outgoing(_clean(title)[:MAX_HEADER_CHARS]) if title else "(ohne Titel)"
+        sent_title = _sent_title(title, header_known, anon)
         lines.append(f"{column} | {sent_title} | {described} | {len(filled)}/{len(data)} | {roles.get(column, 'offen')}")
         indices.append(column)
-    if header_index is not None and not header_known:
-        lines.insert(1, "Die Titel sind vermutet (erste Zeile ohne Datum/Zahl).")
-    return Profile(header_index=header_index, header_known=header_known, indices=indices, text="\n".join(lines))
+    if guessed:
+        lines.insert(1, "Die erste Zeile ist vielleicht eine Kopfzeile (Titel nicht gesendet, nur ihre Form).")
+    elif header_index is not None and efi._find_header([[" ".join(str(c or "").split()) for c in r] for r in grid]) is None:
+        lines.insert(1, "Die erste Zeile ist vermutlich eine Kopfzeile.")
+    return Profile(header_index=header_index, header_known=header_known, indices=indices, text="\n".join(lines), guessed=guessed)
+
+
+def _sent_title(title: str, header_known: bool, anon: Pseudonymizer) -> str:
+    """Spaltentitel für Form A. Eine nur **vermutete** Kopfzeile kann eine Datenzeile sein: dann nie der Text, nur ihre
+    Form (das Modell entscheidet ``has_header``). Ein erkannter Titel geht durch ANON (``mask_file_text``); sieht er
+    nach Personendaten aus, geht er nicht hinaus."""
+    cleaned = _clean(title)[:MAX_HEADER_CHARS]
+    if not cleaned:
+        return "(ohne Titel)"
+    if not header_known:
+        return f"(vermutet, Form: {_shape(cleaned)})"
+    if personal_data(cleaned) or _EMAIL.search(cleaned) or _PHONE_CH.search(cleaned) or _PHONE_INTL.search(cleaned):
+        return "(Titel nicht gesendet)"
+    return anon.deliver(anon.render(anon.mask_file_text(cleaned)))
 
 
 def validate_columns(data: Any, profile: Profile) -> tuple[dict[int, str], int | None, int]:
@@ -312,7 +349,7 @@ def validate_columns(data: Any, profile: Profile) -> tuple[dict[int, str], int |
         roles[item["index"]] = item["role"]
     dropped += max(0, len(data["columns"]) - MAX_COLUMNS)
     header = profile.header_index
-    if not profile.header_known and data.get("has_header") is not True:
+    if (profile.guessed or not profile.header_known) and data.get("has_header") is not True:
         header = None
     return roles, header, dropped
 
@@ -320,9 +357,14 @@ def validate_columns(data: Any, profile: Profile) -> tuple[dict[int, str], int |
 # ── Form B: Text pseudonymisiert ──────────────────────────────────────────────────────────────
 
 
+def _clean_lines(text: str) -> str:
+    """Wie ``_clean``, aber Zeilenumbrüche bleiben (Prüfungen über den ganzen Text)."""
+    return "\n".join(_clean(line) for line in text.split("\n"))
+
+
 def _clean(text: str) -> str:
     """Steuerzeichen und Links entfernen (Anzeige und Senden nur als Text)."""
-    return " ".join(_URL.sub(" ", _CONTROL.sub(" ", text)).split())
+    return " ".join(_URL.sub(" ", _CONTROL.sub(" ", _INVISIBLE.sub("", text))).split())
 
 
 def _norm(value: str) -> str:
@@ -357,7 +399,26 @@ def _cited(value: Any, line: str) -> str | None:
     cleaned = _clean(value)[:MAX_VALUE_CHARS]
     if not cleaned:
         return ""
-    return cleaned if _norm(cleaned) and _norm(cleaned) in _norm(line) else None
+    needle = _norm(cleaned)
+    if not needle:
+        return None
+    # Zurück geht der Ausschnitt der gesendeten Zeile (ihre Schreibweise), nie der Text des Modells
+    folded, origin = fp.fold_with_map(line)
+    chars: list[str] = []
+    index: list[int] = []
+    for position, char in enumerate(folded):
+        if char.isspace():
+            if not chars or chars[-1] == " ":
+                continue
+            char = " "
+        chars.append(char)
+        index.append(origin[position])
+    haystack = "".join(chars)
+    start = haystack.find(needle)
+    if start < 0:
+        return None
+    end = start + len(needle) - 1
+    return line[index[start]: index[end] + 1].strip()
 
 
 def _block(lines: dict[int, str], first: int, last: Any) -> list[int] | None:
@@ -427,6 +488,9 @@ class Request:
     run: bool = False
     acknowledged: bool = False
     replay: dict | None = None
+    # Die Route hat die Dateigrenze übersprungen (zählt auf die KI-Grenze); ruft hocX die KI dann doch nicht auf,
+    # zählt ``augment`` die Datei auf die Dateigrenze nach
+    file_limit_pending: bool = False
 
 
 @dataclass
@@ -456,10 +520,29 @@ def _info(plan: Plan, platform: settings_service.Platform, **values) -> dict:
             "provider": provider.provider_label(), "tariff": platform.models.I.tariff, "replay": None, **values}
 
 
+FILE_LIMIT_KEY = "assistant-import"
+FILES_PER_HOUR = 10
+
+
+def _count_file(user: CurrentUser, request: Request) -> None:
+    if request.file_limit_pending:
+        from app.core.rate_limit import enforce_rate_limit
+
+        request.file_limit_pending = False
+        enforce_rate_limit(f"{FILE_LIMIT_KEY}:{user.user_id}", limit=FILES_PER_HOUR, period_seconds=3600, fail_open=True)
+
+
 def augment(db: Session, user: CurrentUser, grid: list[list[str]], analysis: dict, request: Request,
             reanalyze: Callable[..., dict]) -> dict:
     """Lokale Deutung ``analysis`` um die KI-Deutung ergänzen (Angebot, Ergebnis oder Grund). ``reanalyze(**kw)``
     deutet dasselbe Raster mit ``ai_roles``/``ai_header_index`` bzw. ein neues Raster (``grid``, ``evidence``) lokal."""
+    result = _augment(db, user, grid, analysis, request, reanalyze)
+    _count_file(user, request)
+    return result
+
+
+def _augment(db: Session, user: CurrentUser, grid: list[list[str]], analysis: dict, request: Request,
+             reanalyze: Callable[..., dict]) -> dict:
     platform = settings_service.platform(db)
     if settings_service.import_ai_reason(db, user, platform) is not None:
         analysis["ai"] = None
@@ -481,6 +564,8 @@ def augment(db: Session, user: CurrentUser, grid: list[list[str]], analysis: dic
     if not within_limit(f"assistant-import-ai:{user.user_id}", limit=AI_FILES_PER_HOUR, period_seconds=3600):
         analysis["ai"] = _info(Plan(form=plan.form, blocked="rate_limited"), platform)
         return analysis
+    # Diese Datei zählt auf die Grenze der KI-Deutung, nicht zusätzlich auf die Dateigrenze
+    request.file_limit_pending = False
     return _run(db, user, grid, analysis, plan, platform, reanalyze)
 
 
@@ -516,12 +601,12 @@ def _apply_replay(grid, analysis, plan: Plan, platform, replay: dict, reanalyze)
 def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platform: settings_service.Platform, reanalyze) -> dict:
     from app.assistant import data_service
     from app.assistant import service as base
-    from app.models import AssistantQuestion
 
     started = time.monotonic()
     tenant_id = user.current_tenant_id
     stage = platform.models.I
     quota_value = credits.quota(db, tenant_id)
+    # assistant_credit_hold kennt nur die Stufen S/M/L: reserviert wird als M (Datenfrage), mit dem Tarif der Stufe I
     hold = credits.reserve(db, tenant_id, stage="M", amount=stage.tariff, quota_value=quota_value) if stage.tariff > 0 else None
     if stage.tariff > 0 and hold is None:
         analysis["ai"] = _info(Plan(form=plan.form, blocked="quota"), platform)
@@ -532,6 +617,8 @@ def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platf
     result = analysis
     replay: dict | None = None
     dropped = 0
+    useful = False
+    completed = False
     try:
         if plan.form == FORM_COLUMNS:
             profile = column_profile(grid, analysis, anon)
@@ -547,26 +634,67 @@ def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platf
             data = base._call_json(stage, request, usage, counts=True)
         finally:
             data_service._SLOTS.release()
-        if plan.form == FORM_COLUMNS:
-            roles, header, dropped = validate_columns(data, profile)
-            result = reanalyze(ai_roles=roles, ai_header_index=header)
-            replay = {"form": FORM_COLUMNS, "header_row": header, "roles": roles, "rows": []}
-        else:
-            rows, dropped = validate_rows(data, {number: line[0] for number, line in sent.lines.items()}, unmask=anon.unmask)
-            originals = {number: line[1] for number, line in sent.lines.items()}
-            if rows:
-                ai_grid, evidence = text_grid(rows, originals)
-                result = reanalyze(grid=ai_grid, evidence=evidence)
-            replay = {"form": FORM_TEXT, "header_row": None, "roles": {}, "rows": rows}
+        try:
+            if plan.form == FORM_COLUMNS:
+                roles, header, dropped = validate_columns(data, profile)
+                useful = bool(roles) or header is not None
+                if useful:
+                    result = reanalyze(ai_roles=roles, ai_header_index=header)
+                replay = {"form": FORM_COLUMNS, "header_row": header, "roles": roles, "rows": []}
+            else:
+                rows, dropped = validate_rows(data, {number: line[0] for number, line in sent.lines.items()}, unmask=anon.unmask)
+                originals = {number: line[1] for number, line in sent.lines.items()}
+                useful = bool(rows)
+                if useful:
+                    ai_grid, evidence = text_grid(rows, originals)
+                    result = reanalyze(grid=ai_grid, evidence=evidence)
+                replay = {"form": FORM_TEXT, "header_row": None, "roles": {}, "rows": rows}
+        except HTTPException as exc:
+            # Ergebnis der KI lässt sich lokal nicht deuten (z. B. zu viele Zeilen): verwerfen, lokal bleibt
+            if exc.status_code != 400:
+                raise
+            error, result, replay, useful = "bad_response", analysis, None, False
+        completed = True
     except ProviderError as exc:
         # Nur die Fehlerart, nie Inhalte; der Import läuft lokal weiter (Handzuordnung)
         error = "bad_response" if exc.code == "bad_response" else "unavailable"
         _logger.warning("assistant: KI-Deutung Import nicht möglich (%s)", exc.code)
+        completed = True
     except HTTPException as exc:
         if exc.status_code != 429:
             raise
         error = "busy"
-    charge = error is None
+        completed = True
+    finally:
+        # Abgebucht wird nur eine brauchbare Antwort (mindestens eine Zuordnung bzw. ein belegter Termin)
+        charge = completed and error is None and useful
+        if completed:
+            _account(db, user, hold=hold, stage=stage, quota_value=quota_value, usage=usage, charge=charge, error=error,
+                     started=started, placeholders=anon.counts())
+        else:
+            # Unerwarteter Fehler (wird weitergereicht): Reservierung trotzdem freigeben und Verbrauch zählen. Ist die
+            # Transaktion selbst kaputt, einmal zurücksetzen; gelingt auch das nicht, gibt der Job die Reservierung frei
+            for attempt in (1, 2):
+                try:
+                    _account(db, user, hold=hold, stage=stage, quota_value=quota_value, usage=usage, charge=False, error="failed",
+                             started=started, placeholders=anon.counts())
+                    break
+                except SQLAlchemyError:
+                    db.rollback()
+                    if attempt == 2:
+                        _logger.warning("assistant: Reservierung der KI-Deutung bleibt bis zum Aufräumlauf stehen")
+    if not charge and error is None:
+        error = "no_result"
+    result["ai"] = _info(plan, platform, used=charge, offered=False, error=error, dropped=dropped, replay=replay if charge else None)
+    return result
+
+
+def _account(db: Session, user: CurrentUser, *, hold, stage, quota_value: int, usage, charge: bool, error: str | None,
+             started: float, placeholders: dict) -> None:
+    """Reservierung abrechnen oder freigeben, Verbrauch (auch ohne Abbuchung) und Zählzeile ohne Inhalt festschreiben."""
+    from app.models import AssistantQuestion
+
+    tenant_id = user.current_tenant_id
     booked = False
     if hold is not None:
         if charge:
@@ -576,13 +704,10 @@ def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platf
     credits.record_usage(db, tenant_id, kind="data" if charge else "none", free=charge and not booked and stage.tariff > 0,
                          measured=credits.Measured(tokens_in=usage.tokens_in, tokens_out=usage.tokens_out, credits=usage.measured,
                                                    cost_uchf=usage.cost_uchf), quota_value=quota_value)
-    # Zählzeile ohne Inhalt (wie eine Frage): Bereich, Ergebnis, Tokens, Platzhalter je Typ
     db.add(AssistantQuestion(
         tenant_id=tenant_id, user_id=user.user_id, area="event_import", path="import", outcome="answered" if charge else "error",
-        model=usage.model, tokens_in=usage.tokens_in, tokens_out=usage.tokens_out, credits=usage.credits,
-        duration_ms=int((time.monotonic() - started) * 1000), error_code=error, stage="I", tool_calls=0, confidential=False,
-        placeholders=anon.counts() or None,
+        model=usage.model, tokens_in=usage.tokens_in, tokens_out=usage.tokens_out, credits=usage.credits if charge else 0,
+        duration_ms=int((time.monotonic() - started) * 1000), error_code=error or (None if charge else "no_result"),
+        stage="I", tool_calls=0, confidential=False, placeholders=placeholders or None,
     ))
     db.commit()
-    result["ai"] = _info(plan, platform, used=charge, offered=not charge, error=error, dropped=dropped, replay=replay)
-    return result

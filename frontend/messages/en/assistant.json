@@ -512,7 +512,7 @@
     "ai": {
       "offerTitle": "Interpret with AI?",
       "confirmColumns": "hocX could not assign all columns. For “{name}”, only the column titles and the shape of the values go to {provider} (Switzerland), no contents.",
-      "confirmText": "hocX could not read the whole list. For “{name}”, the recognised text goes to {provider} (Switzerland) pseudonymised. An image stays in hocX.",
+      "confirmText": "hocX could not read the whole list. For “{name}”, the recognised text goes to {provider} (Switzerland) pseudonymised. An image stays in hocX. Names hocX does not know may remain.",
       "tariff": "{count, plural, =0 {Does not count towards the quota.} one {Counts like a data question (# question).} other {Counts like a data question (# questions).}}",
       "run": "Interpret with AI",
       "running": "Interpreting …",
@@ -529,7 +529,8 @@
       "errors": {
         "unavailable": "AI interpretation is not reachable right now. Assign open columns yourself in the preview.",
         "busy": "The assistant is busy right now. Try the AI interpretation again later.",
-        "bad_response": "The AI interpretation was not usable and was discarded. Nothing was charged."
+        "bad_response": "The AI interpretation was not usable and was discarded. Nothing was charged.",
+        "no_result": "The AI found nothing that is backed by the file. Nothing was charged."
       }
     }
   },

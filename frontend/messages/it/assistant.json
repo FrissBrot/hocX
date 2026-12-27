@@ -512,7 +512,7 @@
     "ai": {
       "offerTitle": "Interpretare con l'IA?",
       "confirmColumns": "hocX non ha potuto assegnare tutte le colonne. Per «{name}» vengono inviati a {provider} (Svizzera) solo i titoli delle colonne e la forma dei valori, nessun contenuto.",
-      "confirmText": "hocX non ha potuto leggere tutta la lista. Per «{name}» il testo riconosciuto viene inviato pseudonimizzato a {provider} (Svizzera). Un'immagine resta in hocX.",
+      "confirmText": "hocX non ha potuto leggere tutta la lista. Per «{name}» il testo riconosciuto viene inviato pseudonimizzato a {provider} (Svizzera). Un'immagine resta in hocX. I nomi che hocX non conosce possono rimanere.",
       "tariff": "{count, plural, =0 {Non conta nel contingente.} one {Conta come una domanda sui dati (# domanda).} other {Conta come una domanda sui dati (# domande).}}",
       "run": "Interpretare con l'IA",
       "running": "Interpretazione …",
@@ -529,7 +529,8 @@
       "errors": {
         "unavailable": "L'interpretazione con l'IA al momento non è raggiungibile. Assegna tu le colonne aperte nell'anteprima.",
         "busy": "L'assistente è molto occupato. Riprova più tardi l'interpretazione con l'IA.",
-        "bad_response": "L'interpretazione con l'IA non era utilizzabile ed è stata scartata. Non è stato addebitato nulla."
+        "bad_response": "L'interpretazione con l'IA non era utilizzabile ed è stata scartata. Non è stato addebitato nulla.",
+        "no_result": "L'IA non ha trovato nulla di riscontrabile nel file. Non è stato addebitato nulla."
       }
     }
   },

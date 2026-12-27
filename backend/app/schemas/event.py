@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, time
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from sqlalchemy.orm import object_session
 
 from app.models.entities import Circle, CycleConfig, Participant, Tenant
@@ -369,8 +369,11 @@ class EventFreeImportAiReplay(BaseModel):
 
     form: Literal["columns", "text"]
     header_row: int | None = Field(default=None, ge=0, le=19)
-    roles: dict[int, str] = Field(default_factory=dict, max_length=50)
-    rows: list[list[str]] = Field(default_factory=list, max_length=100)
+    roles: dict[int, Literal["date", "end_date", "weekday", "time", "end_time", "title", "location", "tag", "description",
+                             "leadership_ids", "ignore"]] = Field(default_factory=dict, max_length=50)
+    # Je Zeile: erste und letzte Zeile der Quelle, dann 8 Felder (höchstens 300 Zeichen je Wert)
+    rows: list[Annotated[list[Annotated[str, StringConstraints(max_length=300)]], Field(min_length=10, max_length=10)]] = Field(
+        default_factory=list, max_length=100)
 
 
 class EventFreeImportAi(BaseModel):

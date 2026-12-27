@@ -96,9 +96,8 @@ def _booked(db, tenant_id: int) -> int:
     return usage["quota"] - usage["remaining"]
 
 
-# Tabelle mit Titeln, die hocX nicht kennt: Datum und Titel erkennt die Regel aus dem Inhalt, die Spalte
-# «Besammlung» bleibt offen
-TABLE = "Zeitpunkt;Unternehmung;Besammlung\n14.03.2027;Waldtag mit Beat Keller;Bahnhof Spiez\n21.03.2027;Seilbahnbau;Pfadiheim Wolfsberg\n"
+# Tabelle mit einem Titel, den hocX nicht kennt: Datum und Anlass erkennt die Regel, die Spalte «Besammlung» bleibt offen
+TABLE = "Datum;Anlass;Besammlung\n14.03.2027;Waldtag mit Beat Keller;Bahnhof Spiez\n21.03.2027;Seilbahnbau;Pfadiheim Wolfsberg\n"
 # Mehrzeilige Einträge (WhatsApp): die Regeln finden kein ganzes Termin-Paar
 TEXT = "Waldweihnacht\n14.3.2027 14-17 Uhr\nPfarreiheim, Leitung: Beat Keller\nHöck\n31.2.2027 20 Uhr"
 
@@ -368,3 +367,65 @@ def test_reader_without_meetings_edit_gets_nothing(db, fake_provider):
         _text(db, user, TEXT, ai=True, ai_ack=True)
     assert caught.value.status_code == 403 and fake_provider.requests == []
     assert db.scalar(select(func.count(AppUser.id))) > 0
+
+
+# ── Security-Review I5: Nachbesserungen ───────────────────────────────────────────────────────
+
+
+def test_guessed_header_of_a_person_list_never_goes_out(db, fake_provider):
+    """Ohne erkennbare Kopfzeile kann die erste Zeile eine Datenzeile sein: ihre Zellen gehen nicht als Titel hinaus."""
+    _tenant, user = _ready(db)
+    listing = "Ursula;Brunner;Seeweg Nord\n14.03.2027;Waldtag;Spiez\n21.03.2027;Höck;Pfadiheim\n"
+    fake_provider.replies["import_columns"] = [json.dumps({"has_header": False, "columns": [{"index": 2, "role": "location"}]})]
+    _file(db, user, listing.encode(), "liste.csv", ai=True, ai_ack=True)
+    [request] = fake_provider.requests
+    for secret in ("Ursula", "Brunner", "Seeweg", "Waldtag", "Spiez"):
+        assert secret not in request.user
+
+
+def test_unexpected_error_releases_the_reservation(db, fake_provider, monkeypatch):
+    tenant, user = _ready(db)
+    fake_provider.replies["import_rows"] = [json.dumps({"rows": []})]
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("kaputt")
+
+    monkeypatch.setattr(import_ai, "validate_rows", broken)
+    with pytest.raises(RuntimeError):
+        _text(db, user, TEXT, ai=True, ai_ack=True)
+    assert _booked(db, tenant.id) == 0
+    assert db.scalar(text("SELECT count(*) FROM assistant_credit_hold WHERE tenant_id = :t AND state = 'reserved'"), {"t": tenant.id}) == 0
+    assert db.scalar(select(AssistantQuestion.error_code).where(AssistantQuestion.tenant_id == tenant.id)) == "failed"
+
+
+def test_empty_answer_charges_nothing(db, fake_provider):
+    tenant, user = _ready(db)
+    fake_provider.replies["import_rows"] = [json.dumps({"rows": []})]
+    analysis = _text(db, user, TEXT, ai=True, ai_ack=True)
+    assert analysis["ai"]["used"] is False and analysis["ai"]["error"] == "no_result" and _booked(db, tenant.id) == 0
+
+
+def test_file_limit_counts_when_ai_is_not_called(db, fake_provider, monkeypatch):
+    _tenant, user = _ready(db)
+    calls: list[str] = []
+    monkeypatch.setattr("app.core.rate_limit.enforce_rate_limit", lambda key, **kwargs: calls.append(key.split(":")[0]))
+    _file(db, user, "Datum;Anlass;Ort\n14.03.2027;Waldtag;Spiez\n".encode(), "liste.csv", ai=True, ai_ack=True)
+    assert calls.count("assistant-import") == 1 and fake_provider.requests == []
+    calls.clear()
+    fake_provider.replies["import_columns"] = [json.dumps({"has_header": True, "columns": [{"index": 2, "role": "location"}]})]
+    _file(db, user, TABLE.encode(), "liste.csv", ai=True, ai_ack=True)
+    assert calls.count("assistant-import") == 0 and len(fake_provider.requests) == 1
+
+
+def test_cited_value_takes_the_spelling_of_the_line():
+    assert import_ai._cited("WALDWEIHNACHT", "Sa 14.3. Waldweihnacht im Wald") == "Waldweihnacht"
+    assert import_ai._cited("waldweihnacht  im", "Sa 14.3. Waldweihnacht im Wald") == "Waldweihnacht im"
+    assert import_ai._cited("Gratis Bier", "Sa 14.3. Waldweihnacht") is None
+    assert import_ai._cited("", "x") == ""
+
+
+def test_personal_data_ignores_invisible_characters_and_old_years():
+    assert import_ai.personal_data("Anna 756.12­34.5678.97")
+    assert import_ai.personal_data("anna​@example.org\nbeat@example.org\nlea@example.org")
+    assert import_ai.personal_data("Anna Muster 12.03.2012\nBeat Keller 01.07.2011", today_year=2026)
+    assert not import_ai.personal_data("14.3.2027 Waldtag\n21.3.2027 Höck", today_year=2026)
