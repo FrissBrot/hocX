@@ -31,7 +31,7 @@ from app.schemas.finance_book import (
     MethodPreviewEntry,
     MethodPreviewLine,
 )
-from app.services import finance_book_service, finance_method_back_service, finance_method_service, ledger_service, public_id_service
+from app.services import finance_book_service, finance_confirm, finance_method_back_service, finance_method_service, ledger_service, public_id_service
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -305,6 +305,7 @@ def request_method_back(
     """Auf das Kassenbuch umstellen, gültig ab Beginn des laufenden Geschäftsjahrs. Blockiert, solange die Prüfliste etwas
     meldet (u. a. offene Vorjahre, doppische Buchungen im laufenden Jahr). Nichts wird umgebucht. Auditiert."""
     _back_access(user)
+    finance_confirm.require_confirmation(user, "finance.method_back")
     book = _book_or_404(db, user, book_id)
     try:
         result = finance_method_back_service.request(db, book, understood=payload.understood, actor_user_id=user.user_id)
