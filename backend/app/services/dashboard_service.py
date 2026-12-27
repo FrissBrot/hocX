@@ -75,6 +75,7 @@ AGENDA_DAYS = 28
 # Widgets «Meine Pendenzen» / «Termine & Fristen» (Design 6accd39c2348, 1.13): die Grösse L/XL zeigt
 # mehr Zeilen als M, darum liefern beide etwas mehr als LIST_LIMIT; das Frontend kürzt je Grösse
 TODOS_LIMIT = 8
+PROTOCOL_WIDGET_LIMIT = 200  # Protokolle je Status für «Entwürfe» und «Zu genehmigen»
 AGENDA_LIMIT = 10
 # «Einnahmen und Ausgaben»: aktuelles Geschäftsjahr (Periode des Hauptzyklus), ohne Hauptzyklus
 # die letzten CHART_FALLBACK_MONTHS Monate bis heute
@@ -603,8 +604,13 @@ def _protocols(db: Session, user: CurrentUser, statuses: tuple[str, ...]) -> lis
     from app.api.routes import protocols as protocol_routes
     from app.schemas.protocol import ProtocolRead
 
-    rows = _dump(list[ProtocolRead], _call(protocol_routes.list_protocols, q=None, status_filter=None, skip=0, limit=60, db=db, user=user))
-    picked = [row for row in rows if row.get("status") in statuses]
+    # Je Status abfragen: die Liste ordnet nach Anlage-Reihenfolge, ein Filter erst danach übersähe
+    # (und zählte nicht) ältere Protokolle hinter den 60 neuesten (z. B. eine vergessene Genehmigung)
+    picked = [
+        row
+        for status in statuses
+        for row in _dump(list[ProtocolRead], _call(protocol_routes.list_protocols, q=None, status_filter=status, skip=0, limit=PROTOCOL_WIDGET_LIMIT, db=db, user=user))
+    ]
     picked.sort(key=lambda row: str(row.get("protocol_date") or ""))
     return [
         {"id": row["id"], "title": row.get("title") or row.get("protocol_number"), "protocol_number": row.get("protocol_number"),
