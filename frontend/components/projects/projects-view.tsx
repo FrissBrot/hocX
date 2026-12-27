@@ -321,6 +321,7 @@ export function ProjectsView({
           types={types}
           people={people}
           project={null}
+          ownUserId={ownUserId}
           onClose={() => setCreating(false)}
           onSaved={(saved) => {
             setCreating(false);
