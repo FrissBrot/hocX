@@ -48,8 +48,8 @@ test.describe("Projekte 1.19", () => {
     await page.locator(".projects-new").click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("radio", { name: /Lager/ }).click();
-    await dialog.getByLabel("Titel").fill(title);
-    await dialog.getByLabel("Ort").fill("Zeltplatz Muster");
+    await dialog.getByLabel("Titel", { exact: true }).fill(title);
+    await dialog.getByLabel("Ort", { exact: true }).fill("Zeltplatz Muster");
     await screenshots(page, testInfo, "dialog-neu");
     await dialog.getByRole("button", { name: /anlegen/ }).click();
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}/);
