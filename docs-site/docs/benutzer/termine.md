@@ -345,9 +345,21 @@ Unter Einstellungen › Termine › **Erinnerungen an Sitzungen** schaltet die O
 Erinnerungen ein (**Erinnerungen senden**) und wählt bis zu drei **Zeitpunkte** in Tagen vor dem
 Termin (Vorgabe «2 Tage vorher»). Nach dem Update auf 1.19 sind Erinnerungen ausgeschaltet.
 
-- Erinnert werden alle Eingeladenen eines Termins mit Anwesenheit, ausser wer sich abgemeldet
-  hat – am gewählten Tag ab 07:00 Uhr, je Termin und Zeitpunkt einmal. Mehrere Termine am selben
-  Morgen kommen in einer Nachricht.
+- Erinnert werden Eingeladene eines Termins mit Anwesenheit – am gewählten Tag ab 07:00 Uhr, je
+  Termin und Zeitpunkt einmal. Mehrere Termine am selben Morgen kommen in einer Nachricht. Unter
+  **An wen** wählst du: **Alle Eingeladenen ausser Abgemeldeten** (Vorgabe, so war es bisher),
+  **Nur wer noch nicht geantwortet hat** oder **Nur Angemeldete**. Wer sich abgemeldet hat, wird nie
+  erinnert; bei «nur wer noch nicht geantwortet hat» fällt die Erinnerung weg, sobald jemand
+  geantwortet hat.
+- Die **Vorschau der Nachricht** unter der Karte zeigt Betreff und Aussehen der E-Mail – mit dem
+  nächsten Termin mit Anwesenheit (sonst einem Beispiel). Die Knöpfe stehen nur da, wo der Link für
+  den Termin erlaubt ist; vertrauliche Termine erscheinen nur als neutraler Hinweis. Die Vorschau
+  legt keinen echten Link an.
+- **Eigene Zeitpunkte je Sitzungsvorlage:** In den Vorlageneinstellungen (Bereich «Anwesenheit»)
+  wählst du bei **Erinnerungen dieser Vorlage** zwischen **Vorgabe der Organisation verwenden** und
+  **Eigene Zeitpunkte** (mit eigenem «An wen» oder «Wie die Organisation»). Es gilt: Schalter am
+  Termin vor der Vorlage vor der Organisation. Der Schalter der Organisation bleibt der
+  Hauptschalter – ist er aus, gibt es nirgends Erinnerungen.
 - Keine Erinnerung für abgesagte Termine, abgeschlossene Anwesenheit und Personen, die nicht mehr
   eingeladen sind. Wird ein Termin verschoben, erinnert hocX zum neuen Datum neu. Wird ein Termin
   erst nach dem Erinnerungsmorgen angelegt, gibt es keine nachträgliche Erinnerung.

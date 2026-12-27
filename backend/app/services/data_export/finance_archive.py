@@ -201,6 +201,13 @@ def _write_contents(db: Session, archive: EncryptedZip, tenant_id: int, tenant_n
         if not _add_object(archive, MAIN, row["storage_path"], member, work):
             stats["receipts_missing"] += 1
 
+    # Finanz-Archiv (1.19 B0): importierte Altjahre, gekennzeichnet «Import/Archiv (ungeprüft)»
+    from app.services.data_export.tenant import archive_sheet
+
+    archive_rows = archive_sheet(db, tenant_id, lang)
+    if archive_rows.rows:
+        archive.add_bytes(f"{_t(lang, 'finance.archiveFile')}.xlsx", workbook.build([archive_rows]))
+
     readme = _t(lang, "finance.readme", tenant=tenant_name, date=_fmt_date(_today())).replace("\\n", "\n")
     archive.add_bytes(f"{_t(lang, 'file.readme')}.txt", readme.encode("utf-8"))
     return stats

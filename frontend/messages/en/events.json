@@ -502,7 +502,17 @@
       "next": "hocX reminds {days} days before, the next one on {date}.",
       "noneLeft": "hocX reminds {days} days before; no reminder is left for this event.",
       "eventOff": "Invitees get no reminder for this event.",
-      "none": "No reminder (event cancelled or attendance closed)."
+      "none": "No reminder (event cancelled or attendance closed).",
+      "audience": {
+        "invited": "Everyone invited who has not declined is reminded.",
+        "unanswered": "Only invitees who have not answered yet are reminded.",
+        "accepted": "Only invitees who have accepted are reminded."
+      },
+      "source": {
+        "org": "(organisation default)",
+        "template": "(own times of the meeting template)",
+        "tag": "(own times of the event type)"
+      }
     },
     "byLink": "via link",
     "rsvpLink": {

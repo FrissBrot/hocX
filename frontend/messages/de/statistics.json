@@ -65,7 +65,14 @@
     "colAccount": "Geldkonto",
     "changeUp": "▲ deutlich gestiegen",
     "changeDown": "▼ deutlich gesunken",
-    "changeNew": "neu"
+    "changeNew": "neu",
+    "yearsTitle": "Jahresvergleich über die Jahre",
+    "includeArchive": "Archiv-Jahre einbeziehen",
+    "includeArchiveHelp": "Importierte alte Buchhaltungen (Finanz-Archiv) erscheinen schraffiert und sind ungeprüft.",
+    "yearsAria": "Einnahmen und Ausgaben je Geschäftsjahr; Archivjahre schraffiert",
+    "colYear": "Geschäftsjahr",
+    "archiveLegend": "Archiv, ungeprüft",
+    "archiveTick": "{year} (Archiv)"
   },
   "financeDeficit": "Defizit",
   "financeMonthTooltip": "{month}: {value}",

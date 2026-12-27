@@ -37,6 +37,7 @@ from app.schemas.event_attendance import (
     EventAttendanceRead,
     GuestCreate,
     MyEventItem,
+    ReminderOverride,
     RsvpUpdate,
     StatusUpdate,
     TemplateAttendanceDefaults,
@@ -220,9 +221,10 @@ def _reminder_fields(db: Session, event: Event) -> dict:
     from app.models import Tenant
     from app.notifications import event_reminders
 
-    info = event_reminders.next_reminder(db.get(Tenant, event.tenant_id), event, today=swiss_today())
+    info = event_reminders.next_reminder(db, db.get(Tenant, event.tenant_id), event, today=swiss_today())
     return {
         "reminders_off": bool(event.reminders_off), "reminder_state": info["state"], "reminder_days": info["days"],
+        "reminder_audience": info["audience"], "reminder_source": info["source"],
         "reminder_next": date.fromisoformat(info["next"]) if info["next"] else None,
     }
 
@@ -527,7 +529,15 @@ def _template_defaults(db: Session, template: Template) -> TemplateAttendanceDef
     return TemplateAttendanceDefaults(
         attendance_enabled_default=template.attendance_enabled_default,
         default_invitation_circle_id=circle.id if circle else None, rsvp_deadline_hours=template.rsvp_deadline_hours,
+        reminder=_reminder_read(template),
     )
+
+
+def _reminder_read(template: Template) -> ReminderOverride | None:
+    from app.notifications import event_reminders
+
+    found = event_reminders.override_of(template.reminder_config)
+    return ReminderOverride(days=found["days"], audience=found["audience"]) if found else None
 
 
 @router.get("/templates/{template_id}/attendance-defaults", response_model=TemplateAttendanceDefaults)
@@ -550,12 +560,23 @@ def put_template_attendance_defaults(
     template.attendance_enabled_default = payload.attendance_enabled_default
     template.default_invitation_circle_id = circle_id
     template.rsvp_deadline_hours = payload.rsvp_deadline_hours
+    reminder_changed = False
+    if "reminder" in payload.model_fields_set:
+        from app.notifications import event_reminders
+
+        try:
+            new_reminder = event_reminders.write_override(payload.reminder.days, payload.reminder.audience) if payload.reminder else None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail={"code": "event_reminder_days_invalid", "message": str(exc)}) from exc
+        reminder_changed = new_reminder != template.reminder_config
+        template.reminder_config = new_reminder
     db.add(template)
     db.flush()
     # Kommende Termine der Vorlage gleich nachführen (Kreis der Vorlage gilt, wo am Termin keiner gesetzt ist)
     svc.sync_events(db, svc.open_events_for_template(db, template.tenant_id, template.id, today=swiss_today()))
     audit.log(db, action="template.attendance_defaults_changed", actor=user, entity_type="template", entity_id=template.id,
-              details={"enabled": payload.attendance_enabled_default, "circle": circle_id, "deadline": payload.rsvp_deadline_hours}, commit=False)
+              details={"enabled": payload.attendance_enabled_default, "circle": circle_id, "deadline": payload.rsvp_deadline_hours,
+                       **({"reminder": template.reminder_config} if reminder_changed else {})}, commit=False)
     db.commit()
     return _template_defaults(db, template)
 

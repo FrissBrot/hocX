@@ -1746,6 +1746,9 @@ class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     attendance_enabled_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     default_invitation_circle_id: Mapped[int | None] = mapped_column(BigInteger)
     rsvp_deadline_hours: Mapped[int | None] = mapped_column(Integer)
+    # Eigene Erinnerungszeitpunkte der Vorlage (1.19, Migration 2370): {"days": [...], "audience": ...|null};
+    # NULL = Vorgabe der Organisation (notifications/event_reminders.py)
+    reminder_config: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
@@ -5552,7 +5555,7 @@ class RetentionProposal(Base):
     __tablename__ = "retention_proposal"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('submission_upload', 'gallery_image', 'finance_year', 'contact_exit')", name="ck_retention_proposal_kind",
+            "kind IN ('submission_upload', 'gallery_image', 'finance_year', 'contact_exit', 'finance_archive')", name="ck_retention_proposal_kind",
         ),
         CheckConstraint("status IN ('open', 'applied', 'dismissed')", name="ck_retention_proposal_status"),
         UniqueConstraint("tenant_id", "kind", "subject_id", name="uq_retention_proposal_subject"),

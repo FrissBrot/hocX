@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Erinnerungen an Sitzungen: «An wen», Vorschau und eigene Zeitpunkte je Vorlage.** In der Karte «Erinnerungen an Sitzungen» (Einstellungen › Termine) wählt die Organisation, wer erinnert wird: alle Eingeladenen ausser Abgemeldeten (Vorgabe, wie bisher), nur wer noch nicht geantwortet hat oder nur Angemeldete – Abgemeldete und abgesagte Termine nie. Eine Vorschau zeigt Betreff und Aussehen der Nachricht mit den Knöpfen «Ich komme» / «Ich komme nicht», wo der Link für den Termin erlaubt ist (vertrauliche Termine nur neutral). Jede Sitzungsvorlage kann die Vorgabe der Organisation verwenden oder eigene Zeitpunkte und ein eigenes «An wen» festlegen; es gilt Termin vor Vorlage vor Organisation. Der Assistent nennt zu einem Termin auch, wer erinnert wird und woher die Zeitpunkte stammen.

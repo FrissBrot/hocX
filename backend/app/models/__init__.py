@@ -459,3 +459,6 @@ __all__ += ["ImportBatch"]
 from app.models.meeting_dispatch_entities import MeetingDispatch, MeetingDispatchRecipient  # noqa: E402 - Versand Einladung/Protokoll, Migration 2270
 
 __all__ += ["MeetingDispatch", "MeetingDispatchRecipient"]
+from app.models.finance_archive_entities import FinanceArchiveBatch, FinanceArchiveEntry  # noqa: E402 - Finanz-Archiv (1.19 B0), Migration finance_archive
+
+__all__ += ["FinanceArchiveBatch", "FinanceArchiveEntry"]

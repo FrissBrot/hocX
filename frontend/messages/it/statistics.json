@@ -65,7 +65,14 @@
     "colAccount": "Conto liquidità",
     "changeUp": "▲ forte aumento",
     "changeDown": "▼ forte calo",
-    "changeNew": "nuovo"
+    "changeNew": "nuovo",
+    "yearsTitle": "Confronto negli anni",
+    "includeArchive": "Includere gli anni d’archivio",
+    "includeArchiveHelp": "Le vecchie contabilità importate (archivio finanziario) appaiono tratteggiate e non sono verificate.",
+    "yearsAria": "Entrate e uscite per esercizio; anni d’archivio tratteggiati",
+    "colYear": "Esercizio",
+    "archiveLegend": "Archivio, non verificato",
+    "archiveTick": "{year} (archivio)"
   },
   "financeDeficit": "Disavanzo",
   "financeMonthTooltip": "{month}: {value}",

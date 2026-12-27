@@ -193,6 +193,30 @@
     "zip": "NAP"
   },
   "dataExport": {
+    "archiveKind": {
+      "carry": "Riporto",
+      "entry": "Registrazione",
+      "sum": "Riga del totale"
+    },
+    "archiveWarning": {
+      "amount_both": "Entrata e uscita",
+      "amount_implausible": "Importo poco plausibile",
+      "amount_invalid": "Importo illeggibile",
+      "amount_missing": "Importo mancante",
+      "amount_too_large": "Importo troppo alto",
+      "amount_zero": "Importo nullo",
+      "balance_invalid": "Saldo illeggibile",
+      "balance_mismatch": "Il saldo non corrisponde",
+      "carry_forward": "Riporto",
+      "category_missing": "Categoria mancante",
+      "date_future": "Data nel futuro",
+      "date_invalid": "Data non valida",
+      "date_missing": "Data mancante",
+      "date_outside_year": "Data fuori dall'esercizio",
+      "expense_sign": "Segno dell’uscita divergente",
+      "income_negative": "Entrata negativa",
+      "sum_row": "Riga del totale"
+    },
     "col": {
       "accepted_at": "Accettato il",
       "account": "Conto",
@@ -212,6 +236,7 @@
       "assignees": "Responsabili",
       "at": "Momento",
       "authorized_at": "Collegato il",
+      "balance": "Saldo",
       "before": "Prima",
       "billable": "Fatturabile",
       "birthdate": "Data di nascita",
@@ -251,6 +276,7 @@
       "estimated_date": "Data stimata",
       "excerpt": "Estratto",
       "exclude_from_attendance": "Escluso dalle presenze",
+      "expense": "Uscita",
       "expires_at": "Valido fino al",
       "external_id": "ID nella fonte",
       "fees": "Spese di sollecito",
@@ -259,6 +285,7 @@
       "fine_tariff": "Tariffa multe",
       "first_name": "Nome",
       "iban": "IBAN",
+      "income": "Entrata",
       "instance": "Istanza",
       "invoice_date": "Data della fattura",
       "is_active": "Attivo",
@@ -306,8 +333,10 @@
       "project": "Progetto",
       "protocol": "Verbale",
       "question": "Domanda",
+      "raw_value": "Valore grezzo",
       "read_at": "Letta il",
       "reason": "Motivo",
+      "receipt_number": "N. giustificativo",
       "receipts": "Giustificativi",
       "reference": "Riferimento",
       "rejected": "Rifiutati",
@@ -347,6 +376,8 @@
       "valid_from": "Valido dal",
       "valid_to": "Valido fino al",
       "version": "Versione",
+      "warnings": "Anomalie",
+      "year": "Esercizio",
       "zip": "NPA"
     },
     "file": {
@@ -356,6 +387,8 @@
       "workbook": "Rapporto dati"
     },
     "finance": {
+      "archiveFile": "Archivio finanziario (import, non verificato)",
+      "archiveMarker": "Import/archivio (non verificato)",
       "balanceSheet": "Bilancio",
       "folderAnnual": "Conti annuali",
       "folderInvoices": "Fatture",
@@ -388,6 +421,7 @@
       "events": "Appuntamenti",
       "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)",
       "files": "File caricati",
+      "finance_archive_imports": "Archivio finanziario – propri import",
       "fines": "Multe",
       "import_items": "Importazioni di file",
       "inbox": "Notifiche in hocX",
@@ -456,6 +490,7 @@
       "prefix": "Export-organizzazione",
       "protocolsWithoutPdf": "Verbali chiusi senza PDF salvato (aprirli in hocX ed esportarli in PDF):",
       "sheet": {
+        "archive": "Archivio finanziario (non verificato)",
         "attendance": "Presenze",
         "captureChanges": "Correzioni della data",
         "events": "Appuntamenti",
@@ -737,6 +772,7 @@
       "kicker": "Promemoria",
       "notComeButton": "Non vengo",
       "openButton": "Vedi in hocX",
+      "sampleTitle": "Esempio: riunione del team di direzione",
       "subjectOne": "{tenant}: promemoria di un appuntamento",
       "subjectOther": "{tenant}: promemoria di {count} appuntamenti",
       "title": "Manca poco",

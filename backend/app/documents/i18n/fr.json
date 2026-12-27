@@ -193,6 +193,30 @@
     "zip": "NPA"
   },
   "dataExport": {
+    "archiveKind": {
+      "carry": "Report",
+      "entry": "Écriture",
+      "sum": "Ligne de total"
+    },
+    "archiveWarning": {
+      "amount_both": "Recette et dépense",
+      "amount_implausible": "Montant peu plausible",
+      "amount_invalid": "Montant illisible",
+      "amount_missing": "Montant manquant",
+      "amount_too_large": "Montant trop élevé",
+      "amount_zero": "Montant nul",
+      "balance_invalid": "Solde illisible",
+      "balance_mismatch": "Le solde ne correspond pas",
+      "carry_forward": "Report",
+      "category_missing": "Catégorie manquante",
+      "date_future": "Date dans le futur",
+      "date_invalid": "Date non valide",
+      "date_missing": "Date manquante",
+      "date_outside_year": "Date hors de l'exercice",
+      "expense_sign": "Signe de la dépense divergent",
+      "income_negative": "Recette négative",
+      "sum_row": "Ligne de total"
+    },
     "col": {
       "accepted_at": "Accepté le",
       "account": "Compte",
@@ -212,6 +236,7 @@
       "assignees": "Responsables",
       "at": "Moment",
       "authorized_at": "Connecté le",
+      "balance": "Solde",
       "before": "Avant",
       "billable": "Facturable",
       "birthdate": "Date de naissance",
@@ -251,6 +276,7 @@
       "estimated_date": "Date estimée",
       "excerpt": "Extrait",
       "exclude_from_attendance": "Exclu des présences",
+      "expense": "Dépense",
       "expires_at": "Valable jusqu’au",
       "external_id": "ID dans la source",
       "fees": "Frais de rappel",
@@ -259,6 +285,7 @@
       "fine_tariff": "Tarif d'amendes",
       "first_name": "Prénom",
       "iban": "IBAN",
+      "income": "Recette",
       "instance": "Instance",
       "invoice_date": "Date de facture",
       "is_active": "Actif",
@@ -306,8 +333,10 @@
       "project": "Projet",
       "protocol": "Procès-verbal",
       "question": "Question",
+      "raw_value": "Valeur brute",
       "read_at": "Lue le",
       "reason": "Motif",
+      "receipt_number": "N° de pièce",
       "receipts": "Justificatifs",
       "reference": "Référence",
       "rejected": "Refusés",
@@ -347,6 +376,8 @@
       "valid_from": "Valable dès",
       "valid_to": "Valable jusqu’au",
       "version": "Version",
+      "warnings": "Anomalies",
+      "year": "Exercice",
       "zip": "NPA"
     },
     "file": {
@@ -356,6 +387,8 @@
       "workbook": "Rapport de données"
     },
     "finance": {
+      "archiveFile": "Archive financière (import, non vérifiée)",
+      "archiveMarker": "Import/archive (non vérifiée)",
       "balanceSheet": "Bilan",
       "folderAnnual": "Comptes annuels",
       "folderInvoices": "Factures",
@@ -388,6 +421,7 @@
       "events": "Rendez-vous",
       "external_links": "Sources externes (MiData, jubla.db, cevi.db)",
       "files": "Fichiers téléversés",
+      "finance_archive_imports": "Archive financière – propres imports",
       "fines": "Amendes",
       "import_items": "Importations de fichiers",
       "inbox": "Notifications dans hocX",
@@ -456,6 +490,7 @@
       "prefix": "Export-organisation",
       "protocolsWithoutPdf": "Procès-verbaux clôturés sans PDF enregistré (à ouvrir dans hocX et exporter en PDF) :",
       "sheet": {
+        "archive": "Archive financière (non vérifiée)",
         "attendance": "Présences",
         "captureChanges": "Corrections de date",
         "events": "Rendez-vous",
@@ -737,6 +772,7 @@
       "kicker": "Rappel",
       "notComeButton": "Je ne viens pas",
       "openButton": "Voir dans hocX",
+      "sampleTitle": "Exemple : séance de l’équipe de direction",
       "subjectOne": "{tenant} : rappel d’un rendez-vous",
       "subjectOther": "{tenant} : rappel de {count} rendez-vous",
       "title": "C’est bientôt",

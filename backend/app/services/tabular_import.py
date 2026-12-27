@@ -225,9 +225,16 @@ def _delimiter(first_line: str) -> str:
     return best if counts[best] > 0 else ","
 
 
+def _delimiter_line(text: str) -> str:
+    """Zeile, aus der das Trennzeichen bestimmt wird: die erste, die eines enthält (eine Titelzeile wie «Kasse 2019»
+    über der Tabelle bestimmt sonst «,» für eine Datei mit «;», 1.19 B0). Nur die ersten Zeilen werden angeschaut."""
+    lines = text.split("\n", MAX_LEADING_EMPTY_ROWS + 1)[: MAX_LEADING_EMPTY_ROWS + 1]
+    return next((line for line in lines if any(d in line for d in (";", ",", "\t"))), lines[0] if lines else "")
+
+
 def parse_csv_text(text: str) -> TabularData:
     normalized = text.lstrip("﻿")
-    first_line = normalized.split("\n", 1)[0]
+    first_line = _delimiter_line(normalized)
     reader = csv.reader(io.StringIO(normalized), delimiter=_delimiter(first_line))
     try:
         raw_rows: list[list[str]] = []
@@ -286,7 +293,7 @@ def parse_grid(data: bytes, filename: str | None = None) -> list[list[str]]:
                 raise CsvTooManyRows(MAX_CSV_IMPORT_ROWS)
             raw_rows = [[line] for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
         else:
-            first_line = text.lstrip("\ufeff").split("\n", 1)[0]
+            first_line = _delimiter_line(text.lstrip("\ufeff"))
             raw_rows = []
             try:
                 for row in csv.reader(io.StringIO(text.lstrip("\ufeff")), delimiter=_delimiter(first_line)):

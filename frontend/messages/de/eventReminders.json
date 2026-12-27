@@ -1,0 +1,48 @@
+{
+  "title": "Erinnerungen an Sitzungen",
+  "description": "hocX erinnert Eingeladene an Termine mit Anwesenheit – ab 07:00 Uhr am gewählten Tag. Abgemeldete und abgesagte Termine nie. Wer offen ist, kann gleich zu- oder absagen.",
+  "enabled": "Erinnerungen senden",
+  "timesLabel": "Zeitpunkte",
+  "dayOption": "{count, plural, one {# Tag vorher} other {# Tage vorher}}",
+  "add": "Zeitpunkt hinzufügen",
+  "remove": "Zeitpunkt «{label}» entfernen",
+  "max": "Höchstens drei Zeitpunkte.",
+  "save": "Speichern",
+  "saved": "Gespeichert",
+  "saveFailed": "Konnte nicht gespeichert werden.",
+  "loadFailed": "Einstellungen konnten nicht geladen werden.",
+  "emailOff": "Der E-Mail-Versand ist auf dieser Plattform noch nicht eingerichtet – Erinnerungen erscheinen bis dahin nur in hocX.",
+  "lateHint": "Für Termine, die erst nach dem Erinnerungsmorgen angelegt werden, gibt es keine nachträgliche Erinnerung. Einzelne Termine schaltest du im Termin unter «Anwesenheit» ab.",
+  "audienceLabel": "An wen",
+  "audience": {
+    "invited": "Alle Eingeladenen ausser Abgemeldeten",
+    "unanswered": "Nur wer noch nicht geantwortet hat",
+    "accepted": "Nur Angemeldete",
+    "inherit": "Wie die Organisation"
+  },
+  "audienceHelp": {
+    "invited": "Wer sich nicht abgemeldet hat, wird erinnert – auch wer schon zugesagt hat.",
+    "unanswered": "Wer schon zu- oder abgesagt hat, wird nicht mehr erinnert.",
+    "accepted": "Nur wer zugesagt hat, wird erinnert.",
+    "inherit": "Es gilt die Auswahl der Organisation."
+  },
+  "channelHint": "Ob per App oder E-Mail, wählt jede Person selbst in den <link>Benachrichtigungen</link> (Zeile «Erinnerung an Sitzungen»).",
+  "override": {
+    "label": "Erinnerungen dieser Vorlage",
+    "org": "Vorgabe der Organisation verwenden",
+    "own": "Eigene Zeitpunkte",
+    "orgHelp": "Es gelten Zeitpunkte und «An wen» aus Einstellungen › Termine.",
+    "ownHelp": "Gilt für die Termine der Protokolle dieser Vorlage. Der Schalter der Organisation bleibt der Hauptschalter."
+  },
+  "preview": {
+    "title": "Vorschau der Nachricht",
+    "sample": "Mit einem Beispieltermin, weil kein kommender Termin mit Anwesenheit vorhanden ist.",
+    "real": "Mit dem nächsten Termin mit Anwesenheit – so erscheint die Nachricht bei der Person.",
+    "subject": "Betreff: {subject}",
+    "frameTitle": "Vorschau der Erinnerung",
+    "withButtons": "Wer noch offen ist, bekommt die Knöpfe «Ich komme» und «Ich komme nicht».",
+    "noButtons": "Für diesen Termin gibt es keine Knöpfe (Link ausgeschaltet oder Frist vorbei).",
+    "confidential": "Vertrauliche Termine erscheinen nur als neutraler Hinweis, nie mit Titel oder Knöpfen.",
+    "failed": "Die Vorschau konnte nicht geladen werden."
+  }
+}

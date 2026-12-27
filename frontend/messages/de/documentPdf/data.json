@@ -238,7 +238,8 @@
       "projects": "Projekte",
       "payer_links": "Zahler-Zuordnungen",
       "time_entries": "Zeiteinträge",
-      "supplier_invoices": "Lieferantenrechnungen"
+      "supplier_invoices": "Lieferantenrechnungen",
+      "finance_archive_imports": "Finanz-Archiv – eigene Importe"
     },
     "col": {
       "first_name": "Vorname",
@@ -394,7 +395,14 @@
       "debit": "Soll",
       "credit": "Haben",
       "fees": "Mahngebühren",
-      "fees_paid": "Gebühren bezahlt"
+      "fees_paid": "Gebühren bezahlt",
+      "year": "Geschäftsjahr",
+      "income": "Einnahme",
+      "expense": "Ausgabe",
+      "raw_value": "Rohwert",
+      "balance": "Saldo",
+      "receipt_number": "Beleg-Nr.",
+      "warnings": "Auffälligkeiten"
     },
     "file": {
       "workbook": "Auskunft",
@@ -431,7 +439,8 @@
         "placeChanges": "Ortsänderungen",
         "uploadItems": "Upload-Einträge",
         "protocolChanges": "Protokoll-Änderungen",
-        "journal": "Journal {book}"
+        "journal": "Journal {book}",
+        "archive": "Finanz-Archiv (ungeprüft)"
       },
       "folder": {
         "lists": "Listen",
@@ -476,8 +485,34 @@
       "readme": "Finanzarchiv der Organisation {tenant}, erstellt am {date}.\\n\\nDieses Archiv enthält die Buchhaltung (Journal), die Jahresrechnungen, alle Rechnungen (Liste und PDF) und die Belege aller Bücher - zur gesetzlichen Aufbewahrung von zehn Jahren. Bitte sicher aufbewahren.",
       "supplierInvoices": "Lieferantenrechnungen",
       "folderSupplierInvoices": "Lieferantenrechnungen",
-      "supplier": "Lieferant"
+      "supplier": "Lieferant",
+      "archiveMarker": "Import/Archiv (ungeprüft)",
+      "archiveFile": "Finanz-Archiv (Import, ungeprüft)"
     },
-    "partnerReadme": "Datenauskunft für Geschäftspartner Nr. {number} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält die gespeicherten Stammdaten, Rollen und Verknüpfungen zu externen Quellen.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nFragen dazu richten Sie an die Organisation."
+    "partnerReadme": "Datenauskunft für Geschäftspartner Nr. {number} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält die gespeicherten Stammdaten, Rollen und Verknüpfungen zu externen Quellen.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nFragen dazu richten Sie an die Organisation.",
+    "archiveWarning": {
+      "date_missing": "Datum fehlt",
+      "date_invalid": "Datum ungültig",
+      "date_outside_year": "Datum ausserhalb des Geschäftsjahrs",
+      "amount_missing": "Betrag fehlt",
+      "amount_invalid": "Betrag nicht lesbar",
+      "amount_too_large": "Betrag zu gross",
+      "amount_implausible": "Betrag unplausibel",
+      "amount_both": "Einnahme und Ausgabe",
+      "amount_zero": "Betrag null",
+      "income_negative": "Einnahme negativ",
+      "category_missing": "Kategorie fehlt",
+      "balance_invalid": "Saldo nicht lesbar",
+      "balance_mismatch": "Saldo stimmt nicht",
+      "sum_row": "Summenzeile",
+      "carry_forward": "Übertrag",
+      "expense_sign": "Vorzeichen der Ausgabe abweichend",
+      "date_future": "Datum in der Zukunft"
+    },
+    "archiveKind": {
+      "entry": "Buchung",
+      "sum": "Summenzeile",
+      "carry": "Übertrag"
+    }
   }
 }
