@@ -11,7 +11,7 @@ import { FileTypeIcon } from "@/components/files/file-type-icon";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { formatDate, formatDateTime, formatFileSize } from "@/lib/utils/format";
+import { formatDate, formatTimestampDate, formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { TodoListItem, TodoSubmissionStatus } from "@/types/api";
 import { submissionDone, uploadTodoSubmissionFiles } from "./todo-submission-upload";
 import { canCollectAsSubmission, useCreateSubmissionFromTodo } from "./use-create-submission-from-todo";
@@ -249,7 +249,7 @@ export function TodoCollectPanel({ todo, status, canCollect, disabled = false, o
       <span className="todo-collect-card-state">
         <Badge variant={closed ? "neutral" : "info"}>{closed ? t("badgeClosed") : t("badgeOpen")}</Badge>
         <small className="muted">
-          {t("since", { date: formatDate(status.created_at) })}
+          {t("since", { date: formatTimestampDate(status.created_at) })}
           {" · "}{/* i18n-ok: Trennzeichen */}
           {fileCount ? t("filesSubmitted", { count: fileCount }) : t("noFileYet")}
         </small>
