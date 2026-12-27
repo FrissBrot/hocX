@@ -17,7 +17,7 @@ export function TemplateAttendanceDefaultsFields({ value, circles, onChange }: {
   onChange: (next: TemplateAttendanceDefaults) => void;
 }) {
   const t = useTranslations("templates.attendanceDefaults");
-  const tReminder = useTranslations("tenantSettings.eventReminders");
+  const tReminder = useTranslations("eventReminders");
   const selected = circles?.find((circle) => circle.id === value.default_invitation_circle_id) ?? null;
   return (
     <fieldset className="field-stack">

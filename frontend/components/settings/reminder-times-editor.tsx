@@ -18,7 +18,7 @@ export function normalizeReminderDays(days: number[]): number[] {
 }
 
 export function ReminderTimesEditor({ id, days, onChange }: { id: string; days: number[]; onChange: (days: number[]) => void }) {
-  const t = useTranslations("tenantSettings.eventReminders");
+  const t = useTranslations("eventReminders");
   const available = REMINDER_DAY_OPTIONS.filter((day) => !days.includes(day));
   return (
     <div className="field-stack">
@@ -70,7 +70,7 @@ export function ReminderAudienceSelect({ id, value, onChange, inherit }: {
   onChange: (value: ReminderAudience | null) => void;
   inherit?: boolean;
 }) {
-  const t = useTranslations("tenantSettings.eventReminders");
+  const t = useTranslations("eventReminders");
   return (
     <div className="field-stack">
       <label className="field-label" htmlFor={id}>{t("audienceLabel")}</label>

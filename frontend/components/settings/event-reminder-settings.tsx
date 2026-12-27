@@ -36,7 +36,7 @@ function same(a: Settings, b: Settings): boolean {
 
 /** Vorschau der Nachricht: Betreff und die echte Mail-Darstellung (ohne Skripte, ohne Zugriff auf die Seite). */
 function ReminderPreview({ days }: { days: number }) {
-  const t = useTranslations("tenantSettings.eventReminders");
+  const t = useTranslations("eventReminders");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -70,7 +70,7 @@ function ReminderPreview({ days }: { days: number }) {
 }
 
 export function EventReminderSettings() {
-  const t = useTranslations("tenantSettings.eventReminders");
+  const t = useTranslations("eventReminders");
   const showToast = useToast();
   const [stored, setStored] = useState<Settings | null>(null);
   const [draft, setDraft] = useState<Settings | null>(null);

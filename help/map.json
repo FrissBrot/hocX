@@ -293,7 +293,7 @@
       "id": "settings.event_reminders",
       "kind": "action",
       "route": "/tenant-settings/events",
-      "title_key": "tenantSettings.eventReminders.title",
+      "title_key": "eventReminders.title",
       "permission": "settings.manage",
       "feature": null,
       "docs": {
