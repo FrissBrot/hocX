@@ -1,4 +1,5 @@
 import { AreaIntlProvider } from "@/components/i18n/area-intl-provider";
+import "@/app/styles/event-reminders.css";
 import "@/app/styles/tenant-settings.css";
 // Vorschau «So sieht es aus» im Profil (SetupPreview, auch im Einrichtungs-Assistenten)
 import "@/app/styles/org-preview.css";
