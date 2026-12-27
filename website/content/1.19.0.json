@@ -80,6 +80,20 @@
     },
     {
       "title": {
+        "de": "Terminlisten an den Assistenten geben",
+        "en": "Give event lists to the assistant",
+        "fr": "Confier des listes de rendez-vous à l’assistant",
+        "it": "Dare elenchi di appuntamenti all’assistente"
+      },
+      "text": {
+        "de": "Excel, CSV, Text, Foto oder PDF einer Terminliste im Assistenten anhängen: hocX liest die Liste selbst und schlägt die Termine vor, angelegt wird erst nach der Vorschau. Wo hocX nicht weiterkommt, hilft auf Wunsch eine KI aus der Schweiz – ohne Bilder und ohne Personendaten.",
+        "en": "Attach an Excel, CSV, text, photo or PDF of an event list in the assistant: hocX reads the list itself and proposes the events; nothing is created before the preview. Where hocX gets stuck, an AI based in Switzerland can help on request – without images and without personal data.",
+        "fr": "Joindre dans l’assistant un Excel, CSV, texte, photo ou PDF d’une liste de rendez-vous : hocX lit la liste lui-même et propose les rendez-vous ; rien n’est créé avant l’aperçu. Là où hocX bloque, une IA basée en Suisse peut aider sur demande – sans images ni données personnelles.",
+        "it": "Allegare nell’assistente un Excel, CSV, testo, foto o PDF di un elenco di appuntamenti: hocX legge l’elenco da sé e propone gli appuntamenti; nulla viene creato prima dell’anteprima. Dove hocX non riesce, su richiesta aiuta un’IA con sede in Svizzera – senza immagini e senza dati personali."
+      }
+    },
+    {
+      "title": {
         "de": "Lieferantenrechnungen",
         "en": "Supplier invoices",
         "fr": "Factures fournisseurs",

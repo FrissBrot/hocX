@@ -31,6 +31,9 @@ from __future__ import annotations
 import logging
 import re
 import time
+import unicodedata
+import uuid
+from contextlib import contextmanager
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -42,9 +45,10 @@ from sqlalchemy.orm import Session
 
 from app.assistant import credits, provider, settings_service
 from app.assistant.provider import ChatRequest, ProviderError
-from app.claude_access.anon import Pseudonymizer, load_known_entities
+from app.claude_access.anon import _VISIBLE, Pseudonymizer, load_known_entities
 from app.claude_access.masking import _AHV, _EMAIL, _IBAN, _PHONE_CH, _PHONE_INTL
-from app.core.rate_limit import within_limit
+from app.core.config import settings
+from app.core.rate_limit import LimiterUnavailable, acquire_lease, release_lease, within_limit
 from app.core.security import CurrentUser
 from app.services import event_free_import as efi
 from app.services import event_free_parse as fp
@@ -78,7 +82,9 @@ _TEXT_ROLES = {0: "date", 1: "end_date", 2: "time", 3: "end_time", 4: "title", 5
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]")
 # Unsichtbare Zeichen (weiches Trennzeichen, Nullbreite, Wortverbinder, BOM) werden entfernt, nicht zu Leerraum: sonst
 # entgingen «756.12<SHY>34…» oder «anna<ZWSP>@…» den Mustern
-_INVISIBLE = re.compile(r"[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]")
+_INVISIBLE = re.compile(r"[\u00ad\u034f\u115f\u1160\u180e\u200b-\u200f\u2060-\u2064\u3164\ufe00-\ufe0f\ufeff\U000e0000-\U000e007f]")
+_NAME_LIKE = re.compile(r"[A-ZÄÖÜÉÈÀ][\w'’.\-]*(?:\s+[A-ZÄÖÜÉÈÀ][\w'’.\-]*){1,2}")
+_LINE_BREAKS = re.compile(r"[\u0085\u2028\u2029]")
 _URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _BIRTH_WORD = re.compile(r"(?i)(?<![\w])(?:geb\.|geboren|jahrgang|né(?:e)? le|nato il|nata il|born|date of birth|geburtsdatum)(?![\w])")
 # Datum mit vierstelligem Jahr (Geburtsdaten ohne Stichwort: Jahre weit vor heute)
@@ -331,6 +337,10 @@ def _sent_title(title: str, header_known: bool, anon: Pseudonymizer) -> str:
         return f"(vermutet, Form: {_shape(cleaned)})"
     if personal_data(cleaned) or _EMAIL.search(cleaned) or _PHONE_CH.search(cleaned) or _PHONE_INTL.search(cleaned):
         return "(Titel nicht gesendet)"
+    # Sieht ein unbekannter Titel wie ein Name aus (2-3 grossgeschriebene Wörter wie «Lea Gast», kein bekanntes Spaltenwort), geht er
+    # nicht hinaus: Kopfzeilen tragen manchmal Namen (Gäste, Eltern), die hocX nicht kennt
+    if efi._header_role(cleaned) is None and _NAME_LIKE.fullmatch(cleaned):
+        return f"(Titel nicht gesendet, Form: {_shape(cleaned)})"
     return anon.deliver(anon.render(anon.mask_file_text(cleaned)))
 
 
@@ -364,11 +374,48 @@ def _clean_lines(text: str) -> str:
 
 def _clean(text: str) -> str:
     """Steuerzeichen und Links entfernen (Anzeige und Senden nur als Text)."""
-    return " ".join(_URL.sub(" ", _CONTROL.sub(" ", _INVISIBLE.sub("", text))).split())
+    # Vollbreite/Kompatibilitätszeichen vereinheitlichen («７５６．…» -> «756.…»), unsichtbare Format- und Tag-Zeichen
+    # entfernen (unsichtbare Anweisungen, «ASCII smuggling»), erst dann prüfen und maskieren
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(char for char in _INVISIBLE.sub("", text) if unicodedata.category(char) != "Cf")
+    return " ".join(_URL.sub(" ", _CONTROL.sub(" ", _LINE_BREAKS.sub(" ", text))).split())
 
 
 def _norm(value: str) -> str:
     return fp.fold(_clean(value))
+
+
+@dataclass
+class FilePseudonymizer(Pseudonymizer):
+    """Pseudonymisierung für Datei-Text (Form B): merkt sich je Zeile, welcher Text der Datei hinter einem Platzhalter
+    stand. Zurück geht genau dieser Text («Anna»), nie der Name aus dem Bestand («Anna Muster») - sonst liessen sich
+    über eingeschleuste Vornamen volle Namen anderer Personen abfragen (Security-Review I6)."""
+
+    surface: dict[int, dict[str, str]] = field(default_factory=dict)
+
+    def remember(self, line: int, original: str, outgoing: str) -> None:
+        """Platzhalter der gesendeten Zeile per Abgleich mit dem Original auflösen (Text zwischen den Platzhaltern ist
+        gleich). Passt der Abgleich nicht, bleibt die Zeile ohne Zuordnung - Platzhalter bleiben dann stehen."""
+        parts = _VISIBLE.split(outgoing)
+        # split mit Gruppen: [Text, Typ, Nummer, Text, Typ, Nummer, …, Text]
+        literals = parts[0::3]
+        labels = [f"[{parts[index]} {parts[index + 1]}]" for index in range(1, len(parts) - 1, 3)]
+        if not labels:
+            return
+        pattern = "".join(re.escape(literal) + ("(.+?)" if index < len(labels) else "") for index, literal in enumerate(literals))
+        match = re.fullmatch(pattern, original, re.DOTALL)
+        if match is None:
+            return
+        found: dict[str, str] = {}
+        for label, value in zip(labels, match.groups(), strict=True):
+            if found.setdefault(label, value) != value:
+                found[label] = ""  # derselbe Platzhalter mit verschiedenen Schreibweisen: nicht einsetzen
+        self.surface[line] = {label: value for label, value in found.items() if value}
+
+    def restore(self, text: str, line: int) -> str:
+        """Gesendete Platzhalter einer Zeile durch den Text der Datei an dieser Stelle ersetzen (unbekannte bleiben)."""
+        known = self.surface.get(line, {})
+        return _VISIBLE.sub(lambda match: known.get(f"[{match.group(1)} {match.group(2)}]", match.group(0)), text)
 
 
 @dataclass
@@ -378,7 +425,7 @@ class SentText:
     lines: dict[int, tuple[str, str]] = field(default_factory=dict)
 
 
-def text_payload(grid: list[list[str]], anon: Pseudonymizer) -> SentText:
+def text_payload(grid: list[list[str]], anon: FilePseudonymizer) -> SentText:
     sent = SentText(text="")
     parts = []
     for number, line in _lines(grid)[:MAX_TEXT_LINES]:
@@ -386,6 +433,7 @@ def text_payload(grid: list[list[str]], anon: Pseudonymizer) -> SentText:
         if not original:
             continue
         outgoing = anon.deliver(anon.render(anon.mask_file_text(original)))
+        anon.remember(number, original, outgoing)
         sent.lines[number] = (outgoing, original)
         parts.append(f"Z{number}: {outgoing}")
     sent.text = "\n".join(parts)
@@ -431,7 +479,7 @@ def _block(lines: dict[int, str], first: int, last: Any) -> list[int] | None:
     return numbers if numbers and numbers[0] == first and numbers[-1] == last else None
 
 
-def validate_rows(data: Any, lines: dict[int, str], unmask: Callable[[str], str] | None = None) -> tuple[list[list[str]], int]:
+def validate_rows(data: Any, lines: dict[int, str], unmask: Callable[[str, int], str] | None = None) -> tuple[list[list[str]], int]:
     """Antwort Form B prüfen (Belegpflicht). ``lines``: Zeilennummer -> gesendeter Text (bzw. beim erneuten Deuten der
     Originaltext). Je Termin: gültige Zeilennummern (``line`` bis ``last_line``, höchstens drei aufeinanderfolgende),
     jeder Wert steht wörtlich in einer dieser Zeilen (sonst verworfen), Datum Pflicht. ``unmask`` setzt gesendete
@@ -453,11 +501,12 @@ def validate_rows(data: Any, lines: dict[int, str], unmask: Callable[[str], str]
             continue
         values: list[str] = []
         for name in TEXT_FIELDS:
-            cited = next((found for found in (_cited(item.get(name, ""), lines[number]) for number in block) if found is not None), None)
+            cited, source = next(((found, number) for found, number in ((_cited(item.get(name, ""), lines[number]), number)
+                                                                       for number in block) if found is not None), (None, None))
             if cited is None:
                 dropped += 1
                 cited = ""
-            values.append(unmask(cited) if unmask and cited else cited)
+            values.append(unmask(cited, source) if unmask and cited and source is not None else cited)
         if not values[0]:
             # Ohne belegtes Datum kein Termin
             continue
@@ -521,7 +570,13 @@ def _info(plan: Plan, platform: settings_service.Platform, **values) -> dict:
 
 
 FILE_LIMIT_KEY = "assistant-import"
+# Dateien je Stunde und Person über den Assistenten (I4); dieselbe Konstante nutzt die Route
 FILES_PER_HOUR = 10
+
+
+def count_file(user: CurrentUser, request: Request) -> None:
+    """Dateigrenze nachzählen, falls die Route sie für eine KI-Deutung zurückgestellt hat (auch bei Fehlern)."""
+    _count_file(user, request)
 
 
 def _count_file(user: CurrentUser, request: Request) -> None:
@@ -575,7 +630,7 @@ def _apply_replay(grid, analysis, plan: Plan, platform, replay: dict, reanalyze)
     if plan.form == FORM_COLUMNS:
         width = min(_width(grid), MAX_COLUMNS)
         roles = {int(index): role for index, role in (replay.get("roles") or {}).items()
-                 if str(index).isdigit() and int(index) < width and role in ROLES}
+                 if str(index).isascii() and str(index).isdigit() and int(index) < width and role in ROLES}
         header = replay.get("header_row")
         header = header if isinstance(header, int) and 0 <= header < min(len(grid), efi.HEADER_SCAN_ROWS) else None
         result = reanalyze(ai_roles=roles, ai_header_index=header)
@@ -585,7 +640,8 @@ def _apply_replay(grid, analysis, plan: Plan, platform, replay: dict, reanalyze)
     originals = {number: _clean(line)[:MAX_LINE_CHARS] for number, line in _lines(grid)[:MAX_TEXT_LINES]}
     items = []
     for row in (replay.get("rows") or [])[:MAX_ROWS]:
-        if isinstance(row, list) and len(row) == 2 + len(TEXT_FIELDS) and str(row[0]).isdigit() and str(row[1]).isdigit():
+        if (isinstance(row, list) and len(row) == 2 + len(TEXT_FIELDS)
+                and all(str(value).isascii() and str(value).isdigit() and len(str(value)) <= 5 for value in row[:2])):
             items.append({"line": int(row[0]), "last_line": int(row[1]),
                           **dict(zip(TEXT_FIELDS, (str(value) for value in row[2:]), strict=True))})
     rows, _dropped = validate_rows({"rows": items}, originals)
@@ -611,7 +667,7 @@ def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platf
     if stage.tariff > 0 and hold is None:
         analysis["ai"] = _info(Plan(form=plan.form, blocked="quota"), platform)
         return analysis
-    anon = Pseudonymizer(load_known_entities(db, tenant_id, viewer=user))
+    anon = FilePseudonymizer(load_known_entities(db, tenant_id, viewer=user))
     usage = base._Usage()
     error: str | None = None
     result = analysis
@@ -628,12 +684,10 @@ def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platf
             sent = text_payload(grid, anon)
             request = ChatRequest(model=stage.model, system=_SYSTEM_TEXT, user=base._frame([sent.text]),
                                   max_tokens=stage.max_tokens, schema=_schema_text(), schema_name="import_rows")
-        if not data_service._SLOTS.acquire(blocking=False):
-            raise base._busy()
-        try:
+        # Keine Verbindung während des Anbieteraufrufs festhalten (gelesen ist alles)
+        db.commit()
+        with _data_slot(user):
             data = base._call_json(stage, request, usage, counts=True)
-        finally:
-            data_service._SLOTS.release()
         try:
             if plan.form == FORM_COLUMNS:
                 roles, header, dropped = validate_columns(data, profile)
@@ -642,7 +696,7 @@ def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platf
                     result = reanalyze(ai_roles=roles, ai_header_index=header)
                 replay = {"form": FORM_COLUMNS, "header_row": header, "roles": roles, "rows": []}
             else:
-                rows, dropped = validate_rows(data, {number: line[0] for number, line in sent.lines.items()}, unmask=anon.unmask)
+                rows, dropped = validate_rows(data, {number: line[0] for number, line in sent.lines.items()}, unmask=anon.restore)
                 originals = {number: line[1] for number, line in sent.lines.items()}
                 useful = bool(rows)
                 if useful:
@@ -687,6 +741,34 @@ def _run(db: Session, user: CurrentUser, grid, analysis: dict, plan: Plan, platf
         error = "no_result"
     result["ai"] = _info(plan, platform, used=charge, offered=False, error=error, dropped=dropped, replay=replay if charge else None)
     return result
+
+
+@contextmanager
+def _data_slot(user: CurrentUser):
+    """Dieselben Grenzen wie eine Datenfrage (``data_service.run``): Platz im Prozess, Platz über alle Prozesse und
+    höchstens die Hälfte davon je Organisation. Redis weg oder belegt: «ausgelastet»."""
+    from app.assistant import data_service
+    from app.assistant import service as base
+
+    if not data_service._SLOTS.acquire(blocking=False):
+        raise base._busy()
+    lease = uuid.uuid4().hex
+    scopes: list[str] = []
+    try:
+        limit = settings.assistant_global_data_concurrency
+        for scope, scope_limit in (("assistant_data", limit), (f"assistant_data_tenant:{user.current_tenant_id}", max(1, limit // 2))):
+            try:
+                leased = acquire_lease(scope, lease, limit=scope_limit, ttl_seconds=data_service.GLOBAL_LEASE_SECONDS)
+            except LimiterUnavailable as exc:
+                raise base._busy() from exc
+            if not leased:
+                raise base._busy()
+            scopes.append(scope)
+        yield
+    finally:
+        for scope in reversed(scopes):
+            release_lease(scope, lease)
+        data_service._SLOTS.release()
 
 
 def _account(db: Session, user: CurrentUser, *, hold, stage, quota_value: int, usage, charge: bool, error: str | None,
