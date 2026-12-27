@@ -147,14 +147,14 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Organisation, die das Protokoll und genau dieses PDF lesen dürfen (beim Versand je Empfänger neu
    geprüft, nie frei eingetippte Adressen); je Empfänger eine eigene Mail (kein CC/BCC); das PDF ist
    kleiner als die Mail-Obergrenze, sonst nur der Link. Jeder Versand mit Anhang wird ohne Inhalt
-   auditiert (`protocol.mail_exported`, nur Anzahl, `encrypted: false`).
+   auditiert (`protocol.mail_exported`, nur Anzahl, `encrypted: false`). Die Kalenderdatei (ICS)
+   einer Einladung folgt der Ausnahme für ICS oben (nur bis «intern»).
    Ebenfalls ausgenommen (Entscheid 1.19, P8): die **Beilage «Stundennachweis»** zur Rechnung aus der
    Projekt-Verrechnung (`documents/timesheet_pdf.py`, `notifications/invoice_dispatch.py`). Sie enthält
    Tätigkeitstexte und, nur wenn die Kasse «mit Personen» wählt, Personennamen, und muss für den Kunden ohne
    Passwort lesbar sein. Erlaubt nur zusammen mit der Rechnung an deren Empfänger (nie frei eingetippte
    Adressen), nur bis «intern» (vertrauliche Projekte ohne Beilage), Standard «ohne Personen», unter der
-   Mail-Obergrenze; jeder Versand ohne Inhalt auditiert (`finance_invoice.timesheet_mailed`, `encrypted: false`). Die Kalenderdatei (ICS)
-   einer Einladung folgt der Ausnahme für ICS oben (nur bis «intern»).
+   Mail-Obergrenze; jeder Versand ohne Inhalt auditiert (`finance_invoice.timesheet_mailed`, `encrypted: false`).
 
 ## 5. Secrets und Abhängigkeiten
 

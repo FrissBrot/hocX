@@ -96,7 +96,7 @@ def test_seed_roles_match_catalog():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
-    later = {"time.track", "time.approve", "time.read_all", "time.manage"}
+    later = {"time.track", "time.approve", "time.read_all", "time.manage", "billing.manage"}  # billing.manage: 2370_project_billing
     # Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
     later_for_role = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}
     for role, keys in module.SYSTEM_ROLES.items():
