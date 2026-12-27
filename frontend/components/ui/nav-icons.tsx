@@ -36,7 +36,10 @@ export type NavIconKey =
   | "spark"
   | "assistant"
   | "history"
-  | "lock";
+  | "lock"
+  // Zeiterfassung (1.19 P7): Meine Zeit (Uhr mit Haken), Einstellungen › Zeit (Uhr mit Reglern)
+  | "time"
+  | "timeSettings";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -305,6 +308,22 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
       <rect x="5" y="10.5" width="14" height="10" rx="2" />
       <path d="M8 10.5V8a4 4 0 018 0v2.5" />
       <path d="M12 14.5v2.5" />
+    </Icon>
+  ),
+  time: (props) => (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 1.8" />
+      <path d="M15.5 18.5l1.6 1.6 3.2-3.4" />
+    </Icon>
+  ),
+  timeSettings: (props) => (
+    <Icon {...props}>
+      <path d="M19.8 10.5A8 8 0 1010.5 19.8" />
+      <path d="M11.5 7.5V11.5l2.5 1.5" />
+      <path d="M15 16h6M15 19.5h6" />
+      <circle cx="17.5" cy="16" r="1.2" />
+      <circle cx="19" cy="19.5" r="1.2" />
     </Icon>
   ),
 };
