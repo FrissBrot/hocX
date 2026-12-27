@@ -496,15 +496,10 @@ def _myfines(db: Session, user: CurrentUser) -> dict[str, Any]:
         # Protokollnummer/-datum nur aus lesbaren Protokollen (1.12.2, B-10)
         protocol_scope=AccessService().protocol_read_scope(db, user),
     ))
-    return {"items": rows[:LIST_LIMIT], "count": len(rows), "totals": _totals(rows), "empty": not rows}
-
-
-def _totals(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    totals: dict[str, float] = {}
-    for row in rows:
-        label = row.get("currency_label") or ""
-        totals[label] = totals.get(label, 0.0) + float(row.get("amount") or 0)
-    return [{"currency_label": label, "amount": round(amount, 2)} for label, amount in totals.items()]
+    # Anzahl und Summe über alle offenen Bussen der Person (serverseitig), nicht aus der Seite der Liste
+    summary = FinesRepository().open_fines_summary(db, user.current_tenant_id, user_id=user.user_id)
+    totals = [{"currency_label": row["currency_label"], "amount": round(float(row["amount"] or 0), 2)} for row in summary["totals"]]
+    return {"items": rows[:LIST_LIMIT], "count": summary["count"], "totals": totals, "empty": not summary["count"]}
 
 
 def _fines(db: Session, user: CurrentUser) -> dict[str, Any]:
