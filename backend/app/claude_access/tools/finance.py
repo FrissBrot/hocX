@@ -22,7 +22,7 @@ import uuid
 from datetime import date, timedelta
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
@@ -783,4 +783,109 @@ def finance_partners(db, principal: ToolContext, args: PartnersInput) -> Output:
         items.append(item)
     data = {**base, "zahlen": {"treffer": len(partners), "angezeigt": len(items)}, "partner": items,
             "weiter": next_cursor(offset, args.limit, len(page)) if offset + len(page) < len(partners) else None}
+    return Output(data=data, area="finance")
+
+
+# --- Finanz-Archiv: importierte alte Buchhaltung (1.19 B0) --------------------------------------------------------
+
+ARCHIVE_HINT = ("Archiv, ungeprüft: aus Excel/CSV importierte alte Buchhaltung, nicht Teil der Buchhaltung und nicht "
+                "geprüft. Nenne in der Antwort immer «Archiv, ungeprüft».")
+
+
+class FinanceArchiveInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Kalenderjahr (z. B. 2019): Archivjahre, die in diesem Jahr beginnen oder enden (abweichendes Geschäftsjahr
+    # 2019/2020 zählt für 2019 und 2020). Ohne Angabe alle Archivjahre.
+    year: Annotated[int, Field(ge=1950, le=2100)] | None = None
+    # Kategorie oder Konto, Teil des Namens (z. B. «Material»); ohne Angabe alle Kategorien
+    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)] | None = None
+    book: uuid.UUID | None = None
+
+
+def _fold_text(value: str | None) -> str:
+    from app.services.finance_archive_import import fold
+
+    return fold(value or "")
+
+
+@tool(
+    name="finance_archive", group="finance", channels=("assistant",), title="hocX: Finanz-Archiv (ungeprüft)",
+    area="finance", permission=P.FINANCES_READ, input_model=FinanceArchiveInput,
+    description=(
+        "Von hocX gerechnete Summen aus dem Finanz-Archiv: aus Excel/CSV importierte alte Buchhaltungen früherer Jahre "
+        "(nicht Teil der Buchhaltung, ungeprüft). Je Archivjahr und Kategorie Einnahmen, Ausgaben und Anzahl Zeilen, dazu "
+        "auffällige und unlesbare Zeilen; optional gefiltert nach Jahr und Kategorie (Teil des Namens) mit Summe der "
+        "Treffer. Nur Summen, keine Einzelzeilen. Beträge als Platzhalter [Betrag n]."
+    ),
+    assistant_description=(
+        "Finanz-Archiv (hocX rechnet, ungeprüft): Einnahmen/Ausgaben früherer Jahre aus der importierten alten "
+        "Buchhaltung je Jahr und Kategorie. Für «Was gaben wir 2019 für Material aus?» (year=2019, category=Material), "
+        "«Wie viel nahmen wir 2015 ein?», «Welche Jahre sind im Archiv?». Summe der Treffer in treffer_summe (nur bei genau "
+        "einem Archivjahr; sonst je Jahr aus jahre). Antworte "
+        "immer mit dem Hinweis «Archiv, ungeprüft». Jahre der laufenden Buchhaltung -> finance_numbers. Beträge kommen "
+        "als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+    ),
+)
+def finance_archive(db, principal: ToolContext, args: FinanceArchiveInput) -> Output:
+    masker = principal.masker(db)
+    limit = principal.budget.list_rows
+    rows = source.finance_archive(db, principal, book=args.book)
+    available = sorted({(r.year_start, r.year_label) for r in rows})
+    if args.year is not None:
+        rows = [r for r in rows if r.year_start.year == args.year or r.year_end.year == args.year]
+    needle = _fold_text(args.category) if args.category else ""
+    if needle:
+        rows = [r for r in rows if needle in _fold_text(r.category) or needle in _fold_text(r.account_name)]
+    years: dict[uuid.UUID, dict[str, Any]] = {}
+    totals: dict[str, dict[str, int]] = {}
+    counts = {"zeilen": 0, "auffaellig": 0, "unlesbar": 0}
+    for row in rows:
+        entry = years.get(row.batch_public_id)
+        if entry is None:
+            entry = {"buch": masked(masker, row.book_name), "jahr": row.year_label, "von": row.year_start.isoformat(),
+                     "bis": row.year_end.isoformat(), "importiert_am": row.imported_on.isoformat(), "waehrung": row.currency,
+                     "_in": 0, "_out": 0, "kategorien": [], "_counts": {"zeilen": 0, "auffaellig": 0}}
+            years[row.batch_public_id] = entry
+        entry["_in"] += row.income_rappen
+        entry["_out"] += row.expense_rappen
+        entry["_counts"]["zeilen"] += row.entry_count
+        entry["_counts"]["auffaellig"] += row.warning_count
+        counts["zeilen"] += row.entry_count
+        counts["auffaellig"] += row.warning_count
+        counts["unlesbar"] += row.unreadable_count
+        total = totals.setdefault(row.currency, {"in": 0, "out": 0})
+        total["in"] += row.income_rappen
+        total["out"] += row.expense_rappen
+        if len(entry["kategorien"]) < limit:
+            account = " ".join(p for p in (row.account_number, row.account_name) if p) or None
+            entry["kategorien"].append({
+                "kategorie": masked(masker, row.category) if row.category else "(ohne Kategorie)",
+                "konto": masked(masker, account),
+                "einnahmen": _amount(masker, row.income_rappen, row.currency),
+                "ausgaben": _amount(masker, row.expense_rappen, row.currency),
+                "zahlen": {"zeilen": row.entry_count},
+            })
+    jahre = []
+    for entry in list(years.values())[:limit]:
+        currency = entry["waehrung"]
+        entry["einnahmen"] = _amount(masker, entry.pop("_in"), currency)
+        entry["ausgaben"] = _amount(masker, entry.pop("_out"), currency)
+        entry["zahlen"] = entry.pop("_counts")
+        jahre.append(entry)
+    data = {
+        "stand": swiss_today().isoformat(),
+        "hinweis": ARCHIVE_HINT,
+        "grundlage": "von hocX gerechnete Summen der importierten Archivzeilen (ohne Summen- und Übertragszeilen, ohne unlesbare Beträge)",
+        "filter": {"jahr": args.year, "kategorie": args.category},
+        "zahlen": {"archivjahre": len(years), **counts},
+        # Summe nur, wenn genau ein Archivjahr passt: bei abweichendem Geschäftsjahr (2018/2019 und 2019/2020 für «2019»)
+        # oder mehreren Büchern stünden sonst 24 Monate bzw. doppelt abgelegte Dateien in einer Zahl (Finanz-Review F4)
+        "treffer_summe": [{"waehrung": cur, "einnahmen": _amount(masker, t["in"], cur), "ausgaben": _amount(masker, t["out"], cur)}
+                          for cur, t in sorted(totals.items())] if len(years) == 1 else [],
+        **({"mehrere_jahre": "Mehrere Archivjahre oder Bücher passen: Werte je Jahr aus «jahre» nennen, nicht zusammenzählen."}
+           if len(years) > 1 else {}),
+        "jahre": jahre,
+        "verfuegbare_jahre": [label for _start, label in available][:limit],
+    }
     return Output(data=data, area="finance")

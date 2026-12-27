@@ -121,6 +121,7 @@
   "financeAssets": "Abschreibungen",
   "financeHandover": "Kassenübergabe",
   "financePaymentOrders": "Zahlungsaufträge",
+  "financeArchive": "Archiv",
   "financeSupplierInvoices": "Lieferantenrechnungen",
   "financeProjectBilling": "Projekte verrechnen"
 }

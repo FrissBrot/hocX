@@ -1,7 +1,7 @@
 """Verrechnung und Nachkalkulation (1.19 P8)
 
-Revision ID: 2380_project_billing
-Revises: 2370_event_reminder_template
+Revision ID: 2390_project_billing
+Revises: 2380_finance_archive
 Create Date: 2026-12-27
 
 Bau-Prüfung ``release-1.19/projekt-modul-BAU-PRUEFUNG.md`` 2.1 «Verrechnung», Zeile P8 und Entscheide vom 22.12.2026
@@ -46,8 +46,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "2380_project_billing"
-down_revision = "2370_event_reminder_template"
+revision = "2390_project_billing"
+down_revision = "2380_finance_archive"
 branch_labels = None
 depends_on = None
 

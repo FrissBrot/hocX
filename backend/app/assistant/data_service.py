@@ -105,7 +105,8 @@ CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/even
                               "finance_numbers": "/finances/reports", "finance_vat": "/finances/invoices",
                               "finance_consolidated": "/finances/reports",
                               "finance_payables": "/finances/supplier-invoices",
-                              "finance_supplier_invoices": "/finances/supplier-invoices"}
+                              "finance_supplier_invoices": "/finances/supplier-invoices",
+                              "finance_archive": "/finances/archive"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
 _NUMBER_PLACEHOLDER = re.compile(r"\{\s*(z\d{1,3})\.([a-z0-9_.]{1,80})\s*\}")
 # Satzende: nicht nach einer Zahl mit Punkt («21. März», «1. Traktandum» bleiben ein Satz)
@@ -152,7 +153,7 @@ DATA_SYSTEM = (
     "Leiterlisten und Protokolle, die als Datei (Word, PDF, Tabelle) abgelegt sind -> file_text_search mit einem "
     "Stichwort (z. B. «Gruppe», «Einteilung»), dann file_get_text; Finanzzahlen (Ergebnis, "
     "Ertrag, Aufwand je Geschäftsjahr, offene/überfällige Rechnungen, bezahlte Beiträge, Kontoauszüge zur Prüfung, "
-    "Saldo je Geldkonto) -> finance_numbers; Ergebnis/Ertrag/Aufwand der ganzen Organisation über alle Bücher zusammen (konsolidiert, ohne Umbuchungen zwischen Büchern) für einen Zeitraum -> finance_consolidated; Mehrwertsteuer und Vorsteuer je Satz in einem Quartal/Semester/Zeitraum, "
+    "Saldo je Geldkonto) -> finance_numbers; Ergebnis/Ertrag/Aufwand der ganzen Organisation über alle Bücher zusammen (konsolidiert, ohne Umbuchungen zwischen Büchern) für einen Zeitraum -> finance_consolidated; Einnahmen/Ausgaben früherer Jahre aus der importierten alten Buchhaltung (Finanz-Archiv), auch je Kategorie («Was gaben wir 2019 für Material aus?» -> year=2019, category=Material) -> finance_archive (immer mit dem Hinweis «Archiv, ungeprüft»; findet es nichts, finance_numbers); Mehrwertsteuer und Vorsteuer je Satz in einem Quartal/Semester/Zeitraum, "
     "bis wann die MWST abgerechnet ist -> finance_vat; wie viele Lieferantenrechnungen offen/überfällig/diese Woche fällig sind und was wir Lieferanten "
     "insgesamt schulden (Anzahl, Summe) -> finance_payables; welche einzelnen Lieferantenrechnungen (welche fällig/"
     "überfällig, Skonto, bezahlt, zur Freigabe) -> finance_supplier_invoices; welchen Lieferanten wir etwas schulden "
@@ -174,7 +175,7 @@ DATA_SYSTEM = (
     "date_from/date_to des Sitzungsdatums als Platzhalter {{z1.anwesenheit.anwesend}}, sonst lass die Anwesenheit weg. "
     "Nicht die ganze Teilnehmerliste abschreiben.\n"
     "3. Zahlen rechnet hocX. Bei jeder Frage nach einer Anzahl, Summe oder Quote rufe ein Zähl-Werkzeug auf (todo_stats, "
-    "attendance_stats, stats_overview, finance_numbers, finance_consolidated, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get, project_billing; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
+    "attendance_stats, stats_overview, finance_numbers, finance_consolidated, finance_archive, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get, project_billing; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
     "{{Kennung.Feld}} aus dessen Block «zahlen», z. B. {{z1.ueberfaellig}} oder {{z2.anwesenheit.anwesend}}. Schreibe nie "
     "eine Zahl selbst und zähle nie Zeilen; hocX entfernt freie Zahlen. number_card: Kennung dieses Blocks (z. B. z1), "
     "sonst leer. Geldbeträge der finance_-Werkzeuge, der Kostenstelle von project_get und von project_billing (Ergebnis, Ertrag, Aufwand, Budget, Summen, Saldo) kommen bereits als "
@@ -543,6 +544,26 @@ _FIELD_WORDS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("termine",), ("termin", "events", "événements", "eventi", "anlässe")),
     (("gesamt", "total"), ("gesamt", "insgesamt", "total", "totale", "in tutto")),
 )
+# Finanz-Archiv (1.19 B0): jede Antwort aus dem Archiv trägt den Hinweis «ungeprüft» - fehlt er, hängt hocX ihn an
+ARCHIVE_NOTE = {
+    "de": "Quelle: Finanz-Archiv (Archiv, ungeprüft).",
+    "fr": "Source : archive financière (archive, non vérifiée).",
+    "it": "Fonte: archivio finanziario (archivio, non verificato).",
+    "en": "Source: finance archive (archive, unverified).",
+}
+_ARCHIVE_NOTE_WORDS = ("ungepruft", "non verifie", "non verificat", "unverified")
+
+
+def with_archive_note(text: str, lang: str) -> str:
+    """Hängt den Archiv-Hinweis an, wenn die Antwort ihn nicht schon nennt (gefaltet, alle Sprachen)."""
+    if not text:
+        return text
+    folded = _fold(text)
+    if any(word in folded for word in _ARCHIVE_NOTE_WORDS):
+        return text
+    return f"{text.rstrip()} {ARCHIVE_NOTE.get(lang, ARCHIVE_NOTE['de'])}"
+
+
 NUMBERS_IN_CARD = {
     "de": "Die Zahlen von hocX stehen in der Karte.",
     "fr": "Les chiffres calculés par hocX figurent dans la carte.",
@@ -1236,6 +1257,8 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     card = _number_card(principal, card_id, used_fields)
     if not text and card is not None and bool(final.get("found")):
         text = NUMBERS_IN_CARD.get(lang, NUMBERS_IN_CARD["de"])
+    if "finance_archive" in used_tools:
+        text = with_archive_note(text, lang)
     plain, segments = segments_of(anon, text)
     proposed = final.get("sources") if isinstance(final.get("sources"), list) else []
     attributed = attribute_sources(plain, proposed, delivered_sources, principal.sources,

@@ -52,7 +52,7 @@ class RetentionPolicyUpdate(BaseModel):
 
 class RetentionProposalRead(BaseModel):
     id: uuid.UUID
-    kind: Literal["submission_upload", "gallery_image", "finance_year", "contact_exit"]
+    kind: Literal["submission_upload", "gallery_image", "finance_year", "contact_exit", "finance_archive"]
     label: str | None = None
     reference_date: date | None = None
     created_at: datetime

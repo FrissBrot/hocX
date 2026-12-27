@@ -11,13 +11,14 @@
 import { useState } from "react";
 import type { useTranslations } from "next-intl";
 import {
-  Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
 import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import type { FinanceCharts } from "@/types/api";
+import type { FinanceYears } from "@/types/finance-archive";
 
 type T = ReturnType<typeof useTranslations>;
 
@@ -400,6 +401,87 @@ export function FinanceChartsPreview({ data, t, locale }: { data: FinanceCharts;
           </div>
         );
       })}
+    </div>
+  );
+}
+
+// ── Jahresvergleich über die Jahre, mit Archivjahren (1.19 B0, Mockup Nr. 89) ───────────────────────
+// Archivjahre (Import, ungeprüft) stehen als eigene Balken neben den Jahren der Buchhaltung, nie damit verschmolzen,
+// und sind nicht nur über die Farbe unterscheidbar: schraffiert, gestrichelter Rand, Achsenbeschriftung «… (Archiv)»
+// und Legende «Archiv, ungeprüft». Werte als Tabelle für Screenreader und Kontrolle.
+
+export type FinanceYearsLabels = {
+  year: string; income: string; expenses: string; archive: string; archiveTick: (label: string) => string; noData: string;
+};
+
+const ARCHIVE_STROKE = "4 2";
+
+export function FinanceYearsChart({ data, labels, locale, ariaLabel }: {
+  data: FinanceYears; labels: FinanceYearsLabels; locale: string; ariaLabel: string;
+}) {
+  if (data.years.length === 0) return <p className="muted fd-chart-empty">{labels.noData}</p>;
+  const fmt = money(data.currency, locale);
+  const rows = data.years.map((point, index) => ({
+    key: `${point.source}-${point.start}-${index}`,
+    name: point.source === "archive" ? labels.archiveTick(point.label) : point.label,
+    income: point.income_rappen,
+    expense: point.expense_rappen,
+    archive: point.source === "archive",
+  }));
+  const hasArchive = rows.some((row) => row.archive);
+  return (
+    <div className="fd-years" role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height={H}>
+        <BarChart data={rows}>
+          <defs>
+            <pattern id="fd-archive-income" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="var(--panel-solid)" />
+              <line x1="0" y1="0" x2="0" y2="6" stroke={COLORS.current} strokeWidth="3" />
+            </pattern>
+            <pattern id="fd-archive-expense" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="var(--panel-solid)" />
+              <line x1="0" y1="0" x2="0" y2="6" stroke={COLORS.prior} strokeWidth="3" />
+            </pattern>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+          <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="var(--muted)" />
+          <YAxis tickFormatter={fmt} tick={{ fontSize: 10 }} stroke="var(--muted)" width={80} />
+          <Tooltip formatter={(value) => fmt(Number(value))} />
+          <Bar dataKey="income" name={labels.income} fill={COLORS.current} radius={[4, 4, 0, 0]}>
+            {rows.map((row) => (
+              <Cell key={row.key} fill={row.archive ? "url(#fd-archive-income)" : COLORS.current}
+                stroke={row.archive ? COLORS.current : undefined} strokeDasharray={row.archive ? ARCHIVE_STROKE : undefined} />
+            ))}
+          </Bar>
+          <Bar dataKey="expense" name={labels.expenses} fill={COLORS.prior} radius={[4, 4, 0, 0]}>
+            {rows.map((row) => (
+              <Cell key={row.key} fill={row.archive ? "url(#fd-archive-expense)" : COLORS.prior}
+                stroke={row.archive ? COLORS.prior : undefined} strokeDasharray={row.archive ? ARCHIVE_STROKE : undefined} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      <ul className="chart-legend fd-years-legend">
+        <li><span className="fd-swatch fd-swatch-income" aria-hidden="true" />{labels.income}</li>
+        <li><span className="fd-swatch fd-swatch-expense" aria-hidden="true" />{labels.expenses}</li>
+        {hasArchive ? <li><span className="fd-swatch fd-swatch-archive" aria-hidden="true" />{labels.archive}</li> : null}
+      </ul>
+      <DataTable
+        density="compact"
+        columns={[
+          { key: "year", label: labels.year },
+          { key: "income", label: labels.income, numeric: true },
+          { key: "expense", label: labels.expenses, numeric: true },
+        ]}
+      >
+        {rows.map((row) => (
+          <tr key={row.key}>
+            <td>{row.name} {row.archive ? <Badge variant="warning">{labels.archive}</Badge> : null}</td>
+            <td className="num num-end">{fmt(row.income)}</td>
+            <td className="num num-end">{fmt(row.expense)}</td>
+          </tr>
+        ))}
+      </DataTable>
     </div>
   );
 }

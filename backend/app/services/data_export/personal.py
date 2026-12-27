@@ -381,6 +381,13 @@ def collect(
         """, params)
     ]
 
+    data["finance_archive_imports"] = [dict(row) for row in _rows(db, """
+        SELECT b.imported_at AS created_at, fb.name AS book, b.year_label AS year, b.source_filename AS name,
+               (SELECT count(*) FROM finance_archive_entry e WHERE e.batch_id = b.id AND e.tenant_id = b.tenant_id) AS total
+          FROM finance_archive_batch b JOIN finance_book fb ON fb.id = b.book_id AND fb.tenant_id = b.tenant_id
+         WHERE b.tenant_id = :tenant_id AND b.imported_by = :pid ORDER BY b.imported_at, b.id
+    """, params)]
+
     from app.services.data_export.tenant import place_change_rows
 
     data["place_changes"] = [
@@ -814,6 +821,8 @@ _SECTIONS: dict[str, list[str]] = {
     "claude_connections": ["name", "status", "areas", "created_at", "authorized_at", "expires_at", "last_used_at", "revoked_at", "revoke_reason", "client_host"],
     "claude_access_log": ["at", "name", "tool", "area", "outcome", "deny_reason", "object_count"],
     "assistant_history": ["at", "conversation", "question", "answer_kind", "answer", "confidential"],
+    # Finanz-Archiv (1.19 B0): selbst ausgelöste Importe alter Buchhaltungen (ohne Inhalt der Zeilen)
+    "finance_archive_imports": ["created_at", "book", "year", "name", "total"],
     "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides",
                        "roles", "applied_values", "open_decisions"],
 }

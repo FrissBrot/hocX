@@ -431,6 +431,16 @@
       "css_gzip_kb": 49,
       "css_raw_kb": 292
     },
+    "/finances/archive": {
+      "js_gzip_kb": 304,
+      "css_gzip_kb": 50,
+      "css_raw_kb": 298
+    },
+    "/finances/archive/[batchId]": {
+      "js_gzip_kb": 299,
+      "css_gzip_kb": 50,
+      "css_raw_kb": 298
+    },
     "/finances/assets": {
       "js_gzip_kb": 297,
       "css_gzip_kb": 49,

@@ -50,6 +50,8 @@ export function financeTabs(
     // Lieferantenrechnungen (Kreditoren, 1.19 GP6): Features «finance» + «business_partners», beide Methoden
     ...(includeSuppliers ? [{ href: "/finances/supplier-invoices", label: t("financeSupplierInvoices") }] : []),
     { href: "/finances/payment-orders", label: t("financePaymentOrders") },
+    // Finanz-Archiv (1.19 B0): importierte alte Buchhaltungen, beide Methoden, Feature «finance»
+    { href: "/finances/archive", label: t("financeArchive") },
     // Berichte: Bilanz, Erfolgsrechnung, Gruppen, Gesamtsicht (F3, 1.18) - nur für ein doppisches Buch
     ...(includeDouble ? [{ href: "/finances/reports", label: t("financeReports") }] : []),
     // Jahresbudget mit Ist-Abgleich (Budget-Kern, 1.18) - nur für ein doppisches Buch

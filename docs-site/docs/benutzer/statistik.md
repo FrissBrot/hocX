@@ -64,6 +64,16 @@ ein Quartal betrachten (der Saldo je Geldkonto gilt dann zum Quartalsende). hocX
 je gewählter Gruppe und Periode selbst, damit nie falsche Teilzahlen erscheinen. Diese beiden Filter
 gelten je Einzelbuch; in der konsolidierten Sicht bleibt die Übersicht über das ganze Jahr.
 
+### Jahresvergleich über die Jahre {#jahresvergleich-uber-die-jahre}
+
+Unter den Finanz-Diagrammen zeigt **Jahresvergleich über die Jahre** die Einnahmen und Ausgaben je
+Geschäftsjahr des gewählten Buchs. Sind alte Buchhaltungen im [Finanz-Archiv](finanzarchiv.md)
+abgelegt, erscheinen diese Jahre zusätzlich – **schraffiert**, mit gestricheltem Rand, in der
+Beschriftung als «(Archiv)» und in der Legende als **Archiv, ungeprüft**. Sie werden nie mit den
+Jahren der Buchhaltung zusammengerechnet, auch wenn ein Jahr in beiden vorkommt. Mit dem Schalter
+**Archiv-Jahre einbeziehen** lassen sie sich ausblenden. In der konsolidierten Sicht über mehrere
+Bücher erscheint dieser Vergleich nicht.
+
 ## Gruppen {#gruppen}
 
 Gruppen sind die Einträge einer [Stammliste](listen.md#gruppen-statistik), die im Listenformular

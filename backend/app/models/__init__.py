@@ -451,7 +451,7 @@ from app.models.time_entities import ActivityRate, ActivityType, TimeEntry, Time
 __all__ += ["ActivityRate", "ActivityType", "TimeEntry", "TimePeriodLock", "TimeSettings"]
 
 
-from app.models.billing_entities import BillingItem, ProjectCharge  # noqa: E402 - Verrechnung, Migration 2380_project_billing
+from app.models.billing_entities import BillingItem, ProjectCharge  # noqa: E402 - Verrechnung, Migration 2390_project_billing
 
 __all__ += ["BillingItem", "ProjectCharge"]
 
@@ -464,3 +464,6 @@ __all__ += ["ImportBatch"]
 from app.models.meeting_dispatch_entities import MeetingDispatch, MeetingDispatchRecipient  # noqa: E402 - Versand Einladung/Protokoll, Migration 2270
 
 __all__ += ["MeetingDispatch", "MeetingDispatchRecipient"]
+from app.models.finance_archive_entities import FinanceArchiveBatch, FinanceArchiveEntry  # noqa: E402 - Finanz-Archiv (1.19 B0), Migration finance_archive
+
+__all__ += ["FinanceArchiveBatch", "FinanceArchiveEntry"]
