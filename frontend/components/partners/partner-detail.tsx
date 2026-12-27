@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -307,7 +308,7 @@ export function PartnerDetail({ initialPartner, initialSummary, access }: Props)
                   {projects.map((project) => (
                     <li key={project.id} className="partner-row">
                       <span className="partner-row-main">
-                        <Link href={`/projects/${project.id}`} className="partner-link">{project.title}</Link>
+                        <Link href={`/projects/${project.id}` as Route} className="partner-link">{project.title}</Link>
                         <Badge variant={project.status === "active" ? "success" : "neutral"}>{t(`projects.status.${project.status}`)}</Badge>
                       </span>
                       <span className="muted num">{project.start_date ? formatDate(project.start_date) : ""}</span>

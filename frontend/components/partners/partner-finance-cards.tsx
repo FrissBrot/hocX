@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -57,7 +58,7 @@ export function PartnerInvoicesCard({ finance }: { finance: Finance }) {
             {rows.map((row) => (
               <li key={row.id} className="partner-row">
                 <span className="partner-row-main">
-                  <Link href={invoiceHref(row)} className="partner-link num">{row.number ?? t("invoices.draft")}</Link>
+                  <Link href={invoiceHref(row) as Route} className="partner-link num">{row.number ?? t("invoices.draft")}</Link>
                   <Badge variant={row.status === "paid" ? "success" : row.status === "draft" ? "neutral" : row.open_rappen > 0 ? "warning" : "neutral"}>
                     {tStatus(row.status)}
                   </Badge>
@@ -100,7 +101,7 @@ export function PartnerCreditsCard({ finance }: { finance: Finance }) {
           </li>
         ))}
       </ul>
-      <Link href={`/finances/invoices${finance.credits[0]?.book_id ? `?book=${finance.credits[0].book_id}` : ""}`} className="partner-link">
+      <Link href={`/finances/invoices${finance.credits[0]?.book_id ? `?book=${finance.credits[0].book_id}` : ""}` as Route} className="partner-link">
         {t("credits.manage")}
       </Link>
     </PartnerCard>
