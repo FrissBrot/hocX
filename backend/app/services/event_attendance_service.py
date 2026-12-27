@@ -1075,9 +1075,11 @@ def statistics_rows(
         return []
     by_event: dict[int, list[dict]] = {event.id: [] for event in events}
     for row in db.scalars(select(EventAttendance).where(
-        EventAttendance.tenant_id == tenant_id, EventAttendance.event_id.in_(list(by_event)), EventAttendance.no_longer_invited.is_(False),
+        EventAttendance.tenant_id == tenant_id, EventAttendance.event_id.in_(list(by_event)),
     )):
-        if row.status is None and row.expected != "expected":
+        # Nicht mehr Eingeladene zählen nur mit erfasstem Status (wie im Block-Schnappschuss, der die
+        # Zeile mit Status behält); ohne Status waren sie nicht mehr erwartet
+        if row.status is None and (row.expected != "expected" or row.no_longer_invited):
             continue
         entry = {"participant_id": row.participant_id, "participant_name": row.participant_name_snapshot}
         if row.status is not None:
