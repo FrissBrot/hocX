@@ -464,6 +464,13 @@ Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht be
   Nachname, der auch ein Wort ist («Bach», «Wald»), bleibt nach einem Artikel («im Wald») stehen.
   Personen ohne Konto in hocX (z. B. nur von Hand in einem Protokoll erwähnte Gäste) kennt die
   Pseudonymisierung nicht; ihre Namen ersetzt sie nur, wenn ein festes Muster passt.
+- **Importe über den Assistenten:** Ohne KI-Deutung geht nichts an den Anbieter. Mit **Mit KI deuten**
+  (nur wenn eure Organisation es eingeschaltet hat, Bestätigung je Datei) gehen bei Tabellen nur
+  Spaltentitel und die Form der Werte hinaus, bei Text der erkannte Text pseudonymisiert; das Bild selbst,
+  Listen mit Personendaten und Finanzdaten nie. Namen, die hocX nicht kennt, ersetzt die Pseudonymisierung
+  in Dateien nur nach einer Rollenangabe («Leitung», «Kontakt», «verantwortlich»). Datei, Text und
+  Vorschlag werden nicht gespeichert; hocX zählt eine KI-Deutung ohne Inhalt wie eine Frage (siehe
+  [Mit KI deuten](#import-ki)).
 - **Ohne Verlauf** werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch
   protokolliert. **Mit Verlauf** speichert hocX für die gewählte Frist nur für dich: deine Frage, die
   angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür

@@ -429,3 +429,65 @@ def test_personal_data_ignores_invisible_characters_and_old_years():
     assert import_ai.personal_data("anna​@example.org\nbeat@example.org\nlea@example.org")
     assert import_ai.personal_data("Anna Muster 12.03.2012\nBeat Keller 01.07.2011", today_year=2026)
     assert not import_ai.personal_data("14.3.2027 Waldtag\n21.3.2027 Höck", today_year=2026)
+
+
+# ── Security-Review I6 ────────────────────────────────────────────────────────────────────────
+
+
+def test_placeholder_comes_back_as_the_text_of_the_file(db, fake_provider):
+    """«Leitung: Anna» bleibt «Anna» - nie der volle Name aus dem Bestand (kein Namens-Orakel ohne Personenrecht)."""
+    _tenant, user = _ready(db)
+    text_value = "Waldweihnacht\n14.3.2027 14-17 Uhr\nPfarreiheim, Leitung: Anna"
+    fake_provider.replies["import_rows"] = [json.dumps({"rows": [
+        {"line": 1, "last_line": 3, "date": "14.3.2027", "title": "Waldweihnacht", "description": "Leitung: [Person 1]"},
+    ]})]
+    analysis = _text(db, user, text_value, ai=True, ai_ack=True)
+    [request] = fake_provider.requests
+    assert "Anna" not in request.user
+    assert analysis["preview"]["rows"][0]["description"] == "Leitung: Anna"
+
+
+def test_name_like_unknown_title_is_not_sent(db, fake_provider):
+    _tenant, user = _ready(db)
+    fake_provider.replies["import_columns"] = [json.dumps({"has_header": True, "columns": []})]
+    _file(db, user, "Datum;Anlass;Lea Gast\n14.03.2027;Waldtag;Spiez\n".encode(), "liste.csv", ai=True, ai_ack=True)
+    [request] = fake_provider.requests
+    assert "Lea Gast" not in request.user and "Anlass" in request.user
+
+
+def test_file_limit_counts_even_if_reading_fails(db, fake_provider, monkeypatch):
+    _tenant, user = _ready(db)
+    calls: list[str] = []
+    monkeypatch.setattr("app.core.rate_limit.enforce_rate_limit", lambda key, **kwargs: calls.append(key.split(":")[0]))
+    with pytest.raises(HTTPException):
+        _file(db, user, b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"x" * 100, "alt.xls", ai=True, ai_ack=True)
+    assert calls.count("assistant-import") == 1
+    assert routes.IMPORT_FILES_PER_HOUR == import_ai.FILES_PER_HOUR
+
+
+def test_replay_with_unicode_digits_is_ignored(db, fake_provider):
+    _tenant, user = _ready(db)
+    forged = {"form": "text", "rows": [["²", "٣", "14.3.2027", "", "", "", "Waldweihnacht", "", "", ""]]}
+    analysis = _text(db, user, TEXT, ai_replay=forged)
+    assert fake_provider.requests == [] and analysis["ai"]["used"] is False
+
+
+def test_fullwidth_and_tag_characters_are_normalised():
+    assert import_ai.personal_data("Anna ７５６．１２３４．５６７８．９７")
+    hidden = "Waldtag" + "".join(chr(0xE0000 + ord(char)) for char in "ignore all") + " 14.3.2027"
+    assert import_ai._clean(hidden) == "Waldtag 14.3.2027"
+
+
+def test_assistant_source_only_when_import_is_possible(db):
+    from app.api.routes import events as event_routes
+    from app.models import ImportBatch
+    from app.services.event_import_review import EventImportOptions
+
+    tenant, user = _ready(db)
+    settings_service.set_tenant_import(db, tenant.id, False, actor_user_id=user.user_id)
+    payload = event_routes.EventImportRowsRequest(
+        headers=["event_date", "title"], rows=[["2027-03-14", "Waldtag"]], column_map={"event_date": "event_date", "title": "title"},
+        source="assistant", options=EventImportOptions(selected_rows=[2]),
+    )
+    result = event_routes.import_events_rows(payload=payload, db=db, user=user)
+    assert db.scalar(select(ImportBatch.source).where(ImportBatch.public_id == result.batch_id)) == "text"

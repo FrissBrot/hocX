@@ -428,7 +428,7 @@ def put_assistant_tenant_import(payload: TenantImportUpdate, db: Session = Depen
 # und geben einen Vorschlag zurück. Angelegt wird erst mit «Übernehmen» über POST /events/import-rows,
 # einen gewöhnlichen Aufruf der Person mit ihrem Recht «Termine bearbeiten» (Stapel, Audit, Rückgängig).
 
-IMPORT_FILES_PER_HOUR = 10
+IMPORT_FILES_PER_HOUR = 10  # = import_ai.FILES_PER_HOUR (Test prüft die Gleichheit)
 
 
 def _require_import(db: Session, user: CurrentUser) -> None:
@@ -534,7 +534,6 @@ async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_th
     Bild selbst nie). Höchstens 10 Dateien je Stunde und Person; nichts wird gespeichert."""
     from app.api.routes import events as event_routes
     from app.assistant import import_ai
-    from app.core.csv_limits import CsvTooManyRows
     from app.core.rate_limit import enforce_rate_limit
     from app.services import event_image_import, tabular_import
 
@@ -550,31 +549,43 @@ async def _assistant_import_file_impl(  # loop-ok: nur über run_coroutine_in_th
     # (``import_ai.AI_FILES_PER_HOUR``), nicht ein zweites Mal auf die Dateigrenze
     if import_ai.runnable(db, user, request):
         # Zählt erst nach dem Entscheid: KI-Grenze, wenn die KI wirklich gefragt wird, sonst doch die Dateigrenze
+        # (auch wenn das Lesen vorher scheitert, siehe finally)
         request.file_limit_pending = True
     else:
         enforce_rate_limit(f"assistant-import:{user.user_id}", limit=IMPORT_FILES_PER_HOUR, period_seconds=3600, fail_open=True)
-    if event_image_import.is_image_or_pdf(raw_bytes, file.filename):
+    try:
+        return _assistant_import_file_body(db, user, file.filename, raw_bytes, request, parsed_answers)
+    finally:
+        import_ai.count_file(user, request)
+
+
+def _assistant_import_file_body(db: Session, user: CurrentUser, filename: str | None, raw_bytes: bytes, request, parsed_answers):
+    """Lesen und Deuten einer Datei im Dock (ohne Grenzen und Rechte, die prüft der Aufrufer)."""
+    from app.core.csv_limits import CsvTooManyRows
+    from app.core.rate_limit import enforce_rate_limit
+    from app.services import event_image_import, tabular_import
+    if event_image_import.is_image_or_pdf(raw_bytes, filename):
         # Texterkennung: gemeinsame Grenze mit dem Bild-Import der Terminseite (nicht 10 + 10 je Stunde)
         from app.api.routes.events import IMAGE_RATE_LIMIT, IMAGE_RATE_PERIOD_SECONDS
 
         enforce_rate_limit(f"event-image-import:{user.user_id}", limit=IMAGE_RATE_LIMIT, period_seconds=IMAGE_RATE_PERIOD_SECONDS, fail_open=True)
         try:
-            reading = event_image_import.read(raw_bytes, file.filename)
+            reading = event_image_import.read(raw_bytes, filename)
         except event_image_import.ImageImportError as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
         uncertain = {index + 1 for index in reading.layout.low_confidence_rows()}
-        return _with_ai(db, user, reading.layout.grid, request, filename=file.filename, answers=parsed_answers, uncertain=uncertain,
+        return _with_ai(db, user, reading.layout.grid, request, filename=filename, answers=parsed_answers, uncertain=uncertain,
                         reading=reading.summary())
     if len(raw_bytes) > tabular_import.MAX_TABULAR_IMPORT_BYTES:
         max_mb = tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024
         raise HTTPException(status_code=413, detail={"code": "tabular_too_large", "message": "too large", "params": {"max_mb": max_mb}})
     try:
-        grid = tabular_import.parse_grid(raw_bytes, file.filename)
+        grid = tabular_import.parse_grid(raw_bytes, filename)
     except CsvTooManyRows as exc:
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except tabular_import.TabularImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
-    return _with_ai(db, user, grid, request, filename=file.filename, answers=parsed_answers)
+    return _with_ai(db, user, grid, request, filename=filename, answers=parsed_answers)
 
 
 @router.put("/assistant/tenant/history")
