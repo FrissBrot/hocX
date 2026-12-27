@@ -96,3 +96,30 @@ mehr, für alle seine Rechnungen – etwa bei einer vereinbarten Ratenzahlung. E
 **Bis und mit** begrenzt die Sperre, leer bleibt sie unbefristet. **Mahnsperre aufheben** beendet sie.
 Dafür braucht es **Finanzen verwalten** und **Geschäftspartner verwalten**. Eine Sperre für eine
 einzelne Rechnung wird in der Rechnung selbst gesetzt.
+
+## Kundenakte: Ansprechpersonen und Verlauf {#kundenakte}
+
+Bei Firmen zeigt die Detailseite zusätzlich die Karte **Ansprechpersonen**. **Ansprechperson hinzufügen**
+erfasst Vorname, Nachname, **Funktion**, E-Mail, **Telefon** und eine Notiz; mit **Hauptkontakt** wird eine
+Person hervorgehoben (höchstens eine je Firma). Ansprechpersonen sind Dritte ohne Konto. Über das
+Dreipunkt-Menü lassen sie sich bearbeiten, archivieren und – bei einem Löschbegehren – **anonymisieren**.
+
+Die Karte **Verlauf** zeigt Notizen und, mit Finanzrecht, ausgestellte Rechnungen in zeitlicher Reihenfolge.
+**Notiz hinzufügen** hält fest, was besprochen wurde; eigene Notizen lassen sich wieder löschen. Notizen
+sind nur intern sichtbar und gehen nie an den KI-Assistenten.
+
+## Aus bisherigen Rechnungen übernehmen {#aus-rechnungen}
+
+Wurden Empfänger bisher von Hand in Rechnungen eingetippt, schlägt **Aus bisherigen Rechnungen übernehmen**
+sie als Geschäftspartner vor – gruppiert nach Name und PLZ, mit Anzahl Rechnungen und letztem Datum.
+Ähnliche Schreibweisen sind zusammengefasst. Gewählt ist nur, was keinem bestehenden Partner ähnelt;
+**Firma** oder **Person** lässt sich je Zeile wählen. **Nicht mehr vorschlagen** blendet einen Eintrag
+dauerhaft aus. Alte Rechnungen bleiben unverändert und werden nicht verknüpft. Adressen sieht und
+übernimmt nur, wer das Recht **Kontaktdaten ansehen** und den zweiten Faktor hat.
+
+## Kunden aus CSV importieren {#import}
+
+**CSV-Import** liest eine CSV-Datei (Semikolon oder Komma, erste Zeile mit Spaltennamen). hocX ordnet die
+Spalten Name, Strasse, Nr., PLZ, Ort, Land und E-Mail vor; die Zuordnung lässt sich ändern. Die **Vorschau**
+zeigt je Zeile, ob ein ähnlicher Partner besteht – solche Zeilen sind nicht angehakt. Importiert werden
+Firmen mit der gewählten Rolle.

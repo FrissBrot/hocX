@@ -19,7 +19,9 @@ import { formatDate } from "@/lib/utils/format";
 
 import { PartnerArchiveDialog } from "./partner-archive-dialog";
 import { PartnerCreditsCard, PartnerInvoicesCard, PartnerReminderBlockCard } from "./partner-finance-cards";
+import { PartnerContactsCard } from "./partner-contacts-card";
 import { PartnerFormModal } from "./partner-form-modal";
+import { PartnerHistoryCard } from "./partner-history-card";
 import { PayerLinksCard } from "./payer-links-card";
 import { IBAN_ROLES, PARTNER_ROLES, type PartnerAccess, type PartnerRead, type PartnerRole, type PartnerSummary } from "./partner-types";
 import { KindIcon, PartnerCard, RoleBadges, SourceBadge, usePartnerError } from "./partner-ui";
@@ -267,6 +269,14 @@ export function PartnerDetail({ initialPartner, initialSummary, access }: Props)
               <p className="field-help">{t("rolesCard.ibanMissing")}</p>
             ) : null}
           </PartnerCard>
+
+          {partner.kind === "organization" && !partner.anonymized_at ? (
+            <PartnerContactsCard partnerId={partner.id} canWrite={canEdit} />
+          ) : null}
+
+          {!partner.anonymized_at ? (
+            <PartnerHistoryCard partnerId={partner.id} canWrite={access.manage} invoices={finance?.invoices ?? null} />
+          ) : null}
 
           {partner.note ? (
             <PartnerCard id="partner-note" icon={<Icon path={NOTE_ICON} />} title={t("fields.note")}>

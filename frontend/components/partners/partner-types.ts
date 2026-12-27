@@ -148,3 +148,38 @@ export type PartnerAccess = {
   /** participants.export: Auskunft */
   dataExport: boolean;
 };
+
+export type PartnerContact = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  function: string | null;
+  email: string | null;
+  phone: string | null;
+  is_primary: boolean;
+  note: string | null;
+  archived_at: string | null;
+  anonymized_at: string | null;
+  lock_version: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PartnerNote = { id: string; body: string; created_at: string; author: string | null; own: boolean };
+
+export type InvoiceSuggestion = {
+  key: string;
+  name: string;
+  variants: string[];
+  count: number;
+  last_issue_date: string | null;
+  has_address: boolean;
+  address_hidden: boolean;
+  street: string | null;
+  postal_code: string | null;
+  town: string | null;
+  similar_id: string | null;
+  similar_name: string | null;
+};
+
+export type InvoiceSuggestionList = { items: InvoiceSuggestion[]; can_adopt: boolean };

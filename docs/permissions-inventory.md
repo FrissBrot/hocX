@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1393 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 972
+- Routen gesamt: 1404 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 983
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 55
@@ -915,12 +915,23 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/participants/{participant_id}/templates` | participants.manage |
 | `GET /api/partners` | partners.read · Feature business_partners (lesen) |
 | `POST /api/partners` | partners.manage · Feature business_partners |
+| `GET /api/partners/invoice-suggestions` | finances.read, partners.manage · Feature business_partners, invoicing (lesen) |
+| `POST /api/partners/invoice-suggestions/adopt` | finances.read, partners.manage · Feature business_partners, invoicing (lesen) |
+| `POST /api/partners/invoice-suggestions/dismiss` | finances.read, partners.manage · Feature business_partners, invoicing (lesen) |
 | `POST /api/partners/similar` | partners.manage, partners.read · Feature business_partners (lesen) |
 | `DELETE /api/partners/{partner_id}` | partners.manage · Feature business_partners |
 | `GET /api/partners/{partner_id}` | partners.read · Feature business_partners (lesen) |
 | `PUT /api/partners/{partner_id}` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/anonymize` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/archive` | partners.manage · Feature business_partners |
+| `GET /api/partners/{partner_id}/contacts` | partners.read · Feature business_partners (lesen) |
+| `POST /api/partners/{partner_id}/contacts` | partners.manage · Feature business_partners |
+| `PUT /api/partners/{partner_id}/contacts/{contact_id}` | partners.manage · Feature business_partners |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/anonymize` | partners.manage · Feature business_partners |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/archive` | partners.manage · Feature business_partners |
+| `GET /api/partners/{partner_id}/notes` | partners.read · Feature business_partners (lesen) |
+| `POST /api/partners/{partner_id}/notes` | partners.manage · Feature business_partners |
+| `DELETE /api/partners/{partner_id}/notes/{note_id}` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/personal-data` | participants.export, partners.read · Feature business_partners (lesen) |
 | `POST /api/partners/{partner_id}/restore` | partners.manage · Feature business_partners |
 | `PUT /api/partners/{partner_id}/roles` | partners.manage · Feature business_partners |

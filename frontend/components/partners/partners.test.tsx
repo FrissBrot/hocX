@@ -17,6 +17,8 @@ import { MyInvoicesTable } from "@/components/invoices/my-invoices-view";
 import { ApiError } from "@/lib/api/client";
 import type { MyInvoice } from "@/types/api";
 
+import { InvoiceSuggestionsModal } from "./invoice-suggestions-modal";
+import { PartnerContactsCard } from "./partner-contacts-card";
 import { PartnerDetail } from "./partner-detail";
 import { PartnerFormModal } from "./partner-form-modal";
 import { PartnerListView } from "./partner-list-view";
@@ -118,12 +120,14 @@ describe("Geschäftspartner (1.19)", () => {
   });
 
   it("Detail: Privatadresse ohne Recht gesperrt, mit Recht aber ohne Faktor Bestätigung per Step-up", async () => {
+    apiFetch.mockResolvedValue([]);
     const { unmount } = render(<PartnerDetail initialPartner={partner()} initialSummary={SUMMARY} access={ACCESS} />);
     expect(screen.getByTestId("partner-address-locked")).toHaveTextContent("Adresse vorhanden ✓");
     unmount();
 
     stepUp.mockResolvedValue(true);
-    apiFetch.mockResolvedValue(partner({ private_hidden: false, street: "Feldweg", building_number: "3", postal_code: "3000", town: "Bern" }));
+    apiFetch.mockImplementation(async (path: string) => (path.endsWith("/notes") || path.endsWith("/contacts") ? []
+      : partner({ private_hidden: false, street: "Feldweg", building_number: "3", postal_code: "3000", town: "Bern" })));
     render(<PartnerDetail initialPartner={partner()} initialSummary={SUMMARY} access={{ ...ACCESS, contactDetails: true }} />);
     fireEvent.click(within(screen.getByTestId("partner-address-mfa")).getByRole("button", { name: "Mit zweitem Faktor bestätigen" }));
     expect(await screen.findByText("3000 Bern")).toBeTruthy();
@@ -132,6 +136,7 @@ describe("Geschäftspartner (1.19)", () => {
   it("Detail: Mahnsperre setzen schickt Grund und Datum an die Partner-Route", async () => {
     apiFetch.mockImplementation(async (path: string) => {
       if (path.endsWith("/reminder-block")) return { reason: "Ratenzahlung", until: null };
+      if (path.endsWith("/notes") || path.endsWith("/contacts")) return [];
       return { items: [] };
     });
     const summary: PartnerSummary = {
@@ -153,6 +158,7 @@ describe("Geschäftspartner (1.19)", () => {
   it("Archivieren gesperrt bei bestätigter Zahler-Zuordnung (409) zeigt den Grund", async () => {
     apiFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
       if (path.endsWith("/archive") && init?.method === "POST") throw new ApiError("x", "conflict", 409, { code: "partner_payer_links_active" });
+      if (path.endsWith("/notes") || path.endsWith("/contacts")) return [];
       return { items: [] };
     });
     render(<PartnerDetail initialPartner={partner({ private_hidden: false })} initialSummary={SUMMARY} access={ACCESS} />);
@@ -172,5 +178,41 @@ describe("Geschäftspartner (1.19)", () => {
     expect(section).toHaveTextContent("Rechnung vom 10.01.2027");
     expect(screen.getByText("Du hast keine eigenen Rechnungen.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "QR-Rechnung (PDF)" })).toBeNull();
+  });
+});
+
+describe("Kundenakte und Übernahme aus Rechnungen (1.19)", () => {
+  beforeEach(() => { apiFetch.mockReset(); toast.mockReset(); confirm.mockReset(); });
+
+  it("Ansprechperson anlegen schickt die Felder und lädt neu", async () => {
+    apiFetch.mockResolvedValueOnce([]).mockResolvedValueOnce({}).mockResolvedValueOnce([
+      { id: "c-1", first_name: "Lea", last_name: "Muster", function: "Bauleitung", email: null, phone: null, is_primary: true, note: null,
+        archived_at: null, anonymized_at: null, lock_version: 1, created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z" },
+    ]);
+    render(<PartnerContactsCard partnerId="p-1" canWrite />);
+    expect(await screen.findByText("Noch keine Ansprechperson.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ansprechperson hinzufügen" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Nachname" }), { target: { value: "Muster" } });
+    fireEvent.click(screen.getByTestId("partner-contact-submit"));
+    expect(await screen.findByText("Hauptkontakt")).toBeTruthy();
+    const post = apiFetch.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(post![0]).toBe("/api/partners/p-1/contacts");
+    expect(JSON.parse(post![1].body)).toMatchObject({ last_name: "Muster", is_primary: false });
+  });
+
+  it("Vorschläge: ähnliche nicht vorgewählt, ohne Recht kein Übernehmen und Adresse geschützt", async () => {
+    apiFetch.mockResolvedValueOnce({
+      can_adopt: false,
+      items: [
+        { key: "a".repeat(64), name: "Familie Beispiel", variants: [], count: 3, last_issue_date: "2026-11-12", has_address: true, address_hidden: true,
+          street: null, postal_code: null, town: null, similar_id: null, similar_name: null },
+      ],
+    });
+    render(<InvoiceSuggestionsModal onClose={vi.fn()} onAdopted={vi.fn()} />);
+    const row = await screen.findByTestId("partner-suggestion");
+    expect(row).toHaveTextContent("Adresse vorhanden ✓");
+    expect(row).toHaveTextContent("3 Rechnungen, zuletzt 12.11.2026");
+    expect(within(row).getByRole("checkbox")).toBeDisabled();
+    expect(screen.queryByTestId("suggestions-adopt")).toBeNull();
   });
 });

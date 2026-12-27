@@ -581,6 +581,10 @@ def anonymize(db: Session, partner: BusinessPartner, *, actor: CurrentUser | Non
     partner.updated_by = actor.user_id if actor else None
     db.flush()
     links = db.execute(delete(BusinessPartnerExternalLink).where(BusinessPartnerExternalLink.partner_id == partner.id)).rowcount
+    # Kundenakte (1.19 P5): Ansprechpersonen anonymisieren, Notizen löschen
+    from app.services import partner_crm_service
+
+    partner_crm_service.on_partner_anonymized(db, partner, actor=actor)
     _audit(db, "anonymized", actor, partner, {"reason": reason, "links_removed": int(links or 0)})
 
 
