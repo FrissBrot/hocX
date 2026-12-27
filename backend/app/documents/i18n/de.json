@@ -193,6 +193,23 @@
     "zip": "PLZ"
   },
   "dataExport": {
+    "archiveWarning": {
+      "amount_both": "Einnahme und Ausgabe",
+      "amount_implausible": "Betrag unplausibel",
+      "amount_invalid": "Betrag nicht lesbar",
+      "amount_missing": "Betrag fehlt",
+      "amount_too_large": "Betrag zu gross",
+      "amount_zero": "Betrag null",
+      "balance_invalid": "Saldo nicht lesbar",
+      "balance_mismatch": "Saldo stimmt nicht",
+      "carry_forward": "Übertrag",
+      "category_missing": "Kategorie fehlt",
+      "date_invalid": "Datum ungültig",
+      "date_missing": "Datum fehlt",
+      "date_outside_year": "Datum ausserhalb des Geschäftsjahrs",
+      "income_negative": "Einnahme negativ",
+      "sum_row": "Summenzeile"
+    },
     "col": {
       "accepted_at": "Angenommen am",
       "account": "Konto",
@@ -212,6 +229,7 @@
       "assignees": "Zuständig",
       "at": "Zeitpunkt",
       "authorized_at": "Verbunden am",
+      "balance": "Saldo",
       "before": "Vorher",
       "billable": "Verrechenbar",
       "birthdate": "Geburtsdatum",
@@ -251,6 +269,7 @@
       "estimated_date": "Geschätztes Datum",
       "excerpt": "Auszug",
       "exclude_from_attendance": "Nicht in Anwesenheit",
+      "expense": "Ausgabe",
       "expires_at": "Gültig bis",
       "external_id": "ID in der Quelle",
       "fees": "Mahngebühren",
@@ -259,6 +278,7 @@
       "fine_tariff": "Bussentarif",
       "first_name": "Vorname",
       "iban": "IBAN",
+      "income": "Einnahme",
       "instance": "Instanz",
       "invoice_date": "Rechnungsdatum",
       "is_active": "Aktiv",
@@ -306,8 +326,10 @@
       "project": "Projekt",
       "protocol": "Protokoll",
       "question": "Frage",
+      "raw_value": "Rohwert",
       "read_at": "Gelesen am",
       "reason": "Grund",
+      "receipt_number": "Beleg-Nr.",
       "receipts": "Belege",
       "reference": "Referenz",
       "rejected": "Abgelehnt",
@@ -347,6 +369,8 @@
       "valid_from": "Gültig ab",
       "valid_to": "Gültig bis",
       "version": "Version",
+      "warnings": "Auffälligkeiten",
+      "year": "Geschäftsjahr",
       "zip": "PLZ"
     },
     "file": {
@@ -356,6 +380,8 @@
       "workbook": "Auskunft"
     },
     "finance": {
+      "archiveFile": "Finanz-Archiv (Import, ungeprüft)",
+      "archiveMarker": "Import/Archiv (ungeprüft)",
       "balanceSheet": "Bilanz",
       "folderAnnual": "Jahresrechnungen",
       "folderInvoices": "Rechnungen",
@@ -388,6 +414,7 @@
       "events": "Termine",
       "external_links": "Externe Quellen (MiData, jubla.db, cevi.db)",
       "files": "Hochgeladene Dateien",
+      "finance_archive_imports": "Finanz-Archiv – eigene Importe",
       "fines": "Bussen",
       "import_items": "Datei-Importe",
       "inbox": "Benachrichtigungen in hocX",
@@ -456,6 +483,7 @@
       "prefix": "Gesamtexport",
       "protocolsWithoutPdf": "Abgeschlossene Protokolle ohne gespeichertes PDF (in hocX öffnen und als PDF exportieren):",
       "sheet": {
+        "archive": "Finanz-Archiv (ungeprüft)",
         "attendance": "Anwesenheit",
         "captureChanges": "Datumskorrekturen",
         "events": "Termine",

@@ -398,6 +398,9 @@ def _finances(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
                    account["currency_label"], r["protocol_number"], r["receipts"]] for r in rows],
         ))
     sheets.extend(_journals(db, tenant_id, lang))
+    archive = archive_sheet(db, tenant_id, lang)
+    if archive.rows:
+        sheets.append(archive)
     return sheets or [workbook.Sheet(title=_t(lang, "tenant.sheet.finances"), headers=[_t(lang, "col.name")], rows=[])]
 
 
@@ -430,6 +433,41 @@ def _journals(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
                    _chf(r["debit_rappen"]), _chf(r["credit_rappen"]), r["currency"]] for r in rows],
         ))
     return sheets
+
+
+def archive_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
+    """Finanz-Archiv (1.19 B0): alle importierten Archivzeilen aller Bücher, gekennzeichnet «Import/Archiv (ungeprüft)»,
+    mit Rohwert und Auffälligkeiten. Texte bleiben Text (``workbook.build`` macht aus «=…» nie eine Formel)."""
+    rows = _rows(db, """
+        SELECT fb.name AS book, b.year_label, b.source_filename, e.row_number, e.entry_date, e.date_raw, e.description,
+               e.category, la.number AS account_number, COALESCE(la.name, la.template_key) AS account_name,
+               e.amount_rappen, e.amount_raw, e.balance_rappen, e.receipt, e.warnings, fb.currency
+          FROM finance_archive_entry e
+          JOIN finance_archive_batch b ON b.id = e.batch_id AND b.tenant_id = e.tenant_id
+          JOIN finance_book fb ON fb.id = b.book_id AND fb.tenant_id = b.tenant_id
+          LEFT JOIN ledger_account la ON la.id = e.account_id AND la.tenant_id = e.tenant_id
+         WHERE e.tenant_id = :t
+         ORDER BY fb.sort_index, fb.id, b.year_start, e.row_number, e.id
+    """, {"t": tenant_id})
+    marker = _t(lang, "finance.archiveMarker")
+    return workbook.Sheet(
+        title=_t(lang, "tenant.sheet.archive"),
+        headers=[
+            _t(lang, "col.source"), _t(lang, "col.book"), _t(lang, "col.year"), _t(lang, "col.name"), _t(lang, "col.position"),
+            _t(lang, "col.date"), _t(lang, "col.description"), _t(lang, "col.category"), _t(lang, "col.account"),
+            _t(lang, "col.income"), _t(lang, "col.expense"), _t(lang, "col.raw_value"), _t(lang, "col.balance"),
+            _t(lang, "col.receipt_number"), _t(lang, "col.currency"), _t(lang, "col.warnings"),
+        ],
+        rows=[[
+            marker, r["book"], r["year_label"], r["source_filename"], r["row_number"],
+            _fmt_date(r["entry_date"]) if r["entry_date"] else r["date_raw"], r["description"], r["category"],
+            " ".join(x for x in (r["account_number"], r["account_name"]) if x),
+            _chf(r["amount_rappen"]) if (r["amount_rappen"] or 0) > 0 else None,
+            _chf(-r["amount_rappen"]) if (r["amount_rappen"] or 0) < 0 else None,
+            r["amount_raw"] if r["amount_rappen"] is None else None, _chf(r["balance_rappen"]), r["receipt"], r["currency"],
+            ", ".join(_t(lang, f"archiveWarning.{code}") for code in (r["warnings"] or [])),
+        ] for r in rows],
+    )
 
 
 def _chf(rappen: int | None) -> float | None:

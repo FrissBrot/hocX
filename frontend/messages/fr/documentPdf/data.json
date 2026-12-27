@@ -238,7 +238,8 @@
       "projects": "Projets",
       "payer_links": "Attributions de payeur",
       "time_entries": "Saisies de temps",
-      "supplier_invoices": "Factures fournisseurs"
+      "supplier_invoices": "Factures fournisseurs",
+      "finance_archive_imports": "Archive financière – propres imports"
     },
     "col": {
       "first_name": "Prénom",
@@ -394,7 +395,14 @@
       "debit": "Débit",
       "credit": "Crédit",
       "fees": "Frais de rappel",
-      "fees_paid": "Frais payés"
+      "fees_paid": "Frais payés",
+      "year": "Exercice",
+      "income": "Recette",
+      "expense": "Dépense",
+      "raw_value": "Valeur brute",
+      "balance": "Solde",
+      "receipt_number": "N° de pièce",
+      "warnings": "Anomalies"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -431,7 +439,8 @@
         "placeChanges": "Modifications de lieu",
         "uploadItems": "Entrées de téléversement",
         "protocolChanges": "Modifications de procès-verbaux",
-        "journal": "Journal {book}"
+        "journal": "Journal {book}",
+        "archive": "Archive financière (non vérifiée)"
       },
       "folder": {
         "lists": "Listes",
@@ -476,8 +485,27 @@
       "readme": "Archive financière de l'organisation {tenant}, créée le {date}.\\n\\nCette archive contient la comptabilité (journal), les comptes annuels, toutes les factures (liste et PDF) et les justificatifs de tous les livres - pour la conservation légale de dix ans. À conserver en lieu sûr.",
       "supplierInvoices": "Factures fournisseurs",
       "folderSupplierInvoices": "Factures fournisseurs",
-      "supplier": "Fournisseur"
+      "supplier": "Fournisseur",
+      "archiveMarker": "Import/archive (non vérifiée)",
+      "archiveFile": "Archive financière (import, non vérifiée)"
     },
-    "partnerReadme": "Renseignements pour le partenaire commercial n° {number} ({tenant}), établis le {date}.\n\nLe classeur contient les données de base enregistrées, les rôles et les liens vers des sources externes.\ndaten.json contient les mêmes données sous forme lisible par machine.\n\nVeuillez adresser vos questions à l’organisation."
+    "partnerReadme": "Renseignements pour le partenaire commercial n° {number} ({tenant}), établis le {date}.\n\nLe classeur contient les données de base enregistrées, les rôles et les liens vers des sources externes.\ndaten.json contient les mêmes données sous forme lisible par machine.\n\nVeuillez adresser vos questions à l’organisation.",
+    "archiveWarning": {
+      "date_missing": "Date manquante",
+      "date_invalid": "Date non valide",
+      "date_outside_year": "Date hors de l'exercice",
+      "amount_missing": "Montant manquant",
+      "amount_invalid": "Montant illisible",
+      "amount_too_large": "Montant trop élevé",
+      "amount_implausible": "Montant peu plausible",
+      "amount_both": "Recette et dépense",
+      "amount_zero": "Montant nul",
+      "income_negative": "Recette négative",
+      "category_missing": "Catégorie manquante",
+      "balance_invalid": "Solde illisible",
+      "balance_mismatch": "Le solde ne correspond pas",
+      "sum_row": "Ligne de total",
+      "carry_forward": "Report"
+    }
   }
 }

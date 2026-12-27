@@ -121,5 +121,6 @@
   "financeAssets": "Amortissements",
   "financeHandover": "Remise de caisse",
   "financePaymentOrders": "Ordres de paiement",
+  "financeArchive": "Archive",
   "financeSupplierInvoices": "Factures fournisseurs"
 }

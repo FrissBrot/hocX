@@ -193,6 +193,23 @@
     "zip": "Postcode"
   },
   "dataExport": {
+    "archiveWarning": {
+      "amount_both": "Income and expense",
+      "amount_implausible": "Implausible amount",
+      "amount_invalid": "Amount unreadable",
+      "amount_missing": "Amount missing",
+      "amount_too_large": "Amount too large",
+      "amount_zero": "Amount zero",
+      "balance_invalid": "Balance unreadable",
+      "balance_mismatch": "Balance does not match",
+      "carry_forward": "Carried forward",
+      "category_missing": "Category missing",
+      "date_invalid": "Invalid date",
+      "date_missing": "Date missing",
+      "date_outside_year": "Date outside the financial year",
+      "income_negative": "Negative income",
+      "sum_row": "Total row"
+    },
     "col": {
       "accepted_at": "Accepted on",
       "account": "Account",
@@ -212,6 +229,7 @@
       "assignees": "Assigned to",
       "at": "Time",
       "authorized_at": "Connected on",
+      "balance": "Balance",
       "before": "Before",
       "billable": "Billable",
       "birthdate": "Date of birth",
@@ -251,6 +269,7 @@
       "estimated_date": "Estimated date",
       "excerpt": "Excerpt",
       "exclude_from_attendance": "Excluded from attendance",
+      "expense": "Expense",
       "expires_at": "Valid until",
       "external_id": "ID in the source",
       "fees": "Reminder fees",
@@ -259,6 +278,7 @@
       "fine_tariff": "Fine tariff",
       "first_name": "First name",
       "iban": "IBAN",
+      "income": "Income",
       "instance": "Instance",
       "invoice_date": "Invoice date",
       "is_active": "Active",
@@ -306,8 +326,10 @@
       "project": "Project",
       "protocol": "Protocol",
       "question": "Question",
+      "raw_value": "Raw value",
       "read_at": "Read on",
       "reason": "Reason",
+      "receipt_number": "Receipt no.",
       "receipts": "Receipts",
       "reference": "Reference",
       "rejected": "Rejected",
@@ -347,6 +369,8 @@
       "valid_from": "Valid from",
       "valid_to": "Valid until",
       "version": "Version",
+      "warnings": "Issues",
+      "year": "Financial year",
       "zip": "Postcode"
     },
     "file": {
@@ -356,6 +380,8 @@
       "workbook": "Data report"
     },
     "finance": {
+      "archiveFile": "Finance archive (import, unverified)",
+      "archiveMarker": "Import/archive (unverified)",
       "balanceSheet": "Balance sheet",
       "folderAnnual": "Annual accounts",
       "folderInvoices": "Invoices",
@@ -388,6 +414,7 @@
       "events": "Events",
       "external_links": "External sources (MiData, jubla.db, cevi.db)",
       "files": "Uploaded files",
+      "finance_archive_imports": "Finance archive – own imports",
       "fines": "Fines",
       "import_items": "File imports",
       "inbox": "Notifications in hocX",
@@ -456,6 +483,7 @@
       "prefix": "Organization-export",
       "protocolsWithoutPdf": "Closed minutes without a stored PDF (open them in hocX and export as PDF):",
       "sheet": {
+        "archive": "Finance archive (unverified)",
         "attendance": "Attendance",
         "captureChanges": "Date corrections",
         "events": "Events",

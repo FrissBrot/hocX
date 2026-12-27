@@ -232,7 +232,7 @@ def detect_options(values: list[str], amounts: list[str]) -> CsvOptions:
     return CsvOptions(fmt, "," if comma > point else ".")
 
 
-def parse_date(value: str, fmt: str) -> date | None:
+def parse_date(value: str, fmt: str, *, min_year: int = MIN_YEAR) -> date | None:
     match = _DATE_RE.match(value or "")
     if not match:
         return None
@@ -257,7 +257,7 @@ def parse_date(value: str, fmt: str) -> date | None:
             result = date(z, y, x)
     except ValueError:
         return None
-    return result if MIN_YEAR <= result.year <= MAX_YEAR else None
+    return result if min_year <= result.year <= MAX_YEAR else None
 
 
 def parse_amount(value: str, decimal: str) -> int | None:

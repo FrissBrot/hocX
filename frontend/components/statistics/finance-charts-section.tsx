@@ -12,7 +12,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { browserApiFetch } from "@/lib/api/client";
 import { Select } from "@/components/ui/select";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { Switch } from "@/components/ui/switch";
 import type { FinanceCharts } from "@/types/api";
+import type { FinanceYears } from "@/types/finance-archive";
 
 const CONSOLIDATED = "__consolidated__";
 const PERIODS = ["full", "q1", "q2", "q3", "q4"] as const;
@@ -20,6 +22,11 @@ type Period = (typeof PERIODS)[number];
 
 const FinanceChartsPreview = dynamic(
   () => import("./finance-charts-preview").then((m) => m.FinanceChartsPreview),
+  { ssr: false },
+);
+// Gleiches Modul (Recharts-Chunk) wie oben: Jahresvergleich über die Jahre mit Archivjahren (1.19 B0)
+const FinanceYearsChart = dynamic(
+  () => import("./finance-charts-preview").then((m) => m.FinanceYearsChart),
   { ssr: false },
 );
 
@@ -45,6 +52,9 @@ export function FinanceChartsSection() {
   const [data, setData] = useState<FinanceCharts | null>(null);
   const [failed, setFailed] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // Archivjahre (Finanz-Archiv, ungeprüft) sind standardmässig dabei und lassen sich ausblenden (Entscheid 27.12.)
+  const [withArchive, setWithArchive] = useState(true);
+  const [years, setYears] = useState<FinanceYears | null>(null);
 
   useEffect(() => {
     // Recharts parallel zu den Daten holen, damit die Diagramme nicht später erscheinen.
@@ -75,6 +85,27 @@ export function FinanceChartsSection() {
       cancelled = true;
     };
   }, [selection, effectiveGroup, effectivePeriod]);
+
+  useEffect(() => {
+    if (selection === CONSOLIDATED) {
+      setYears(null);
+      return;
+    }
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (selection) params.set("book", selection);
+    if (withArchive) params.set("archive", "true");
+    browserApiFetch<FinanceYears>(`/api/statistics/finance-years?${params.toString()}`)
+      .then((result) => {
+        if (!cancelled) setYears(result);
+      })
+      .catch(() => {
+        if (!cancelled) setYears(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selection, withArchive]);
 
   if (hidden) return null;
 
@@ -150,6 +181,27 @@ export function FinanceChartsSection() {
           <p className="muted fd-chart-empty">{t("financeCharts.loading")}</p>
         )}
       </div>
+      {years && years.years.length > 0 ? (
+        <div className="card stats-panel fd-chart-panel" data-help-id="statistics.finance_years">
+          <div className="stats-section-header">
+            <h4 className="fd-chart-title">{t("financeCharts.yearsTitle")}</h4>
+            {years.has_archive ? (
+              <Switch checked={withArchive} onChange={setWithArchive} label={t("financeCharts.includeArchive")}
+                help={t("financeCharts.includeArchiveHelp")} />
+            ) : null}
+          </div>
+          <FinanceYearsChart
+            data={years}
+            locale={locale}
+            ariaLabel={t("financeCharts.yearsAria")}
+            labels={{
+              year: t("financeCharts.colYear"), income: t("financeCharts.income"), expenses: t("financeCharts.expenses"),
+              archive: t("financeCharts.archiveLegend"), archiveTick: (label) => t("financeCharts.archiveTick", { year: label }),
+              noData: t("financeCharts.noData"),
+            }}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }

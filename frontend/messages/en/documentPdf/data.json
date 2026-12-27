@@ -238,7 +238,8 @@
       "projects": "Projects",
       "payer_links": "Payer assignments",
       "time_entries": "Time entries",
-      "supplier_invoices": "Supplier invoices"
+      "supplier_invoices": "Supplier invoices",
+      "finance_archive_imports": "Finance archive – own imports"
     },
     "col": {
       "first_name": "First name",
@@ -394,7 +395,14 @@
       "debit": "Debit",
       "credit": "Credit",
       "fees": "Reminder fees",
-      "fees_paid": "Fees paid"
+      "fees_paid": "Fees paid",
+      "year": "Financial year",
+      "income": "Income",
+      "expense": "Expense",
+      "raw_value": "Raw value",
+      "balance": "Balance",
+      "receipt_number": "Receipt no.",
+      "warnings": "Issues"
     },
     "file": {
       "workbook": "Data report",
@@ -431,7 +439,8 @@
         "placeChanges": "Place changes",
         "uploadItems": "Upload entries",
         "protocolChanges": "Protocol changes",
-        "journal": "Journal {book}"
+        "journal": "Journal {book}",
+        "archive": "Finance archive (unverified)"
       },
       "folder": {
         "lists": "Lists",
@@ -476,8 +485,27 @@
       "readme": "Finance archive of {tenant}, created on {date}.\\n\\nThis archive contains the bookkeeping (journal), the annual accounts, all invoices (list and PDF) and the receipts of every book - for the statutory ten-year retention period. Please keep it safe.",
       "supplierInvoices": "Supplier invoices",
       "folderSupplierInvoices": "Supplier invoices",
-      "supplier": "Supplier"
+      "supplier": "Supplier",
+      "archiveMarker": "Import/archive (unverified)",
+      "archiveFile": "Finance archive (import, unverified)"
     },
-    "partnerReadme": "Data disclosure for business partner no. {number} ({tenant}), created on {date}.\n\nThe workbook contains the stored master data, roles and links to external sources.\ndaten.json contains the same data in machine-readable form.\n\nPlease direct questions to the organisation."
+    "partnerReadme": "Data disclosure for business partner no. {number} ({tenant}), created on {date}.\n\nThe workbook contains the stored master data, roles and links to external sources.\ndaten.json contains the same data in machine-readable form.\n\nPlease direct questions to the organisation.",
+    "archiveWarning": {
+      "date_missing": "Date missing",
+      "date_invalid": "Invalid date",
+      "date_outside_year": "Date outside the financial year",
+      "amount_missing": "Amount missing",
+      "amount_invalid": "Amount unreadable",
+      "amount_too_large": "Amount too large",
+      "amount_implausible": "Implausible amount",
+      "amount_both": "Income and expense",
+      "amount_zero": "Amount zero",
+      "income_negative": "Negative income",
+      "category_missing": "Category missing",
+      "balance_invalid": "Balance unreadable",
+      "balance_mismatch": "Balance does not match",
+      "sum_row": "Total row",
+      "carry_forward": "Carried forward"
+    }
   }
 }
