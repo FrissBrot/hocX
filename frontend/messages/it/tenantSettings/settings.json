@@ -135,6 +135,8 @@
     "accountingEnabledHelp": "Piano dei conti, giornale e rapporti sono disponibili in «Cassa».",
     "accountingTurnOn": "Attiva contabilità",
     "accountingTurnOff": "Disattiva contabilità",
+    "accountingTurnOffToCashbook": "Passare al libro cassa",
+    "accountingOffBooksDouble": "Passare prima ogni libro al libro cassa (Impostazioni › Libri finanziari).",
     "accountingOn": "Contabilità attivata",
     "accountingOff": "Contabilità disattivata",
     "accountingSaveFailed": "Impossibile salvare l’impostazione.",

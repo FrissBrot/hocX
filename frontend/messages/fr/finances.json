@@ -1046,7 +1046,42 @@
       "default_archived": "Le livre par défaut ne peut pas être archivé.",
       "archived": "Un livre archivé ne peut pas être le livre par défaut.",
       "default_missing": "Le livre par défaut n'a pas pu être créé.",
+      "accounting_disabled": "Activez d’abord la comptabilité de l’organisation.",
       "generic": "L'action a échoué."
+    },
+    "methodBack": {
+      "menu": "Passer au livre de caisse",
+      "title": "Changer de méthode : {book} → livre de caisse",
+      "loading": "Contrôle en cours …",
+      "effectiveNow": "Valable dès le {date} (début de l’exercice {year}) : l’exercice en cours ne contient encore aucune écriture de comptabilité double.",
+      "effectiveNext": "Passage possible seulement pour un exercice ultérieur : au plus tôt dès le {date} ({year}). L’exercice en cours contient déjà des écritures de comptabilité double. Clôture cet exercice et passe au début du suivant, avant toute écriture de comptabilité double.",
+      "checksTitle": "Liste de contrôle",
+      "blockers": {
+        "year_started": "{count, plural, one {# écriture} other {# écritures}} de comptabilité double dans l’exercice en cours",
+        "open_years": "{count, plural, one {# exercice précédent est} other {# exercices précédents sont}} encore ouverts (d’abord clôturer) :",
+        "receivables": "{count, plural, one {# facture client ouverte} other {# factures clients ouvertes}} (débiteurs, rappels compris) : {amount}",
+        "fees": "{count, plural, one {# facture} other {# factures}} avec frais de rappel ouverts : {amount}",
+        "payables": "{count, plural, one {# facture fournisseur ouverte} other {# factures fournisseurs ouvertes}} (créanciers) : {amount}",
+        "credits": "{count, plural, one {# avoir ouvert} other {# avoirs ouverts}} issus de paiements excédentaires : {amount}",
+        "balances": "{count, plural, one {# compte de bilan} other {# comptes de bilan}} avec solde (régularisations, immobilisations, TVA, prêts …) :",
+        "future_entries": "{count, plural, one {# écriture} other {# écritures}} de comptabilité double dès la date de référence"
+      },
+      "nothingBlocks": "Rien ne s’y oppose : aucun poste ouvert, tous les comptes de bilan sauf liquidités et fonds propres sont soldés.",
+      "closedYears": "{count, plural, =0 {Aucun exercice clôturé} one {# exercice clôturé reste en comptabilité double} other {# exercices clôturés restent en comptabilité double}} – rien n’est recomptabilisé.",
+      "openYearsBefore": "{count, plural, one {# exercice ouvert} other {# exercices ouverts}} avant la date de référence {count, plural, one {reste} other {restent}} en comptabilité double ; les écritures de clôture y restent possibles.",
+      "blockedHint": "D’abord régler, puis changer : payer ou amortir les postes ouverts et solder les comptes.",
+      "consequences": "Dès le {date}, le livre est un simple livre de caisse : bilan, journal et régularisations disparaissent pour les années à venir, les factures ne sont comptabilisées qu’au paiement. Les années précédentes restent lisibles avec bilan, compte de résultat et journal.",
+      "understood": "J’ai compris",
+      "submit": "Changer",
+      "done": "Le livre est un livre de caisse dès le {date}.",
+      "sinceBadge": "Livre de caisse depuis le {date}",
+      "errors": {
+        "blocked": "Le passage est bloqué – voir la liste de contrôle.",
+        "not_understood": "Veuillez confirmer « J’ai compris ».",
+        "already_cashbook": "Le livre est déjà un livre de caisse.",
+        "book_archived": "Un livre archivé ne peut pas être changé.",
+        "generic": "Le passage n’a pas abouti."
+      }
     },
     "methodSwitch": {
       "menu": "Passer à la comptabilité en partie double",
@@ -2208,6 +2243,7 @@
     "savedWithoutReceipts": "Comptabilisé, mais les justificatifs n’ont pas pu être joints.",
     "errors": {
       "generic": "L’écriture a échoué.",
+      "cashbook_period": "À partir de cette date, le livre est un livre de caisse – il n’y a pas d’écritures de journal.",
       "unbalanced": "Le débit et le crédit ne correspondent pas.",
       "account_is_group": "Les groupes ne portent pas d’écritures.",
       "fiscal_year_closed": "La date est dans un exercice clôturé.",

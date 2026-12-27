@@ -700,6 +700,17 @@ async def finance_opening_backfill_loop() -> None:
     )
 
 
+async def finance_method_consistency_loop() -> None:
+    """Rückweg doppelt -> Kassenbuch (1.19, services/finance_method_back_service.py): tägliche Prüfung, dass umgestellte
+    Bücher ab dem Stichtag keine Buchung der doppelten Buchhaltung haben. Ändert nie Daten; ein Fund lässt den Lauf
+    fehlschlagen (/admin/jobs)."""
+    from app.services import finance_method_back_service
+
+    await run_advisory_locked_loop(
+        name="finance_method_consistency", interval_seconds=24 * 60 * 60, task=finance_method_back_service.run_job
+    )
+
+
 async def finance_project_consistency_loop() -> None:
     """Projekt-Kostenstelle (1.19 P3, services/project_finance_service.py): tägliche Prüfung der Invarianten
     je Mandant. Ändert nie Daten; ein Fund lässt den Lauf fehlschlagen (/admin/jobs)."""
@@ -912,6 +923,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     finance_payables_consistency_loop,
     finance_receivables_consistency_loop,
     finance_opening_backfill_loop,
+    finance_method_consistency_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

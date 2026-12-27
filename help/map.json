@@ -2784,6 +2784,30 @@
         "fr": "télécharger pain001 export fichier paiement e-banking",
         "it": "scaricare pain001 esportazione file pagamento e-banking"
       }
+    },
+    {
+      "id": "settings.finance.method_back",
+      "kind": "action",
+      "route": "/tenant-settings/finance",
+      "title_key": "finances.books.methodBack.menu",
+      "permission": "settings.manage",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "zurueck-zum-kassenbuch"
+      },
+      "hint": {
+        "de": "Ein Buch mit doppelter Buchhaltung auf einen Jahresbeginn zurück aufs Kassenbuch umstellen; die Prüfliste sperrt, solange offene Posten oder Salden bestehen.",
+        "en": "Switch a double-entry book back to the cash book at the start of a year; the checklist blocks it while open items or balances remain.",
+        "fr": "Repasser un livre en comptabilité double au livre de caisse au début d’un exercice ; la liste de contrôle bloque tant que des postes ouverts ou des soldes subsistent.",
+        "it": "Riportare un libro in partita doppia al libro cassa all’inizio di un esercizio; la lista di controllo blocca finché restano poste aperte o saldi."
+      },
+      "keywords": {
+        "de": "kassenbuch zurück doppelte buchhaltung ausschalten methode",
+        "en": "cash book back double entry switch off method",
+        "fr": "livre de caisse retour comptabilité double désactiver méthode",
+        "it": "libro cassa ritorno partita doppia disattivare metodo"
+      }
     }
   ]
 }

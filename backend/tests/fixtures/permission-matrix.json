@@ -2336,6 +2336,18 @@
         "admin"
       ]
     },
+    "GET /api/finance/books/{book_id}/method-back": {
+      "handler": "finance_book.check_method_back",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/finance/books/{book_id}/method-back": {
+      "handler": "finance_book.request_method_back",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/finance/books/{book_id}/method-preview": {
       "handler": "finance_book.preview_method_switch",
       "allowed": [

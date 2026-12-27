@@ -2651,6 +2651,10 @@ class FinanceBook(Base):
     supplier_four_eyes: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Einmal-Job finance_opening_backfill (2190): offene Posten dieses doppischen Buchs noch zu eröffnen (Bestand vor 1.19)
     opening_due: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Rückweg doppelt -> Kassenbuch (1.19, finance_method_back_service): erster Tag im Kassenbuch nach einer Umstellung
+    # (Geschäftsjahr-Beginn; frühere, abgeschlossene Jahre bleiben doppelt; ab hier keine Buchung der doppelten
+    # Buchhaltung, Trigger HX030).
+    cashbook_since: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

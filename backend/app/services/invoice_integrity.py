@@ -41,7 +41,14 @@ def _rappen(amount) -> int:
     return int((Decimal(amount) * 100).to_integral_value())
 
 
+def _double_for(invoice: Invoice, book: FinanceBook) -> bool:
+    """Methode je Rechnung: doppisches Buch, oder - nach einem Rückweg aufs Kassenbuch (1.19) - eine Rechnung aus der
+    Zeit der doppelten Buchhaltung (sie bleibt dort abgerechnet, sonst Fehlalarm, Finanz-Review M3)."""
+    return book.method == "double" or (book.cashbook_since is not None and invoice_ledger.has_booking(invoice))
+
+
 def _fees_consistent(db: Session, invoice: Invoice, book: FinanceBook, rows: list) -> bool:
+    double = _double_for(invoice, book)
     fees = invoice_ledger.fees_of(db, invoice)
     net = sum(int(f.amount_rappen) for f in fees)
     paid = sum(int(r.fee_rappen or 0) for r in rows)
@@ -59,12 +66,12 @@ def _fees_consistent(db: Session, invoice: Invoice, book: FinanceBook, rows: lis
             original = by_id.get(row.reversed_payment_id)
             if original is None or int(original.fee_rappen or 0) != -int(row.fee_rappen or 0):
                 return False
-        if book.method != "double" and int(row.fee_rappen or 0) != 0 and row.booking_ids is not None:
+        if not double and int(row.fee_rappen or 0) != 0 and row.booking_ids is not None:
             fee_txs = [tx for tx in db.scalars(select(FinanceTransaction).where(FinanceTransaction.id.in_(list(row.booking_ids))))
                        if tx.category_id in accounts]
             if sum(_rappen(tx.amount) for tx in fee_txs) != int(row.fee_rappen):
                 return False
-    if book.method != "double" and any(f.ledger_entry_id is not None for f in fees):
+    if not double and any(f.ledger_entry_id is not None for f in fees):
         return False
     return True
 
@@ -94,7 +101,7 @@ def invoice_consistent(db: Session, invoice: Invoice, book: FinanceBook, seen: s
     lines = invoice_ledger.lines_of(db, invoice)
     current = invoice_ledger.current_state(db, invoice, rows, lines)
     rid = invoice_ledger.receivables_id(db, invoice.book_id)
-    if book.method != "double":
+    if not _double_for(invoice, book):
         return invoice_ledger.receivable(current, rid) == 0
     if book.opening_due and not invoice_ledger.has_booking(invoice):
         return True  # Bestand wartet auf den Einmal-Job finance_opening_backfill (kein Fehlalarm direkt nach dem Update)

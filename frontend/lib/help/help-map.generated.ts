@@ -118,6 +118,7 @@ export const HELP_TARGETS = {
   "finances.supplier_invoices.settings": { kind: "action", route: "/finances/supplier-invoices" },
   "finances.payment_orders": { kind: "page", route: "/finances/payment-orders" },
   "finances.payment_orders.download": { kind: "action", route: "/finances/payment-orders" },
+  "settings.finance.method_back": { kind: "action", route: "/tenant-settings/finance" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

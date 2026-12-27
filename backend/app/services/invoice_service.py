@@ -105,6 +105,19 @@ def _invoice_in_book(db: Session, tenant_id: int, public_id: uuid.UUID) -> Invoi
     return invoice
 
 
+
+def _guard_double_era(db: Session, invoice: Invoice) -> None:
+    """Rückweg doppelt -> Kassenbuch (1.19): eine Rechnung aus der Zeit der doppelten Buchhaltung (mit Ausstellungs-/
+    Eröffnungsbuchung) wird im umgestellten Buch nicht mehr verändert - ein Rückgängig, eine Zahlung, Gutschrift, Storno,
+    Mahngebühr oder Ausbuchung buchte sonst nach Kassenbuch-Art und zählte Ertrag doppelt bzw. liesse Debitoren offen
+    (Finanz-Review H1). Korrektur bei Bedarf über eine einfache Buchung im Kassenbuch."""
+    from app.services import invoice_ledger
+
+    book = db.get(FinanceBook, invoice.book_id)
+    if book is not None and book.method == "cashbook" and book.cashbook_since is not None and invoice_ledger.has_booking(invoice):
+        raise InvoiceError("Die Rechnung stammt aus der doppelten Buchhaltung dieses Buchs und lässt sich im Kassenbuch nicht "
+                           "mehr ändern.", code="double_era_invoice")
+
 def lines_of(db: Session, invoice_id: int) -> list[InvoiceLine]:
     return list(
         db.scalars(
@@ -868,6 +881,7 @@ def add_payment(
     Rechnungsanteil. Doppelt: eine Buchung «Bank an Debitoren» über den ganzen Betrag; Kassenbuch: Rechnungsanteil wie bisher
     aufgeteilt, Gebührenanteil als eigene Einnahme auf «Mahngebühren»."""
     invoice = lock_row(db, invoice)  # zwei gleichzeitige Zahlungen dürfen den offenen Betrag nicht doppelt nutzen
+    _guard_double_era(db, invoice)
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Zahlungen nur für ausgestellte, offene Rechnungen.", code="not_payable")
     if amount_rappen <= 0:
@@ -1101,6 +1115,7 @@ def reverse_payment(
     doppischen Buch bucht hocX danach den Ausgleich auf den Soll-Stand: war die Zahlung eine Kassenbuch-Zahlung (vor der
     Umstellung), ist das die Wiedereröffnung «Debitoren an Ertrag» (``invoice_ledger``), sonst nichts."""
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status == "written_off":
         # Ausbuchung (1.19 M7) zuerst stornieren - sonst stünde nach dem Rückgängig ein Betrag offen, der schon als Verlust gilt
         raise InvoiceError("Die Rechnung ist als Verlust ausgebucht; zuerst die Ausbuchung stornieren.", code="written_off")
@@ -1363,6 +1378,7 @@ def charge_reminder_fee(db: Session, invoice: Invoice, reminder, *, actor_user_i
     """Gebühr der Mahnstufe belasten, sobald die Mahnung versendet ist (E-Mail, automatisch oder «per Post»). Höchstens
     einmal je Mahnung (``uq_invoice_fee_reminder``); ohne Gebühr der Stufe nichts. Rückgabe: die Belastung oder None."""
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status not in ("issued", "partially_paid"):
         return None
     book = _book(db, invoice.tenant_id, invoice.book_id)
@@ -1406,6 +1422,7 @@ def waive_fees(db: Session, invoice: Invoice, *, actor_user_id: int, reason: str
     Kassenbuch: keine Buchung (die Gebühr war nie Einnahme). Bezahlte Gebühren bleiben bezahlt. ``book_entry=False`` nur
     für das Storno, das den ganzen Stand selbst ausgleicht."""
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Gebühren nur bei offenen Rechnungen erlassen.", code="not_waivable")
     reason = (reason or "").strip()
@@ -1444,6 +1461,7 @@ def credit_invoice(
     """Gutschrift (ganz oder teilweise). Bucht spiegelbildlich «Ertrag an Debitoren» (double).
     Zählt wie eine Zahlung zum beglichenen Betrag; voll beglichen + Gutschrift => Status 'credited'."""
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Gutschrift nur für ausgestellte, offene Rechnungen.", code="not_creditable")
     if amount_rappen <= 0:
@@ -1541,6 +1559,7 @@ def _book_credit(db: Session, invoice: Invoice, *, amount_rappen: int, when: dat
 def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason: str, cancel_date: date | None = None) -> Invoice:
     """Storno einer ausgestellten Rechnung ohne Zahlung. Bucht die Ausstellung spiegelbildlich zurück."""
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status not in ("issued",):
         raise InvoiceError("Storno nur für ausgestellte Rechnungen ohne Zahlung.", code="not_cancellable")
     if _settled_rappen(db, invoice.id) != 0 or fees_paid_rappen(db, invoice.id) != 0:
@@ -1651,6 +1670,7 @@ def _require_ledger_clean(db: Session, invoice: Invoice) -> None:
 def write_off_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason: str, on: date | None = None) -> InvoicePayment:
     """Offenen Betrag (Rechnung + Gebühren) als Verlust ausbuchen. Nur offene Rechnungen nach der letzten Mahnstufe."""
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status not in ("issued", "partially_paid"):
         raise InvoiceError("Nur offene Rechnungen lassen sich ausbuchen.", code="not_writable_off")
     reason = (reason or "").strip()
@@ -1703,6 +1723,7 @@ def reverse_write_off(db: Session, invoice: Invoice, *, actor_user_id: int, reas
     from app.services import fiscal_year_service
 
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status != "written_off":
         raise InvoiceError("Die Rechnung ist nicht ausgebucht.", code="not_written_off")
     reason = (reason or "").strip()

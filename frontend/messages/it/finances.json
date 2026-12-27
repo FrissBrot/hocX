@@ -1046,7 +1046,42 @@
       "default_archived": "Il libro predefinito non può essere archiviato.",
       "archived": "Un libro archiviato non può essere quello predefinito.",
       "default_missing": "Impossibile creare il libro predefinito.",
+      "accounting_disabled": "Attivare prima la contabilità dell’organizzazione.",
       "generic": "Azione non riuscita."
+    },
+    "methodBack": {
+      "menu": "Passare al libro cassa",
+      "title": "Cambiare metodo: {book} → libro cassa",
+      "loading": "Controllo in corso …",
+      "effectiveNow": "Valido dal {date} (inizio dell’esercizio {year}): l’esercizio in corso non contiene ancora registrazioni in partita doppia.",
+      "effectiveNext": "Passaggio possibile solo per un esercizio successivo: al più presto dal {date} ({year}). L’esercizio in corso contiene già registrazioni in partita doppia. Chiudi questo esercizio e passa all’inizio del successivo, prima di registrare in partita doppia.",
+      "checksTitle": "Lista di controllo",
+      "blockers": {
+        "year_started": "{count, plural, one {# registrazione} other {# registrazioni}} in partita doppia nell’esercizio in corso",
+        "open_years": "{count, plural, one {# esercizio precedente è} other {# esercizi precedenti sono}} ancora aperti (prima chiudere):",
+        "receivables": "{count, plural, one {# fattura cliente aperta} other {# fatture clienti aperte}} (debitori, inclusi i solleciti): {amount}",
+        "fees": "{count, plural, one {# fattura} other {# fatture}} con spese di sollecito aperte: {amount}",
+        "payables": "{count, plural, one {# fattura fornitore aperta} other {# fatture fornitori aperte}} (creditori): {amount}",
+        "credits": "{count, plural, one {# credito aperto} other {# crediti aperti}} da pagamenti in eccesso: {amount}",
+        "balances": "{count, plural, one {# conto di bilancio} other {# conti di bilancio}} con saldo (ratei, immobilizzazioni, IVA, prestiti …):",
+        "future_entries": "{count, plural, one {# registrazione} other {# registrazioni}} in partita doppia dalla data di riferimento"
+      },
+      "nothingBlocks": "Nulla si oppone: nessuna posta aperta, tutti i conti di bilancio tranne liquidità e capitale proprio sono pareggiati.",
+      "closedYears": "{count, plural, =0 {Nessun esercizio chiuso} one {# esercizio chiuso resta in partita doppia} other {# esercizi chiusi restano in partita doppia}} – nulla viene ricontabilizzato.",
+      "openYearsBefore": "{count, plural, one {# esercizio aperto} other {# esercizi aperti}} prima della data di riferimento {count, plural, one {resta} other {restano}} in partita doppia; le registrazioni di chiusura restano possibili.",
+      "blockedHint": "Prima sistemare, poi cambiare: pagare o stornare le poste aperte e pareggiare i conti.",
+      "consequences": "Dal {date} il libro è un semplice libro cassa: bilancio, giornale e ratei non si applicano più per gli anni a venire, le fatture vengono registrate solo al pagamento. Gli anni precedenti restano leggibili con bilancio, conto economico e giornale.",
+      "understood": "Ho capito",
+      "submit": "Cambiare",
+      "done": "Il libro è un libro cassa dal {date}.",
+      "sinceBadge": "Libro cassa dal {date}",
+      "errors": {
+        "blocked": "Il passaggio è bloccato – vedi la lista di controllo.",
+        "not_understood": "Confermare «Ho capito».",
+        "already_cashbook": "Il libro è già un libro cassa.",
+        "book_archived": "Un libro archiviato non può essere cambiato.",
+        "generic": "Il passaggio non è riuscito."
+      }
     },
     "methodSwitch": {
       "menu": "Passa alla contabilità in partita doppia",
@@ -2208,6 +2243,7 @@
     "savedWithoutReceipts": "Registrato, ma i giustificativi non sono stati allegati.",
     "errors": {
       "generic": "La registrazione non è riuscita.",
+      "cashbook_period": "Da questa data il libro è un libro cassa – non vi sono registrazioni nel giornale.",
       "unbalanced": "Dare e avere non corrispondono.",
       "account_is_group": "I gruppi non portano registrazioni.",
       "fiscal_year_closed": "La data è in un esercizio chiuso.",

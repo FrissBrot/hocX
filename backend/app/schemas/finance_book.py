@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 BookName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 BookCurrency = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
@@ -36,6 +36,33 @@ class FinanceBookRead(BaseModel):
     is_default: bool
     is_archived: bool
     created_at: datetime
+    # Rückweg doppelt -> Kassenbuch (1.19): erster Tag im Kassenbuch bzw. geplante Umstellung
+    cashbook_since: date | None = None
+
+
+class MethodBackBlockerRead(BaseModel):
+    code: str  # receivables | fees | payables | credits | balances | future_entries
+    count: int
+    amount_rappen: int
+    details: list[str]
+
+
+class MethodBackCheckRead(BaseModel):
+    book_id: uuid.UUID
+    effective_from: date
+    effective_label: str
+    immediate: bool
+    allowed: bool
+    blockers: list[MethodBackBlockerRead]
+    closed_years: int
+    open_years_before: int
+
+
+class MethodBackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Pflicht-Häkchen «Ich habe verstanden» (serverseitig geprüft)
+    understood: bool
 
 
 # ── Methode umstellen (1.19 Finanz-Reste C3) ──────────────────────────────────

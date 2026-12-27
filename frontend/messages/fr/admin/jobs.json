@@ -469,6 +469,10 @@
         "title": "Ouverture des postes ouverts (unique)",
         "description": "Après la mise à jour, comptabilise une seule fois les factures clients et fournisseurs ouvertes de la période du livre de caisse comme débiteurs ou créanciers (part ouverte uniquement), pour les livres en comptabilité double. Ensuite, passages vides."
       },
+      "finance_method_consistency": {
+        "title": "Livre de caisse après retour",
+        "description": "Vérifie chaque jour par organisation qu’un livre repassé au livre de caisse n’a aucune écriture de comptabilité double dès la date de référence et que celle-ci est un début d’exercice. Une constatation fait échouer le passage ; rien n’est corrigé."
+      },
       "event_reminders": {
         "title": "Rappels de séances",
         "description": "Toutes les 30 minutes, dès 07:00 : crée les rappels pour les rendez-vous qui ont lieu dans le nombre de jours choisi par l’organisation (une fois par rendez-vous et moment)."

@@ -25,6 +25,8 @@ ACTIONS = frozenset({
     "finance.account_delete",
     "finance.receipt_delete",
     "finance.fiscal_year_reopen",
+    # Rückweg doppelt -> Kassenbuch (1.19): ändert die Methode des Buchs für alle kommenden Jahre
+    "finance.method_back",
     "finance.fine_refund",
     # Kassierte Busse wieder öffnen: entfernt die Einzugsbuchung samt Belegen
     "finance.fine_reopen",

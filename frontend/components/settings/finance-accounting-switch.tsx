@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { MethodBackModal } from "@/components/settings/finance-method-back";
 import { MethodSwitchPreview } from "@/components/settings/finance-method-switch";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { Modal } from "@/components/ui/modal";
@@ -35,6 +36,7 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false, pre
   const [moneyNumbers, setMoneyNumbers] = useState<Record<string, string>>({});
   const [moneyAccounts, setMoneyAccounts] = useState<AccountingSettings["money_accounts"]>(initialSettings?.money_accounts ?? []);
   const [busy, setBusy] = useState(false);
+  const [switchingBack, setSwitchingBack] = useState<FinanceBook | null>(null);
   // Kontenrahmen als Radio-Kartengruppe (Pfeiltasten, Pos1/Ende) – wie die Methode-Karten in
   // finance-books-settings (PR 548), damit der Dialog ganz ohne Maus bedienbar ist.
   const chartItemProps = useRadioGroupKeys(
@@ -93,6 +95,12 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false, pre
   }
 
   async function disable() {
+    // Sicherer Weg (1.19): ein doppisch geführtes Standard-Buch erst über die Prüfliste auf das Kassenbuch umstellen
+    // (Jahresbeginn, nichts umgebucht). Ausschalten selbst ist erst möglich, wenn kein Buch mehr doppelt ist.
+    if (previewBook && previewBook.method === "double") {
+      setSwitchingBack(previewBook);
+      return;
+    }
     const ok = await confirm({ title: t("accountingOffConfirmTitle"), message: t("accountingOffConfirmMessage"), confirmLabel: t("accountingOffConfirmLabel"), tone: "danger" });
     if (!ok) return;
     try {
@@ -100,8 +108,9 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false, pre
       setSettings(next);
       showToast(t("accountingOff"), "success");
       reloadForSession("/tenant-settings/finance");
-    } catch {
-      showToast(t("accountingSaveFailed"), "error");
+    } catch (error) {
+      const code = error instanceof ApiError && error.detail && typeof error.detail === "object" && "code" in error.detail ? String((error.detail as { code: unknown }).code) : "";
+      showToast(code === "books_double" ? t("accountingOffBooksDouble") : t("accountingSaveFailed"), "error");
     }
   }
 
@@ -116,7 +125,9 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false, pre
             </p>
             <p className="field-help">{t("accountingEnabledHelp")}</p>
             {!locked ? (
-              <button type="button" className="button-danger-soft" onClick={() => void disable()}>{t("accountingTurnOff")}</button>
+              <button type="button" className="button-danger-soft" onClick={() => void disable()} data-help-id="settings.finance.method_back">
+                {previewBook && previewBook.method === "double" ? t("accountingTurnOffToCashbook") : t("accountingTurnOff")}
+              </button>
             ) : null}
           </>
         ) : (
@@ -199,6 +210,11 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false, pre
           </div>
         )}
       </Modal>
+      <MethodBackModal
+        book={switchingBack}
+        onClose={() => setSwitchingBack(null)}
+        onDone={() => { setSwitchingBack(null); reloadForSession("/tenant-settings/finance"); }}
+      />
     </ProfileSection>
   );
 }

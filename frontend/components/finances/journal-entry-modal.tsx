@@ -39,7 +39,7 @@ function toRappen(input: string): number | null {
   return amount === null ? null : Math.round(amount * 100);
 }
 
-const CREATE_ERRORS = new Set(["unbalanced", "account_is_group", "fiscal_year_closed", "account_not_found", "too_few_lines", "project_not_found"]);
+const CREATE_ERRORS = new Set(["cashbook_period", "unbalanced", "account_is_group", "fiscal_year_closed", "account_not_found", "too_few_lines", "project_not_found"]);
 
 type Props = {
   accounts: LedgerAccountNode[];

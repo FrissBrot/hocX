@@ -1046,7 +1046,42 @@
       "default_archived": "Das Standard-Buch kann nicht archiviert werden.",
       "archived": "Ein archiviertes Buch kann nicht Standard sein.",
       "default_missing": "Standard-Buch konnte nicht angelegt werden.",
+      "accounting_disabled": "Zuerst die Buchhaltung der Organisation einschalten.",
       "generic": "Die Aktion ist fehlgeschlagen."
+    },
+    "methodBack": {
+      "menu": "Auf Kassenbuch umstellen",
+      "title": "Methode ändern: {book} → Kassenbuch",
+      "loading": "Prüfung läuft …",
+      "effectiveNow": "Gilt ab {date} (Beginn des Geschäftsjahrs {year}): Das laufende Jahr enthält noch keine Buchung der doppelten Buchhaltung.",
+      "effectiveNext": "Wechsel erst auf ein späteres Geschäftsjahr möglich: frühestens ab {date} ({year}). Das laufende Jahr enthält schon Buchungen der doppelten Buchhaltung. Schliesse dieses Jahr ab und stelle zu Beginn des nächsten um, bevor dort doppelt gebucht wird.",
+      "checksTitle": "Prüfliste",
+      "blockers": {
+        "year_started": "{count, plural, one {# Buchung} other {# Buchungen}} der doppelten Buchhaltung im laufenden Geschäftsjahr",
+        "open_years": "{count, plural, one {# früheres Geschäftsjahr ist} other {# frühere Geschäftsjahre sind}} noch offen (zuerst abschliessen):",
+        "receivables": "{count, plural, one {# offene Kundenrechnung} other {# offene Kundenrechnungen}} (Debitoren, inkl. Mahnungen): {amount}",
+        "fees": "{count, plural, one {# Rechnung} other {# Rechnungen}} mit offenen Mahngebühren: {amount}",
+        "payables": "{count, plural, one {# offene Lieferantenrechnung} other {# offene Lieferantenrechnungen}} (Kreditoren): {amount}",
+        "credits": "{count, plural, one {# offenes Guthaben} other {# offene Guthaben}} aus Überzahlungen: {amount}",
+        "balances": "{count, plural, one {# Bilanzkonto} other {# Bilanzkonten}} mit Saldo (Abgrenzungen, Anlagen, MWST, Darlehen …):",
+        "future_entries": "{count, plural, one {# Buchung} other {# Buchungen}} der doppelten Buchhaltung ab dem Stichtag"
+      },
+      "nothingBlocks": "Nichts steht entgegen: keine offenen Posten, alle Bilanzkonten ausser Geld und Eigenkapital ausgeglichen.",
+      "closedYears": "{count, plural, =0 {Keine abgeschlossenen Jahre} one {# abgeschlossenes Jahr bleibt doppelt} other {# abgeschlossene Jahre bleiben doppelt}} – nichts wird umgebucht.",
+      "openYearsBefore": "{count, plural, one {# offenes Jahr} other {# offene Jahre}} vor dem Stichtag {count, plural, one {bleibt} other {bleiben}} doppelt; Abschlussbuchungen dort sind weiter möglich.",
+      "blockedHint": "Erst erledigen, dann umstellen: offene Posten begleichen bzw. ausbuchen und die Salden ausgleichen.",
+      "consequences": "Ab {date} führt das Buch ein einfaches Kassenbuch: Bilanz, Journal und Abgrenzungen entfallen für die kommenden Jahre, Rechnungen buchen erst die Zahlung. Frühere Jahre bleiben mit Bilanz, Erfolgsrechnung und Journal lesbar.",
+      "understood": "Ich habe verstanden",
+      "submit": "Umstellen",
+      "done": "Das Buch führt ab {date} ein Kassenbuch.",
+      "sinceBadge": "Kassenbuch seit {date}",
+      "errors": {
+        "blocked": "Die Umstellung ist blockiert – siehe Prüfliste.",
+        "not_understood": "Bitte «Ich habe verstanden» bestätigen.",
+        "already_cashbook": "Das Buch führt schon ein Kassenbuch.",
+        "book_archived": "Ein archiviertes Buch kann nicht umgestellt werden.",
+        "generic": "Die Umstellung hat nicht geklappt."
+      }
     },
     "methodSwitch": {
       "menu": "Auf doppelte Buchhaltung umstellen",
@@ -2208,6 +2243,7 @@
     "savedWithoutReceipts": "Gebucht, aber die Belege konnten nicht angehängt werden.",
     "errors": {
       "generic": "Die Buchung ist fehlgeschlagen.",
+      "cashbook_period": "Das Buch führt ab diesem Datum ein Kassenbuch – dort gibt es keine Journalbuchungen.",
       "unbalanced": "Soll und Haben stimmen nicht überein.",
       "account_is_group": "Gruppen tragen keine Buchungen.",
       "fiscal_year_closed": "Das Datum liegt in einem abgeschlossenen Geschäftsjahr.",

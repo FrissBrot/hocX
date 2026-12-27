@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Zurück zum Kassenbuch.** Ein Buch mit doppelter Buchhaltung lässt sich unter Einstellungen › Finanzen › Finanzbücher mit «Auf Kassenbuch umstellen» zurückstellen – immer ab dem Beginn des laufenden Geschäftsjahrs, wenn alle früheren Jahre abgeschlossen sind und das Jahr noch keine Buchung der doppelten Buchhaltung hat (sonst auf ein späteres Jahr). Eine Prüfliste sperrt die Umstellung, solange etwas entgegensteht: offene Debitoren inklusive Mahnungen und Mahngebühren, offene Kreditoren, offene Guthaben und jedes Bilanzkonto mit Saldo ausser Geld und Eigenkapital (Abgrenzungen, Anlagen, MWST …); bestätigt wird mit «Ich habe verstanden». Nichts wird umgebucht, abgeschlossene Jahre bleiben in ihrer Methode und frühere Jahre bleiben mit Journal und Berichten lesbar; ab dem Stichtag lehnt hocX Journalbuchungen ab, und Rechnungen aus der Doppel-Zeit bleiben unverändert.

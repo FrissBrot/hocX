@@ -50,7 +50,9 @@ export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExt
   // Doppische Reiter (Kontenplan, Journal, Berichte) nur mit eingeschalteter Buchhaltung UND aktivem
   // Buch «method=double» (F-Journal, 1.18). Ohne Buch-Angabe (Seiten, die keine Bücher laden) genügt
   // der Buchhaltungs-Schalter wie bisher.
-  const showDouble = accountingEnabled && (activeBook ? activeBook.method === "double" : true);
+  // Nach einem Rückweg aufs Kassenbuch (1.19, cashbook_since) bleiben Journal und Berichte der früheren, doppelt
+  // geführten Jahre lesbar; Journalbuchungen ab dem Stichtag lehnt der Server ab (HX030).
+  const showDouble = accountingEnabled && (activeBook ? activeBook.method === "double" || Boolean(activeBook.cashbook_since) : true);
   // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15); «Rechnungen» nur mit Feature
   // «invoicing» (F4); Bankabgleich (F6) mit Buchhaltung.
   const tabs = financeTabs(tNav, useFinesEnabled(), showDouble, useInvoicingEnabled(), accountingEnabled, useSupplierInvoicesEnabled(), useProjectBillingEnabled())

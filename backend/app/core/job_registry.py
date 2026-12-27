@@ -185,6 +185,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Einmal-Job 1.19 (Migration 2190): offene Posten der Bücher mit opening_due als Debitoren/Kreditoren eröffnen; danach
     # leere Läufe (services/finance_open_items.py)
     _loop("finance_opening_backfill", "maintenance", 24 * 60, service="job-worker", manual=True),
+    # Rückweg doppelt -> Kassenbuch (1.19): täglich prüfen, dass ein umgestelltes Buch ab dem Stichtag keine Buchung der
+    # doppelten Buchhaltung hat; ein Fund lässt den Lauf fehlschlagen, korrigiert wird nichts (services/finance_method_back_service.py)
+    _loop("finance_method_consistency", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
     # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),
