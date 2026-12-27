@@ -156,7 +156,8 @@
       "checkHint": "Lu depuis une image : vérifie les dates et les heures. Les lignes lues avec incertitude sont désélectionnées."
     },
     "cardsLabel": "Événements reconnus",
-    "noDate": "sans date"
+    "noDate": "sans date",
+    "evidence": "Source : ligne {line} · {text}"
   },
   "importBatches": {
     "open": "Imports précédents",

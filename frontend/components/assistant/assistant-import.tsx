@@ -15,7 +15,7 @@ import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
 import { formatDate, formatWeekdayDate } from "@/lib/utils/format";
 import type {
-  EventFreeImportAnalysis, EventFreeImportAnswers, EventImportResult, EventImportUndoPreview, EventImportUndoResult,
+  EventFreeImportAiReplay, EventFreeImportAnalysis, EventFreeImportAnswers, EventImportResult, EventImportUndoPreview, EventImportUndoResult,
 } from "@/types/api";
 
 /**
@@ -24,11 +24,20 @@ import type {
  * ohne Kontingent), das Dock zeigt den Vorschlag und eine Vorschau; «Übernehmen» ist ein normaler Aufruf der
  * Person an `POST /events/import-rows` mit ihrem Recht «Termine bearbeiten» (Stapel, Audit, Rückgängig).
  * Nichts davon wird im Verlauf gespeichert.
+ *
+ * KI-Deutung (1.19 I5): Lässt die lokale Deutung etwas offen und hat die Organisation «Bei Bedarf mit KI deuten»
+ * eingeschaltet, bietet die Vorschlagskarte «Mit KI deuten» an - mit dem Satz, was hinausgeht (E5, einmal je Datei).
+ * Erst der Klick schickt die Datei erneut mit `ai`/`ai_ack`; an den Anbieter gehen nur Spaltenprofil bzw.
+ * pseudonymisierter Text, nie das Bild. Antworten auf Rückfragen senden das Ergebnis (`ai_replay`) mit, ohne neuen Aufruf.
  */
 export type ImportInput = { kind: "file"; file: File } | { kind: "text"; text: string };
 
 export type ImportItem =
-  | { kind: "proposal"; input: ImportInput; analysis: EventFreeImportAnalysis; answers: EventFreeImportAnswers; discarded?: boolean; used?: boolean }
+  | {
+    kind: "proposal"; input: ImportInput; analysis: EventFreeImportAnalysis; answers: EventFreeImportAnswers; discarded?: boolean; used?: boolean;
+    /** 1.19 I5: Ergebnis der KI-Deutung dieser Datei (für Rückfragen ohne neuen Aufruf). */
+    aiReplay?: EventFreeImportAiReplay | null;
+  }
   | { kind: "result"; result: EventImportResult; undone?: EventImportUndoResult };
 
 const ACCEPT =
@@ -36,12 +45,15 @@ const ACCEPT =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export const EMPTY_ANSWERS: EventFreeImportAnswers = { year: null, series: {} };
 
-/** Vorschlag erstellen: Datei über `analyze-file` (Tabelle oder Foto/PDF entscheidet der Server), Text über `analyze-text`. */
-export async function analyzeImport(input: ImportInput, answers: EventFreeImportAnswers): Promise<EventFreeImportAnalysis> {
+export type ImportAiOptions = { run?: boolean; replay?: EventFreeImportAiReplay | null };
+
+/** Vorschlag erstellen: Datei über `analyze-file` (Tabelle oder Foto/PDF entscheidet der Server), Text über `analyze-text`.
+ * `ai.run`: die Person hat «Mit KI deuten» für diese Datei bestätigt; `ai.replay`: frühere KI-Deutung wiederverwenden. */
+export async function analyzeImport(input: ImportInput, answers: EventFreeImportAnswers, ai: ImportAiOptions = {}): Promise<EventFreeImportAnalysis> {
   if (input.kind === "text") {
     return browserApiFetch<EventFreeImportAnalysis>("/api/assistant/import/analyze-text", {
       method: "POST",
-      body: JSON.stringify({ text: input.text, answers }),
+      body: JSON.stringify({ text: input.text, answers, ...(ai.run ? { ai: true, ai_ack: true } : {}), ...(ai.replay ? { ai_replay: ai.replay } : {}) }),
       headers: { "Content-Type": "application/json" },
       timeoutMs: LONG_RUNNING_TIMEOUT_MS,
     });
@@ -49,6 +61,11 @@ export async function analyzeImport(input: ImportInput, answers: EventFreeImport
   const body = new FormData();
   body.append("file", input.file);
   body.append("answers", JSON.stringify(answers));
+  if (ai.run) {
+    body.append("ai", "true");
+    body.append("ai_ack", "true");
+  }
+  if (ai.replay) body.append("ai_replay", JSON.stringify(ai.replay));
   return browserApiFetch<EventFreeImportAnalysis>("/api/assistant/import/analyze-file", { method: "POST", body, timeoutMs: LONG_RUNNING_TIMEOUT_MS });
 }
 
@@ -136,8 +153,22 @@ function counts(analysis: EventFreeImportAnalysis) {
 }
 
 /** Vorschlagskarte (Brief 104): Kennzahlen von hocX, Annahmen, Herkunft «Ohne KI gedeutet», drei Beispielzeilen. */
-export function ImportProposalCard({ item, onOpen, onDiscard }: { item: Extract<ImportItem, { kind: "proposal" }>; onOpen: () => void; onDiscard: () => void }) {
+export function ImportProposalCard({
+  item,
+  onOpen,
+  onDiscard,
+  onAi,
+  aiBusy = false,
+}: {
+  item: Extract<ImportItem, { kind: "proposal" }>;
+  onOpen: () => void;
+  onDiscard: () => void;
+  /** 1.19 I5: «Mit KI deuten» (nur angeboten, wenn die Organisation es erlaubt und die Regeln etwas offen lassen). */
+  onAi?: () => void;
+  aiBusy?: boolean;
+}) {
   const t = useTranslations("assistant.import");
+  const ai = item.analysis.ai ?? null;
   const tFree = useTranslations("eventImport.freeImport");
   const numbers = counts(item.analysis);
   const name = item.input.kind === "file" ? item.input.file.name : t("textModeChip");
@@ -146,7 +177,7 @@ export function ImportProposalCard({ item, onOpen, onDiscard }: { item: Extract<
     <section className="assistant-import-card" aria-label={t("proposal.title")}>
       <div className="assistant-card-head">
         <strong>{t("proposal.title")}</strong>
-        <Badge variant="neutral">{t("proposal.local")}</Badge>
+        {ai?.used ? <Badge variant="info">{t("proposal.withAi")}</Badge> : <Badge variant="neutral">{t("proposal.local")}</Badge>}
       </div>
       <p className="muted assistant-small">{name}</p>
       <dl className="assistant-import-tiles">
@@ -164,7 +195,7 @@ export function ImportProposalCard({ item, onOpen, onDiscard }: { item: Extract<
             {item.analysis.year !== null ? <li>{tFree(`year.${item.analysis.year_source ?? "next"}`, { year: item.analysis.year })}</li> : null}
             {item.analysis.reading ? <li>{tFree(item.analysis.reading.cropped ? "reading.wordsCropped" : "reading.words", { count: item.analysis.reading.words })}</li> : null}
             {mapped.slice(0, 4).map((column) => (
-              <li key={column.index}>{t("proposal.column", { header: column.header, field: t(`proposal.roles.${column.role}`) })}</li>
+              <li key={column.index}>{t(column.source === "ai" ? "proposal.columnAi" : "proposal.column", { header: column.header, field: t(`proposal.roles.${column.role}`) })}</li>
             ))}
             {item.analysis.questions.length ? <li>{t("proposal.questions", { count: item.analysis.questions.length })}</li> : null}
           </ul>
@@ -183,6 +214,7 @@ export function ImportProposalCard({ item, onOpen, onDiscard }: { item: Extract<
       ) : (
         <p className="assistant-message-text">{t("proposal.none")}</p>
       )}
+      {ai && !item.discarded && !item.used ? <ImportAiNotice ai={ai} name={name} busy={aiBusy} onAi={onAi} /> : null}
       <p className="muted assistant-small">{t("proposal.nothingCreated")}</p>
       {item.discarded || item.used ? (
         <p className="muted assistant-small">{item.used ? t("proposal.used") : t("proposal.discarded")}</p>
@@ -195,6 +227,36 @@ export function ImportProposalCard({ item, onOpen, onDiscard }: { item: Extract<
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * KI-Deutung auf der Vorschlagskarte (1.19 I5, Briefe 104/107): Angebot mit dem Bestätigungssatz je Datei (E5), Ergebnis
+ * (verworfene, nicht belegte Werte) oder Grund, warum hocX nur lokal deutet. Nichts davon wird ohne Klick gesendet.
+ */
+function ImportAiNotice({ ai, name, busy, onAi }: { ai: NonNullable<EventFreeImportAnalysis["ai"]>; name: string; busy: boolean; onAi?: () => void }) {
+  const t = useTranslations("assistant.import.ai");
+  const provider = ai.provider ?? t("providerFallback");
+  if (ai.used) {
+    return (
+      <div className="assistant-import-ai" role="status">
+        <p className="muted assistant-small">{t(ai.form === "columns" ? "usedColumns" : "usedText", { provider })}</p>
+        {ai.dropped ? <p className="muted assistant-small">{t("dropped", { count: ai.dropped })}</p> : null}
+      </div>
+    );
+  }
+  if (ai.error) return <p className="assistant-note assistant-import-ai" role="status">{t(`errors.${ai.error}`)}</p>;
+  if (ai.blocked && ai.blocked !== "not_needed") return <p className="muted assistant-small assistant-import-ai">{t(`blocked.${ai.blocked}`)}</p>;
+  if (!ai.offered || !onAi) return null;
+  return (
+    <div className="assistant-import-ai" role="group" aria-label={t("offerTitle")}>
+      <span className="assistant-label">{t("offerTitle")}</span>
+      <p className="assistant-small">{t(ai.form === "columns" ? "confirmColumns" : "confirmText", { provider, name })}</p>
+      <p className="muted assistant-small">{t("tariff", { count: ai.tariff })}</p>
+      <div className="assistant-import-actions">
+        <button type="button" className="button-secondary" disabled={busy} onClick={onAi}>{busy ? t("running") : t("run")}</button>
+      </div>
+    </div>
   );
 }
 

@@ -319,7 +319,26 @@
       "targetMembers": "Members",
       "later": "coming later",
       "saved": "Saved",
-      "saveFailed": "Could not be saved"
+      "saveFailed": "Could not be saved",
+      "ai": {
+        "switchLabel": "Interpret with AI when needed",
+        "switchHelp": "Only if hocX cannot interpret a file itself and the person confirms it for this file.",
+        "points": {
+          "0": "Goes out: column titles and the shape of the values; text from images and pasted text pseudonymised.",
+          "1": "Never goes out: images, lists with personal data, financial data.",
+          "2": "Processed by {provider} (Switzerland). The AI cannot create or change anything.",
+          "3": "{count, plural, =0 {Does not count towards the quota.} one {Each AI interpretation counts like a data question (# question); local interpretation does not count.} other {Each AI interpretation counts like a data question (# questions); local interpretation does not count.}}"
+        },
+        "providerFallback": "the AI provider",
+        "reasons": {
+          "platform_off": "Not yet released on the platform.",
+          "not_in_pilot": "Currently only for pilot organisations.",
+          "feature_not_booked": "The assistant is not included in the plan."
+        },
+        "confirmTitle": "Switch on AI interpretation?",
+        "confirmMessage": "If hocX cannot interpret a file itself, column titles and the shape of the values or pseudonymised text go to {provider} (Switzerland) after the person confirms. Images, lists with personal data and financial data never go out.",
+        "confirmAction": "Switch on"
+      }
     }
   },
   "steps": {
@@ -469,7 +488,9 @@
       "used": "Imported.",
       "discarded": "Discarded.",
       "discard": "Discard",
-      "open": "Open preview"
+      "open": "Open preview",
+      "withAi": "Interpreted with AI",
+      "columnAi": "Column ‹{header}› = {field} (AI)"
     },
     "preview": {
       "title": "Preview: events",
@@ -487,7 +508,31 @@
       "unavailable": "Imports via the assistant are not available to you right now.",
       "failed": "The list could not be read."
     },
-    "takePhoto": "Take photo"
+    "takePhoto": "Take photo",
+    "ai": {
+      "offerTitle": "Interpret with AI?",
+      "confirmColumns": "hocX could not assign all columns. For “{name}”, only the column titles and the shape of the values go to {provider} (Switzerland), no contents.",
+      "confirmText": "hocX could not read the whole list. For “{name}”, the recognised text goes to {provider} (Switzerland) pseudonymised. An image stays in hocX. Names hocX does not know may remain.",
+      "tariff": "{count, plural, =0 {Does not count towards the quota.} one {Counts like a data question (# question).} other {Counts like a data question (# questions).}}",
+      "run": "Interpret with AI",
+      "running": "Interpreting …",
+      "usedColumns": "Columns assigned with AI ({provider}). Check the preview.",
+      "usedText": "List split with AI ({provider}); every event shows its line. Check the preview.",
+      "dropped": "{count, plural, one {# value without evidence in the file discarded.} other {# values without evidence in the file discarded.}}",
+      "providerFallback": "the AI provider",
+      "blocked": {
+        "personal_data": "The list contains personal data. hocX interprets it locally only, without AI.",
+        "too_large": "The file is too large for AI interpretation. hocX interprets it locally only.",
+        "quota": "The quota is not enough for an AI interpretation. hocX interprets locally only.",
+        "rate_limited": "No more AI interpretations possible this hour. hocX interprets locally only."
+      },
+      "errors": {
+        "unavailable": "AI interpretation is not reachable right now. Assign open columns yourself in the preview.",
+        "busy": "The assistant is busy right now. Try the AI interpretation again later.",
+        "bad_response": "The AI interpretation was not usable and was discarded. Nothing was charged.",
+        "no_result": "The AI found nothing that is backed by the file. Nothing was charged."
+      }
+    }
   },
   "sourceMark": {
     "found": "Passage highlighted. Press Escape to remove the highlight.",

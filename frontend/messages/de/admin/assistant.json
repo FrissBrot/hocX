@@ -58,7 +58,8 @@
         "R": "R · Einordnung",
         "S": "S · Hilfe",
         "M": "M · Daten",
-        "L": "L · Gründlich"
+        "L": "L · Gründlich",
+        "I": "I · Import-Deutung"
       },
       "model": "Modell",
       "fallback": "Rückfall",
@@ -184,7 +185,9 @@
       "needsConfirmation": "Erst Datum und Referenz der Bestätigung eintragen.",
       "pledgeTitle": "Fragen zu Daten · Bestätigung des Anbieters",
       "confirmedBadge": "Bestätigt am {date}",
-      "notConfirmedBadge": "Nicht bestätigt"
+      "notConfirmedBadge": "Nicht bestätigt",
+      "importAi": "KI-Deutung von Importen",
+      "importAiHelp": "Eigene Freigabe. Vor dem Einschalten prüfen, ob die Bestätigung des Anbieters auch Text aus Dateien abdeckt. Organisationen schalten die KI-Deutung selbst ein."
     }
   }
 }

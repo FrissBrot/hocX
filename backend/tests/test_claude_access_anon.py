@@ -28,7 +28,7 @@ from app.claude_access.assistant_context import ASSISTANT_AREAS, AssistantPrinci
 from app.claude_access.policy import Output, ToolDenied, emit
 from app.claude_access.tools.registry import load_all
 from app.core.permissions import P
-from tests.anon_testset import CASES, KNOWN, KNOWN_LIMITS, MAX_FALSE_ALARM, MIN_RECALL
+from tests.anon_testset import CASES, IMPORT_CASES, KNOWN, KNOWN_LIMITS, MAX_FALSE_ALARM, MIN_RECALL
 from tests.factories import make_current_user
 
 PACKAGE = Path(__file__).resolve().parents[1] / "app" / "claude_access"
@@ -527,3 +527,28 @@ def test_finance_payables_sends_no_amount_name_or_iban(db):  # noqa: F811
     book_row = payload["buecher"][0]
     assert book_row["zahlen"]["offen"] == 1 and book_row["zahlen"]["ueberfaellig"] == 1
     assert "480.15" in principal.unmask(book_row["ueberfaellig_summe"])
+
+
+def test_import_text_recall_and_false_alarm():
+    """1.19 I5: Text aus Importdateien (``mask_file_text``) - dieselben Schwellen, dazu unbekannte Namen nach einer
+    Rollenangabe; Termin-Angaben (Datum, Zeit, Titel, Ort) bleiben."""
+    total = found = keeps = alarms = 0
+    misses: list[str] = []
+    for text, secrets, kept in IMPORT_CASES:
+        anon = _fresh()
+        sent = anon.deliver(anon.render(anon.mask_file_text(text)))
+        for secret in secrets:
+            total += 1
+            if secret in sent:
+                misses.append(secret)
+            else:
+                found += 1
+        for value in kept:
+            keeps += 1
+            if value not in sent:
+                alarms += 1
+                misses.append(f"verloren: {value}")
+        restored = anon.unmask(sent)
+        assert all(secret in restored for secret in secrets), restored
+    assert found / total >= MIN_RECALL, misses
+    assert alarms / keeps <= MAX_FALSE_ALARM, misses

@@ -146,6 +146,23 @@ _PLACE = re.compile(
 )
 
 
+# 1.19 I5 (Text aus Importdateien): Namen nach einer Rollenangabe («Leitung: Anna Muster», «Kontakt Beat Keller»)
+# gelten als Person, auch wenn hocX sie nicht kennt - in einer importierten Liste stehen oft neue Namen.
+_NAME_WORD = r"[A-ZÄÖÜÉÈÀÂÊÎÔÛÇ](?:[a-zäöüéèàçâêîôûëïß'’\-]+|\.)"
+_NAME = _NAME_WORD + r"(?:[ \t]+" + _NAME_WORD + r"){0,2}"
+_ROLE_NAMES = re.compile(
+    r"(?<![\w])(?i:leitung|hauptleitung|lagerleitung|leiter(?:in)?|verantwortlich(?:e[rn]?)?|zust[äa]ndig|kontakt(?:person)?|"
+    r"ansprechperson|anmeldung bei|organisiert von|responsables?|référente?|referente?|responsabile|contatto|contact|"
+    r"lead|leader|host|organi[sz]er)(?![\w])[ \t]*[:=\-–]?[ \t]*"
+    # Nach einem Komma nur «Vorname Nachname» (zwei Wörter), sonst wäre «Kontakt Vorstand, Generalversammlung» eine Person
+    r"(?P<names>" + _NAME + r"(?:[ \t]*(?:/|&|\+|(?i:und|et|e|and))[ \t]*" + _NAME
+    + r"|[ \t]*,[ \t]*" + _NAME_WORD + r"[ \t]+" + _NAME_WORD + r"(?:[ \t]+" + _NAME_WORD + r")?){0,3})"
+)
+_NAME_RE = re.compile(_NAME)
+# Gruppen und Gremien nach «Leitung» sind keine Personen («Leitung Wolfsstufe», «Kontakt Vorstand»)
+_GROUP_SUFFIXES = ("stufe", "gruppe", "team", "abteilung", "leitung", "vorstand", "kommission", "rat", "equipe", "groupe", "gruppo")
+
+
 def _fold(value: str) -> str:
     return "".join(char for char in unicodedata.normalize("NFKD", value or "") if not unicodedata.combining(char)).casefold()
 
@@ -693,6 +710,27 @@ class Pseudonymizer:
         if not text:
             return ""
         return self._segments(text, lambda piece: self._detect(piece, self.token))
+
+    def mask_file_text(self, text: str | None) -> str:
+        """Text aus einer Importdatei (1.19 I5, Form B): wie ``mask`` (bekannte Personen, Kontakte, Kennnummern,
+        Beträge …), dazu **unbekannte** Namen nach einer Rollenangabe («Leitung: Anna Muster») als ``[Person n]``.
+        Bekannte Grenze bleibt: Namen ohne Rollenangabe, die hocX nicht kennt, bleiben stehen."""
+        if not text:
+            return ""
+        masked = self.mask(text)
+
+        def roles(piece: str) -> str:
+            def one(match: re.Match[str]) -> str:
+                names = match.group("names")
+                def person(name: re.Match[str]) -> str:
+                    if any(_fold(word).endswith(_GROUP_SUFFIXES) for word in name.group(0).split()):
+                        return name.group(0)
+                    return self.token("P", ("file", _fold(name.group(0))), name.group(0))
+                replaced = _NAME_RE.sub(person, names)
+                return match.group(0)[: match.start("names") - match.start(0)] + replaced
+            return _ROLE_NAMES.sub(one, piece)
+
+        return self._segments(masked, roles)
 
     def mask_unnumbered(self, text: str | None) -> str:
         """Wie ``mask``, aber ohne Nummer und ohne Vergabe («[Person]») - zum Vergleichen (Filter von

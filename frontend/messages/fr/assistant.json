@@ -319,7 +319,26 @@
       "targetMembers": "Membres",
       "later": "bientôt",
       "saved": "Enregistré",
-      "saveFailed": "N'a pas pu être enregistré"
+      "saveFailed": "N'a pas pu être enregistré",
+      "ai": {
+        "switchLabel": "Interpréter avec l'IA si nécessaire",
+        "switchHelp": "Seulement si hocX ne peut pas interpréter un fichier lui-même et que la personne le confirme pour ce fichier.",
+        "points": {
+          "0": "Est envoyé : titres des colonnes et forme des valeurs ; texte des images et texte collé pseudonymisés.",
+          "1": "N'est jamais envoyé : images, listes avec des données personnelles, données financières.",
+          "2": "Traité par {provider} (Suisse). L'IA ne peut rien créer ni modifier.",
+          "3": "{count, plural, =0 {Ne compte pas dans le contingent.} one {Chaque interprétation par l'IA compte comme une question sur les données (# question) ; l'interprétation locale ne compte pas.} other {Chaque interprétation par l'IA compte comme une question sur les données (# questions) ; l'interprétation locale ne compte pas.}}"
+        },
+        "providerFallback": "le fournisseur d'IA",
+        "reasons": {
+          "platform_off": "Pas encore autorisé sur la plateforme.",
+          "not_in_pilot": "Pour l'instant réservé aux organisations pilotes.",
+          "feature_not_booked": "L'assistant n'est pas compris dans l'abonnement."
+        },
+        "confirmTitle": "Activer l'interprétation par l'IA ?",
+        "confirmMessage": "Si hocX ne peut pas interpréter un fichier lui-même, les titres des colonnes et la forme des valeurs ou un texte pseudonymisé sont envoyés à {provider} (Suisse) après confirmation de la personne. Les images, les listes avec des données personnelles et les données financières ne sont jamais envoyées.",
+        "confirmAction": "Activer"
+      }
     }
   },
   "steps": {
@@ -469,7 +488,9 @@
       "used": "Importé.",
       "discarded": "Écarté.",
       "discard": "Écarter",
-      "open": "Ouvrir l'aperçu"
+      "open": "Ouvrir l'aperçu",
+      "withAi": "Interprété avec l'IA",
+      "columnAi": "Colonne ‹{header}› = {field} (IA)"
     },
     "preview": {
       "title": "Aperçu : événements",
@@ -487,7 +508,31 @@
       "unavailable": "Les imports via l'assistant ne sont pas disponibles pour toi actuellement.",
       "failed": "La liste n'a pas pu être lue."
     },
-    "takePhoto": "Prendre une photo"
+    "takePhoto": "Prendre une photo",
+    "ai": {
+      "offerTitle": "Interpréter avec l'IA ?",
+      "confirmColumns": "hocX n'a pas pu attribuer toutes les colonnes. Pour «{name}», seuls les titres des colonnes et la forme des valeurs sont envoyés à {provider} (Suisse), aucun contenu.",
+      "confirmText": "hocX n'a pas pu lire toute la liste. Pour «{name}», le texte reconnu est envoyé pseudonymisé à {provider} (Suisse). Une image reste dans hocX. Les noms que hocX ne connaît pas peuvent subsister.",
+      "tariff": "{count, plural, =0 {Ne compte pas dans le contingent.} one {Compte comme une question sur les données (# question).} other {Compte comme une question sur les données (# questions).}}",
+      "run": "Interpréter avec l'IA",
+      "running": "Interprétation …",
+      "usedColumns": "Colonnes attribuées avec l'IA ({provider}). Vérifie l'aperçu.",
+      "usedText": "Liste découpée avec l'IA ({provider}) ; chaque rendez-vous indique sa ligne. Vérifie l'aperçu.",
+      "dropped": "{count, plural, one {# indication sans preuve dans le fichier rejetée.} other {# indications sans preuve dans le fichier rejetées.}}",
+      "providerFallback": "le fournisseur d'IA",
+      "blocked": {
+        "personal_data": "La liste contient des données personnelles. hocX l'interprète uniquement localement, sans IA.",
+        "too_large": "Le fichier est trop grand pour l'interprétation par l'IA. hocX l'interprète uniquement localement.",
+        "quota": "Le contingent ne suffit pas pour une interprétation par l'IA. hocX interprète uniquement localement.",
+        "rate_limited": "Plus d'interprétation par l'IA possible pour cette heure. hocX interprète uniquement localement."
+      },
+      "errors": {
+        "unavailable": "L'interprétation par l'IA n'est pas joignable pour le moment. Attribue toi-même les colonnes ouvertes dans l'aperçu.",
+        "busy": "L'assistant est très sollicité. Réessaie l'interprétation par l'IA plus tard.",
+        "bad_response": "L'interprétation par l'IA n'était pas utilisable et a été rejetée. Rien n'a été décompté.",
+        "no_result": "L'IA n'a rien trouvé qui figure dans le fichier. Rien n'a été décompté."
+      }
+    }
   },
   "sourceMark": {
     "found": "Passage mis en évidence. Échap supprime la mise en évidence.",

@@ -283,6 +283,7 @@ export function EventImportCards({ analysis, selection, className }: { analysis:
                 {row.location ? <span className="muted">{row.location}</span> : null}
                 {row.location_suggestion ? <small className="muted">{t("importModal.locationSuggestion", { location: row.location_suggestion })}</small> : null}
                 {row.tag ? <span className="pill">{row.tag}</span> : null}
+                {row.evidence_line ? <small className="muted event-import-card-raw">{tFree("evidence", { line: row.evidence_line, text: row.raw ?? "" })}</small> : null}
                 <RowStatusBadges row={row} />
               </div>
             </li>

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
+import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { ASSISTANT_API, ASSISTANT_DATA_AREAS, ASSISTANT_HISTORY_DAYS, type AssistantTenantSettings } from "@/lib/assistant/api";
@@ -382,14 +383,18 @@ function TenantAssistantImport({
 }) {
   const t = useTranslations("assistant.settings.import");
   const showToast = useToast();
+  const confirm = useConfirm();
   const [saving, setSaving] = useState(false);
   const enabled = Boolean(settings.import?.enabled);
+  const aiEnabled = Boolean(settings.import?.ai_enabled);
+  const aiReason = settings.import?.ai_offer_reason ?? null;
   const locked = !parentEnabled && !enabled;
+  const provider = settings.provider ?? t("ai.providerFallback");
 
-  async function toggle(next: boolean) {
+  async function save(next: { enabled: boolean; ai_enabled?: boolean; ai_acknowledged?: boolean }) {
     setSaving(true);
     try {
-      const saved = await browserApiFetch<AssistantTenantSettings>(ASSISTANT_API.tenantImport, { method: "PUT", body: JSON.stringify({ enabled: next }) });
+      const saved = await browserApiFetch<AssistantTenantSettings>(ASSISTANT_API.tenantImport, { method: "PUT", body: JSON.stringify(next) });
       onSaved(saved);
       resetAssistantStatusCache();
       showToast(t("saved"), "success");
@@ -400,6 +405,15 @@ function TenantAssistantImport({
     }
   }
 
+  // 1.19 I5: Einschalten der KI-Deutung schickt künftig Spaltenprofile und pseudonymisierten Text hinaus - Hinweis bestätigen
+  async function toggleAi(next: boolean) {
+    if (next) {
+      const ok = await confirm({ title: t("ai.confirmTitle"), message: t("ai.confirmMessage", { provider }), confirmLabel: t("ai.confirmAction") });
+      if (!ok) return;
+    }
+    await save({ enabled, ai_enabled: next, ai_acknowledged: next });
+  }
+
   return (
     <section className={`card section-stack assistant-step${locked ? " assistant-step-locked" : ""}`} aria-labelledby="assistant-import-title" data-search-anchor="assistant-import">
       <header className="assistant-step-head">
@@ -407,12 +421,27 @@ function TenantAssistantImport({
         {enabled ? <Badge variant="success" dot>{t("on")}</Badge> : <Badge variant="neutral">{t("off")}</Badge>}
       </header>
       {locked ? <p className="muted">{t("locked")}</p> : null}
-      <Switch checked={enabled} onChange={(next) => void toggle(next)} label={t("switchLabel")} help={t("switchHelp")} disabled={locked || saving} />
+      <Switch checked={enabled} onChange={(next) => void save({ enabled: next })} label={t("switchLabel")} help={t("switchHelp")} disabled={locked || saving} />
       <ul className="prose">
         <li>{t("points.0")}</li>
         <li>{t("points.1")}</li>
         <li>{t("points.2")}</li>
       </ul>
+      <div className="section-stack" data-search-anchor="assistant-import-ai">
+        <Switch
+          checked={aiEnabled}
+          onChange={(next) => void toggleAi(next)}
+          label={t("ai.switchLabel")}
+          help={aiReason && !aiEnabled ? t(`ai.reasons.${aiReason === "not_in_pilot" || aiReason === "feature_not_booked" ? aiReason : "platform_off"}`) : t("ai.switchHelp")}
+          disabled={!enabled || saving || (Boolean(aiReason) && !aiEnabled)}
+        />
+        <ul className="prose">
+          <li>{t("ai.points.0")}</li>
+          <li>{t("ai.points.1")}</li>
+          <li>{t("ai.points.2", { provider })}</li>
+          <li>{t("ai.points.3", { count: settings.import?.ai_tariff ?? 0 })}</li>
+        </ul>
+      </div>
       <div className="section-stack">
         <span className="field-label">{t("targets")}</span>
         <div className="status-row">
