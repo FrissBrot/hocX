@@ -124,7 +124,7 @@ def test_rescheduling_reminds_again(db, org):
 
 def test_three_times_and_config_validation(db, org):
     tenant = org["tenant"]
-    assert reminders.write_config(tenant, enabled=True, days=[1, 7, 2]) == {"enabled": True, "days": [7, 2, 1]}
+    assert reminders.write_config(tenant, enabled=True, days=[1, 7, 2]) == {"enabled": True, "days": [7, 2, 1], "audience": "invited"}
     for bad in ([], [0], [31], [1, 2, 3, 4]):
         with pytest.raises(ValueError):
             reminders.write_config(tenant, enabled=True, days=bad)
@@ -179,8 +179,8 @@ def test_event_switch_and_next_reminder(db, org):
     admin_user = build_current_user(db, org["admin"])
     org["tenant"].event_reminder_config = {"enabled": True, "days": [7, 2]}
     db.flush()
-    info = reminders.next_reminder(db.get(Tenant, org["tenant"].id), org["event"], today=date(2027, 3, 1))
-    assert info == {"state": "on", "days": [7, 2], "next": "2027-03-12"}
+    info = reminders.next_reminder(db, db.get(Tenant, org["tenant"].id), org["event"], today=date(2027, 3, 1))
+    assert info == {"state": "on", "days": [7, 2], "audience": "invited", "source": "org", "next": "2027-03-12"}
     read = attendance_routes.put_attendance_settings(org["event"].public_id, AttendanceSettingsUpdate(reminders_off=True), db=db, user=admin_user)
     assert read.reminders_off is True and read.reminder_state == "event_off"
 
@@ -188,7 +188,7 @@ def test_event_switch_and_next_reminder(db, org):
 def test_new_tenant_starts_off(db):
     tenant = make_tenant(db, "Neu ohne Erinnerung")
     db.refresh(tenant)
-    assert reminders.config_of(tenant) == {"enabled": False, "days": [2]}
+    assert reminders.config_of(tenant) == {"enabled": False, "days": [2], "audience": "invited"}
 
 
 def test_moved_start_time_sends_only_the_new_reminder(db, org, sent):
@@ -218,3 +218,179 @@ def test_open_invitees_get_rsvp_buttons_others_not(db, org, sent):
     assert "#token=" in open_mail.text and "answer=yes" in open_mail.text and "answer=no" in open_mail.text
     assert "#token=" not in answered.text
     assert "?token=" not in open_mail.text  # nie in der Query
+
+
+# ── Ausbau 1.19: «An wen», Übersteuerung je Vorlage/Terminart, Vorschau ─────────────────────────
+
+
+def _recipient_ids(db, event):
+    return sorted(row.recipient_id for row in _rows(db, event))
+
+
+@pytest.mark.parametrize("audience, who", [
+    ("invited", ["anna", "ben"]),       # Vorgabe = bisheriges Verhalten (R6): alle ausser Abgemeldeten
+    ("unanswered", ["ben"]),            # nur wer noch nicht geantwortet hat
+    ("accepted", ["anna"]),             # nur Angemeldete
+])
+def test_audience_selects_recipients_never_declined(db, org, audience, who):
+    org["tenant"].event_reminder_config = {"enabled": True, "days": [2], "audience": audience}
+    _scan(db, MORNING)
+    assert _recipient_ids(db, org["event"]) == sorted(org[name].id for name in who)
+    assert org["cleo"].id not in _recipient_ids(db, org["event"])
+
+
+def test_missing_audience_means_old_behaviour(db, org):
+    """Nach dem Update (Config ohne «audience») ändert sich nichts."""
+    assert reminders.config_of(org["tenant"])["audience"] == "invited"
+    assert _scan(db, MORNING) == 2
+
+
+def test_audience_validation(db, org):
+    with pytest.raises(ValueError):
+        reminders.write_config(org["tenant"], enabled=True, days=[2], audience="everyone")
+    assert reminders.normalize_audience("x") == "invited"
+    assert reminders.wants(None, "unanswered") and not reminders.wants("accepted", "unanswered")
+    assert not reminders.wants("declined", "invited") and not reminders.wants("declined", "accepted")
+
+
+def _with_template(db, org, config):
+    """Sitzungsvorlage mit Protokoll am Termin der Organisation (das Protokoll bestimmt die Vorlage)."""
+    from tests.factories import make_protocol, make_template
+
+    template = make_template(db, org["tenant"].id, "Leitungsteam")
+    template.reminder_config = config
+    protocol = make_protocol(db, org["tenant"].id, template.id, protocol_date=EVENT_DAY)
+    protocol.event_id = org["event"].id
+    db.flush()
+    return template
+
+
+def test_resolution_event_over_template_over_org(db, org):
+    tenant, event = org["tenant"], org["event"]
+    tenant.event_reminder_config = {"enabled": True, "days": [2], "audience": "invited"}
+    # Organisation
+    assert reminders.effective_for(db, tenant, event) == {"enabled": True, "days": [2], "audience": "invited", "source": "org"}
+    # Vorlage: eigene Zeitpunkte, «An wen» der Organisation bleibt, wenn die Vorlage keines wählt
+    template = _with_template(db, org, {"days": [5, 1], "audience": None})
+    assert reminders.effective_for(db, tenant, event) == {"enabled": True, "days": [5, 1], "audience": "invited", "source": "template"}
+    template.reminder_config = {"days": [5, 1], "audience": "unanswered"}
+    assert reminders.effective_for(db, tenant, event)["audience"] == "unanswered"
+    # Vorlage ohne Eintrag (NULL) = Organisation; ungültiger Eintrag zählt als nicht gesetzt
+    template.reminder_config = None
+    assert reminders.effective_for(db, tenant, event)["source"] == "org"
+    template.reminder_config = {"days": [99]}
+    assert reminders.effective_for(db, tenant, event)["source"] == "org"
+    # Organisation aus bleibt Hauptschalter, auch mit eigener Vorlage
+    template.reminder_config = {"days": [2], "audience": None}
+    tenant.event_reminder_config = {"enabled": False, "days": [2]}
+    assert _scan(db, MORNING) == 0
+    # Termin aus schlägt alles
+    tenant.event_reminder_config = {"enabled": True, "days": [2]}
+    event.reminders_off = True
+    assert _scan(db, MORNING) == 0
+    assert reminders.next_reminder(db, tenant, event, today=date(2027, 3, 1))["state"] == "event_off"
+
+
+def test_template_override_times_and_audience_drive_the_scan(db, org):
+    org["tenant"].event_reminder_config = {"enabled": True, "days": [2], "audience": "invited"}
+    _with_template(db, org, {"days": [7], "audience": "unanswered"})
+    # 2 Tage vorher: die Vorlage sagt «nur 7 Tage» -> nichts
+    assert _scan(db, MORNING) == 0
+    # 7 Tage vorher (12.03.2027, 07:00 MEZ): nur Ben (offen)
+    assert _scan(db, MORNING - timedelta(days=5)) == 1
+    assert _recipient_ids(db, org["event"]) == [org["ben"].id]
+    # Zweiter Lauf: einmal je Zeitpunkt und Person
+    assert _scan(db, MORNING - timedelta(days=5, minutes=-30)) == 0
+
+
+def test_tag_override_applies_without_protocol(db, org):
+    from app.models import Tenant as TenantModel  # noqa: F401
+
+    org["tenant"].event_reminder_config = {"enabled": True, "days": [2], "audience": "invited"}
+    org["tenant"].tag_config_json = {"Höck": {"reminder": {"days": [3], "audience": "accepted"}}}
+    org["event"].tag = "Höck"
+    db.flush()
+    assert reminders.effective_for(db, org["tenant"], org["event"])["source"] == "tag"
+    assert _scan(db, MORNING) == 0
+    assert _scan(db, MORNING - timedelta(days=1)) == 1
+    assert _recipient_ids(db, org["event"]) == [org["anna"].id]
+
+
+def test_send_time_recheck_uses_audience_and_times(db, org, sent):
+    _enable_email(db)
+    org["tenant"].event_reminder_config = {"enabled": True, "days": [2], "audience": "unanswered"}
+    _scan(db, MORNING)
+    assert _recipient_ids(db, org["event"]) == [org["ben"].id]
+    # Ben antwortet vor dem Versand -> bei «nur ohne Antwort» überholt
+    org["rows"][org["ben"].id].rsvp = "accepted"
+    db.execute(Notification.__table__.update().values(deliver_after=datetime.now(UTC) - timedelta(minutes=1)))
+    dispatch.run(db)
+    assert sent == [] and {row.skip_reason for row in _rows(db, org["event"])} == {"obsolete"}
+
+
+def test_preview_uses_real_rendering_and_respects_link_rules(db, org):
+    admin_user = build_current_user(db, org["admin"])
+    today = date(2027, 3, 1)
+    result = reminders.preview(db, org["tenant"], lang="de", today=today, recipient_name="Ada")
+    assert result["sample"] is False and "Höck Leitungsteam" in result["html"] and "Ich komme" in result["html"]
+    assert result["has_links"] and "Erinnerung" in result["subject"]
+    # Link am Termin aus: keine Knöpfe
+    org["event"].rsvp_link_enabled = False
+    db.flush()
+    off = reminders.preview(db, org["tenant"], lang="de", today=today, recipient_name="Ada")
+    assert not off["has_links"] and "Ich komme" not in off["html"]
+    # Vertraulich: neutral, nie mit Link, kein Titel
+    org["event"].rsvp_link_enabled = True
+    org["event"].classification = 2
+    db.flush()
+    secret = reminders.preview(db, org["tenant"], lang="de", today=today, recipient_name="Ada")
+    assert secret["confidential"] and not secret["has_links"] and "Höck" not in secret["html"] and "Ich komme" not in secret["html"]
+    # Nie ein echter Link angelegt
+    from app.models import EventRsvpToken
+
+    assert db.scalar(select(EventRsvpToken.id).limit(1)) is None
+    # Ohne kommenden Termin: Beispiel
+    org["event"].is_cancelled = True
+    db.flush()
+    sample = reminders.preview(db, org["tenant"], lang="en", today=today, recipient_name="Ada")
+    assert sample["sample"] is True and "Example" in sample["html"]
+    # Route: nur mit settings.manage
+    route = settings_routes.get_event_reminder_preview(days=3, db=db, user=admin_user)
+    assert route.sample is True
+    with pytest.raises(HTTPException) as error:
+        settings_routes.get_event_reminder_preview(days=None, db=db, user=build_current_user(db, org["anna"]))
+    assert error.value.status_code == 403
+
+
+def test_template_defaults_route_saves_override(db, org):
+    template = _with_template(db, org, None)
+    admin_user = build_current_user(db, org["admin"])
+    from app.schemas.event_attendance import ReminderOverride, TemplateAttendanceDefaults
+
+    saved = attendance_routes.put_template_attendance_defaults(
+        template.public_id, TemplateAttendanceDefaults(attendance_enabled_default=True, reminder=ReminderOverride(days=[1, 7], audience="accepted")),
+        db=db, user=admin_user,
+    )
+    assert saved.reminder.days == [7, 1] and saved.reminder.audience == "accepted"
+    # Feld fehlt im PUT: Einstellung bleibt
+    again = attendance_routes.put_template_attendance_defaults(
+        template.public_id, TemplateAttendanceDefaults.model_validate({"attendance_enabled_default": True}), db=db, user=admin_user,
+    )
+    assert again.reminder is not None and again.reminder.days == [7, 1]
+    # Zurück auf Vorgabe der Organisation
+    cleared = attendance_routes.put_template_attendance_defaults(
+        template.public_id, TemplateAttendanceDefaults(attendance_enabled_default=True, reminder=None), db=db, user=admin_user,
+    )
+    assert cleared.reminder is None and template.reminder_config is None
+    with pytest.raises(HTTPException) as error:
+        attendance_routes.put_template_attendance_defaults(
+            template.public_id, TemplateAttendanceDefaults(reminder=ReminderOverride(days=[0])), db=db, user=admin_user,
+        )
+    assert error.value.status_code == 400
+
+
+def test_swiss_today_decides_the_day_near_midnight(db, org):
+    """Der Erinnerungstag ist der Schweizer Kalendertag: 23:30 UTC am 16.03. ist schon der 17.03. (MEZ)
+    und vor 07:00 - es geht nichts hinaus; 06:00 UTC am 17.03. ist 07:00 MEZ."""
+    assert _scan(db, datetime(2027, 3, 16, 23, 30, tzinfo=UTC)) == 0
+    assert _scan(db, MORNING) == 2

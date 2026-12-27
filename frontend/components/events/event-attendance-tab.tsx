@@ -606,6 +606,11 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
                       ? t("reminder.eventOff")
                       : t("reminder.none")}
               </span>
+              {data.reminder_state === "on" ? (
+                <span className="field-help">
+                  {t(`reminder.audience.${data.reminder_audience ?? "invited"}`)} {t(`reminder.source.${data.reminder_source ?? "org"}`)}
+                </span>
+              ) : null}
             </div>
           </div>
           {rsvpLinkSection}

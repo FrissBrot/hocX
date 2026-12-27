@@ -70,7 +70,8 @@ def reminder_items_for(db: Session, notifications: list, recipient_id: int, *, b
         event = db.get(Event, notification.subject_id) if notification.subject_id else None
         if event is None or event.tenant_id != notification.tenant_id or not event_reminders.eligible_event(event):
             continue
-        if not event_reminders.config_of(db.get(Tenant, event.tenant_id))["enabled"]:
+        effective = event_reminders.effective_for(db, db.get(Tenant, event.tenant_id), event)
+        if not effective["enabled"]:
             continue
         payload = notification.payload or {}
         start = event.start_time.strftime("%H:%M") if event.start_time else ""
@@ -80,9 +81,14 @@ def reminder_items_for(db: Session, notifications: list, recipient_id: int, *, b
             EventAttendance.tenant_id == event.tenant_id, EventAttendance.event_id == event.id,
             EventAttendance.participant_id == recipient_id, EventAttendance.no_longer_invited.is_(False),
         ).first()
-        if row is None or row.rsvp == "declined":
+        # Abgemeldete nie; «An wen» gilt mit dem Stand beim Versand (wer inzwischen geantwortet hat, gehört
+        # bei «nur wer noch nicht geantwortet hat» nicht mehr dazu; Zeitpunkt noch gewählt, sonst überholt)
+        if row is None or not event_reminders.wants(row.rsvp, effective["audience"]):
             continue
-        item = {**_event_data(event), "days": int(payload.get("days") or 0), "ref": str(event.public_id), "open": row.rsvp is None}
+        days = int(payload.get("days") or 0)
+        if days not in effective["days"]:
+            continue
+        item = reminder_item(event, days=days, open_=row.rsvp is None)
         if row.rsvp is None and not item.get("confidential"):
             # Knöpfe «Ich komme / Ich komme nicht» (D1): nur für Offene; der Dienst prüft Schalter, Stufe,
             # Frist und Person selbst und legt den Link an (ohne Commit, der Versand committet)
@@ -93,3 +99,9 @@ def reminder_items_for(db: Session, notifications: list, recipient_id: int, *, b
                 item["rsvp_links"] = links
         items[notification.id] = item
     return items
+
+
+def reminder_item(event: Event, *, days: int, open_: bool) -> dict:
+    """Eintrag einer Erinnerung für das Rendering - gemeinsam für den Versand und die Vorschau in
+    den Einstellungen (eine Vorlage, kein zweites Rendering). Vertrauliche Termine nur neutral."""
+    return {**_event_data(event), "days": days, "ref": str(event.public_id), "open": open_}

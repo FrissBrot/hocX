@@ -11,7 +11,8 @@
       "openButton": "In hocX ansehen",
       "comeButton": "Ich komme",
       "notComeButton": "Ich komme nicht",
-      "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX"
+      "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX",
+      "sampleTitle": "Beispiel: Höck Leitungsteam"
     },
     "meeting": {
       "kickerInvitation": "Einladung",

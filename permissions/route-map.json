@@ -2921,6 +2921,12 @@
         "settings.manage"
       ]
     },
+    "GET /api/event-reminder-settings/preview": {
+      "handler": "event_field_config.get_event_reminder_preview",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "GET /api/events": {
       "handler": "events.list_events",
       "requires": [

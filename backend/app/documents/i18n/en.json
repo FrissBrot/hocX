@@ -737,6 +737,7 @@
       "kicker": "Reminder",
       "notComeButton": "I’m not coming",
       "openButton": "View in hocX",
+      "sampleTitle": "Example: leadership team meeting",
       "subjectOne": "{tenant}: reminder of an event",
       "subjectOther": "{tenant}: reminder of {count} events",
       "title": "Coming up soon",
