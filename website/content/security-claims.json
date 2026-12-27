@@ -2298,6 +2298,99 @@
       ]
     },
     {
+      "id": "MT-D-ASSISTANT-IMPORT",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Aus einer Datei, die Sie dem Assistenten geben, erstellt hocX einen Importvorschlag. Die Datei wird in hocX gelesen, Bilder verlassen hocX nie. Angelegt wird erst, wenn Sie die Vorschau bestätigen – über den normalen Import, mit Ihren Rechten, im Protokoll festgehalten und als Stapel rücknehmbar. Die KI selbst kann nichts anlegen oder ändern: Sie bekommt keine Werkzeuge, ihre Antwort muss einem festen Format folgen, und jede Angabe muss wörtlich in der Datei stehen, sonst verwirft hocX sie",
+        "en": "From a file you give the assistant, hocX creates an import proposal. The file is read inside hocX; images never leave hocX. Nothing is created until you confirm the preview – through the normal import, with your permissions, recorded in the log and reversible as a batch. The AI itself cannot create or change anything: it gets no tools, its answer must follow a fixed format, and every value must appear verbatim in the file, otherwise hocX discards it",
+        "fr": "À partir d’un fichier que vous donnez à l’assistant, hocX crée une proposition d’import. Le fichier est lu dans hocX ; les images ne quittent jamais hocX. Rien n’est créé avant que vous confirmiez l’aperçu – via l’import normal, avec vos droits, consigné dans le journal et annulable par lot. L’IA elle-même ne peut rien créer ni modifier : elle n’a aucun outil, sa réponse doit suivre un format fixe et chaque indication doit figurer telle quelle dans le fichier, sinon hocX la rejette",
+        "it": "Da un file che date all’assistente, hocX crea una proposta di importazione. Il file viene letto in hocX; le immagini non lasciano mai hocX. Nulla viene creato prima che confermiate l’anteprima – tramite l’importazione normale, con i vostri diritti, registrato nel protocollo e annullabile come lotto. L’IA stessa non può creare né modificare nulla: non riceve strumenti, la sua risposta deve seguire un formato fisso e ogni indicazione deve comparire testualmente nel file, altrimenti hocX la scarta"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/assistant/import_ai.py",
+          "symbol": "def validate_rows"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/assistant/import_ai.py",
+          "symbol": "def _cited"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_import_ai.py",
+          "test": "test_prompt_injection_cannot_act_or_invent"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_import.py",
+          "test": "test_text_proposal_is_local_free_and_imports_via_normal_route"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_tool_role.py",
+          "test": "test_tool_role_cannot_write_app_tables"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-ASSISTANT-IMPORT-ANON",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Die Deutung mit KI ist ab Werk aus und nur möglich, wenn Ihre Organisation sie einschaltet und die Person sie für die einzelne Datei bestätigt. Zur Deutung einer Tabelle sieht der Anbieter nur Spaltentitel und die Form der Werte, keine Inhalte. Text aus Bildern und eingefügter Text gehen nur pseudonymisiert hinaus. Listen mit Personendaten und Finanzdaten deutet hocX ausschliesslich selbst",
+        "en": "AI interpretation is off by default and only possible if your organisation turns it on and the person confirms it for the individual file. To interpret a table, the provider sees only column titles and the shape of the values, no contents. Text from images and pasted text are only sent pseudonymised. Lists with personal data and financial data are interpreted by hocX alone",
+        "fr": "L’interprétation par l’IA est désactivée par défaut et possible seulement si votre organisation l’active et que la personne la confirme pour le fichier concerné. Pour interpréter un tableau, le prestataire ne voit que les titres des colonnes et la forme des valeurs, aucun contenu. Le texte des images et le texte collé ne sont envoyés que pseudonymisés. Les listes contenant des données personnelles et les données financières sont interprétées uniquement par hocX",
+        "it": "L’interpretazione con l’IA è disattivata di fabbrica ed è possibile solo se la vostra organizzazione la attiva e la persona la conferma per il singolo file. Per interpretare una tabella il fornitore vede solo i titoli delle colonne e la forma dei valori, nessun contenuto. Il testo dalle immagini e il testo incollato vengono inviati solo pseudonimizzati. Le liste con dati personali e i dati finanziari sono interpretati esclusivamente da hocX"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/assistant/import_ai.py",
+          "symbol": "def column_profile"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/assistant/import_ai.py",
+          "symbol": "def personal_data"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/anon.py",
+          "symbol": "def mask_file_text"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_import_ai.py",
+          "test": "test_table_offer_then_column_profile_without_contents"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_import_ai.py",
+          "test": "test_guessed_header_of_a_person_list_never_goes_out"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_import_ai.py",
+          "test": "test_image_text_goes_out_pseudonymised_never_the_image"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_import_ai.py",
+          "test": "test_personal_data_never_goes_out"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_import_ai.py",
+          "test": "test_off_by_default_on_platform_and_tenant"
+        }
+      ]
+    },
+    {
       "id": "MT-D-ASSISTANT-FINANCE",
       "section": "mandanten",
       "slot": "detail",
@@ -2533,16 +2626,21 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Pseudonymisierung erkennt, was hocX kennt, und feste Muster. Nicht erfasste Spitznamen, Namen von Personen ausserhalb Ihrer Organisation und ungewöhnliche Schreibweisen können stehen bleiben, ebenso Titel vertraulicher Projekte, die die fragende Person nicht sieht, wenn sie in einem anderen internen Text stehen; Umstände im Text können eine Person erkennbar machen.",
-        "en": "Pseudonymisation detects what hocX knows plus fixed patterns. Unrecorded nicknames, names of people outside your organisation and unusual spellings may remain, as may titles of confidential projects the asking person cannot see when they appear in another internal text; circumstances in the text can make a person identifiable.",
-        "fr": "La pseudonymisation reconnaît ce que hocX connaît ainsi que des motifs fixes. Les surnoms non enregistrés, les noms de personnes extérieures à votre organisation et les graphies inhabituelles peuvent subsister, de même que les titres de projets confidentiels que la personne ne voit pas lorsqu’ils figurent dans un autre texte interne ; le contexte du texte peut rendre une personne identifiable.",
-        "it": "La pseudonimizzazione riconosce ciò che hocX conosce e modelli fissi. Soprannomi non registrati, nomi di persone esterne alla vostra organizzazione e grafie insolite possono rimanere, così come i titoli di progetti confidenziali che la persona non vede quando compaiono in un altro testo interno; il contesto del testo può rendere riconoscibile una persona."
+        "de": "Die Pseudonymisierung erkennt, was hocX kennt, und feste Muster. Nicht erfasste Spitznamen, Namen von Personen ausserhalb Ihrer Organisation und ungewöhnliche Schreibweisen können stehen bleiben, ebenso Titel vertraulicher Projekte, die die fragende Person nicht sieht, wenn sie in einem anderen internen Text stehen; Umstände im Text können eine Person erkennbar machen. Das gilt besonders für Text aus hochgeladenen Dateien: Namen, die hocX nicht kennt, bleiben dort ohne Rollenangabe («Leitung», «Kontakt») stehen.",
+        "en": "Pseudonymisation detects what hocX knows plus fixed patterns. Unrecorded nicknames, names of people outside your organisation and unusual spellings may remain, as may titles of confidential projects the asking person cannot see when they appear in another internal text; circumstances in the text can make a person identifiable. This applies especially to text from uploaded files: names hocX does not know remain there unless a role is given («lead», «contact»).",
+        "fr": "La pseudonymisation reconnaît ce que hocX connaît ainsi que des motifs fixes. Les surnoms non enregistrés, les noms de personnes extérieures à votre organisation et les graphies inhabituelles peuvent subsister, de même que les titres de projets confidentiels que la personne ne voit pas lorsqu’ils figurent dans un autre texte interne ; le contexte du texte peut rendre une personne identifiable. Cela vaut en particulier pour le texte des fichiers téléversés : les noms que hocX ne connaît pas y subsistent sans indication de rôle («responsable», «contact»).",
+        "it": "La pseudonimizzazione riconosce ciò che hocX conosce e modelli fissi. Soprannomi non registrati, nomi di persone esterne alla vostra organizzazione e grafie insolite possono rimanere, così come i titoli di progetti confidenziali che la persona non vede quando compaiono in un altro testo interno; il contesto del testo può rendere riconoscibile una persona. Ciò vale in particolare per il testo dei file caricati: i nomi che hocX non conosce vi rimangono senza indicazione di ruolo («responsabile», «contatto»)."
       },
       "evidence": [
         {
           "type": "test",
           "path": "backend/tests/test_claude_access_anon.py",
           "test": "test_testset_recall_and_false_alarm_rate"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_anon.py",
+          "test": "test_import_text_recall_and_false_alarm"
         }
       ]
     },

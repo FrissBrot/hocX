@@ -737,6 +737,7 @@
       "kicker": "Promemoria",
       "notComeButton": "Non vengo",
       "openButton": "Vedi in hocX",
+      "sampleTitle": "Esempio: riunione del team di direzione",
       "subjectOne": "{tenant}: promemoria di un appuntamento",
       "subjectOther": "{tenant}: promemoria di {count} appuntamenti",
       "title": "Manca poco",

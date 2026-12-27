@@ -293,7 +293,7 @@
       "id": "settings.event_reminders",
       "kind": "action",
       "route": "/tenant-settings/events",
-      "title_key": "tenantSettings.eventReminders.title",
+      "title_key": "eventReminders.title",
       "permission": "settings.manage",
       "feature": null,
       "docs": {
@@ -301,16 +301,16 @@
         "anchor": "erinnerungen"
       },
       "hint": {
-        "de": "Unter Einstellungen › Termine Erinnerungen an Sitzungen einschalten und bis zu drei Zeitpunkte (Tage vorher) wählen.",
-        "en": "Under Settings › Events, switch on meeting reminders and choose up to three times (days before).",
-        "fr": "Sous Paramètres › Rendez-vous, activer les rappels de séances et choisir jusqu'à trois moments (jours avant).",
-        "it": "In Impostazioni › Appuntamenti, attivare i promemoria delle sedute e scegliere fino a tre momenti (giorni prima)."
+        "de": "Unter Einstellungen › Termine Erinnerungen an Sitzungen einschalten, bis zu drei Zeitpunkte (Tage vorher) und «An wen» wählen und die Vorschau der Nachricht ansehen. Eigene Zeitpunkte je Sitzungsvorlage stehen in den Vorlageneinstellungen.",
+        "en": "Under Settings › Events, switch on meeting reminders, choose up to three times (days before) and who is reminded, and see a preview of the message. Own times per meeting template are in the template settings.",
+        "fr": "Sous Paramètres › Rendez-vous, activer les rappels de séances, choisir jusqu'à trois moments (jours avant) et qui est rappelé, puis voir l'aperçu du message. Des moments propres par modèle de séance se règlent dans les paramètres du modèle.",
+        "it": "In Impostazioni › Appuntamenti, attivare i promemoria delle sedute, scegliere fino a tre momenti (giorni prima) e chi viene ricordato, e vedere l'anteprima del messaggio. Momenti propri per modello di seduta si trovano nelle impostazioni del modello."
       },
       "keywords": {
-        "de": "erinnerung sitzung termin vorher erinnern einladung",
-        "en": "reminder meeting event before remind",
-        "fr": "rappel séance rendez-vous avant",
-        "it": "promemoria seduta appuntamento prima"
+        "de": "erinnerung sitzung termin vorher erinnern einladung an wen vorschau vorlage",
+        "en": "reminder meeting event before remind who preview template",
+        "fr": "rappel séance rendez-vous avant qui aperçu modèle",
+        "it": "promemoria seduta appuntamento prima chi anteprima modello"
       }
     },
     {

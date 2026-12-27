@@ -80,6 +80,20 @@
     },
     {
       "title": {
+        "de": "Terminlisten an den Assistenten geben",
+        "en": "Give event lists to the assistant",
+        "fr": "Confier des listes de rendez-vous à l’assistant",
+        "it": "Dare elenchi di appuntamenti all’assistente"
+      },
+      "text": {
+        "de": "Excel, CSV, Text, Foto oder PDF einer Terminliste im Assistenten anhängen: hocX liest die Liste selbst und schlägt die Termine vor, angelegt wird erst nach der Vorschau. Wo hocX nicht weiterkommt, hilft auf Wunsch eine KI aus der Schweiz – ohne Bilder und ohne Personendaten.",
+        "en": "Attach an Excel, CSV, text, photo or PDF of an event list in the assistant: hocX reads the list itself and proposes the events; nothing is created before the preview. Where hocX gets stuck, an AI based in Switzerland can help on request – without images and without personal data.",
+        "fr": "Joindre dans l’assistant un Excel, CSV, texte, photo ou PDF d’une liste de rendez-vous : hocX lit la liste lui-même et propose les rendez-vous ; rien n’est créé avant l’aperçu. Là où hocX bloque, une IA basée en Suisse peut aider sur demande – sans images ni données personnelles.",
+        "it": "Allegare nell’assistente un Excel, CSV, testo, foto o PDF di un elenco di appuntamenti: hocX legge l’elenco da sé e propone gli appuntamenti; nulla viene creato prima dell’anteprima. Dove hocX non riesce, su richiesta aiuta un’IA con sede in Svizzera – senza immagini e senza dati personali."
+      }
+    },
+    {
+      "title": {
         "de": "Lieferantenrechnungen",
         "en": "Supplier invoices",
         "fr": "Factures fournisseurs",
@@ -128,10 +142,10 @@
         "it": "Promemoria delle sedute"
       },
       "text": {
-        "de": "Auf Wunsch erinnert hocX alle Eingeladenen ausser Abgemeldeten an Termine – bis zu drei Zeitpunkte in Tagen vor dem Termin, ab 07:00 Uhr. Einzelne Termine lassen sich ausnehmen, jede Person wählt E-Mail oder nur hocX. Nach dem Update ist die Funktion ausgeschaltet.",
-        "en": "If you want, hocX reminds all invitees except those who declined of upcoming events – up to three times in days before the event, from 07:00. Single events can be excluded, and each person chooses e-mail or hocX only. The feature is off after the update.",
-        "fr": "Sur demande, hocX rappelle les rendez-vous à toutes les personnes invitées sauf celles qui se sont désinscrites – jusqu’à trois moments en jours avant, dès 07:00. On peut exclure des rendez-vous, et chacun choisit e-mail ou seulement hocX. La fonction est désactivée après la mise à jour.",
-        "it": "Su richiesta, hocX ricorda gli appuntamenti a tutti gli invitati tranne chi si è disdetto – fino a tre momenti in giorni prima, dalle 07:00. Si possono escludere singoli appuntamenti e ognuno sceglie e-mail o solo hocX. Dopo l’aggiornamento la funzione è disattivata."
+        "de": "Auf Wunsch erinnert hocX Eingeladene an Termine, bis zu dreimal in Tagen vorher, ab 07:00 Uhr. Die Organisation wählt, wer erinnert wird, sieht eine Vorschau und kann je Sitzungsvorlage eigene Zeitpunkte setzen. Einzelne Termine lassen sich ausnehmen, jede Person wählt E-Mail oder nur hocX. Nach dem Update ist die Funktion aus.",
+        "en": "If you want, hocX reminds invitees of events, up to three times in days before, from 07:00. The organisation chooses who is reminded, sees a preview and can set own times per meeting template. Single events can be excluded, and each person chooses e-mail or hocX only. The feature is off after the update.",
+        "fr": "Sur demande, hocX rappelle les rendez-vous aux invités, jusqu’à trois fois en jours avant, dès 07:00. L’organisation choisit qui est rappelé, voit un aperçu et peut fixer des moments propres par modèle de séance. On peut exclure des rendez-vous ; chacun choisit e-mail ou seulement hocX. La fonction est désactivée après la mise à jour.",
+        "it": "Su richiesta, hocX ricorda gli appuntamenti agli invitati, fino a tre volte in giorni prima, dalle 07:00. L’organizzazione sceglie chi viene ricordato, vede un’anteprima e può fissare momenti propri per modello di seduta. Si possono escludere appuntamenti; ognuno sceglie e-mail o solo hocX. Dopo l’aggiornamento la funzione è disattivata."
       }
     },
     {
