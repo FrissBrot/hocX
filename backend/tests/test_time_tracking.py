@@ -824,3 +824,24 @@ def test_time_math_constants_match_migration():
                       "reader": {"projects.read"}, "president": {"billing.manage"}}
     for role, keys in module.SYSTEM_ROLES.items():
         assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later_for_role.get(role, set()), role
+
+
+def test_app_role_can_write_time_entries_through_billing_triggers(db, org):
+    """Regression 1.19 P7: die zurückgestellten Verrechnungs-Trigger (2390) riefen Prüffunktionen auf, die die
+    Laufzeitrolle nicht ausführen durfte - jeder Zeiteintrag scheiterte beim Commit (2410 gibt EXECUTE)."""
+    project_id = db.scalar(select(Project.id).where(Project.public_id == org["project"].id))
+    activity_id = db.scalar(select(ActivityType.id).where(ActivityType.public_id == org["activity"].id))
+    with _as_app(db, org["tenant"].id):
+        db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+        entry_id = db.scalar(text(
+            "INSERT INTO time_entry (tenant_id, person_user_id, person_name, entered_by, project_id, activity_type_id, work_date, "
+            "minutes, rounding_unit, rounded_minutes) VALUES (:t, :u, 'Carla', :u, :p, :a, :d, 20, 15, 15) RETURNING id"),
+            {"t": org["tenant"].id, "u": org["carla"].id, "p": project_id, "a": activity_id, "d": _yesterday()})
+        db.execute(text("UPDATE time_entry SET minutes = 25, rounded_minutes = 30 WHERE id = :id"), {"id": entry_id})
+        db.execute(text("SET CONSTRAINTS ALL DEFERRED"))
+    assert _row_by_id(db, entry_id).minutes == 25
+
+
+def _row_by_id(db, entry_id: int) -> TimeEntry:
+    db.expire_all()
+    return db.get(TimeEntry, entry_id)
