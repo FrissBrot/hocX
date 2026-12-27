@@ -966,8 +966,18 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         public_user_ids = await asyncio.to_thread(_public_user_id_map, outbound_user_ids, user.current_tenant_id) if outbound_user_ids else {}
         # Nach dem Abo gelesen: was danach bestätigt wird, kommt als Ereignis mit Revision.
         snapshot_revision = await asyncio.to_thread(_current_revision, protocol_id, user.current_tenant_id)
-        public_presence = [{**entry, "user_id": str(public_user_ids[entry["user_id"]])} for entry in presence]
-        public_locks = {key: _public_lock(entry, str(public_user_ids[entry["user_id"]])) for key, entry in locks.items()}
+        # Einträge eines inzwischen gelöschten Kontos (Redis überlebt es bis zum Ablauf) fehlen in der
+        # Übersetzung: auslassen statt KeyError (wie beim Fokus unten).
+        public_presence = [
+            {**entry, "user_id": str(public_user_ids[entry["user_id"]])}
+            for entry in presence
+            if entry["user_id"] in public_user_ids
+        ]
+        public_locks = {
+            key: _public_lock(entry, str(public_user_ids[entry["user_id"]]))
+            for key, entry in locks.items()
+            if entry["user_id"] in public_user_ids
+        }
         public_focus = [
             {
                 "user_id": str(public_user_ids[entry["user_id"]]),
