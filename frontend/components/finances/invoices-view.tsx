@@ -26,16 +26,11 @@ import { withBook } from "@/lib/finances/book";
 import { useToast } from "@/contexts/toast-context";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceBook, InvoiceListItem, InvoiceListResponse, InvoiceRead, InvoiceStatus } from "@/types/api";
+import { daysOverdue } from "@/lib/invoices/overdue";
 
 type Filter = "all" | "draft" | "issued" | "partially_paid" | "paid" | "cancelled_credited";
 type View = { kind: "list" } | { kind: "editor"; invoice: InvoiceRead | null } | { kind: "detail"; invoice: InvoiceRead };
 
-/** Tage seit dem Fälligkeitsdatum (für «überfällig seit …»), nie negativ. */
-function daysSince(dueIso: string): number {
-  const due = new Date(`${dueIso}T00:00:00Z`).getTime();
-  const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`).getTime();
-  return Math.max(0, Math.round((today - due) / 86_400_000));
-}
 
 /**
  * Kasse › Rechnungen (F4, 1.18): Liste mit Status und Summen, Editor für Entwürfe, Detailansicht
@@ -290,7 +285,7 @@ export function InvoicesView({
               <td className="num">
                 {invoice.due_date ? formatDate(invoice.due_date) : "–"}
                 {invoice.overdue && invoice.due_date ? (
-                  <span className="invoice-overdue-note">{t("invoices.overdueSince", { days: daysSince(invoice.due_date) })}</span>
+                  <span className="invoice-overdue-note">{t("invoices.overdueSince", { days: daysOverdue(invoice.due_date) })}</span>
                 ) : null}
               </td>
               <td className="num num-end">{money(invoice.total_rappen)}</td>
