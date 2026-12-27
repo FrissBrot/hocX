@@ -87,6 +87,16 @@ class SupplierInvoiceError(ValueError):
         self.params = params or {}
 
 
+
+def _guard_double_era(db: Session, invoice: SupplierInvoice) -> None:
+    """Rückweg doppelt -> Kassenbuch (1.19): eine Lieferantenrechnung aus der Zeit der doppelten Buchhaltung wird im
+    umgestellten Buch nicht mehr verändert (Zahlung, Minderung, Rückgängig, Storno buchten sonst Kreditoren/Aufwand in die
+    Kassenbuch-Zeit, Finanz-Review M5)."""
+    book = db.get(FinanceBook, invoice.book_id)
+    if book is not None and book.method == "cashbook" and book.cashbook_since is not None and ledger.is_double(invoice):
+        raise SupplierInvoiceError("Die Rechnung stammt aus der doppelten Buchhaltung dieses Buchs und lässt sich im "
+                                   "Kassenbuch nicht mehr ändern.", code="double_era_invoice")
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -783,6 +793,7 @@ def add_payment(
 ) -> tuple[SupplierInvoicePayment, list[int]]:
     """Bucht eine Zahlung an den Lieferanten (Ausgabe) und gibt Zahlung und ALLE erzeugten Buchungs-IDs zurück."""
     invoice = lock_row(db, invoice)  # zwei gleichzeitige Zahlungen dürfen den offenen Betrag nicht doppelt nutzen
+    _guard_double_era(db, invoice)
     if invoice.status not in OPEN_STATUSES:
         raise SupplierInvoiceError("Zahlungen nur für offene Rechnungen.", code="not_payable")
     if type(amount_rappen) is not int or amount_rappen <= 0:
@@ -903,6 +914,7 @@ def add_reduction(
     from app.services import invoice_math
 
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if kind not in ("discount", "write_off"):
         raise SupplierInvoiceError("Unbekannte Minderung.", code="reduction_invalid")
     if invoice.status not in OPEN_STATUSES:
@@ -995,6 +1007,7 @@ def reverse_payment(
     from app.services import fiscal_year_service
 
     invoice = lock_row(db, db.get(SupplierInvoice, payment.invoice_id))
+    _guard_double_era(db, invoice)
     if payment.amount_rappen <= 0 or payment.reversed_payment_id is not None:
         raise SupplierInvoiceError("Eine Rückbuchung lässt sich nicht rückgängig machen.", code="not_reversible")
     if db.scalar(select(SupplierInvoicePayment.id).where(SupplierInvoicePayment.reversed_payment_id == payment.id)):
@@ -1093,6 +1106,7 @@ def cancel(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, reason:
     from app.services import fiscal_year_service
 
     invoice = lock_row(db, invoice)
+    _guard_double_era(db, invoice)
     if invoice.status != "open" or invoice.paid_rappen != 0:
         raise SupplierInvoiceError("Storno nur für offene Rechnungen ohne Zahlung.", code="not_cancellable")
     if order_line_of(db, invoice.id) is not None:

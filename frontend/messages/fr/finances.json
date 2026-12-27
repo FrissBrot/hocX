@@ -1014,14 +1014,14 @@
     },
     "methodBack": {
       "menu": "Passer au livre de caisse",
-      "menuPlanned": "Passage au livre de caisse (planifié)",
       "title": "Changer de méthode : {book} → livre de caisse",
       "loading": "Contrôle en cours …",
       "effectiveNow": "Valable dès le {date} (début de l’exercice {year}) : l’exercice en cours ne contient encore aucune écriture de comptabilité double.",
-      "effectiveNext": "Passage possible seulement pour l’exercice suivant : valable dès le {date} ({year}). D’ici là, le livre reste en comptabilité double ; hocX passe à cette date après un nouveau contrôle.",
-      "plannedState": "Passage au livre de caisse planifié dès le {date}. hocX contrôle à nouveau à cette date ; si quelque chose bloque, le livre reste en comptabilité double.",
+      "effectiveNext": "Passage possible seulement pour un exercice ultérieur : au plus tôt dès le {date} ({year}). L’exercice en cours contient déjà des écritures de comptabilité double. Clôture cet exercice et passe au début du suivant, avant toute écriture de comptabilité double.",
       "checksTitle": "Liste de contrôle",
       "blockers": {
+        "year_started": "{count, plural, one {# écriture} other {# écritures}} de comptabilité double dans l’exercice en cours",
+        "open_years": "{count, plural, one {# exercice précédent est} other {# exercices précédents sont}} encore ouverts (d’abord clôturer) :",
         "receivables": "{count, plural, one {# facture client ouverte} other {# factures clients ouvertes}} (débiteurs, rappels compris) : {amount}",
         "fees": "{count, plural, one {# facture} other {# factures}} avec frais de rappel ouverts : {amount}",
         "payables": "{count, plural, one {# facture fournisseur ouverte} other {# factures fournisseurs ouvertes}} (créanciers) : {amount}",
@@ -1036,19 +1036,12 @@
       "consequences": "Dès le {date}, le livre est un simple livre de caisse : bilan, journal et régularisations disparaissent pour les années à venir, les factures ne sont comptabilisées qu’au paiement. Les années précédentes restent lisibles avec bilan, compte de résultat et journal.",
       "understood": "J’ai compris",
       "submit": "Changer",
-      "submitPlan": "Planifier le passage",
-      "cancelPlan": "Annuler la planification",
-      "done": "Le livre est maintenant un livre de caisse.",
-      "planned": "Passage au livre de caisse planifié dès le {date}.",
-      "cancelled": "Passage planifié annulé.",
-      "plannedBadge": "Livre de caisse dès le {date}",
+      "done": "Le livre est un livre de caisse dès le {date}.",
       "sinceBadge": "Livre de caisse depuis le {date}",
       "errors": {
         "blocked": "Le passage est bloqué – voir la liste de contrôle.",
         "not_understood": "Veuillez confirmer « J’ai compris ».",
         "already_cashbook": "Le livre est déjà un livre de caisse.",
-        "already_planned": "Le passage est déjà planifié.",
-        "not_planned": "Aucun passage n’est planifié.",
         "book_archived": "Un livre archivé ne peut pas être changé.",
         "generic": "Le passage n’a pas abouti."
       }

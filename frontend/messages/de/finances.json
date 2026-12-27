@@ -1014,14 +1014,14 @@
     },
     "methodBack": {
       "menu": "Auf Kassenbuch umstellen",
-      "menuPlanned": "Umstellung auf Kassenbuch (geplant)",
       "title": "Methode ändern: {book} → Kassenbuch",
       "loading": "Prüfung läuft …",
       "effectiveNow": "Gilt ab {date} (Beginn des Geschäftsjahrs {year}): Das laufende Jahr enthält noch keine Buchung der doppelten Buchhaltung.",
-      "effectiveNext": "Wechsel erst auf das nächste Geschäftsjahr möglich: gilt ab {date} ({year}). Bis dahin bleibt das Buch doppelt; hocX stellt am Stichtag nach erneuter Prüfung um.",
-      "plannedState": "Umstellung auf das Kassenbuch geplant ab {date}. hocX prüft am Stichtag erneut; blockiert etwas, bleibt das Buch doppelt.",
+      "effectiveNext": "Wechsel erst auf ein späteres Geschäftsjahr möglich: frühestens ab {date} ({year}). Das laufende Jahr enthält schon Buchungen der doppelten Buchhaltung. Schliesse dieses Jahr ab und stelle zu Beginn des nächsten um, bevor dort doppelt gebucht wird.",
       "checksTitle": "Prüfliste",
       "blockers": {
+        "year_started": "{count, plural, one {# Buchung} other {# Buchungen}} der doppelten Buchhaltung im laufenden Geschäftsjahr",
+        "open_years": "{count, plural, one {# früheres Geschäftsjahr ist} other {# frühere Geschäftsjahre sind}} noch offen (zuerst abschliessen):",
         "receivables": "{count, plural, one {# offene Kundenrechnung} other {# offene Kundenrechnungen}} (Debitoren, inkl. Mahnungen): {amount}",
         "fees": "{count, plural, one {# Rechnung} other {# Rechnungen}} mit offenen Mahngebühren: {amount}",
         "payables": "{count, plural, one {# offene Lieferantenrechnung} other {# offene Lieferantenrechnungen}} (Kreditoren): {amount}",
@@ -1036,19 +1036,12 @@
       "consequences": "Ab {date} führt das Buch ein einfaches Kassenbuch: Bilanz, Journal und Abgrenzungen entfallen für die kommenden Jahre, Rechnungen buchen erst die Zahlung. Frühere Jahre bleiben mit Bilanz, Erfolgsrechnung und Journal lesbar.",
       "understood": "Ich habe verstanden",
       "submit": "Umstellen",
-      "submitPlan": "Umstellung planen",
-      "cancelPlan": "Planung aufheben",
-      "done": "Das Buch führt jetzt ein Kassenbuch.",
-      "planned": "Umstellung auf das Kassenbuch ab {date} geplant.",
-      "cancelled": "Geplante Umstellung aufgehoben.",
-      "plannedBadge": "Kassenbuch ab {date}",
+      "done": "Das Buch führt ab {date} ein Kassenbuch.",
       "sinceBadge": "Kassenbuch seit {date}",
       "errors": {
         "blocked": "Die Umstellung ist blockiert – siehe Prüfliste.",
         "not_understood": "Bitte «Ich habe verstanden» bestätigen.",
         "already_cashbook": "Das Buch führt schon ein Kassenbuch.",
-        "already_planned": "Die Umstellung ist schon geplant.",
-        "not_planned": "Es ist keine Umstellung geplant.",
         "book_archived": "Ein archiviertes Buch kann nicht umgestellt werden.",
         "generic": "Die Umstellung hat nicht geklappt."
       }

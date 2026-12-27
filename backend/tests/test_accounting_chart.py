@@ -173,6 +173,18 @@ def test_disable_keeps_data(db):
     tenant = _tenant(db, "Ausschalten")
     _enable(db, tenant, chart="verein")
     count = db.scalar(select(func.count()).select_from(LedgerAccount).where(LedgerAccount.tenant_id == tenant.id))
+    # 1.19: solange ein Buch doppelt geführt wird, nur über den Rückweg aufs Kassenbuch (sonst buchte es unsichtbar weiter)
+    with pytest.raises(HTTPException) as exc:
+        routes.put_accounting_settings(AccountingSettingsWrite(enabled=False), db=db, user=_admin(tenant.id))
+    assert exc.value.detail["code"] == "books_double"
+    assert db.get(TenantFinanceSettings, tenant.id).accounting_enabled is True
+    from app.models.entities import FinanceBook
+
+    from app.services import finance_method_back_service
+
+    for book in db.scalars(select(FinanceBook).where(FinanceBook.tenant_id == tenant.id)).all():
+        finance_method_back_service.request(db, book, understood=True, actor_user_id=_admin(tenant.id).user_id)
+    db.flush()
     routes.put_accounting_settings(AccountingSettingsWrite(enabled=False), db=db, user=_admin(tenant.id))
     assert db.get(TenantFinanceSettings, tenant.id).accounting_enabled is False
     assert db.scalar(select(func.count()).select_from(LedgerAccount).where(LedgerAccount.tenant_id == tenant.id)) == count

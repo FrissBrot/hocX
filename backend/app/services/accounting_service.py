@@ -155,8 +155,10 @@ def update_settings(
         # Sicherer Weg (1.19): Ausschalten nur, wenn kein Buch mehr doppelt geführt wird. Vorher lief ein doppisches Buch
         # unsichtbar weiter (Rechnungen buchten Debitoren, Journal/Berichte gesperrt). Rückweg je Buch:
         # finance_method_back_service (Prüfliste, Jahresbeginn).
-        double = db.scalar(select(func.count()).select_from(FinanceBook).where(
-            FinanceBook.tenant_id == tenant_id, FinanceBook.method == "double", FinanceBook.is_archived.is_(False)))
+        # Bücher sperren (FOR SHARE): ein gleichzeitiges Umstellen auf doppelt kann nicht durchrutschen
+        double = len(db.scalars(select(FinanceBook.id).where(
+            FinanceBook.tenant_id == tenant_id, FinanceBook.method == "double", FinanceBook.is_archived.is_(False)
+        ).with_for_update(read=True)).all())
         if double:
             raise LedgerError("Zuerst jedes Buch auf das Kassenbuch umstellen.", code="books_double")
     if enabled:

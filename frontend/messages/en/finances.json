@@ -1014,14 +1014,14 @@
     },
     "methodBack": {
       "menu": "Switch to cash book",
-      "menuPlanned": "Switch to cash book (planned)",
       "title": "Change method: {book} → cash book",
       "loading": "Checking …",
       "effectiveNow": "Applies from {date} (start of financial year {year}): the current year has no double-entry booking yet.",
-      "effectiveNext": "Switching is only possible for the next financial year: applies from {date} ({year}). Until then the book stays double-entry; hocX switches on that date after checking again.",
-      "plannedState": "Switch to the cash book planned from {date}. hocX checks again on that date; if something blocks it, the book stays double-entry.",
+      "effectiveNext": "Switching is only possible for a later financial year: from {date} ({year}) at the earliest. The current year already has double-entry bookings. Close this year and switch at the start of the next one before any double-entry booking is made there.",
       "checksTitle": "Checklist",
       "blockers": {
+        "year_started": "{count, plural, one {# double-entry booking} other {# double-entry bookings}} in the current financial year",
+        "open_years": "{count, plural, one {# earlier financial year is} other {# earlier financial years are}} still open (close first):",
         "receivables": "{count, plural, one {# open customer invoice} other {# open customer invoices}} (receivables, incl. reminders): {amount}",
         "fees": "{count, plural, one {# invoice} other {# invoices}} with open reminder fees: {amount}",
         "payables": "{count, plural, one {# open supplier invoice} other {# open supplier invoices}} (payables): {amount}",
@@ -1036,19 +1036,12 @@
       "consequences": "From {date} the book is a simple cash book: balance sheet, journal and accruals no longer apply for the coming years, invoices are only booked when paid. Earlier years stay readable with balance sheet, income statement and journal.",
       "understood": "I understand",
       "submit": "Switch",
-      "submitPlan": "Plan the switch",
-      "cancelPlan": "Cancel the plan",
-      "done": "The book is now a cash book.",
-      "planned": "Switch to the cash book planned from {date}.",
-      "cancelled": "Planned switch cancelled.",
-      "plannedBadge": "Cash book from {date}",
+      "done": "The book is a cash book from {date}.",
       "sinceBadge": "Cash book since {date}",
       "errors": {
         "blocked": "The switch is blocked – see the checklist.",
         "not_understood": "Please confirm “I understand”.",
         "already_cashbook": "The book is already a cash book.",
-        "already_planned": "The switch is already planned.",
-        "not_planned": "No switch is planned.",
         "book_archived": "An archived book cannot be switched.",
         "generic": "The switch did not work."
       }

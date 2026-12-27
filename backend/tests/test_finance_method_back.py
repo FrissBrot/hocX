@@ -67,6 +67,14 @@ def _fingerprint(db, book) -> tuple:
     return lines, balances, years
 
 
+def _close_before(db, book, admin, start: date) -> None:
+    """Alle Geschäftsjahre vor ``start`` der Reihe nach abschliessen (vorzeitiger Abschluss ist erlaubt)."""
+    for year in db.scalars(select(FiscalYear).where(FiscalYear.book_id == book.id, FiscalYear.start_date < start,
+                                                    FiscalYear.status == "open").order_by(FiscalYear.start_date)).all():
+        fiscal_year_service.close_year(db, book.tenant_id, book.id, year.public_id, actor_user_id=admin.user_id, today=swiss_today())
+    db.flush()
+
+
 def _current_year(db, book) -> FiscalYear:
     today = swiss_today()
     fiscal_year_service.ensure_years(db, book.tenant_id, book.id, upto=today)
@@ -83,32 +91,107 @@ def test_immediate_switch_changes_nothing_and_locks_journal(db):
     last_year = year.start_date - timedelta(days=10)
     _journal(db, book, admin, last_year, [("prepaid_expenses", 5_000, 0), ("material", 0, 5_000)])
     _journal(db, book, admin, last_year, [("material", 5_000, 0), ("prepaid_expenses", 0, 5_000)])
+    # Offenes Vorjahr blockiert (dort entstünden sonst wieder Bilanzsalden, Finanz-Review H2)
+    state = routes.check_method_back(book_id=book.public_id, db=db, user=admin)
+    assert not state.allowed and [b.code for b in state.blockers] == ["open_years"]
+    _close_before(db, book, admin, year.start_date)
     before = _fingerprint(db, book)
     state = routes.check_method_back(book_id=book.public_id, db=db, user=admin)
     assert state.immediate and state.allowed and state.effective_from == year.start_date and state.blockers == []
-    assert state.open_years_before >= 1
+    assert state.closed_years >= 1 and state.open_years_before == 0
     result = routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
-    assert result.immediate and not result.planned
+    assert result.immediate
     db.expire_all()
     fresh = db.get(FinanceBook, book.id)
-    assert (fresh.method, fresh.cashbook_since, fresh.cashbook_planned_from) == ("cashbook", year.start_date, None)
+    assert (fresh.method, fresh.cashbook_since) == ("cashbook", year.start_date)
     assert _fingerprint(db, fresh) == before  # Salden vor = nach, nichts umgebucht
     # Hand-Nachrechnung: Ertrag 123.45, Abgrenzung 0
     assert db.scalar(text("SELECT sum(credit_rappen - debit_rappen) FROM ledger_line WHERE book_id = :b AND ledger_account_id = :a"),
                      {"b": book.id, "a": _acc(db, book.id, "member_fees").id}) == 12_345
-    # Ab dem Stichtag keine Journalbuchung mehr (DB), davor weiter möglich (Abschlussbuchungen im Vorjahr)
+    assert db.scalar(text("SELECT coalesce(sum(debit_rappen - credit_rappen), 0) FROM ledger_line WHERE book_id = :b "
+                          "AND ledger_account_id = :a"), {"b": book.id, "a": _acc(db, book.id, "prepaid_expenses").id}) == 0
+    # Ab dem Stichtag keine Journalbuchung mehr (DB)
     nested = db.begin_nested()
     with pytest.raises(DBAPIError) as exc:
         _journal(db, fresh, admin, swiss_today(), [("prepaid_expenses", 100, 0), ("material", 0, 100)])
     assert "HX030" in str(exc.value)
     nested.rollback()
-    _journal(db, fresh, admin, last_year, [("prepaid_expenses", 100, 0), ("material", 0, 100)])
+    # Stichtag eines Kassenbuchs ist fest
+    nested = db.begin_nested()
+    with pytest.raises(DBAPIError):
+        db.execute(text("UPDATE finance_book SET cashbook_since = :d WHERE id = :b"), {"d": date(2100, 1, 1), "b": book.id})
+    nested.rollback()
     # Kassenbuch-Buchungen laufen weiter
     _cash(db, bank, 500, "member_fees")
     assert svc.violations(db) == 0
     audit = db.execute(text("SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'finance_book.method_switched'"),
                        {"t": tenant.id}).scalar()
     assert audit == 1
+
+
+def test_db_guard_refuses_switch_with_balance_or_invalid_date(db):
+    """Der Buch-Schutz selbst (unabhängig vom Dienst): Saldo auf einem Bilanzkonto, Stichtag kein Jahresbeginn oder offenes
+    Vorjahr -> keine Umstellung."""
+    tenant, bank, book, admin = setup_book(db, "MB Schutz")
+    admin = _admin(admin)
+    year = _current_year(db, book)
+    last = year.start_date - timedelta(days=5)
+    _journal(db, book, admin, last, [("prepaid_expenses", 700, 0), ("material", 0, 700)])
+    for since in (year.start_date, year.start_date + timedelta(days=1)):
+        nested = db.begin_nested()
+        with pytest.raises(DBAPIError):
+            db.execute(text("UPDATE finance_book SET method = 'cashbook', cashbook_since = :d WHERE id = :b"), {"d": since, "b": book.id})
+        nested.rollback()
+    _journal(db, book, admin, last, [("material", 700, 0), ("prepaid_expenses", 0, 700)])
+    nested = db.begin_nested()
+    with pytest.raises(DBAPIError):  # Vorjahr noch offen
+        db.execute(text("UPDATE finance_book SET method = 'cashbook', cashbook_since = :d WHERE id = :b"), {"d": year.start_date, "b": book.id})
+    nested.rollback()
+    _close_before(db, book, admin, year.start_date)
+    db.execute(text("UPDATE finance_book SET method = 'cashbook', cashbook_since = :d WHERE id = :b"), {"d": year.start_date, "b": book.id})
+
+
+def test_current_year_with_double_bookings_blocks(db):
+    tenant, bank, book, admin = setup_book(db, "MB Laufend")
+    admin = _admin(admin)
+    year = _current_year(db, book)
+    _close_before(db, book, admin, year.start_date)
+    _journal(db, book, admin, swiss_today(), [("prepaid_expenses", 300, 0), ("material", 0, 300)])
+    _journal(db, book, admin, swiss_today(), [("material", 300, 0), ("prepaid_expenses", 0, 300)])
+    state = routes.check_method_back(book_id=book.public_id, db=db, user=admin)
+    assert not state.immediate and not state.allowed and state.effective_from == year.end_date + timedelta(days=1)
+    assert state.blockers[0].code == "year_started" and state.blockers[0].count == 2
+    with pytest.raises(HTTPException) as exc:
+        routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
+    assert exc.value.detail["code"] == "blocked" and db.get(FinanceBook, book.id).method == "double"
+
+
+def test_double_era_invoice_frozen_after_switch(db):
+    """Finanz-Review H1: eine bezahlte Rechnung aus der Doppel-Zeit lässt sich im Kassenbuch nicht mehr gutschreiben,
+    stornieren oder neu bezahlen (sonst Ertrag doppelt / Debitoren offen). Hand: Ertrag 49.95 bleibt genau einmal."""
+    from app.services import invoice_service
+
+    tenant, bank, book, admin = setup_book(db, "MB Rechnung")
+    admin = _admin(admin)
+    year = _current_year(db, book)
+    invoice = make_open_invoice(db, book, admin, amount_rappen=4_995, overdue_days=400)
+    assert invoice.issue_date < year.start_date
+    fiscal_year_service.ensure_years(db, tenant.id, book.id, upto=swiss_today(), since=invoice.issue_date)
+    invoice_service.add_payment(db, invoice, actor_user_id=admin.user_id, amount_rappen=4_995, paid_on=invoice.issue_date,
+                                finance_account_public_id=bank.public_id)
+    db.flush()
+    _close_before(db, book, admin, year.start_date)
+    routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
+    income = _acc(db, book.id, "member_fees").id
+    before = db.scalar(text("SELECT sum(credit_rappen - debit_rappen) FROM ledger_line WHERE book_id = :b AND ledger_account_id = :a"),
+                       {"b": book.id, "a": income})
+    assert before == 4_995
+    db.refresh(invoice)
+    with pytest.raises(invoice_service.InvoiceError) as exc:
+        invoice_service.credit_invoice(db, invoice, actor_user_id=admin.user_id, amount_rappen=4_995, reason="Test")
+    assert exc.value.code == "double_era_invoice"
+    assert db.scalar(text("SELECT sum(credit_rappen - debit_rappen) FROM ledger_line WHERE book_id = :b AND ledger_account_id = :a"),
+                     {"b": book.id, "a": income}) == 4_995
 
 
 def test_blockers_open_invoice_and_balance(db):
@@ -144,88 +227,11 @@ def test_not_understood_rights_and_foreign_tenant(db):
     _other, _ob, _obook, other_admin = setup_book(db, "MB Fremd")
     for call in (lambda: routes.check_method_back(book_id=book.public_id, db=db, user=_admin(other_admin)),
                  lambda: routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db,
-                                                    user=_admin(other_admin)),
-                 lambda: routes.cancel_method_back(book_id=book.public_id, db=db, user=_admin(other_admin))):
+                                                    user=_admin(other_admin))):
         with pytest.raises(HTTPException) as exc:
             call()
         assert exc.value.status_code == 404
     assert db.get(FinanceBook, book.id).method == "double"
-
-
-def _no_tx(db, monkeypatch):
-    """Der Job committet bzw. verwirft je Buch; im Test bleibt alles in der Testtransaktion (Savepoint je Buch)."""
-    monkeypatch.setattr(db, "commit", db.flush)
-    monkeypatch.setattr(db, "rollback", lambda: None)
-
-
-def test_planned_switch_applied_by_job_and_blocked_stays(db, monkeypatch):
-    tenant, bank, book, admin = setup_book(db, "MB Geplant")
-    admin = _admin(admin)
-    year = _current_year(db, book)
-    today = swiss_today()
-    # Doppelte Buchung im laufenden Jahr, ausgeglichen -> erst aufs nächste Jahr
-    _journal(db, book, admin, today, [("prepaid_expenses", 2_000, 0), ("material", 0, 2_000)])
-    _journal(db, book, admin, today, [("material", 2_000, 0), ("prepaid_expenses", 0, 2_000)])
-    result = routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
-    nxt = year.end_date + timedelta(days=1)
-    assert result.planned and not result.immediate and result.effective_from == nxt
-    assert db.get(FinanceBook, book.id).method == "double"
-    with pytest.raises(HTTPException) as exc:
-        routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
-    assert exc.value.detail["code"] == "already_planned"
-    before = _fingerprint(db, book)
-    # Vor dem Stichtag tut der Job nichts
-    _no_tx(db, monkeypatch)
-    assert svc.apply_due(db, today=today).applied == 0
-    # Am Stichtag: neue offene Rechnung blockiert -> Planung bleibt, Lauf meldet es
-    make_open_invoice(db, book, admin, amount_rappen=1_000)
-    db.flush()
-    blocked = svc.apply_due(db, today=nxt)
-    assert blocked.blocked == 1 and blocked.applied == 0
-    fresh = db.get(FinanceBook, book.id)
-    assert fresh.method == "double" and fresh.cashbook_planned_from == nxt
-
-
-def test_planned_switch_applied_on_due_date(db, monkeypatch):
-    tenant, bank, book, admin = setup_book(db, "MB Stichtag")
-    admin = _admin(admin)
-    year = _current_year(db, book)
-    today = swiss_today()
-    _journal(db, book, admin, today, [("prepaid_expenses", 2_000, 0), ("material", 0, 2_000)])
-    _journal(db, book, admin, today, [("material", 2_000, 0), ("prepaid_expenses", 0, 2_000)])
-    routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
-    nxt = year.end_date + timedelta(days=1)
-    before = _fingerprint(db, book)
-    _no_tx(db, monkeypatch)
-    applied = svc.apply_due(db, today=nxt)
-    assert applied.applied == 1 and applied.books == [book.public_id]
-    fresh = db.get(FinanceBook, book.id)
-    assert (fresh.method, fresh.cashbook_since, fresh.cashbook_planned_from) == ("cashbook", nxt, None)
-    assert _fingerprint(db, fresh) == before
-
-
-def test_cancel_plan_and_reswitch_to_double_clears_marker(db):
-    tenant, bank, book, admin = setup_book(db, "MB Aufheben")
-    admin = _admin(admin)
-    today = swiss_today()
-    _journal(db, book, admin, today, [("prepaid_expenses", 300, 0), ("material", 0, 300)])
-    _journal(db, book, admin, today, [("material", 300, 0), ("prepaid_expenses", 0, 300)])
-    routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
-    routes.cancel_method_back(book_id=book.public_id, db=db, user=admin)
-    assert db.get(FinanceBook, book.id).cashbook_planned_from is None
-    with pytest.raises(HTTPException) as exc:
-        routes.cancel_method_back(book_id=book.public_id, db=db, user=admin)
-    assert exc.value.detail["code"] == "not_planned"
-    # Kassenbuch -> doppelt (Hinweg) löscht eine frühere Kassenbuch-Marke
-    db.execute(text("UPDATE finance_book SET method = 'cashbook', cashbook_since = :d WHERE id = :b"),
-               {"d": today + timedelta(days=1), "b": book.id})
-    db.expire_all()
-    from app.services import accounting_service
-
-    accounting_service.switch_book_to_double(db, db.get(FinanceBook, book.id), chart="jugendverein", money_numbers=None,
-                                             actor_user_id=admin.user_id)
-    fresh = db.get(FinanceBook, book.id)
-    assert fresh.method == "double" and fresh.cashbook_since is None
 
 
 def test_org_switch_off_only_without_double_books(db):
@@ -282,3 +288,41 @@ def test_property_balance_blocker_matches_reference(db):
             nested.rollback()
 
     run()
+
+
+
+
+def test_unarchive_double_book_needs_accounting_on(db):
+    """Security-Review M2: ein doppisches Buch lässt sich bei ausgeschalteter Buchhaltung nicht wieder aktivieren."""
+    from app.services import finance_book_service
+
+    tenant, bank, book, admin = setup_book(db, "MB Archiv")
+    admin = _admin(admin)
+    other = finance_book_service.create_book(db, tenant.id, name="Lager", method="double", chart="verein", currency=None,
+                                             actor_user_id=admin.user_id)
+    db.flush()
+    finance_book_service.set_archived(db, tenant.id, other, archived=True, actor_user_id=admin.user_id)
+    _close_before(db, book, admin, _current_year(db, book).start_date)
+    routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
+    accounting_routes.put_accounting_settings(AccountingSettingsWrite(enabled=False), db=db, user=admin)
+    with pytest.raises(finance_book_service.BookError) as exc:
+        finance_book_service.set_archived(db, tenant.id, other, archived=False, actor_user_id=admin.user_id)
+    assert exc.value.code == "accounting_disabled"
+
+
+def test_consistency_job_reports_violation(db, monkeypatch):
+    tenant, bank, book, admin = setup_book(db, "MB Lauf")
+    admin = _admin(admin)
+    assert svc.run_job.__name__ == "run_job"
+    monkeypatch.setattr(db, "rollback", lambda: None)
+    assert svc.run_job(db) == {"violations": 0}
+    db.execute(text("ALTER TABLE ledger_entry DISABLE TRIGGER trg_ledger_entry_cashbook_guard"))
+    try:
+        year = _current_year(db, book)
+        _close_before(db, book, admin, year.start_date)
+        routes.request_method_back(book_id=book.public_id, payload=MethodBackRequest(understood=True), db=db, user=admin)
+        _journal(db, db.get(FinanceBook, book.id), admin, swiss_today(), [("prepaid_expenses", 1, 0), ("material", 0, 1)])
+    finally:
+        db.execute(text("ALTER TABLE ledger_entry ENABLE TRIGGER trg_ledger_entry_cashbook_guard"))
+    with pytest.raises(svc.MethodConsistencyError):
+        svc.run_job(db)

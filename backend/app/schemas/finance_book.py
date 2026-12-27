@@ -38,7 +38,6 @@ class FinanceBookRead(BaseModel):
     created_at: datetime
     # Rückweg doppelt -> Kassenbuch (1.19): erster Tag im Kassenbuch bzw. geplante Umstellung
     cashbook_since: date | None = None
-    cashbook_planned_from: date | None = None
 
 
 class MethodBackBlockerRead(BaseModel):
@@ -53,7 +52,6 @@ class MethodBackCheckRead(BaseModel):
     effective_from: date
     effective_label: str
     immediate: bool
-    planned: bool
     allowed: bool
     blockers: list[MethodBackBlockerRead]
     closed_years: int

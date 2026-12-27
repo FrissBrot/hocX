@@ -2594,7 +2594,6 @@ class FinanceBook(Base):
         CheckConstraint("method IN ('cashbook', 'double')", name="ck_finance_book_method"),
         CheckConstraint("chart IS NULL OR chart IN ('jugendverein', 'verein')", name="ck_finance_book_chart"),
         CheckConstraint("method <> 'double' OR chart IS NOT NULL", name="ck_finance_book_double_chart"),
-        CheckConstraint("cashbook_planned_from IS NULL OR method = 'double'", name="ck_finance_book_cashbook_plan"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2650,12 +2649,9 @@ class FinanceBook(Base):
     # Einmal-Job finance_opening_backfill (2190): offene Posten dieses doppischen Buchs noch zu eröffnen (Bestand vor 1.19)
     opening_due: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Rückweg doppelt -> Kassenbuch (1.19, finance_method_back_service): erster Tag im Kassenbuch nach einer Umstellung
-    # (frühere Jahre bleiben doppelt; ab hier keine Buchung der doppelten Buchhaltung, Trigger HX030) bzw. geplante
-    # Umstellung auf den Beginn des nächsten Geschäftsjahrs (Job finance_method_switch).
+    # (Geschäftsjahr-Beginn; frühere, abgeschlossene Jahre bleiben doppelt; ab hier keine Buchung der doppelten
+    # Buchhaltung, Trigger HX030).
     cashbook_since: Mapped[date | None] = mapped_column(Date)
-    cashbook_planned_from: Mapped[date | None] = mapped_column(Date)
-    cashbook_planned_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
-    cashbook_planned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -3306,7 +3302,7 @@ class ProjectBudget(Base):
     **Ist** rechnet der Dienst unabhängig aus den Hauptbuch-Zeilen dieses Anlasses
     (``ledger_line.event_id``, 1710) desselben Buchs und Jahres, nie aus diesen Tabellen. Der Guard
     ``hocx_project_budget_guard`` erzwingt Termin im selben Mandanten (HX020, keine Cross-Tenant-
-    Termine) und Geschäftsjahr im selben Buch (HX030). RLS ``tenant_isolation``."""
+    Termine) und Geschäftsjahr im selben Buch (HX021). RLS ``tenant_isolation``."""
 
     __tablename__ = "project_budget"
     __table_args__ = (
@@ -3381,7 +3377,7 @@ class TaskPackageBudget(Base):
     unabhängig aus den Hauptbuch-Zeilen dieses Aufgabenpakets
     (``COALESCE(ledger_line.task_package_id, finance_transaction.task_package_id)``, 1890) desselben
     Buchs und Jahres, nie aus diesen Tabellen. Der Guard ``hocx_task_package_budget_guard`` erzwingt
-    Aufgabenpaket im selben Mandanten (HX023), Geschäftsjahr im selben Buch (HX030) und Buch im selben
+    Aufgabenpaket im selben Mandanten (HX023), Geschäftsjahr im selben Buch (HX021) und Buch im selben
     Mandanten (HX022). RLS ``tenant_isolation``."""
 
     __tablename__ = "task_package_budget"

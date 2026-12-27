@@ -234,7 +234,7 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false, accountin
         ? [{ label: t("books.methodSwitch.menu"), onClick: () => setSwitching(book) }]
         : []),
       ...(!book.is_archived && book.method === "double"
-        ? [{ label: book.cashbook_planned_from ? t("books.methodBack.menuPlanned") : t("books.methodBack.menu"), onClick: () => setSwitchingBack(book) }]
+        ? [{ label: t("books.methodBack.menu"), onClick: () => setSwitchingBack(book) }]
         : []),
       ...(book.is_default
         ? []
@@ -263,7 +263,6 @@ export function FinanceBooksSettings({ initialBooks, readOnly = false, accountin
             <td>
               {book.is_default ? <Badge variant="info">{t("books.defaultBadge")}</Badge> : null}
               {book.is_archived ? <Badge variant="neutral">{t("books.archivedBadge")}</Badge> : null}
-              {book.cashbook_planned_from ? <Badge variant="warning">{t("books.methodBack.plannedBadge", { date: formatDate(book.cashbook_planned_from) })}</Badge> : null}
               {book.method === "cashbook" && book.cashbook_since ? <Badge variant="neutral">{t("books.methodBack.sinceBadge", { date: formatDate(book.cashbook_since) })}</Badge> : null}
             </td>
             <td>{canWrite ? rowActions(book) : null}</td>

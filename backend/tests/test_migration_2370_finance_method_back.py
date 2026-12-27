@@ -53,8 +53,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
     # Qualitätsregel Finanzen 10: Bücher und Hauptbuch vorher = nachher; neue Spalten leer
     assert _fingerprint(engine, ids) == ids["fingerprint"]
     with engine.connect() as conn:
-        row = conn.execute(text("SELECT count(*) FROM finance_book WHERE tenant_id = :t AND (cashbook_since IS NOT NULL "
-                                "OR cashbook_planned_from IS NOT NULL)"), {"t": ids["t"]}).scalar_one()
+        row = conn.execute(text("SELECT count(*) FROM finance_book WHERE tenant_id = :t AND cashbook_since IS NOT NULL"), {"t": ids["t"]}).scalar_one()
         assert row == 0
         assert conn.execute(text("SELECT count(*) FROM pg_trigger WHERE tgname = 'trg_ledger_entry_cashbook_guard'")).scalar_one() == 1
     with engine.connect() as conn:

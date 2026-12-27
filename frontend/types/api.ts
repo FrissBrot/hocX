@@ -3266,9 +3266,8 @@ export type FinanceBook = {
   is_default: boolean;
   is_archived: boolean;
   created_at: string;
-  /** Rückweg doppelt -> Kassenbuch (1.19): erster Tag im Kassenbuch bzw. geplante Umstellung. */
+  /** Rückweg doppelt -> Kassenbuch (1.19): erster Tag im Kassenbuch. */
   cashbook_since?: string | null;
-  cashbook_planned_from?: string | null;
 };
 
 export type MethodBackCheck = {
@@ -3276,9 +3275,8 @@ export type MethodBackCheck = {
   effective_from: string;
   effective_label: string;
   immediate: boolean;
-  planned: boolean;
   allowed: boolean;
-  blockers: { code: "receivables" | "fees" | "payables" | "credits" | "balances" | "future_entries"; count: number; amount_rappen: number; details: string[] }[];
+  blockers: { code: "year_started" | "open_years" | "receivables" | "fees" | "payables" | "credits" | "balances" | "future_entries"; count: number; amount_rappen: number; details: string[] }[];
   closed_years: number;
   open_years_before: number;
 };

@@ -10,7 +10,7 @@ import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceBook, MethodBackCheck } from "@/types/api";
 
-const KNOWN_ERRORS = new Set(["blocked", "not_understood", "already_cashbook", "already_planned", "not_planned", "book_archived"]);
+const KNOWN_ERRORS = new Set(["blocked", "not_understood", "already_cashbook", "book_archived"]);
 
 function errorCode(error: unknown): string {
   return error instanceof ApiError && error.detail && typeof error.detail === "object" && "code" in error.detail
@@ -19,8 +19,8 @@ function errorCode(error: unknown): string {
 }
 
 /**
- * «Doppelte Buchhaltung → Kassenbuch» (1.19, Mockup Nr. 91 Fassung 2): nur auf einen Jahresbeginn (sofort, wenn das
- * laufende Jahr noch keine Buchung der doppelten Buchhaltung hat, sonst geplant auf das nächste Geschäftsjahr), Prüfliste
+ * «Doppelte Buchhaltung → Kassenbuch» (1.19, Mockup Nr. 91 Fassung 2): nur auf einen Jahresbeginn (Beginn des laufenden
+ * Jahres, wenn alle Vorjahre abgeschlossen sind und das Jahr noch keine Buchung der doppelten Buchhaltung hat), Prüfliste
  * was entgegensteht (blockiert bis erledigt), Folgen in zwei Sätzen, Pflicht-Häkchen «Ich habe verstanden». Der Server
  * prüft alles erneut; nichts wird umgebucht.
  */
@@ -60,7 +60,7 @@ export function MethodBackModal({ book, onClose, onDone }: { book: FinanceBook |
       const result = await browserApiFetch<MethodBackCheck>(`/api/finance/books/${book.id}/method-back`, {
         method: "POST", body: JSON.stringify({ understood }),
       });
-      showToast(result.planned ? t("planned", { date: formatDate(result.effective_from) }) : t("done"), "success");
+      showToast(t("done", { date: formatDate(result.effective_from) }), "success");
       onDone();
     } catch (error) {
       const code = errorCode(error);
@@ -70,22 +70,6 @@ export function MethodBackModal({ book, onClose, onDone }: { book: FinanceBook |
     }
   }
 
-  async function cancelPlan() {
-    if (!book || busy) return;
-    setBusy(true);
-    try {
-      await browserApiFetch(`/api/finance/books/${book.id}/method-back`, { method: "DELETE" });
-      showToast(t("cancelled"), "success");
-      onDone();
-    } catch (error) {
-      const code = errorCode(error);
-      showToast(KNOWN_ERRORS.has(code) ? t(`errors.${code}`) : t("errors.generic"), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const planned = check?.planned ?? false;
   return (
     <Modal
       open={book !== null}
@@ -95,13 +79,9 @@ export function MethodBackModal({ book, onClose, onDone }: { book: FinanceBook |
       footer={
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{tCommon("cancel")}</button>
-          {planned ? (
-            <button type="button" className="button-danger" disabled={busy} onClick={() => void cancelPlan()}>{t("cancelPlan")}</button>
-          ) : (
-            <button type="button" className="button-primary" disabled={busy || !check || !check.allowed || !understood} onClick={() => void submit()}>
-              {check && !check.immediate ? t("submitPlan") : t("submit")}
-            </button>
-          )}
+          <button type="button" className="button-primary" disabled={busy || !check || !check.allowed || !understood} onClick={() => void submit()}>
+            {t("submit")}
+          </button>
         </div>
       }
     >
@@ -109,9 +89,7 @@ export function MethodBackModal({ book, onClose, onDone }: { book: FinanceBook |
       {!failed && !check ? <p className="muted">{t("loading")}</p> : null}
       {check ? (
         <div className="grid method-back">
-          {planned ? (
-            <StatusBanner tone={check.allowed ? "info" : "warning"} message={t("plannedState", { date: formatDate(check.effective_from) })} />
-          ) : check.immediate ? (
+          {check.immediate ? (
             <StatusBanner tone="info" message={t("effectiveNow", { date: formatDate(check.effective_from), year: check.effective_label })} />
           ) : (
             <StatusBanner tone="warning" message={t("effectiveNext", { date: formatDate(check.effective_from), year: check.effective_label })} />
@@ -132,12 +110,10 @@ export function MethodBackModal({ book, onClose, onDone }: { book: FinanceBook |
           </section>
           {!check.allowed ? <StatusBanner tone="warning" message={t("blockedHint")} /> : null}
           <p>{t("consequences", { date: formatDate(check.effective_from) })}</p>
-          {!planned ? (
-            <label className="checkbox-row">
-              <input type="checkbox" checked={understood} disabled={!check.allowed} onChange={(event) => setUnderstood(event.target.checked)} />
-              <span>{t("understood")}</span>
-            </label>
-          ) : null}
+          <label className="checkbox-row">
+            <input type="checkbox" checked={understood} disabled={!check.allowed} onChange={(event) => setUnderstood(event.target.checked)} />
+            <span>{t("understood")}</span>
+          </label>
         </div>
       ) : null}
     </Modal>

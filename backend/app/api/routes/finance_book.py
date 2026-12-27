@@ -46,7 +46,7 @@ def _read(book: FinanceBook) -> FinanceBookRead:
     return FinanceBookRead(
         id=book.public_id, name=book.name, method=book.method, chart=book.chart, currency=book.currency,
         is_default=book.is_default, is_archived=book.is_archived, created_at=book.created_at,
-        cashbook_since=book.cashbook_since, cashbook_planned_from=book.cashbook_planned_from,
+        cashbook_since=book.cashbook_since,
     )
 
 
@@ -274,11 +274,14 @@ def _back_error(exc: finance_method_back_service.MethodBackError) -> HTTPExcepti
     return HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)})
 
 
-def _back_read(result: finance_method_back_service.BackCheck) -> MethodBackCheckRead:
+def _back_read(result: finance_method_back_service.BackCheck, user: CurrentUser) -> MethodBackCheckRead:
+    # Belegnummern der Lieferantenrechnungen nur mit Zugang zu den Geschäftspartnern (wie deren Routen), sonst nur Zahlen
+    partners = user.can(P.PARTNERS_READ) and user.has_feature("business_partners", write=False)
     return MethodBackCheckRead(
         book_id=result.book.public_id, effective_from=result.effective_from, effective_label=result.effective_label,
-        immediate=result.immediate, planned=result.book.cashbook_planned_from is not None, allowed=result.allowed,
-        blockers=[MethodBackBlockerRead(code=b.code, count=b.count, amount_rappen=b.amount_rappen, details=b.details)
+        immediate=result.immediate, allowed=result.allowed,
+        blockers=[MethodBackBlockerRead(code=b.code, count=b.count, amount_rappen=b.amount_rappen,
+                                        details=b.details if b.code != "payables" or partners else [])
                   for b in result.blockers],
         closed_years=result.closed_years, open_years_before=result.open_years_before,
     )
@@ -290,7 +293,7 @@ def check_method_back(book_id: uuid.UUID, db: Session = Depends(get_db), user: C
     _back_access(user)
     book = _book_or_404(db, user, book_id)
     try:
-        return _back_read(finance_method_back_service.check(db, book))
+        return _back_read(finance_method_back_service.check(db, book), user)
     except finance_method_back_service.MethodBackError as exc:
         raise _back_error(exc) from exc
 
@@ -299,8 +302,8 @@ def check_method_back(book_id: uuid.UUID, db: Session = Depends(get_db), user: C
 def request_method_back(
     book_id: uuid.UUID, payload: MethodBackRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
-    """Auf das Kassenbuch umstellen (sofort zum Beginn des laufenden Jahres) bzw. auf den nächsten Jahresbeginn planen.
-    Blockiert, solange die Prüfliste etwas meldet. Nichts wird umgebucht. Auditiert."""
+    """Auf das Kassenbuch umstellen, gültig ab Beginn des laufenden Geschäftsjahrs. Blockiert, solange die Prüfliste etwas
+    meldet (u. a. offene Vorjahre, doppische Buchungen im laufenden Jahr). Nichts wird umgebucht. Auditiert."""
     _back_access(user)
     book = _book_or_404(db, user, book_id)
     try:
@@ -311,22 +314,11 @@ def request_method_back(
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Method could not be switched") from exc
-    action = "finance_book.method_switched" if result.immediate else "finance_book.method_switch_planned"
-    audit.log(db, action=action, actor=user, entity_type="finance_book", entity_id=result.book.id,
-              details={"method": "cashbook", "from": result.effective_from.isoformat()}, commit=False)
-    db.commit()
-    return _back_read(result)
-
-
-@router.delete("/finance/books/{book_id}/method-back", status_code=status.HTTP_204_NO_CONTENT)
-def cancel_method_back(book_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Geplante Umstellung auf das Kassenbuch aufheben."""
-    _back_access(user)
-    book = _book_or_404(db, user, book_id)
     try:
-        finance_method_back_service.cancel(db, book, actor_user_id=user.user_id)
-    except finance_method_back_service.MethodBackError as exc:
-        raise _back_error(exc) from exc
-    audit.log(db, action="finance_book.method_switch_cancelled", actor=user, entity_type="finance_book", entity_id=book.id,
-              details={"method": "cashbook"}, commit=False)
-    db.commit()
+        audit.log(db, action="finance_book.method_switched", actor=user, entity_type="finance_book", entity_id=result.book.id,
+                  details={"method": "cashbook", "cashbook_since": result.effective_from.isoformat()}, commit=False)
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Method could not be switched") from exc
+    return _back_read(result, user)

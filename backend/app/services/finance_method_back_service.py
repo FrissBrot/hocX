@@ -1,22 +1,23 @@
 """Methode eines Finanzbuchs zurückstellen: doppelte Buchhaltung -> Kassenbuch (1.19, Mockup Nr. 91 Fassung 2).
 
-Regeln (Brief Nr. 91, Entscheid «blockieren bis erledigt»):
+Regeln (Brief Nr. 91, Entscheid «blockieren bis erledigt», Finanz-Review 27.12.):
 
-* **Nur auf einen Jahresbeginn.** Stichtag = Beginn des laufenden Geschäftsjahrs, wenn es noch keine Buchung der
-  doppelten Buchhaltung enthält (nur Kassenbuch-Buchungen, die in beiden Methoden gleich sind); sonst Beginn des
-  nächsten Geschäftsjahrs - dann wird die Umstellung **geplant** und am Stichtag vom Job ``finance_method_switch``
-  ausgeführt (nach erneuter Prüfung). «Buchung der doppelten Buchhaltung» = Hauptbuch-Buchung ohne einfache
-  Kassenbuch-Buchung (``ledger_entry.finance_transaction_id IS NULL``: Journal, Rechnung, Zahlung, Eröffnung,
-  Abschreibung …).
-* **Prüfliste, was entgegensteht** (alles muss erledigt sein, sonst blockiert): offene Kundenrechnungen (offene
-  Debitoren inkl. Mahnungen) und offene Mahngebühren, offene Lieferantenrechnungen (Kreditoren), offene Guthaben aus
-  Überzahlungen, und jedes Bilanzkonto ausser Geldkonten und Eigenkapital mit einem Saldo ≠ 0 (Debitoren,
-  Kreditoren, Abgrenzungen, Anlagen, MWST, Darlehen …) - im Kassenbuch gäbe es dafür keinen Ort mehr. Buchungen der
-  doppelten Buchhaltung nach dem Stichtag (vordatiert) blockieren ebenfalls.
-* **Nichts wird umgebucht.** Die Umstellung ändert nur die Methode des Buchs und hält ``cashbook_since`` (erster Tag
-  im Kassenbuch) fest. Frühere Jahre bleiben in ihrer Methode: ihre Bilanz, Erfolgsrechnung und das Journal bleiben
-  lesbar; Buchungen der doppelten Buchhaltung ab ``cashbook_since`` verhindert die Datenbank
-  (Trigger ``hocx_ledger_entry_cashbook_guard``, HX030). Salden vorher = nachher (Tests).
+* **Nur auf einen Jahresbeginn, sofort.** Stichtag = Beginn des laufenden Geschäftsjahrs (``fiscal_year``-Zeile). Erlaubt
+  nur, wenn alle früheren Geschäftsjahre **abgeschlossen** sind (sonst entstünden dort per Abgrenzung/Journal wieder
+  Bilanzsalden, die das Kassenbuch nicht kennt) und das laufende Jahr noch keine Buchung der doppelten Buchhaltung
+  enthält (Hauptbuch-Buchung ohne einfache Kassenbuch-Buchung, ``ledger_entry.finance_transaction_id IS NULL``: Journal,
+  Rechnung, Zahlung auf Debitoren, Eröffnung, Abschreibung …). Sonst ist der Wechsel erst zu Beginn eines späteren
+  Geschäftsjahrs möglich (Jahr abschliessen, dann umstellen, bevor doppisch gebucht wird). Keine Planung auf Vorrat:
+  eine geplante Umstellung bliebe in der Praxis an offenen Posten des Jahreswechsels hängen.
+* **Prüfliste, was entgegensteht** (alles muss erledigt sein, sonst blockiert): offene Vorjahre, offene Kundenrechnungen
+  (Debitoren inkl. Mahnungen) und offene Mahngebühren, offene Lieferantenrechnungen (Kreditoren), offene Guthaben aus
+  Überzahlungen, jedes Bilanzkonto ausser Geldkonten und Eigenkapital mit Saldo ≠ 0 (Debitoren, Kreditoren,
+  Abgrenzungen, Anlagen, MWST, Darlehen …) und Buchungen der doppelten Buchhaltung ab dem Stichtag.
+* **Nichts wird umgebucht.** Die Umstellung ändert nur die Methode und hält ``cashbook_since`` fest. Abgeschlossene Jahre
+  bleiben in ihrer Methode (Bilanz, Erfolgsrechnung, Journal lesbar). Ab ``cashbook_since`` verhindert die Datenbank
+  jede Buchung der doppelten Buchhaltung (Trigger ``hocx_ledger_entry_cashbook_guard``, HX030); Rechnungen und
+  Lieferantenrechnungen aus der Doppel-Zeit lassen sich im Kassenbuch nicht mehr ändern (``double_era_invoice``).
+  Salden vorher = nachher (Tests). Der Integritätslauf ``finance_method_consistency`` meldet Verstösse.
 
 Die Organisation bleibt beim Schalter «Buchhaltung»; ihn auszuschalten ist erst möglich, wenn kein Buch mehr doppelt
 geführt wird (``accounting_service.update_settings``).
@@ -36,7 +37,7 @@ from app.documents.locking import lock_row
 from app.models.entities import FinanceBook, FiscalYear
 from app.services import fiscal_year_service
 
-JOB_NAME = "finance_method_switch"
+JOB_NAME = "finance_method_consistency"
 MAX_DETAILS = 10
 
 
@@ -92,13 +93,18 @@ def _double_entries_from(db: Session, book_id: int, start: date) -> int:
 
 
 def effective_date(db: Session, book: FinanceBook, today: date) -> tuple[date, str, bool]:
-    """Stichtag der Umstellung: Beginn des laufenden Jahres (sofort), wenn es keine Buchung der doppelten Buchhaltung
-    enthält; sonst Beginn des nächsten Jahres (geplant)."""
+    """Stichtag: Beginn des laufenden Jahres; ``True``, wenn das Jahr noch keine Buchung der doppelten Buchhaltung hat
+    (sonst frühestens der Beginn des nächsten Jahres, ``False``)."""
     start, end, label = _bounds(db, book, today)
     if _double_entries_from(db, book.id, start) == 0:
         return start, label, True
-    next_start, _next_end, next_label = _bounds(db, book, end + timedelta(days=1))
-    return next_start, next_label, False
+    return end + timedelta(days=1), _bounds(db, book, end + timedelta(days=1))[2], False
+
+
+def _open_years_before(db: Session, book: FinanceBook, start: date) -> list[str]:
+    return list(db.scalars(select(FiscalYear.label).where(
+        FiscalYear.tenant_id == book.tenant_id, FiscalYear.book_id == book.id, FiscalYear.status == "open",
+        FiscalYear.start_date < start).order_by(FiscalYear.start_date)))
 
 
 def blockers(db: Session, book: FinanceBook, effective_from: date) -> list[Blocker]:
@@ -154,6 +160,9 @@ def blockers(db: Session, book: FinanceBook, effective_from: date) -> list[Block
     future = _double_entries_from(db, book.id, effective_from)
     if future:
         out.append(Blocker("future_entries", future, 0))
+    open_years = _open_years_before(db, book, effective_from)
+    if open_years:
+        out.insert(0, Blocker("open_years", len(open_years), 0, open_years[:MAX_DETAILS]))
     return out
 
 
@@ -163,133 +172,64 @@ def check(db: Session, book: FinanceBook, *, today: date | None = None) -> BackC
     if book.method != "double":
         raise MethodBackError("Das Buch führt schon ein Kassenbuch.", code="already_cashbook")
     today = today or swiss_today()
-    if book.cashbook_planned_from is not None:
-        start = book.cashbook_planned_from
-        _s, _e, label = _bounds(db, book, start)
-        immediate = start <= today
-    else:
-        start, label, immediate = effective_date(db, book, today)
+    start, label, immediate = effective_date(db, book, today)
     closed = int(db.scalar(select(func.count()).select_from(FiscalYear).where(
-        FiscalYear.book_id == book.id, FiscalYear.status == "closed", FiscalYear.end_date < start)) or 0)
-    open_before = int(db.scalar(select(func.count()).select_from(FiscalYear).where(
-        FiscalYear.book_id == book.id, FiscalYear.status == "open", FiscalYear.end_date < start)) or 0)
+        FiscalYear.tenant_id == book.tenant_id, FiscalYear.book_id == book.id, FiscalYear.status == "closed",
+        FiscalYear.end_date < start)) or 0)
+    found = blockers(db, book, start)
+    if not immediate:
+        # Das laufende Jahr hat schon doppische Buchungen: heute gar nicht möglich (nur zu Beginn eines späteren Jahres)
+        found.insert(0, Blocker("year_started", _double_entries_from(db, book.id, _bounds(db, book, today)[0]), 0))
     return BackCheck(book=book, effective_from=start, effective_label=label, immediate=immediate,
-                     blockers=blockers(db, book, start), closed_years=closed, open_years_before=open_before)
-
-
-def _apply(db: Session, book: FinanceBook, start: date) -> None:
-    book.method = "cashbook"
-    book.cashbook_since = start
-    book.cashbook_planned_from = None
-    book.cashbook_planned_by = None
-    book.cashbook_planned_at = None
-    book.updated_at = datetime.now(UTC)
-    db.flush()
+                     blockers=found, closed_years=closed, open_years_before=len(_open_years_before(db, book, start)))
 
 
 def request(db: Session, book: FinanceBook, *, understood: bool, actor_user_id: int, today: date | None = None) -> BackCheck:
-    """Umstellen (sofort) bzw. planen (nächstes Jahr). Pflicht: «Ich habe verstanden». Sperrt die Buchzeile, prüft alles
-    erneut; bei einem Hindernis nichts geändert (``blocked``). Flush, kein Commit."""
+    """Umstellen zum Beginn des laufenden Jahres. Pflicht: «Ich habe verstanden». Sperrt die Buchzeile und exklusiv das
+    Buch (wie der Jahresabschluss), prüft alles erneut; bei einem Hindernis nichts geändert (``blocked``). Flush."""
     if not understood:
         raise MethodBackError("Bitte bestätigen: «Ich habe verstanden».", code="not_understood")
     book = lock_row(db, book)
-    fiscal_year_service.lock_shared(db, book.id)
-    if book.cashbook_planned_from is not None:
-        raise MethodBackError("Die Umstellung ist schon geplant.", code="already_planned")
+    fiscal_year_service._lock(db, book.id)
+    today = today or swiss_today()
     result = check(db, book, today=today)
     if not result.allowed:
         raise MethodBackError("Die Umstellung ist blockiert.", code="blocked")
-    if result.immediate:
-        _apply(db, book, result.effective_from)
-    else:
-        book.cashbook_planned_from = result.effective_from
-        book.cashbook_planned_by = actor_user_id
-        book.cashbook_planned_at = datetime.now(UTC)
-        book.updated_by = actor_user_id
-        db.flush()
-    return result
-
-
-def cancel(db: Session, book: FinanceBook, *, actor_user_id: int) -> None:
-    book = lock_row(db, book)
-    if book.cashbook_planned_from is None:
-        raise MethodBackError("Es ist keine Umstellung geplant.", code="not_planned")
-    book.cashbook_planned_from = None
-    book.cashbook_planned_by = None
-    book.cashbook_planned_at = None
+    # Stichtag ist der Beginn einer echten Geschäftsjahr-Zeile (legt das laufende Jahr bei Bedarf an, Review M2)
+    fiscal_year_service.ensure_years(db, book.tenant_id, book.id, upto=today, today=today)
+    year = db.scalar(select(FiscalYear).where(FiscalYear.book_id == book.id, FiscalYear.start_date <= today,
+                                              FiscalYear.end_date >= today))
+    if year is None or year.start_date != result.effective_from:
+        raise MethodBackError("Der Stichtag passt nicht zum Geschäftsjahr.", code="blocked")
+    book.method = "cashbook"
+    book.cashbook_since = year.start_date
+    book.updated_at = datetime.now(UTC)
     book.updated_by = actor_user_id
     db.flush()
-
-
-@dataclass
-class DueResult:
-    applied: int = 0
-    blocked: int = 0
-    books: list[uuid.UUID] = field(default_factory=list)
-
-
-def apply_due(db: Session, *, today: date | None = None) -> DueResult:
-    """Job ``finance_method_switch``: fällige, geplante Umstellungen ausführen - je Buch erneut geprüft. Blockiert etwas,
-    bleibt die Planung stehen (die Einstellungen zeigen die Hindernisse) und der Lauf meldet es."""
-    from app.core.error_log import record_system_error
-    from app.core.tenant_scope import tenant_scope
-    from app.services.audit_service import AuditService
-
-    today = today or swiss_today()
-    result = DueResult()
-    due = [(row.id, row.tenant_id) for row in db.execute(
-        select(FinanceBook.id, FinanceBook.tenant_id).where(FinanceBook.cashbook_planned_from <= today).order_by(FinanceBook.id))]
-    db.rollback()
-    for book_id, tenant_id in due:
-        try:
-            with tenant_scope(db, tenant_id):
-                book = lock_row(db, db.get(FinanceBook, book_id))
-                fiscal_year_service.lock_shared(db, book.id)
-                if book.cashbook_planned_from is None or book.cashbook_planned_from > today or book.method != "double":
-                    db.rollback()
-                    continue
-                state = check(db, book, today=today)
-                if not state.allowed:
-                    result.blocked += 1
-                    db.rollback()
-                    continue
-                planned_by = book.cashbook_planned_by
-                _apply(db, book, state.effective_from)
-                AuditService().log(
-                    db, action="finance_book.method_switched", tenant_id=tenant_id, actor_user_id=planned_by,
-                    entity_type="finance_book", entity_id=book.id,
-                    details={"method": "cashbook", "cashbook_since": state.effective_from.isoformat(), "planned": True},
-                    commit=False,
-                )
-                db.commit()
-                result.applied += 1
-                result.books.append(book.public_id)
-        except Exception as exc:  # noqa: BLE001 - nächstes Buch; Fehler sichtbar im Fehlerprotokoll
-            db.rollback()
-            record_system_error(db, exc=exc, tenant_id=tenant_id)
-            result.blocked += 1
     return result
 
 
-class MethodSwitchJobError(RuntimeError):
-    """Lauf mit blockierten Umstellungen: /admin/jobs zeigt ihn als fehlgeschlagen (Braucht Aufmerksamkeit)."""
+class MethodConsistencyError(RuntimeError):
+    """Verstoss gefunden: /admin/jobs zeigt den Lauf als fehlgeschlagen (Braucht Aufmerksamkeit), korrigiert wird nichts."""
 
 
 def violations(db: Session) -> int:
-    """Invariante (Integritätslauf): ein Kassenbuch mit ``cashbook_since`` hat ab dort keine Buchung der doppelten
-    Buchhaltung; eine Planung gibt es nur für doppisch geführte Bücher (DB-Check)."""
+    """Invarianten (Integritätslauf): ein Kassenbuch mit ``cashbook_since`` hat ab dort keine Buchung der doppelten
+    Buchhaltung (Saldi trägt das Kassenbuch über Kategorien selbst, z. B. Guthaben); ``cashbook_since`` ist ein
+    Geschäftsjahr-Beginn. Zählt Bücher mit Verstoss (mandantenübergreifend nur die Zahl)."""
     return int(db.scalar(sql("""
-        SELECT count(*) FROM ledger_entry le JOIN finance_book fb ON fb.id = le.book_id AND fb.tenant_id = le.tenant_id
-         WHERE fb.method = 'cashbook' AND fb.cashbook_since IS NOT NULL AND le.entry_date >= fb.cashbook_since
-           AND le.finance_transaction_id IS NULL
+        SELECT count(*) FROM finance_book fb
+         WHERE fb.method = 'cashbook' AND fb.cashbook_since IS NOT NULL AND (
+               EXISTS (SELECT 1 FROM ledger_entry le WHERE le.book_id = fb.id AND le.tenant_id = fb.tenant_id
+                        AND le.entry_date >= fb.cashbook_since AND le.finance_transaction_id IS NULL)
+            OR NOT EXISTS (SELECT 1 FROM fiscal_year fy WHERE fy.book_id = fb.id AND fy.start_date = fb.cashbook_since))
     """)) or 0)
 
 
 def run_job(db: Session) -> dict[str, int]:
-    result = apply_due(db)
     broken = violations(db)
     db.rollback()
-    if result.blocked or broken:
-        raise MethodSwitchJobError(
-            f"Umstellung auf Kassenbuch: {result.blocked} blockiert, {broken} Buchung(en) der doppelten Buchhaltung im Kassenbuch")
-    return {"applied": result.applied, "blocked": result.blocked, "violations": broken}
+    if broken:
+        raise MethodConsistencyError(f"Kassenbuch nach Rückweg: {broken} Buch/Bücher mit Buchung der doppelten Buchhaltung, "
+                                     "oder ungültigem Stichtag")
+    return {"violations": broken}

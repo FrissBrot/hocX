@@ -469,9 +469,9 @@
         "title": "Apertura delle partite aperte (una tantum)",
         "description": "Dopo l’aggiornamento registra una sola volta le fatture clienti e fornitori aperte del periodo del libro cassa come debitori o creditori (solo la parte aperta), per i libri in partita doppia. In seguito esecuzioni vuote."
       },
-      "finance_method_switch": {
-        "title": "Passaggio al libro cassa",
-        "description": "Esegue ogni giorno i passaggi pianificati dalla contabilità doppia al libro cassa all’inizio dell’esercizio, dopo un nuovo controllo. Se qualcosa blocca o una registrazione in partita doppia figura in un libro cassa, l’esecuzione fallisce; nulla viene corretto."
+      "finance_method_consistency": {
+        "title": "Libro cassa dopo il ritorno",
+        "description": "Verifica ogni giorno per organizzazione che un libro riportato al libro cassa non abbia registrazioni in partita doppia dalla data di riferimento e che questa sia l’inizio di un esercizio. Un riscontro fa fallire l’esecuzione; nulla viene corretto."
       },
       "event_reminders": {
         "title": "Promemoria delle sedute",

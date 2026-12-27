@@ -12,19 +12,21 @@ vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
 
 const book = { id: "b1", name: "Vereinskasse", method: "double" as const, chart: "verein" as const, currency: "CHF", is_default: true,
   is_archived: false, created_at: "2026-01-01T00:00:00Z" };
-const base = { book_id: "b1", effective_from: "2028-01-01", effective_label: "2028", immediate: false, planned: false,
-  closed_years: 2, open_years_before: 1 };
+const base = { book_id: "b1", effective_from: "2028-01-01", effective_label: "2028", immediate: false,
+  closed_years: 2, open_years_before: 0 };
 
 describe("Doppelt → Kassenbuch (1.19)", () => {
   it("sperrt bei Hindernissen und zeigt die Prüfliste", async () => {
     fetchMock.mockReset();
     fetchMock.mockResolvedValueOnce({ ...base, allowed: false,
-      blockers: [{ code: "receivables", count: 3, amount_rappen: 124000, details: ["R-1", "R-2", "R-3"] }] });
+      blockers: [{ code: "year_started", count: 4, amount_rappen: 0, details: [] },
+        { code: "receivables", count: 3, amount_rappen: 124000, details: ["R-1", "R-2", "R-3"] }] });
     render(<MethodBackModal book={book} onClose={vi.fn()} onDone={vi.fn()} />);
     expect(await screen.findByText(/3 offene Kundenrechnungen/)).toBeInTheDocument();
-    expect(screen.getByText(/nächste Geschäftsjahr/)).toBeInTheDocument();
+    expect(screen.getByText(/späteres Geschäftsjahr/)).toBeInTheDocument();
+    expect(screen.getByText(/4 Buchungen der doppelten Buchhaltung/)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Ich habe verstanden" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Umstellung planen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Umstellen" })).toBeDisabled();
   });
 
   it("verlangt «Ich habe verstanden» und stellt sofort um", async () => {

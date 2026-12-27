@@ -469,9 +469,9 @@
         "title": "Eröffnung offener Posten (einmalig)",
         "description": "Bucht nach dem Update einmalig offene Kunden- und Lieferantenrechnungen aus der Kassenbuch-Zeit als Debitoren bzw. Kreditoren nach (nur der offene Teil), für Bücher mit doppelter Buchhaltung. Danach leere Läufe."
       },
-      "finance_method_switch": {
-        "title": "Umstellung auf Kassenbuch",
-        "description": "Führt täglich geplante Umstellungen von der doppelten Buchhaltung auf das Kassenbuch am Beginn des Geschäftsjahrs aus, nach erneuter Prüfung. Blockiert etwas oder steht eine Buchung der doppelten Buchhaltung im Kassenbuch, schlägt der Lauf fehl; korrigiert wird nichts."
+      "finance_method_consistency": {
+        "title": "Kassenbuch nach Rückweg",
+        "description": "Prüft täglich je Organisation, dass ein auf das Kassenbuch zurückgestelltes Buch ab dem Stichtag keine Buchung der doppelten Buchhaltung hat und der Stichtag ein Jahresbeginn ist. Ein Fund lässt den Lauf fehlschlagen; korrigiert wird nichts."
       },
       "event_reminders": {
         "title": "Erinnerungen an Sitzungen",

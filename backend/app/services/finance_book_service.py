@@ -183,6 +183,13 @@ def set_default(db: Session, tenant_id: int, book: FinanceBook, *, actor_user_id
 def set_archived(db: Session, tenant_id: int, book: FinanceBook, *, archived: bool, actor_user_id: int | None) -> FinanceBook:
     if archived and book.is_default:
         raise BookError("Das Standard-Buch kann nicht archiviert werden.", code="default_archived")
+    if not archived and book.is_archived and book.method == "double":
+        # Rückweg-Schutz (1.19): ein doppisches Buch nicht wieder aktivieren, während die Buchhaltung der Organisation aus
+        # ist - sonst liefe es unsichtbar weiter (Ausschalten zählt nur aktive Bücher).
+        from app.core import accounting_switch
+
+        if not accounting_switch.switch_on(db, tenant_id):
+            raise BookError("Zuerst die Buchhaltung einschalten.", code="accounting_disabled")
     book.is_archived = archived
     book.updated_by = actor_user_id
     db.flush()

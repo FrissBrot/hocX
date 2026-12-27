@@ -1014,14 +1014,14 @@
     },
     "methodBack": {
       "menu": "Passare al libro cassa",
-      "menuPlanned": "Passaggio al libro cassa (pianificato)",
       "title": "Cambiare metodo: {book} → libro cassa",
       "loading": "Controllo in corso …",
       "effectiveNow": "Valido dal {date} (inizio dell’esercizio {year}): l’esercizio in corso non contiene ancora registrazioni in partita doppia.",
-      "effectiveNext": "Passaggio possibile solo per l’esercizio successivo: valido dal {date} ({year}). Fino ad allora il libro resta in partita doppia; hocX passa in quella data dopo un nuovo controllo.",
-      "plannedState": "Passaggio al libro cassa pianificato dal {date}. hocX controlla di nuovo in quella data; se qualcosa blocca, il libro resta in partita doppia.",
+      "effectiveNext": "Passaggio possibile solo per un esercizio successivo: al più presto dal {date} ({year}). L’esercizio in corso contiene già registrazioni in partita doppia. Chiudi questo esercizio e passa all’inizio del successivo, prima di registrare in partita doppia.",
       "checksTitle": "Lista di controllo",
       "blockers": {
+        "year_started": "{count, plural, one {# registrazione} other {# registrazioni}} in partita doppia nell’esercizio in corso",
+        "open_years": "{count, plural, one {# esercizio precedente è} other {# esercizi precedenti sono}} ancora aperti (prima chiudere):",
         "receivables": "{count, plural, one {# fattura cliente aperta} other {# fatture clienti aperte}} (debitori, inclusi i solleciti): {amount}",
         "fees": "{count, plural, one {# fattura} other {# fatture}} con spese di sollecito aperte: {amount}",
         "payables": "{count, plural, one {# fattura fornitore aperta} other {# fatture fornitori aperte}} (creditori): {amount}",
@@ -1036,19 +1036,12 @@
       "consequences": "Dal {date} il libro è un semplice libro cassa: bilancio, giornale e ratei non si applicano più per gli anni a venire, le fatture vengono registrate solo al pagamento. Gli anni precedenti restano leggibili con bilancio, conto economico e giornale.",
       "understood": "Ho capito",
       "submit": "Cambiare",
-      "submitPlan": "Pianificare il passaggio",
-      "cancelPlan": "Annullare la pianificazione",
-      "done": "Il libro è ora un libro cassa.",
-      "planned": "Passaggio al libro cassa pianificato dal {date}.",
-      "cancelled": "Passaggio pianificato annullato.",
-      "plannedBadge": "Libro cassa dal {date}",
+      "done": "Il libro è un libro cassa dal {date}.",
       "sinceBadge": "Libro cassa dal {date}",
       "errors": {
         "blocked": "Il passaggio è bloccato – vedi la lista di controllo.",
         "not_understood": "Confermare «Ho capito».",
         "already_cashbook": "Il libro è già un libro cassa.",
-        "already_planned": "Il passaggio è già pianificato.",
-        "not_planned": "Nessun passaggio pianificato.",
         "book_archived": "Un libro archiviato non può essere cambiato.",
         "generic": "Il passaggio non è riuscito."
       }
