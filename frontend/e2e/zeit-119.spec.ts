@@ -178,4 +178,45 @@ test.describe("Zeiterfassung", () => {
     await shots(page, testInfo, "zeit-einstellungen-1440");
     await context.close();
   });
+
+  test("Freigaben: zurückweisen mit Grund, freigeben; Einstellungen › Zeit (1440)", async ({ browser }, testInfo) => {
+    const day = localDay(-1);
+    const ids: string[] = [];
+    for (const minutes of [60, 45]) {
+      ids.push((await json(writer, "post", "/api/time/entries", { project_id: projectId, activity_id: activityId, work_date: day, minutes, description: `E2E ${suffix} ${minutes}` })).id);
+    }
+    await json(writer, "post", "/api/time/entries/submit", { entry_ids: ids });
+
+    const context = await browser.newContext({ storageState: authFiles.admin, viewport: { width: 1440, height: 1000 } });
+    const page = await context.newPage();
+    await page.goto(`/time/approvals?project=${projectId}`);
+    await expect(page.getByRole("heading", { name: "Freigaben", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Alle freigeben (2)" })).toBeVisible();
+    await shots(page, testInfo, "zeit-freigaben-1440");
+
+    await page.locator(".time-approval-row").filter({ hasText: `E2E ${suffix} 45` }).getByRole("button", { name: "Zurückweisen" }).click();
+    const reason = page.getByRole("dialog", { name: "Eintrag zurückweisen" });
+    await reason.getByRole("textbox").fill("Bitte Tätigkeit präzisieren");
+    await reason.getByRole("button", { name: "Zurückweisen" }).click();
+    await expect(page.getByText("1 Eintrag zurückgewiesen.")).toBeVisible();
+    await page.getByRole("button", { name: "Freigeben (1)" }).click();
+    await expect(page.getByRole("heading", { name: "Alles freigegeben" })).toBeVisible();
+
+    const rejected = await (await writer.get(`/api/time/entries/${ids[1]}`)).json();
+    expect(rejected.status).toBe("rejected");
+    expect(rejected.reject_reason).toBe("Bitte Tätigkeit präzisieren");
+
+    await page.goto("/time/reports");
+    await expect(page.getByRole("heading", { name: "Auswertung", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Stundennachweis" })).toBeVisible();
+    await shots(page, testInfo, "zeit-auswertung-1440");
+
+    await page.goto("/tenant-settings/time");
+    await expect(page.getByRole("heading", { name: "Tätigkeiten" })).toBeVisible();
+    await expect(page.getByRole("button", { name: activityName })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Viertelstunde" })).toBeChecked();
+    await shots(page, testInfo, "zeit-einstellungen-1440");
+    await context.close();
+  });
 });
+
