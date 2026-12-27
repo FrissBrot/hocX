@@ -6603,7 +6603,7 @@
         "business_partners"
       ]
     },
-    "GET /api/partners/similar": {
+    "POST /api/partners/similar": {
       "handler": "business_partners.similar_business_partners",
       "requires": [
         "partners.manage",
@@ -6696,7 +6696,8 @@
         "business_partners (lesen)"
       ],
       "branches": [
-        "finances.read"
+        "finances.read",
+        "projects.read"
       ]
     },
     "GET /api/people-block-options": {

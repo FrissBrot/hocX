@@ -297,21 +297,28 @@ SIMILAR_LIMIT = 5
 
 def similar_partners(
     db: Session, tenant_id: int, *, name: str, postal_code: str | None, exclude_id: int | None = None,
-    compare_private_postal_code: bool = False,
 ) -> list[BusinessPartner]:
-    """Dubletten-Hinweis (Entscheid Nr. 53): gleicher gefalteter Name und - falls beide bekannt - gleiche PLZ.
-    Nie über die E-Mail. Bei Privatpersonen zählt die PLZ nur mit Kontaktdaten-Recht (sonst verriete der
-    Vergleich die PLZ); dann reicht der gleiche Name. Mitglieds-Partner vergleicht der Name des Mitglieds."""
+    """Dubletten-Hinweis (Brief Nr. 53): gleicher gefalteter Name und - bei Firmen, falls beide bekannt -
+    gleiche PLZ. Nie über die E-Mail. Die PLZ einer Privatperson wird nie verglichen (sonst bestätigte die
+    Antwort ihre PLZ ohne Lese-Audit, Security-Review GP2-UI F3); dort reicht der gleiche Name.
+    Vorfilter in der Datenbank über das erste Namenswort (auch Namen der Mitglieds-Partner)."""
     wanted = fold_name(name)
     if len(wanted) < 2:
         return []
-    first = wanted.split()[0]
+    first = (name or "").split()[0] if (name or "").split() else wanted.split()[0]
     pattern = contains_pattern(first)
+    member_match = (
+        select(AppUser.id).where(
+            AppUser.tenant_id == tenant_id, AppUser.id == BusinessPartner.member_user_id,
+            or_(AppUser.display_name.ilike(pattern, escape=LIKE_ESCAPE), AppUser.first_name.ilike(pattern, escape=LIKE_ESCAPE),
+                AppUser.last_name.ilike(pattern, escape=LIKE_ESCAPE)),
+        ).exists()
+    )
     candidates = db.scalars(
         select(BusinessPartner).where(
             BusinessPartner.tenant_id == tenant_id, BusinessPartner.anonymized_at.is_(None),
             or_(BusinessPartner.name.ilike(pattern, escape=LIKE_ESCAPE), BusinessPartner.first_name.ilike(pattern, escape=LIKE_ESCAPE),
-                BusinessPartner.last_name.ilike(pattern, escape=LIKE_ESCAPE), BusinessPartner.member_user_id.is_not(None)),
+                BusinessPartner.last_name.ilike(pattern, escape=LIKE_ESCAPE), member_match),
         ).order_by(BusinessPartner.number).limit(500)
     ).all()
     members = member_names(db, tenant_id, {c.member_user_id for c in candidates if c.member_user_id is not None})
@@ -322,8 +329,7 @@ def similar_partners(
             continue
         if fold_name(display_name(candidate, members.get(candidate.member_user_id))) != wanted:
             continue
-        use_plz = candidate.kind == "organization" or compare_private_postal_code
-        if use_plz and plz and candidate.postal_code and "".join(candidate.postal_code.split()) != plz:
+        if candidate.kind == "organization" and plz and candidate.postal_code and "".join(candidate.postal_code.split()) != plz:
             continue
         found.append(candidate)
         if len(found) >= SIMILAR_LIMIT:

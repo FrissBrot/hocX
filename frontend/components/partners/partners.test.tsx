@@ -44,7 +44,7 @@ function partner(extra: Partial<PartnerRead> = {}): PartnerRead {
   };
 }
 
-const SUMMARY: PartnerSummary = { invoices: 0, supplier_invoices: 0, projects: 0, payer_links: 0, can_delete: true, finance: null, suppliers: null };
+const SUMMARY: PartnerSummary = { invoices: null, supplier_invoices: null, projects: null, payer_links: null, can_delete: true, finance: null, suppliers: null };
 
 describe("Geschäftspartner (1.19)", () => {
   beforeEach(() => {
@@ -94,7 +94,8 @@ describe("Geschäftspartner (1.19)", () => {
     const hint = await screen.findByTestId("partner-similar");
     expect(hint).toHaveTextContent("Muster Holzbau AG, Zürich");
     expect(screen.getByTestId("partner-form-submit")).toBeDisabled();
-    expect(apiFetch.mock.calls[0][0]).toContain("name=Muster+Holzbau");
+    expect(apiFetch.mock.calls[0][0]).toBe("/api/partners/similar");
+    expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ name: "Muster Holzbau", postal_code: null });
     fireEvent.click(within(hint).getByRole("button", { name: "Trotzdem anlegen" }));
     fireEvent.click(screen.getByTestId("partner-form-submit"));
     await waitFor(() => expect(saved).toHaveBeenCalled());

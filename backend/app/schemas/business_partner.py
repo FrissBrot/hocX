@@ -168,6 +168,14 @@ class PayerLinkList(BaseModel):
 # ── Detailseite (1.19 GP2-UI) ────────────────────────────────────────────
 
 
+class PartnerSimilarQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=150)
+    postal_code: str | None = Field(default=None, max_length=16)
+    exclude: uuid.UUID | None = None
+
+
 class PartnerSimilar(BaseModel):
     """Dubletten-Hinweis: Ort nur bei Firmen (Privatadresse nie)."""
 
@@ -227,12 +235,14 @@ class PartnerSuppliers(BaseModel):
 
 
 class PartnerSummary(BaseModel):
-    """Was am Partner hängt. Zähler für die Archiv-/Löschsperre immer; Finanzteil nur mit Recht."""
+    """Was am Partner hängt. ``can_delete`` immer (nur Ja/Nein); Zähler nur mit dem Recht des jeweiligen
+    Bereichs (Rechnungen/Zahler: Finanzrecht + invoicing, Lieferantenrechnungen: Finanzrecht + finance,
+    Projekte: projects.read + projects), sonst ``None`` (Security-Review GP2-UI F1)."""
 
-    invoices: int
-    supplier_invoices: int
-    projects: int
-    payer_links: int
+    invoices: int | None = None
+    supplier_invoices: int | None = None
+    projects: int | None = None
+    payer_links: int | None = None
     can_delete: bool
     finance: PartnerFinance | None = None
     suppliers: PartnerSuppliers | None = None

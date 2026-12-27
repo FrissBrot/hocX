@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from app.api.routes import business_partners as routes
 from app.api.routes import finance_payers as payer_routes
 from app.core.permissions import P
+from app.schemas import business_partner as sch
 from app.services import invoice_service, partner_payer_service
 from tests.factories import make_app_user, make_current_user, make_tenant
 from tests.test_invoice_partner import FEATURES, _kasse, _org, _org_partner, _partner_draft, _person_partner
@@ -68,19 +69,20 @@ def test_similar_compares_name_and_postal_code_but_never_reveals_private_postal_
     person = _person_partner(db, tenant.id)
     kasse = _kasse(db, tenant.id)
     # Rechtsform und Schreibweise zählen nicht
-    found = routes.similar_business_partners(name="holzbau muster", postal_code="8000", exclude=None, db=db, user=kasse)
+    found = routes.similar_business_partners(sch.PartnerSimilarQuery(name="holzbau muster", postal_code="8000", exclude=None), db=db, user=kasse)
     assert [p.id for p in found.items] == [firm.public_id] and found.items[0].town == "Zürich"
-    assert routes.similar_business_partners(name="Holzbau Muster AG", postal_code="3000", exclude=None, db=db, user=kasse).items == []
-    assert routes.similar_business_partners(name="Holzbau Muster AG", postal_code=None, exclude=firm.public_id, db=db, user=kasse).items == []
-    # Privatperson ohne Kontaktdaten-Recht: PLZ wird nicht verglichen (sonst verriete der Treffer sie), Ort nie
+    assert routes.similar_business_partners(sch.PartnerSimilarQuery(name="Holzbau Muster AG", postal_code="3000", exclude=None), db=db, user=kasse).items == []
+    assert routes.similar_business_partners(sch.PartnerSimilarQuery(name="Holzbau Muster AG", postal_code=None, exclude=firm.public_id), db=db, user=kasse).items == []
+    # Privatperson: PLZ wird nie verglichen (sonst bestätigte der Treffer sie), Ort nie - auch mit Kontaktdaten-Recht
     name = f"{person.first_name} {person.last_name}"
-    hidden = routes.similar_business_partners(name=name, postal_code="1000", exclude=None, db=db, user=kasse)
+    hidden = routes.similar_business_partners(sch.PartnerSimilarQuery(name=name, postal_code="1000", exclude=None), db=db, user=kasse)
     assert [p.id for p in hidden.items] == [person.public_id] and hidden.items[0].town is None
     private = _kasse(db, tenant.id, contact=True, email="gp-ui-kontakt@example.com")
-    assert routes.similar_business_partners(name=name, postal_code="1000", exclude=None, db=db, user=private).items == []
+    assert [p.id for p in routes.similar_business_partners(
+        sch.PartnerSimilarQuery(name=name, postal_code="1000", exclude=None), db=db, user=private).items] == [person.public_id]
     # Nur Pflegende
     with pytest.raises(HTTPException) as denied:
-        routes.similar_business_partners(name="Holzbau", postal_code=None, exclude=None, db=db, user=_reader(db, tenant.id))
+        routes.similar_business_partners(sch.PartnerSimilarQuery(name="Holzbau", postal_code=None, exclude=None), db=db, user=_reader(db, tenant.id))
     assert denied.value.status_code == 403
 
 
@@ -92,11 +94,13 @@ def test_summary_counts_and_finance_part_only_with_right(db):
     invoice_service.issue_invoice(db, invoice_service_get(db, draft.id), actor_user_id=admin.user_id)
 
     plain = routes.get_business_partner_summary(firm.public_id, db=db, user=_reader(db, tenant.id))
-    assert plain.invoices == 1 and not plain.can_delete
+    # Ohne Finanzrecht nur «löschbar ja/nein», keine Zähler (Security-Review GP2-UI F1)
+    assert not plain.can_delete
+    assert (plain.invoices, plain.payer_links, plain.supplier_invoices, plain.projects) == (None, None, None, None)
     assert plain.finance is None and plain.suppliers is None
 
     full = routes.get_business_partner_summary(firm.public_id, db=db, user=kasse)
-    assert full.finance is not None
+    assert full.finance is not None and full.invoices == 1 and full.payer_links == 0
     assert full.finance.open_count == 1 and full.finance.open_rappen == 12500
     assert [row.number for row in full.finance.invoices] == [invoice_service_get(db, draft.id).number]
     assert full.finance.invoices[0].book_id == book.public_id and full.finance.credits == []

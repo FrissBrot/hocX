@@ -4411,7 +4411,7 @@
         "kassier"
       ]
     },
-    "GET /api/partners/similar": {
+    "POST /api/partners/similar": {
       "handler": "business_partners.similar_business_partners",
       "allowed": [
         "admin",

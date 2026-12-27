@@ -181,24 +181,20 @@ def list_business_partners(
     return sch.PartnerListResponse(total=page.total, items=items)
 
 
-@router.get("/partners/similar", response_model=sch.PartnerSimilarList)
-def similar_business_partners(
-    name: str = Query(min_length=1, max_length=150),
-    postal_code: str | None = Query(default=None, max_length=16),
-    exclude: uuid.UUID | None = Query(default=None),
-    db: Session = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
-):
-    """Dubletten-Hinweis beim Anlegen (Name + PLZ, nie E-Mail). Nur für Pflegende; Ort nur bei Firmen."""
+@router.post("/partners/similar", response_model=sch.PartnerSimilarList)
+def similar_business_partners(payload: sch.PartnerSimilarQuery, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Dubletten-Hinweis beim Anlegen (Name + PLZ, nie E-Mail). Nur für Pflegende; Ort nur bei Firmen.
+    POST nur, damit Name und PLZ einer Person nicht in Zugriffsprotokollen stehen - ändert nichts."""
     _read_access(user)
     require_permission(user, P.PARTNERS_MANAGE)
+    enforce_rate_limit(f"partner-similar:{user.user_id}", limit=600, period_seconds=3600)
+    name, postal_code, exclude = payload.name, payload.postal_code, payload.exclude
     exclude_id = None
     if exclude is not None:
         excluded = partners.get(db, user.current_tenant_id, exclude)
         exclude_id = excluded.id if excluded is not None else None
     found = partners.similar_partners(
         db, user.current_tenant_id, name=name, postal_code=postal_code, exclude_id=exclude_id,
-        compare_private_postal_code=partners.can_see_private(user),
     )
     members = partners.member_names(db, user.current_tenant_id, {p.member_user_id for p in found if p.member_user_id is not None})
     return sch.PartnerSimilarList(items=[
@@ -243,11 +239,12 @@ def get_business_partner_summary(partner_id: uuid.UUID, db: Session = Depends(ge
     _read_access(user)
     partner = _partner_or_404(db, user, partner_id)
     refs = partners.references(db, partner)
-    summary = sch.PartnerSummary(
-        invoices=refs["invoices"], supplier_invoices=refs["supplier_invoices"], projects=refs["projects"],
-        payer_links=refs["payer_links"], can_delete=not any(refs.values()),
-    )
+    summary = sch.PartnerSummary(can_delete=not any(refs.values()))
+    if user.can(P.PROJECTS_READ) and user.has_feature(F.PROJECTS, write=False):
+        summary.projects = refs["projects"]
     if _sees_invoices(user):
+        summary.invoices = refs["invoices"]
+        summary.payer_links = refs["payer_links"]
         overview = partner_overview.finance_overview(db, partner)
         currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == user.current_tenant_id)) or "CHF"
         summary.finance = sch.PartnerFinance(
@@ -272,6 +269,7 @@ def get_business_partner_summary(partner_id: uuid.UUID, db: Session = Depends(ge
         )
     if user.can(P.FINANCES_READ) and user.has_feature(F.FINANCE, write=False):
         open_count, total = partner_overview.supplier_invoice_counts(db, partner)
+        summary.supplier_invoices = refs["supplier_invoices"]
         summary.suppliers = sch.PartnerSuppliers(open_count=open_count, total=total)
     return summary
 
