@@ -23,7 +23,7 @@ from app.models import Circle
 from app.models.project_entities import Project, ProjectType
 from app.schemas import project as sch
 from app.schemas.base import MAX_QUERY_OFFSET
-from app.services import business_partner_service, project_service as projects
+from app.services import business_partner_service, project_akte_service as akte, project_service as projects
 
 router = APIRouter()
 
@@ -275,7 +275,7 @@ def list_projects(
                 status=item.status, start_date=item.start_date, end_date=item.end_date,
                 leader=_person(page.users.get(item.leader_user_id)),
                 partner=_partner_ref(db, user, page.partners.get(item.partner_id), members) if see_partners else None,
-                archived=item.archived_at is not None,
+                archived=item.archived_at is not None, location=item.location,
             )
             for item in page.items
         ],
@@ -428,9 +428,79 @@ def list_project_links(
     except projects.ProjectError as exc:
         raise _error(exc) from exc
     return sch.LinkedItemsResponse(
-        items=[sch.LinkedItemRead(kind=item.kind, id=item.id, title=item.title, date=item.date) for item in items],
+        items=[_linked(item) for item in items],
         truncated=truncated,
     )
+
+
+def _linked(item: projects.LinkedItem) -> sch.LinkedItemRead:
+    return sch.LinkedItemRead(kind=item.kind, id=item.id, title=item.title, date=item.date, status=item.status,
+                              classification=item.classification, writable=item.writable)
+
+
+# ── Projektakte (P2/P4) ──────────────────────────────────────────────────
+
+
+@router.get("/projects/{project_id}/overview", response_model=sch.ProjectOverviewRead)
+def project_overview(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Übersicht mit Ampel: zählt nur, was die Person sieht (Entscheid 7); Stunden nur mit Zeit-Sicht."""
+    _read_access(user)
+    project = _project_or_404(db, user, project_id)
+    result = akte.overview(db, user, project)
+    return sch.ProjectOverviewRead(
+        counts=result.counts, truncated=result.truncated, todos_open=result.todos_open, todos_overdue=result.todos_overdue,
+        next_todos=[_linked(item) for item in result.next_todos], next_events=[_linked(item) for item in result.next_events],
+        minutes_recorded=result.minutes_recorded, budget_minutes=result.budget_minutes,
+        traffic_light=sch.TrafficLightRead(level=result.light.level, reasons=[
+            sch.TrafficReasonRead(code=r.code, level=r.level, tab=r.tab, count=r.count, percent=r.percent, days=r.days)
+            for r in result.light.reasons
+        ]),
+    )
+
+
+@router.get("/projects/{project_id}/close-check", response_model=sch.ProjectCloseCheckRead)
+def project_close_check(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Prüfliste «Abschliessen» - wer das Projekt bearbeiten darf (projects.manage oder Leitung/Stellvertretung)."""
+    _edit_access(user)
+    project = _project_or_404(db, user, project_id)
+    if not projects.can_edit(user, project):
+        raise HTTPException(status_code=403, detail={"code": "project_forbidden", "message": "Keine Berechtigung"})
+    result = akte.close_check(db, user, project)
+    return sch.ProjectCloseCheckRead(
+        todos_open=result.todos_open, time_draft=result.time_draft, time_submitted=result.time_submitted,
+        unbilled_minutes=result.unbilled_minutes, unbilled_rappen=result.unbilled_rappen, invoices_open=result.invoices_open,
+        supplier_invoices_open=result.supplier_invoices_open, blocked=result.blocked,
+    )
+
+
+@router.get("/projects/{project_id}/link-candidates", response_model=list[sch.LinkCandidateRead])
+def project_link_candidates(
+    project_id: uuid.UUID,
+    kind: sch.LinkKindName = Query(...),
+    q: str | None = Query(default=None, max_length=100),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Auswahl «Bestehende zuordnen»: nur Objekte, die die Person verknüpfen dürfte (Schreib- und Leserecht)."""
+    _link_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        rows = akte.link_candidates(db, user, project, kind, q)
+    except projects.ProjectError as exc:
+        raise _error(exc) from exc
+    return [sch.LinkCandidateRead(id=row.id, title=row.title, date=row.date, linked_elsewhere=row.linked_elsewhere) for row in rows]
+
+
+@router.get("/projects/{project_id}/history", response_model=list[sch.ProjectHistoryEntryRead])
+def project_history(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Verlauf (wer, was, wann) aus dem Audit; Verknüpfungen nur mit sichtbaren Objekten."""
+    _read_access(user)
+    project = _project_or_404(db, user, project_id)
+    return [
+        sch.ProjectHistoryEntryRead(at=e.at, action=e.action, actor_name=e.actor_name, fields=e.fields, kind=e.kind,
+                                    item_id=e.item_id, item_title=e.item_title, status_from=e.status_from, status_to=e.status_to)
+        for e in akte.history(db, user, project)
+    ]
 
 
 def _set_link(db: Session, user: CurrentUser, project_id: uuid.UUID, kind: str, item_id: uuid.UUID, *, linked: bool) -> None:

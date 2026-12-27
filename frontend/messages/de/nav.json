@@ -10,7 +10,8 @@
     "settings": "Einstellungen",
     "organisation": "Organisation",
     "settingsAreas": "Bereiche",
-    "setup": "Einrichtung"
+    "setup": "Einrichtung",
+    "projects": "Projekte"
   },
   "protocols": "Protokolle",
   "events": "Termine",
@@ -29,6 +30,8 @@
   "tenantSettings": "Einstellungen",
   "statistics": "Statistiken",
   "financeAccounts": "Konten",
+  "projects": "Projekte",
+  "projectsEvents": "Anlässe",
   "fines": "Bussen",
   "todoFines": "Pendenzen-Bussen",
   "protocolTemplates": "Protokollvorlagen",

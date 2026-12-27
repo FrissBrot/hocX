@@ -92,11 +92,14 @@ export function ProjectBillingView({
   currency,
   canManage,
   initialProject,
+  embedded = false,
 }: {
   books: FinanceBook[];
   currency: string;
   canManage: boolean;
   initialProject: FinanceProjectOption | null;
+  /** In der Projektakte (Reiter «Finanzen»): Projekt fest, ohne Kassen-Kopf und Projektauswahl */
+  embedded?: boolean;
 }) {
   const t = useTranslations("finances");
   const locale = useLocale();
@@ -329,33 +332,45 @@ export function ProjectBillingView({
 
   return (
     <div className="finance-reports">
-      <KasseHeader
-        active="/finances/project-billing"
-        showAccountsTab
-        openCount={null}
-        lead={t("projectBilling.lead")}
-        books={books}
-        actions={
-          canManage && project ? (
+      {embedded ? (
+        canManage && project ? (
+          <div className="finance-report-controls">
             <button type="button" className="button-primary" onClick={openWizard} data-help-id="finances.project_billing.bill">
               {t("projectBilling.bill")}
             </button>
-          ) : undefined
-        }
-      />
-      <div className="finance-report-panel">
-        <div className="finance-report-controls">
-          <div className="field">
-            <span className="field-label" id="project-billing-project">{t("projectBilling.project")}</span>
-            <ProjectPicker
-              value={project?.id ?? null}
-              selected={project}
-              onChange={(option) => setProject(option)}
-              nullLabel={t("projectBilling.choose")}
-              labelledBy="project-billing-project"
-            />
           </div>
-        </div>
+        ) : null
+      ) : (
+        <KasseHeader
+          active="/finances/project-billing"
+          showAccountsTab
+          openCount={null}
+          lead={t("projectBilling.lead")}
+          books={books}
+          actions={
+            canManage && project ? (
+              <button type="button" className="button-primary" onClick={openWizard} data-help-id="finances.project_billing.bill">
+                {t("projectBilling.bill")}
+              </button>
+            ) : undefined
+          }
+        />
+      )}
+      <div className="finance-report-panel">
+        {embedded ? null : (
+          <div className="finance-report-controls">
+            <div className="field">
+              <span className="field-label" id="project-billing-project">{t("projectBilling.project")}</span>
+              <ProjectPicker
+                value={project?.id ?? null}
+                selected={project}
+                onChange={(option) => setProject(option)}
+                nullLabel={t("projectBilling.choose")}
+                labelledBy="project-billing-project"
+              />
+            </div>
+          </div>
+        )}
 
         {!project ? (
           <p className="muted">{t("projectBilling.chooseHint")}</p>

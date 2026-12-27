@@ -807,6 +807,20 @@ class LinkedItem:
     id: uuid.UUID
     title: str
     date: date | None
+    # Projektakte (P2/P4): Status (Pendenz: Code, Protokoll/Vorlage: Status), wirksame Stufe, darf die Person lösen
+    status: str | None = None
+    classification: int | None = None
+    writable: bool = False
+
+
+def _item_status(db: Session, kind: str, row: Any, todo_codes: dict[int, str]) -> str | None:
+    if kind == "todo":
+        return todo_codes.get(row.todo_status_id)
+    if kind == "event":
+        return "cancelled" if row.is_cancelled else None
+    if kind in ("protocol", "template"):
+        return row.status
+    return None
 
 
 def list_links(db: Session, user: CurrentUser, project: Project, kind: str) -> tuple[list[LinkedItem], bool]:
@@ -818,6 +832,10 @@ def list_links(db: Session, user: CurrentUser, project: Project, kind: str) -> t
     readers = _Readers(db, user)
     if not user.can(spec.read_permission) or (spec.feature and not user.has_feature(spec.feature, write=False)):
         return [], False
+    from app.models.entities import TodoStatus
+
+    todo_codes = dict(db.execute(select(TodoStatus.id, TodoStatus.code)).all()) if kind == "todo" else {}
+    editable = project.archived_at is None and project.status not in ENDED_STATUSES
     statement = select(spec.model).where(spec.model.tenant_id == project.tenant_id, spec.model.project_id == project.id)
     if spec.extra is not None:
         statement = statement.where(spec.extra())
@@ -837,8 +855,12 @@ def list_links(db: Session, user: CurrentUser, project: Project, kind: str) -> t
             if len(items) == LINK_LIST_LIMIT:
                 truncated = True
                 break
+            level = (content_access.effective_level(row.classification, getattr(row, "classification_min", None))
+                     if hasattr(row, "classification") else None)
             items.append(LinkedItem(kind=kind, id=item_public_id(kind, row), title=str(getattr(row, spec.title_attr) or ""),
-                                    date=getattr(row, spec.date_attr) if spec.date_attr else None))
+                                    date=getattr(row, spec.date_attr) if spec.date_attr else None,
+                                    status=_item_status(db, kind, row, todo_codes), classification=level,
+                                    writable=editable and readers.can_write(kind, row)))
         if truncated or len(rows) < page:
             break
         offset += page

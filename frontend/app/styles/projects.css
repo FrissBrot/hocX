@@ -1,0 +1,448 @@
+/* Projekte (1.19 P2/P4): Liste, Projektakte, Dialoge. Nur Tokens (design/tokens.css). */
+
+/* ── Liste ─────────────────────────────────────────────────────────── */
+.projects-filters {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.projects-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.projects-filter-row .search-input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.projects-view-toggle {
+  margin-left: auto;
+}
+
+.projects-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.projects-group-title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin: 0;
+}
+
+.projects-hidden {
+  display: none;
+}
+
+.projects-cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.projects-cards-always {
+  display: grid;
+}
+
+.projects-card-link {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+}
+
+.projects-card-link:hover {
+  border-color: var(--border-strong);
+}
+
+.projects-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.projects-card-title {
+  font-weight: 600;
+}
+
+/* ── Dialog ────────────────────────────────────────────────────────── */
+.project-dialog {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.project-dialog-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-dialog-heading {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.project-dialog-note {
+  margin-right: auto;
+  font-size: var(--text-sm);
+}
+
+.project-type-cards {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.project-type-card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  text-align: left;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.project-type-card:hover {
+  border-color: var(--muted);
+}
+
+.project-type-card-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.project-type-card-name {
+  font-weight: 600;
+}
+
+/* ── Akte: Kopf ────────────────────────────────────────────────────── */
+.project-breadcrumb {
+  font-size: var(--text-sm);
+}
+
+.project-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.project-head-main {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.project-head-number {
+  margin: 0;
+}
+
+.project-head-main .page-title {
+  margin: 0;
+}
+
+.project-head-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.project-head-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.project-head-facts dt {
+  color: var(--muted);
+}
+
+.project-head-facts dd {
+  margin: 0 var(--space-3) 0 var(--space-1);
+}
+
+.project-head-facts dt,
+.project-head-facts dd {
+  display: inline;
+}
+
+.project-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.project-section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+/* ── Akte: Übersicht ───────────────────────────────────────────────── */
+.project-overview,
+.project-finance {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.project-light {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.project-light-green { border-left-color: var(--success); }
+.project-light-yellow { border-left-color: var(--warning); }
+.project-light-red { border-left-color: var(--danger); }
+.project-light-grey { border-left-color: var(--border-strong); }
+
+.project-light-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.project-light-reasons {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+
+button.project-light-link {
+  display: inline;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.project-tiles {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.project-bar {
+  display: block;
+  height: 6px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  overflow: hidden;
+}
+
+.project-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.project-cards-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.project-card {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.project-mini-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.project-mini-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.project-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.project-facts dt {
+  color: var(--muted);
+}
+
+.project-facts dd {
+  margin: 0;
+}
+
+.project-description {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* ── Akte: Reiter mit Verknüpfungen ────────────────────────────────── */
+.project-links {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-links-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.project-assign {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-assign-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(420px, 50dvh);
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.project-assign-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.project-assign-row:hover,
+.project-assign-row:focus-within {
+  background: var(--accent-soft);
+}
+
+.project-assign-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Akte: Verlauf ─────────────────────────────────────────────────── */
+.project-history {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.project-history-row {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Akte: Finanzen, Abschliessen ──────────────────────────────────── */
+.project-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--space-2) 0;
+}
+
+.project-finance-billing {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-close {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.project-close-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.project-close-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.project-close-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Smartphone ────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .projects-table {
+    display: none;
+  }
+
+  .projects-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .projects-view-toggle {
+    display: none;
+  }
+
+  .project-head-actions {
+    width: 100%;
+  }
+
+  .project-history-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .project-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

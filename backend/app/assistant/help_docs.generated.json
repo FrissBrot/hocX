@@ -4313,6 +4313,96 @@
    "part": 0
   },
   {
+   "id": "projekte##0",
+   "page": "benutzer/projekte/",
+   "anchor": null,
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projekte und Anlässe",
+   "text": "Ein Projekt sammelt alles, was zu einem Vorhaben gehört, an einem Ort: Termine, Pendenzen,\nProtokolle, Dateien, Fotoalben und Abgaben, dazu Stunden und Finanzen. In einer Organisation ohne Zeiterfassung und Verrechnung heisst die Seite\nAnlässe (zum Beispiel ein Sommerlager).\nDie Bezeichnung einer einzelnen Art (Lager, Anlass, Projekt allgemein,\nKundenauftrag, Internes Projekt) kommt aus der Projektart.\n Projekte ansehen braucht «Projekte ansehen» (Präsident, Schreiber, Kassier, Leser). Anlegen,\n Leitung bestimmen, archivieren und löschen braucht «Projekte verwalten». Wer ein Projekt leitet\n oder stellvertritt, bearbeitet das eigene Projekt auch ohne «Projekte verwalten» (nicht aber Art,\n Leitung, Stellvertretung und eine tiefere Stufe). Siehe Rollen & Berechtigungen.",
+   "part": 0
+  },
+  {
+   "id": "projekte#projektliste#1",
+   "page": "benutzer/projekte/",
+   "anchor": "projektliste",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projektliste",
+   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst. Standard ist der\nFilter Offen (geplant, aktiv, pausiert); daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
+   "part": 0
+  },
+  {
+   "id": "projekte#anlegen#2",
+   "page": "benutzer/projekte/",
+   "anchor": "anlegen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projekt anlegen",
+   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Unter Art die Projektart wählen.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung und Stufe (intern oder vertraulich)\n wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung «Nach Aufwand».\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten.",
+   "part": 0
+  },
+  {
+   "id": "projekte#projektakte#3",
+   "page": "benutzer/projekte/",
+   "anchor": "projektakte",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projektakte",
+   "text": "Ein Klick auf ein Projekt öffnet die Projektakte. Oben stehen Nummer, Titel, Art, Status,\nZeitraum, Leitung und Kunde. Darunter die Reiter Übersicht, Pendenzen, Termine,\nProtokolle, Dateien, Fotos, Abgaben, Zeit, Finanzen und Verlauf – welche\nerscheinen, hängt von der Projektart, vom Abo und von deinen Rechten ab. Ein Reiter, dessen Bereich\ndu nicht sehen darfst, fehlt.\nDie Akte zeigt nur, was du ohnehin sehen darfst. Ein vertrauliches Protokoll am Projekt bleibt\nvertraulich; was du nicht sehen darfst, zählt auch in den Zahlen nicht mit.",
+   "part": 0
+  },
+  {
+   "id": "projekte#ampel#4",
+   "page": "benutzer/projekte/",
+   "anchor": "ampel",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Übersicht und Ampel",
+   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen, Nächster Termin und (mit Zeiterfassung)\nStunden sowie Nächste Schritte, Nächste Termine und Team.",
+   "part": 0
+  },
+  {
+   "id": "projekte#reiter#5",
+   "page": "benutzer/projekte/",
+   "anchor": "reiter",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Reiter mit Einträgen",
+   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts. Mit Bestehende zuordnen wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
+   "part": 0
+  },
+  {
+   "id": "projekte#verlauf#6",
+   "page": "benutzer/projekte/",
+   "anchor": "verlauf",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Verlauf",
+   "text": "Der Verlauf zeigt, wer wann was am Projekt geändert hat: angelegt, geändert (mit den Feldnamen),\nStatus, abgeschlossen, wiedereröffnet sowie zugeordnete und gelöste Einträge – letztere nur, wenn du\nden Eintrag sehen darfst.",
+   "part": 0
+  },
+  {
+   "id": "projekte#finanzen#7",
+   "page": "benutzer/projekte/",
+   "anchor": "finanzen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Finanzen",
+   "text": "Mit Leserecht Finanzen zeigt der Reiter Finanzen Budget und Ist der Kostenstelle (mit\nBuchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und\ndie Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter Leistungen und Verrechnung –\ndieselbe Nachkalkulation wie unter Kasse › Projekte verrechnen,\nmit Positionen von Hand und Verrechnen. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
+   "part": 0
+  },
+  {
+   "id": "projekte#zeit#8",
+   "page": "benutzer/projekte/",
+   "anchor": "zeit",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Zeit",
+   "text": "Mit Zeiterfassung führt Zeit erfassen im Kopf und der Reiter Zeit auf die Zeit-Seite,\ngefiltert auf dieses Projekt.",
+   "part": 0
+  },
+  {
+   "id": "projekte#abschliessen#9",
+   "page": "benutzer/projekte/",
+   "anchor": "abschliessen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Abschliessen, abbrechen, wiederöffnen",
+   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Abbrechen (Projekt) und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste: offene Pendenzen (dürfen offen\nbleiben), Zeit im Entwurf oder noch nicht freigegeben, noch nicht verrechnete Leistungen und offene\nRechnungen. Zeit, die noch nicht freigegeben ist, sperrt den Abschluss. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nWiederöffnen verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
+   "part": 0
+  },
+  {
    "id": "protokolle##0",
    "page": "benutzer/protokolle/",
    "anchor": null,
