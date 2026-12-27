@@ -6127,7 +6127,7 @@
    "anchor": "auswertung",
    "page_title": "Zeiterfassung",
    "heading": "Auswertung und Stundennachweis",
-   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche mit Werte als Tabelle. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge.",
+   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche mit Werte als Tabelle. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem\n Passwort herunter.",
    "part": 0
   },
   {

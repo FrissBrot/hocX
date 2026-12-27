@@ -36,6 +36,7 @@ from tests.factories import DEFAULT_TEST_FEATURES, make_app_user, make_current_u
 FEATURES = DEFAULT_TEST_FEATURES | {"projects", "time_tracking", "business_partners"}
 PROJ = {P.PROJECTS_READ.value, P.PROJECTS_MANAGE.value}
 TRACK = frozenset({P.PROJECTS_READ.value, P.TIME_TRACK.value})
+TRACK_EVENTS = TRACK | {P.MEETINGS_READ.value}
 LEAD = frozenset(PROJ | {P.TIME_TRACK.value, P.TIME_APPROVE.value})
 ALL = frozenset(PROJ | {P.TIME_TRACK.value, P.TIME_APPROVE.value, P.TIME_READ_ALL.value, P.TIME_MANAGE.value, P.PARTNERS_READ.value})
 MANAGE = frozenset({P.TIME_MANAGE.value, P.PROJECTS_READ.value})
@@ -858,7 +859,7 @@ def _project_row(db, org) -> Project:
 def test_suggestions_from_events_of_own_projects(db, org):
     from tests.factories import make_event
 
-    carla = _carla(org)
+    carla = _carla(org, TRACK_EVENTS)
     day = _yesterday()
     project = _project_row(db, org)
     mine = make_event(db, org["tenant"].id, title="Bausitzung", event_date=day)
@@ -879,6 +880,8 @@ def test_suggestions_from_events_of_own_projects(db, org):
     assert by_title["Bausitzung"].minutes == 90 and by_title["Begehung"].minutes is None
     assert by_title["Bausitzung"].project.id == org["project"].id
     # Schon erfasst (Zeit am Tag auf dem Projekt): kein Vorschlag mehr
+    # Ohne Terminrecht keine Termintitel
+    assert routes.time_suggestions(date_from=day, date_to=day, db=db, user=_carla(org)) == []
     _entry(db, carla, org, work_date=day)
     assert routes.time_suggestions(date_from=day, date_to=day, db=db, user=carla) == []
     # Zeitraum begrenzt, nur mit Erfassungsrecht
@@ -894,7 +897,11 @@ def test_timesheet_pdf_covers_visible_entries_only_and_is_audited(db, org, monke
     from app.documents import timesheet_pdf
 
     captured = {}
+    import pyzipper
+
     monkeypatch.setattr(timesheet_pdf, "compile_pdf", lambda data: captured.setdefault("data", data) and b"%PDF-1.7 test")
+    monkeypatch.setattr(routes, "enforce_rate_limit", lambda *a, **k: None)
+    secret = "geheim-genug-123"
     _require_approval(db, org)
     carla, anna = _carla(org), _anna(org)
     first = _entry(db, carla, org, minutes=50, description="Montage Küche")
@@ -904,8 +911,11 @@ def test_timesheet_pdf_covers_visible_entries_only_and_is_audited(db, org, monke
     routes.approve_entries(sch.BatchRequest(entry_ids=[first.id, second.id]), db=db, user=anna)
     day = _yesterday()
     response = routes.timesheet_report_pdf(sch.TimesheetRequest(date_from=day, date_to=day, project_id=org["project"].id,
-                                                                with_signatures=True), db=db, user=anna)
-    assert response.media_type == "application/pdf"
+                                                                with_signatures=True, password=secret), db=db, user=anna)
+    assert response.media_type == "application/zip"
+    with pyzipper.AESZipFile(io.BytesIO(response.body)) as archive:
+        archive.setpassword(secret.encode())
+        assert archive.read("Stundennachweis.pdf").startswith(b"%PDF")
     data = captured["data"]
     rows = [row for group in data["groups"] for row in group["rows"]]
     # Nur freigegeben/verrechnet (Standard), gerundete Stunden: 50 → 45, 20 → 15 Minuten
@@ -915,17 +925,19 @@ def test_timesheet_pdf_covers_visible_entries_only_and_is_audited(db, org, monke
     assert any(m["value"] == f"{org['project'].number} · Kundenauftrag Müller" for m in data["meta"])
     assert data["signatures"]["left"] == "Auftragnehmer"
     assert "Satz" not in str(data) and "CHF" not in str(data)
-    assert _audit(db, org["tenant"].id, "time_entry.timesheet_downloaded")[-1] == {"rows": 2, "persons": True, "texts": True, "encrypted": False}
+    assert _audit(db, org["tenant"].id, "time_entry.timesheet_downloaded")[-1] == {"rows": 2, "persons": True, "texts": True, "encrypted": True}
 
     # Ohne Personen und Text; eine fremde Person sieht nur eigene Zeit (hier keine) → 409
     captured.clear()
     routes.timesheet_report_pdf(sch.TimesheetRequest(date_from=day, date_to=day, project_id=org["project"].id, with_persons=False,
-                                                     with_texts=False), db=db, user=anna)
+                                                     with_texts=False, password=secret), db=db, user=anna)
     assert {row["person"] for group in captured["data"]["groups"] for row in group["rows"]} == {""}
     assert {row["text"] for group in captured["data"]["groups"] for row in group["rows"]} == {""}
     with pytest.raises(HTTPException) as nothing:
-        routes.timesheet_report_pdf(sch.TimesheetRequest(date_from=day, date_to=day, project_id=org["project"].id),
+        routes.timesheet_report_pdf(sch.TimesheetRequest(date_from=day, date_to=day, project_id=org["project"].id, password=secret),
                                     db=db, user=_beat(org, TRACK))
+    with pytest.raises(Exception):
+        sch.TimesheetRequest(date_from=day, date_to=day, password="kurz")
     assert nothing.value.status_code == 409
     assert draft.status == "draft"
 def test_app_role_can_write_time_entries_through_billing_triggers(db, org):

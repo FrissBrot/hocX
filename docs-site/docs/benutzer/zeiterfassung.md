@@ -102,7 +102,8 @@ Freigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.
   Passwort herunter.
 - **Stundennachweis** erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit
   Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne
-  Sätze und Beträge.
+  Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem
+  Passwort herunter.
 
 ## Einstellungen › Zeit {#einstellungen}
 

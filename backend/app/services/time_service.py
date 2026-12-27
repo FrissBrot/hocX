@@ -1090,7 +1090,8 @@ def suggestions(db: Session, user: CurrentUser, date_from: date, date_to: date) 
     if date_to < date_from or (date_to - date_from).days > SUGGESTION_MAX_DAYS:
         raise TimeError("out_of_range", field="date_to")
     access = access_for(db, user)
-    if not access.can_track or user.user_id is None:
+    # Termine sieht nur, wer die Terminliste sehen darf (wie GET /events, Security-Review P7)
+    if not access.can_track or user.user_id is None or not user.can(P.MEETINGS_READ):
         return []
     tenant_id = user.current_tenant_id
     uid = int(user.user_id)

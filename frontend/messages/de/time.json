@@ -299,7 +299,7 @@
     "timesheetText": "Je Projekt oder je Person, für den gewählten Zeitraum.",
     "timesheetFor": "Stundennachweis für",
     "timesheetFile": "Stundennachweis",
-    "timesheetHint": "Enthalten ist freigegebene und verrechnete Zeit, gerundet je Eintrag. Ohne Sätze und Beträge.",
+    "timesheetHint": "Enthalten ist freigegebene und verrechnete Zeit, gerundet je Eintrag, ohne Sätze und Beträge. Das PDF enthält Namen und Texte und wird darum als verschlüsseltes ZIP heruntergeladen.",
     "perProject": "Je Projekt",
     "perPerson": "Je Person",
     "mine": "Meine Zeit",

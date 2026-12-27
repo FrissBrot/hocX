@@ -10,7 +10,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
-import { ProtectedExportModal } from "@/components/ui/protected-export-modal";
+import { ProtectedExportForm, ProtectedExportModal } from "@/components/ui/protected-export-modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -18,7 +18,6 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { postAndDownload } from "@/lib/download";
 import { entryQueryString, fetchEntries } from "@/lib/time/api";
 import { addDays, formatHours, isoWeek, localToday, mondayOf } from "@/lib/time/duration";
 import type { TimeEntry, TimeGroupBy, TimeProjectRef, TimeRef, TimeReport, TimeStatus } from "@/lib/time/types";
@@ -342,9 +341,6 @@ function TimesheetDialog({ span, projectId, projects, personId, people, seesOthe
   personId: string | null; people: { id: string; name: string }[]; seesOthers: boolean; onClose: () => void;
 }) {
   const t = useTranslations("time");
-  const tCommon = useTranslations("common");
-  const showToast = useToast();
-  const errorText = useTimeError();
   const [mode, setMode] = useState<"project" | "person">(projectId || !seesOthers ? "project" : "person");
   const [project, setProject] = useState<string | null>(projectId);
   const [person, setPerson] = useState<string | null>(personId);
@@ -353,24 +349,12 @@ function TimesheetDialog({ span, projectId, projects, personId, people, seesOthe
   const [texts, setTexts] = useState(true);
   const [persons, setPersons] = useState(true);
   const [signatures, setSignatures] = useState(false);
-  const [busy, setBusy] = useState(false);
   const valid = Boolean(from && to && to >= from) && (mode === "project" ? Boolean(project) : !seesOthers || Boolean(person));
 
-  async function download() {
-    if (!valid) return;
-    setBusy(true);
-    try {
-      await postAndDownload("/api/time/timesheet.pdf", {
-        date_from: from, date_to: to, with_texts: texts, with_persons: persons, with_signatures: signatures,
-        ...(mode === "project" ? { project_id: project, ...(seesOthers ? {} : { mine: true }) } : seesOthers ? { person_id: person } : { mine: true }),
-      }, `${t("reports.timesheetFile")}.pdf`);
-      onClose();
-    } catch (error) {
-      showToast(errorText(error), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const body = {
+    date_from: from, date_to: to, with_texts: texts, with_persons: persons, with_signatures: signatures,
+    ...(mode === "project" ? { project_id: project, ...(seesOthers ? {} : { mine: true }) } : seesOthers ? { person_id: person } : { mine: true }),
+  };
 
   return (
     <Modal
@@ -379,12 +363,6 @@ function TimesheetDialog({ span, projectId, projects, personId, people, seesOthe
       title={t("reports.timesheetTitle")}
       description={t("reports.timesheetText")}
       onClose={onClose}
-      footer={(
-        <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{tCommon("cancel")}</button>
-          <button type="button" className="button-primary" onClick={() => void download()} disabled={!valid || busy}>{t("reports.download")}</button>
-        </div>
-      )}
     >
       <div className="grid">
         <SegmentedControl
@@ -418,6 +396,16 @@ function TimesheetDialog({ span, projectId, projects, personId, people, seesOthe
         <Switch checked={persons} onChange={setPersons} label={t("reports.withPersons")} />
         <Switch checked={signatures} onChange={setSignatures} label={t("reports.withSignatures")} />
         <p className="field-help">{t("reports.timesheetHint")}</p>
+        {valid ? (
+          <ProtectedExportForm
+            path="/api/time/timesheet.pdf"
+            fallbackFilename={`${t("reports.timesheetFile")}.zip`}
+            extraBody={body}
+            submitLabel={t("reports.download")}
+            onDone={onClose}
+            onCancel={onClose}
+          />
+        ) : null}
       </div>
     </Modal>
   );

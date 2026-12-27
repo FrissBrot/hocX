@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.features_generated import F
 from app.core.permissions import P
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_feature, require_permission
 from app.models import AppUser
 from app.models.project_entities import Project
@@ -531,10 +532,14 @@ def time_suggestions(date_from: date = Query(), date_to: date = Query(), db: Ses
 @router.post("/time/timesheet.pdf")
 def timesheet_report_pdf(payload: sch.TimesheetRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Stundennachweis als PDF (Brief 77) über die sichtbaren Einträge (dieselbe Sicht wie Liste und Auswertung:
-    eigene Zeit, als Leitung die eigenen Projekte, mit «Alle Zeiten ansehen» alle sichtbaren). Ein Dokument zum
-    Ausdrucken bzw. für den Kunden wie die Beilage zur Rechnung (SECURITY-RULES 4.4, Ausnahme P8): keine Sätze,
-    keine Beträge, Projekttitel nur sichtbarer Projekte. Ohne Inhalt auditiert."""
+    eigene Zeit, als Leitung die eigenen Projekte, mit «Alle Zeiten ansehen» alle sichtbaren). Enthält Namen und
+    Tätigkeitstexte, verlässt den Server darum nur verschlüsselt (SECURITY-RULES 4.4: AES-ZIP mit Passwort, wie der
+    CSV-Export). Keine Sätze, keine Beträge, Projekttitel und Kunde nur sichtbarer Projekte. Gedrosselt (Typst),
+    ohne Inhalt auditiert."""
     _read_access(user)
+    from app.services.data_export.archive import encrypt_single
+
+    enforce_rate_limit(f"time_timesheet:{user.user_id}", limit=20, period_seconds=600)
     from app.documents import timesheet_pdf as pdf_module
     from app.documents.strings import normalize_language
     from app.models import Tenant
@@ -552,7 +557,7 @@ def timesheet_report_pdf(payload: sch.TimesheetRequest, db: Session = Depends(ge
     project = projects.get(flt.project_id) if flt.project_id and flt.project_id > 0 else None
     project_label = f"{project.number} · {project.title}" if project is not None and project.id in visible else None
     customer = None
-    if project is not None and project.partner_id and user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False):
+    if project is not None and project.id in visible and project.partner_id and user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False):
         partner = db.get(BusinessPartner, project.partner_id)
         customer = partner.display_name if partner is not None and partner.tenant_id == user.current_tenant_id else None
     people = {row.person_name for row in entries}
@@ -567,12 +572,16 @@ def timesheet_report_pdf(payload: sch.TimesheetRequest, db: Session = Depends(ge
     except pdf_module.TimesheetError as exc:
         raise HTTPException(status_code=409, detail={"code": "time_no_entries", "message": "Keine Einträge"}) from exc
     pdf = pdf_module.compile_pdf(data)
+    try:
+        content = encrypt_single("Stundennachweis.pdf", pdf, payload.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"code": "time_password_invalid", "message": "Ungültige Angabe"}) from exc
     AuditService().log(db, action="time_entry.timesheet_downloaded", actor=user, tenant_id=user.current_tenant_id,
                        details={"rows": len(entries), "persons": payload.with_persons, "texts": payload.with_texts,
-                                "encrypted": False}, commit=False)
+                                "encrypted": True}, commit=False)
     _commit(db, "Timesheet could not be logged")
-    return Response(content=pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": 'attachment; filename="Stundennachweis.pdf"', "Cache-Control": "no-store"})
+    return Response(content=content, media_type="application/zip",
+                    headers={"Content-Disposition": 'attachment; filename="Stundennachweis.zip"', "Cache-Control": "no-store"})
 
 
 # ── Monatssperre ─────────────────────────────────────────────────────────

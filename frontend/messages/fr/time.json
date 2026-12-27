@@ -299,7 +299,7 @@
     "timesheetText": "Par projet ou par personne, pour la période choisie.",
     "timesheetFor": "Relevé pour",
     "timesheetFile": "Releve-des-heures",
-    "timesheetHint": "Comprend le temps validé et facturé, arrondi par saisie. Sans tarifs ni montants.",
+    "timesheetHint": "Comprend le temps validé et facturé, arrondi par saisie, sans tarifs ni montants. Le PDF contient des noms et des textes et est donc téléchargé en ZIP chiffré.",
     "perProject": "Par projet",
     "perPerson": "Par personne",
     "mine": "Mon temps",

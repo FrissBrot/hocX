@@ -240,4 +240,6 @@ class TimesheetRequest(BaseModel):
     with_texts: bool = True
     with_persons: bool = True
     with_signatures: bool = False
+    # Personendaten verlassen den Server nur verschlüsselt (SECURITY-RULES 4.4): AES-ZIP mit diesem Passwort
+    password: str = Field(min_length=12, max_length=200)
 

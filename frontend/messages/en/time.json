@@ -299,7 +299,7 @@
     "timesheetText": "Per project or per person, for the chosen period.",
     "timesheetFor": "Timesheet for",
     "timesheetFile": "Timesheet",
-    "timesheetHint": "Approved and billed time is included, rounded per entry. Without rates and amounts.",
+    "timesheetHint": "Approved and billed time is included, rounded per entry, without rates and amounts. The PDF contains names and texts and is therefore downloaded as an encrypted ZIP.",
     "perProject": "Per project",
     "perPerson": "Per person",
     "mine": "My time",

@@ -299,7 +299,7 @@
     "timesheetText": "Per progetto o per persona, per il periodo scelto.",
     "timesheetFor": "Rapporto per",
     "timesheetFile": "Rapporto-ore",
-    "timesheetHint": "Include il tempo approvato e fatturato, arrotondato per registrazione. Senza tariffe né importi.",
+    "timesheetHint": "Include il tempo approvato e fatturato, arrotondato per registrazione, senza tariffe né importi. Il PDF contiene nomi e testi ed è quindi scaricato come ZIP cifrato.",
     "perProject": "Per progetto",
     "perPerson": "Per persona",
     "mine": "Il mio tempo",
