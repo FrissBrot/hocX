@@ -677,7 +677,25 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#29",
+   "id": "assistent#import-ki#29",
+   "page": "benutzer/assistent/",
+   "anchor": "import-ki",
+   "page_title": "KI-Assistent",
+   "heading": "Mit KI deuten",
+   "text": "Kann hocX eine Datei nicht ganz selbst deuten – etwa Spalten mit unbekannten Titeln oder eine Liste,\nin der Titel, Datum und Ort auf getrennten Zeilen stehen –, bietet die Vorschlagskarte Mit KI\ndeuten? an. Das geht nur, wenn die Organisation Bei Bedarf mit KI deuten eingeschaltet hat\n(Standard aus) und die Plattform es freigegeben hat. Die Karte sagt für jede Datei vorher in einem\nSatz, was hinausgeht; erst der Knopf Mit KI deuten schickt es an den Anbieter (Infomaniak,\nSchweiz):\n- Tabellen (Excel, CSV, Tabellen aus Fotos): nur die Spaltentitel und die Form der Werte\n («TT.MM.JJJJ», «HH:MM», «Text, 2 Wörter»), keine Inhalte. Die KI ordnet nur Spalten zu, die\n hocX offen gelassen hat.\n- Text (eingefügter Text, Fotos und PDFs ohne Spalten): der erkannte Text, pseudonymisiert –\n bekannte Personen, Kontaktdaten, Kennnummern und Beträge werden durch Platzhalter ersetzt, ebenso\n Namen nach «Leitung», «Kontakt» oder «verantwortlich». Namen ohne solche Angabe, die hocX nicht\n kennt, können stehen bleiben.\n- Nie: das Bild selbst, Listen mit Personendaten (z. B. mit AHV-Nummer, IBAN, Geburtsdatum oder\n vielen Telefonnummern) und Finanzdaten – diese deutet hocX nur lokal und sagt das auf der",
+   "part": 0
+  },
+  {
+   "id": "assistent#import-ki#30",
+   "page": "benutzer/assistent/",
+   "anchor": "import-ki",
+   "page_title": "KI-Assistent",
+   "heading": "Mit KI deuten",
+   "text": " Karte.\nDie KI schreibt nichts und hat keine Werkzeuge. Jede Angabe, die sie liefert, muss wörtlich in der\nDatei stehen (Quelle: Zeile … auf jeder Karte der Vorschau); was nicht belegt ist, verwirft hocX\nund zählt es auf der Karte. Datum und Uhrzeit rechnet hocX selbst. Eine KI-Deutung zählt wie eine\nDatenfrage im Kontingent; die lokale Deutung zählt nicht. Höchstens 10 KI-Deutungen je Stunde und\nPerson. Ist der Anbieter nicht erreichbar oder das Kontingent aufgebraucht, bleibt der lokale\nVorschlag – offene Spalten ordnest du in der Vorschau selbst zu.",
+   "part": 1
+  },
+  {
+   "id": "assistent#einschalten#31",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -686,7 +704,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#30",
+   "id": "assistent#einschalten#32",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -695,7 +713,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#31",
+   "id": "assistent#kontingent#33",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -704,7 +722,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#32",
+   "id": "assistent#pakete#34",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -713,7 +731,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#33",
+   "id": "assistent#pakete#35",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -722,7 +740,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#34",
+   "id": "assistent#monatsgrenze#36",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -731,7 +749,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#35",
+   "id": "assistent#datenschutz#37",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -740,7 +758,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#36",
+   "id": "assistent#datenschutz#38",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -749,7 +767,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#37",
+   "id": "assistent#datenschutz#39",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

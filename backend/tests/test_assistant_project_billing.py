@@ -1,6 +1,6 @@
 """KI-Assistent: Verrechnung eines Projekts (1.19 P8, Werkzeug ``project_billing``).
 
-Unter der Werkzeug-Rolle ``hocx_assistant`` nur über die Sicht ``v_assistant_project_billing`` (Migration 2360):
+Unter der Werkzeug-Rolle ``hocx_assistant`` nur über die Sicht ``v_assistant_project_billing`` (Migration 2370):
 Stunden als Text, Minuten und Anzahlen in ``zahlen``, Beträge nur mit «Finanzen ansehen» und immer als «[Betrag n]» -
 gleich wie die Nachkalkulation der App und von Hand nachgerechnet. Keine Personen, keine Texte, keine Sätze.
 Vertrauliche Projekte nur bei bestätigter Frage und dann als «[Projekt n]».

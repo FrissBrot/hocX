@@ -26,8 +26,8 @@ from dataclasses import dataclass, field
 from app.services import invoice_math, time_math
 
 MAX_INVOICE_LINES = 200  # = invoice_service._replace_lines
-MAX_QUANTITY_HUNDREDTHS = 100_000_000  # = Migration 2360
-MAX_UNIT_RAPPEN = 100_000_000  # = Migration 2360
+MAX_QUANTITY_HUNDREDTHS = 100_000_000  # = Migration 2370
+MAX_UNIT_RAPPEN = 100_000_000  # = Migration 2370
 # Rechnungsmenge numeric(10,2): höchstens 99'999'999.99
 MAX_LINE_QUANTITY_HUNDREDTHS = 9_999_999_999
 

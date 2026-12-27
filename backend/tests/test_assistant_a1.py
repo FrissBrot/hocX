@@ -38,7 +38,7 @@ def fake_provider(monkeypatch):
 PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}
 # Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
 LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read", "billing.manage"}, "reader": {"projects.read"},
-              "president": {"billing.manage"}}  # 2030_kassier_reader_rights, 2360_project_billing (billing.manage)
+              "president": {"billing.manage"}}  # 2030_kassier_reader_rights, 2370_project_billing (billing.manage)
 
 
 def _user(db, app_user):

@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2360_project_billing.
+"""Deploy-naher Migrationstest für 2370_project_billing.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Daten in den Tabellen, die 2360 erweitert (``invoice``, ``invoice_line``; Projekt und Zeit gibt es erst ab 2000/2010),
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2360_project_billing"
+REVISION = "2370_project_billing"
 
 
 COLUMNS = SeedColumns()  # nur Spalten vom Stand des Seeds: neue Spalten (billing_key, timesheet_mode) zählen nicht
@@ -70,7 +70,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2360") as (url, engine):
+    with deploy_db("m2370") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

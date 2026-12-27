@@ -451,7 +451,7 @@ from app.models.time_entities import ActivityRate, ActivityType, TimeEntry, Time
 __all__ += ["ActivityRate", "ActivityType", "TimeEntry", "TimePeriodLock", "TimeSettings"]
 
 
-from app.models.billing_entities import BillingItem, ProjectCharge  # noqa: E402 - Verrechnung, Migration 2360_project_billing
+from app.models.billing_entities import BillingItem, ProjectCharge  # noqa: E402 - Verrechnung, Migration 2370_project_billing
 
 __all__ += ["BillingItem", "ProjectCharge"]
 

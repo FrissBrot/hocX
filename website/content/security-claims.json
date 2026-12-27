@@ -3317,7 +3317,7 @@
         },
         {
           "type": "code",
-          "path": "backend/alembic/versions/2360_project_billing.py",
+          "path": "backend/alembic/versions/2370_project_billing.py",
           "symbol": "v_assistant_project_billing"
         },
         {
