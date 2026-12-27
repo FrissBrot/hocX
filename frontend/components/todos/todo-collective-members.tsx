@@ -12,7 +12,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { formatDate, formatDateTime, formatMoney } from "@/lib/utils/format";
+import { formatDate, formatTimestampDate, formatDateTime, formatMoney } from "@/lib/utils/format";
 import type { TodoCollectiveMember, TodoFineEvaluation, TodoFineListItem, TodoListItem, TodoReminderResult } from "@/types/api";
 import { CLOSED, TodoCollectiveProgress } from "./todo-collective-parts";
 import { TodoAvatar } from "./todo-overview-parts";
@@ -325,7 +325,7 @@ function DueCell({ member, state, today, fallbackLabel, submission, t }: {
 }) {
   if (state === "done" || state === "cancelled") {
     if (state === "done" && member.completed_at) {
-      return <span className="muted num">{submission ? t("due.submittedOn", { date: formatDate(member.completed_at) }) : t("due.doneOn", { date: formatDate(member.completed_at) })}</span>;
+      return <span className="muted num">{submission ? t("due.submittedOn", { date: formatTimestampDate(member.completed_at) }) : t("due.doneOn", { date: formatTimestampDate(member.completed_at) })}</span>;
     }
     return <span className="muted">–</span>; /* i18n-ok: Platzhalter-Strich */
   }
@@ -388,8 +388,8 @@ export function CollectiveMembersTable({ members, today, fallbackDueLabel, submi
             <td><span className="todo-coll-person"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name } : null} size="sm" />
               <span className="todo-coll-person-text">{name}
                 {member.last_reminded_at ? <span className="todo-coll-rem"><ReminderBellIcon />{member.last_reminded_by
-                  ? t("lastReminded", { date: formatDate(member.last_reminded_at), name: member.last_reminded_by })
-                  : t("lastRemindedNoName", { date: formatDate(member.last_reminded_at) })}</span> : null}
+                  ? t("lastReminded", { date: formatTimestampDate(member.last_reminded_at), name: member.last_reminded_by })
+                  : t("lastRemindedNoName", { date: formatTimestampDate(member.last_reminded_at) })}</span> : null}
               </span>
             </span></td>
             {withOccasion ? <td>

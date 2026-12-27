@@ -52,7 +52,7 @@ import {
   type TodoAssignee,
   type TodoGroupKey,
 } from "@/components/todos/todo-overview-utils";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatTimestampDate } from "@/lib/utils/format";
 import { bundleByEvent, toggledSet } from "@/components/todos/todo-event-group";
 import { TodoEventBundleRow } from "@/components/todos/todo-event-parts";
 import { TodoListSkeleton } from "@/components/todos/todo-list-skeleton";
@@ -561,8 +561,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
               {member.todo_status_code === "done" && member.completed_at ? (
                 <span className="todo-v2-due-sub">
                   {submissionParent
-                    ? t("v2.memberSubmittedOn", { date: formatDate(member.completed_at).slice(0, 6) })
-                    : t("v2.memberDoneOn", { date: formatDate(member.completed_at).slice(0, 6) })}
+                    ? t("v2.memberSubmittedOn", { date: formatTimestampDate(member.completed_at).slice(0, 6) })
+                    : t("v2.memberDoneOn", { date: formatTimestampDate(member.completed_at).slice(0, 6) })}
                 </span>
               ) : null}
               {memberDue ? <span className={`todo-v2-due-sub todo-v2-tone-${memberDue.tone}`}>{memberDue.label}</span> : null}

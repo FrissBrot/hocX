@@ -18,7 +18,7 @@ import { FileTypeIcon } from "@/components/files/file-type-icon";
 import { TODO_STATUS } from "@/components/protocol/protocol-editor-shared";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
-import { formatDate, formatFileSize } from "@/lib/utils/format";
+import { formatDate, formatTimestampDate, formatFileSize } from "@/lib/utils/format";
 import type { ParticipantSummary, TodoDetails, TodoListItem } from "@/types/api";
 import { useConfirm } from "@/contexts/confirm-context";
 import { TodoFineSection, type TodoFineDraft } from "@/components/finances/todo-fine-section";
@@ -113,7 +113,7 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
 
   const closed = CLOSED_CODES.has(draft.todo_status_code ?? "");
   const dueStatus = duePatch ? null
-    : closed ? (todo.completed_at && CLOSED_CODES.has(todo.todo_status_code ?? "") ? <small className="muted">{t("doneOn", { date: formatDate(todo.completed_at) })}</small> : null)
+    : closed ? (todo.completed_at && CLOSED_CODES.has(todo.todo_status_code ?? "") ? <small className="muted">{t("doneOn", { date: formatTimestampDate(todo.completed_at) })}</small> : null)
     : overdueDays > 0 ? <small className="todo-edit-overdue">{t("overdueSince", { count: overdueDays })}</small>
     : dueHint ? <small className="muted">{dueHint}</small> : null;
 
