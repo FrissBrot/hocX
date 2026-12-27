@@ -9,7 +9,7 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { SearchInput } from "@/components/ui/search-input";
-import { archiveRefLabel, foldText } from "@/lib/finances/archive";
+import { archiveRefLabel, foldText, isFlagged } from "@/lib/finances/archive";
 import { withBook } from "@/lib/finances/book";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceBook } from "@/types/api";
@@ -28,7 +28,7 @@ export function ArchiveYearView({ books, detail }: { books: FinanceBook[]; detai
 
   const visible = useMemo(() => {
     const needle = foldText(query);
-    return detail.entries.filter((row) => (!onlyIssues || row.warnings.length > 0)
+    return detail.entries.filter((row) => (!onlyIssues || isFlagged(row.warnings))
       && (!needle || foldText(`${row.text} ${row.category} ${row.receipt}`).includes(needle)));
   }, [detail.entries, onlyIssues, query]);
 

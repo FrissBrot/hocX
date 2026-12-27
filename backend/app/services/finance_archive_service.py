@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import delete, func, select, text as sql
 from sqlalchemy.orm import Session
@@ -58,6 +58,13 @@ def year_bounds(db: Session, tenant_id: int, book: FinanceBook) -> parser.YearOf
         found = next(((y.start_date, y.end_date, y.label) for y in years if y.start_date <= day <= y.end_date), None)
         if found is None:
             start, end = cycle_bounds(get_cycle_year(day, reset_month, reset_day), reset_month, reset_day)
+            # Wie ensure_years: nie in ein bestehendes Geschäftsjahr hineinragen (Übergangsjahr nach Stichtag-Wechsel)
+            before = [y.start_date for y in years if y.start_date > day]
+            after = [y.end_date for y in years if y.end_date < day]
+            if before and end >= min(before):
+                end = min(before) - timedelta(days=1)
+            if after and start <= max(after):
+                start = max(after) + timedelta(days=1)
             found = (start, end, fiscal_year_service._label(cfg, start, end))
         cache[day] = found
         return found
@@ -106,7 +113,22 @@ def account_words(account: LedgerAccount) -> str:
     return account.name or (account.template_key or "").replace("_", " ")
 
 
-def suggest_account(category: str, income: int, expense: int, options: list[LedgerAccount]) -> LedgerAccount | None:
+@dataclass(frozen=True)
+class AccountKey:
+    """Vorberechnete Vergleichsform eines Kontos (einmal je Vorschau, nicht je Kategorie)."""
+
+    account: LedgerAccount
+    folded: str
+    number: str
+    words: frozenset[str]
+
+
+def account_keys(options: list[LedgerAccount]) -> list[AccountKey]:
+    return [AccountKey(a, parser.fold(account_words(a)), parser.fold(a.number or ""), frozenset(_tokens(account_words(a))))
+            for a in options]
+
+
+def suggest_account(category: str, income: int, expense: int, options: list[LedgerAccount] | list[AccountKey]) -> LedgerAccount | None:
     """Vorschlag für eine Kategorie (nur Vorschlag, die Person bestätigt oder lässt leer): gleicher Name (gefaltet) oder
     gleiche Kontonummer; sonst das Konto mit den meisten gemeinsamen Wörtern (mind. eines, Wörter ab 3 Zeichen), bei
     Gleichstand die Art passend zur Richtung (mehr Ausgaben -> Aufwand). Kein Treffer -> leer."""
@@ -114,18 +136,19 @@ def suggest_account(category: str, income: int, expense: int, options: list[Ledg
     if not key:
         return None
     preferred = "expense" if expense > income else "income"
-    exact = [a for a in options if parser.fold(account_words(a)) == key or (a.number and parser.fold(a.number) == key)]
+    keys = options if options and isinstance(options[0], AccountKey) else account_keys(list(options))  # type: ignore[arg-type]
+    exact = [k.account for k in keys if k.folded == key or (k.number and k.number == key)]
     if exact:
         return sorted(exact, key=lambda a: a.kind != preferred)[0]
     words = _tokens(category)
     best: tuple[int, bool, LedgerAccount] | None = None
-    for account in options:
-        shared = len(words & _tokens(account_words(account)))
+    for k in keys:
+        shared = len(words & k.words)
         if shared == 0:
             continue
-        score = (shared, account.kind == preferred)
+        score = (shared, k.account.kind == preferred)
         if best is None or score > best[:2]:
-            best = (*score, account)
+            best = (*score, k.account)
     return best[2] if best else None
 
 
@@ -143,7 +166,8 @@ def row_counts(db: Session, tenant_id: int, batch_ids: list[int]) -> dict[int, t
         return {}
     rows = db.execute(
         select(FinanceArchiveEntry.batch_id, func.count(),
-               func.count().filter(func.cardinality(FinanceArchiveEntry.warnings) > 0))
+               func.count().filter(func.cardinality(func.array_remove(func.array_remove(
+                   FinanceArchiveEntry.warnings, "sum_row"), "carry_forward")) > 0))
         .where(FinanceArchiveEntry.tenant_id == tenant_id, FinanceArchiveEntry.batch_id.in_(batch_ids))
         .group_by(FinanceArchiveEntry.batch_id)
     ).all()
@@ -190,6 +214,10 @@ def save(db: Session, tenant_id: int, book: FinanceBook, table: parser.ArchiveTa
             raise ArchiveError("account_invalid", "Das Konto gehört nicht zu diesem Buch.")
         by_key[parser.fold(category)] = allowed[public_id]
     existing = existing_batches(db, tenant_id, book.id)
+    for group in table.years:
+        # Überlappung mit einem anders abgegrenzten Archivjahr (Stichtag geändert): nie zwei Stapel für dieselben Tage
+        if any(b.year_start != group.start and b.year_start <= group.end and group.start <= b.year_end for b in existing.values()):
+            raise ArchiveError("year_overlap", "Ein bestehender Import überschneidet sich mit diesem Geschäftsjahr.")
     clash = [g for g in table.years if g.start in existing]
     if clash and not replace:
         raise ArchiveError("replace_required", "Für dieses Geschäftsjahr gibt es schon einen Import.")
@@ -257,7 +285,7 @@ def summaries(db: Session, tenant_id: int, book_id: int | None = None) -> list[B
     query = sql("""
         SELECT b.id,
                COUNT(e.id) AS row_count,
-               COUNT(e.id) FILTER (WHERE cardinality(e.warnings) > 0) AS warning_count,
+               COUNT(e.id) FILTER (WHERE cardinality(array_remove(array_remove(e.warnings, 'sum_row'), 'carry_forward')) > 0) AS warning_count,
                COALESCE(SUM(e.amount_rappen) FILTER (WHERE e.kind = 'entry' AND e.amount_rappen > 0), 0) AS income,
                COALESCE(-SUM(e.amount_rappen) FILTER (WHERE e.kind = 'entry' AND e.amount_rappen < 0), 0) AS expense,
                u.display_name

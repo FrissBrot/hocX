@@ -821,7 +821,8 @@ def _fold_text(value: str | None) -> str:
     assistant_description=(
         "Finanz-Archiv (hocX rechnet, ungeprüft): Einnahmen/Ausgaben früherer Jahre aus der importierten alten "
         "Buchhaltung je Jahr und Kategorie. Für «Was gaben wir 2019 für Material aus?» (year=2019, category=Material), "
-        "«Wie viel nahmen wir 2015 ein?», «Welche Jahre sind im Archiv?». Summe der Treffer in treffer_summe. Antworte "
+        "«Wie viel nahmen wir 2015 ein?», «Welche Jahre sind im Archiv?». Summe der Treffer in treffer_summe (nur bei genau "
+        "einem Archivjahr; sonst je Jahr aus jahre). Antworte "
         "immer mit dem Hinweis «Archiv, ungeprüft». Jahre der laufenden Buchhaltung -> finance_numbers. Beträge kommen "
         "als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
     ),
@@ -878,8 +879,12 @@ def finance_archive(db, principal: ToolContext, args: FinanceArchiveInput) -> Ou
         "grundlage": "von hocX gerechnete Summen der importierten Archivzeilen (ohne Summen- und Übertragszeilen, ohne unlesbare Beträge)",
         "filter": {"jahr": args.year, "kategorie": args.category},
         "zahlen": {"archivjahre": len(years), **counts},
+        # Summe nur, wenn genau ein Archivjahr passt: bei abweichendem Geschäftsjahr (2018/2019 und 2019/2020 für «2019»)
+        # oder mehreren Büchern stünden sonst 24 Monate bzw. doppelt abgelegte Dateien in einer Zahl (Finanz-Review F4)
         "treffer_summe": [{"waehrung": cur, "einnahmen": _amount(masker, t["in"], cur), "ausgaben": _amount(masker, t["out"], cur)}
-                          for cur, t in sorted(totals.items())],
+                          for cur, t in sorted(totals.items())] if len(years) == 1 else [],
+        **({"mehrere_jahre": "Mehrere Archivjahre oder Bücher passen: Werte je Jahr aus «jahre» nennen, nicht zusammenzählen."}
+           if len(years) > 1 else {}),
         "jahre": jahre,
         "verfuegbare_jahre": [label for _start, label in available][:limit],
     }

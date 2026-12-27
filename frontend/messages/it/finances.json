@@ -2390,6 +2390,7 @@
         "account_invalid": "Un conto scelto non appartiene a questo libro.",
         "replace_required": "Esiste già un import per questo esercizio.",
         "payload_invalid": "I dati non sono validi.",
+        "year_overlap": "Un import esistente si sovrappone a questo esercizio. Eliminarlo prima.",
         "generic": "L’import non è riuscito. Riprovare."
       },
       "warnings": {
@@ -2403,6 +2404,8 @@
         "amount_both": "Entrata e uscita",
         "amount_zero": "Importo nullo",
         "income_negative": "Entrata negativa",
+        "date_future": "Data nel futuro",
+        "expense_sign": "Segno dell’uscita divergente",
         "category_missing": "Categoria mancante",
         "balance_invalid": "Saldo illeggibile",
         "balance_mismatch": "Il saldo non corrisponde",

@@ -505,7 +505,14 @@
       "balance_invalid": "Balance unreadable",
       "balance_mismatch": "Balance does not match",
       "sum_row": "Total row",
-      "carry_forward": "Carried forward"
+      "carry_forward": "Carried forward",
+      "expense_sign": "Expense sign differs",
+      "date_future": "Date in the future"
+    },
+    "archiveKind": {
+      "entry": "Entry",
+      "sum": "Total row",
+      "carry": "Carried forward"
     }
   }
 }

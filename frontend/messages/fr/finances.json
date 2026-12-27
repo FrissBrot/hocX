@@ -2390,6 +2390,7 @@
         "account_invalid": "Un compte choisi n’appartient pas à ce livre.",
         "replace_required": "Il existe déjà un import pour cet exercice.",
         "payload_invalid": "Les indications ne sont pas valables.",
+        "year_overlap": "Un import existant chevauche cet exercice. Veuillez d’abord le supprimer.",
         "generic": "L’import n’a pas abouti. Veuillez réessayer."
       },
       "warnings": {
@@ -2403,6 +2404,8 @@
         "amount_both": "Recette et dépense",
         "amount_zero": "Montant nul",
         "income_negative": "Recette négative",
+        "date_future": "Date dans le futur",
+        "expense_sign": "Signe de la dépense divergent",
         "category_missing": "Catégorie manquante",
         "balance_invalid": "Solde illisible",
         "balance_mismatch": "Le solde ne correspond pas",

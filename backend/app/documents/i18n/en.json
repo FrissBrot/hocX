@@ -193,6 +193,11 @@
     "zip": "Postcode"
   },
   "dataExport": {
+    "archiveKind": {
+      "carry": "Carried forward",
+      "entry": "Entry",
+      "sum": "Total row"
+    },
     "archiveWarning": {
       "amount_both": "Income and expense",
       "amount_implausible": "Implausible amount",
@@ -204,9 +209,11 @@
       "balance_mismatch": "Balance does not match",
       "carry_forward": "Carried forward",
       "category_missing": "Category missing",
+      "date_future": "Date in the future",
       "date_invalid": "Invalid date",
       "date_missing": "Date missing",
       "date_outside_year": "Date outside the financial year",
+      "expense_sign": "Expense sign differs",
       "income_negative": "Negative income",
       "sum_row": "Total row"
     },

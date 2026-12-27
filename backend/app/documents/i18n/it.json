@@ -193,6 +193,11 @@
     "zip": "NAP"
   },
   "dataExport": {
+    "archiveKind": {
+      "carry": "Riporto",
+      "entry": "Registrazione",
+      "sum": "Riga del totale"
+    },
     "archiveWarning": {
       "amount_both": "Entrata e uscita",
       "amount_implausible": "Importo poco plausibile",
@@ -204,9 +209,11 @@
       "balance_mismatch": "Il saldo non corrisponde",
       "carry_forward": "Riporto",
       "category_missing": "Categoria mancante",
+      "date_future": "Data nel futuro",
       "date_invalid": "Data non valida",
       "date_missing": "Data mancante",
       "date_outside_year": "Data fuori dall'esercizio",
+      "expense_sign": "Segno dell’uscita divergente",
       "income_negative": "Entrata negativa",
       "sum_row": "Riga del totale"
     },

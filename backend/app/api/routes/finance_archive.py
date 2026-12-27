@@ -152,7 +152,8 @@ async def preview_archive(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Liest die Datei und zeigt, was hocX daraus ablegen würde. Speichert nichts."""
+    """Liest die Datei und zeigt, was hocX daraus ablegen würde. Speichert keine Archivdaten (fehlt das Standard-Buch,
+    legt es wie jeder Schreibweg der Kasse an)."""
     _manage(user)
     forced = _year(year)
     return await run_coroutine_in_thread(_preview_impl, file=file, column_map=column_map, date_format=date_format,
@@ -182,8 +183,9 @@ async def _preview_impl(**kwargs) -> sch.ArchivePreviewRead:  # loop-ok: nur üb
     from app.services.finance_archive_import import categories as category_list
 
     cats = []
+    keys = svc.account_keys(options)
     for entry in category_list(table.rows):
-        suggestion = svc.suggest_account(entry["category"], entry["income_rappen"], entry["expense_rappen"], options)
+        suggestion = svc.suggest_account(entry["category"], entry["income_rappen"], entry["expense_rappen"], keys)
         cats.append(sch.ArchiveCategoryRead(
             category=entry["category"], rows=entry["rows"], income_rappen=entry["income_rappen"],
             expense_rappen=entry["expense_rappen"], suggested_account_id=suggestion.public_id if suggestion else None,
@@ -243,9 +245,11 @@ async def _import_impl(*, extra: sch.ArchiveImportPayload, **kwargs) -> sch.Arch
         # Alle erwarteten Ablehnungen fallen vor dem ersten Schreiben (save prüft zuerst): kein Rollback nötig
         raise _error(exc) from exc
     except IntegrityError as exc:
-        # Gleichzeitiger Import desselben Jahres (Sperre je Buch verhindert das im Normalfall)
         db.rollback()
-        raise HTTPException(status_code=409, detail={"code": "replace_required", "message": "Gleichzeitiger Import."}) from exc
+        if "uq_finance_archive_batch_year" in str(exc.orig):
+            # Gleichzeitiger Import desselben Jahres (die Sperre je Buch verhindert das im Normalfall)
+            raise HTTPException(status_code=409, detail={"code": "replace_required", "message": "Gleichzeitiger Import."}) from exc
+        raise HTTPException(status_code=400, detail={"code": "import_failed", "message": "Import fehlgeschlagen."}) from exc
     for item in saved:
         audit.log(
             db, action="finance.archive_imported", actor=user, entity_type="finance_archive_batch", entity_id=item.batch.id,
@@ -276,7 +280,9 @@ def get_archive(batch_id: uuid.UUID, db: Session = Depends(get_db), user: Curren
     _read(user)
     batch = _batch_or_404(db, user, batch_id)
     book = db.get(FinanceBook, batch.book_id)
-    summary = next(s for s in svc.summaries(db, user.current_tenant_id, batch.book_id) if s.batch.id == batch.id)
+    summary = next((s for s in svc.summaries(db, user.current_tenant_id, batch.book_id) if s.batch.id == batch.id), None)
+    if summary is None or book is None:
+        raise HTTPException(status_code=404, detail="Archive not found")
     rows = svc.entries(db, user.current_tenant_id, batch.id)
     account_ids = {r.account_id for r in rows if r.account_id}
     found: dict[int, LedgerAccount] = {}

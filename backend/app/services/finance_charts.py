@@ -796,7 +796,8 @@ def ledger_years(db: Session, book: FinanceBook, *, currency: str, today: date) 
     Haben − Soll der Ertrags-, Aufwand = Soll − Haben der Aufwandkonten, Blattkonten, Zeilen in der Buchwährung). Nur
     Jahre, die begonnen haben. Archivdaten fliessen hier nie ein."""
     years = list(db.scalars(
-        select(FiscalYear).where(FiscalYear.book_id == book.id, FiscalYear.start_date <= today).order_by(FiscalYear.start_date)
+        select(FiscalYear).where(FiscalYear.tenant_id == book.tenant_id, FiscalYear.book_id == book.id, FiscalYear.start_date <= today)
+        .order_by(FiscalYear.start_date)
     ))
     out = []
     for year in years:
@@ -808,7 +809,7 @@ def ledger_years(db: Session, book: FinanceBook, *, currency: str, today: date) 
             .join(LedgerEntry, LedgerEntry.id == LedgerLine.entry_id)
             .join(LedgerAccount, LedgerAccount.id == LedgerLine.ledger_account_id)
             .where(
-                LedgerLine.book_id == book.id, LedgerLine.currency == currency,
+                LedgerLine.tenant_id == book.tenant_id, LedgerLine.book_id == book.id, LedgerLine.currency == currency,
                 LedgerAccount.kind.in_(("income", "expense")), LedgerAccount.is_group.is_(False),
                 LedgerEntry.entry_date >= year.start_date, LedgerEntry.entry_date <= year.end_date,
             )

@@ -12,7 +12,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
-import { archiveAccountLabel, suggestArchiveAccount } from "@/lib/finances/archive";
+import { archiveAccountLabel, isFlagged, suggestArchiveAccount } from "@/lib/finances/archive";
 import { withBook } from "@/lib/finances/book";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { ArchiveImportResult, ArchivePreview, ArchiveRow, ArchiveYearPreview } from "@/types/finance-archive";
@@ -27,7 +27,7 @@ const AUTO_YEAR = "auto";
 const KNOWN_ERRORS = new Set([
   "options_invalid", "header_missing", "too_many_rows", "tabular_encoding", "tabular_too_large", "tabular_empty", "tabular_unreadable",
   "tabular_too_many_columns", "tabular_xls_unsupported", "tabular_unsupported_format", "tabular_busy", "date_required",
-  "amount_required", "no_rows", "no_dates", "year_invalid", "account_invalid", "replace_required", "payload_invalid",
+  "amount_required", "no_rows", "no_dates", "year_invalid", "account_invalid", "replace_required", "payload_invalid", "year_overlap",
 ]);
 
 function amountMapped(preview: ArchivePreview): boolean {
@@ -243,7 +243,7 @@ export function ArchiveImportDialog({ open, bookId, currency, onClose, onImporte
       previewColumns={[t("archive.colRow"), t("archive.colDate"), t("archive.colText"), t("archive.colCategory"), t("archive.colAmount"),
         t("archive.colYear"), t("archive.colIssues")]}
       renderRows={(result) => result.rows
-        .filter((row) => !onlyIssues || row.warnings.length > 0)
+        .filter((row) => !onlyIssues || isFlagged(row.warnings))
         .map((row) => (
           <tr key={row.row_number}>
             <td className="num">{row.row_number}</td>

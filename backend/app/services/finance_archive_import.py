@@ -51,8 +51,11 @@ MAX_RECEIPT = 60
 WARNINGS = (
     "date_missing", "date_invalid", "date_outside_year",
     "amount_missing", "amount_invalid", "amount_too_large", "amount_implausible", "amount_both", "amount_zero",
-    "income_negative", "category_missing", "balance_invalid", "balance_mismatch", "sum_row", "carry_forward",
+    "income_negative", "expense_sign", "category_missing", "balance_invalid", "balance_mismatch", "date_future",
+    "sum_row", "carry_forward",
 )
+# Nur Information (Art der Zeile), keine Auffälligkeit: zählt nicht als «auffällig» (Finanz-Review F9)
+INFO_WARNINGS = frozenset({"sum_row", "carry_forward"})
 _UNREADABLE = {"amount_invalid", "amount_too_large"}
 
 # Spaltenköpfe (gefaltet: klein, ohne Akzente/Satzzeichen). «Soll/Haben» bewusst nicht: in der Kasse heisst Soll
@@ -71,13 +74,18 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
     "balance": ("saldo", "kontostand", "kassenstand", "kassabestand", "bestand", "balance", "solde"),
     "receipt": ("beleg", "belegnr", "beleg nr", "belegnummer", "quittung", "receipt", "piece", "pezza", "nr", "no"),
 }
-_SUM_RE = re.compile(r"^(total|totale?|totaux|summe|zwischensumme|zwischentotal|gesamt|gesamttotal|somma|sum)\b")
-_CARRY_RE = re.compile(
-    r"^(saldovortrag|saldo vortrag|saldo ubertrag|vortrag|ubertrag|uebertrag|anfangssaldo|anfangsbestand|"
-    r"eroffnungssaldo|eroeffnungssaldo|kassenbestand per|saldo per|report|riporto|solde reporte)\b"
-)
+# Summen-, Ergebnis- und Saldo-/Übertragszeilen nur bei ganzem Treffer (gefaltet): ein Stichwort, danach höchstens
+# Jahres-/Datumsangaben oder Richtungswörter. «Summe Mitgliederbeiträge März», «Vortrag Dr. Müller», «Übertrag auf
+# Sparkonto» oder «Report Druckerei» sind echte Buchungen (Finanz-Review F3).
+_TAIL = r"(?: (?:per|aus|vom|am|au|du|al|des|der|vorjahr|vorjahres|vorperiode|neu|alt|einnahmen|ausgaben|jahr|kasse|" \
+        r"recettes|depenses|entrate|uscite|income|expenses|\d[\d ]*))*"
+_SUM_RE = re.compile(r"^(?:total|totale|totaux|summe|summen|zwischensumme|zwischentotal|gesamt|gesamttotal|somma|sum|"
+                     r"ergebnis|gewinn|verlust|mehreinnahmen|mehrausgaben|jahresergebnis|resultat|risultato)" + _TAIL + "$")
+_CARRY_RE = re.compile(r"^(?:saldovortrag|saldo vortrag|saldo vorjahr|saldo|vortrag|ubertrag|uebertrag|anfangssaldo|anfangsbestand|"
+                       r"endsaldo|schlusssaldo|eroffnungssaldo|eroeffnungssaldo|eroffnungsbestand|kassenbestand|kassabestand|"
+                       r"bestand|report|riporto|solde reporte|solde)" + _TAIL + "$")
 _DASH_ONLY = {"-", "–", "—", "−", "--"}
-_SWISS_DASH = re.compile(r"^(.*\d)([.,])[-–—]$")  # «12.–» = 12.00
+_SWISS_DASH = re.compile(r"^(.*\d)[.,][-–—]$")  # «12.–»/«12,–» = ganze Franken
 _MACHINE_NUMBER = re.compile(r"^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$")
 _EXCEL_SERIAL = re.compile(r"^\d{5}(?:\.\d+)?$")
 _YY_RE = re.compile(r"^\s*([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{2})(?:[ T][0-9:.]*)?\s*$")
@@ -112,6 +120,12 @@ class ArchiveRow:
     kind: str = "entry"  # entry | sum | carry
     warnings: list[str] = field(default_factory=list)
     year_start: date | None = None
+    expense_sign: int = 0  # Vorzeichen der Ausgabe-Zelle (nur zur Prüfung der Spalten-Konvention)
+
+    @property
+    def flagged(self) -> bool:
+        """Auffällig (für Zähler und Filter): mindestens eine Warnung ausser den rein informativen Arten."""
+        return any(w not in INFO_WARNINGS for w in self.warnings)
 
     @property
     def counts(self) -> bool:
@@ -136,7 +150,7 @@ class YearGroup:
 
     @property
     def warning_count(self) -> int:
-        return sum(1 for r in self.rows if r.warnings)
+        return sum(1 for r in self.rows if r.flagged)
 
 
 @dataclass
@@ -151,7 +165,7 @@ class ArchiveTable:
 
     @property
     def warning_count(self) -> int:
-        return sum(1 for r in self.rows if r.warnings)
+        return sum(1 for r in self.rows if r.flagged)
 
 
 def suggest_map(headers: list[str]) -> dict[str, str]:
@@ -209,9 +223,22 @@ def parse_date(value: str, fmt: str, *, xlsx: bool = False, today: date | None =
     parsed = csv_statement.parse_date(text, fmt, min_year=MIN_YEAR)
     if parsed is None and fmt != "yyyy-mm-dd":
         parsed = csv_statement.parse_date(text, "yyyy-mm-dd", min_year=MIN_YEAR)
+    if parsed is None and fmt not in ("dd.mm.yyyy", "dd.mm.yy") and "." in text:
+        # Gemischte Excel-Spalte (ISO-Datumszellen und getippte «01.03.2019»): TT.MM.JJJJ ist eindeutig
+        parsed = csv_statement.parse_date(text, "dd.mm.yyyy", min_year=MIN_YEAR)
     if parsed is None and xlsx:
         parsed = _excel_serial(text)
     return parsed
+
+
+def _is_xlsx_number(text: str) -> bool:
+    """Kann der Text aus einer Excel-Zahlzelle stammen? ``tabular_import_entry`` schreibt ganze Zahlen ohne Punkt und
+    sonst ``str(float)`` - mit Nachkommastellen nie mit End-Null («1.250», «1.000» sind getippter Text, Finanz-Review
+    F1); Exponentenform (``1e+30``) nur aus Zahlzellen."""
+    unsigned = text.lstrip("+-")
+    if unsigned.isdigit() or "e" in unsigned.lower():
+        return True
+    return "." in unsigned and not unsigned.endswith("0")
 
 
 def parse_amount(value: str, decimal: str, *, xlsx: bool = False) -> int | None:
@@ -222,12 +249,14 @@ def parse_amount(value: str, decimal: str, *, xlsx: bool = False) -> int | None:
     text = (value or "").strip()
     if not text or text in _DASH_ONLY:
         return None
-    text = _SWISS_DASH.sub(lambda m: f"{m.group(1)}{m.group(2)}00", text)
-    if xlsx and _MACHINE_NUMBER.match(text):
+    text = _SWISS_DASH.sub(lambda m: f"{m.group(1)}{decimal}00", text)
+    if xlsx and _MACHINE_NUMBER.match(text) and _is_xlsx_number(text):
         try:
             number = Decimal(text)
         except InvalidOperation as exc:  # pragma: no cover - Regex lässt nur gültige Zahlen durch
             raise ValueError("amount_invalid") from exc
+        if not number.is_finite() or abs(number) * 100 > csv_statement.MAX_AMOUNT_RAPPEN:
+            raise ValueError("amount_too_large")  # auch 1E+30 (quantize würfe sonst InvalidOperation)
         cents = number.quantize(Decimal("0.01"))
         if abs(number - cents) >= Decimal("0.000001"):
             raise ValueError("amount_invalid")
@@ -253,7 +282,7 @@ def _classify(row: ArchiveRow) -> None:
         if _CARRY_RE.match(folded):
             row.kind = "carry"
             return
-        if _SUM_RE.match(folded) and (row.entry_date is None or not row.category or not row.text):
+        if _SUM_RE.match(folded):
             row.kind = "sum"
             return
 
@@ -285,8 +314,27 @@ def _read_amounts(row: ArchiveRow, raw: list[str], headers: list[str], mapping: 
         row.warnings.append("amount_both")  # beides gefüllt: Saldo der Zeile, sichtbar markiert
     if income is not None and income < 0:
         row.warnings.append("income_negative")  # nicht still umdeuten: Wert bleibt negativ (Ausgabe)
+    if expense is not None and expense != 0:
+        row.expense_sign = 1 if expense > 0 else -1  # Vorzeichen-Konvention der Spalte, siehe _flag_expense_signs
     # Ausgabe als positive oder negative Zahl: beides ist ein Abgang
-    row.amount_rappen = (income or 0) - abs(expense or 0)
+    amount = (income or 0) - abs(expense or 0)
+    if abs(amount) > csv_statement.MAX_AMOUNT_RAPPEN:
+        row.warnings.append("amount_too_large")  # Summe beider Spalten über der Obergrenze: Rohwert bleibt
+        return
+    row.amount_rappen = amount
+
+
+def _flag_expense_signs(rows: list[ArchiveRow]) -> None:
+    """Ausgabe-Spalte: eine Datei schreibt Ausgaben entweder positiv oder negativ. Zellen mit dem anderen Vorzeichen
+    (z. B. eine Rückerstattung als −50 in einer positiv geführten Spalte) werden als Abgang gelesen, aber markiert -
+    nie still umgedeutet (Finanz-Review F2). Bei Gleichstand gilt positiv als Konvention."""
+    signs = [r.expense_sign for r in rows if r.expense_sign and r.kind == "entry"]
+    if not signs:
+        return
+    convention = -1 if signs.count(-1) > signs.count(1) else 1
+    for row in rows:
+        if row.kind == "entry" and row.expense_sign and row.expense_sign != convention:
+            row.warnings.append("expense_sign")
 
 
 def _check_balances(rows: list[ArchiveRow]) -> None:
@@ -297,7 +345,8 @@ def _check_balances(rows: list[ArchiveRow]) -> None:
         if row.kind == "sum":
             continue
         if row.kind == "carry":
-            running = row.balance_rappen if row.balance_rappen is not None else row.amount_rappen
+            # Übertrag ohne Saldo-Spalte: Stand unbekannt (ein Betrag dort kann eine kumulierte Summe sein, F8)
+            running = row.balance_rappen
             continue
         if row.balance_rappen is not None:
             if running is not None and row.amount_rappen is not None and running + row.amount_rappen != row.balance_rappen:
@@ -305,6 +354,8 @@ def _check_balances(rows: list[ArchiveRow]) -> None:
             running = row.balance_rappen
         elif running is not None and row.amount_rappen is not None:
             running += row.amount_rappen
+        elif row.amount_rappen is None:
+            running = None  # Betrag unlesbar: Kontrolle setzt erst beim nächsten Saldo wieder ein
 
 
 def _assign_years(rows: list[ArchiveRow], year_of: YearOf, forced: tuple[date, date, str] | None) -> list[YearGroup]:
@@ -324,20 +375,23 @@ def _assign_years(rows: list[ArchiveRow], year_of: YearOf, forced: tuple[date, d
             row.year_start = target.start
             target.rows.append(row)
         return [target]
-    bounds_of: list[tuple[date, date, str] | None] = [year_of(r.entry_date) if r.entry_date else None for r in rows]
-    # Undatierte Zeilen: Jahr der vorangehenden datierten Zeile, sonst der folgenden
+    dated: list[tuple[date, date, str] | None] = [year_of(r.entry_date) if r.entry_date else None for r in rows]
+    previous: list[tuple[date, date, str] | None] = []
     last: tuple[date, date, str] | None = None
-    for index, bounds in enumerate(bounds_of):
-        if bounds is None:
-            bounds_of[index] = last
-        else:
-            last = bounds
-    following: tuple[date, date, str] | None = None
-    for index in range(len(bounds_of) - 1, -1, -1):
-        if bounds_of[index] is None:
-            bounds_of[index] = following
-        else:
-            following = bounds_of[index]
+    for bounds in dated:
+        last = bounds or last
+        previous.append(last)
+    following: list[tuple[date, date, str] | None] = [None] * len(rows)
+    nxt: tuple[date, date, str] | None = None
+    for index in range(len(rows) - 1, -1, -1):
+        nxt = dated[index] or nxt
+        following[index] = nxt
+    # Undatierte Zeilen: Übertrag gehört zum folgenden Jahr (steht am Anfang), alles andere zum vorangehenden (Summen
+    # stehen am Ende); fehlt die eine Seite, die andere (Finanz-Review F7)
+    bounds_of = [
+        dated[i] or ((following[i] or previous[i]) if rows[i].kind == "carry" else (previous[i] or following[i]))
+        for i in range(len(rows))
+    ]
     for row, bounds in zip(rows, bounds_of, strict=True):
         if bounds is None:
             continue  # gar kein Datum in der Datei: require_complete meldet es
@@ -398,7 +452,10 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
                 row.warnings.append("amount_implausible")
             if not row.category and "category" in mapping:
                 row.warnings.append("category_missing")
+            if row.entry_date is not None and row.entry_date > (today or date.today()):
+                row.warnings.append("date_future")  # Tippfehler im Jahr (2091 statt 2019) ergäbe sonst ein Phantomjahr
         rows.append(row)
+    _flag_expense_signs(rows)
     if "balance" in mapping:
         _check_balances(rows)
     for row in rows:

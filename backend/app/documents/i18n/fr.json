@@ -193,6 +193,11 @@
     "zip": "NPA"
   },
   "dataExport": {
+    "archiveKind": {
+      "carry": "Report",
+      "entry": "Écriture",
+      "sum": "Ligne de total"
+    },
     "archiveWarning": {
       "amount_both": "Recette et dépense",
       "amount_implausible": "Montant peu plausible",
@@ -204,9 +209,11 @@
       "balance_mismatch": "Le solde ne correspond pas",
       "carry_forward": "Report",
       "category_missing": "Catégorie manquante",
+      "date_future": "Date dans le futur",
       "date_invalid": "Date non valide",
       "date_missing": "Date manquante",
       "date_outside_year": "Date hors de l'exercice",
+      "expense_sign": "Signe de la dépense divergent",
       "income_negative": "Recette négative",
       "sum_row": "Ligne de total"
     },

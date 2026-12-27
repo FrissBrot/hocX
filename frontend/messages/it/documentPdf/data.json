@@ -505,7 +505,14 @@
       "balance_invalid": "Saldo illeggibile",
       "balance_mismatch": "Il saldo non corrisponde",
       "sum_row": "Riga del totale",
-      "carry_forward": "Riporto"
+      "carry_forward": "Riporto",
+      "expense_sign": "Segno dell’uscita divergente",
+      "date_future": "Data nel futuro"
+    },
+    "archiveKind": {
+      "entry": "Registrazione",
+      "sum": "Riga del totale",
+      "carry": "Riporto"
     }
   }
 }

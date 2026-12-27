@@ -505,7 +505,14 @@
       "balance_invalid": "Solde illisible",
       "balance_mismatch": "Le solde ne correspond pas",
       "sum_row": "Ligne de total",
-      "carry_forward": "Report"
+      "carry_forward": "Report",
+      "expense_sign": "Signe de la dépense divergent",
+      "date_future": "Date dans le futur"
+    },
+    "archiveKind": {
+      "entry": "Écriture",
+      "sum": "Ligne de total",
+      "carry": "Report"
     }
   }
 }

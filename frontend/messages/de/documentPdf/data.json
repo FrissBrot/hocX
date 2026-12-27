@@ -505,7 +505,14 @@
       "balance_invalid": "Saldo nicht lesbar",
       "balance_mismatch": "Saldo stimmt nicht",
       "sum_row": "Summenzeile",
-      "carry_forward": "Übertrag"
+      "carry_forward": "Übertrag",
+      "expense_sign": "Vorzeichen der Ausgabe abweichend",
+      "date_future": "Datum in der Zukunft"
+    },
+    "archiveKind": {
+      "entry": "Buchung",
+      "sum": "Summenzeile",
+      "carry": "Übertrag"
     }
   }
 }

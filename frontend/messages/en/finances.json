@@ -2390,6 +2390,7 @@
         "account_invalid": "A chosen account does not belong to this book.",
         "replace_required": "There is already an import for this financial year.",
         "payload_invalid": "The details are invalid.",
+        "year_overlap": "An existing import overlaps this financial year. Please delete it first.",
         "generic": "The import did not work. Please try again."
       },
       "warnings": {
@@ -2403,6 +2404,8 @@
         "amount_both": "Income and expense",
         "amount_zero": "Amount zero",
         "income_negative": "Negative income",
+        "date_future": "Date in the future",
+        "expense_sign": "Expense sign differs",
         "category_missing": "Category missing",
         "balance_invalid": "Balance unreadable",
         "balance_mismatch": "Balance does not match",

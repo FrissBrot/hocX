@@ -57,3 +57,8 @@ export function suggestArchiveAccount(category: ArchiveCategory, accounts: Archi
   }
   return best?.id ?? category.suggested_account_id ?? null;
 }
+
+/** Auffällig = mindestens eine Warnung ausser den rein informativen Arten (Summen-/Übertragszeile), wie im Backend. */
+export function isFlagged(warnings: readonly string[]): boolean {
+  return warnings.some((code) => code !== "sum_row" && code !== "carry_forward");
+}

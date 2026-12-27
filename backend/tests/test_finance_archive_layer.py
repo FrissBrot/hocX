@@ -64,15 +64,20 @@ def _fingerprint(db, tenant_id: int, book) -> tuple:
         "SELECT (SELECT count(*) FROM finance_transaction ft JOIN finance_account fa ON fa.id = ft.account_id WHERE fa.tenant_id = :t),"
         " (SELECT count(*) FROM ledger_entry WHERE tenant_id = :t), (SELECT count(*) FROM ledger_line WHERE tenant_id = :t),"
         " (SELECT coalesce(sum(debit_rappen), 0) FROM ledger_line WHERE tenant_id = :t),"
+        " (SELECT coalesce(sum(credit_rappen), 0) FROM ledger_line WHERE tenant_id = :t),"
         " (SELECT count(*) FROM fiscal_year WHERE tenant_id = :t), (SELECT count(*) FROM ledger_account WHERE tenant_id = :t)"
     ), p).one())
     today = swiss_today()
     years = db.scalars(select(FiscalYear).where(FiscalYear.book_id == book.id).order_by(FiscalYear.start_date)).all()
+    fiscal = tuple((y.start_date, y.end_date, y.label, y.status, y.assumed) for y in years)
     income = tuple((y.label, accounting_reports.income_statement(db, book, year=y).result_rappen) for y in years)
+    accounts = tuple(db.execute(text(
+        "SELECT ledger_account_id, sum(debit_rappen - credit_rappen) FROM ledger_line WHERE tenant_id = :t "
+        "GROUP BY ledger_account_id ORDER BY ledger_account_id"), p).all())
     balance = accounting_reports.balance_sheet(db, book, as_of=today)
     charts = finance_charts.compute(db, tenant_id, books=[book], consolidated=False, all_books=[book], currency=book.currency, today=today)
     ledger_years = tuple(finance_charts.ledger_years(db, book, currency=book.currency, today=today))
-    return counts, income, (balance.assets_total_rappen, balance.liabilities_total_rappen), repr(charts), ledger_years
+    return counts, fiscal, accounts, income, (balance.assets_total_rappen, balance.liabilities_total_rappen), repr(charts), ledger_years
 
 
 def _live_booking(db, book, bank, rappen: int, key: str = "member_fees"):
@@ -113,7 +118,8 @@ def test_preview_saves_nothing_and_import_creates_one_batch_per_year(db):
 
     listing = routes.list_archive(book=None, db=db, user=admin)
     first = next(b for b in listing if b.year_label == "2019")
-    assert (first.rows, first.warning_count, first.income_rappen, first.expense_rappen) == (6, 4, 120_000, 38_050)
+    # auffällig: Zelt (Saldo), Lagerhaus (Datum/Betrag/Kategorie); Vortrag und Total sind nur Information
+    assert (first.rows, first.warning_count, first.income_rappen, first.expense_rappen) == (6, 2, 120_000, 38_050)
     detail = routes.get_archive(batch_id=first.id, db=db, user=admin)
     totals = {c.category: c for c in detail.categories}
     assert totals["Material"].expense_rappen == 38_050 and totals["Material"].account_template_key == "material"
@@ -174,6 +180,8 @@ def test_ledger_years_match_income_statement(db):
     _live_booking(db, book, bank, 50_000)
     _live_booking(db, book, bank, -12_005, "material")
     years = {y.label: y for y in db.scalars(select(FiscalYear).where(FiscalYear.book_id == book.id))}
+    points = finance_charts.ledger_years(db, book, currency=book.currency, today=swiss_today())
+    assert points and any(p.income_rappen for p in points)
     for point in finance_charts.ledger_years(db, book, currency=book.currency, today=swiss_today()):
         report = accounting_reports.income_statement(db, book, year=years[point.label])
         assert point.income_rappen - point.expense_rappen == report.result_rappen
@@ -318,12 +326,17 @@ def test_assistant_finance_archive_tool_anon_and_sums(db):
     assert "380.50" in principal.unmask(total["ausgaben"]).replace("’", "").replace("'", "")
     everything = _payload(_run(db, principal, "finance_archive", {}))
     assert everything["verfuegbare_jahre"] == ["2019", "2020"]
-    # Unabhängige Nachrechnung direkt aus den Zeilen
-    rows = db.execute(text("SELECT amount_rappen FROM finance_archive_entry WHERE tenant_id = :t AND kind = 'entry' "
-                           "AND amount_rappen IS NOT NULL"), {"t": tenant.id}).scalars().all()
-    expected_in = sum(r for r in rows if r > 0)
-    shown = principal.unmask(everything["treffer_summe"][0]["einnahmen"]).replace("’", "").replace("'", "")
-    assert f"{Decimal(expected_in) / 100:.2f}" in shown
+    # Zwei Archivjahre: keine zusammengezählte Summe (Finanz-Review F4), Werte je Jahr
+    assert everything["treffer_summe"] == [] and "mehrere_jahre" in everything
+    # Unabhängige Nachrechnung direkt aus den Zeilen, je Jahr
+    for year in everything["jahre"]:
+        rows = db.execute(text(
+            "SELECT e.amount_rappen FROM finance_archive_entry e JOIN finance_archive_batch b ON b.id = e.batch_id "
+            "WHERE e.tenant_id = :t AND e.kind = 'entry' AND e.amount_rappen IS NOT NULL AND b.year_label = :y"),
+            {"t": tenant.id, "y": year["jahr"]}).scalars().all()
+        expected_in = sum(r for r in rows if r > 0)
+        shown = principal.unmask(year["einnahmen"]).replace("’", "").replace("'", "")
+        assert f"{Decimal(expected_in) / 100:.2f}" in shown, (year["jahr"], shown)
     # Ohne Finanzrecht nicht angeboten
     reader = make_current_user(tenant.id, role="reader", user_id=admin.user_id, features=FEATURES, permissions=frozenset())
     off = build_assistant_principal(reader, areas=frozenset({"finance"}), known=load_known_entities(db, tenant.id))
@@ -363,7 +376,7 @@ def test_exports_contain_marked_archive_and_formulas_stay_text(db):
     assert sheet.title == "Finanz-Archiv (ungeprüft)" and len(sheet.rows) == 8
     assert {row[0] for row in sheet.rows} == {"Import/Archiv (ungeprüft)"}
     lager = next(row for row in sheet.rows if row[6] == "Lagerhaus")
-    assert lager[11] == "abc" and "Betrag nicht lesbar" in lager[15]
+    assert lager[11] == "abc" and lager[15] == "Buchung" and "Betrag nicht lesbar" in lager[16]
     book_bytes = workbook.build([sheet])
     ws = load_workbook(io.BytesIO(book_bytes)).active
     texts = [cell for row in ws.iter_rows() for cell in row if isinstance(cell.value, str) and cell.value.startswith(("=", "@"))]
@@ -371,3 +384,52 @@ def test_exports_contain_marked_archive_and_formulas_stay_text(db):
     other, *_ = setup_book(db, "B0 Export Fremd", method="cashbook")
     assert archive_sheet(db, other.id, "de").rows == []
     assert "finance_archive_imports" in _SECTIONS
+
+
+def test_importer_can_be_deleted_batch_stays(db):
+    """Security-Review H1: die Person, die importiert hat, lässt sich löschen (imported_by -> NULL), das Archiv bleibt."""
+    from tests.factories import make_app_user
+
+    tenant, _bank, book, admin = setup_book(db, "B0 Person", method="cashbook")
+    person = make_app_user(db, email="kasse-b0@example.com", tenant_id=tenant.id, role_code="kassier")
+    db.flush()
+    kasse = make_current_user(tenant.id, role="admin", user_id=person.id, features=FEATURES, permissions=admin.permissions)
+    _import(db, kasse, book)
+    db.execute(text("DELETE FROM app_user WHERE id = :u"), {"u": person.id})
+    db.expire_all()
+    batches = db.scalars(select(FinanceArchiveBatch).where(FinanceArchiveBatch.tenant_id == tenant.id)).all()
+    assert len(batches) == 2 and all(b.imported_by is None for b in batches)
+
+
+
+def test_year_bounds_clip_to_existing_years_and_overlap_rejected(db):
+    """Finanz-Review F6: ein Archivjahr ragt nie in ein bestehendes Geschäftsjahr; überlappende Stapel abgelehnt."""
+    from app.models.entities import CycleConfig
+
+    tenant, bank, book, admin = setup_book(db, "B0 Stichtag", method="cashbook")
+    _live_booking(db, book, bank, 1_000)
+    first = db.scalar(select(FiscalYear).where(FiscalYear.book_id == book.id).order_by(FiscalYear.start_date).limit(1))
+    of = svc.year_bounds(db, tenant.id, book)
+    probe = first.start_date - timedelta(days=1)
+    start, end, _label = of(probe)
+    assert end == probe and start <= probe
+    # Stichtag 31.07. (abweichend): das Jahr vor dem ersten echten Jahr endet trotzdem am Tag davor
+    db.add(CycleConfig(tenant_id=tenant.id, name="Jahr", reset_month=7, reset_day=31, is_primary=True))
+    db.flush()
+    of = svc.year_bounds(db, tenant.id, book)
+    assert of(probe)[1] == probe
+    assert of(date(first.start_date.year - 3, 9, 1))[:2] == (date(first.start_date.year - 3, 8, 1), date(first.start_date.year - 2, 7, 31))
+    _import(db, admin, book, f"Datum;Betrag\n01.09.{first.start_date.year - 3};5.00\n".encode())
+    with pytest.raises(HTTPException) as exc:
+        _import_overlap(db, admin, book, first.start_date.year - 3)
+    assert exc.value.detail["code"] == "year_overlap"
+
+
+def _import_overlap(db, admin, book, year: int):
+    """Gleiche Tage, anders abgegrenzt: Kalenderjahr statt 01.08.–31.07. (Stichtag zurückgestellt)."""
+    from app.models.entities import CycleConfig
+
+    for cfg in db.scalars(select(CycleConfig).where(CycleConfig.tenant_id == book.tenant_id)):
+        cfg.reset_month, cfg.reset_day = 12, 31
+    db.flush()
+    return _import(db, admin, book, f"Datum;Betrag\n01.12.{year};5.00\n".encode(), replace=True)

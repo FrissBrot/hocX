@@ -16,7 +16,7 @@ Buchhaltungen werden als Archiv abgelegt - für Statistik und spätere Kontrolle
 Beide mit ``tenant_id`` NOT NULL und RLS ``tenant_isolation``; externe Rollen ohne Rechte auf die Tabellen. Der Trigger
 ``hocx_finance_archive_guard`` hält Mandant/Buch der Zeile gleich dem Stapel, das Konto im selben Buch (nur Ertrag/
 Aufwand) und macht beide Tabellen unveränderlich (nur INSERT und DELETE; einzige erlaubte Änderung: das Konto fällt
-beim Löschen eines Kontos per ``ON DELETE SET NULL`` weg).
+beim Löschen eines Kontos bzw. die importierende Person beim Löschen der Person per ``ON DELETE SET NULL`` weg).
 
 Kein Ledger-Bezug: keine Zeile in ``finance_transaction``/``ledger_entry``/``ledger_line``, keine Trigger darauf.
 
@@ -50,11 +50,18 @@ DECLARE
     acc_book bigint;
     acc_kind text;
     acc_group boolean;
+    fk text;
 BEGIN
     IF TG_OP = 'UPDATE' THEN
-        -- Einzige erlaubte Änderung: das Konto fällt weg (ON DELETE SET NULL am Konto)
-        IF TG_TABLE_NAME = 'finance_archive_entry' AND NEW.account_id IS NULL AND OLD.account_id IS NOT NULL
-           AND (to_jsonb(NEW) - 'account_id') = (to_jsonb(OLD) - 'account_id') THEN
+        -- Einzige erlaubte Änderung: ein Verweis fällt per ON DELETE SET NULL weg - das Konto (Zeile) bzw. die Person,
+        -- die importiert hat (Stapel, Recht auf Löschung). Über jsonb, damit der Ausdruck je Tabelle gültig bleibt.
+        IF TG_TABLE_NAME = 'finance_archive_entry' THEN
+            fk := 'account_id';
+        ELSE
+            fk := 'imported_by';
+        END IF;
+        IF (to_jsonb(NEW) -> fk) = 'null'::jsonb AND (to_jsonb(OLD) -> fk) <> 'null'::jsonb
+           AND (to_jsonb(NEW) - fk) = (to_jsonb(OLD) - fk) THEN
             RETURN NEW;
         END IF;
         RAISE EXCEPTION 'Archivzeilen sind unveränderlich (ersetzen oder löschen)' USING ERRCODE = 'P0001', HINT = 'HX020';
@@ -89,8 +96,8 @@ SELECT fb.id AS book_id, fb.public_id AS book_public_id, fb.name AS book_name, f
        COUNT(*) FILTER (WHERE e.kind = 'entry')::bigint AS entry_count,
        COALESCE(SUM(e.amount_rappen) FILTER (WHERE e.kind = 'entry' AND e.amount_rappen > 0), 0)::bigint AS income_rappen,
        COALESCE(-SUM(e.amount_rappen) FILTER (WHERE e.kind = 'entry' AND e.amount_rappen < 0), 0)::bigint AS expense_rappen,
-       COUNT(*) FILTER (WHERE cardinality(e.warnings) > 0)::bigint AS warning_count,
-       COUNT(*) FILTER (WHERE e.kind = 'entry' AND e.amount_rappen IS NULL)::bigint AS unreadable_count
+       COUNT(*) FILTER (WHERE cardinality(array_remove(array_remove(e.warnings, 'sum_row'), 'carry_forward')) > 0)::bigint AS warning_count,
+       COUNT(*) FILTER (WHERE e.kind = 'entry' AND e.warnings && ARRAY['amount_invalid', 'amount_too_large'])::bigint AS unreadable_count
   FROM public.finance_archive_entry e
   JOIN public.finance_archive_batch b ON b.id = e.batch_id AND b.tenant_id = e.tenant_id
   JOIN public.finance_book fb ON fb.id = b.book_id AND fb.tenant_id = b.tenant_id

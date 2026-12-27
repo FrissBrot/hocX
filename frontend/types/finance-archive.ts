@@ -4,7 +4,7 @@
 export type ArchiveWarning =
   | "date_missing" | "date_invalid" | "date_outside_year"
   | "amount_missing" | "amount_invalid" | "amount_too_large" | "amount_implausible" | "amount_both" | "amount_zero"
-  | "income_negative" | "category_missing" | "balance_invalid" | "balance_mismatch" | "sum_row" | "carry_forward";
+  | "income_negative" | "expense_sign" | "date_future" | "category_missing" | "balance_invalid" | "balance_mismatch" | "sum_row" | "carry_forward";
 
 export type ArchiveAccount = { id: string; number: string | null; name: string | null; template_key: string | null; kind: string };
 

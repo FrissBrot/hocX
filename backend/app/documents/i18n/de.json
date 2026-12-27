@@ -193,6 +193,11 @@
     "zip": "PLZ"
   },
   "dataExport": {
+    "archiveKind": {
+      "carry": "Übertrag",
+      "entry": "Buchung",
+      "sum": "Summenzeile"
+    },
     "archiveWarning": {
       "amount_both": "Einnahme und Ausgabe",
       "amount_implausible": "Betrag unplausibel",
@@ -204,9 +209,11 @@
       "balance_mismatch": "Saldo stimmt nicht",
       "carry_forward": "Übertrag",
       "category_missing": "Kategorie fehlt",
+      "date_future": "Datum in der Zukunft",
       "date_invalid": "Datum ungültig",
       "date_missing": "Datum fehlt",
       "date_outside_year": "Datum ausserhalb des Geschäftsjahrs",
+      "expense_sign": "Vorzeichen der Ausgabe abweichend",
       "income_negative": "Einnahme negativ",
       "sum_row": "Summenzeile"
     },

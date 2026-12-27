@@ -441,7 +441,7 @@ def archive_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
     rows = _rows(db, """
         SELECT fb.name AS book, b.year_label, b.source_filename, e.row_number, e.entry_date, e.date_raw, e.description,
                e.category, la.number AS account_number, COALESCE(la.name, la.template_key) AS account_name,
-               e.amount_rappen, e.amount_raw, e.balance_rappen, e.receipt, e.warnings, fb.currency
+               e.amount_rappen, e.amount_raw, e.balance_rappen, e.receipt, e.warnings, e.kind, fb.currency
           FROM finance_archive_entry e
           JOIN finance_archive_batch b ON b.id = e.batch_id AND b.tenant_id = e.tenant_id
           JOIN finance_book fb ON fb.id = b.book_id AND fb.tenant_id = b.tenant_id
@@ -456,15 +456,17 @@ def archive_sheet(db: Session, tenant_id: int, lang: str) -> workbook.Sheet:
             _t(lang, "col.source"), _t(lang, "col.book"), _t(lang, "col.year"), _t(lang, "col.name"), _t(lang, "col.position"),
             _t(lang, "col.date"), _t(lang, "col.description"), _t(lang, "col.category"), _t(lang, "col.account"),
             _t(lang, "col.income"), _t(lang, "col.expense"), _t(lang, "col.raw_value"), _t(lang, "col.balance"),
-            _t(lang, "col.receipt_number"), _t(lang, "col.currency"), _t(lang, "col.warnings"),
+            _t(lang, "col.receipt_number"), _t(lang, "col.currency"), _t(lang, "col.type"), _t(lang, "col.warnings"),
         ],
         rows=[[
             marker, r["book"], r["year_label"], r["source_filename"], r["row_number"],
             _fmt_date(r["entry_date"]) if r["entry_date"] else r["date_raw"], r["description"], r["category"],
             " ".join(x for x in (r["account_number"], r["account_name"]) if x),
-            _chf(r["amount_rappen"]) if (r["amount_rappen"] or 0) > 0 else None,
-            _chf(-r["amount_rappen"]) if (r["amount_rappen"] or 0) < 0 else None,
-            r["amount_raw"] if r["amount_rappen"] is None else None, _chf(r["balance_rappen"]), r["receipt"], r["currency"],
+            # Summen-/Übertragszeilen nie in Einnahme/Ausgabe (eine Excel-Summe der Spalte zählte sonst doppelt)
+            _chf(r["amount_rappen"]) if r["kind"] == "entry" and (r["amount_rappen"] or 0) > 0 else None,
+            _chf(-r["amount_rappen"]) if r["kind"] == "entry" and (r["amount_rappen"] or 0) < 0 else None,
+            r["amount_raw"] if r["amount_rappen"] is None or r["kind"] != "entry" else None, _chf(r["balance_rappen"]),
+            r["receipt"], r["currency"], _t(lang, f"archiveKind.{r['kind']}"),
             ", ".join(_t(lang, f"archiveWarning.{code}") for code in (r["warnings"] or [])),
         ] for r in rows],
     )

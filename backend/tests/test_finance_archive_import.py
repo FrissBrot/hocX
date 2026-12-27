@@ -161,7 +161,8 @@ def test_rows_tolerant_with_warnings_and_kinds():
     assert len(table.rows) == 8  # leere Zeilen und Kopfzeile übersprungen, alle anderen übernommen
     assert by_text["Saldovortrag"].kind == "carry" and by_text["Saldovortrag"].warnings == ["carry_forward"]
     assert by_text["Mitgliederbeiträge"].amount_rappen == 120_000 and by_text["Mitgliederbeiträge"].warnings == []
-    assert by_text["Seile"].amount_rappen == -8_050 and by_text["Seile"].warnings == []
+    # Ausgabe-Spalte mit gemischtem Vorzeichen: Abgang, aber markiert (nie still umgedeutet)
+    assert by_text["Seile"].amount_rappen == -8_050 and by_text["Seile"].warnings == ["expense_sign"]
     assert by_text["Zelt"].amount_rappen == -30_000 and by_text["Zelt"].warnings == ["balance_mismatch"]
     lager = by_text["Lagerhaus"]
     assert lager.entry_date is None and lager.amount_rappen is None and lager.amount_raw == "abc"
@@ -226,3 +227,63 @@ def test_categories_case_insensitive_and_sums():
 def test_options_invalid():
     with pytest.raises(CsvStatementError):
         _build(["Datum", "Betrag"], [["1.1.2020", "5"]], date_format="xx")
+
+
+def test_huge_amounts_are_warnings_not_crashes():
+    # Security-Review M1/N2: 1E+30 aus Excel und die Summe zweier Spalten über der Obergrenze -> Warnung, nie 500
+    with pytest.raises(ValueError):
+        fa.parse_amount("1E+30", ".", xlsx=True)
+    with pytest.raises(ValueError):
+        fa.parse_amount("1" * 40, ".", xlsx=True)
+    table = _build(["Datum", "Einnahmen", "Ausgaben", "Saldo"],
+                   [["1.1.2020", "-99999999999.99", "99999999999.99", ""], ["2.1.2020", "1E+30", "", "1E+40"]], source_format="xlsx")
+    assert table.rows[0].amount_rappen is None and "amount_too_large" in table.rows[0].warnings
+    assert "amount_too_large" in table.rows[1].warnings and "balance_invalid" in table.rows[1].warnings
+
+
+def test_xlsx_text_cells_with_thousand_separator_are_not_machine_numbers():
+    """Finanz-Review F1: «1.250» kann keine Excel-Zahlzelle sein (str(float) hat keine End-Null) - also Text."""
+    assert fa.parse_amount("1.250", ",", xlsx=True) == 125_000
+    assert fa.parse_amount("1.000", ",", xlsx=True) == 100_000
+    with pytest.raises(ValueError):
+        fa.parse_amount("1.250", ".", xlsx=True)  # mit Dezimalpunkt mehrdeutig: unlesbar, nie 1.25
+    assert fa.parse_amount("1.25", ",", xlsx=True) == 125  # echte Zahlzelle 1.25
+    assert fa.parse_amount("12,–", ".") == 1200 and fa.parse_amount("12.–", ",") == 1200
+
+
+@pytest.mark.parametrize("text,kind", [
+    ("Vortrag Dr. Müller Honorar", "entry"), ("Übertrag auf Sparkonto", "entry"), ("Report Druckerei", "entry"),
+    ("Summe Mitgliederbeiträge März", "entry"), ("Total Reparatur", "entry"),
+    ("Saldovortrag", "carry"), ("Saldo Vorjahr", "carry"), ("Saldo 1.1.", "carry"), ("Kassenbestand 31.12.", "carry"),
+    ("Endsaldo", "carry"), ("Total", "sum"), ("Total Einnahmen", "sum"), ("Summe 2019", "sum"), ("Gewinn", "sum"),
+    ("Mehreinnahmen", "sum"),
+])
+def test_sum_and_carry_detection_whole_phrase_only(text, kind):
+    """Finanz-Review F3: nur ganze Stichwort-Zeilen sind Summe/Übertrag; echte Buchungen zählen."""
+    table = _build(["Datum", "Text", "Betrag"], [["5.3.2019", text, "-10.00"]])
+    assert table.rows[0].kind == kind
+
+
+def test_future_date_flagged_and_carry_belongs_to_following_year():
+    rows = [["15.12.2018", "A", "X", "10.00", "", ""], ["", "Saldovortrag", "", "", "", ""],
+            ["05.01.2019", "B", "X", "5.00", "", ""], ["15.03.2091", "Tippfehler", "X", "", "5.00", ""]]
+    table = _build(HEAD, rows)
+    by_text = {r.text: r for r in table.rows}
+    assert by_text["Saldovortrag"].year_start == date(2019, 1, 1)  # Übertrag steht am Anfang des folgenden Jahres
+    assert "date_future" in by_text["Tippfehler"].warnings
+    assert by_text["Saldovortrag"].flagged is False and by_text["Tippfehler"].flagged is True
+
+
+def test_mixed_iso_and_dotted_dates_in_xlsx():
+    table = _build(["Datum", "Betrag"], [["2019-03-01", "5"], ["01.03.2019", "6"]], source_format="xlsx")
+    assert [r.entry_date for r in table.rows] == [date(2019, 3, 1), date(2019, 3, 1)]
+
+
+@settings(max_examples=300, deadline=None)
+@given(text=st.text(max_size=24), decimal=st.sampled_from([".", ","]))
+def test_xlsx_parser_never_crashes(text, decimal):
+    try:
+        result = fa.parse_amount(text, decimal, xlsx=True)
+    except ValueError:
+        return
+    assert result is None or isinstance(result, int)
