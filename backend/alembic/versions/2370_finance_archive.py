@@ -1,7 +1,7 @@
 """Finanz-Archiv: alte Buchhaltung aus Excel/CSV (1.19 B0)
 
-Revision ID: 2360_finance_archive
-Revises: 2350_submission_display_date
+Revision ID: 2370_finance_archive
+Revises: 2360_assistant_import_ai
 Create Date: 2026-12-27
 
 Read-only Archivschicht neben der Buchhaltung (Entscheide Nutzer 20./27.12.2026): alte, in Excel geführte
@@ -30,8 +30,8 @@ Keine Datenänderung an bestehenden Zeilen.
 
 from alembic import op
 
-revision = "2360_finance_archive"
-down_revision = "2350_submission_display_date"
+revision = "2370_finance_archive"
+down_revision = "2360_assistant_import_ai"
 branch_labels = None
 depends_on = None
 
@@ -64,22 +64,22 @@ BEGIN
            AND (to_jsonb(NEW) - fk) = (to_jsonb(OLD) - fk) THEN
             RETURN NEW;
         END IF;
-        RAISE EXCEPTION 'Archivzeilen sind unveränderlich (ersetzen oder löschen)' USING ERRCODE = 'P0001', HINT = 'HX020';
+        RAISE EXCEPTION 'Archivzeilen sind unveränderlich (ersetzen oder löschen)' USING ERRCODE = 'P0001', HINT = 'HX029';
     END IF;
     IF TG_TABLE_NAME = 'finance_archive_batch' THEN
         IF NOT EXISTS (SELECT 1 FROM public.finance_book b WHERE b.id = NEW.book_id AND b.tenant_id = NEW.tenant_id) THEN
-            RAISE EXCEPTION 'Buch gehört nicht zur Organisation' USING ERRCODE = 'P0001', HINT = 'HX020';
+            RAISE EXCEPTION 'Buch gehört nicht zur Organisation' USING ERRCODE = 'P0001', HINT = 'HX029';
         END IF;
         RETURN NEW;
     END IF;
     SELECT tenant_id, book_id INTO batch_tenant, batch_book FROM public.finance_archive_batch WHERE id = NEW.batch_id;
     IF batch_tenant IS DISTINCT FROM NEW.tenant_id OR batch_book IS DISTINCT FROM NEW.book_id THEN
-        RAISE EXCEPTION 'Archivzeile passt nicht zum Stapel' USING ERRCODE = 'P0001', HINT = 'HX020';
+        RAISE EXCEPTION 'Archivzeile passt nicht zum Stapel' USING ERRCODE = 'P0001', HINT = 'HX029';
     END IF;
     IF NEW.account_id IS NOT NULL THEN
         SELECT book_id, kind, is_group INTO acc_book, acc_kind, acc_group FROM public.ledger_account WHERE id = NEW.account_id;
         IF acc_book IS DISTINCT FROM NEW.book_id OR acc_kind NOT IN ('income', 'expense') OR acc_group THEN
-            RAISE EXCEPTION 'Konto passt nicht zum Archiv' USING ERRCODE = 'P0001', HINT = 'HX020';
+            RAISE EXCEPTION 'Konto passt nicht zum Archiv' USING ERRCODE = 'P0001', HINT = 'HX029';
         END IF;
     END IF;
     RETURN NEW;
