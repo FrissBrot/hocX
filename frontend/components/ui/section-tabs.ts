@@ -22,6 +22,7 @@ export function dashboardTabs(t: TFunc): RouteTab[] {
  * (1.15, `finesEnabled` aus lib/fines-access.ts) entfällt der Reiter «Bussen». */
 export function financeTabs(
   t: TFunc, includeFines: boolean, includeDouble = false, includeInvoices = false, includeBank = false, includeSuppliers = false,
+  includeProjectBilling = false,
 ): RouteTab[] {
   return [
     { href: "/finances", label: t("financeAccounts") },
@@ -30,6 +31,8 @@ export function financeTabs(
     ...(includeInvoices ? [{ href: "/finances/invoices", label: t("financeInvoices") }] : []),
     // Beiträge und Rechnungslauf (F5, 1.18) - dasselbe Feature «invoicing»
     ...(includeInvoices ? [{ href: "/finances/dues", label: t("financeDues") }] : []),
+    // Projekte verrechnen und Nachkalkulation (1.19 P8) - Feature «project_billing» (verlangt projects + invoicing)
+    ...(includeProjectBilling ? [{ href: "/finances/project-billing", label: t("financeProjectBilling") }] : []),
     // Kontenplan und Journal (F-Journal, 1.18) - nur für ein doppisches Buch (method=double)
     ...(includeDouble ? [{ href: "/finances/accounts", label: t("financeChart") }] : []),
     ...(includeDouble ? [{ href: "/finances/journal", label: t("financeJournal") }] : []),
@@ -68,7 +71,8 @@ export function financeTabsForSession(t: TFunc, session: FeatureSession): RouteT
   const accounting = featureAccess(session, "accounting") !== "none";
   // Lieferantenrechnungen (1.19 GP6): Features finance + business_partners, wie InvoicingProvider
   const suppliers = featureAccess(session, "finance") !== "none" && featureAccess(session, "business_partners") !== "none";
-  return financeTabs(t, finesEnabled(session), accounting, featureAccess(session, "invoicing") !== "none", accounting, suppliers);
+  const projectBilling = featureAccess(session, "project_billing") !== "none" && featureAccess(session, "projects") !== "none";
+  return financeTabs(t, finesEnabled(session), accounting, featureAccess(session, "invoicing") !== "none", accounting, suppliers, projectBilling);
 }
 
 // Konfiguration ist in drei Bereiche geteilt, je mit eigenem Eintrag in der Seitenleiste

@@ -41,7 +41,18 @@ const INVALID_CODES = new Set([
   "total_not_positive",
   // 1.19 (2230): «MWST abgerechnet bis» - Beleg in abgerechneter Periode, Einstellung ungültig
   "vat_period_settled", "vat_settled_future", "vat_settled_requires_vat", "vat_settled_invalid",
+  // 1.19 P8: Leistungs-Zeilen aus der Verrechnung (nur über «Entfernen»), Projekt eines Verrechnungs-Entwurfs fest
+  "billing_line_missing", "billing_project_fixed",
 ]);
+/** Verrechnung (1.19 P8): Codes «billing_*» der Projekt-Verrechnung, unabhängig vom HTTP-Status übersetzt. */
+const BILLING_CODES = new Set([
+  "nothing_selected", "too_many_lines", "selection_invalid", "selection_taken", "selection_not_billable",
+  "project_without_partner", "project_not_billable", "project_ended", "preview_stale", "charge_billed", "charge_kind",
+  "charge_unit", "charge_description", "charge_amount", "charge_date", "last_line", "line_not_found", "amount_invalid",
+  "book_not_found", "version_conflict", "locked", "immutable", "inconsistent", "no_timesheet", "vat_not_enabled",
+  "vat_rate_not_found", "partner_inactive", "partner_not_found",
+]);
+
 /** Codes der Bussen-Aktionen (FineDeleteError, TodoFineError), unabhängig vom HTTP-Status übersetzt. */
 const FINE_CODES = new Set(["no_account", "protocol_closed", "no_open_protocol", "reason_required", "foreign_currency_account"]);
 
@@ -59,6 +70,11 @@ export function financeErrorMessage(error: unknown, t: TFunc, fallbackKey: strin
   const { status, detail } = (error ?? {}) as { status?: number; detail?: unknown };
   const code = detailCodeOf(detail);
   if (FINE_CODES.has(code)) return t(`errors.${code}`);
+  if (code.startsWith("billing_") && !INVALID_CODES.has(code)) {
+    const billing = code.slice("billing_".length);
+    const params = detail && typeof detail === "object" && "params" in detail ? ((detail as { params?: Record<string, string | number> }).params ?? {}) : {};
+    return BILLING_CODES.has(billing) ? t(`errors.billing.${billing}`, { count: 0, ...params }) : t("errors.billing.generic");
+  }
   if (status === 409) {
     return CONFLICT_CODES.has(code) ? t(`errors.${code}`) : t("errors.conflict");
   }

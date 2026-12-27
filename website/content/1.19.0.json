@@ -147,6 +147,20 @@
         "fr": "Les invitations avec ordre du jour et fichier de calendrier ainsi que les procès-verbaux terminés s’envoient directement depuis hocX – à toutes les personnes invitées ou autorisées à lire, un e-mail par personne, avec aperçu, test à soi-même et historique. Procès-verbaux jusqu’à « interne » en PDF sur demande, confidentiels seulement en lien.",
         "it": "Inviti con trattande e file del calendario e verbali conclusi si inviano direttamente da hocX – a tutti gli invitati o a chi può leggere il verbale, un’e-mail per persona, con anteprima, test a sé stessi e cronologia. Verbali fino a «interno» su richiesta in PDF, quelli confidenziali solo come link."
       }
+    },
+    {
+      "title": {
+        "de": "Projekte verrechnen",
+        "en": "Bill projects",
+        "fr": "Facturer les projets",
+        "it": "Fatturare i progetti"
+      },
+      "text": {
+        "de": "Freigegebene Zeit und Material, Spesen oder Pauschalen eines Projekts werden in drei Schritten zum Rechnungsentwurf an den Kunden – eine Zeile je Tätigkeit, auf Wunsch mit Stundennachweis. Die Nachkalkulation zeigt Stunden Soll und Ist und was noch nicht verrechnet ist. Keine Leistung wird zweimal verrechnet.",
+        "en": "Approved time and material, expenses or flat rates of a project become a draft invoice to the customer in three steps – one line per activity, optionally with a timesheet. Project costing shows target and actual hours and what is not yet billed. No item is billed twice.",
+        "fr": "Le temps validé et le matériel, les frais ou forfaits d’un projet deviennent en trois étapes un brouillon de facture au client – une ligne par activité, sur demande avec relevé des heures. Le post-calcul montre les heures prévues et réelles et ce qui n’est pas encore facturé. Aucune prestation n’est facturée deux fois.",
+        "it": "Il tempo approvato e materiale, spese o forfait di un progetto diventano in tre passi una bozza di fattura al cliente – una riga per attività, su richiesta con rapporto ore. Il consuntivo mostra ore previste ed effettive e ciò che non è ancora fatturato. Nessuna prestazione viene fatturata due volte."
+      }
     }
   ]
 }

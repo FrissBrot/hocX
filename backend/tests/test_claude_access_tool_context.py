@@ -53,7 +53,7 @@ ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats",
                    # 1.19: Personen und Zugriffe (nur Assistent, Lesenachweise)
                    "person_get", "person_access", "access_who",
                    # 1.19 (P9): Projekte (nur Assistent)
-                   "projects_list", "project_get"}
+                   "projects_list", "project_get", "project_billing"}
 # Attribute, die nur der Connector-Principal hat - Werkzeuge und Quellen nutzen den ToolContext
 FORBIDDEN_ATTRIBUTES = {"connection", "config", "caps", "owner", "mask_names"}
 

@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1369 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 948
+- Routen gesamt: 1382 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 961
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 54
+- Routen, die Dateiinhalt ausliefern: 55
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -67,6 +67,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/invoices/reminders/post-print` | finance_invoices.print_reminders_for_post | finances.manage · je nach Fall: participants.contact_details · Feature invoicing |
 | `GET /api/finance/invoices/reminders/{reminder_id}/pdf` | finance_invoices.reminder_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
 | `GET /api/finance/invoices/{invoice_id}/pdf` | finance_invoices.invoice_pdf_route | finances.read · je nach Fall: participants.contact_details · Feature invoicing (lesen) |
+| `GET /api/finance/invoices/{invoice_id}/timesheet.pdf` | project_billing.timesheet_pdf | finances.read · Feature invoicing (lesen) |
 | `POST /api/finance/payment-orders/{order_id}/pain001` | finance_payment_orders.export_pain001 | finances.manage · je nach Fall: participants.contact_details · Feature finance |
 | `GET /api/finance/receipts/{receipt_id}/content` | finance_receipts.get_receipt_content | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
@@ -674,8 +675,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/invoices/settings` | finances.read · Feature invoicing (lesen) |
 | `PUT /api/finance/invoices/settings` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/vat-report` | finances.read · Feature invoicing (lesen) |
+| `DELETE /api/finance/invoices/{invoice_id}` | finances.manage · Feature invoicing |
 | `GET /api/finance/invoices/{invoice_id}` | finances.read · Feature invoicing (lesen) |
 | `PATCH /api/finance/invoices/{invoice_id}` | finances.manage · je nach Fall: partners.read · Feature business_partners, invoicing |
+| `GET /api/finance/invoices/{invoice_id}/billing` | finances.read · Feature invoicing (lesen) |
+| `POST /api/finance/invoices/{invoice_id}/billing/{billing_key}/remove` | billing.manage oder finances.manage · Feature invoicing, project_billing |
 | `POST /api/finance/invoices/{invoice_id}/cancel` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/credit` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/fees/waive` | finances.manage · Feature invoicing |
@@ -685,6 +689,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/invoices/{invoice_id}/reminder-block` | finances.manage · Feature invoicing |
 | `PUT /api/finance/invoices/{invoice_id}/reminder-block` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/send` | finances.manage · Feature invoicing |
+| `PUT /api/finance/invoices/{invoice_id}/timesheet-mode` | finances.manage, finances.read · Feature invoicing, invoicing (lesen) |
+| `GET /api/finance/invoices/{invoice_id}/timesheet.pdf` | finances.read · Feature invoicing (lesen) |
 | `POST /api/finance/invoices/{invoice_id}/write-off` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/write-off/reverse` | finances.manage · Feature invoicing |
 | `GET /api/finance/journal` | finances.read · Feature accounting (lesen) |
@@ -929,7 +935,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/projects/{project_id}` | projects.read · Feature projects (lesen) |
 | `PUT /api/projects/{project_id}` | projects.read · Feature projects |
 | `POST /api/projects/{project_id}/archive` | projects.manage · Feature projects |
+| `GET /api/projects/{project_id}/billing/candidates` | billing.manage · Feature invoicing, project_billing |
+| `POST /api/projects/{project_id}/billing/drafts` | billing.manage, partners.read · Feature business_partners, invoicing, project_billing |
+| `POST /api/projects/{project_id}/billing/preview` | billing.manage, partners.read · Feature business_partners, invoicing, project_billing |
+| `GET /api/projects/{project_id}/billing/summary` | billing.manage oder finances.read · Feature project_billing (lesen) |
 | `POST /api/projects/{project_id}/cancel` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/charges` | billing.manage oder finances.read · Feature project_billing (lesen) |
+| `POST /api/projects/{project_id}/charges` | billing.manage · Feature invoicing, project_billing |
+| `DELETE /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
+| `PUT /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
 | `POST /api/projects/{project_id}/close` | projects.read · Feature projects |
 | `GET /api/projects/{project_id}/links` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/links` | projects.read · Feature projects |

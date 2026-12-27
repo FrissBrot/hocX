@@ -121,5 +121,6 @@
   "financeAssets": "Ammortamenti",
   "financeHandover": "Consegna di cassa",
   "financePaymentOrders": "Ordini di pagamento",
-  "financeSupplierInvoices": "Fatture fornitori"
+  "financeSupplierInvoices": "Fatture fornitori",
+  "financeProjectBilling": "Fatturare progetti"
 }

@@ -3530,6 +3530,8 @@ class Invoice(Base):
     net_rappen: Mapped[int | None] = mapped_column(BigInteger)
     vat_rappen: Mapped[int | None] = mapped_column(BigInteger)
     vat_breakdown: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))  # None = SQL NULL
+    # Beilage «Stundennachweis» (1.19 P8): None = keine, full = mit Personen, no_persons = ohne Namen
+    timesheet_mode: Mapped[str | None] = mapped_column(Text)
     # MWST-Nachgang (1.19 MW2, 2060): Leistungsdatum (bestimmt den Satz, sonst Rechnungsdatum), Rundung des Zahlbetrags
     # auf 5 Rappen (−2…+2; total = netto + steuer + rundung, ck_invoice_vat) mit Konto «Rundungsdifferenzen» und
     # Stornodatum. Nach dem Ausstellen eingefroren (HX006; cancelled_on nur beim Storno).
@@ -3576,6 +3578,10 @@ class InvoiceLine(Base):
     # Rechnungsdatum festgelegt). amount_rappen ist der NETTO-Betrag. Leer = ohne MWST.
     vat_code: Mapped[str | None] = mapped_column(Text)
     vat_rate_bp: Mapped[int | None] = mapped_column(Integer)
+    # Verrechnung (1.19 P8, 2360): Herkunftsmarke einer aus Projekt-Leistungen erzeugten Zeile. Menge und Satz kommen
+    # immer aus ``billing_item`` (gleicher ``line_key``); Invariante als Constraint-Trigger (HX016).
+    billing_key: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    billing_source: Mapped[str | None] = mapped_column(Text)
 
 
 class InvoicePayment(Base):

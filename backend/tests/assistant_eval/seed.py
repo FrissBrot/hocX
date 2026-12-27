@@ -810,6 +810,8 @@ def _files(db, world: World) -> None:
 PROJECT_CAMP = "Sommerlager 2027"
 PROJECT_SECRET = "VERTRAULICH-PROJEKT Verkauf Pfadiheim"
 PROJECT_CIRCLE = "Leiterkurs Herbst 2027"
+# Verrechnung (1.19 P8): abgeschlossener Auftrag mit freigegebener, noch nicht verrechneter Zeit
+PROJECT_ORDER = "Bühnenbau Musikverein"
 PROJECT_LINKS = {
     "events": ("Sommerlager 2027", "Elternabend Sommerlager 2027"),
     "todos": ("Lagerhaus Lauenen reservieren", "Sponsoren für das Sommerlager 2027 anfragen", "Elternbrief Sommerlager 2027 entwerfen"),
@@ -848,6 +850,33 @@ def _projects(db, world: World, people) -> None:
     db.flush()
     world.ids.update({"project_camp": str(camp.public_id), "project_secret": str(secret.public_id),
                       "project_circle": str(course.public_id)})
+    _billing(db, world, people, kind)
+
+
+def _billing(db, world: World, people, kind) -> None:
+    """Auftrag mit Zeit (Montage CHF 80.00/h): 60 + 45 + 30 Minuten freigegeben, nichts verrechnet (= 2.25 h, CHF 180.00)."""
+    from datetime import datetime, timezone
+
+    from app.core.features_generated import F
+    from app.models.project_entities import Project
+    from app.models.time_entities import ActivityType, TimeEntry
+
+    for code in (F.TIME_TRACKING.value, F.PROJECT_BILLING.value):
+        grant_tenant_feature(db, world.tenant_id, code)
+    order = Project(tenant_id=world.tenant_id, title=PROJECT_ORDER, project_type_id=kind("customer_order"), status="closed",
+                    leader_user_id=people["vreni"].id, billing_mode="effort", budget_minutes=240, classification=1,
+                    closed_at=datetime(2027, 3, 31, tzinfo=timezone.utc))
+    activity = ActivityType(tenant_id=world.tenant_id, name="Montage", rate_rappen=8000)
+    db.add_all([order, activity])
+    db.flush()
+    decided = datetime(2027, 3, 20, tzinfo=timezone.utc)
+    for day, minutes in ((10, 60), (11, 45), (12, 30)):
+        db.add(TimeEntry(tenant_id=world.tenant_id, person_user_id=people["vreni"].id, person_name="Vreni", project_id=order.id,
+                         activity_type_id=activity.id, work_date=date(2027, 3, day), minutes=minutes, rounding_unit=15,
+                         rounded_minutes=minutes, billable=True, rate_rappen=8000, status="approved", submitted_at=decided,
+                         decided_at=decided))
+    db.flush()
+    world.ids["project_order"] = str(order.public_id)
 
 
 def _foreign(db, world: World, foreign_id: int, fritz) -> None:

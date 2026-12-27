@@ -997,7 +997,10 @@ class TenantCloneService:
                 project_id = projects.get(row.project_id)
                 if project_id is None:
                     continue
+                billed = row.status == "billed"
                 db.add(_copy_row(row, {
+                    # Rechnungen werden nicht geklont (1.19 P8): verrechnete Zeit als freigegeben und nicht verrechenbar
+                    **({"status": "approved", "billed_at": None, "billable": False} if billed else {}),
                     "tenant_id": new_tenant_id, "project_id": project_id, "activity_type_id": activity_map[row.activity_type_id],
                     "person_user_id": people.get(row.person_user_id) if row.person_user_id else None,
                     "entered_by": people.get(row.entered_by) if row.entered_by else None,
@@ -1005,6 +1008,17 @@ class TenantCloneService:
                     "decided_by": people.get(row.decided_by) if row.decided_by else None,
                     "corrected_by": people.get(row.corrected_by) if row.corrected_by else None, "lock_version": 1,
                 }))
+            db.flush()
+            from app.models.billing_entities import ProjectCharge
+
+            for row in db.scalars(select(ProjectCharge).where(ProjectCharge.tenant_id == source_tenant_id).order_by(ProjectCharge.id)).all():
+                project_id = projects.get(row.project_id)
+                if project_id is None:
+                    continue
+                db.add(_copy_row(row, {"tenant_id": new_tenant_id, "project_id": project_id, "billed_at": None,
+                                       "billable": row.billable and row.billed_at is None, "lock_version": 1,
+                                       "created_by": people.get(row.created_by) if row.created_by else None,
+                                       "updated_by": people.get(row.updated_by) if row.updated_by else None}))
             db.flush()
             for row in db.scalars(select(TimePeriodLock).where(TimePeriodLock.tenant_id == source_tenant_id)).all():
                 db.add(TimePeriodLock(tenant_id=new_tenant_id, month=row.month,

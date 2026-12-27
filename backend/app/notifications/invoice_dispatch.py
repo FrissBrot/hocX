@@ -125,6 +125,20 @@ def _send_one(db: Session, config: email_transport.EmailConfig, delivery: Invoic
     text = _BODY.get(lang, _BODY["de"]).format(**fields)
     filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
     attachments = [email_transport.Attachment(filename=filename, content=pdf_bytes)]
+    if reminder is None and invoice.timesheet_mode in ("full", "no_persons"):
+        # Beilage «Stundennachweis» (1.19 P8): an der Rechnung gewählt; ohne Namen, wenn so eingestellt
+        from app.documents import timesheet_pdf
+
+        try:
+            sheet = timesheet_pdf.render(db, invoice, show_persons=invoice.timesheet_mode == "full")
+        except timesheet_pdf.TimesheetError:
+            sheet = None
+        if sheet is not None:
+            if len(pdf_bytes) + len(sheet) > email_transport.MAX_ATTACHMENT_BYTES:
+                delivery.status = "failed"
+                delivery.error_code = "pdf_too_large"
+                return "failed"
+            attachments.append(email_transport.Attachment(filename=f"{timesheet_pdf.filename(invoice, lang)}", content=sheet))
     if reminder is not None:
         from app.documents import reminder_pdf
         from app.services import invoice_reminder_service

@@ -121,5 +121,6 @@
   "financeAssets": "Depreciation",
   "financeHandover": "Cash handover",
   "financePaymentOrders": "Payment orders",
-  "financeSupplierInvoices": "Supplier invoices"
+  "financeSupplierInvoices": "Supplier invoices",
+  "financeProjectBilling": "Bill projects"
 }

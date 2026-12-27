@@ -2,7 +2,7 @@
 
 import "@/app/styles/invoices.css";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
@@ -131,6 +131,13 @@ export function InvoicesView({
     }
     return items;
   }
+
+  // Direkt öffnen (?invoice=…), z. B. nach «Verrechnen» aus dem Projekt (1.19 P8)
+  const invoiceQ = useSearchParams()?.get("invoice") ?? null;
+  useEffect(() => {
+    if (invoiceQ) void openDetail(invoiceQ);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invoiceQ]);
 
   const lead = t("invoices.lead");
 

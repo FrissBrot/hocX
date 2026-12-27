@@ -864,6 +864,11 @@ def references(db: Session, project: Project) -> dict[str, int]:
     from app.services import project_finance_service
 
     counts["finance"] = project_finance_service.project_reference_count(db, project)
+    # Positionen von Hand (1.19 P8): FK ohne SET NULL
+    from app.models.billing_entities import ProjectCharge
+
+    counts["charges"] = int(db.scalar(select(func.count()).select_from(ProjectCharge).where(
+        ProjectCharge.tenant_id == project.tenant_id, ProjectCharge.project_id == project.id)) or 0)
     return counts
 
 

@@ -21,6 +21,14 @@ describe("financeErrorMessage", () => {
     expect(financeErrorMessage(new ApiError("x", "conflict", 409, { code: "unbekannt" }), t, "saveTxFailed")).toBe("errors.conflict");
   });
 
+  it("übersetzt Codes der Projekt-Verrechnung (1.19 P8) mit Anzahl, unbekannte allgemein", () => {
+    const taken = new ApiError("x", "conflict", 409, { code: "billing_selection_taken", message: "x", params: { count: 3 } });
+    expect(financeErrorMessage(taken, t, "projectBilling.actionFailed")).toBe('errors.billing.selection_taken:{"count":3}');
+    expect(financeErrorMessage(new ApiError("x", "conflict", 409, { code: "billing_preview_stale" }), t, "x")).toBe('errors.billing.preview_stale:{"count":0}');
+    expect(financeErrorMessage(new ApiError("x", "conflict", 409, { code: "billing_neu" }), t, "x")).toBe("errors.billing.generic");
+    expect(financeErrorMessage(new ApiError("x", "invalid", 422, { code: "billing_line_missing" }), t, "x")).toBe("errors.billing_line_missing");
+  });
+
   it("erkennt den Nur-Lesen-Zustand und sonstige Fehler", () => {
     // Zentrale 403 mit Code (backend core/security.py), der Text ist schon übersetzt
     expect(financeErrorMessage(new ApiError("übersetzt", "auth", 403, { code: "feature_read_only", message: "Feature 'finance' nur noch lesend (nicht mehr im Abo)" }), t, "saveTxFailed")).toBe("errors.readOnly");

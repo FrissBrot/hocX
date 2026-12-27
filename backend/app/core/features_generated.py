@@ -19,6 +19,7 @@ class F(StrEnum):
     TODO_FINES = "todo_fines"
     ACCOUNTING = "accounting"
     PROJECTS = "projects"
+    PROJECT_BILLING = "project_billing"
     TIME_TRACKING = "time_tracking"
     BUSINESS_PARTNERS = "business_partners"
     INVOICING = "invoicing"
@@ -50,6 +51,7 @@ FEATURES: dict[F, FeatureDef] = {
     F.TODO_FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", "fines", )),
     F.ACCOUNTING: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
     F.PROJECTS: FeatureDef(module="projects", downgrade="read_only", read_permissions=frozenset({"projects.read"}), requires=()),
+    F.PROJECT_BILLING: FeatureDef(module="projects", downgrade="read_only", read_permissions=frozenset({"projects.read"}), requires=("projects", "invoicing", )),
     F.TIME_TRACKING: FeatureDef(module="projects", downgrade="read_only", read_permissions=frozenset({"time.track", "time.approve", "time.read_all"}), requires=("projects", )),
     F.BUSINESS_PARTNERS: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"partners.read"}), requires=()),
     F.INVOICING: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),

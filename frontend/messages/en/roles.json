@@ -332,6 +332,12 @@
         "label": "Set up time tracking",
         "description": "Define activities, rates and rounding, and lock or unlock months."
       }
+    },
+    "billing": {
+      "manage": {
+        "label": "Manage billing",
+        "description": "Record manual items on projects, select approved time and items and create a draft invoice from them. Issuing stays with «Manage finances»."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

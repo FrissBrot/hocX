@@ -229,3 +229,13 @@ def cost_targets(db: Session, principal: ToolContext, project_id: int) -> list:
         "SELECT book_id, book_name, currency, book_is_default, book_is_archived, direct_budget_rappen, "
         "direct_expense_actual_rappen FROM public.v_assistant_project_cost_target WHERE project_id = :project "
         "ORDER BY book_is_default DESC, book_name, book_id"), {"project": project_id}))
+
+
+def billing_row(db: Session, principal: ToolContext, project_id: int):
+    """Verrechnung/Nachkalkulation eines Projekts aus der Sicht der Werkzeug-Rolle (Migration 2360): Minuten nach Stand,
+    offene Beträge, Beträge in Entwürfen und verrechnet - ohne Personen, Texte und Sätze (dieselbe Rechnung wie
+    ``project_billing_service.summary``)."""
+    return db.execute(text(
+        "SELECT budget_minutes, minutes_recorded, minutes_waiting, minutes_open, minutes_not_billable, minutes_zero, "
+        "minutes_in_draft, minutes_billed, open_time_rappen, charges_open, charges_open_rappen, in_draft_rappen, billed_rappen "
+        "FROM public.v_assistant_project_billing WHERE project_id = :project"), {"project": project_id}).first()

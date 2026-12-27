@@ -268,3 +268,71 @@ def project_get(db, principal: ToolContext, args: ProjectGetInput) -> Output:
         data["kostenstelle"] = books
     data["quelle"] = item["quelle"]
     return Output(data=data, area="projects", items=items)
+
+
+class ProjectBillingInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    project_id: uuid.UUID
+
+
+def _hours(minutes: int) -> str:
+    """Stunden mit zwei Nachkommastellen (hocX rechnet; gerundete Minuten sind durch 3 teilbar, Rohminuten nicht immer)."""
+    hundredths = (int(minutes) * 100 + 30) // 60
+    return f"{hundredths // 100}.{hundredths % 100:02d} h"
+
+
+@tool(
+    name="project_billing", group="projects", channels=("assistant",), title="hocX: Verrechnung eines Projekts",
+    area="projects", permission=P.PROJECTS_READ, input_model=ProjectBillingInput, features=("projects", "project_billing"),
+    description=(
+        "Verrechnung und Nachkalkulation eines Projekts (project_id aus projects_list): Stunden Soll und Ist, wartend auf "
+        "Freigabe, freigegeben und noch nicht verrechnet, im Rechnungsentwurf, verrechnet, nicht verrechenbar; offene "
+        "Positionen von Hand. Mit Leserecht Finanzen zusätzlich die Beträge (offen, im Entwurf, verrechnet) als [Betrag n], "
+        "von hocX gerechnet. Keine Personen, keine Sätze, keine internen Kosten."
+    ),
+    assistant_description=(
+        "«Was ist im Projekt X noch nicht verrechnet?», «Wie viele Stunden hat das Projekt?», «Nachkalkulation», «Stunden "
+        "Soll/Ist»: zuerst projects_list (query mit 1 bis 2 Wörtern aus dem Titel), dann dieses Werkzeug. Stunden stehen "
+        "im Block stunden als Text (z. B. «12.50 h», unverändert übernehmen), Minuten und Anzahlen in zahlen, Beträge als [Betrag n] - unverändert übernehmen. Fehlen die "
+        "Beträge, sind Finanzzahlen für diese Person nicht freigegeben. Gebuchte Kosten und Budget: project_get (kostenstelle)."
+    ),
+)
+def project_billing(db, principal: ToolContext, args: ProjectBillingInput) -> Output:
+    row = source.get_project(db, principal, args.project_id)
+    masker = principal.masker(db)
+    title = _title(masker, row)
+    found = source.billing_row(db, principal, row.id)
+    today = swiss_today()
+    data: dict = {"stand": today.isoformat(), "projekt": {"id": str(row.public_id), "nummer": row.number, "titel": title}}
+    if found is None:
+        data["zahlen"] = {}
+        data["hinweis"] = "keine Angaben zur Verrechnung"
+    else:
+        data["stunden"] = {
+            "soll": _hours(found.budget_minutes) if found.budget_minutes is not None else None,
+            "ist_erfasst": _hours(found.minutes_recorded),
+            "wartet_auf_freigabe": _hours(found.minutes_waiting),
+            "offen_noch_nicht_verrechnet": _hours(found.minutes_open),
+            "im_rechnungsentwurf": _hours(found.minutes_in_draft),
+            "verrechnet": _hours(found.minutes_billed),
+            "nicht_verrechenbar": _hours(found.minutes_not_billable),
+        }
+        data["zahlen"] = {
+            "positionen_offen": int(found.charges_open), "eintraege_unter_rundung": int(found.minutes_zero),
+            "minuten_erfasst": int(found.minutes_recorded), "minuten_offen": int(found.minutes_open),
+            "minuten_wartet_auf_freigabe": int(found.minutes_waiting), "minuten_im_entwurf": int(found.minutes_in_draft),
+            "minuten_verrechnet": int(found.minutes_billed),
+        }
+        if (principal.area_denial("finance") is None and principal.user.can(P.FINANCES_READ)
+                and principal.user.has_feature("invoicing", write=False)):
+            data["betraege"] = {
+                "zeit_offen": _amount(masker, int(found.open_time_rappen), "CHF"),
+                "positionen_offen": _amount(masker, int(found.charges_open_rappen), "CHF"),
+                "offen_gesamt": _amount(masker, int(found.open_time_rappen) + int(found.charges_open_rappen), "CHF"),
+                "im_rechnungsentwurf": _amount(masker, int(found.in_draft_rappen), "CHF"),
+                "verrechnet": _amount(masker, int(found.billed_rappen), "CHF"),
+            }
+        data["hinweis"] = "Stunden gerundet je Eintrag wie in der Rechnung; ohne interne Kostensätze"
+    data["quelle"] = source_ref(title, row.start_date, _path(row.public_id))
+    return Output(data=data, area="projects", items=[("projects", row.public_id)])

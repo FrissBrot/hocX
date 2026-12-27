@@ -259,9 +259,11 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
                 income_account_id=_pub(db, LedgerAccount, line.income_account_id),
                 event_id=_pub(db, Event, line.event_id),
                 vat_code=line.vat_code, vat_rate_bp=line.vat_rate_bp,
+                billing_key=line.billing_key, billing_source=line.billing_source,
             )
             for line in lines
         ],
+        timesheet_mode=invoice.timesheet_mode,
         payments=[
             sch.InvoicePaymentRead(
                 id=p.public_id, amount_rappen=p.amount_rappen, paid_on=p.paid_on, source=p.source,
@@ -613,6 +615,8 @@ def _line_inputs(lines: list[sch.InvoiceLineWrite]) -> list[dict]:
         {
             "description": line.description, "quantity": line.quantity, "unit_rappen": line.unit_rappen,
             "income_account_id": line.income_account_id, "event_id": line.event_id, "vat_code": line.vat_code,
+            # Leistungs-Zeile (1.19 P8): Menge und Satz setzt der Dienst aus billing_item
+            "billing_key": line.billing_key,
         }
         for line in lines
     ]
@@ -709,6 +713,27 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
         raise _db_error(exc) from exc
     db.refresh(invoice)
     return _read(db, user, invoice)
+
+
+@router.delete("/finance/invoices/{invoice_id}", response_model=sch.DraftDeleted)
+def delete_invoice_draft(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Entwurf löschen (1.19 P8): nur Entwürfe; Leistungen aus der Verrechnung werden wieder frei."""
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.INVOICING)
+    invoice = _invoice_or_404(db, user, invoice_id)
+    internal_id = invoice.id
+    try:
+        released = invoice_service.delete_draft(db, invoice, actor_user_id=user.user_id)
+        audit.log(db, action="finance_invoice.draft_deleted", actor=user, entity_type="invoice",
+                  entity_id=internal_id, details={"released": released}, commit=False)
+        db.commit()
+    except invoice_service.InvoiceError as exc:
+        db.rollback()
+        raise _error(exc, 409) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(exc) from exc
+    return sch.DraftDeleted(released=released)
 
 
 @router.post("/finance/invoices/{invoice_id}/issue", response_model=sch.InvoiceRead)
