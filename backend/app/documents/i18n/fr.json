@@ -772,6 +772,7 @@
       "kicker": "Rappel",
       "notComeButton": "Je ne viens pas",
       "openButton": "Voir dans hocX",
+      "sampleTitle": "Exemple : séance de l’équipe de direction",
       "subjectOne": "{tenant} : rappel d’un rendez-vous",
       "subjectOther": "{tenant} : rappel de {count} rendez-vous",
       "title": "C’est bientôt",

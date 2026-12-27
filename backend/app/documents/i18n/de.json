@@ -772,6 +772,7 @@
       "kicker": "Erinnerung",
       "notComeButton": "Ich komme nicht",
       "openButton": "In hocX ansehen",
+      "sampleTitle": "Beispiel: Höck Leitungsteam",
       "subjectOne": "{tenant}: Erinnerung an einen Termin",
       "subjectOther": "{tenant}: Erinnerung an {count} Termine",
       "title": "Bald ist es so weit",

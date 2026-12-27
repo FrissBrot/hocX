@@ -1,7 +1,7 @@
 """Finanz-Archiv: alte Buchhaltung aus Excel/CSV (1.19 B0)
 
-Revision ID: 2370_finance_archive
-Revises: 2360_assistant_import_ai
+Revision ID: 2380_finance_archive
+Revises: 2370_event_reminder_template
 Create Date: 2026-12-27
 
 Read-only Archivschicht neben der Buchhaltung (Entscheide Nutzer 20./27.12.2026): alte, in Excel geführte
@@ -30,8 +30,8 @@ Keine Datenänderung an bestehenden Zeilen.
 
 from alembic import op
 
-revision = "2370_finance_archive"
-down_revision = "2360_assistant_import_ai"
+revision = "2380_finance_archive"
+down_revision = "2370_event_reminder_template"
 branch_labels = None
 depends_on = None
 
