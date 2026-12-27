@@ -2820,6 +2820,13 @@
         "kassier"
       ]
     },
+    "DELETE /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.delete_invoice_draft",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/invoices/{invoice_id}": {
       "handler": "finance_invoices.get_invoice",
       "allowed": [
@@ -2833,6 +2840,23 @@
       "handler": "finance_invoices.update_invoice",
       "allowed": [
         "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/billing": {
+      "handler": "project_billing.invoice_billing",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/billing/{billing_key}/remove": {
+      "handler": "project_billing.remove_billing_line",
+      "allowed": [
+        "admin",
+        "president",
         "kassier"
       ]
     },
@@ -2901,6 +2925,23 @@
         "admin",
         "kassier"
       ]
+    },
+    "PUT /api/finance/invoices/{invoice_id}/timesheet-mode": {
+      "handler": "project_billing.set_timesheet_mode",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/timesheet.pdf": {
+      "handler": "project_billing.timesheet_pdf",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
     },
     "POST /api/finance/invoices/{invoice_id}/write-off": {
       "handler": "finance_invoices.write_off_invoice",
@@ -4587,6 +4628,39 @@
         "writer"
       ]
     },
+    "GET /api/projects/{project_id}/billing/candidates": {
+      "handler": "project_billing.billing_candidates",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "POST /api/projects/{project_id}/billing/drafts": {
+      "handler": "project_billing.billing_create_draft",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "POST /api/projects/{project_id}/billing/preview": {
+      "handler": "project_billing.billing_preview",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "GET /api/projects/{project_id}/billing/summary": {
+      "handler": "project_billing.billing_summary",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "POST /api/projects/{project_id}/cancel": {
       "handler": "projects.cancel_project",
       "allowed": [
@@ -4595,6 +4669,39 @@
         "writer",
         "kassier",
         "reader"
+      ]
+    },
+    "GET /api/projects/{project_id}/charges": {
+      "handler": "project_billing.list_charges",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/projects/{project_id}/charges": {
+      "handler": "project_billing.create_charge",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/charges/{charge_id}": {
+      "handler": "project_billing.delete_charge",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
+      ]
+    },
+    "PUT /api/projects/{project_id}/charges/{charge_id}": {
+      "handler": "project_billing.update_charge",
+      "allowed": [
+        "admin",
+        "president",
+        "kassier"
       ]
     },
     "POST /api/projects/{project_id}/close": {

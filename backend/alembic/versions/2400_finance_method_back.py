@@ -1,7 +1,7 @@
 """Rückweg doppelte Buchhaltung -> Kassenbuch (1.19)
 
-Revision ID: 2390_finance_method_back
-Revises: 2380_finance_archive
+Revision ID: 2400_finance_method_back
+Revises: 2390_project_billing
 Create Date: 2026-12-27
 
 Ein doppisch geführtes Buch kann auf einen Jahresbeginn zum Kassenbuch zurück (services/finance_method_back_service.py,
@@ -21,8 +21,8 @@ Bestand: alle neuen Spalten leer, keine Datenänderung (Qualitätsregel Finanzen
 
 from alembic import op
 
-revision = "2390_finance_method_back"
-down_revision = "2380_finance_archive"
+revision = "2400_finance_method_back"
+down_revision = "2390_project_billing"
 branch_labels = None
 depends_on = None
 
