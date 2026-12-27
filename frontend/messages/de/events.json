@@ -502,7 +502,17 @@
       "next": "hocX erinnert {days} Tage vorher, die nächste am {date}.",
       "noneLeft": "hocX erinnert {days} Tage vorher; für diesen Termin steht keine Erinnerung mehr an.",
       "eventOff": "Eingeladene erhalten für diesen Termin keine Erinnerung.",
-      "none": "Keine Erinnerung (Termin abgesagt oder Anwesenheit abgeschlossen)."
+      "none": "Keine Erinnerung (Termin abgesagt oder Anwesenheit abgeschlossen).",
+      "audience": {
+        "invited": "Erinnert werden alle Eingeladenen ausser Abgemeldeten.",
+        "unanswered": "Erinnert werden nur Eingeladene, die noch nicht geantwortet haben.",
+        "accepted": "Erinnert werden nur Angemeldete."
+      },
+      "source": {
+        "org": "(Vorgabe der Organisation)",
+        "template": "(eigene Zeitpunkte der Sitzungsvorlage)",
+        "tag": "(eigene Zeitpunkte der Terminart)"
+      }
     },
     "byLink": "per Link",
     "rsvpLink": {
