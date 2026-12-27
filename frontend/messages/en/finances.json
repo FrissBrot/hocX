@@ -1762,7 +1762,11 @@
     "empty": "You have no invoices.",
     "downloadPdf": "QR invoice (PDF)",
     "payerInvoice": "Invoice to the paying person",
-    "payerInvoiceHint": "The person who pays for you receives this invoice. You only see whether it is open or paid."
+    "payerInvoiceHint": "The person who pays for you receives this invoice. You only see whether it is open or paid.",
+    "emptyOwn": "You have no invoices of your own.",
+    "paidForTitle": "Paid for you",
+    "paidForItem": "Invoice of {date}",
+    "paidForHint": "This invoice went to the person who pays for you. The treasurer can answer questions about it."
   },
   "dues": {
     "lead": "Manage dues types and issue membership dues as invoices with a billing run.",

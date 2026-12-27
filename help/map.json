@@ -2738,6 +2738,126 @@
       }
     },
     {
+      "id": "partners",
+      "kind": "page",
+      "route": "/partners",
+      "title_key": "nav.partners",
+      "permission": "partners.read",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "liste"
+      },
+      "hint": {
+        "de": "Firmen und Personen ausserhalb der Mitgliederliste mit Rollen Debitor, Kreditor, Kunde und Lieferant; Zahler für Mitglieder.",
+        "en": "Companies and people outside the member list with debtor, creditor, customer and supplier roles; payers for members.",
+        "fr": "Entreprises et personnes hors de la liste des membres avec les rôles débiteur, créancier, client et fournisseur ; payeurs des membres.",
+        "it": "Aziende e persone al di fuori dell’elenco dei membri con i ruoli debitore, creditore, cliente e fornitore; paganti dei membri."
+      },
+      "keywords": {
+        "de": "geschäftspartner debitor kreditor kunde lieferant zahler eltern firma adresse",
+        "en": "business partner debtor creditor customer supplier payer parents company address",
+        "fr": "partenaire commercial débiteur créancier client fournisseur payeur parents entreprise adresse",
+        "it": "partner commerciale debitore creditore cliente fornitore pagante genitori azienda indirizzo"
+      }
+    },
+    {
+      "id": "partners.new",
+      "kind": "action",
+      "route": "/partners",
+      "title_key": "partners.actions.new",
+      "permission": "partners.manage",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "anlegen"
+      },
+      "hint": {
+        "de": "Neuen Geschäftspartner (Firma, Person oder Mitglied) mit Adresse und Rollen anlegen; hocX weist auf ähnliche Partner hin.",
+        "en": "Create a new business partner (company, person or member) with address and roles; hocX points out similar partners.",
+        "fr": "Créer un nouveau partenaire commercial (entreprise, personne ou membre) avec adresse et rôles ; hocX signale les partenaires similaires.",
+        "it": "Creare un nuovo partner commerciale (azienda, persona o membro) con indirizzo e ruoli; hocX segnala i partner simili."
+      },
+      "keywords": {
+        "de": "geschäftspartner anlegen neu kunde lieferant erfassen",
+        "en": "create new business partner customer supplier",
+        "fr": "créer nouveau partenaire commercial client fournisseur",
+        "it": "creare nuovo partner commerciale cliente fornitore"
+      }
+    },
+    {
+      "id": "partners.edit",
+      "kind": "action",
+      "route": "/partners",
+      "title_key": "partners.actions.edit",
+      "permission": "partners.manage",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "detail"
+      },
+      "hint": {
+        "de": "Name, Adresse, Sprache, Rollen und IBAN eines Geschäftspartners ändern.",
+        "en": "Change a business partner’s name, address, language, roles and IBAN.",
+        "fr": "Modifier le nom, l’adresse, la langue, les rôles et l’IBAN d’un partenaire commercial.",
+        "it": "Modificare nome, indirizzo, lingua, ruoli e IBAN di un partner commerciale."
+      },
+      "keywords": {
+        "de": "geschäftspartner bearbeiten adresse iban rolle ändern",
+        "en": "edit business partner address iban role",
+        "fr": "modifier partenaire commercial adresse iban rôle",
+        "it": "modificare partner commerciale indirizzo iban ruolo"
+      }
+    },
+    {
+      "id": "partners.reminder_block",
+      "kind": "action",
+      "route": "/partners",
+      "title_key": "partners.reminderBlock.set",
+      "permission": "finances.manage",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "mahnsperre"
+      },
+      "hint": {
+        "de": "Für einen Zahler alle Erinnerungen und Mahnungen sperren, mit Grund und optional bis zu einem Datum.",
+        "en": "Block all reminders and dunning letters for a payer, with a reason and optionally until a date.",
+        "fr": "Bloquer tous les rappels et sommations pour un payeur, avec un motif et éventuellement jusqu’à une date.",
+        "it": "Bloccare tutti i promemoria e solleciti per un pagante, con un motivo ed eventualmente fino a una data."
+      },
+      "keywords": {
+        "de": "mahnsperre mahnung sperren zahler ratenzahlung erinnerung",
+        "en": "dunning block reminder payer instalment",
+        "fr": "blocage rappels sommation payeur paiement échelonné",
+        "it": "blocco solleciti promemoria pagante pagamento rateale"
+      }
+    },
+    {
+      "id": "participants.payer",
+      "kind": "action",
+      "route": "/participants",
+      "title_key": "partners.payer.change",
+      "permission": "finances.manage",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "zahler"
+      },
+      "hint": {
+        "de": "Festlegen, wer die Beitragsrechnungen eines Mitglieds erhält (z. B. die Eltern); gilt für künftige Rechnungen.",
+        "en": "Set who receives a member’s dues invoices (e.g. the parents); applies to future invoices.",
+        "fr": "Définir qui reçoit les factures de cotisation d’un membre (p. ex. les parents) ; s’applique aux futures factures.",
+        "it": "Definire chi riceve le fatture dei contributi di un membro (p. es. i genitori); vale per le fatture future."
+      },
+      "keywords": {
+        "de": "zahler eltern beitrag rechnung an mitglied ändern",
+        "en": "payer parents dues invoice member change",
+        "fr": "payeur parents cotisation facture membre changer",
+        "it": "pagante genitori contributo fattura membro cambiare"
+      }
+    },
+    {
       "id": "finances.payment_orders",
       "kind": "page",
       "route": "/finances/payment-orders",

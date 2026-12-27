@@ -1,0 +1,339 @@
+{
+  "title": "Business partners",
+  "lead": "Companies and people outside the member list: payers, customers, suppliers.",
+  "numberLabel": "P-{number}",
+  "anonymizedName": "Anonymised partner",
+  "memberBadge": "Member",
+  "moreHint": "Showing {shown} of {total}. Narrow the search to find more.",
+  "openInvoicesShort": "{count, plural, one {# open invoice} other {# open invoices}}",
+  "view": {
+    "label": "View",
+    "partners": "Business partners",
+    "payers": "Payers"
+  },
+  "kind": {
+    "organization": "Company",
+    "person": "Person"
+  },
+  "roles": {
+    "none": "No role",
+    "debtor": "Debtor",
+    "creditor": "Creditor",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "debtorHelp": "Receives invoices, e.g. as payer for members.",
+    "creditorHelp": "Sends invoices to the organisation; with IBAN for payments.",
+    "customerHelp": "Selectable on projects and in billing.",
+    "supplierHelp": "Selectable on supplier invoices; with IBAN for payments."
+  },
+  "source": {
+    "manual": "Manual",
+    "hitobito": "From member database",
+    "invoice_history": "From invoice"
+  },
+  "status": {
+    "active": "Active",
+    "archived": "Archived",
+    "anonymized": "Anonymised"
+  },
+  "protected": {
+    "present": "Address on file ✓",
+    "absent": "No address",
+    "hint": "Private addresses are only visible with the “View contact details” permission and a second factor.",
+    "noRight": "You only see private addresses with the “View contact details” permission and a second factor.",
+    "mfaTitle": "Protected by second factor",
+    "mfaHint": "Confirm your sign-in with your second factor to see the address.",
+    "mfaStillMissing": "This session has not been confirmed with a second factor yet.",
+    "mfaConfirm": "Confirm with second factor",
+    "stepUpDescription": "Confirm with your second factor to see the private address."
+  },
+  "filter": {
+    "rolesLabel": "Filter by role",
+    "all": "All",
+    "debtor": "Debtors",
+    "creditor": "Creditors",
+    "customer": "Customers",
+    "supplier": "Suppliers",
+    "search": "Search name or number",
+    "clearSearch": "Clear search",
+    "kind": "Type",
+    "kindAll": "All types",
+    "source": "Origin",
+    "sourceAll": "All origins",
+    "archived": "Show archived",
+    "reset": "Reset filters"
+  },
+  "columns": {
+    "number": "Number",
+    "name": "Name",
+    "roles": "Roles",
+    "place": "Town",
+    "source": "Origin",
+    "openInvoices": "Open invoices",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "empty": {
+    "title": "No business partners yet",
+    "description": "Business partners are companies and people the organisation shares money or work with: parents as payers, customers and suppliers.",
+    "filtered": "No business partners for this selection."
+  },
+  "actions": {
+    "new": "New business partner",
+    "open": "Open",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore",
+    "export": "Export data report",
+    "anonymize": "Anonymise",
+    "delete": "Delete",
+    "more": "More actions",
+    "menuFor": "Actions for {name}"
+  },
+  "fields": {
+    "name": "Name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "address": "Address",
+    "addressExtra": "Additional line",
+    "street": "Street",
+    "buildingNumber": "No.",
+    "postalCode": "Postcode",
+    "town": "Town",
+    "country": "Country",
+    "email": "Email",
+    "language": "Language",
+    "languageNone": "Not specified",
+    "iban": "IBAN",
+    "ibanHelp": "For payments to this partner (payment order).",
+    "note": "Note",
+    "noteHelp": "Internal only, never sent to the assistant."
+  },
+  "languages": {
+    "de": "German",
+    "fr": "French",
+    "it": "Italian",
+    "en": "English"
+  },
+  "form": {
+    "newTitle": "New business partner",
+    "editTitle": "Edit {name}",
+    "lead": "Master record with address and roles. Issued invoices keep the address from their issue date.",
+    "kindLabel": "Partner type",
+    "isMember": "Is already a member",
+    "member": "Member",
+    "memberPlaceholder": "Search member",
+    "memberHint": "Name and address come from the person and are maintained there.",
+    "loading": "Loading …",
+    "sectionName": "Name",
+    "sectionAddress": "Address and contact",
+    "sectionRoles": "Roles",
+    "managedHint": "This partner comes from the member database; changes there take precedence at the next sync.",
+    "nameRequired": "Name is missing.",
+    "similarTitle": "Similar partner exists",
+    "similarItemTown": "{name}, {town}",
+    "similarOpen": "Open",
+    "similarCreateAnyway": "Create anyway",
+    "cancel": "Cancel",
+    "create": "Create",
+    "save": "Save",
+    "saving": "Saving …",
+    "reload": "Reload",
+    "created": "Business partner created.",
+    "saved": "Changes saved."
+  },
+  "archive": {
+    "title": "Archive {name}?",
+    "keeps": "Old invoices and the history are kept.",
+    "ends": "The partner can no longer be selected afterwards. You can restore it at any time.",
+    "confirm": "Archive",
+    "blockedPayer": "This partner is a confirmed payer for members. End the payer assignment first.",
+    "done": "Business partner archived.",
+    "restored": "Business partner restored."
+  },
+  "anonymize": {
+    "question": "Anonymise {name} irreversibly? Name, address and IBAN are deleted; invoices keep the address at the time.",
+    "confirm": "Anonymise",
+    "stepUp": "Confirm the anonymisation with your sign-in.",
+    "done": "Business partner anonymised."
+  },
+  "delete": {
+    "question": "Delete {name} permanently?",
+    "done": "Business partner deleted."
+  },
+  "export": {
+    "title": "Data report on {name}",
+    "description": "All stored data on this partner as a password-protected ZIP."
+  },
+  "detail": {
+    "back": "Back to business partners",
+    "addressTitle": "Address and contact",
+    "memberHint": "Name and address come from the person.",
+    "memberLink": "Open person",
+    "managedHint": "Managed via the member database: changes there take precedence at the next sync.",
+    "archivedBanner": "Archived on {date}. Read only; “Restore” makes it selectable again.",
+    "anonymizedBanner": "Anonymised on {date}. Invoices keep the address at the time.",
+    "createdAt": "Created on {date}",
+    "updatedAt": "changed on {date}"
+  },
+  "rolesCard": {
+    "title": "Roles",
+    "saved": "Roles saved.",
+    "ibanMissing": "The IBAN for payments to this partner is still missing (Edit).",
+    "ibanRemoved": "Without the creditor or supplier role, the stored IBAN will be removed.",
+    "removeRole": "Remove role"
+  },
+  "invoices": {
+    "title": "Invoices",
+    "empty": "No invoices to this partner yet.",
+    "openSummary": "{count, plural, one {open in # invoice} other {open in # invoices}}",
+    "draft": "Draft",
+    "showAll": "Show all ({count})"
+  },
+  "credits": {
+    "title": "Credit balance",
+    "lead": "{count, plural, one {from # overpayment} other {from # overpayments}}",
+    "manage": "Apply or refund in the treasury",
+    "status": {
+      "open": "Open",
+      "refund_pending": "Refund planned"
+    }
+  },
+  "reminderBlock": {
+    "title": "Dunning block",
+    "none": "No dunning block: reminders and dunning letters run as configured.",
+    "set": "Set dunning block",
+    "clear": "Lift dunning block",
+    "save": "Set block",
+    "reason": "Reason",
+    "reasonHelp": "E.g. instalment plan agreed. Visible to the treasurer.",
+    "until": "Until and including (optional)",
+    "untilHelp": "Leave empty for an indefinite block.",
+    "active": "No reminders or dunning letters to this payer. Reason: {reason}",
+    "activeUntil": "No reminders or dunning letters to this payer until and including {date}. Reason: {reason}",
+    "hint": "Applies to all invoices to this partner.",
+    "saved": "Dunning block set.",
+    "cleared": "Dunning block lifted."
+  },
+  "suppliers": {
+    "title": "Supplier invoices",
+    "summary": "{open, plural, one {# open} other {# open}} of {total}",
+    "open": "Open supplier invoices"
+  },
+  "projects": {
+    "title": "Projects",
+    "empty": "No projects for this partner yet.",
+    "status": {
+      "planned": "Planned",
+      "active": "Active",
+      "paused": "Paused",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    }
+  },
+  "payer": {
+    "memberCardTitle": "Invoices go to",
+    "partnerCardTitle": "Pays for",
+    "goesTo": "Invoices go to",
+    "since": "(confirmed, since {date})",
+    "self": "Invoices go to the member themselves.",
+    "nobody": "Does not pay for any member.",
+    "change": "Change payer",
+    "addMember": "Add member",
+    "dialogTitleMember": "Payer for {name}",
+    "dialogTitlePartner": "{name} pays for",
+    "dialogLead": "Who receives the dues invoices. Without an assignment, the member pays themselves.",
+    "payerLabel": "Payer",
+    "payerHelp": "Business partners with the debtor role.",
+    "memberLabel": "Member",
+    "choose": "Select",
+    "noDebtors": "No business partners with the debtor role.",
+    "noMembers": "No members found.",
+    "validFrom": "Valid from",
+    "validFromHelp": "Empty = from today.",
+    "validFromShort": "from {date}",
+    "futureOnly": "Applies to future invoices. Issued invoices remain unchanged.",
+    "assign": "Set payer",
+    "saved": "Payer set.",
+    "replaceQuestion": "The member already has a confirmed payer. Replace it with the new one from today?",
+    "replaceConfirm": "Replace",
+    "confirm": "Confirm",
+    "reject": "Reject",
+    "end": "End",
+    "endQuestion": "End the assignment? From today, {name} pays themselves again.",
+    "otherAssigned": "{name} already has a confirmed payer.",
+    "done": {
+      "confirm": "{count, plural, one {Assignment confirmed.} other {# assignments confirmed.}}",
+      "reject": "{count, plural, one {Suggestion rejected.} other {# suggestions rejected.}}",
+      "end": "Assignment ended."
+    },
+    "showAll": "Show all ({count})",
+    "endedCount": "{count, plural, one {# ended assignment} other {# ended assignments}}",
+    "overviewTitle": "Payers",
+    "overviewLead": "Who receives a member’s invoices. Suggestions only take effect once the treasurer confirms them; rejected ones do not come back.",
+    "filter": {
+      "label": "Filter assignments",
+      "suggested": "Suggestions",
+      "confirmed": "Confirmed",
+      "open": "All open"
+    },
+    "empty": {
+      "suggested": "No open suggestions.",
+      "confirmed": "All members pay themselves.",
+      "open": "All members pay themselves."
+    },
+    "columns": {
+      "member": "Member",
+      "payer": "Payer",
+      "status": "Status",
+      "source": "Origin",
+      "validFrom": "Valid from"
+    },
+    "status": {
+      "suggested": "Suggested",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected",
+      "ended": "Ended"
+    },
+    "source": {
+      "manual": "Manual",
+      "hitobito": "Member database"
+    },
+    "selectAll": "Select all suggestions",
+    "selectRow": "Select {name}",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
+    "bulkLabel": "Selection"
+  },
+  "errors": {
+    "generic": "That did not work. Please try again.",
+    "partner_name_required": "Name is missing.",
+    "partner_iban_invalid": "Invalid IBAN.",
+    "partner_iban_needs_creditor": "An IBAN requires the creditor or supplier role.",
+    "partner_email_invalid": "Invalid email address.",
+    "partner_country_invalid": "Enter the country as a two-letter code, e.g. CH.",
+    "partner_too_long": "A field is too long.",
+    "partner_invalid_characters": "A field contains invalid characters.",
+    "partner_conflict": "Changed in the meantime – please reload.",
+    "partner_payer_links_active": "This partner is a confirmed payer for members. End the payer assignment first.",
+    "partner_contact_details_required": "You need the “View contact details” permission and a second factor for this.",
+    "contact_details_mfa_required": "Confirm your second factor first.",
+    "partner_anonymized": "This partner is anonymised and can no longer be changed.",
+    "partner_referenced": "Invoices, projects or assignments are linked to this partner. Archive it instead.",
+    "partner_member_exists": "A business partner already exists for this member.",
+    "partner_member_not_found": "Member not found.",
+    "partner_member_has_no_own_data": "A member’s name and address are maintained on the person.",
+    "partner_member_use_person_export": "The data report for a member is on the person page.",
+    "partner_db_conflict": "Could not be saved. Please reload.",
+    "payer_already_assigned": "This payer is already confirmed.",
+    "payer_other_assigned": "The member already has a confirmed payer.",
+    "payer_partner_inactive": "The payer is archived or anonymised.",
+    "payer_self": "A member cannot be their own payer.",
+    "payer_conflict": "Changed in the meantime – please reload.",
+    "payer_replace_future": "When replacing, the new payer must apply from today.",
+    "payer_not_suggested": "This suggestion is no longer open.",
+    "payer_not_confirmed": "This assignment is no longer confirmed.",
+    "payer_member_not_found": "Member not found.",
+    "payer_db_conflict": "Could not be saved. Please reload.",
+    "until_past": "The date is in the past."
+  }
+}

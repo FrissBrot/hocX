@@ -39,6 +39,7 @@ from app.models.partner_entities import (
     PARTNER_KINDS,
     PARTNER_LANGUAGES,
     PARTNER_ROLES,
+    PARTNER_SOURCES,
     BusinessPartner,
     BusinessPartnerExternalLink,
     BusinessPartnerRole,
@@ -232,12 +233,20 @@ class PartnerPage:
 
 def list_partners(
     db: Session, tenant_id: int, *, query: str | None = None, role: str | None = None, status: str | None = "active",
-    limit: int = 50, offset: int = 0,
+    limit: int = 50, offset: int = 0, kind: str | None = None, source: str | None = None,
 ) -> PartnerPage:
     """Liste mit Suche über Nummer und Namen (auch Namen der Mitglieds-Partner). Keine Adressen."""
     statement = select(BusinessPartner).where(BusinessPartner.tenant_id == tenant_id)
     if status in ("active", "archived"):
         statement = statement.where(BusinessPartner.status == status)
+    if kind:
+        if kind not in PARTNER_KINDS:
+            raise PartnerError("kind_invalid", field="kind")
+        statement = statement.where(BusinessPartner.kind == kind)
+    if source:
+        if source not in PARTNER_SOURCES:
+            raise PartnerError("source_invalid", field="source")
+        statement = statement.where(BusinessPartner.source == source)
     if role:
         if role not in PARTNER_ROLES:
             raise PartnerError("role_invalid", field="role")
@@ -272,6 +281,60 @@ def list_partners(
         items=items, total=int(total), roles=roles_of(db, [item.id for item in items]),
         members=member_names(db, tenant_id, {item.member_user_id for item in items if item.member_user_id is not None}),
     )
+
+
+def fold_name(value: str | None) -> str:
+    """Name für den Dubletten-Vergleich: ohne Akzente, Gross/Klein, Satzzeichen und Rechtsform-Zusätze."""
+    decomposed = unicodedata.normalize("NFKD", (value or "").casefold())
+    plain = "".join(char if char.isalnum() else " " for char in decomposed if not unicodedata.combining(char))
+    words = [word for word in plain.split() if word not in _LEGAL_FORMS]
+    return " ".join(words)
+
+
+_LEGAL_FORMS = frozenset({"ag", "gmbh", "sa", "sarl", "sàrl", "srl", "sagl", "kg", "klg", "co", "und", "&", "genossenschaft"})
+SIMILAR_LIMIT = 5
+
+
+def similar_partners(
+    db: Session, tenant_id: int, *, name: str, postal_code: str | None, exclude_id: int | None = None,
+    compare_private_postal_code: bool = False,
+) -> list[BusinessPartner]:
+    """Dubletten-Hinweis (Entscheid Nr. 53): gleicher gefalteter Name und - falls beide bekannt - gleiche PLZ.
+    Nie über die E-Mail. Bei Privatpersonen zählt die PLZ nur mit Kontaktdaten-Recht (sonst verriete der
+    Vergleich die PLZ); dann reicht der gleiche Name. Mitglieds-Partner vergleicht der Name des Mitglieds."""
+    wanted = fold_name(name)
+    if len(wanted) < 2:
+        return []
+    first = wanted.split()[0]
+    pattern = contains_pattern(first)
+    candidates = db.scalars(
+        select(BusinessPartner).where(
+            BusinessPartner.tenant_id == tenant_id, BusinessPartner.anonymized_at.is_(None),
+            or_(BusinessPartner.name.ilike(pattern, escape=LIKE_ESCAPE), BusinessPartner.first_name.ilike(pattern, escape=LIKE_ESCAPE),
+                BusinessPartner.last_name.ilike(pattern, escape=LIKE_ESCAPE), BusinessPartner.member_user_id.is_not(None)),
+        ).order_by(BusinessPartner.number).limit(500)
+    ).all()
+    members = member_names(db, tenant_id, {c.member_user_id for c in candidates if c.member_user_id is not None})
+    plz = "".join((postal_code or "").split())
+    found: list[BusinessPartner] = []
+    for candidate in candidates:
+        if exclude_id is not None and candidate.id == exclude_id:
+            continue
+        if fold_name(display_name(candidate, members.get(candidate.member_user_id))) != wanted:
+            continue
+        use_plz = candidate.kind == "organization" or compare_private_postal_code
+        if use_plz and plz and candidate.postal_code and "".join(candidate.postal_code.split()) != plz:
+            continue
+        found.append(candidate)
+        if len(found) >= SIMILAR_LIMIT:
+            break
+    return found
+
+
+def member_contacts(db: Session, tenant_id: int, user_ids: set[int]) -> dict[int, PersonContact]:
+    if not user_ids:
+        return {}
+    return {c.user_id: c for c in db.scalars(select(PersonContact).where(PersonContact.tenant_id == tenant_id, PersonContact.user_id.in_(user_ids)))}
 
 
 def member_contact(db: Session, tenant_id: int, user_id: int) -> PersonContact | None:

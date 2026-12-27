@@ -10,6 +10,7 @@ export type NavIconKey =
   | "statistics"
   | "lists"
   | "participants"
+  | "partners"
   | "events"
   | "submissions"
   | "files"
@@ -122,6 +123,14 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
       <path d="M3.3 19.8c0-3.4 2.6-6.1 5.7-6.1s5.7 2.7 5.7 6.1" />
       <path d="M15.8 9a2.9 2.9 0 010 5.7" />
       <path d="M14.8 14.1c2.6 0.5 4.6 2.7 4.6 5.7" />
+    </Icon>
+  ),
+  partners: (props) => (
+    <Icon {...props}>
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+      <path d="M8.5 7.5V5.5a1.5 1.5 0 011.5-1.5h4a1.5 1.5 0 011.5 1.5v2" />
+      <path d="M3.5 12.5h17" />
+      <path d="M10.5 12.5v1.5h3v-1.5" />
     </Icon>
   ),
   events: (props) => (

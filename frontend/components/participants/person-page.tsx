@@ -67,6 +67,8 @@ type Props = {
   tenantRequiresMfa: boolean;
   /** «Funktionen und Zuweisungen» (1.17, P3): serverseitig gerendert, kein JS im Bundle */
   assignmentsSection?: ReactNode;
+  /** «Rechnungen gehen an» (1.19 Zahler-Zuordnung): nur mit Finanz- und Partnerrecht, sonst leer */
+  payerSection?: ReactNode;
 };
 
 type Draft = {
@@ -165,7 +167,7 @@ const TARIFF_LIST_FROM = 5;
  * entziehen) wirken sofort. */
 export function PersonPage({
   initialPerson, templates, initialTemplateIds, roles: initialRoles, tariffs, initialInvite, initialMfa,
-  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa, assignmentsSection,
+  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa, assignmentsSection, payerSection,
 }: Props) {
   const t = useTranslations("participants");
   const tManaged = useTranslations("common.hitobitoManaged");
@@ -800,6 +802,7 @@ export function PersonPage({
         </div>
 
         <div className="pp-col">
+          {payerSection}
           <PersonCard id="person-membership" icon={<PersonIcon name="calendar" />} title={t("person.sections.membership")} editing={editing.membership} actions={cardActions("membership", true)}>
             {editing.membership ? (
               <form ref={(node) => { formRefs.current.membership = node; }} className="pp-form" onSubmit={(event) => { event.preventDefault(); void save("membership"); }}>

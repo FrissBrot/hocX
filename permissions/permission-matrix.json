@@ -4411,6 +4411,13 @@
         "kassier"
       ]
     },
+    "GET /api/partners/similar": {
+      "handler": "business_partners.similar_business_partners",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "DELETE /api/partners/{partner_id}": {
       "handler": "business_partners.delete_business_partner",
       "allowed": [
@@ -4465,6 +4472,14 @@
       "handler": "business_partners.set_business_partner_roles",
       "allowed": [
         "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/partners/{partner_id}/summary": {
+      "handler": "business_partners.get_business_partner_summary",
+      "allowed": [
+        "admin",
+        "president",
         "kassier"
       ]
     },

@@ -68,6 +68,13 @@ class PartnerListItem(BaseModel):
     roles: list[str]
     status: str
     anonymized: bool
+    # 1.19 GP2-UI: Herkunft, Ort nur bei Firmen (Privatpersonen: nur ob eine Adresse vorhanden ist),
+    # Mitglied für den Link zur Person, offene Rechnungen nur mit Finanzrecht (sonst None)
+    source: str = "manual"
+    town: str | None = None
+    has_address: bool = False
+    member_id: uuid.UUID | None = None
+    open_invoices: int | None = None
 
 
 class PartnerListResponse(BaseModel):
@@ -104,6 +111,8 @@ class PartnerRead(BaseModel):
     archived_at: datetime | None
     anonymized_at: datetime | None
     private_hidden: bool
+    # 1.19 GP2-UI: Postadresse vorhanden (Ja/Nein, auch wenn private_hidden)
+    has_address: bool = False
     lock_version: int
     created_at: datetime
     updated_at: datetime
@@ -154,3 +163,76 @@ class PayerLinkRead(BaseModel):
 
 class PayerLinkList(BaseModel):
     items: list[PayerLinkRead]
+
+
+# ── Detailseite (1.19 GP2-UI) ────────────────────────────────────────────
+
+
+class PartnerSimilar(BaseModel):
+    """Dubletten-Hinweis: Ort nur bei Firmen (Privatadresse nie)."""
+
+    id: uuid.UUID
+    number: int
+    kind: PartnerKind
+    display_name: str
+    town: str | None
+    status: str
+
+
+class PartnerSimilarList(BaseModel):
+    items: list[PartnerSimilar]
+
+
+class PartnerInvoiceRow(BaseModel):
+    id: uuid.UUID
+    number: str | None
+    status: str
+    book_id: uuid.UUID | None
+    book_name: str | None
+    currency: str
+    total_rappen: int
+    open_rappen: int
+    issue_date: date | None
+    due_date: date | None
+
+
+class PartnerCreditRow(BaseModel):
+    id: uuid.UUID
+    status: str
+    amount_rappen: int
+    book_id: uuid.UUID | None
+    book_name: str | None
+    created_at: datetime
+
+
+class PartnerFinance(BaseModel):
+    """Nur mit ``finances.read`` und Feature ``invoicing``."""
+
+    invoices: list[PartnerInvoiceRow]
+    invoice_total: int
+    open_count: int
+    open_rappen: int
+    currency: str
+    credits: list[PartnerCreditRow]
+    credit_rappen: int
+    reminder_block_reason: str | None
+    reminder_block_until: date | None
+
+
+class PartnerSuppliers(BaseModel):
+    """Nur mit ``finances.read`` und Feature ``finance``."""
+
+    open_count: int
+    total: int
+
+
+class PartnerSummary(BaseModel):
+    """Was am Partner hängt. Zähler für die Archiv-/Löschsperre immer; Finanzteil nur mit Recht."""
+
+    invoices: int
+    supplier_invoices: int
+    projects: int
+    payer_links: int
+    can_delete: bool
+    finance: PartnerFinance | None = None
+    suppliers: PartnerSuppliers | None = None

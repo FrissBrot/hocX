@@ -118,6 +118,8 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       titleKey: "groups.storage",
       links: [
         ...(can(session, "participants.read") ? [{ href: "/participants", labelKey: "participants", icon: "participants" as const }] : []),
+        // Geschäftspartner (1.19): partners.read und Feature business_partners (can prüft beides)
+        ...(can(session, "partners.read") ? [{ href: "/partners", labelKey: "partners", icon: "partners" as const }] : []),
         // Getrennte Rechte (Plan «Berechtigungen», Phase 3): Ablage, Fotos, öffentlich teilen
         ...(can(session, "files.read") ? [{ href: "/files", labelKey: "files", icon: "files" as const }] : []),
         ...(can(session, "photos.read") ? [{ href: "/photos", labelKey: "photos", icon: "photos" as const, exclude: ["/photos/submissions"] }] : []),
