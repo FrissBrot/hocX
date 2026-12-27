@@ -112,7 +112,7 @@ test.describe("Projekte 1.19", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Projektarten" })).toBeVisible();
     await page.getByRole("button", { name: "Internes Projekt", exact: true }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name", { exact: true }).fill(`E2E Intern ${suffix}`);
+    await dialog.getByRole("textbox", { name: /^Name/ }).fill(`E2E Intern ${suffix}`);
     await dialog.getByRole("checkbox", { name: "Fotos" }).uncheck();
     await screenshots(page, testInfo, "projektart-bearbeiten");
     await dialog.getByRole("button", { name: "Speichern" }).click();
