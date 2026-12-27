@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { ReminderAudienceSelect, ReminderTimesEditor } from "@/components/settings/reminder-times-editor";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
 import { DEADLINE_HOURS, type CircleRef, type TemplateAttendanceDefaults } from "@/lib/attendance/api";
@@ -16,6 +17,7 @@ export function TemplateAttendanceDefaultsFields({ value, circles, onChange }: {
   onChange: (next: TemplateAttendanceDefaults) => void;
 }) {
   const t = useTranslations("templates.attendanceDefaults");
+  const tReminder = useTranslations("tenantSettings.eventReminders");
   const selected = circles?.find((circle) => circle.id === value.default_invitation_circle_id) ?? null;
   return (
     <fieldset className="field-stack">
@@ -59,6 +61,33 @@ export function TemplateAttendanceDefaultsFields({ value, circles, onChange }: {
             ))}
           </Select>
         </label>
+      </div>
+      <div className="field-stack">
+        <label className="field-label" htmlFor="template-reminder-mode">{tReminder("override.label")}</label>
+        <Select
+          id="template-reminder-mode"
+          value={value.reminder ? "own" : "org"}
+          onChange={(event) => onChange({ ...value, reminder: event.target.value === "own" ? { days: [2], audience: null } : null })}
+        >
+          <option value="org">{tReminder("override.org")}</option>
+          <option value="own">{tReminder("override.own")}</option>
+        </Select>
+        <span className="field-help">{value.reminder ? tReminder("override.ownHelp") : tReminder("override.orgHelp")}</span>
+        {value.reminder ? (
+          <>
+            <ReminderTimesEditor
+              id="template-reminder"
+              days={value.reminder.days}
+              onChange={(days) => onChange({ ...value, reminder: { days, audience: value.reminder?.audience ?? null } })}
+            />
+            <ReminderAudienceSelect
+              id="template-reminder-audience"
+              inherit
+              value={value.reminder.audience}
+              onChange={(audience) => onChange({ ...value, reminder: { days: value.reminder?.days ?? [2], audience } })}
+            />
+          </>
+        ) : null}
       </div>
     </fieldset>
   );

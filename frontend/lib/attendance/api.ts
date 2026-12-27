@@ -68,6 +68,8 @@ export type EventAttendance = {
   reminders_off?: boolean;
   reminder_state?: "org_off" | "event_off" | "on" | "none";
   reminder_days?: number[];
+  reminder_audience?: "invited" | "unanswered" | "accepted";
+  reminder_source?: "org" | "template" | "tag";
   reminder_next?: string | null;
   counts: AttendanceCounts;
   rows: AttendanceRow[];
@@ -119,6 +121,8 @@ export type TemplateAttendanceDefaults = {
   attendance_enabled_default: boolean;
   default_invitation_circle_id: string | null;
   rsvp_deadline_hours: number | null;
+  /** Eigene Erinnerungszeitpunkte der Vorlage (1.19); null = Vorgabe der Organisation. */
+  reminder: { days: number[]; audience: "invited" | "unanswered" | "accepted" | null } | null;
 };
 
 /** Zahlen kurz: vor dem Abschluss Zu-/Absagen, danach Anwesende von Eingeladenen. */

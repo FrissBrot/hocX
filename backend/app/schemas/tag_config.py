@@ -21,6 +21,20 @@ class TagConfigEntry(BaseModel):
     attendance: bool | None = Field(default=None)
     invitation_circle_id: str | None = Field(default=None, max_length=36)
     rsvp_deadline_hours: int | None = Field(default=None, ge=-1, le=8760)
+    # Eigene Erinnerungszeitpunkte der Terminart (1.19): {"days": [1-3 Tage], "audience": invited|unanswered|accepted|null};
+    # fehlt der Eintrag, gilt die Vorgabe der Organisation (notifications/event_reminders.py)
+    reminder: dict | None = Field(default=None)
+
+    @field_validator("reminder")
+    @classmethod
+    def _validate_reminder(cls, value: dict | None) -> dict | None:
+        if value is None:
+            return None
+        from app.notifications import event_reminders
+
+        if set(value) - {"days", "audience"} or not isinstance(value.get("days"), list):
+            raise ValueError("reminder needs days and optional audience")
+        return event_reminders.write_override(value["days"], value.get("audience"))
 
     @field_validator("invitation_circle_id")
     @classmethod

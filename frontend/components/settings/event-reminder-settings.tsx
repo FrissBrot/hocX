@@ -1,32 +1,72 @@
 "use client";
 
-// Einstellungen › Termine › «Erinnerungen an Sitzungen» (1.19 D2, Entscheide R5-R8): an/aus und bis zu
-// drei Zeitpunkte in Tagen vor dem Termin (Versand ab 07:00). Nach dem Update aus (R7). Wer erinnert
-// wird, ist fest (alle Eingeladenen ausser Abgemeldeten, R6); Kanäle wählt jede Person selbst.
-// Ändern: settings.manage (PUT /api/event-reminder-settings).
+// Einstellungen › Termine › «Erinnerungen an Sitzungen» (1.19 D2, Entscheide R5-R8): an/aus, bis zu
+// drei Zeitpunkte in Tagen vor dem Termin (Versand ab 07:00), «An wen» (alle Eingeladenen ausser
+// Abgemeldeten = Vorgabe, nur wer noch nicht geantwortet hat, nur Angemeldete; Abgemeldete nie) und eine
+// Vorschau der Nachricht (derselbe Aufbau wie der echte Versand). Nach dem Update aus (R7). Die Kanäle
+// (App, E-Mail) wählt jede Person in ihren Benachrichtigungen. Ändern: settings.manage
+// (PUT /api/event-reminder-settings). Eigene Zeitpunkte je Sitzungsvorlage: Vorlageneinstellungen.
 import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import Link from "next/link";
+
 import { ProfileSection } from "@/components/settings/profile-section";
-import { ActionIcon } from "@/components/ui/action-icons";
-import { Select } from "@/components/ui/select";
+import {
+  MAX_REMINDER_TIMES,
+  REMINDER_DAY_OPTIONS,
+  ReminderAudienceSelect,
+  ReminderTimesEditor,
+  normalizeReminderDays,
+  type ReminderAudience,
+} from "@/components/settings/reminder-times-editor";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 
-type Settings = { enabled: boolean; days: number[]; email_enabled?: boolean };
+type Settings = { enabled: boolean; days: number[]; audience: ReminderAudience; email_enabled?: boolean };
+type Preview = { subject: string; html: string; has_links: boolean; confidential: boolean; sample: boolean };
 
-export const REMINDER_DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30] as const;
-export const MAX_REMINDER_TIMES = 3;
-
-/** Zeitpunkte absteigend und ohne Doppel (wie das Backend). */
-export function normalizeReminderDays(days: number[]): number[] {
-  return [...new Set(days)].sort((a, b) => b - a).slice(0, MAX_REMINDER_TIMES);
-}
+export { MAX_REMINDER_TIMES, REMINDER_DAY_OPTIONS, normalizeReminderDays };
 
 function same(a: Settings, b: Settings): boolean {
-  return a.enabled === b.enabled && a.days.join(",") === b.days.join(",");
+  return a.enabled === b.enabled && a.audience === b.audience && a.days.join(",") === b.days.join(",");
+}
+
+/** Vorschau der Nachricht: Betreff und die echte Mail-Darstellung (ohne Skripte, ohne Zugriff auf die Seite). */
+function ReminderPreview({ days }: { days: number }) {
+  const t = useTranslations("tenantSettings.eventReminders");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    browserApiFetch<Preview>(`/api/event-reminder-settings/preview?days=${days}`)
+      .then((value) => {
+        if (!active) return;
+        setPreview(value);
+        setFailed(false);
+      })
+      .catch(() => active && setFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [days]);
+
+  if (failed) return <StatusBanner tone="error" message={t("preview.failed")} />;
+  if (!preview) return null;
+  return (
+    <div className="field-stack" data-testid="event-reminder-preview">
+      <span className="field-label">{t("preview.title")}</span>
+      <p className="field-help">{preview.sample ? t("preview.sample") : t("preview.real")}</p>
+      <p className="event-reminder-preview-subject">{t("preview.subject", { subject: preview.subject })}</p>
+      <iframe className="event-reminder-preview-frame" title={t("preview.frameTitle")} sandbox="" srcDoc={preview.html} />
+      <span className="field-help">
+        {preview.confidential ? t("preview.confidential") : preview.has_links ? t("preview.withButtons") : t("preview.noButtons")}
+      </span>
+    </div>
+  );
 }
 
 export function EventReminderSettings() {
@@ -58,7 +98,7 @@ export function EventReminderSettings() {
     try {
       const saved = await browserApiFetch<Settings>("/api/event-reminder-settings", {
         method: "PUT",
-        body: JSON.stringify({ enabled: draft.enabled, days: draft.days }),
+        body: JSON.stringify({ enabled: draft.enabled, days: draft.days, audience: draft.audience }),
       });
       setStored(saved);
       setDraft(saved);
@@ -70,8 +110,6 @@ export function EventReminderSettings() {
     }
   }
 
-  const available = draft ? REMINDER_DAY_OPTIONS.filter((day) => !draft.days.includes(day)) : [];
-
   return (
     <ProfileSection id="event-reminders" title={t("title")} description={t("description")}>
       {failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
@@ -79,46 +117,16 @@ export function EventReminderSettings() {
         <form className="grid" onSubmit={save} data-help-id="settings.event_reminders">
           {stored?.email_enabled === false ? <StatusBanner tone="info" message={t("emailOff")} /> : null}
           <Switch checked={draft.enabled} onChange={(enabled) => setDraft({ ...draft, enabled })} label={t("enabled")} />
-          <div className="field-stack">
-            <span className="field-label" id="event-reminders-times">{t("timesLabel")}</span>
-            <ul className="event-reminder-times" aria-labelledby="event-reminders-times">
-              {draft.days.map((day) => {
-                const label = t("dayOption", { count: day });
-                return (
-                  <li key={day} className="event-reminder-time">
-                    <span>{label}</span>
-                    <button
-                      type="button"
-                      className="button-ghost"
-                      disabled={draft.days.length <= 1}
-                      aria-label={t("remove", { label })}
-                      onClick={() => setDraft({ ...draft, days: draft.days.filter((value) => value !== day) })}
-                    >
-                      <ActionIcon name="close" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {draft.days.length < MAX_REMINDER_TIMES ? (
-              <Select
-                aria-label={t("add")}
-                value=""
-                onChange={(event) => {
-                  const day = Number(event.target.value);
-                  if (day) setDraft({ ...draft, days: normalizeReminderDays([...draft.days, day]) });
-                }}
-              >
-                <option value="">{t("add")}</option>
-                {available.map((day) => (
-                  <option key={day} value={day}>{t("dayOption", { count: day })}</option>
-                ))}
-              </Select>
-            ) : (
-              <span className="field-help">{t("max")}</span>
-            )}
-          </div>
+          <ReminderTimesEditor id="event-reminders" days={draft.days} onChange={(days) => setDraft({ ...draft, days })} />
+          <ReminderAudienceSelect
+            id="event-reminders-audience"
+            value={draft.audience}
+            onChange={(audience) => setDraft({ ...draft, audience: audience ?? "invited" })}
+          />
           <span className="field-help">{t("lateHint")}</span>
+          <span className="field-help">
+            {t.rich("channelHint", { link: (chunks) => <Link href="/profile/notifications">{chunks}</Link> })}
+          </span>
           <div className="table-actions table-actions-start">
             <button type="submit" className="button-primary" disabled={saving || !stored || same(draft, stored)}>
               {t("save")}
@@ -126,6 +134,7 @@ export function EventReminderSettings() {
           </div>
         </form>
       ) : null}
+      {draft && stored ? <ReminderPreview days={stored.days[0] ?? 2} /> : null}
     </ProfileSection>
   );
 }

@@ -502,7 +502,17 @@
       "next": "hocX ricorda {days} giorni prima, il prossimo il {date}.",
       "noneLeft": "hocX ricorda {days} giorni prima; per questo appuntamento non è più previsto alcun promemoria.",
       "eventOff": "Gli invitati non ricevono promemoria per questo appuntamento.",
-      "none": "Nessun promemoria (appuntamento annullato o presenze chiuse)."
+      "none": "Nessun promemoria (appuntamento annullato o presenze chiuse).",
+      "audience": {
+        "invited": "Vengono ricordati tutti gli invitati tranne chi si è disiscritto.",
+        "unanswered": "Vengono ricordati solo gli invitati che non hanno ancora risposto.",
+        "accepted": "Vengono ricordati solo gli iscritti."
+      },
+      "source": {
+        "org": "(valore predefinito dell’organizzazione)",
+        "template": "(momenti propri del modello di seduta)",
+        "tag": "(momenti propri del tipo di appuntamento)"
+      }
     },
     "byLink": "tramite link",
     "rsvpLink": {

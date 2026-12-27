@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.base import reject_nul_characters
 
@@ -89,6 +89,9 @@ class EventAttendanceRead(BaseModel):
     reminders_off: bool = False
     reminder_state: Literal["org_off", "event_off", "on", "none"] = "org_off"
     reminder_days: list[int] = []
+    reminder_audience: Literal["invited", "unanswered", "accepted"] = "invited"
+    # Woher die Zeitpunkte stammen: Organisation, Sitzungsvorlage oder Terminart (Tag)
+    reminder_source: Literal["org", "template", "tag"] = "org"
     reminder_next: date | None = None
     counts: AttendanceCounts
     rows: list[AttendanceRow] = []
@@ -170,7 +173,20 @@ class MyEventItem(BaseModel):
     contact: str | None = None
 
 
+class ReminderOverride(BaseModel):
+    """Eigene Erinnerungszeitpunkte einer Sitzungsvorlage (1.19 Ausbau): ``None`` am Feld
+    ``reminder`` = Vorgabe der Organisation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    days: list[int] = Field(min_length=1, max_length=3)
+    # None = «An wen» der Organisation
+    audience: str | None = None
+
+
 class TemplateAttendanceDefaults(BaseModel):
     attendance_enabled_default: bool = False
     default_invitation_circle_id: uuid.UUID | None = None
     rsvp_deadline_hours: int | None = Field(default=None, ge=0, le=8760)
+    # Eigene Erinnerungszeitpunkte (1.19); None = Vorgabe der Organisation. Fehlt das Feld im PUT, bleibt es.
+    reminder: ReminderOverride | None = None

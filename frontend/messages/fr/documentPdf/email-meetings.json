@@ -11,7 +11,8 @@
       "openButton": "Voir dans hocX",
       "comeButton": "Je viens",
       "notComeButton": "Je ne viens pas",
-      "confidentialRow": "Rendez-vous confidentiel – détails dans hocX"
+      "confidentialRow": "Rendez-vous confidentiel – détails dans hocX",
+      "sampleTitle": "Exemple : séance de l’équipe de direction"
     },
     "meeting": {
       "kickerInvitation": "Invitation",

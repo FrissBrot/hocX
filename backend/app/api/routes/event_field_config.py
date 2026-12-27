@@ -1,5 +1,5 @@
 """Spezialfelder der Termine: Alias und Ausblenden je Mandant (Mandanten-Einstellungen)."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -45,6 +45,8 @@ class EventReminderSettings(BaseModel):
     enabled: bool
     # Bis zu drei Zeitpunkte in Tagen vor dem Termin (1-30), Versand ab 07:00 Ortszeit
     days: list[int] = Field(min_length=1, max_length=3)
+    # «An wen»: invited (alle Eingeladenen ausser Abgemeldeten, Vorgabe) | unanswered | accepted
+    audience: str = "invited"
 
 
 class EventReminderSettingsRead(EventReminderSettings):
@@ -58,7 +60,9 @@ def _reminder_read(db: Session, tenant: Tenant) -> EventReminderSettingsRead:
 
     config = event_reminders.config_of(tenant)
     platform = db.get(PlatformNotificationSettings, 1)
-    return EventReminderSettingsRead(enabled=config["enabled"], days=config["days"], email_enabled=bool(platform and platform.email_enabled))
+    return EventReminderSettingsRead(
+        enabled=config["enabled"], days=config["days"], audience=config["audience"], email_enabled=bool(platform and platform.email_enabled),
+    )
 
 
 @router.get("/event-reminder-settings", response_model=EventReminderSettingsRead)
@@ -79,9 +83,39 @@ def put_event_reminder_settings(payload: EventReminderSettings, db: Session = De
     if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
     try:
-        config = event_reminders.write_config(tenant, enabled=payload.enabled, days=payload.days)
+        config = event_reminders.write_config(tenant, enabled=payload.enabled, days=payload.days, audience=payload.audience)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"code": "event_reminder_days_invalid", "message": str(exc)}) from exc
     db.commit()
     audit.log(db, action="tenant.event_reminders_updated", actor=user, entity_type="tenant", entity_id=tenant.id, details=config)
     return _reminder_read(db, tenant)
+
+
+class EventReminderPreview(BaseModel):
+    subject: str
+    html: str
+    # Knöpfe «Ich komme» / «Ich komme nicht» sind in der Nachricht (Link für den Termin erlaubt)
+    has_links: bool
+    confidential: bool
+    # Beispieltermin (es gibt keinen kommenden Termin mit Anwesenheit)
+    sample: bool
+
+
+@router.get("/event-reminder-settings/preview", response_model=EventReminderPreview)
+def get_event_reminder_preview(
+    days: int | None = Query(default=None, ge=1, le=30), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau der Nachricht - gleiches Rendering wie der echte Versand, nur lesend, ohne Link anzulegen."""
+    from app.core.swiss_date import swiss_today
+    from app.notifications import event_reminders
+    from app.services.event_visibility import event_read_scope
+
+    require_permission(user, P.SETTINGS_MANAGE)
+    tenant = db.get(Tenant, user.current_tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    result = event_reminders.preview(
+        db, tenant, lang=user.preferred_language, today=swiss_today(), recipient_name=user.first_name or user.display_name, days=days,
+        scope=event_read_scope(user),
+    )
+    return EventReminderPreview(**result)

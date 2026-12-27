@@ -220,9 +220,15 @@ def reminder_info(db: Session, principal: ToolContext, event: Event) -> dict:
     from app.models import Tenant
     from app.notifications import event_reminders
 
-    info = event_reminders.next_reminder(db.get(Tenant, principal.tenant_id), event, today=swiss_today())
+    info = event_reminders.next_reminder(db, db.get(Tenant, principal.tenant_id), event, today=swiss_today())
     text = {"org_off": "aus (Organisation)", "event_off": "für diesen Termin aus", "on": "an", "none": "keine (ohne Anwesenheit, abgesagt oder abgeschlossen)"}
-    return {"zustand": text[info["state"]], "tage_vorher": info["days"] if info["state"] == "on" else [], "naechste": info["next"]}
+    audience = {"invited": "alle Eingeladenen ausser Abgemeldeten", "unanswered": "nur wer noch nicht geantwortet hat", "accepted": "nur Angemeldete"}
+    source = {"org": "Vorgabe der Organisation", "template": "eigene Zeitpunkte der Sitzungsvorlage", "tag": "eigene Zeitpunkte der Terminart"}
+    on = info["state"] == "on"
+    return {
+        "zustand": text[info["state"]], "tage_vorher": info["days"] if on else [], "naechste": info["next"],
+        "an_wen": audience[info["audience"]] if on else None, "zeitpunkte_aus": source[info["source"]] if on else None,
+    }
 
 
 def attendance_summary(db: Session, principal: ToolContext, event: Event):
