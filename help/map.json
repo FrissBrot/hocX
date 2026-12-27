@@ -746,6 +746,150 @@
       }
     },
     {
+      "id": "finances.project_billing",
+      "kind": "page",
+      "route": "/finances/project-billing",
+      "title_key": "nav.financeProjectBilling",
+      "permission": "finances.read",
+      "feature": "project_billing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "projekte-verrechnen"
+      },
+      "hint": {
+        "de": "Nachkalkulation je Projekt (Stunden Soll/Ist, offen, im Entwurf, verrechnet) und «Verrechnen» freigegebener Zeit und Positionen von Hand als Rechnungsentwurf.",
+        "en": "Project costing (hours target/actual, open, in draft, billed) and «Bill» approved time and manual items as a draft invoice.",
+        "fr": "Post-calcul par projet (heures prévues/réelles, ouvertes, en brouillon, facturées) et « Facturer » le temps validé et les positions manuelles en brouillon de facture.",
+        "it": "Consuntivo per progetto (ore previste/effettive, aperte, in bozza, fatturate) e «Fatturare» tempo approvato e posizioni manuali come bozza di fattura."
+      },
+      "keywords": {
+        "de": "verrechnen nachkalkulation stunden soll ist projekt kunde rechnung zeit material spesen pauschale nicht verrechnet",
+        "en": "billing project costing hours target actual customer invoice time material expenses flat rate unbilled",
+        "fr": "facturer post-calcul heures projet client facture temps matériel frais forfait non facturé",
+        "it": "fatturare consuntivo ore progetto cliente fattura tempo materiale spese forfait non fatturato"
+      }
+    },
+    {
+      "id": "finances.project_billing.bill",
+      "kind": "action",
+      "route": "/finances/project-billing",
+      "title_key": "finances.projectBilling.bill",
+      "permission": "billing.manage",
+      "feature": "project_billing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "projekte-verrechnen"
+      },
+      "hint": {
+        "de": "Leistungen wählen, Vorschau prüfen und den Rechnungsentwurf an den Kunden des Projekts erstellen. Ausstellen bleibt bei der Kasse.",
+        "en": "Select items, check the preview and create the draft invoice to the project's customer. Issuing stays with the treasurer.",
+        "fr": "Choisir les prestations, vérifier l’aperçu et créer le brouillon de facture au client du projet. L’émission reste à la caisse.",
+        "it": "Scegliere le prestazioni, controllare l’anteprima e creare la bozza di fattura al cliente del progetto. L’emissione resta alla cassa."
+      },
+      "keywords": {
+        "de": "verrechnen entwurf rechnung kunde",
+        "en": "bill draft invoice customer",
+        "fr": "facturer brouillon facture client",
+        "it": "fatturare bozza fattura cliente"
+      }
+    },
+    {
+      "id": "finances.project_billing.add_charge",
+      "kind": "action",
+      "route": "/finances/project-billing",
+      "title_key": "finances.projectBilling.addCharge",
+      "permission": "billing.manage",
+      "feature": "project_billing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "projekte-verrechnen"
+      },
+      "hint": {
+        "de": "Material, Spesen oder eine Pauschale als Position von Hand am Projekt erfassen, damit sie mit der Zeit verrechnet wird.",
+        "en": "Record material, expenses or a flat rate as a manual item on the project so it is billed with the time.",
+        "fr": "Saisir du matériel, des frais ou un forfait comme position manuelle sur le projet pour la facturer avec le temps.",
+        "it": "Registrare materiale, spese o un forfait come posizione manuale sul progetto, da fatturare con il tempo."
+      },
+      "keywords": {
+        "de": "position material spesen pauschale",
+        "en": "item material expenses flat rate",
+        "fr": "position matériel frais forfait",
+        "it": "posizione materiale spese forfait"
+      }
+    },
+    {
+      "id": "finances.invoices.timesheet",
+      "kind": "action",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.billing.timesheet",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "projekte-verrechnen"
+      },
+      "hint": {
+        "de": "Beilage «Stundennachweis» zur Rechnung aus der Verrechnung: mit oder ohne Personen beilegen oder weglassen.",
+        "en": "Enclosure «Timesheet» for an invoice from billing: enclose with or without persons, or leave it out.",
+        "fr": "Annexe « Relevé des heures » d’une facture issue de la facturation : joindre avec ou sans personnes, ou ne pas joindre.",
+        "it": "Allegato «Rapporto ore» di una fattura dalla fatturazione: allegare con o senza persone, oppure no."
+      },
+      "keywords": {
+        "de": "stundennachweis beilage",
+        "en": "timesheet enclosure",
+        "fr": "relevé des heures annexe",
+        "it": "rapporto ore allegato"
+      }
+    },
+    {
+      "id": "finances.invoices.timesheet_pdf",
+      "kind": "action",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.billing.timesheetDownload",
+      "permission": "finances.read",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "projekte-verrechnen"
+      },
+      "hint": {
+        "de": "Stundennachweis einer Rechnung aus der Verrechnung als PDF herunterladen.",
+        "en": "Download the timesheet of an invoice from billing as PDF.",
+        "fr": "Télécharger le relevé des heures d’une facture issue de la facturation en PDF.",
+        "it": "Scaricare in PDF il rapporto ore di una fattura dalla fatturazione."
+      },
+      "keywords": {
+        "de": "stundennachweis pdf",
+        "en": "timesheet pdf",
+        "fr": "relevé heures pdf",
+        "it": "rapporto ore pdf"
+      }
+    },
+    {
+      "id": "finances.invoices.delete_draft",
+      "kind": "action",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.billing.deleteDraft",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "projekte-verrechnen"
+      },
+      "hint": {
+        "de": "Einen Rechnungsentwurf löschen. Leistungen aus der Verrechnung werden dabei wieder frei.",
+        "en": "Delete a draft invoice. Items from billing become available again.",
+        "fr": "Supprimer un brouillon de facture. Les prestations issues de la facturation redeviennent libres.",
+        "it": "Eliminare una bozza di fattura. Le prestazioni dalla fatturazione tornano libere."
+      },
+      "keywords": {
+        "de": "entwurf löschen",
+        "en": "delete draft",
+        "fr": "supprimer brouillon",
+        "it": "eliminare bozza"
+      }
+    },
+    {
       "id": "finances.task_package_budget",
       "kind": "page",
       "route": "/finances/task-package-budget",

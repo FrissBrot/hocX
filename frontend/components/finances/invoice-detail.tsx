@@ -282,6 +282,26 @@ export function InvoiceDetail({
   }
 
   const address = invoice.recipient;
+  // Verrechnung (1.19 P8): Rechnung aus Projekt-Leistungen, Beilage «Stundennachweis»
+  const fromBilling = invoice.lines.some((line) => line.billing_key);
+  const hasTimesheet = invoice.lines.some((line) => line.billing_source === "time");
+  const billingNotice = !fromBilling
+    ? null
+    : status === "cancelled"
+      ? t("invoices.billing.cancelledReleased")
+      : status === "credited"
+        ? t("invoices.billing.creditedStays")
+        : invoice.project_title
+          ? t("invoices.billing.fromProjectShort", { title: invoice.project_title })
+          : t("invoices.billing.fromProjectShortHidden");
+
+  async function downloadTimesheet() {
+    try {
+      await getAndDownload(`/api/finance/invoices/${invoice.id}/timesheet.pdf`, `${t("invoices.billing.timesheetFile")}-${invoice.number ?? "Rechnung"}.pdf`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("invoices.pdfFailed"), "error");
+    }
+  }
 
   return (
     <div className="invoice-detail">
@@ -293,6 +313,11 @@ export function InvoiceDetail({
           {canPdf ? (
             <button type="button" className="button-secondary" onClick={downloadPdf}>
               {t("invoices.downloadPdf")}
+            </button>
+          ) : null}
+          {hasTimesheet ? (
+            <button type="button" className="button-secondary" onClick={() => void downloadTimesheet()} data-help-id="finances.invoices.timesheet_pdf">
+              {t("invoices.billing.timesheetDownload")}
             </button>
           ) : null}
           {canWrite && canEdit ? (
@@ -348,6 +373,8 @@ export function InvoiceDetail({
           ) : null}
         </div>
       </div>
+
+      {billingNotice ? <StatusBanner tone="info" message={billingNotice} /> : null}
 
       <section className="panel">
         <div className="invoice-detail-head">

@@ -332,6 +332,12 @@
         "label": "Zeiterfassung einrichten",
         "description": "Tätigkeiten, Sätze und die Rundung festlegen und Monate sperren oder entsperren."
       }
+    },
+    "billing": {
+      "manage": {
+        "label": "Verrechnung verwalten",
+        "description": "Positionen von Hand an Projekten erfassen, freigegebene Zeit und Positionen auswählen und daraus einen Rechnungsentwurf erstellen. Ausstellen bleibt bei «Finanzen verwalten»."
+      }
     }
   },
   "permissionsHelp": "Eine Rolle bündelt Berechtigungen; ein Konto bekommt alle Berechtigungen seiner Rollen. «MFA» heisst: wer sie hat, meldet sich mit zweitem Faktor an. «Modul nicht gebucht»: wirkt erst mit dem Abo-Modul. Ausgegraut: hast du selbst nicht oder ergibt sich aus einer anderen Berechtigung.",

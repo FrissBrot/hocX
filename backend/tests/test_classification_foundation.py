@@ -47,7 +47,8 @@ CATALOG_CANDIDATES = (BACKEND_ROOT.parent / "permissions/catalog.json", Path("/r
 # Zeit-Rechte kamen mit 2010_time_tracking dazu (Vergleich in test_time_tracking.py)
 PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.manage", "time.track", "time.approve", "time.read_all", "time.manage"}
 # Kassier/Leser: 2030_kassier_reader_rights (Vergleich in test_migration_2030_kassier_reader_rights.py)
-LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read"}, "reader": {"projects.read"}}  # 2030_kassier_reader_rights
+LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read", "billing.manage"}, "reader": {"projects.read"},
+              "president": {"billing.manage"}}  # 2030_kassier_reader_rights, 2390_project_billing (billing.manage)
 
 
 def _migration():

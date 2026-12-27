@@ -389,7 +389,7 @@ def test_every_tool_handler_returns_output_and_is_registered_with_area_and_permi
                           "todos_list", "events_list", "event_get", "files_search", "file_get_text", "submissions_list", "submission_get", "submission_file_get",
                           "hocx_whoami", "todo_stats", "protocol_search", "file_text_search", "attendance_stats", "stats_overview",
                           "lists_search", "list_get", "finance_numbers", "finance_consolidated", "finance_vat", "finance_payables", "finance_supplier_invoices", "finance_partners",
-                          "finance_archive", "person_get", "person_access", "access_who", "projects_list", "project_get"}
+                          "finance_archive", "person_get", "person_access", "access_who", "projects_list", "project_get", "project_billing"}
     for spec in tools.values():
         if spec.overview:
             assert spec.name in ("hocx_overview", "hocx_whoami")

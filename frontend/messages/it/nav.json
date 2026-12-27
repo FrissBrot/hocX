@@ -122,5 +122,6 @@
   "financeHandover": "Consegna di cassa",
   "financePaymentOrders": "Ordini di pagamento",
   "financeArchive": "Archivio",
-  "financeSupplierInvoices": "Fatture fornitori"
+  "financeSupplierInvoices": "Fatture fornitori",
+  "financeProjectBilling": "Fatturare progetti"
 }

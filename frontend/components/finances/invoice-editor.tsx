@@ -8,6 +8,7 @@ import { IbanMissingBanner } from "@/components/finances/iban-missing-banner";
 import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-modal";
 import { InvoiceA4Preview, type A4Address, type A4Line } from "@/components/finances/invoice-a4-preview";
 import { Badge } from "@/components/ui/badge";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
@@ -18,7 +19,9 @@ import { formatDate, formatMoney } from "@/lib/utils/format";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { payableRounding, rateAt, ratePercent } from "@/components/finances/vat-format";
 import { useToast } from "@/contexts/toast-context";
+import { useConfirm } from "@/contexts/confirm-context";
 import type {
+  InvoiceBilling,
   FinanceEventOption,
   InvoiceLineInput,
   InvoiceRead,
@@ -28,7 +31,8 @@ import type {
   LedgerAccountNode,
 } from "@/types/api";
 
-type RecipientMode = "member" | "third_party";
+// «partner» (1.19 GP3/P8): Rechnung an einen Geschäftspartner (z. B. Kunde des Projekts) - Empfänger fest, nur lesen
+type RecipientMode = "member" | "third_party" | "partner";
 type Language = "de" | "en" | "fr" | "it";
 
 /** Franken-Eingabe (z. B. «12.50») in ganzzahlige Rappen; null = ungültig/leer. */
@@ -47,6 +51,11 @@ function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+/** Gerundete Minuten als Stunden mit zwei Nachkommastellen (exakt: Vielfache von 3 Minuten). */
+function hoursText(minutes: number): string {
+  return (Math.round((minutes * 100) / 60) / 100).toFixed(2);
 }
 
 /** IBAN in Vierergruppen für die Anzeige. */
@@ -72,6 +81,9 @@ type LineDraft = {
   event: FinanceEventOption | null;
   /** MWST-Satz (1.19): Code, null = ohne MWST, undefined = noch nicht gewählt (Vorschlag: höchster gültiger Satz). */
   vat_code?: string | null;
+  /** Leistungs-Zeile aus der Verrechnung (1.19 P8): Menge und Satz gesperrt, nur Text/Konto/MWST änderbar. */
+  billing_key?: string | null;
+  billing_source?: "time" | "charge" | null;
 };
 
 function emptyLine(): LineDraft {
@@ -88,6 +100,8 @@ function lineFrom(line: InvoiceRead["lines"][number]): LineDraft {
     event_id: line.event_id,
     event: null,
     vat_code: line.vat_code ?? null,
+    billing_key: line.billing_key ?? null,
+    billing_source: line.billing_source ?? null,
   };
 }
 
@@ -115,6 +129,7 @@ export function InvoiceEditor({
   const t = useTranslations("finances");
   const locale = useLocale();
   const showToast = useToast();
+  const confirm = useConfirm();
   const money = (rp: number | null | undefined) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
 
   const [recipients, setRecipients] = useState<InvoiceRecipientOption[]>([]);
@@ -126,7 +141,11 @@ export function InvoiceEditor({
   // Referenz und den Empfänger-Snapshot (Adresse nur mit Kontaktdaten-Recht sichtbar).
   const [current, setCurrent] = useState<InvoiceRead | null>(invoice);
 
-  const [mode, setMode] = useState<RecipientMode>(invoice && invoice.recipient_has_address ? "third_party" : "member");
+  const [mode, setMode] = useState<RecipientMode>(
+    invoice?.recipient_kind?.startsWith("partner") ? "partner" : invoice && invoice.recipient_has_address ? "third_party" : "member"
+  );
+  // Leistungen aus der Verrechnung (1.19 P8): Projekt, Zeilen, Beilage
+  const [billing, setBilling] = useState<InvoiceBilling | null>(null);
   const [recipientUserId, setRecipientUserId] = useState<string | null>(null);
   const [tp, setTp] = useState({
     name: invoice?.recipient.name ?? "",
@@ -161,6 +180,11 @@ export function InvoiceEditor({
     browserApiFetch<InvoiceSettings>(bk("/api/finance/invoices/settings"))
       .then((data) => setSettings(data ?? null))
       .catch(() => setSettings(null));
+    if (invoice && invoice.lines.some((line) => line.billing_key)) {
+      browserApiFetch<InvoiceBilling>(`/api/finance/invoices/${invoice.id}/billing`)
+        .then((data) => setBilling(data ?? null))
+        .catch(() => setBilling(null));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -186,7 +210,7 @@ export function InvoiceEditor({
   );
 
   const thirdPartyValid = tp.name.trim() !== "" && tp.postal_code.trim() !== "" && tp.town.trim() !== "";
-  const recipientValid = mode === "member" ? recipientUserId !== null || current !== null : thirdPartyValid;
+  const recipientValid = mode === "partner" ? current !== null : mode === "member" ? recipientUserId !== null || current !== null : thirdPartyValid;
   const linesValid =
     lines.length > 0 &&
     lines.every((line) => line.description.trim() !== "" && line.income_account_id !== null && lineAmount(line) !== null && (lineAmount(line) ?? 0) >= 0);
@@ -207,6 +231,8 @@ export function InvoiceEditor({
   const reminderDates = dueIso ? reminderDays.map((d) => formatDate(addDaysIso(dueIso, d))) : [];
 
   function recipientPayload(): Record<string, unknown> {
+    // Geschäftspartner (Kunde des Projekts): Empfänger bleibt, wie er ist
+    if (mode === "partner") return {};
     if (mode === "member") return recipientUserId ? { recipient_user_id: recipientUserId } : {};
     return { third_party: { ...tp, email: tp.email.trim() || null } };
   }
@@ -230,7 +256,82 @@ export function InvoiceEditor({
       income_account_id: line.income_account_id as string,
       event_id: line.event_id ?? null,
       ...(vatEnabled ? { vat_code: lineVatCode(line) } : {}),
+      ...(line.billing_key ? { billing_key: line.billing_key } : {}),
     }));
+  }
+
+  const billingLines = lines.filter((line) => line.billing_key);
+  const hasTimeLines = billingLines.some((line) => line.billing_source === "time");
+  const billingMinutes = billing?.lines.filter((l) => l.source === "time" && !l.released).reduce((sum, l) => sum + l.minutes, 0) ?? 0;
+
+  async function reloadInvoice(id: string) {
+    const fresh = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${id}`);
+    setCurrent(fresh);
+    setLines(fresh.lines.length > 0 ? fresh.lines.map(lineFrom) : [emptyLine()]);
+    dirtyRef.current = false;
+    const data = await browserApiFetch<InvoiceBilling>(`/api/finance/invoices/${id}/billing`).catch(() => null);
+    setBilling(data ?? null);
+  }
+
+  async function removeBillingLine(line: LineDraft) {
+    const id = idRef.current;
+    if (!id || !line.billing_key) return;
+    const group = billing?.lines.find((l) => l.billing_key === line.billing_key);
+    const ok = await confirm({
+      title: t("invoices.billing.removeTitle"),
+      message:
+        line.billing_source === "time"
+          ? t("invoices.billing.removeTimeMessage", { hours: hoursText(group?.minutes ?? 0) })
+          : t("invoices.billing.removeChargeMessage"),
+      tone: "danger",
+      confirmLabel: t("invoices.billing.removeConfirm"),
+    });
+    if (!ok) return;
+    try {
+      await pendingRef.current;
+      await browserApiFetch(`/api/finance/invoices/${id}/billing/${line.billing_key}/remove`, { method: "POST" });
+      await reloadInvoice(id);
+      showToast(t("invoices.billing.removed"), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "invoices.actionFailed"), "error");
+    }
+  }
+
+  async function deleteDraft() {
+    const id = idRef.current;
+    if (!id) {
+      onCancel();
+      return;
+    }
+    const ok = await confirm({
+      title: t("invoices.billing.deleteDraftTitle"),
+      message: billingLines.length > 0 ? t("invoices.billing.deleteDraftReleaseMessage", { hours: hoursText(billingMinutes) }) : t("invoices.billing.deleteDraftMessage"),
+      tone: "danger",
+      confirmLabel: t("invoices.billing.deleteDraftConfirm"),
+    });
+    if (!ok) return;
+    try {
+      await pendingRef.current;
+      await browserApiFetch(`/api/finance/invoices/${id}`, { method: "DELETE" });
+      showToast(t("invoices.billing.draftDeleted"), "success");
+      onCancel();
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "invoices.actionFailed"), "error");
+    }
+  }
+
+  async function setTimesheetMode(value: string) {
+    const id = idRef.current;
+    if (!id) return;
+    try {
+      const data = await browserApiFetch<InvoiceBilling>(`/api/finance/invoices/${id}/timesheet-mode`, {
+        method: "PUT",
+        body: JSON.stringify({ timesheet_mode: value || null }),
+      });
+      setBilling(data);
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "invoices.actionFailed"), "error");
+    }
   }
 
   // Aufstellung des Servers passt nur, solange die Positionen dem gespeicherten Stand entsprechen
@@ -415,9 +516,25 @@ export function InvoiceEditor({
             </Badge>
           </div>
           <p className="muted invoice-editor-number-hint">{t("invoices.editorNumberHint")}</p>
+          {billingLines.length > 0 ? (
+            <StatusBanner
+              tone="info"
+              message={`${
+                billing?.project_title
+                  ? t("invoices.billing.fromProject", { number: billing.project_number ?? 0, title: billing.project_title, hours: hoursText(billingMinutes) })
+                  : t("invoices.billing.fromProjectHidden", { hours: hoursText(billingMinutes) })
+              } ${t("invoices.billing.lockedHint")}`}
+            />
+          ) : null}
 
           <fieldset className="invoice-fieldset">
             <legend className="field-label">{t("invoices.recipient")}</legend>
+            {mode === "partner" ? (
+              <div className="field-stack">
+                <output className="invoice-due-output">{current?.recipient.name ?? ""}</output>
+                <span className="field-help">{t("invoices.billing.partnerRecipientHint")}</span>
+              </div>
+            ) : (
             <FilterTabs
               options={[
                 { value: "member", label: t("invoices.recipientMember") },
@@ -427,7 +544,8 @@ export function InvoiceEditor({
               onChange={(value) => setMode(value as RecipientMode)}
               ariaLabel={t("invoices.recipient")}
             />
-            {mode === "member" ? (
+            )}
+            {mode === "partner" ? null : mode === "member" ? (
               <div className="invoice-field-spaced field-stack">
                 <span className="field-label">{t("invoices.recipientSelect")}</span>
                 <SearchableSelect
@@ -521,12 +639,19 @@ export function InvoiceEditor({
                 <div key={line.key} className="invoice-line">
                   <div className="invoice-line-head">
                     <span className="invoice-line-index num">{index + 1}</span>
+                    {line.billing_key ? (
+                      <Badge variant="info">{line.billing_source === "time" ? t("invoices.billing.fromTime") : t("invoices.billing.fromCharge")}</Badge>
+                    ) : null}
                     <button
                       type="button"
                       className="button-icon-soft-danger"
-                      aria-label={t("invoices.removeLine")}
-                      onClick={() => setLines((cur) => (cur.length > 1 ? cur.filter((l) => l.key !== line.key) : cur))}
-                      disabled={lines.length <= 1}
+                      aria-label={line.billing_key ? t("invoices.billing.removeLineAria") : t("invoices.removeLine")}
+                      onClick={() =>
+                        line.billing_key
+                          ? void removeBillingLine(line)
+                          : setLines((cur) => (cur.length > 1 ? cur.filter((l) => l.key !== line.key) : cur))
+                      }
+                      disabled={line.billing_key ? billingLines.length + (lines.length - billingLines.length) <= 1 : lines.length <= 1}
                     >
                       ✕
                     </button>
@@ -537,11 +662,11 @@ export function InvoiceEditor({
                   </label>
                   <label className="field-stack invoice-line-quantity">
                     <span className="field-label">{t("invoices.lineQuantity")}</span>
-                    <input inputMode="decimal" value={line.quantity} onChange={(e) => updateLine(line.key, { quantity: e.target.value })} />
+                    <input inputMode="decimal" value={line.quantity} onChange={(e) => updateLine(line.key, { quantity: e.target.value })} readOnly={Boolean(line.billing_key)} aria-readonly={line.billing_key ? true : undefined} />
                   </label>
                   <label className="field-stack invoice-line-unit">
                     <span className="field-label">{t("invoices.lineUnitPrice", { currency })}</span>
-                    <input inputMode="decimal" value={line.unit} onChange={(e) => updateLine(line.key, { unit: e.target.value })} placeholder="0.00" />
+                    <input inputMode="decimal" value={line.unit} onChange={(e) => updateLine(line.key, { unit: e.target.value })} placeholder="0.00" readOnly={Boolean(line.billing_key)} aria-readonly={line.billing_key ? true : undefined} />
                   </label>
                   <label className="field-stack invoice-line-account">
                     <span className="field-label">{t("invoices.lineIncomeAccount")}</span>
@@ -583,6 +708,17 @@ export function InvoiceEditor({
             <button type="button" className="button-secondary button-ghost" onClick={() => setLines((cur) => [...cur, emptyLine()])}>
               {t("invoices.addLine")}
             </button>
+            {hasTimeLines && current ? (
+              <label className="field-stack invoice-field-spaced" data-help-id="finances.invoices.timesheet">
+                <span className="field-label">{t("invoices.billing.timesheet")}</span>
+                <Select value={billing?.timesheet_mode ?? current.timesheet_mode ?? ""} onChange={(e) => void setTimesheetMode(e.target.value)}>
+                  <option value="full">{t("invoices.billing.timesheetFull")}</option>
+                  <option value="no_persons">{t("invoices.billing.timesheetNoPersons")}</option>
+                  <option value="">{t("invoices.billing.timesheetNone")}</option>
+                </Select>
+                <span className="field-help">{t("invoices.billing.timesheetHint")}</span>
+              </label>
+            ) : null}
             {vatEnabled ? (
               <div className="invoice-field-spaced">
                 {current?.vat && !dirtyVat ? (
@@ -714,6 +850,11 @@ export function InvoiceEditor({
           <span className="invoice-issue-error" role="status">
             {t("errors.total_not_positive")}
           </span>
+        ) : null}
+        {current ? (
+          <button type="button" className="button-secondary button-danger" onClick={() => void deleteDraft()} data-help-id="finances.invoices.delete_draft">
+            {t("invoices.billing.deleteDraft")}
+          </button>
         ) : null}
         <button type="button" className="button-ghost" onClick={onCancel}>
           {t("invoices.closeDraft")}

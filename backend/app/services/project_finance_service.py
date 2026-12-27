@@ -417,6 +417,27 @@ def run_consistency_job(db: Session) -> dict[str, int]:
         stats["event_other_project"] += check.event_other_project
         if check.integrity_failures:
             affected += 1
+    # Verrechnung (1.19 P8): unabhängige Nachrechnung Zeilenbetrag = Menge × Satz der Leistungen, Status der Quellen
+    from app.models.billing_entities import BillingItem
+    from app.services import project_billing_service
+
+    stats["billing_failures"] = 0
+    billing_tenants = sorted(set(db.scalars(select(BillingItem.tenant_id).distinct())))
+    db.rollback()
+    for tenant_id in billing_tenants:
+        try:
+            with tenant_scope(db, tenant_id):
+                problems = project_billing_service.check_tenant(db, tenant_id)
+                db.rollback()
+        except Exception as exc:  # noqa: BLE001 - nächster Mandant; Fehler sichtbar im Fehlerprotokoll
+            db.rollback()
+            stats["failed"] += 1
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
+            continue
+        stats["billing_failures"] += problems
+        if problems:
+            affected += 1
+    stats["integrity_failures"] += stats["billing_failures"]
     if stats["event_other_project"]:
         _logger.warning("Projekt-Kostenstelle: %s Zeilen mit Termin eines anderen Projekts", stats["event_other_project"])
     if stats["integrity_failures"] or stats["failed"]:

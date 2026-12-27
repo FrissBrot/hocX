@@ -122,5 +122,6 @@
   "financeHandover": "Kassenübergabe",
   "financePaymentOrders": "Zahlungsaufträge",
   "financeArchive": "Archiv",
-  "financeSupplierInvoices": "Lieferantenrechnungen"
+  "financeSupplierInvoices": "Lieferantenrechnungen",
+  "financeProjectBilling": "Projekte verrechnen"
 }

@@ -47,6 +47,12 @@ class InvoiceLineWrite(BaseModel):
     event_id: uuid.UUID | None = None
     # MWST-Satz der Position (1.19 MW, nur bei MWST-pflichtigem Buch); leer = ohne MWST
     vat_code: VatCode | None = None
+    # Leistungs-Zeile aus der Verrechnung (1.19 P8): Menge und Satz kommen aus den Leistungen, nie vom Client
+    billing_key: uuid.UUID | None = None
+
+
+class DraftDeleted(BaseModel):
+    released: int
 
 
 class InvoiceCreate(BaseModel):
@@ -217,6 +223,9 @@ class InvoiceLineRead(BaseModel):
     vat_code: str | None = None
     # Satz-Schnappschuss in Basispunkten (8.1 % = 810); im Entwurf der am geplanten Datum gültige Satz
     vat_rate_bp: int | None = None
+    # Leistungs-Zeile aus der Verrechnung (1.19 P8): time | charge; Menge/Satz/Betrag gesperrt
+    billing_key: uuid.UUID | None = None
+    billing_source: str | None = None
 
 
 class InvoiceVatGroupRead(BaseModel):
@@ -322,6 +331,8 @@ class InvoiceRead(BaseModel):
     # offene Guthaben desselben Zahlers (Vorschlag «Guthaben verrechnen», 1.19 Ü2): [{id, amount_rappen}]
     credit_suggestions: list[dict] = Field(default_factory=list)
     lines: list[InvoiceLineRead]
+    # Beilage «Stundennachweis» (1.19 P8): None, full, no_persons
+    timesheet_mode: str | None = None
     payments: list[InvoicePaymentRead]
     deliveries: list[InvoiceDeliveryRead]
 

@@ -124,7 +124,7 @@ ROUTER_SYSTEM = (
     "leitet das Lager?», «Wann ist die nächste HV?»), Anwesenheit einzelner Termine; files = Dateien und deren Inhalt; lists = Listen (Material, "
     "Ämtli, Mitglieder, Gruppen, Anzahl Einträge einer Liste); stats = Zahlen zu Anwesenheit, Zusagen, Abmeldungen, "
     "Statistik, Vergleiche über Zeiträume; finance = Finanzzahlen (Ergebnis, Ertrag, Aufwand, offene oder überfällige "
-    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt, Einnahmen/Ausgaben früherer Jahre aus dem Finanz-Archiv, auch für Material oder eine andere Kategorie: «Was gaben wir 2019 für Material aus?» ist finance); projects = Projekte und Aufträge als Ganzes (welche Projekte laufen, was beim Projekt noch offen ist, Budget eines Projekts; "
+    "Rechnungen, bezahlte Beiträge, Saldo, Mehrwertsteuer, Vorsteuer, Lieferantenrechnungen, Skonto, Geschäftspartner, wer für ein Mitglied zahlt, Einnahmen/Ausgaben früherer Jahre aus dem Finanz-Archiv, auch für Material oder eine andere Kategorie: «Was gaben wir 2019 für Material aus?» ist finance); projects = Projekte und Aufträge als Ganzes (welche Projekte laufen, was beim Projekt noch offen ist, Budget eines Projekts, was noch nicht verrechnet ist, Stunden Soll/Ist, Nachkalkulation; "
     "Ort, Datum oder Leitung eines Lagers oder Anlasses ist events); people = andere Personen und Mitglieder (Eintritt, Austritt, "
     "Gruppe, Funktion); access = was eine ANDERE Person sehen oder bearbeiten darf, wer etwas darf; mixed = mehreres "
     "oder unklar. path=access nur für den EIGENEN Zugriff («warum sehe ich …»); «Kann [Person 3] … sehen?», «Wer darf …?» "

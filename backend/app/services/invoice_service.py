@@ -443,6 +443,7 @@ def create_draft(
     subject_user_id: int | None = None,
     project_id: int | None = None,
     service_date: date | None = None,
+    billing_specs: dict[uuid.UUID, tuple[str, int, int]] | None = None,
 ) -> Invoice:
     """Entwurf anlegen. Genau ein Empfängerweg: Mitglied (``recipient_user_public_id``),
     Geschäftspartner (``recipient_partner_public_id``, 1.19 GP3) oder eingetippte Dritt-Adresse
@@ -493,7 +494,9 @@ def create_draft(
     )
     db.add(invoice)
     db.flush()
-    _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
+    # billing_specs (intern, nur die Verrechnung 1.19 P8): Menge/Satz der Leistungs-Zeilen, deren billing_item der
+    # Dienst gleich danach anlegt
+    _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id, billing_specs=billing_specs or {})
     return invoice
 
 
@@ -560,7 +563,10 @@ def update_draft(
         invoice.event_id = None
     elif event_public_id is not None:
         invoice.event_id = _resolve_event(db, invoice.tenant_id, event_public_id)
-    if set_project:
+    if set_project and project_id != invoice.project_id:
+        if billing_specs_of(db, invoice):
+            # Leistungen gehören zu ihrem Projekt (1.19 P8): Projekt eines Verrechnungs-Entwurfs bleibt
+            raise InvoiceError("Das Projekt eines Entwurfs aus der Verrechnung ist fest.", code="billing_project_fixed")
         invoice.project_id = project_id
     recipient_user_id, partner_id, snapshot = _resolve_recipient(
         db, invoice.tenant_id, recipient_user_public_id=recipient_user_public_id,
@@ -583,6 +589,21 @@ def update_draft(
     return invoice
 
 
+def delete_draft(db: Session, invoice: Invoice, *, actor_user_id: int) -> dict[str, int]:
+    """Entwurf löschen (1.19 P8). Nur Entwürfe (keine Nummer vergeben, nichts gebucht - der Guard ``hocx_invoice_guard``
+    lässt ausgestellte nie löschen). Leistungen aus der Verrechnung werden vorher freigegeben (Zeit wieder
+    «freigegeben», Positionen wieder offen); Rückgabe: Anzahl freigegebener Leistungen."""
+    invoice = lock_row(db, invoice)
+    if invoice.status != "draft":
+        raise InvoiceError("Nur Entwürfe lassen sich löschen.", code="not_draft")
+    from app.services import project_billing_service
+
+    released = project_billing_service.release_for_delete(db, invoice)
+    db.delete(invoice)
+    db.flush()
+    return released
+
+
 def _apply_amounts(db: Session, invoice: Invoice, lines: list[InvoiceLine], on_date: date) -> None:
     """Total (und bei MWST-pflichtigem Buch Netto/Steuer/Aufstellung) aus den Positionen. Einzige Stelle, die
     ``invoice.total_rappen`` aus Positionen setzt (Entwurf und Ausstellen)."""
@@ -599,11 +620,39 @@ def _apply_amounts(db: Session, invoice: Invoice, lines: list[InvoiceLine], on_d
         raise InvoiceError("Der Rechnungsbetrag muss positiv sein.", code="total_not_positive")
 
 
-def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, actor_user_id: int) -> None:
+def billing_specs_of(db: Session, invoice: Invoice) -> dict[uuid.UUID, tuple[str, int, int]]:
+    """Leistungs-Zeilen einer Rechnung (1.19 P8): ``line_key`` -> (Quelle, Menge in Hundertsteln, Satz/Preis), aus
+    ``billing_item`` - die einzige Quelle für Menge und Satz einer erzeugten Zeile."""
+    from app.models.billing_entities import BillingItem
+
+    rows = db.execute(
+        select(BillingItem.line_key, BillingItem.source, func.sum(BillingItem.quantity_hundredths), func.min(BillingItem.unit_rappen),
+               func.max(BillingItem.unit_rappen))
+        .where(BillingItem.tenant_id == invoice.tenant_id, BillingItem.invoice_id == invoice.id)
+        .group_by(BillingItem.line_key, BillingItem.source)
+    ).all()
+    specs: dict[uuid.UUID, tuple[str, int, int]] = {}
+    for key, source, quantity, low, high in rows:
+        if low != high or key in specs:
+            raise InvoiceError("Leistungen der Zeile uneinheitlich.", code="billing_inconsistent")
+        specs[key] = (source, int(quantity), int(low))
+    return specs
+
+
+def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, actor_user_id: int,
+                   billing_specs: dict[uuid.UUID, tuple[str, int, int]] | None = None) -> None:
+    """Positionen des Entwurfs ersetzen. Zeilen aus der Verrechnung (1.19 P8, ``billing_key``) überstehen jedes Speichern:
+    jede muss genau einmal mitkommen (entfernen nur über ``project_billing_service.remove_line``), Menge und Satz
+    kommen aus ``billing_item`` (bzw. ``billing_specs`` beim Erzeugen), nie vom Client; änderbar sind Text, Ertragskonto,
+    MWST-Satz und Reihenfolge."""
     if not line_inputs:
         raise InvoiceError("Mindestens eine Position nötig.", code="no_lines")
     if len(line_inputs) > 200:
         raise InvoiceError("Höchstens 200 Positionen.", code="too_many_lines")
+    specs = billing_specs if billing_specs is not None else billing_specs_of(db, invoice)
+    given_keys = [raw.get("billing_key") for raw in line_inputs if raw.get("billing_key") is not None]
+    if len(set(given_keys)) != len(given_keys) or set(given_keys) != set(specs):
+        raise InvoiceError("Leistungs-Zeilen fehlen oder sind unbekannt.", code="billing_line_missing")
     for existing in lines_of(db, invoice.id):
         db.delete(existing)
     db.flush()
@@ -621,10 +670,15 @@ def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, ac
             raise InvoiceError("Jede Position braucht eine Bezeichnung.", code="line_description")
         if len(description) > DESCRIPTION_MAX:
             raise InvoiceError("Positionsbezeichnung zu lang.", code="line_description_len")
-        quantity_milli = int(round(float(raw.get("quantity", 1)) * 100))
+        billing_key = raw.get("billing_key")
+        if billing_key is not None:
+            billing_source, quantity_milli, unit_rappen = specs[billing_key]
+        else:
+            billing_source = None
+            quantity_milli = int(round(float(raw.get("quantity", 1)) * 100))
+            unit_rappen = int(raw["unit_rappen"])
         if quantity_milli <= 0:
             raise InvoiceError("Menge muss grösser als 0 sein.", code="line_quantity")
-        unit_rappen = int(raw["unit_rappen"])
         amount_rappen = line_amount_rappen(quantity_milli, unit_rappen)
         income = _resolve_income_account(db, invoice.tenant_id, invoice.book_id, raw["income_account_id"])
         event_internal = _resolve_event(db, invoice.tenant_id, raw.get("event_id"))
@@ -639,6 +693,10 @@ def _replace_lines(db: Session, invoice: Invoice, line_inputs: list[dict], *, ac
             income_account_id=income.id,
             event_id=event_internal,
             vat_code=(raw.get("vat_code") or None),
+            # Leistungs-Zeile (1.19 P8): Projekt der Rechnung, Herkunftsmarke
+            project_id=invoice.project_id if billing_key is not None else None,
+            billing_key=billing_key,
+            billing_source=billing_source,
         )
         db.add(line)
         new_lines.append(line)
@@ -1525,6 +1583,10 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
         invoice.cancel_entry_id = _book_credit(db, invoice, amount_rappen=invoice.total_rappen, when=when, actor_user_id=actor_user_id)
     invoice.status = "cancelled"
     invoice.cancelled_on = when  # Stornodatum (MWST-Auswertung im Zeitraum, 1.19 MW2)
+    # Storno gibt verrechnete Leistungen wieder frei (1.19 P8); eine Gutschrift nicht
+    from app.services import project_billing_service
+
+    project_billing_service.release_for_cancel(db, invoice)
     invoice.cancel_reason = reason.strip()
     invoice.updated_by = actor_user_id
     db.flush()
