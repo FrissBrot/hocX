@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -34,7 +35,7 @@ export function ArchiveView({ books, initialBatches, canManage, currency }: Prop
   const [batches, setBatches] = useState<ArchiveBatch[]>(initialBatches);
   const [importing, setImporting] = useState(false);
   const money = (rappen: number, cur: string) => formatMoney(rappen / 100, cur || currency, locale, { currencyFirst: true });
-  const detailHref = (id: string) => withBook(`/finances/archive/${id}`, bookQ);
+  const detailHref = (id: string) => withBook(`/finances/archive/${id}`, bookQ) as Route;
 
   async function reload() {
     try {

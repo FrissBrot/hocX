@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
@@ -50,7 +51,7 @@ export function ArchiveYearView({ books, detail }: { books: FinanceBook[]; detai
         <p className="muted">
           {t("archive.yearSource", { file: batch.source_filename, date: formatDate(batch.imported_at) })} {t("archive.notLedger")}
         </p>
-        <Link className="finance-link-button" href={withBook("/finances/archive", bookQ)}>{t("archive.back")}</Link>
+        <Link className="finance-link-button" href={withBook("/finances/archive", bookQ) as Route}>{t("archive.back")}</Link>
       </section>
 
       <section className="grid">
