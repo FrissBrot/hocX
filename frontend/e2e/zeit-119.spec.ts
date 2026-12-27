@@ -58,7 +58,7 @@ test.describe("Zeiterfassung: Meine Zeit", () => {
     await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    const cell = page.locator(".time-cell-draft");
+    const cell = page.locator(".time-cell.time-cell-draft");
     await expect(cell).toHaveText("1.50");
     await expect(page.locator(".time-total")).toHaveText("1.50");
     await shots(page, testInfo, "zeit-woche-1440");
@@ -67,7 +67,7 @@ test.describe("Zeiterfassung: Meine Zeit", () => {
     const submit = page.getByRole("button", { name: "Woche einreichen (1 Eintrag)" });
     await submit.focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".time-cell-submitted")).toHaveText("1.50");
+    await expect(page.locator(".time-cell.time-cell-submitted")).toHaveText("1.50");
 
     // Leitung (Admin) gibt frei - eigene Zeit könnte sie nicht freigeben (Vier-Augen)
     const admin = await tenant.api("admin");
@@ -75,8 +75,8 @@ test.describe("Zeiterfassung: Meine Zeit", () => {
     expect(entries.items).toHaveLength(1);
     await json(admin, "post", "/api/time/entries/approve", { entry_ids: [entries.items[0].id] });
     await page.reload();
-    await expect(page.locator(".time-cell-approved")).toHaveText("1.50");
-    await page.locator(".time-cell-approved").click();
+    await expect(page.locator(".time-cell.time-cell-approved")).toHaveText("1.50");
+    await page.locator(".time-cell.time-cell-approved").click();
     await expect(page.getByText(/Freigegeben – der Eintrag ist unveränderlich/)).toBeVisible();
     await page.keyboard.press("Escape");
   });
