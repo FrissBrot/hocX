@@ -171,7 +171,8 @@ export async function stepUpHeaders(
   purpose: string,
   method: string,
   path: string,
-  body = ""
+  body = "",
+  maxWaitMs = STEP_UP_WINDOW_MS
 ): Promise<Record<string, string>> {
   // Testcode: SHA-256 bindet den Request-Body an die Step-up-Bestätigung, kein Passwort-Hash
   // (Code Scanning js/insufficient-password-hash als «used in tests» verworfen)
@@ -180,7 +181,9 @@ export async function stepUpHeaders(
   // Start, admin_mfa_service.start_step_up). Alle Specs eines Shards teilen sich dieses Konto, und
   // auth.setup.ts verbraucht schon einen Start je Spec-Passkey: je nach Shard-Aufteilung ist das
   // Budget vor den letzten Specs aufgebraucht. Dann bis zum Fensterende warten statt scheitern.
-  const deadline = Date.now() + STEP_UP_WINDOW_MS;
+  // maxWaitMs = 0 für Aufräumen nach dem Test (best effort): sofort scheitern statt das Fixture-Timeout
+  // (180 s) zu überschreiten.
+  const deadline = Date.now() + maxWaitMs;
   let start = await context.post("/api/admin/mfa/step-up/start", { data: { purpose, method, path, body_sha256: bodySha256 } });
   while (!start.ok() && Date.now() < deadline && (await start.text()).includes("rate_limited")) {
     console.log(`[step-up] Budget des Plattform-Admins erschöpft, warte ${STEP_UP_RETRY_MS / 1000} s (${purpose})`);
