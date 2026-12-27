@@ -152,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}  # 21: Zahler-Zuordnungen; 20: Zeiterfassung; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22}  # 22: Positionen von Hand (project_charge); 21: Zahler-Zuordnungen; 20: Zeiterfassung; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -1253,11 +1253,17 @@ class TenantImportService:
             if rounded % unit or abs(rounded - minutes) >= unit or not span_ok or not status_ok:
                 self.warnings.append("time_entry: Zeile übersprungen (Rundung, Zeitspanne oder Status unstimmig).")
                 continue
+            billable = bool(row.get("billable", True))
+            if status == "billed":
+                # Rechnungen reisen nicht mit (1.19 P8): «verrechnet» gibt es nur mit aktiver Leistung (HX016). Die Zeit kommt
+                # als freigegeben und nicht verrechenbar herein - nie ein zweites Mal verrechenbar
+                status, billable = "approved", False
+                values["billed_at"] = None
             entry = TimeEntry(
                 tenant_id=new_tenant_id, person_user_id=person(row.get("person_user_id")), person_name=name,
                 entered_by=person(row.get("entered_by")), project_id=project_id, activity_type_id=activity_id, minutes=minutes,
                 break_minutes=pause,
-                rounding_unit=unit, rounded_minutes=rounded, billable=bool(row.get("billable", True)),
+                rounding_unit=unit, rounded_minutes=rounded, billable=billable,
                 rate_rappen=row["rate_rappen"],
                 description=description, status=status, reject_reason=reject_reason,
                 correction_reason=correction_reason if values["corrected_at"] else None,
@@ -1267,12 +1273,41 @@ class TenantImportService:
             if values["corrected_at"] and correction_reason is None:
                 entry.corrected_at = None
             save(entry, "time_entry")
+        self._import_project_charges(new_tenant_id, projects, person, save)
         for row in self._t("time_period_lock"):
             month = coerce_value(TimePeriodLock.__table__.c["month"], row.get("month")) if row.get("month") else None
             if month is None:
                 continue
             save(TimePeriodLock(tenant_id=new_tenant_id, month=month, locked_by=person(row.get("locked_by"))), "time_period_lock")
         self.db.commit()
+
+    def _import_project_charges(self, new_tenant_id: int, projects: dict, person, save) -> None:
+        """Positionen von Hand (1.19 P8, ab Format 22). Verrechnete kommen als nicht verrechenbar (Rechnungen reisen nicht mit).
+        Betrag rechnet hocX neu (CHECK), ungültige Zeilen mit Warnung übersprungen."""
+        from app.models.billing_entities import CHARGE_KINDS, CHARGE_UNITS, ProjectCharge
+        from app.services import project_billing_math
+
+        columns = ProjectCharge.__table__.c
+        for row in self._t("project_charge"):
+            project_id = projects.get(row.get("project_id"))
+            quantity, unit_rappen = row.get("quantity_hundredths"), row.get("unit_rappen")
+            description = " ".join(str(row.get("description") or "").split())[:200]
+            try:
+                amount = project_billing_math.charge_amount_rappen(quantity, unit_rappen)
+                charge_date = coerce_value(columns["charge_date"], row.get("charge_date")) if row.get("charge_date") else None
+            except (TypeError, ValueError):
+                amount, charge_date = None, None
+            if project_id is None or amount is None or charge_date is None or not description \
+                    or row.get("kind") not in CHARGE_KINDS or row.get("unit") not in CHARGE_UNITS:
+                self.warnings.append("project_charge: Zeile übersprungen (Bezug fehlt oder ungültig).")
+                continue
+            vat_code = row.get("vat_code") if isinstance(row.get("vat_code"), str) else None
+            save(ProjectCharge(
+                tenant_id=new_tenant_id, project_id=project_id, kind=row["kind"], charge_date=charge_date, description=description,
+                quantity_hundredths=quantity, unit=row["unit"], unit_rappen=unit_rappen, amount_rappen=amount, vat_code=vat_code,
+                billable=bool(row.get("billable", True)) and row.get("billed_at") is None,
+                created_by=person(row.get("created_by")), updated_by=person(row.get("updated_by")),
+            ), "project_charge")
 
     def _import_participants(self, tenant_id: int) -> dict[int, int]:
         if self.format_version >= 4:

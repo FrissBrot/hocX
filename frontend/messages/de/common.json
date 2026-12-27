@@ -240,7 +240,8 @@
     "invoicing": "Rechnungen",
     "business_partners": "Geschäftspartner",
     "projects": "Projekte",
-    "time_tracking": "Zeiterfassung"
+    "time_tracking": "Zeiterfassung",
+    "project_billing": "Projekt-Verrechnung"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -259,7 +260,8 @@
     "invoicing": "Rechnungen mit QR-Zahlteil erstellen, versenden und Zahlungen erfassen",
     "business_partners": "Stammsatz für Debitoren, Kreditoren, Kunden und Lieferanten",
     "projects": "Projekte und Anlässe mit Projektart, Leitung und verknüpften Terminen, Pendenzen und Protokollen",
-    "time_tracking": "Zeiterfassung auf Projekten mit Tätigkeiten, Sätzen, Freigabe und Monatssperre"
+    "time_tracking": "Zeiterfassung auf Projekten mit Tätigkeiten, Sätzen, Freigabe und Monatssperre",
+    "project_billing": "Zeit und Positionen von Hand aus Projekten als Rechnungsentwurf verrechnen, mit Nachkalkulation"
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",

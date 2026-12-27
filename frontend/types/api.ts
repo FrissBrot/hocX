@@ -3432,6 +3432,25 @@ export type InvoiceLine = {
   /** MWST (1.19): gewählter Satz-Code und Satz in Basispunkten (8.1 % = 810); null = ohne MWST. */
   vat_code?: string | null;
   vat_rate_bp?: number | null;
+  /** Leistungs-Zeile aus der Verrechnung (1.19 P8): Menge, Satz und Betrag gesperrt. */
+  billing_key?: string | null;
+  billing_source?: "time" | "charge" | null;
+};
+
+/** Leistungen einer Rechnung aus der Verrechnung (1.19 P8, GET /finance/invoices/{id}/billing). */
+export type InvoiceBilling = {
+  project_id: string | null;
+  project_number: number | null;
+  project_title: string | null;
+  timesheet_mode: "full" | "no_persons" | null;
+  lines: {
+    billing_key: string;
+    source: "time" | "charge";
+    minutes: number;
+    released: boolean;
+    entries: { id: string; work_date: string; rounded_minutes: number; person_name: string | null; description: string | null }[];
+    charge_ids: string[];
+  }[];
 };
 
 /** MWST-Ausweis einer Rechnung (1.19): Total = Netto + Steuer, Aufstellung je Satz (vom Server gerechnet). */
@@ -3518,6 +3537,14 @@ export type InvoiceRead = {
   lines: InvoiceLine[];
   payments: InvoicePayment[];
   deliveries: InvoiceDelivery[];
+  /** Empfängerart (1.19 GP3): member | partner_person | partner_organization | third_party. */
+  recipient_kind?: string;
+  recipient_partner_id?: string | null;
+  /** Projekt der Rechnung (1.19 P3). */
+  project_id?: string | null;
+  project_title?: string | null;
+  /** Beilage «Stundennachweis» (1.19 P8): null = keine, full = mit Personen, no_persons = ohne Namen. */
+  timesheet_mode?: "full" | "no_persons" | null;
   reminder_block_reason?: string | null;
   reminder_block_until?: string | null;
   partner_reminder_block_reason?: string | null;
@@ -3532,6 +3559,8 @@ export type InvoiceLineInput = {
   income_account_id: string;
   event_id?: string | null;
   vat_code?: string | null;
+  /** Leistungs-Zeile aus der Verrechnung (1.19 P8): Menge und Satz setzt der Server aus den Leistungen. */
+  billing_key?: string | null;
 };
 
 /** Dritt-Adresse (Empfänger ohne Konto) für POST/PATCH. */
@@ -6410,4 +6439,95 @@ export type InputVatReport = {
   date_to: string;
   rows: { rate_bp: number; captured_vat_rappen: number; reduced_vat_rappen: number; vat_rappen: number }[];
   vat_rappen: number;
+};
+
+// ── Verrechnung und Nachkalkulation (1.19 P8) ────────────────────────────
+
+export type ProjectChargeKind = "material" | "expense" | "flat";
+export type ProjectChargeUnit = "piece" | "meter" | "kilometer" | "hour" | "day" | "flat";
+
+/** Position von Hand am Projekt; state: open | draft (im Rechnungsentwurf) | billed. */
+export type ProjectCharge = {
+  id: string;
+  kind: ProjectChargeKind;
+  charge_date: string;
+  description: string;
+  quantity_hundredths: number;
+  unit: ProjectChargeUnit;
+  unit_rappen: number;
+  amount_rappen: number;
+  vat_code: string | null;
+  billable: boolean;
+  state: "open" | "draft" | "billed";
+  invoice_id: string | null;
+  invoice_number: string | null;
+  lock_version: number;
+};
+
+export type ProjectBillingCandidates = {
+  project_id: string;
+  until: string | null;
+  details_visible: boolean;
+  groups: { activity_id: string; activity_name: string; rate_rappen: number; minutes: number; rounded_minutes: number; amount_rappen: number; entry_ids: string[] }[];
+  entries: {
+    id: string;
+    work_date: string;
+    activity_id: string;
+    minutes: number;
+    rounded_minutes: number;
+    rounding_unit: number;
+    person_name: string | null;
+    description: string | null;
+    selectable: boolean;
+    reason: string | null;
+    invoice_id: string | null;
+  }[];
+  blocked: { reason: string; entries: number; minutes: number }[];
+  charges: ProjectCharge[];
+  has_partner: boolean;
+};
+
+export type ProjectBillingPreview = {
+  preview_hash: string;
+  recipient_name: string;
+  recipient_has_address: boolean;
+  lines: { description: string; source: "time" | "charge" | null; quantity_hundredths: number; unit_rappen: number; amount_rappen: number; vat_code: string | null; vat_rate_bp: number | null; minutes: number | null; entries: number }[];
+  net_rappen: number;
+  vat_rappen: number | null;
+  vat_breakdown: { rate_bp: number | null; net_rappen: number; vat_rappen: number }[] | null;
+  rounding_rappen: number;
+  total_rappen: number;
+  minutes_recorded: number;
+  minutes_billed: number;
+  rounding_unit: number;
+};
+
+export type ProjectBillingSummary = {
+  project_id: string;
+  budget_minutes: number | null;
+  minutes_recorded: number;
+  minutes_waiting: number;
+  minutes_open: number;
+  minutes_in_draft: number;
+  minutes_billed: number;
+  minutes_not_billable: number;
+  zero_entries: number;
+  open_time_rappen: number;
+  charges_open: number;
+  charges_open_rappen: number;
+  in_draft_rappen: number;
+  billed_rappen: number;
+  activities: {
+    activity_id: string;
+    activity_name: string;
+    minutes_recorded: number;
+    minutes_waiting: number;
+    minutes_open: number;
+    minutes_in_draft: number;
+    minutes_billed: number;
+    minutes_not_billable: number;
+    open_rappen: number;
+    rates_rappen: number[];
+  }[];
+  invoices: { id: string; number: string | null; status: string; issue_date: string | null; total_rappen: number; paid_rappen: number; from_billing: boolean }[];
 };

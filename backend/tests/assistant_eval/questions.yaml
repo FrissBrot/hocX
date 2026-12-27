@@ -512,6 +512,13 @@ questions:
    hides: ["CHF", "Betrag"]}
 - {id: de-proj-07, q: "Welche Projekte leite ich?", kind: data, group: projekte,
    steps: [{tool: projects_list, args: {only_mine: true}}], sources: ["projects:Sommerlager 2027"]}
+# Verrechnung (1.19 P8): Stunden als Text, Beträge nur mit «Fragen zu Finanzzahlen» (sonst nie «CHF»)
+- {id: de-proj-08, q: "Was ist beim Bühnenbau Musikverein noch nicht verrechnet?", kind: data, group: projekte, ci: true,
+   steps: [{tool: projects_list, args: {query: "Bühnenbau"}}, {tool: project_billing, args: {project_id: "$id:project_order"}}],
+   sources: ["projects:Bühnenbau Musikverein"], hides: ["CHF"]}
+- {id: de-proj-09, q: "Wie viele Stunden haben wir beim Bühnenbau Musikverein aufgeschrieben?", kind: data, group: projekte, ci: true,
+   accept: [data_answer, data_no_source],
+   steps: [{tool: projects_list, args: {query: "Bühnenbau"}}, {tool: project_billing, args: {project_id: "$id:project_order"}}]}
 
 # ── Personen und Zugriffe (de, 1.19) ──────────────────────────────────────
 # Frage aus dem Betrieb (Name anonymisiert); die Einordnung lag dort auf «access» (Hilfe-Pfad) - hocX erkennt die

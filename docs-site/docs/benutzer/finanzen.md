@@ -428,6 +428,24 @@ Neben Termin und Aufgabenpaket kann eine Buchung ein **Projekt** tragen – eine
 
 **Sperren.** In einem abgeschlossenen Geschäftsjahr lässt sich das Projekt einer Buchung nicht mehr ändern, ebenso wenig an einer Journalbuchung (dort über ein Storno). Ein Projekt mit Buchungen oder Rechnungen lässt sich nicht löschen, nur abschliessen oder abbrechen.
 
+## Projekte verrechnen {#projekte-verrechnen}
+
+Mit dem Feature **Projekt-Verrechnung** verrechnest du freigegebene Zeit und Positionen von Hand eines Projekts als Rechnungsentwurf an den Kunden des Projekts. Die Seite **Kasse › Projekte verrechnen** sehen Personen mit «Verrechnung verwalten» oder «Finanzen ansehen»; verrechnen, Positionen erfassen und Leistungs-Zeilen entfernen dürfen nur Personen mit «Verrechnung verwalten» (Standard: Präsident und Kassier). **Ausstellen** bleibt bei der Kasse («Finanzen verwalten»). Verrechnet wird nur «nach Aufwand»: Das Projekt braucht einen Kunden (Geschäftspartner) und die Verrechnung «nach Aufwand». Eine Pauschale erfasst du als Position von Hand.
+
+**Nachkalkulation.** Nach der Wahl eines Projekts zeigen die Kacheln **Stunden Ist / Soll**, **Noch nicht verrechnet**, **Im Rechnungsentwurf** und **Verrechnet** (Stunden und Beträge, von hocX gerechnet). Die Tabelle **Leistungen je Tätigkeit** zeigt je Tätigkeit die erfassten, wartenden, offenen, im Entwurf stehenden und verrechneten Stunden und den offenen Betrag. Darunter stehen die **Positionen von Hand** und die **Rechnungen des Projekts**. Die Nachkalkulation arbeitet ohne interne Kostensätze: Sie zeigt Stunden und Erlös, nicht die Lohnkosten; Budget und gebuchte Kosten findest du unter «Projekt als Kostenstelle».
+
+**Positionen von Hand.** Mit **Position hinzufügen** erfasst du Material, Spesen oder eine Pauschale mit Datum, Text, Menge, Einheit und Einzelpreis; den Betrag rechnet hocX (Menge × Preis, auf den Rappen gerundet). Eine Position im Rechnungsentwurf oder eine verrechnete Position lässt sich nicht mehr ändern oder löschen.
+
+**Verrechnen.** **Verrechnen** führt in drei Schritten zum Entwurf:
+
+1. **Leistungen wählen:** «Leistungen bis und mit» begrenzt den Zeitraum. Wählbar sind nur freigegebene, verrechenbare Einträge (bei Projektarten ohne Freigabe: eingereichte) und offene Positionen, gruppiert je Tätigkeit und Satz; aufgeklappt siehst du die einzelnen Einträge mit «erfasst → verrechnet». Person und Text eines fremden Eintrags siehst du nur als Leitung des Projekts oder mit «Alle Zeiten ansehen». Nicht wählbar sind Einträge, die auf Freigabe warten, nicht verrechenbare Einträge, Einträge, die gerundet 0 h ergeben, und Leistungen, die schon in einem Entwurf stehen.
+2. **Vorschau:** je Tätigkeit und Satz eine Rechnungszeile (Stunden × Satz), Positionen einzeln, MWST wie bei jeder Rechnung, Total und die Rundungszeile. Gerundet wird je Eintrag auf die Einheit der Zeiterfassung (Viertelstunde oder 6 Minuten), schon beim Erfassen; die Rechnung zeigt dieselben Stunden wie die Zeitauswertung.
+3. **Entwurf erstellen:** hocX legt den Entwurf an den Kunden des Projekts an. Hat sich seit der Vorschau ein Satz oder eine Leistung geändert, verlangt hocX eine neue Vorschau; ist eine Leistung inzwischen in einem anderen Entwurf, erscheint ein Hinweis.
+
+**Im Rechnungs-Editor.** Zeilen aus der Verrechnung tragen das Abzeichen «aus Zeit» bzw. «aus Position». Menge und Satz sind fest; Text, Ertragskonto und MWST lassen sich ändern, freie Zusatzzeilen sind wie immer möglich. Mit ✕ entfernst du eine Leistungs-Zeile, die Leistungen werden wieder zur Verrechnung frei. **Entwurf löschen** gibt alle Leistungen des Entwurfs frei. Unter **Beilage «Stundennachweis»** wählst du, ob der Stundennachweis mit oder ohne Personen beiliegt oder nicht (Standard: ohne Personen); er geht mit der E-Mail an den Kunden, bei vertraulichen Projekten nie. In der Rechnungsansicht lädst du ihn über **Stundennachweis** als PDF; Personen und Texte darin siehst du nur, wenn du sie auch in der Zeiterfassung sehen darfst oder als Kasse die Beilage gewählt ist.
+
+**Storno und Gutschrift.** Ein **Storno** der Rechnung gibt die Leistungen wieder zur Verrechnung frei. Eine **Gutschrift** (auch über den ganzen Betrag) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal verrechnet wird.
+
 ## Rechnungen {#rechnungen}
 
 Mit dem Feature **Rechnungen** stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter **Rechnungen › Einstellungen** ein.

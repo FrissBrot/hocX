@@ -332,6 +332,12 @@
         "label": "Configurer la saisie du temps",
         "description": "Définir les activités, les tarifs et l’arrondi, et verrouiller ou déverrouiller des mois."
       }
+    },
+    "billing": {
+      "manage": {
+        "label": "Gérer la facturation",
+        "description": "Saisir des positions manuelles sur les projets, choisir le temps validé et les positions et en créer un brouillon de facture. L’émission reste réservée à « Gérer les finances »."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",

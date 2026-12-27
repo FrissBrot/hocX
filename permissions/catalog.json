@@ -236,6 +236,15 @@
       "implies": []
     },
     {
+      "key": "billing.manage",
+      "area": "projects",
+      "feature": "project_billing",
+      "requires_mfa": false,
+      "implies": [
+        "projects.read"
+      ]
+    },
+    {
       "key": "reports.personal",
       "area": "reports",
       "feature": null,
@@ -442,7 +451,8 @@
         "time.track",
         "time.approve",
         "time.read_all",
-        "time.manage"
+        "time.manage",
+        "billing.manage"
       ]
     },
     {
@@ -497,7 +507,8 @@
         "partners.manage",
         "participants.read",
         "participants.contact_details",
-        "projects.read"
+        "projects.read",
+        "billing.manage"
       ],
       "max_classification": 2
     },

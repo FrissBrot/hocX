@@ -240,7 +240,8 @@
     "invoicing": "Fatture",
     "business_partners": "Partner commerciali",
     "projects": "Progetti",
-    "time_tracking": "Registrazione del tempo"
+    "time_tracking": "Registrazione del tempo",
+    "project_billing": "Fatturazione progetti"
   },
   "featureDescriptions": {
     "finance": "Cassa e multe",
@@ -259,7 +260,8 @@
     "invoicing": "Creare e inviare fatture con QR-fattura e registrare i pagamenti",
     "business_partners": "Dati di base di debitori, creditori, clienti e fornitori",
     "projects": "Progetti ed eventi con tipo di progetto, responsabile e appuntamenti, attività e verbali collegati",
-    "time_tracking": "Registrazione del tempo sui progetti con attività, tariffe, approvazione e blocco mensile"
+    "time_tracking": "Registrazione del tempo sui progetti con attività, tariffe, approvazione e blocco mensile",
+    "project_billing": "Fatturare tempo e posizioni manuali dei progetti come bozza di fattura, con consuntivo"
   },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",

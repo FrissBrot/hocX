@@ -4621,6 +4621,15 @@
         "invoicing (lesen)"
       ]
     },
+    "DELETE /api/finance/invoices/{invoice_id}": {
+      "handler": "finance_invoices.delete_invoice_draft",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "invoicing"
+      ]
+    },
     "GET /api/finance/invoices/{invoice_id}": {
       "handler": "finance_invoices.get_invoice",
       "requires": [
@@ -4647,6 +4656,35 @@
       ],
       "branches": [
         "participants.contact_details"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/billing": {
+      "handler": "project_billing.invoice_billing",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ],
+      "branches": [
+        "finances.manage"
+      ]
+    },
+    "POST /api/finance/invoices/{invoice_id}/billing/{billing_key}/remove": {
+      "handler": "project_billing.remove_billing_line",
+      "requires_any": [
+        [
+          "billing.manage",
+          "finances.manage"
+        ]
+      ],
+      "features": [
+        "invoicing",
+        "project_billing",
+        "projects"
+      ],
+      "branches": [
+        "finances.manage"
       ]
     },
     "POST /api/finance/invoices/{invoice_id}/cancel": {
@@ -4751,6 +4789,30 @@
       "branches": [
         "participants.contact_details"
       ]
+    },
+    "PUT /api/finance/invoices/{invoice_id}/timesheet-mode": {
+      "handler": "project_billing.set_timesheet_mode",
+      "requires": [
+        "finances.manage",
+        "finances.read"
+      ],
+      "features": [
+        "invoicing",
+        "invoicing (lesen)"
+      ]
+    },
+    "GET /api/finance/invoices/{invoice_id}/timesheet.pdf": {
+      "handler": "project_billing.timesheet_pdf",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ],
+      "branches": [
+        "finances.manage"
+      ],
+      "serves_files": true
     },
     "POST /api/finance/invoices/{invoice_id}/write-off": {
       "handler": "finance_invoices.write_off_invoice",
@@ -6763,6 +6825,56 @@
         "partners.read"
       ]
     },
+    "GET /api/projects/{project_id}/billing/candidates": {
+      "handler": "project_billing.billing_candidates",
+      "requires": [
+        "billing.manage"
+      ],
+      "features": [
+        "invoicing",
+        "project_billing"
+      ]
+    },
+    "POST /api/projects/{project_id}/billing/drafts": {
+      "handler": "project_billing.billing_create_draft",
+      "requires": [
+        "billing.manage",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing",
+        "project_billing"
+      ]
+    },
+    "POST /api/projects/{project_id}/billing/preview": {
+      "handler": "project_billing.billing_preview",
+      "requires": [
+        "billing.manage",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing",
+        "project_billing"
+      ]
+    },
+    "GET /api/projects/{project_id}/billing/summary": {
+      "handler": "project_billing.billing_summary",
+      "requires_any": [
+        [
+          "billing.manage",
+          "finances.read"
+        ]
+      ],
+      "features": [
+        "project_billing (lesen)"
+      ],
+      "branches": [
+        "billing.manage",
+        "finances.read"
+      ]
+    },
     "POST /api/projects/{project_id}/cancel": {
       "handler": "projects.cancel_project",
       "requires": [
@@ -6774,6 +6886,48 @@
       "branches": [
         "partners.read",
         "projects.manage"
+      ]
+    },
+    "GET /api/projects/{project_id}/charges": {
+      "handler": "project_billing.list_charges",
+      "requires_any": [
+        [
+          "billing.manage",
+          "finances.read"
+        ]
+      ],
+      "features": [
+        "project_billing (lesen)"
+      ]
+    },
+    "POST /api/projects/{project_id}/charges": {
+      "handler": "project_billing.create_charge",
+      "requires": [
+        "billing.manage"
+      ],
+      "features": [
+        "invoicing",
+        "project_billing"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/charges/{charge_id}": {
+      "handler": "project_billing.delete_charge",
+      "requires": [
+        "billing.manage"
+      ],
+      "features": [
+        "invoicing",
+        "project_billing"
+      ]
+    },
+    "PUT /api/projects/{project_id}/charges/{charge_id}": {
+      "handler": "project_billing.update_charge",
+      "requires": [
+        "billing.manage"
+      ],
+      "features": [
+        "invoicing",
+        "project_billing"
       ]
     },
     "POST /api/projects/{project_id}/close": {

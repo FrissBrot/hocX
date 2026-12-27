@@ -451,6 +451,11 @@ from app.models.time_entities import ActivityRate, ActivityType, TimeEntry, Time
 __all__ += ["ActivityRate", "ActivityType", "TimeEntry", "TimePeriodLock", "TimeSettings"]
 
 
+from app.models.billing_entities import BillingItem, ProjectCharge  # noqa: E402 - Verrechnung, Migration 2390_project_billing
+
+__all__ += ["BillingItem", "ProjectCharge"]
+
+
 from app.models.import_batch_entities import ImportBatch  # noqa: E402 - Import-Stapel, Migration 2090_event_import_batch
 
 __all__ += ["ImportBatch"]
