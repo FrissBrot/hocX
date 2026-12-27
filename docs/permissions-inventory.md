@@ -679,7 +679,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/invoices/{invoice_id}` | finances.read · Feature invoicing (lesen) |
 | `PATCH /api/finance/invoices/{invoice_id}` | finances.manage · je nach Fall: partners.read · Feature business_partners, invoicing |
 | `GET /api/finance/invoices/{invoice_id}/billing` | finances.read · Feature invoicing (lesen) |
-| `POST /api/finance/invoices/{invoice_id}/billing/{billing_key}/remove` | billing.manage oder finances.manage · Feature invoicing, project_billing |
+| `POST /api/finance/invoices/{invoice_id}/billing/{billing_key}/remove` | billing.manage oder finances.manage · Feature invoicing, project_billing, projects |
 | `POST /api/finance/invoices/{invoice_id}/cancel` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/credit` | finances.manage · Feature invoicing |
 | `POST /api/finance/invoices/{invoice_id}/fees/waive` | finances.manage · Feature invoicing |

@@ -1,9 +1,10 @@
 """Rechenkern der Verrechnung (1.19 P8): Golden-Fälle von Hand, Eigenschaften mit Hypothesis gegen eine unabhängige
 Nachrechnung über ``Fraction``.
 
-Mutationstest (gezielte Mutanten von Hand, 27.12.2026, je Mutant Lauf dieser Datei): Gruppierung nur nach Tätigkeit
-(ohne Satz), Rundung +49 statt +50, Minuten statt gerundeter Minuten summiert, Positionsbetrag je Eintrag gerundet statt
-je Zeile, offener Betrag ohne Gruppierung, 200er-Grenze ``>=``, Fingerabdruck ohne Sortierung - alle getötet.
+Mutationstest (gezielte Mutanten, 27.12.2026, je Mutant ein Lauf dieser Datei): Gruppierung nur nach Tätigkeit (ohne
+Satz), Positionsbetrag +49 statt +50, Zeilenbetrag um 1 Rp verfälscht (je Eintrag statt je Zeile gerundet), offener
+Betrag ohne Gruppierung, 200er-Grenze ``>=``, Fingerabdruck ohne Sortierung, Einträge mit 0 Minuten zugelassen - alle
+sieben getötet.
 """
 from __future__ import annotations
 

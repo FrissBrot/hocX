@@ -3103,7 +3103,7 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": "g (Viertelstunde oder 6 Minuten), schon beim Erfassen; die Rechnung zeigt dieselben Stunden wie die Zeitauswertung.\n3. Entwurf erstellen: hocX legt den Entwurf an den Kunden des Projekts an. Hat sich seit der Vorschau ein Satz oder eine Leistung geändert, verlangt hocX eine neue Vorschau; ist eine Leistung inzwischen in einem anderen Entwurf, erscheint ein Hinweis.\nIm Rechnungs-Editor. Zeilen aus der Verrechnung tragen das Abzeichen «aus Zeit» bzw. «aus Position». Menge und Satz sind fest; Text, Ertragskonto und MWST lassen sich ändern, freie Zusatzzeilen sind wie immer möglich. Mit ✕ entfernst du eine Leistungs-Zeile, die Leistungen werden wieder zur Verrechnung frei. Entwurf löschen gibt alle Leistungen des Entwurfs frei. Unter Beilage «Stundennachweis» wählst du, ob der Stundennachweis mit oder ohne Personen beiliegt oder nicht; er geht mit der E-Mail an den Kunden, und in der Rechnungsansicht lädst du ihn über Stundennachweis als PDF.\nStorno und Gutschrift. Ein Storno der Rechnung gibt die Leistungen wieder zur Verrechnung frei. Eine Gutschrift (auch über den ganzen Betrag) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal",
+   "text": "g (Viertelstunde oder 6 Minuten), schon beim Erfassen; die Rechnung zeigt dieselben Stunden wie die Zeitauswertung.\n3. Entwurf erstellen: hocX legt den Entwurf an den Kunden des Projekts an. Hat sich seit der Vorschau ein Satz oder eine Leistung geändert, verlangt hocX eine neue Vorschau; ist eine Leistung inzwischen in einem anderen Entwurf, erscheint ein Hinweis.\nIm Rechnungs-Editor. Zeilen aus der Verrechnung tragen das Abzeichen «aus Zeit» bzw. «aus Position». Menge und Satz sind fest; Text, Ertragskonto und MWST lassen sich ändern, freie Zusatzzeilen sind wie immer möglich. Mit ✕ entfernst du eine Leistungs-Zeile, die Leistungen werden wieder zur Verrechnung frei. Entwurf löschen gibt alle Leistungen des Entwurfs frei. Unter Beilage «Stundennachweis» wählst du, ob der Stundennachweis mit oder ohne Personen beiliegt oder nicht (Standard: ohne Personen); er geht mit der E-Mail an den Kunden, bei vertraulichen Projekten nie. In der Rechnungsansicht lädst du ihn über Stundennachweis als PDF; Personen und Texte darin siehst du nur, wenn du sie auch in der Zeiterfassung sehen darfst oder als Kasse die Beilage gewählt ist.\nStorno und Gutschrift. Ein Storno der Rechnung gibt die Leist",
    "part": 2
   },
   {
@@ -3112,7 +3112,7 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": " verrechnet wird.",
+   "text": "ungen wieder zur Verrechnung frei. Eine Gutschrift (auch über den ganzen Betrag) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal verrechnet wird.",
    "part": 3
   },
   {

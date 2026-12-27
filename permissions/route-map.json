@@ -4613,6 +4613,9 @@
       ],
       "features": [
         "invoicing (lesen)"
+      ],
+      "branches": [
+        "finances.manage"
       ]
     },
     "POST /api/finance/invoices/{invoice_id}/billing/{billing_key}/remove": {
@@ -4625,7 +4628,8 @@
       ],
       "features": [
         "invoicing",
-        "project_billing"
+        "project_billing",
+        "projects"
       ],
       "branches": [
         "finances.manage"
@@ -4752,6 +4756,9 @@
       ],
       "features": [
         "invoicing (lesen)"
+      ],
+      "branches": [
+        "finances.manage"
       ],
       "serves_files": true
     },
@@ -6810,6 +6817,10 @@
       ],
       "features": [
         "project_billing (lesen)"
+      ],
+      "branches": [
+        "billing.manage",
+        "finances.read"
       ]
     },
     "POST /api/projects/{project_id}/cancel": {

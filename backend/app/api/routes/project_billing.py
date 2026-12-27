@@ -28,6 +28,7 @@ from app.schemas import project_billing as sch
 from app.services import invoice_service, project_billing_math as bm
 from app.services import project_billing_service as svc
 from app.services import project_service, public_id_service, time_math, time_service
+from app.services.audit_service import AuditService
 
 router = APIRouter()
 _NOT_FOUND = "Project not found"
@@ -192,14 +193,18 @@ def billing_candidates(project_id: uuid.UUID, until: Annotated[date | None, Quer
     for candidate in found.entries:
         entry = candidate.entry
         state = found.states.get(("time", entry.id))
-        entries.append(sch.CandidateEntryRead(
-            id=entry.public_id, work_date=entry.work_date, activity_id=activity_pub[entry.activity_type_id],
-            minutes=int(entry.minutes), rounded_minutes=int(entry.rounded_minutes), rounding_unit=int(entry.rounding_unit),
-            person_name=entry.person_name if found.details or entry.person_user_id == user.user_id else None,
-            description=entry.description if found.details or entry.person_user_id == user.user_id else None,
-            selectable=candidate.selectable, reason=candidate.reason,
-            invoice_id=state.invoice_public_id if state is not None else None,
-        ))
+        own = entry.person_user_id == user.user_id or entry.entered_by == user.user_id
+        # Fremde, noch nicht freigegebene oder zurückgewiesene Einträge nur zählen, nicht einzeln (Security-Review P8 N3)
+        listed = found.details or own or candidate.reason not in ("waiting", "rejected")
+        if listed:
+            entries.append(sch.CandidateEntryRead(
+                id=entry.public_id, work_date=entry.work_date, activity_id=activity_pub[entry.activity_type_id],
+                minutes=int(entry.minutes), rounded_minutes=int(entry.rounded_minutes), rounding_unit=int(entry.rounding_unit),
+                person_name=entry.person_name if found.details or entry.person_user_id == user.user_id else None,
+                description=entry.description if found.details or entry.person_user_id == user.user_id else None,
+                selectable=candidate.selectable, reason=candidate.reason,
+                invoice_id=state.invoice_public_id if state is not None else None,
+            ))
         if candidate.selectable:
             key = (entry.activity_type_id, int(entry.rate_rappen))
             group = groups.get(key)
@@ -282,6 +287,9 @@ def billing_summary(project_id: uuid.UUID, db: Session = Depends(get_db), user: 
     project = _project(db, user, project_id)
     result = svc.summary(db, project)
     from_billing = svc.billing_invoice_ids(db, project)
+    show_rates = user.can(P.BILLING_MANAGE) or svc.sees_details(db, user, project)
+    # Rechnungsliste nur mit Leserecht Finanzen (Security-Review P8 N2)
+    invoices = result.invoices if user.can(P.FINANCES_READ) else []
     return sch.SummaryRead(
         project_id=project.public_id, budget_minutes=result.budget_minutes, minutes_recorded=result.minutes_recorded,
         minutes_waiting=result.minutes_waiting, minutes_open=result.minutes_open, minutes_in_draft=result.minutes_in_draft,
@@ -292,14 +300,29 @@ def billing_summary(project_id: uuid.UUID, db: Session = Depends(get_db), user: 
             activity_id=g.activity.public_id, activity_name=g.activity.name, minutes_recorded=g.minutes_recorded,
             minutes_waiting=g.minutes_waiting, minutes_open=g.minutes_open, minutes_in_draft=g.minutes_in_draft,
             minutes_billed=g.minutes_billed, minutes_not_billable=g.minutes_not_billable, open_rappen=g.open_rappen,
-            rates_rappen=sorted(g.rates)) for g in result.activities],
+            # Sätze wie die Zeiterfassung: nur Verrechnung bzw. Leitung/«Alle Zeiten» (Security-Review P8 N1)
+            rates_rappen=sorted(g.rates) if show_rates else []) for g in result.activities],
         invoices=[sch.SummaryInvoiceRead(
             id=i.public_id, number=i.number, status=i.status, issue_date=i.issue_date, total_rappen=int(i.total_rappen),
-            paid_rappen=int(i.paid_rappen), from_billing=i.id in from_billing) for i in result.invoices],
+            paid_rappen=int(i.paid_rappen), from_billing=i.id in from_billing) for i in invoices],
     )
 
 
 # ── Leistungen einer Rechnung (Rechnungs-Editor) ─────────────────────────
+
+
+def _invoice_view(db: Session, user: CurrentUser, invoice: Invoice) -> tuple[Project | None, bool, bool]:
+    """(Projekt, Projekt sichtbar, Person/Text fremder Einträge sichtbar) für Leistungen einer Rechnung.
+
+    Person und Text: Freigebende des Projekts bzw. «Alle Zeiten ansehen» (``sees_details``) - oder die Kasse
+    (``finances.manage``), wenn die Beilage mit Personen gewählt ist und sie das Projekt sieht (sie versendet sie).
+    Projekttitel nur, wenn das Projekt sichtbar ist (Security-Review P8 H1/M1)."""
+    project = db.get(Project, invoice.project_id) if invoice.project_id is not None else None
+    visible = (project is not None and project.tenant_id == invoice.tenant_id and user.has_feature(F.PROJECTS, write=False)
+               and project_service.scope_for(db, user).allows(project))
+    details = visible and project is not None and svc.sees_details(db, user, project)
+    names = details or (visible and invoice.timesheet_mode == "full" and user.can(P.FINANCES_MANAGE))
+    return project, visible, names
 
 
 def _invoice_or_404(db: Session, user: CurrentUser, invoice_id: uuid.UUID) -> Invoice:
@@ -314,10 +337,7 @@ def invoice_billing(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: 
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.INVOICING, write=False)
     invoice = _invoice_or_404(db, user, invoice_id)
-    project = db.get(Project, invoice.project_id) if invoice.project_id is not None else None
-    visible = project is not None and user.has_feature(F.PROJECTS, write=False) and project_service.scope_for(db, user).allows(project)
-    # Person/Text: wer sie ohnehin sieht, oder wenn die Beilage sie dem Kunden zeigt (die Kasse versendet sie)
-    names = invoice.timesheet_mode == "full" or (project is not None and svc.sees_details(db, user, project))
+    project, visible, names = _invoice_view(db, user, invoice)
     lines = []
     for group in svc.invoice_billing(db, invoice):
         lines.append(sch.InvoiceBillingLineRead(
@@ -343,6 +363,7 @@ def remove_billing_line(invoice_id: uuid.UUID, billing_key: uuid.UUID, db: Sessi
     invoice = _invoice_or_404(db, user, invoice_id)
     if not user.can(P.FINANCES_MANAGE):
         require_feature(user, F.PROJECT_BILLING)
+        require_feature(user, F.PROJECTS)
         project = db.get(Project, invoice.project_id) if invoice.project_id is not None else None
         if project is None or not project_service.scope_for(db, user).allows(project):
             raise HTTPException(status_code=404, detail="Invoice not found")
@@ -360,6 +381,8 @@ def set_timesheet_mode(invoice_id: uuid.UUID, payload: sch.TimesheetModeWrite, d
     if invoice.status == "cancelled" or not svc.invoice_billing(db, invoice):
         raise HTTPException(status_code=409, detail={"code": "billing_no_timesheet", "message": "Keine Zeit verrechnet"})
     invoice.timesheet_mode = payload.timesheet_mode
+    AuditService().log(db, action="finance_invoice.timesheet_mode_changed", actor=user, tenant_id=invoice.tenant_id,
+                       entity_type="invoice", entity_id=invoice.id, details={"mode": payload.timesheet_mode}, commit=False)
     _commit(db)
     return invoice_billing(invoice_id, db=db, user=user)
 
@@ -373,12 +396,19 @@ def timesheet_pdf(invoice_id: uuid.UUID, persons: Annotated[bool | None, Query()
     invoice = _invoice_or_404(db, user, invoice_id)
     from app.documents import timesheet_pdf as pdf_module
 
-    # «ohne Personen» an der Rechnung gilt immer; sonst auf Wunsch ohne Namen
-    show_persons = invoice.timesheet_mode != "no_persons" and persons is not False
+    project, visible, names = _invoice_view(db, user, invoice)
+    # Namen nur mit Recht (wie die Leistungen der Rechnung) und nie bei «ohne Personen»; Texte nur mit Recht oder
+    # bei gewählter Beilage für die Kasse; Projekttitel nur bei sichtbarem Projekt (Security-Review P8 H1)
+    details = visible and project is not None and svc.sees_details(db, user, project)
+    show_persons = names and invoice.timesheet_mode != "no_persons" and persons is not False
+    show_texts = details or (visible and invoice.timesheet_mode is not None and user.can(P.FINANCES_MANAGE))
     try:
-        pdf = pdf_module.render(db, invoice, show_persons=show_persons)
+        pdf = pdf_module.render(db, invoice, show_persons=show_persons, show_texts=show_texts, show_project=visible)
     except pdf_module.TimesheetError as exc:
         raise HTTPException(status_code=409, detail={"code": "billing_no_timesheet", "message": "Keine Zeit verrechnet"}) from exc
+    AuditService().log(db, action="finance_invoice.timesheet_downloaded", actor=user, tenant_id=invoice.tenant_id,
+                       entity_type="invoice", entity_id=invoice.id, details={"persons": show_persons, "texts": show_texts}, commit=False)
+    _commit(db)
     name = (invoice.number or "Entwurf").replace("/", "-")
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="Stundennachweis-{name}.pdf"'})

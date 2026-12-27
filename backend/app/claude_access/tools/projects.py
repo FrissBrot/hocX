@@ -288,7 +288,7 @@ def _hours(minutes: int) -> str:
     description=(
         "Verrechnung und Nachkalkulation eines Projekts (project_id aus projects_list): Stunden Soll und Ist, wartend auf "
         "Freigabe, freigegeben und noch nicht verrechnet, im Rechnungsentwurf, verrechnet, nicht verrechenbar; offene "
-        "Positionen von Hand. Mit Leserecht Finanzen zusätzlich die Beträge (offen, im Entwurf, verrechnet) als [Betrag n], "
+        "Positionen von Hand. Mit Leserecht Finanzen zusätzlich die Beträge (offen, im Entwurf, verrechnet; netto ohne MWST) als [Betrag n], "
         "von hocX gerechnet. Keine Personen, keine Sätze, keine internen Kosten."
     ),
     assistant_description=(
@@ -302,12 +302,16 @@ def project_billing(db, principal: ToolContext, args: ProjectBillingInput) -> Ou
     row = source.get_project(db, principal, args.project_id)
     masker = principal.masker(db)
     title = _title(masker, row)
-    found = source.billing_row(db, principal, row.id)
+    # Wie die App (Nachkalkulation: Finanzen ansehen oder Verrechnung) - zusätzlich Leitung/Stellvertretung des Projekts
+    # (Security-Review P8 M3); sonst keine Stunden fremder Personen
+    user_id = principal.user.user_id
+    allowed = principal.user.can(P.FINANCES_READ) or (user_id is not None and user_id in (row.leader_user_id, row.deputy_user_id))
+    found = source.billing_row(db, principal, row.id) if allowed else None
     today = swiss_today()
     data: dict = {"stand": today.isoformat(), "projekt": {"id": str(row.public_id), "nummer": row.number, "titel": title}}
     if found is None:
         data["zahlen"] = {}
-        data["hinweis"] = "keine Angaben zur Verrechnung"
+        data["hinweis"] = "keine Angaben zur Verrechnung" if allowed else "Nachkalkulation für diese Person nicht freigegeben"
     else:
         data["stunden"] = {
             "soll": _hours(found.budget_minutes) if found.budget_minutes is not None else None,

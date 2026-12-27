@@ -100,10 +100,10 @@ def _org(db, name: str = "P8 Holzbau", *, method: str = "double", unit: int = 15
             "worker_user": _user(tenant.id, worker.id, {P.PROJECTS_READ.value, P.TIME_TRACK.value})}
 
 
-def _entry(db, org, minutes: int, *, activity="montage", approve=True, billable=True, description="Arbeit", worker=False):
+def _entry(db, org, minutes: int, *, activity="montage", approve=True, billable=True, description="Arbeit", worker=False, work_date=None):
     user = org["worker_user"] if worker else org["user"]
     read = time_routes.create_entry(time_sch.EntryCreate(
-        project_id=org["project"].id, activity_id=org[activity].id, work_date=YESTERDAY, minutes=minutes,
+        project_id=org["project"].id, activity_id=org[activity].id, work_date=work_date or YESTERDAY, minutes=minutes,
         billable=billable, description=description), db=db, user=user)
     if approve:
         time_routes.submit_entries(time_sch.BatchRequest(entry_ids=[read.id]), db=db, user=user)
@@ -440,6 +440,61 @@ def test_rights_feature_and_foreign_tenant(db):
     assert exc.value.status_code == 404
 
 
+def test_foreign_tenant_charge_and_invoice_ids_give_404(db):
+    org = _org(db, "P8 Fremd A")
+    other = _org(db, "P8 Fremd B")
+    charge = _charge(db, other, 100, 1000)
+    invoice = _draft(db, other, [_entry(db, other, 60)])
+    _immediate(db)
+    payload = sch.ChargeUpdate(kind="material", charge_date=YESTERDAY, description="x", quantity_hundredths=100, unit="piece", unit_rappen=1)
+    for call in (
+        lambda: routes.update_charge(org["project"].id, charge.public_id, payload, db=db, user=org["user"]),
+        lambda: routes.delete_charge(org["project"].id, charge.public_id, db=db, user=org["user"]),
+        lambda: routes.invoice_billing(invoice.public_id, db=db, user=org["user"]),
+        lambda: routes.remove_billing_line(invoice.public_id, uuid.uuid4(), db=db, user=org["user"]),
+        lambda: routes.timesheet_pdf(invoice.public_id, persons=None, db=db, user=org["user"]),
+        lambda: routes.set_timesheet_mode(invoice.public_id, sch.TimesheetModeWrite(timesheet_mode=None), db=db, user=org["user"]),
+        lambda: invoice_routes.delete_invoice_draft(invoice.public_id, db=db, user=org["user"]),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            call()
+        assert exc.value.status_code == 404
+    # Position eines anderen Projekts desselben Mandanten: ebenfalls 404
+    second = project_routes.create_project(project_sch.ProjectCreate(title="Zweites", type_id=_type(db, org["tenant"].id).public_id,
+                                                                     billing_mode="effort"), db=db, user=org["user"])
+    own = _charge(db, org, 100, 1000)
+    with pytest.raises(HTTPException) as exc:
+        routes.delete_charge(second.id, own.public_id, db=db, user=org["user"])
+    assert exc.value.status_code == 404
+
+
+def test_names_and_texts_of_invoice_services_only_with_right(db):
+    """Security-Review P8 H1/M1: «Finanzen ansehen» allein zeigt weder Person noch Text fremder Einträge; die Kasse nur bei
+    gewählter Beilage mit Personen und sichtbarem Projekt; Freigebende immer."""
+    org = _org(db, "P8 Namen")
+    entry = _entry(db, org, 60, worker=True, approve=False, description="Interner Text")
+    time_routes.submit_entries(time_sch.BatchRequest(entry_ids=[entry.public_id]), db=db, user=org["worker_user"])
+    invoice = _draft(db, org, [entry])
+    _immediate(db)
+    reader = _user(org["tenant"].id, org["worker"].id, {P.FINANCES_READ.value, P.PROJECTS_READ.value})
+    read = routes.invoice_billing(invoice.public_id, db=db, user=reader)
+    assert all(e.person_name is None and e.description is None for line in read.lines for e in line.entries)
+    _project, visible, names = routes._invoice_view(db, reader, db.get(Invoice, invoice.id))
+    assert visible and not names
+    kasse = _user(org["tenant"].id, org["worker"].id, {P.FINANCES_READ.value, P.FINANCES_MANAGE.value, P.PROJECTS_READ.value})
+    assert routes._invoice_view(db, kasse, db.get(Invoice, invoice.id))[2] is False  # Standard «ohne Personen»
+    routes.set_timesheet_mode(invoice.public_id, sch.TimesheetModeWrite(timesheet_mode="full"), db=db, user=org["user"])
+    db.expire_all()
+    assert routes._invoice_view(db, kasse, db.get(Invoice, invoice.id))[2] is True
+    assert routes._invoice_view(db, reader, db.get(Invoice, invoice.id))[2] is False
+    lead = routes.invoice_billing(invoice.public_id, db=db, user=org["user"])
+    assert lead.lines[0].entries[0].description == "Interner Text"
+    from app.documents import timesheet_pdf
+
+    data = timesheet_pdf.build_data(db, db.get(Invoice, invoice.id), show_persons=False, show_texts=False, show_project=False)
+    assert "Interner Text" not in str(data) and "Musterstrasse" not in str(data)
+
+
 def test_details_only_for_approvers_or_read_all(db):
     org = _org(db, "P8 Sicht")
     _entry(db, org, 60, worker=True, approve=False, description="Geheimer Text")
@@ -577,3 +632,51 @@ def test_property_lines_equal_services_never_double(db, minutes, picks, planung,
         if nested.is_active:
             nested.rollback()
         db.expire_all()
+
+
+# ── Nachträge Finanz-Review P8 ───────────────────────────────────────────
+
+
+def test_vat_rate_change_inside_selection_rejected_and_service_date_set(db):
+    """Art. 115 MWSTG: Leistungsdatum = spätestes Datum der Leistungen; ein Satzwechsel zwischen frühester und spätester
+    Leistung wird abgelehnt (je Satzperiode verrechnen). Position «ohne MWST» bleibt ohne Steuer."""
+    from datetime import date
+
+    from tests.test_invoice_service import _setup  # noqa: F401  (Buch aus _org)
+    from tests.test_invoice_vat_service import _save_vat
+    from app.schemas.finance_invoice import VatRateWrite
+
+    org = _org(db, "P8 Satzwechsel")
+    switch = YESTERDAY
+    _save_vat(db, org["book"], org["user"], rates=[
+        VatRateWrite(code="normal", label="Normalsatz", rate_bp=770, valid_from=date(2020, 1, 1)).model_dump(),
+        VatRateWrite(code="normal", label="Normalsatz", rate_bp=810, valid_from=switch).model_dump(),
+    ])
+    early = _entry(db, org, 60, work_date=switch - timedelta(days=3))
+    late = _entry(db, org, 60)
+    with pytest.raises(HTTPException) as exc:
+        _preview(db, org, [early, late], vat_code="normal")
+    assert exc.value.detail["code"] == "billing_vat_rate_change_in_selection"
+    # nur die alte Periode: alter Satz 7.7 % (Leistungsdatum = Arbeitsdatum, nicht heute)
+    old = _preview(db, org, [db.get(TimeEntry, early.id)], vat_code="normal")
+    assert old.vat_rappen == 924  # 120.00 × 7.7 % = 9.24
+    free = _charge(db, org, 100, 10000, vat_code="none")
+    mixed = _preview(db, org, [late], [free], vat_code="normal")
+    assert [l.vat_code for l in mixed.lines] == ["normal", None]
+    assert mixed.vat_rappen == 972  # nur auf 120.00 (8.1 %), nicht auf die Position
+
+
+def test_charge_with_cancelled_history_cannot_be_deleted_and_timesheet_blocked(db):
+    org = _org(db, "P8 Spur")
+    entry = _entry(db, org, 60)
+    charge = _charge(db, org, 100, 1000)
+    issued = _issue(db, org, _draft(db, org, [entry], [charge]))
+    _immediate(db)
+    invoice_routes.cancel_invoice(issued.public_id, invoice_sch.CancelRequest(reason="Test"), db=db, user=org["user"])
+    _immediate(db)
+    with pytest.raises(HTTPException) as exc:
+        routes.delete_charge(org["project"].id, charge.public_id, db=db, user=org["user"])
+    assert exc.value.detail["code"] == "billing_charge_has_history"
+    with pytest.raises(HTTPException) as exc:
+        routes.timesheet_pdf(issued.public_id, persons=None, db=db, user=org["user"])
+    assert exc.value.detail["code"] == "billing_no_timesheet"

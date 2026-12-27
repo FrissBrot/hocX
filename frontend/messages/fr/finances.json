@@ -513,7 +513,10 @@
       "vat_not_enabled": "Ce livre n’indique pas la TVA.",
       "vat_rate_not_found": "Taux d’impôt introuvable.",
       "partner_inactive": "Le client est archivé ou anonymisé.",
-      "partner_not_found": "Client introuvable."
+      "partner_not_found": "Client introuvable.",
+      "vat_rate_change_in_selection": "Le taux de TVA a changé entre la première et la dernière prestation. Facturez les prestations par période de taux (date limite).",
+      "too_many_items": "Au maximum {max} prestations par brouillon - choisissez une date limite antérieure.",
+      "charge_has_history": "La position figurait dans une facture annulée. Rendez-la « non facturable » au lieu de la supprimer."
     }
   },
   "locked": {
@@ -2975,6 +2978,7 @@
     "roundingLine": "Saisi {recorded} → facturé {billed} h (arrondi par saisie à {unit} minutes).",
     "fromTime": "du temps",
     "fromCharge": "d’une position",
-    "created": "Brouillon créé. La caisse vérifie et émet la facture."
+    "created": "Brouillon créé. La caisse vérifie et émet la facture.",
+    "vatNone": "sans TVA"
   }
 }

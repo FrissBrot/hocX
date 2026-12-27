@@ -513,7 +513,10 @@
       "vat_not_enabled": "Dieses Buch weist keine MWST aus.",
       "vat_rate_not_found": "Steuersatz nicht gefunden.",
       "partner_inactive": "Der Kunde ist archiviert oder anonymisiert.",
-      "partner_not_found": "Kunde nicht gefunden."
+      "partner_not_found": "Kunde nicht gefunden.",
+      "vat_rate_change_in_selection": "Zwischen der frühesten und der spätesten Leistung hat der MWST-Satz gewechselt. Verrechne die Leistungen je Satzperiode (Stichtag «bis und mit»).",
+      "too_many_items": "Höchstens {max} Leistungen je Entwurf - wähle einen früheren Stichtag.",
+      "charge_has_history": "Die Position war in einer stornierten Rechnung. Setze sie auf «nicht verrechenbar», statt sie zu löschen."
     }
   },
   "locked": {
@@ -2975,6 +2978,7 @@
     "roundingLine": "Erfasst {recorded} → verrechnet {billed} h (gerundet je Eintrag auf {unit} Minuten).",
     "fromTime": "aus Zeit",
     "fromCharge": "aus Position",
-    "created": "Entwurf erstellt. Die Kasse prüft und stellt die Rechnung aus."
+    "created": "Entwurf erstellt. Die Kasse prüft und stellt die Rechnung aus.",
+    "vatNone": "ohne MWST"
   }
 }

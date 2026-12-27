@@ -127,18 +127,29 @@ def _send_one(db: Session, config: email_transport.EmailConfig, delivery: Invoic
     attachments = [email_transport.Attachment(filename=filename, content=pdf_bytes)]
     if reminder is None and invoice.timesheet_mode in ("full", "no_persons"):
         # Beilage «Stundennachweis» (1.19 P8): an der Rechnung gewählt; ohne Namen, wenn so eingestellt
+        # Ausnahme SECURITY-RULES 4.4 (1.19 P8): nur an den Rechnungsempfänger, nur bis «intern», ohne Inhalt auditiert
         from app.documents import timesheet_pdf
+        from app.models.project_entities import Project
+        from app.services import content_access
 
-        try:
-            sheet = timesheet_pdf.render(db, invoice, show_persons=invoice.timesheet_mode == "full")
-        except timesheet_pdf.TimesheetError:
-            sheet = None
+        project = db.get(Project, invoice.project_id) if invoice.project_id is not None else None
+        sheet = None
+        if project is not None and content_access.effective_level(project.classification, project.classification_min) <= 1:
+            try:
+                sheet = timesheet_pdf.render(db, invoice, show_persons=invoice.timesheet_mode == "full")
+            except timesheet_pdf.TimesheetError:
+                sheet = None
         if sheet is not None:
             if len(pdf_bytes) + len(sheet) > email_transport.MAX_ATTACHMENT_BYTES:
                 delivery.status = "failed"
                 delivery.error_code = "pdf_too_large"
                 return "failed"
             attachments.append(email_transport.Attachment(filename=f"{timesheet_pdf.filename(invoice, lang)}", content=sheet))
+            from app.services.audit_service import AuditService
+
+            AuditService().log(db, action="finance_invoice.timesheet_mailed", actor=None, tenant_id=invoice.tenant_id,
+                               entity_type="invoice", entity_id=invoice.id,
+                               details={"persons": invoice.timesheet_mode == "full", "encrypted": False}, commit=False)
     if reminder is not None:
         from app.documents import reminder_pdf
         from app.services import invoice_reminder_service

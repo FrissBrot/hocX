@@ -55,9 +55,14 @@ def test_billing_tool_hours_amounts_masked_and_equal_to_app(db):
         assert re.fullmatch(r"\[Betrag \d+\]", data["betraege"][field]), field
         assert finance.unmask(data["betraege"][field]).replace("’", "'").endswith(f"{rappen // 100}.{rappen % 100:02d}"), field
     assert app.open_time_rappen == 10500 and app.in_draft_rappen == 12000
-    # Ohne Finanzrecht: keine Beträge
+    # Ohne Finanzrecht, aber Leitung des Projekts: Stunden, keine Beträge
     reader = _principal(db, _user(org, READER), areas=AREAS)
-    assert "betraege" not in _payload(_ok(db, reader, "project_billing", {"project_id": project_id}))
+    leader_data = _payload(_ok(db, reader, "project_billing", {"project_id": project_id}))
+    assert "betraege" not in leader_data and leader_data["stunden"]["offen_noch_nicht_verrechnet"] == "0.75 h"
+    # Weder Finanzrecht noch Leitung (Security-Review P8 M3): keine Stunden
+    other = make_current_user(org["tenant"].id, user_id=org["worker"].id, permissions=READER, features=FEATURES)
+    blocked = _payload(_ok(db, _principal(db, other, areas=AREAS), "project_billing", {"project_id": project_id}))
+    assert "stunden" not in blocked and "betraege" not in blocked
     del b
 
 

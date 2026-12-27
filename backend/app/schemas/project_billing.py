@@ -100,7 +100,8 @@ class BillingRequestWrite(BaseModel):
     message: Annotated[str, Field(max_length=140)] | None = None
     draft_issue_date: date | None = None
     service_date: date | None = None
-    timesheet_mode: TimesheetMode | None = "full"
+    # Standard ohne Personennamen (Security-Review P8 M2); «mit Personen» wählt die Kasse bewusst im Editor
+    timesheet_mode: TimesheetMode | None = "no_persons"
 
 
 class DraftCreate(BillingRequestWrite):

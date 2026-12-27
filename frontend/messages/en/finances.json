@@ -513,7 +513,10 @@
       "vat_not_enabled": "This book does not show VAT.",
       "vat_rate_not_found": "Tax rate not found.",
       "partner_inactive": "The customer is archived or anonymised.",
-      "partner_not_found": "Customer not found."
+      "partner_not_found": "Customer not found.",
+      "vat_rate_change_in_selection": "The VAT rate changed between the earliest and the latest item. Bill the items per rate period (cut-off date).",
+      "too_many_items": "At most {max} items per draft - choose an earlier cut-off date.",
+      "charge_has_history": "The item was in a cancelled invoice. Set it to «not billable» instead of deleting it."
     }
   },
   "locked": {
@@ -2975,6 +2978,7 @@
     "roundingLine": "Recorded {recorded} → billed {billed} h (rounded per entry to {unit} minutes).",
     "fromTime": "from time",
     "fromCharge": "from item",
-    "created": "Draft created. The treasurer reviews and issues the invoice."
+    "created": "Draft created. The treasurer reviews and issues the invoice.",
+    "vatNone": "without VAT"
   }
 }

@@ -513,7 +513,10 @@
       "vat_not_enabled": "Questo libro non indica l'IVA.",
       "vat_rate_not_found": "Aliquota non trovata.",
       "partner_inactive": "Il cliente è archiviato o anonimizzato.",
-      "partner_not_found": "Cliente non trovato."
+      "partner_not_found": "Cliente non trovato.",
+      "vat_rate_change_in_selection": "L'aliquota IVA è cambiata tra la prima e l'ultima prestazione. Fattura le prestazioni per periodo di aliquota (data limite).",
+      "too_many_items": "Al massimo {max} prestazioni per bozza - scegli una data limite anteriore.",
+      "charge_has_history": "La posizione era in una fattura stornata. Rendila «non fatturabile» invece di eliminarla."
     }
   },
   "locked": {
@@ -2975,6 +2978,7 @@
     "roundingLine": "Registrato {recorded} → fatturato {billed} h (arrotondato per registrazione a {unit} minuti).",
     "fromTime": "da tempo",
     "fromCharge": "da posizione",
-    "created": "Bozza creata. La cassa verifica ed emette la fattura."
+    "created": "Bozza creata. La cassa verifica ed emette la fattura.",
+    "vatNone": "senza IVA"
   }
 }

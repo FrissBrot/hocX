@@ -247,7 +247,7 @@ export function ProjectBillingView({
   function requestBody() {
     return {
       entry_ids: [...selectedEntries], charge_ids: [...selectedCharges], book_id: bookQ, income_account_id: incomeAccount,
-      vat_code: vatEnabled ? vatCode : null, timesheet_mode: withTimesheet ? "full" : null,
+      vat_code: vatEnabled ? vatCode : null, timesheet_mode: withTimesheet ? "no_persons" : null,
     };
   }
 
@@ -499,6 +499,7 @@ export function ProjectBillingView({
                 <Select value={chargeDraft.vat_code ?? ""} onChange={(e) => setChargeDraft({ ...chargeDraft, vat_code: e.target.value || null })}>
                   <option value="">{t("projectBilling.vatFromBilling")}</option>
                   {vatRates.map((rate) => <option key={rate.code} value={rate.code}>{rate.label}</option>)}
+                  <option value="none">{t("projectBilling.vatNone")}</option>
                 </Select>
               </label>
             ) : null}

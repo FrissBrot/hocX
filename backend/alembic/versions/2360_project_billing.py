@@ -525,10 +525,13 @@ def _invariants() -> None:
         "CREATE CONSTRAINT TRIGGER trg_billing_item_check AFTER INSERT OR UPDATE OR DELETE ON public.billing_item "
         "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.hocx_billing_item_deferred()"
     )
-    op.execute(
-        "CREATE CONSTRAINT TRIGGER trg_invoice_line_billing_check AFTER INSERT OR UPDATE OR DELETE ON public.invoice_line "
-        "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.hocx_billing_line_deferred()"
-    )
+    # Nur Zeilen mit Herkunftsmarke reihen ein Ereignis ein (Beitragslauf & Co. bleiben unbelastet)
+    for event, when in (("INSERT", "NEW.billing_key IS NOT NULL"), ("UPDATE", "NEW.billing_key IS NOT NULL OR OLD.billing_key IS NOT NULL"),
+                        ("DELETE", "OLD.billing_key IS NOT NULL")):
+        op.execute(
+            f"CREATE CONSTRAINT TRIGGER trg_invoice_line_billing_check_{event.lower()} AFTER {event} ON public.invoice_line "
+            f"DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ({when}) EXECUTE FUNCTION public.hocx_billing_line_deferred()"
+        )  # sql-ok: feste Ereignisse und Bedingungen
     op.execute(
         "CREATE CONSTRAINT TRIGGER trg_invoice_billing_check AFTER UPDATE OF status, project_id ON public.invoice "
         "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.hocx_billing_invoice_deferred()"
@@ -652,7 +655,8 @@ def downgrade() -> None:
     op.execute(f"DROP VIEW IF EXISTS public.{VIEW}")  # sql-ok: feste Sicht
     op.execute("DROP TRIGGER IF EXISTS trg_invoice_billing_delete ON public.invoice")
     op.execute("DROP TRIGGER IF EXISTS trg_invoice_billing_check ON public.invoice")
-    op.execute("DROP TRIGGER IF EXISTS trg_invoice_line_billing_check ON public.invoice_line")
+    for event in ("insert", "update", "delete"):
+        op.execute(f"DROP TRIGGER IF EXISTS trg_invoice_line_billing_check_{event} ON public.invoice_line")  # sql-ok: feste Namen
     op.execute("DROP TRIGGER IF EXISTS trg_time_entry_billing_check ON public.time_entry")
     # Verrechnete Zeit ohne Rechnungsbezug gibt es vor 2360 nicht: zurück auf «freigegeben»
     op.execute("ALTER TABLE public.time_entry DISABLE TRIGGER trg_time_entry_guard")

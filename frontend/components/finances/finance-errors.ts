@@ -50,7 +50,8 @@ const BILLING_CODES = new Set([
   "project_without_partner", "project_not_billable", "project_ended", "preview_stale", "charge_billed", "charge_kind",
   "charge_unit", "charge_description", "charge_amount", "charge_date", "last_line", "line_not_found", "amount_invalid",
   "book_not_found", "version_conflict", "locked", "immutable", "inconsistent", "no_timesheet", "vat_not_enabled",
-  "vat_rate_not_found", "partner_inactive", "partner_not_found",
+  "vat_rate_not_found", "partner_inactive", "partner_not_found", "vat_rate_change_in_selection", "too_many_items",
+  "charge_has_history",
 ]);
 
 /** Codes der Bussen-Aktionen (FineDeleteError, TodoFineError), unabhängig vom HTTP-Status übersetzt. */
@@ -73,7 +74,7 @@ export function financeErrorMessage(error: unknown, t: TFunc, fallbackKey: strin
   if (code.startsWith("billing_") && !INVALID_CODES.has(code)) {
     const billing = code.slice("billing_".length);
     const params = detail && typeof detail === "object" && "params" in detail ? ((detail as { params?: Record<string, string | number> }).params ?? {}) : {};
-    return BILLING_CODES.has(billing) ? t(`errors.billing.${billing}`, { count: 0, ...params }) : t("errors.billing.generic");
+    return BILLING_CODES.has(billing) ? t(`errors.billing.${billing}`, { count: 0, max: 0, ...params }) : t("errors.billing.generic");
   }
   if (status === 409) {
     return CONFLICT_CODES.has(code) ? t(`errors.${code}`) : t("errors.conflict");

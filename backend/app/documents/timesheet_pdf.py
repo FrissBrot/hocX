@@ -50,7 +50,10 @@ def hours_text(minutes: int) -> str:
     return f"{hundredths // 100}.{hundredths % 100:02d}"
 
 
-def build_data(db: Session, invoice: Invoice, *, show_persons: bool) -> dict:
+def build_data(db: Session, invoice: Invoice, *, show_persons: bool, show_texts: bool = True, show_project: bool = True) -> dict:
+    if invoice.status == "cancelled":
+        # Storniert: Leistungen sind wieder frei, kein Nachweis mehr (Finanz-Review P8)
+        raise TimesheetError("storniert")
     groups = [g for g in project_billing_service.invoice_billing(db, invoice) if g.source == "time"]
     if not groups:
         raise TimesheetError("keine Zeit")
@@ -67,18 +70,20 @@ def build_data(db: Session, invoice: Invoice, *, show_persons: bool) -> dict:
         line = lines.get(group.key)
         title = line.description if line is not None else ""
         rows = []
+        # Stunden je Eintrag aus der eingefrorenen Leistung (Summe = Zwischensumme = Menge der Rechnungszeile)
+        frozen = {item.time_entry_id: int(item.minutes or 0) for item in group.items}
         for entry in group.entries:
             all_dates.append(entry.work_date)
             units.add(int(entry.rounding_unit))
             rows.append({"date": entry.work_date.strftime("%d.%m.%Y"), "person": entry.person_name if show_persons else "",
-                         "text": " · ".join(x for x in (title, (entry.description or "").strip()) if x),
-                         "hours": hours_text(int(entry.rounded_minutes))})
+                         "text": " · ".join(x for x in (title, (entry.description or "").strip() if show_texts else "") if x),
+                         "hours": hours_text(frozen[entry.id])})
         total += group.minutes
         result_groups.append({"title": title, "rows": rows, "hours": hours_text(group.minutes),
                               "total_label": texts["line_total"].format(activity=title)})
     meta = [{"label": texts["invoice"], "value": number},
             {"label": texts["recipient"], "value": str((invoice.recipient_snapshot or {}).get("name") or "")}]
-    if project is not None:
+    if project is not None and show_project:
         meta.append({"label": texts["project"], "value": f"{project.number} · {project.title}"})
     if all_dates:
         meta.append({"label": texts["period"],
@@ -105,8 +110,8 @@ def compile_pdf(data: dict) -> bytes:
     return bytes(pdf)
 
 
-def render(db: Session, invoice: Invoice, *, show_persons: bool = True) -> bytes:
-    return compile_pdf(build_data(db, invoice, show_persons=show_persons))
+def render(db: Session, invoice: Invoice, *, show_persons: bool = True, show_texts: bool = True, show_project: bool = True) -> bytes:
+    return compile_pdf(build_data(db, invoice, show_persons=show_persons, show_texts=show_texts, show_project=show_project))
 
 
 def filename(invoice: Invoice, lang: str) -> str:

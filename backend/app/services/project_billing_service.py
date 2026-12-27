@@ -41,7 +41,10 @@ from app.services import invoice_service, project_billing_math as bm, public_id_
 from app.services.audit_service import AuditService
 
 DESCRIPTION_MAX = 200
-SELECTION_MAX = 5000
+# Höchstens so viele Leistungen je Entwurf (Laufzeit der zurückgestellten Invarianten, Finanz-Review P8 M4)
+SELECTION_MAX = 1000
+# Position «ohne MWST» (Code-Wert an der Position; NULL = MWST-Satz beim Verrechnen)
+VAT_NONE = "none"
 TIMESHEET_MODES = ("full", "no_persons")
 
 
@@ -148,6 +151,10 @@ def delete_charge(db: Session, user: CurrentUser, project: Project, row: Project
     row = lock_row(db, row)
     if row.billed_at is not None:
         raise BillingError("charge_billed", status=409)
+    if db.scalar(select(func.count()).select_from(BillingItem).where(BillingItem.tenant_id == row.tenant_id,
+                                                                     BillingItem.charge_id == row.id)):
+        # Spur einer stornierten Rechnung (Finanz-Review P8): nicht löschen, sondern auf «nicht verrechenbar» setzen
+        raise BillingError("charge_has_history", status=409)
     _audit(db, "project_charge.deleted", user, tenant_id=project.tenant_id, entity_type="project_charge", entity_id=row.id)
     db.delete(row)
     db.flush()
@@ -257,7 +264,7 @@ class BillingRequest:
     message: str | None = None
     draft_issue_date: date | None = None
     service_date: date | None = None
-    timesheet_mode: str | None = "full"
+    timesheet_mode: str | None = "no_persons"
 
 
 @dataclass
@@ -306,14 +313,14 @@ def _load(db: Session, project: Project, request: BillingRequest, *, lock: bool)
     if not entry_ids and not charge_ids:
         raise BillingError("nothing_selected")
     if len(entry_ids) + len(charge_ids) > SELECTION_MAX:
-        raise BillingError("too_many_lines")
+        raise BillingError("too_many_items", detail={"max": SELECTION_MAX})
     entries: list[TimeEntry] = []
     charges: list[ProjectCharge] = []
     if entry_ids:
         statement = select(TimeEntry).where(TimeEntry.tenant_id == project.tenant_id, TimeEntry.public_id.in_(entry_ids))
         if lock:
             statement = statement.with_for_update().execution_options(populate_existing=True)
-        entries = list(db.scalars(statement.order_by(TimeEntry.work_date, TimeEntry.id)))
+        entries = sorted(db.scalars(statement.order_by(TimeEntry.id)), key=lambda e: (e.work_date, e.id))
     if charge_ids:
         statement = select(ProjectCharge).where(ProjectCharge.tenant_id == project.tenant_id, ProjectCharge.public_id.in_(charge_ids))
         if lock:
@@ -374,10 +381,27 @@ def build(db: Session, project: Project, request: BillingRequest, *, lock: bool 
         else:
             charge = charge_by_id[line.items[0]]
             description = charge.description
-            vat_code = charge.vat_code or request.vat_code
+            # «ohne MWST» an der Position ausdrücklich (Finanz-Review P8 M2); leer = Satz der Verrechnung
+            vat_code = None if charge.vat_code == VAT_NONE else (charge.vat_code or request.vat_code)
         inputs.append({"description": description[:DESCRIPTION_MAX], "income_account_id": request.income_account_id,
                        "event_id": None, "vat_code": vat_code, "billing_key": key})
         specs[key] = (line.source, line.quantity_hundredths, line.unit_rappen)
+    # Leistungsdatum (Art. 115 MWSTG, Finanz-Review P8 M1): ohne Angabe das späteste Datum der Leistungen; liegt ein
+    # Satzwechsel zwischen frühester und spätester Leistung, eine Verrechnung je Satzperiode verlangen
+    dates = [e.work_date for e in entries] + [c.charge_date for c in charges]
+    service_date = request.service_date or max(dates)
+    from app.models.entities import FinanceBook
+    from app.services import invoice_vat_service
+
+    book = db.get(FinanceBook, book_id)
+    codes = {i["vat_code"] for i in inputs if i["vat_code"]}
+    if book is not None and book.vat_enabled and codes:
+        for code in codes:
+            first = invoice_vat_service.rate_for(db, book_id, code, min(dates))
+            last = invoice_vat_service.rate_for(db, book_id, code, max(dates))
+            if (first.rate_bp if first else None) != (last.rate_bp if last else None):
+                raise BillingError("vat_rate_change_in_selection")
+    request.service_date = service_date
     fingerprint = bm.preview_hash({
         "project": str(project.public_id), "partner": partner.id, "book": book_id,
         "entries": sorted((str(e.public_id), e.status, int(e.rounded_minutes), int(e.rate_rappen), e.activity_type_id, e.billable)
@@ -492,11 +516,11 @@ def _release_sources(db: Session, items: list[BillingItem]) -> None:
     time_ids = [item.time_entry_id for item in items if item.time_entry_id is not None]
     charge_ids = [item.charge_id for item in items if item.charge_id is not None]
     if time_ids:
-        for entry in db.scalars(select(TimeEntry).where(TimeEntry.id.in_(time_ids)).with_for_update()):
+        for entry in db.scalars(select(TimeEntry).where(TimeEntry.id.in_(time_ids)).order_by(TimeEntry.id).with_for_update()):
             entry.status = "approved"
             entry.billed_at = None
     if charge_ids:
-        for charge in db.scalars(select(ProjectCharge).where(ProjectCharge.id.in_(charge_ids)).with_for_update()):
+        for charge in db.scalars(select(ProjectCharge).where(ProjectCharge.id.in_(charge_ids)).order_by(ProjectCharge.id).with_for_update()):
             charge.billed_at = None
 
 
