@@ -58,7 +58,8 @@
         "R": "R · Classificazione",
         "S": "S · Aiuto",
         "M": "M · Dati",
-        "L": "L · Approfondito"
+        "L": "L · Approfondito",
+        "I": "I · Interpretazione import"
       },
       "model": "Modello",
       "fallback": "Riserva",
@@ -184,7 +185,9 @@
       "needsConfirmation": "Inserisci prima data e riferimento della conferma.",
       "pledgeTitle": "Domande sui dati · conferma del fornitore",
       "confirmedBadge": "Confermato il {date}",
-      "notConfirmedBadge": "Non confermato"
+      "notConfirmedBadge": "Non confermato",
+      "importAi": "Interpretazione degli import con l'IA",
+      "importAiHelp": "Autorizzazione separata. Prima di attivarla, verificare che la conferma del fornitore copra anche il testo dei file. Le organizzazioni attivano da sé l'interpretazione con l'IA."
     }
   }
 }

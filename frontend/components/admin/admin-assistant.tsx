@@ -62,6 +62,8 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
   const [historyMax, setHistoryMax] = useState(String(initialOverview.history_max_days ?? 30));
   // A2 (1.17): Datenfragen nur mit schriftlicher Bestätigung des Anbieters (Datum + Referenz)
   const [dataAvailability, setDataAvailability] = useState(initialOverview.data_availability ?? "none");
+  // 1.19 I5: KI-Deutung von Importdateien (eigene Freigabe, gleiche Bestätigung des Anbieters)
+  const [importAiAvailability, setImportAiAvailability] = useState(initialOverview.import_ai_availability ?? "none");
   const [confirmedOn, setConfirmedOn] = useState(initialOverview.provider_confirmed_on ?? "");
   const [confirmedRef, setConfirmedRef] = useState(initialOverview.provider_confirmed_ref ?? "");
   const providerConfirmed = confirmedOn.trim() !== "" && confirmedRef.trim() !== "";
@@ -246,6 +248,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           availability, paused, user_per_minute: userPerMinute, max_question_chars: maxChars, models,
           monthly_budget_chf: budget.trim() === "" ? null : Number(budget), help_per_day: helpPerDay,
           data_availability: providerConfirmed ? dataAvailability : "none",
+          import_ai_availability: providerConfirmed ? importAiAvailability : "none",
           provider_confirmed_on: confirmedOn.trim() === "" ? null : confirmedOn,
           provider_confirmed_ref: confirmedRef.trim() === "" ? null : confirmedRef.trim(),
           history_max_days: Number(historyMax),
@@ -253,6 +256,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
       });
       setOverview(next);
       setDataAvailability(next.data_availability ?? "none");
+      setImportAiAvailability(next.import_ai_availability ?? "none");
       setConfirmedOn(next.provider_confirmed_on ?? "");
       setConfirmedRef(next.provider_confirmed_ref ?? "");
       setHistoryMax(String(next.history_max_days ?? 30));
@@ -374,6 +378,20 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           </Select>
           <span id="admin-assistant-data-help" className="field-help">
             {providerConfirmed ? t("data.availabilityHelp") : t("data.needsConfirmation")}
+          </span>
+        </label>
+        <label className="field-stack">
+          <span className="field-label">{t("data.importAi")}</span>
+          <Select
+            value={providerConfirmed ? importAiAvailability : "none"}
+            disabled={!providerConfirmed}
+            aria-describedby="admin-assistant-import-ai-help"
+            onChange={(event) => setImportAiAvailability(event.target.value as typeof importAiAvailability)}
+          >
+            {AVAILABILITY.map((option) => <option key={option} value={option}>{t(`data.availabilityOptions.${option}`)}</option>)}
+          </Select>
+          <span id="admin-assistant-import-ai-help" className="field-help">
+            {providerConfirmed ? t("data.importAiHelp") : t("data.needsConfirmation")}
           </span>
         </label>
       </section>
@@ -671,7 +689,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
       >
         {breakdown.stages.map((row) => (
           <tr key={row.stage}>
-            <td>{row.stage === "none" ? t("billing.stageNone") : t(`config.stages.${row.stage as "R" | "S" | "M" | "L"}`)}</td>
+            <td>{row.stage === "none" ? t("billing.stageNone") : t(`config.stages.${row.stage as "R" | "S" | "M" | "L" | "I"}`)}</td>
             <td className="num num-end">{n(row.questions)}</td>
             <td className="num num-end">{n(row.tool_calls)}</td>
             <td className="num num-end">{row.tool_calls_avg}</td>

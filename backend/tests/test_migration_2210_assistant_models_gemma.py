@@ -39,7 +39,8 @@ def _models(conn) -> dict:
 
 def test_new_default_matches_code_and_old_defaults_differ():
     """Die Tabelle der Migration ist genau der Standard im Code; die alten Standards sind gültige Tabellen."""
-    assert M.NEW_DEFAULT == settings_service.DEFAULT_MODELS.model_dump()
+    # Die Import-Stufe I (1.19 I5) kam später dazu; gespeicherte Tabellen ohne I bekommen sie als Standardzeile
+    assert M.NEW_DEFAULT == {stage: row for stage, row in settings_service.DEFAULT_MODELS.model_dump().items() if stage != "I"}
     for old in M.OLD_DEFAULTS:
         assert settings_service.ModelTable.model_validate(old) != settings_service.DEFAULT_MODELS
         assert old["M"]["model"] == M._MISTRAL_SMALL

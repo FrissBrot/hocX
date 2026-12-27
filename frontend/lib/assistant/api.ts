@@ -167,7 +167,8 @@ export type AssistantStage = {
   price_out: number;
 };
 
-export const ASSISTANT_STAGES = ["R", "S", "M", "L"] as const;
+/** I = Deutung von Importdateien (1.19 I5), Tarif wie eine Datenfrage. */
+export const ASSISTANT_STAGES = ["R", "S", "M", "L", "I"] as const;
 export type AssistantStageKey = (typeof ASSISTANT_STAGES)[number];
 
 /** B1: Monatskonto je Organisation in der Konsole (gemessene Credits und Einkauf nur hier). */
@@ -218,6 +219,8 @@ export type AdminAssistantOverview = {
   availability: "none" | "pilot" | "all";
   /** A2: Freigabe der Datenfragen, nur mit schriftlicher Bestätigung des Anbieters (Datum + Referenz). */
   data_availability: "none" | "pilot" | "all";
+  /** 1.19 I5: KI-Deutung von Importdateien, wie Datenfragen nur mit Bestätigung des Anbieters. */
+  import_ai_availability?: "none" | "pilot" | "all";
   provider_confirmed_on: string | null;
   provider_confirmed_ref: string | null;
   paused: boolean;
@@ -284,7 +287,11 @@ export type AssistantTenantSettings = {
   /** Verlauf (1.17): Wahl der Organisation (0 = aus) und Obergrenze der Plattform. */
   history: { days: number; max_days: number };
   /** Importe über den Assistenten (1.19 I4): Schalter der Organisation (Standard aus), Ziele. */
-  import?: { enabled: boolean; targets: string[] };
+  import?: {
+    enabled: boolean; targets: string[];
+    /** 1.19 I5: «Bei Bedarf mit KI deuten» (Standard aus), Grund falls nicht angeboten, Tarif wie eine Datenfrage. */
+    ai_enabled?: boolean; ai_offer_reason?: string | null; ai_tariff?: number;
+  };
 };
 
 export const ASSISTANT_HISTORY_DAYS = [0, 7, 30] as const;

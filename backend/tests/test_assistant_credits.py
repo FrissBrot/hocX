@@ -470,7 +470,7 @@ def test_admin_overview_shows_budget_and_usage(db, fake_provider):
     service.ask(db, _user(db, person), question="Wie lege ich eine Pendenz an?", area="todos", locale="de")
     data = admin_routes._read(db)
     assert data["budget"]["budget_chf"] == 50 and data["budget"]["reached"] is False
-    assert set(data["models"]) == {"R", "S", "M", "L"}
+    assert set(data["models"]) == {"R", "S", "M", "L", "I"}
     row = next(item for item in data["usage_month"] if item["name"] == "Konsole Org")
     assert row["quota"] == 10 and row["used"] == 1 and row["measured"] >= 1 and row["cost_chf"] > 0
 

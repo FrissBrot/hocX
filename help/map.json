@@ -1730,6 +1730,30 @@
       }
     },
     {
+      "id": "assistant_import_ai_settings",
+      "kind": "setting",
+      "route": "/tenant-settings/assistant",
+      "title_key": "assistant.settings.import.ai.switchLabel",
+      "permission": "settings.manage",
+      "feature": "assistant",
+      "docs": {
+        "page": "benutzer/assistent/",
+        "anchor": "import-ki"
+      },
+      "hint": {
+        "de": "Schalter «Bei Bedarf mit KI deuten» (Standard aus): Tabellen nur als Spaltenprofil, Text pseudonymisiert, Bilder nie; Bestätigung je Datei.",
+        "en": "Switch «Interpret with AI when needed» (off by default): tables only as a column profile, text pseudonymised, never images; confirmation per file.",
+        "fr": "Interrupteur «Interpréter avec l'IA si nécessaire» (désactivé par défaut) : tableaux seulement comme profil de colonnes, texte pseudonymisé, jamais d'images ; confirmation par fichier.",
+        "it": "Interruttore «Interpretare con l'IA se necessario» (disattivato di default): tabelle solo come profilo delle colonne, testo pseudonimizzato, mai immagini; conferma per file."
+      },
+      "keywords": {
+        "de": "assistent import ki deuten spalten text pseudonymisiert einschalten",
+        "en": "assistant import ai interpret columns text pseudonymised switch on",
+        "fr": "assistant import ia interpréter colonnes texte pseudonymisé activer",
+        "it": "assistente importazione ia interpretare colonne testo pseudonimizzato attivare"
+      }
+    },
+    {
       "id": "security",
       "kind": "setting",
       "route": "/tenant-settings/security",

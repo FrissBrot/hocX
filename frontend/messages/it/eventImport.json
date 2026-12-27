@@ -156,7 +156,8 @@
       "checkHint": "Letto da un'immagine: controlla date e orari. Le righe lette con incertezza sono deselezionate."
     },
     "cardsLabel": "Eventi riconosciuti",
-    "noDate": "senza data"
+    "noDate": "senza data",
+    "evidence": "Fonte: riga {line} · {text}"
   },
   "importBatches": {
     "open": "Importazioni precedenti",
