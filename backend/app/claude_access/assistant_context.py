@@ -66,8 +66,11 @@ ATTENDANCE_PROOFS: frozenset[str] = frozenset({P.ATTENDANCE_MANAGE.value})
 # 1.19 (P9): ``projects.read`` - Werkzeuge ``projects_list``/``project_get`` (Sicht wie die App: Kreis, Leitung,
 # Stufe); ``projects.manage`` gilt nur als Lesenachweis für «alle Kreise» (``PROJECT_SCOPE_PROOFS``), nie im gekürzten
 # Benutzer (es ist ein Schreibrecht).
+# 1.19 (Zeit, 28.12.2026): ``time.track`` - nur als Voraussetzung für ``time_mine`` (eigene Zeiterfassung, nur lesend);
+# die Werkzeuge der Zeiterfassung schreiben nie, und ``time.approve``/``time.read_all`` (fremde Zeiten) bleiben draussen.
 ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset(
-    {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value, P.PROJECTS_READ.value}
+    {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value, P.PROJECTS_READ.value,
+     P.TIME_TRACK.value}
 )
 # Projekte (1.19, P9): wer Projekte verwaltet, sieht in der App alle Kreise (``project_service.scope_for``) - im
 # Assistenten nur als Lesenachweis für diese Sicht (``sources/projects.scope``), nie als Recht eines Werkzeugs.
