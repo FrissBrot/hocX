@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.entities import FinanceBook, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
+from app.services.admin_csv_export import csv_cell
 
 HEADERS = ("Datum", "Beleg", "Beschreibung", "KontoSoll", "KontoHaben", "Betrag")
 
@@ -70,5 +71,6 @@ def banana_csv(db: Session, book: FinanceBook, year: FiscalYear) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
     writer.writerow(HEADERS)
-    writer.writerows(banana_rows(db, book, year))
+    # Buchungstexte stammen teils von aussen (Verwendungszweck): Formelanfänge entschärfen.
+    writer.writerows([[csv_cell(value) for value in row] for row in banana_rows(db, book, year)])
     return buffer.getvalue()

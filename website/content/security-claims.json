@@ -3687,6 +3687,16 @@
           "type": "test",
           "path": "backend/tests/test_event_rsvp_link.py",
           "test": "test_confidential_events_never_get_links"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_calendar_feed_assignment_level.py",
+          "test": "test_feed_hides_todos_of_confidential_submission_assignment"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_share_link_user_clearance.py",
+          "test": "test_account_without_internal_clearance_cannot_link_an_internal_album"
         }
       ]
     },
@@ -3824,6 +3834,11 @@
           "type": "test",
           "path": "backend/tests/test_event_classification.py",
           "test": "test_restrictive_policy_on_event_per_runtime_role"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_statistics_groups_skip_confidential_events_without_clearance"
         }
       ]
     },

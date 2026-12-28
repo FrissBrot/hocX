@@ -448,3 +448,29 @@ def test_inactive_connection_moves_due_time(db, server, setup):
         hitobito_events.run(db, connection)
     row = hitobito_events.get_sync(db, connection)
     assert row.last_error_code == "connection_inactive" and row.next_sync_at is not None
+
+
+def test_link_and_unlink_respect_the_event_clearance_of_the_caller(db, server, setup):
+    """K6: ein vertraulicher Termin, den die Person nicht sieht, lässt sich weder verknüpfen
+    (überschreibt Titel/Daten aus hitobito) noch trennen - 404 wie unbekannt."""
+    tenant, user, connection_id, _ = setup
+    camp = _camp(_pending(db, user, connection_id))
+    secret = Event(tenant_id=tenant.id, event_date=date.fromisoformat(camp.starts_on), event_category_id=4, title="Personalgespräch",
+                   participant_count=0, classification=2)
+    db.add(secret)
+    db.commit()
+    low = make_current_user(tenant.id, role="admin", user_id=user.user_id, max_classification=1)
+    with pytest.raises(HTTPException) as error:
+        _decide(db, low, connection_id, camp.id, action="link", event_id=secret.public_id, role_map=CAMP_ROLES)
+    assert error.value.status_code == 404
+    db.expire_all()
+    assert db.get(Event, secret.id).title == "Personalgespräch"
+    # Mit Clearance geht es, danach darf die Person ohne Clearance nicht trennen
+    _decide(db, user, connection_id, camp.id, action="link", event_id=secret.public_id, role_map=CAMP_ROLES)
+    with pytest.raises(HTTPException) as error:
+        event_link_routes.unlink_hitobito_event(secret.public_id, db=db, user=low)
+    assert error.value.status_code == 404
+    # Zuordnung ändern (remap) eines verknüpften vertraulichen Termins: ebenso 404
+    with pytest.raises(HTTPException) as error:
+        _decide(db, low, connection_id, camp.id, action="remap", role_map=CAMP_ROLES)
+    assert error.value.status_code == 404

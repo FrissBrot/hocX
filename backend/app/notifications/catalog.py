@@ -92,6 +92,9 @@ CATEGORIES: dict[str, Category] = {
     # Roadmap D (1.19): neue Abgaben eingegangen (an Prüfer bzw. «Abgaben verwalten»; je Abgabe sofort
     # oder gesammelt um 18:00). Nur für Konten, die Abgaben lesen dürfen.
     "submission_arrivals": Category("submission_arrivals", permission="submissions.read"),
+    # Zeiterfassung (1.19, Entscheid E9): Montag 07:00 Erinnerung an nicht eingereichte Einträge der Vorwoche
+    # (notifications/time_reminders.py). Nur für Konten, die Zeit erfassen dürfen.
+    "time_reminders": Category("time_reminders", permission="time.track"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -218,6 +221,8 @@ KINDS: dict[str, Kind] = {
     # Roadmap D (1.19): neue (saubere) Abgaben seit der letzten Meldung - nur die Zahl, nie Dateinamen
     # oder Einreichende. «sofort» 10 min gebündelt (Art-Wartezeit), «täglich» per deliver_after 18:00.
     "submission.received": Kind("submission.received", "submission_arrivals", "submission.received", timedelta(minutes=10)),
+    # Zeiterfassung (1.19): Woche nicht eingereicht - je Person und Woche einmal (dedupe = Montag der Vorwoche)
+    "time.week_open": Kind("time.week_open", "time_reminders", "time.week_open"),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

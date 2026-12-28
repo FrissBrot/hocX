@@ -56,6 +56,15 @@ def _link_access(user: CurrentUser) -> None:
     require_feature(user, F.PROJECTS)
 
 
+_FINANCE_FIELDS = frozenset({"budget_rappen", "billing_mode"})
+
+
+def _check_finance_fields(user: CurrentUser, values: dict) -> None:
+    """Kostenziel und Verrechnungsart ändert nur, wer sie sieht (Recht auf die Nachkalkulation)."""
+    if _FINANCE_FIELDS & values.keys() and not akte.may_see_project_finances(user):
+        raise HTTPException(status_code=403, detail={"code": "project_finances_forbidden", "message": "Keine Berechtigung"})
+
+
 def _error(exc: projects.ProjectError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail=exc.detail())
 
@@ -116,14 +125,17 @@ def _detail(db: Session, user: CurrentUser, project: Project) -> sch.ProjectRead
     if project.circle_id is not None:
         circle = db.get(Circle, project.circle_id)
         circle_public_id = circle.public_id if circle is not None and circle.tenant_id == tenant_id else None
+    finances = akte.may_see_project_finances(user)
+    hours = akte.may_see_hours(db, user, project)
     return sch.ProjectRead(
         id=project.public_id, number=project.number, title=project.title, type=_type_ref(type_row), status=project.status,
         start_date=project.start_date, end_date=project.end_date, leader=_person(users.get(project.leader_user_id)),
         deputy=_person(users.get(project.deputy_user_id)), partner=partner_ref,
         partner_hidden=project.partner_id is not None and partner_ref is None, location=project.location,
         description=project.description, tags=list(project.tags or []), circle_id=circle_public_id,
-        classification=project.classification, billing_mode=project.billing_mode, budget_minutes=project.budget_minutes,
-        budget_rappen=project.budget_rappen, closed_at=project.closed_at, closed_reason=project.closed_reason,
+        classification=project.classification, billing_mode=project.billing_mode if finances else None,
+        budget_minutes=project.budget_minutes if hours else None, budget_rappen=project.budget_rappen if finances else None,
+        finances_visible=finances, hours_visible=hours, closed_at=project.closed_at, closed_reason=project.closed_reason,
         reopened_at=project.reopened_at, reopened_reason=project.reopened_reason, archived_at=project.archived_at,
         lock_version=project.lock_version, created_at=project.created_at, updated_at=project.updated_at,
         can_edit=projects.can_edit(user, project), can_manage=user.can(P.PROJECTS_MANAGE),
@@ -285,8 +297,10 @@ def list_projects(
 @router.post("/projects", response_model=sch.ProjectRead, status_code=201)
 def create_project(payload: sch.ProjectCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _write_access(user)
+    values = payload.changes()
+    _check_finance_fields(user, values)
     try:
-        project = projects.create(db, user, payload.changes())
+        project = projects.create(db, user, values)
     except projects.ProjectError as exc:
         # Geprüft vor jedem Schreiben: nichts zurückzurollen
         raise _error(exc) from exc
@@ -346,8 +360,10 @@ def update_project(
 ):
     _edit_access(user)
     project = _project_or_404(db, user, project_id)
+    values = payload.changes()
+    _check_finance_fields(user, values)
     try:
-        projects.update(db, user, project, values=payload.changes(), lock_version=payload.lock_version)
+        projects.update(db, user, project, values=values, lock_version=payload.lock_version)
     except projects.ProjectError as exc:
         # Geprüft vor jedem Schreiben: nichts zurückzurollen
         raise _error(exc) from exc

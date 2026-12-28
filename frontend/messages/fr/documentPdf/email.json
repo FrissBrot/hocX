@@ -92,7 +92,8 @@
       "setup": "Configuration",
       "nonprofit": "Nonprofit",
       "events": "Rendez-vous",
-      "confidential": "Confidentiel"
+      "confidential": "Confidentiel",
+      "time": "Saisie du temps"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -122,7 +123,8 @@
       "adminActionAlert": "Action sensible sur la plateforme",
       "eventsDeclined": "Nouvelles excuses",
       "eventsRescheduled": "Rendez-vous déplacé",
-      "confidential": "Nouvelle notification"
+      "confidential": "Nouvelle notification",
+      "timeWeek": "Semaine pas encore soumise"
     },
     "weekday": {
       "0": "lundi",

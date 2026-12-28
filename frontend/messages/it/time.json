@@ -102,7 +102,8 @@
       "submitted": "Inviato – la direzione del progetto sta verificando la registrazione. Per modificarla, ritirala prima.",
       "approved": "Approvato – la registrazione non può più essere modificata. Solo la direzione del progetto può correggerla, con un motivo.",
       "billed": "Fatturato – la registrazione è su una fattura ed è bloccata."
-    }
+    },
+    "descriptionRequired": "Testo (obbligatorio)"
   },
   "project": {
     "title": "Tempo",
@@ -170,7 +171,10 @@
     "time_off_for_project": "Per questo progetto la registrazione del tempo non è attivata.",
     "too_long": "Il testo è troppo lungo.",
     "too_many_rows": "Troppe registrazioni per questa selezione (al massimo {max}). Scegli un periodo più breve.",
-    "unknown_field": "Indicazione non valida."
+    "unknown_field": "Indicazione non valida.",
+    "description_required": "Inserisci un testo: la tua organizzazione richiede un testo per ogni registrazione.",
+    "income_account_not_found": "Conto ricavi non trovato.",
+    "income_account_invalid": "Questo conto non è un conto ricavi per righe di fattura."
   },
   "tabs": {
     "mine": "Il mio tempo",
@@ -285,7 +289,19 @@
     "unlock": "Sbloccare",
     "unlockTitle": "Sbloccare {month}?",
     "unlockText": "Dopo, le registrazioni di questo mese potranno di nuovo essere modificate, inviate e approvate. Viene registrato nella cronologia.",
-    "unlocked": "Mese sbloccato."
+    "unlocked": "Mese sbloccato.",
+    "capture": "Registrazione",
+    "captureIntro": "Regole per tutte le persone che registrano il tempo.",
+    "textRequired": "Testo obbligatorio",
+    "textRequiredHelp": "Ogni registrazione richiede un testo. Vale dal prossimo salvataggio o invio, anche per le registrazioni esistenti senza testo.",
+    "weekReminder": "Promemoria se la settimana non è stata inviata",
+    "weekReminderHelp": "Il lunedì alle 07:00 per la settimana precedente, alle persone con registrazioni in bozza o respinte. Ogni persona sceglie come essere avvisata (in hocX, per e-mail) nelle proprie notifiche.",
+    "colIncomeAccount": "Conto ricavi",
+    "accountDefault": "Conto scelto alla fatturazione",
+    "incomeAccount": "Conto ricavi",
+    "incomeAccountHelp": "La riga di fattura di questa attività viene registrata su questo conto. Senza scelta vale il conto scelto alla fatturazione. Un conto vale solo per il suo libro.",
+    "incomeAccountReadOnly": "Conto ricavi: {account}",
+    "accountSet": "Conto proprio impostato"
   },
   "reports": {
     "title": "Valutazione",

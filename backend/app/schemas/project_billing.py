@@ -118,6 +118,9 @@ class PreviewLineRead(BaseModel):
     vat_rate_bp: int | None
     minutes: int | None = None
     entries: int = 0
+    # Ertragskonto der Zeile: «activity» = Konto der Tätigkeit, «billing» = in der Verrechnung gewählt
+    income_account_id: uuid.UUID | None = None
+    income_account_source: str | None = None
 
 
 class PreviewRead(BaseModel):
@@ -179,6 +182,9 @@ class SummaryRead(BaseModel):
     charges_open_rappen: int
     in_draft_rappen: int
     billed_rappen: int
+    # Davon aus Rechnungen, die die Aufbewahrungsfrist gelöscht hat (Betrag aus der Verrechnung, E13)
+    billed_retained_rappen: int = 0
+    retained_lines: int = 0
     activities: list[ActivitySummaryRead]
     invoices: list[SummaryInvoiceRead]
 

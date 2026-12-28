@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -18,7 +18,7 @@ from app.models.entities import PhotoAlbum, PhotoAlbumItem, ShareLink, ShareLink
 from app.public_links.defaults import resolve_new_link_expiry
 from app.schemas.files import ShareLinkCreate, ShareLinkExpiryUpdate, ShareLinkRead
 from app.services.access_service import AccessService, protocol_file_clause
-from app.services import context_visibility_service, photo_album_share_service, share_link_service
+from app.services import content_access, context_visibility_service, file_classification, photo_album_share_service, share_link_service
 from app.services.audit_service import AuditService
 from app.services.file_service import BLOCKED_SCAN_STATUSES, FileService
 from app.services.photo_metadata_privacy import MetadataPolicy
@@ -98,6 +98,14 @@ def _album_holds_unreadable_photos(db: Session, user: CurrentUser, album: PhotoA
     für das ganze Album (nicht je Foto); Fotos eines Partners folgen dessen Album-Freigabe.
     Gezählt werden alle Einträge, auch noch nicht freigegebene - sie erscheinen nach der Freigabe."""
     conditions = []
+    # Fotos über der Clearance des Kontos (K5), die der Link trotzdem zeigen würde (höchstens «intern»;
+    # darüber blendet ihn die Auslieferung ohnehin aus)
+    conditions.append(
+        and_(
+            ~content_access.stored_file_app_clause(StoredFile.id, file_classification.app_cap(user)),
+            share_link_service._shareable_file(user.current_tenant_id),  # noqa: SLF001 - dieselbe Regel wie die Auslieferung
+        )
+    )
     scope = access_service.protocol_read_scope(db, user)
     if scope is not None:
         conditions.append(~protocol_file_clause(StoredFile.id, scope))
@@ -142,6 +150,10 @@ def _ensure_may_publish_album(db: Session, user: CurrentUser, album_id: uuid.UUI
     if not share_link_service.album_shareable(album, user.current_tenant_id):
         # K4: «vertraulich» ist nie per Link teilbar - auch nicht durch Verlängern eines alten Links
         raise HTTPException(status_code=422, detail=share_link_service.NOT_SHAREABLE_MESSAGE)
+    # Klassifizierung (K5): ein Album über der Clearance des Kontos (aber höchstens «intern») ist für
+    # das Konto wie unbekannt - der Link gäbe es sonst ohne Anmeldung weiter
+    if not file_classification.album_allows(user, album):
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
     return album
 
 

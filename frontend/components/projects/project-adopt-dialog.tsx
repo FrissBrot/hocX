@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { LoadState } from "@/components/ui/load-state";
@@ -48,6 +48,11 @@ export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectT
   const [round, setRound] = useState(0);
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [busy, setBusy] = useState(false);
+  // Teilfehler (Projekt angelegt, ein Termin nicht angehängt): beim nächsten «Anlässe anlegen» dasselbe Projekt
+  // weiterverwenden statt ein zweites anzulegen. Schlüssel = erster Termin der Gruppe; dazu die schon angehängten.
+  const createdRef = useRef<Map<string, string>>(new Map());
+  const linkedRef = useRef<Set<string>>(new Set());
+  const doneCount = useRef(0);
   const activeTypes = types.filter((type) => !type.archived_at);
   const defaultType = activeTypes.find((type) => type.system_key === "camp") ?? activeTypes.find((type) => type.system_key === "event") ?? activeTypes[0];
 
@@ -90,31 +95,55 @@ export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectT
   }
 
   async function submit() {
+    if (busy) return;
     setBusy(true);
-    let created = 0;
+    const finished: string[] = [];
+    let failed = false;
     for (const [leadId, events] of groups) {
       const lead = rows[leadId] ?? rows[events[0].event_id];
       const period = groupPeriod(events);
+      // Ein einmal angelegtes Projekt gehört zu seinem ersten Termin (auch wenn die Gruppe danach anders heisst)
+      const key = events.map((event) => event.event_id).find((id) => createdRef.current.has(id)) ?? events[0].event_id;
       try {
-        const project = await browserApiFetch<ProjectRead>("/api/projects", {
-          method: "POST",
-          body: JSON.stringify({ title: lead.title.trim() || events[0].title, type_id: lead.typeId || null, start_date: period.start, end_date: period.end }),
-        });
-        if (!project) continue;
-        for (const event of events) {
-          await browserApiFetch(`/api/projects/${project.id}/links`, { method: "POST", body: JSON.stringify({ kind: "event", item_id: event.event_id }) });
+        let projectId = createdRef.current.get(key) ?? null;
+        if (!projectId) {
+          const project = await browserApiFetch<ProjectRead>("/api/projects", {
+            method: "POST",
+            body: JSON.stringify({ title: lead.title.trim() || events[0].title, type_id: lead.typeId || null, start_date: period.start, end_date: period.end }),
+          });
+          if (!project) throw new Error(t("errors.saveFailed"));
+          projectId = project.id;
+          createdRef.current.set(key, projectId);
+          doneCount.current += 1;
         }
-        created += 1;
+        for (const event of events) {
+          if (linkedRef.current.has(event.event_id)) continue;
+          await browserApiFetch(`/api/projects/${projectId}/links`, { method: "POST", body: JSON.stringify({ kind: "event", item_id: event.event_id }) });
+          linkedRef.current.add(event.event_id);
+        }
+        finished.push(...events.map((event) => event.event_id));
       } catch (error) {
+        failed = true;
         showToast(`${lead.title}: ${apiErrorMessage(error, t, "errors", t("errors.saveFailed"))}`, "error");
       }
     }
     setBusy(false);
-    if (created > 0) onDone(created);
+    if (!failed) {
+      if (doneCount.current > 0) onDone(doneCount.current);
+      return;
+    }
+    // Fertige Gruppen verschwinden aus der Liste; offene bleiben zum erneuten Versuch stehen
+    if (finished.length) setCandidates((current) => (current ?? []).filter((item) => !finished.includes(item.event_id)));
+  }
+
+  function close() {
+    // Schon Angelegtes meldet die Liste (neu laden), auch wenn der Dialog nach einem Teilfehler geschlossen wird
+    if (doneCount.current > 0) onDone(doneCount.current);
+    else onClose();
   }
 
   return (
-    <Modal open size="l" title={t("adopt.title")} description={t("adopt.lead")} onClose={onClose}>
+    <Modal open size="l" title={t("adopt.title")} description={t("adopt.lead")} onClose={close}>
       <div className="project-adopt">
         <StatusBanner tone="info" message={t("adopt.unchanged")} />
         {!candidates ? (
@@ -171,7 +200,7 @@ export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectT
       <div className="modal-actions">
         <span className="muted num project-dialog-note">{t("adopt.chosen", { count: chosen.length })}</span>
         {chosen.length >= 2 ? <button type="button" className="button-secondary" onClick={merge}>{t("adopt.merge")}</button> : null}
-        <button type="button" className="button-ghost" onClick={onClose}>{t("adopt.later")}</button>
+        <button type="button" className="button-ghost" onClick={close}>{t("adopt.later")}</button>
         <button type="button" className="button-primary" disabled={groups.length === 0 || busy} onClick={() => void submit()}>
           {t("adopt.submit", { count: groups.length })}
         </button>

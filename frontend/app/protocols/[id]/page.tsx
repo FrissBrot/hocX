@@ -228,6 +228,7 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
               canReopen={can(session, "meetings.approve") && can(session, "history.edit")}
               canManageReadingCircles={can(session, "reading_circles.manage")}
               canDesign={can(session, "templates.edit") && featureAccess(session, "document_designer") === "full"}
+              showProject={can(session, "projects.read") && featureAccess(session, "projects") !== "none"}
               initialAgendaItems={agendaItems}
               initialScrollPosition={scrollPosition}
               initialProtocolFines={protocolFines}

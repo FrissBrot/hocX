@@ -3,7 +3,7 @@ nur lesend, nur die Einträge der fragenden Person (``sources/time.py``: Person,
 
 Zeitraum, Projekt und Status als Filter; hocX rechnet: Stunden je Status (gerundete Minuten wie die Auswertung der App,
 Zurückgewiesene separat und nie in der Summe), je Projekt und die jüngsten Einträge. Keine Sätze und Beträge, keine
-Beschreibungen. Titel vertraulicher Projekte nur bei bestätigter Frage und dann als «[Projekt n]»; Stunden auf nicht
+Beschreibungen. Dazu die Regeln der Organisation (Rundung, «Text ist Pflicht», Wochen-Erinnerung). Titel vertraulicher Projekte nur bei bestätigter Frage und dann als «[Projekt n]»; Stunden auf nicht
 angezeigten Projekten stehen als Zahl im Block ``nicht_angezeigt``. Die Begründung einer Zurückweisung stammt von einer
 anderen Person und geht durch die Namensmaskierung.
 """
@@ -54,6 +54,16 @@ def _title(masker, number, title, level) -> str:
     return masked(masker, title) or ""
 
 
+def _rules(settings: source.Settings) -> dict:
+    """Regeln der Organisation (Einstellungen › Zeit): fertige Sätze, das Modell übernimmt sie."""
+    return {
+        "rundung": "auf die Viertelstunde je Eintrag" if settings.rounding_unit == 15 else "auf 6 Minuten je Eintrag",
+        "text_pflicht": settings.text_required,
+        "erinnerung": ("Montag 07:00 für die Vorwoche, wenn noch Einträge nicht eingereicht oder zurückgewiesen sind "
+                       "(Kanal wählt die Person in den Benachrichtigungen)") if settings.week_reminder else "ausgeschaltet",
+    }
+
+
 class TimeMineInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -83,7 +93,8 @@ class TimeMineInput(BaseModel):
         "und date_from/date_to (YYYY-MM-DD). Stunden stehen als Text (z. B. «12.50 h», unverändert übernehmen), Anzahlen in "
         "zahlen; hocX rechnet, nie selbst addieren. Zurückgewiesene zählen nicht in stunden_gesamt. Zeiten anderer Personen "
         "gibt es hier nicht (auch nicht für Leitung): dann ehrlich sagen, dass der Assistent nur die eigene Zeit liest. "
-        "Platzhalter [Projekt n] unverändert übernehmen."
+        "Platzhalter [Projekt n] unverändert übernehmen. Fragen zu den Regeln der Erfassung («Muss ich einen Text "
+        "eingeben?», «Wann werde ich erinnert?», «Wie wird gerundet?») beantwortet der Block regeln (period=\"this_week\")."
     ),
 )
 def time_mine(db, principal: ToolContext, args: TimeMineInput) -> Output:
@@ -117,6 +128,7 @@ def time_mine(db, principal: ToolContext, args: TimeMineInput) -> Output:
         "zahlen": {"eintraege": sum(counts.values()), "minuten_gesamt": counted,
                    **{f"eintraege_{s}": counts.get(s, 0) for s in source.STATUSES}},
         "hinweis": "gerundete Stunden wie in der Auswertung der App; Zurückgewiesene zählen nicht zur Summe; nur eigene Einträge",
+        "regeln": _rules(source.settings(db, principal)),
     }
     if hidden_entries:
         data["nicht_angezeigt"] = {"eintraege": hidden_entries, "stunden": _hours(hidden_minutes),

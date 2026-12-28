@@ -99,6 +99,10 @@
         "submission_arrivals": {
           "label": "Nouveaux dépôts",
           "hint": "Quand de nouveaux dépôts arrivent pour un dépôt que tu contrôles ou gères – immédiatement ou regroupés à 18:00, selon le dépôt. Seulement le nombre, jamais les noms de fichiers."
+        },
+        "time_reminders": {
+          "label": "Rappel de saisie du temps",
+          "hint": "Le lundi à 07:00 si des saisies de ton temps de la semaine précédente ne sont pas soumises ou ont été refusées. Ton organisation peut désactiver le rappel."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",

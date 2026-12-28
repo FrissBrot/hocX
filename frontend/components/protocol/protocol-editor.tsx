@@ -95,6 +95,7 @@ import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
 import { ProtocolReadingCircle } from "@/components/protocol/protocol-reading-circle";
 import { ProtocolClassification } from "@/components/classification/protocol-classification";
+import { ProtocolProjectChip } from "@/components/protocol/protocol-project-chip";
 import { peopleBlockHasContacts } from "@/lib/protocol/people-block";
 import type { EditorBlockType } from "@/components/protocol/protocol-block-actions";
 import type { BlockLinkRequest, BlockOpsContext } from "@/components/protocol/protocol-block-ops";
@@ -147,6 +148,8 @@ type ProtocolEditorProps = {
   canManageReadingCircles?: boolean;
   /** «Design ändern» im Kopf (templates.edit + Feature document_designer, Designer D4) */
   canDesign?: boolean;
+  /** Feld «Projekt» im Kopf (projects.read + Feature projects, 1.19 Brief 67) */
+  showProject?: boolean;
   // Vom Server mitgeladen (page.tsx), damit sie nicht erst nach der Hydration starten.
   // null/undefined: nicht mitgeladen (Fehler, fehlendes Recht) - der Editor lädt dann selbst.
   initialProtocolFines?: AttendanceFine[] | null;
@@ -194,6 +197,7 @@ export function ProtocolEditor({
   canReopen = false,
   canManageReadingCircles = false,
   canDesign = false,
+  showProject = false,
   initialProtocolFines,
   initialPendingFines,
   initialAgendaItems,
@@ -2931,6 +2935,11 @@ export function ProtocolEditor({
     ),
     [forceReadOnly, protocol.id, protocol.classification, protocol.classification_min, hasPeopleContacts],
   );
+  // Feld «Projekt» (1.19, Brief 67): nur mit «Projekte ansehen» und Feature; Ändern nur im offenen Protokoll
+  const projectControl = useMemo(
+    () => (showProject ? <ProtocolProjectChip protocolId={protocol.id} readOnly={forceReadOnly} /> : null),
+    [showProject, protocol.id, forceReadOnly],
+  );
   const headerHandlers = useStableCallbacks({
     transitionStatus,
     setTrackChangesEnabled: (enabled: boolean) => void setTrackChangesEnabled(enabled),
@@ -3005,6 +3014,7 @@ export function ProtocolEditor({
         outlineToggle={outlineToggle}
         readingCircle={readingCircleControl}
         classification={classificationControl}
+        project={projectControl}
         canDesign={canDesign}
         onCheck={headerHandlers.openCheck}
       />

@@ -48,6 +48,10 @@ export type TimeActivity = {
   billable_default: boolean;
   /** Nur für Einrichtung und «Alle Zeiten ansehen» */
   rate_rappen: number | null;
+  /** Ertragskonto der Rechnungszeilen (nur Einrichtung/«Alle Zeiten»); null = Konto der Verrechnung */
+  income_account?: { id: string; number: string | null; name: string | null; book_id: string | null } | null;
+  /** Konto hinterlegt (auch ohne Leserecht Finanzen, dann ohne Einzelheiten) */
+  has_income_account?: boolean;
   sort_index: number;
   archived_at: string | null;
   lock_version: number;
@@ -62,7 +66,7 @@ export type TimeRate = {
   partner_id: string | null;
 };
 
-export type TimeSettings = { rounding_unit: 15 | 6; lock_version: number };
+export type TimeSettings = { rounding_unit: 15 | 6; text_required: boolean; week_reminder: boolean; lock_version: number };
 export type TimeLock = { month: string; locked_at: string };
 
 export type TimeReportGroup = {

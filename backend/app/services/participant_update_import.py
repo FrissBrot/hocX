@@ -64,6 +64,7 @@ class _Existing:
     email: str | None
     joined_at: date | None
     login_enabled: bool
+    notify_without_login: bool = False
     contact: PersonContact | None = None
     managed: set[str] = field(default_factory=set)
 
@@ -79,7 +80,8 @@ def _load_existing(db: Session, tenant_id: int) -> list[_Existing]:
     return [
         _Existing(
             id=p.id, display_name=p.display_name, first_name=p.first_name, last_name=p.last_name, nickname=p.nickname,
-            email=p.email, joined_at=p.joined_at, login_enabled=p.login_enabled, contact=contacts.get(p.id),
+            email=p.email, joined_at=p.joined_at, login_enabled=p.login_enabled,
+            notify_without_login=bool(p.notify_without_login), contact=contacts.get(p.id),
         )
         for p in rows
     ]
@@ -135,7 +137,7 @@ def _contact_current(contact: PersonContact | None, field_name: str) -> Any:
 
 def _plan_update_row(
     index: int, cells: list[str], table: TabularData, columns: dict[str, list[str]], by_email, by_name,
-    *, may_contact: bool,
+    *, may_contact: bool, may_access: bool = False,
 ) -> tuple[ParticipantUpdatePreviewRow | None, _Existing | None, dict[str, Any], dict[str, Any]]:
     """Wertet eine Zeile aus. Rückgabe: (Vorschauzeile oder None bei leer, Zielperson, Basisfelder,
     Kontaktfelder) - die Felder-Dicts enthalten nur anwendbare Änderungen."""
@@ -219,6 +221,10 @@ def _plan_update_row(
         elif person.login_enabled:
             # Login-Adresse nur über den Bestätigungsweg (1.10), nie per Import
             skipped_managed.append("email")
+        elif person.notify_without_login and not may_access:
+            # Mitteilungen an eine frei eingetragene Adresse sind Zugangsverwaltung (E10): eine neue
+            # Adresse bei eingeschalteten Mitteilungen nur mit access.manage, nie über participants.manage
+            skipped_managed.append("email")
         elif email.strip().lower() != (person.email or "").strip().lower():
             base_values["email"] = email.strip()
             register("email", person.email, email.strip())
@@ -256,7 +262,8 @@ def _text(value: Any) -> str | None:
     return str(value)
 
 
-def preview(db: Session, table: TabularData, *, tenant_id: int, column_map: dict[str, str] | None, may_contact: bool) -> ParticipantUpdatePreview:
+def preview(db: Session, table: TabularData, *, tenant_id: int, column_map: dict[str, str] | None, may_contact: bool,
+            may_access: bool = False) -> ParticipantUpdatePreview:
     columns = tabular_import.resolve_columns(table.headers, UPDATE_COLUMNS, column_map)
     people = _load_existing(db, tenant_id)
     _managed_for(db, tenant_id, people)
@@ -264,7 +271,7 @@ def preview(db: Session, table: TabularData, *, tenant_id: int, column_map: dict
     rows: list[ParticipantUpdatePreviewRow] = []
     managed_skipped: set[str] = set()
     for index, cells in enumerate(table.rows):
-        planned, _person, _base, _contact = _plan_update_row(index, cells, table, columns, by_email, by_name, may_contact=may_contact)
+        planned, _person, _base, _contact = _plan_update_row(index, cells, table, columns, by_email, by_name, may_contact=may_contact, may_access=may_access)
         if planned is None:
             continue
         managed_skipped.update(planned.skipped_managed)
@@ -284,7 +291,7 @@ def preview(db: Session, table: TabularData, *, tenant_id: int, column_map: dict
 
 
 def apply(db: Session, service, table: TabularData, *, tenant_id: int, column_map: dict[str, str] | None, actor: CurrentUser,
-          may_contact: bool) -> ParticipantUpdateResult:
+          may_contact: bool, may_access: bool = False) -> ParticipantUpdateResult:
     """Führt den Abgleich aus: neue Personen anlegen, bestehende aktualisieren (Verlauf ``import``),
     «unklar»/Fehler überspringen. ``service`` ist die ``ParticipantService``-Instanz (für das Anlegen)."""
     from app.schemas.participant import ParticipantCreate
@@ -300,7 +307,7 @@ def apply(db: Session, service, table: TabularData, *, tenant_id: int, column_ma
     managed_skipped: set[str] = set()
     for index, cells in enumerate(table.rows):
         planned, person, base_values, contact_values = _plan_update_row(
-            index, cells, table, columns, by_email, by_name, may_contact=may_contact
+            index, cells, table, columns, by_email, by_name, may_contact=may_contact, may_access=may_access
         )
         if planned is None:
             continue

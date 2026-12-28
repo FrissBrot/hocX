@@ -57,9 +57,16 @@ export type ProjectRead = {
   tags: string[];
   circle_id: string | null;
   classification: number;
-  billing_mode: ProjectBillingMode;
+  /** Nur mit Recht auf die Nachkalkulation (sonst null) */
+  billing_mode: ProjectBillingMode | null;
+  /** Nur mit Stunden-Sicht (sonst null) */
   budget_minutes: number | null;
+  /** Nur mit Recht auf die Nachkalkulation (sonst null) */
   budget_rappen: number | null;
+  /** Kostenziel/Verrechnungsart sichtbar und änderbar */
+  finances_visible?: boolean;
+  /** Stundenbudget sichtbar */
+  hours_visible?: boolean;
   closed_at: string | null;
   closed_reason: string | null;
   reopened_at: string | null;

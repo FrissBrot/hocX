@@ -188,7 +188,8 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
         series = [ChartSeries(label_key="chart.count", values=[done_count, open_count])]
     elif chart in ("groups_sessions", "groups_avg"):
         groups = stats.aggregate_group_rows(
-            stats.fetch_group_session_rows(ctx.db, ctx.tenant_id, bounds, per_cycle=bool(params.cycle_key and params.cycle_key != "all")),
+            stats.fetch_group_session_rows(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx),
+                                           per_cycle=bool(params.cycle_key and params.cycle_key != "all")),
             params.cycle_key,
         )
         categories = [group["name"] for group in groups]
@@ -369,7 +370,7 @@ def provide_table(ctx: BuildContext, spec: BlockSpec, params: StatTableParams):
             rows.append(TableRow(cells=[text_cell(row.name), amount_cell(str(int(row.count))), amount_cell(f"{format_amount(row.amount)} {row.currency or ''}".strip())]))
     elif params.table == "groups":
         columns = [col("group", "col.group", width="fill"), col("sessions", "col.sessions", align="right"), col("with", "col.sessionsWithParticipants", align="right"), col("avg", "col.avgParticipants", align="right")]
-        for group in stats.aggregate_group_rows(stats.fetch_group_session_rows(ctx.db, ctx.tenant_id, bounds)):
+        for group in stats.aggregate_group_rows(stats.fetch_group_session_rows(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx))):
             rows.append(TableRow(cells=[text_cell(group["name"]), amount_cell(str(group["sessions"])), amount_cell(str(group["sessions_with_p"])), amount_cell(format_number(group["avg"], 1))]))
     else:
         columns = [col("month", "col.month"), col("income", "col.income", align="right"), col("expenses", "col.expenses", align="right"), col("balance", "col.balance", align="right", width="fill")]

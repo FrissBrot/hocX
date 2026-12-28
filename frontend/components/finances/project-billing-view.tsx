@@ -391,7 +391,10 @@ export function ProjectBillingView({
               <StatTile label={t("projectBilling.tileOpen")} value={money(summary.open_time_rappen + summary.charges_open_rappen)}
                 hint={t("projectBilling.openHint", { hours: hoursText(summary.minutes_open), count: summary.charges_open })} />
               <StatTile label={t("projectBilling.tileInDraft")} value={money(summary.in_draft_rappen)} hint={t("projectBilling.hours", { hours: hoursText(summary.minutes_in_draft) })} />
-              <StatTile label={t("projectBilling.tileBilled")} value={money(summary.billed_rappen)} hint={t("projectBilling.hours", { hours: hoursText(summary.minutes_billed) })} />
+              <StatTile label={t("projectBilling.tileBilled")} value={money(summary.billed_rappen)}
+                hint={summary.billed_retained_rappen
+                  ? t("projectBilling.billedRetainedHint", { hours: hoursText(summary.minutes_billed), amount: money(summary.billed_retained_rappen) })
+                  : t("projectBilling.hours", { hours: hoursText(summary.minutes_billed) })} />
             </div>
             <p className="field-help">{t("projectBilling.noCostRates")}</p>
 
@@ -465,7 +468,20 @@ export function ProjectBillingView({
                   <td><InvoiceStatusBadge status={invoice.status as InvoiceStatus} /></td>
                 </tr>
               ))}
+              {summary.retained_lines ? (
+                <tr>
+                  <td>
+                    <span className="muted">{t("projectBilling.retainedInvoices")}</span>{" "}
+                    <Badge variant="neutral">{t("projectBilling.notAvailable")}</Badge>
+                  </td>
+                  <td>–</td>
+                  <td className="num num-end">{money(summary.billed_retained_rappen ?? 0)}</td>
+                  <td className="num num-end">–</td>
+                  <td>–</td>
+                </tr>
+              ) : null}
             </DataTable>
+            {summary.retained_lines ? <p className="field-help">{t("projectBilling.retainedHint")}</p> : null}
           </>
         )}
       </div>
@@ -594,6 +610,7 @@ export function ProjectBillingView({
             <label className="field-stack">
               <span className="field-label">{t("projectBilling.incomeAccount")}</span>
               <SearchableSelect options={incomeAccounts} getId={(a) => a.id} getLabel={accountLabel} value={incomeAccount} onChange={(a) => setIncomeAccount(a?.id ?? null)} placeholder={t("projectBilling.incomeAccount")} />
+              <span className="field-help">{t("projectBilling.incomeAccountHelp")}</span>
             </label>
             {vatEnabled ? (
               <label className="field-stack">
@@ -613,6 +630,7 @@ export function ProjectBillingView({
               { key: "text", label: t("projectBilling.colText") },
               { key: "qty", label: t("projectBilling.colQuantity"), numeric: true },
               { key: "unit", label: t("projectBilling.colRate"), numeric: true },
+              { key: "account", label: t("projectBilling.colAccount") },
               { key: "amount", label: t("projectBilling.colAmount"), numeric: true },
             ]}>
               {preview.lines.map((line, index) => (
@@ -620,6 +638,13 @@ export function ProjectBillingView({
                   <td>{line.description}{line.source === "time" ? <> <Badge variant="info">{t("projectBilling.fromTime")}</Badge></> : <> <Badge variant="info">{t("projectBilling.fromCharge")}</Badge></>}</td>
                   <td className="num num-end">{(line.quantity_hundredths / 100).toFixed(2)}</td>
                   <td className="num num-end">{money(line.unit_rappen)}</td>
+                  <td>
+                    {(() => {
+                      const account = incomeAccounts.find((a) => a.id === line.income_account_id);
+                      return account ? accountLabel(account) : "–";
+                    })()}
+                    {line.income_account_source === "activity" ? <> <Badge variant="neutral">{t("projectBilling.accountFromActivity")}</Badge></> : null}
+                  </td>
                   <td className="num num-end">{money(line.amount_rappen)}</td>
                 </tr>
               ))}

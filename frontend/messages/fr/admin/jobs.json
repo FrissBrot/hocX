@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Rappels de séances",
         "description": "Toutes les 30 minutes, dès 07:00 : crée les rappels pour les rendez-vous qui ont lieu dans le nombre de jours choisi par l’organisation (une fois par rendez-vous et moment)."
+      },
+      "time_week_reminders": {
+        "title": "Rappel de saisie du temps",
+        "description": "Toutes les 30 minutes, actif le lundi dès 07:00 : rappelle aux personnes les saisies non soumises de la semaine précédente (une fois par personne et par semaine, sauf si l’organisation a désactivé le rappel)."
       }
     },
     "kpis": {

@@ -15,7 +15,7 @@ from app.core.element_types import element_type_code
 from app.core.redis_client import get_redis_sync
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
-from app.core.security import CurrentUser, get_current_user, require_permission
+from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
 from app.models import ElementDefinition, Event, ListDefinition, Participant, Protocol, ProtocolElement, ProtocolElementBlock, TemplateElement, TemplateElementBlock
 from app.schemas.protocol import (
     AttendanceStatusUpdate,
@@ -38,7 +38,7 @@ from app.schemas.protocol import (
     ProtocolTextUpdate,
 )
 from app.services.event_visibility import event_level_cap_for_protocol, event_read_scope
-from app.services import field_values, list_columns, list_snapshot_service, public_id_service
+from app.services import block_config_ids, field_values, list_columns, list_snapshot_service, public_id_service
 from app.services.snapshot_reference_ids import (
     normalize_attendance_entries,
     normalize_list_snapshot_refs,
@@ -519,6 +519,19 @@ def _ensure_todo_link_allowed(db: Session, user: CurrentUser, protocol: Protocol
         raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": "Linked todo is not available"})
 
 
+def _ensure_finance_account_allowed(db: Session, user: CurrentUser, stored: dict | None, new: dict) -> None:
+    """Konto eines Finanzblocks (finance_account_id) per PATCH ändern: nur mit finances.read. Abgeschlossene
+    Protokolle zeigen ihre Finanzblöcke allen Lesern (Nutzerentscheid 1.12.2) - wer nur Sitzungen
+    bearbeiten darf, soll darum kein anderes Konto eintragen können. Unverändert (der Editor schickt die
+    ganze Konfiguration): keine Prüfung."""
+    value = new.get("finance_account_id")
+    if value is None or user.can(P.FINANCES_READ):
+        return
+    current = block_config_ids.encode_block_config(db, {"finance_account_id": (stored or {}).get("finance_account_id")})
+    if str(value) != str(current.get("finance_account_id")):
+        raise permission_denied()
+
+
 def _ensure_event_link_allowed(db: Session, user: CurrentUser, protocol: Protocol, stored: dict | None, new: dict) -> None:
     """Termin eines Blocks (repeat_source_type «event», «Pro Termin» und «Termin verknüpfen») per
     PATCH ändern: nur auf einen Termin des Mandanten, den die Person sieht und der höchstens die Stufe
@@ -558,6 +571,7 @@ def patch_protocol_element_block(
             # Erwartet (Eingabe in falscher Form): 400 ohne Fehlerprotokoll, nichts gespeichert
             raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": str(exc)}) from exc
         _ensure_todo_link_allowed(db, user, protocol, existing.configuration_snapshot_json, payload.configuration_snapshot_json)
+        _ensure_finance_account_allowed(db, user, existing.configuration_snapshot_json, payload.configuration_snapshot_json)
         _ensure_event_link_allowed(db, user, protocol, existing.configuration_snapshot_json, payload.configuration_snapshot_json)
         payload.configuration_snapshot_json = normalize_attendance_entries(
             db, payload.configuration_snapshot_json, protocol.tenant_id, stored_config=existing.configuration_snapshot_json

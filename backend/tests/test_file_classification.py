@@ -350,3 +350,35 @@ def test_pending_invitation_disappears_when_the_album_is_raised_to_confidential(
     # Ablehnen bleibt möglich, damit keine Einladung hängen bleibt
     files_routes.respond_album_share(album.id, AlbumShareRespond(accept=False), db, partner_admin)
     assert db.get(PhotoAlbumTenantShare, {"album_id": album.id, "tenant_id": partner.id}).status == "declined"
+
+
+def test_abgabe_delete_routes_respect_the_own_level_of_the_file(db):
+    """Auftrag «intern», Datei selbst «vertraulich». Wer Abgaben verwaltet,
+    aber nur bis «intern» lesen darf, sieht die Datei weder im Lösch-Dialog noch löscht er sie."""
+    tenant = make_tenant(db)
+    assignment, upload, stored = submission_document(db, tenant.id, "geheim-bericht.pdf", b"%PDF-1.4 test")
+    stored.classification = CONFIDENTIAL
+    db.flush()
+    manager = make_current_user(tenant.id, role="writer", permissions=frozenset({"submissions.manage", "submissions.read"}), max_classification=1)
+
+    preview = submission_routes.preview_assignment_deletion(assignment.public_id, db, manager)
+    assert stored.public_id not in [file.id for file in preview.files]
+
+    with pytest.raises(HTTPException) as exc_info:
+        submission_routes.delete_submission_file(upload.public_id, stored.public_id, db, manager)
+    assert exc_info.value.status_code == 404
+    assert db.scalar(select(StoredFile.id).where(StoredFile.id == stored.id)) is not None
+
+    with pytest.raises(HTTPException) as exc_info:
+        submission_routes.delete_submission_upload(upload.public_id, db, manager)
+    assert exc_info.value.status_code == 404
+    assert db.scalar(select(StoredFile.id).where(StoredFile.id == stored.id)) is not None
+
+    with pytest.raises(HTTPException) as exc_info:
+        submission_routes.delete_assignment(assignment.public_id, db, manager)
+    assert exc_info.value.status_code == 404
+    assert db.scalar(select(StoredFile.id).where(StoredFile.id == stored.id)) is not None
+
+    # Mit voller Clearance bleibt alles beim Alten
+    admin = make_current_user(tenant.id, role="admin")
+    assert stored.public_id in [file.id for file in submission_routes.preview_assignment_deletion(assignment.public_id, db, admin).files]

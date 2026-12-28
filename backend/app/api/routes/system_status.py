@@ -14,11 +14,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.core.client_ip import rate_limit_source
 from app.core.db import get_db, system_scope_dependency
+from app.core.rate_limit import enforce_rate_limit
 from app.services import system_alert_service, system_health_service
 from app.services.notification_settings_service import NotificationSettingsService
 
 router = APIRouter()
+# Nur Fehlversuche zählen: der Monitor fragt gültig jede Minute, ein Ratender wird gebremst (SECURITY-RULES 3.4)
+STATUS_TOKEN_FAILURES_PER_MINUTE = 30
 _settings_service = NotificationSettingsService()
 
 
@@ -38,6 +42,7 @@ def system_status_summary(
     db: Session = Depends(get_db),
 ):
     if not _settings_service.verify_status_token(db, _request_token(request, token)):
+        enforce_rate_limit(f"status-token-failed:{rate_limit_source(request)}", limit=STATUS_TOKEN_FAILURES_PER_MINUTE, period_seconds=60, fail_open=True)
         raise HTTPException(status_code=401, detail="Invalid status token")
     # Lebenszeichen des externen Monitors (Check alert_channel, 1.9.1) - nur ein Zeitstempel
     _settings_service.note_status_poll(db)
