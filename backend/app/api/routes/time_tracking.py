@@ -13,7 +13,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -58,15 +58,31 @@ def _error(exc: svc.TimeError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail=exc.detail())
 
 
+_DB_REJECT_CODES = ("HX006", "HX001")
+
+
+def _db_code(exc: DBAPIError) -> str | None:
+    return getattr(getattr(exc, "orig", None), "sqlstate", None)
+
+
+def _db_error(exc: SQLAlchemyError, message: str) -> HTTPException:
+    """Ablehnung der Datenbank als 409. Die Trigger aus Migration 2450 (HX006) greifen nur, wenn ein Weg die Sperre
+    des Dienstes umgeht bzw. ein Rennen verliert: dieselbe Meldung wie die Prüfung im Dienst statt 500 (Review N1)."""
+    text = str(getattr(exc, "orig", exc))
+    if "time_project_ended" in text:
+        return _error(svc.TimeError("project_not_open", field="project_id", status=409))
+    return HTTPException(status_code=409, detail={"code": "time_db_conflict", "message": message})
+
+
 def _commit(db: Session, message: str) -> None:
     try:
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=409, detail={"code": "time_db_conflict", "message": message}) from exc
+        raise _db_error(exc, message) from exc
 
 
-def _atomic(db: Session, action):
+def _atomic(db: Session, action, message: str = "Time entry could not be saved"):
     """Dienstaufruf im Savepoint: ein Fachfehler mitten in einer Sammelaktion lässt nichts halb geändert zurück
     (kein ``db.rollback()`` der ganzen Sitzung)."""
     savepoint = db.begin_nested()
@@ -75,6 +91,13 @@ def _atomic(db: Session, action):
     except svc.TimeError as exc:
         savepoint.rollback()
         raise _error(exc) from exc
+    except DBAPIError as exc:
+        # Nur fachliche Ablehnungen der Datenbank (Trigger HX006/HX001 beim Flush im Dienst) als 409; alles andere
+        # bleibt ein echter Fehler (500, Fehlerprotokoll)
+        savepoint.rollback()
+        if _db_code(exc) in _DB_REJECT_CODES:
+            raise _db_error(exc, message) from exc
+        raise
     savepoint.commit()
     return result
 
@@ -149,10 +172,13 @@ def _activity_read(row: ActivityType, *, with_rate: bool, accounts: dict | None 
 
 
 def _account_write_access(user: CurrentUser, changes: dict) -> None:
-    """Ertragskonto wählen verlangt zusätzlich das Leserecht Finanzen (Kontenplan); Satz und Name bleiben bei
-    «Zeiterfassung einrichten»."""
+    """Ertragskonto wählen verlangt zusätzlich «Finanzen verwalten» (bestimmt, auf welches Konto Erträge gebucht
+    werden; Entscheid K3 28.12.2026). Sehen bleibt beim Leserecht Finanzen, Satz und Name bei «Zeiterfassung
+    einrichten»; die Oberfläche sendet das Feld nur mit diesem Recht."""
     if "income_account_id" in changes:
-        require_permission(user, P.FINANCES_READ)
+        require_permission(user, P.FINANCES_MANAGE)
+        # wie jede Finanz-Schreibroute: schreibgeschütztes/abgelaufenes Finanz-Abo sperrt die Kontowahl
+        require_feature(user, F.FINANCE, write=True)
 
 
 def _activity_or_404(db: Session, user: CurrentUser, activity_id: uuid.UUID) -> ActivityType:
@@ -379,11 +405,7 @@ def get_entry(entry_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentU
 def create_entry(payload: sch.EntryCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Zeit erfassen (Entwurf). Mit ``person_id`` für eine Person ohne Login - nur als Leitung des Projekts."""
     _entry_write_access(user)
-    try:
-        entry = svc.create_entry(db, user, payload.changes())
-    except svc.TimeError as exc:
-        # Geprüft vor jedem Schreiben: nichts zurückzurollen
-        raise _error(exc) from exc
+    entry = _atomic(db, lambda: svc.create_entry(db, user, payload.changes()))
     _commit(db, "Time entry could not be saved")
     db.refresh(entry)
     return _entry_read(db, entry, svc.access_for(db, user))
@@ -414,7 +436,7 @@ def delete_entry(entry_id: uuid.UUID, db: Session = Depends(get_db), user: Curre
 
 
 def _batch(db: Session, action, message: str):
-    result = _atomic(db, action)
+    result = _atomic(db, action, message)
     _commit(db, message)
     return result
 

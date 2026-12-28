@@ -519,7 +519,8 @@
       "vat_rate_change_in_selection": "L'aliquota IVA è cambiata tra la prima e l'ultima prestazione. Fattura le prestazioni per periodo di aliquota (data limite).",
       "too_many_items": "Al massimo {max} prestazioni per bozza - scegli una data limite anteriore.",
       "charge_has_history": "La posizione era in una fattura stornata. Rendila «non fatturabile» invece di eliminarla."
-    }
+    },
+    "activity_account_in_use": "Questo conto è il conto ricavi di un’attività (Impostazioni › Tempo). Scegli prima un altro conto lì."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -980,7 +981,8 @@
       "parent_kind_mismatch": "Il gruppo appartiene a un altro tipo di conto.",
       "parent_not_group": "La destinazione non è un gruppo.",
       "group_not_empty": "Il gruppo contiene ancora conti.",
-      "account_in_use": "Questo conto ha già registrazioni – solo archiviare."
+      "account_in_use": "Questo conto ha già registrazioni – solo archiviare.",
+      "activity_account_in_use": "Questo conto è il conto ricavi di un’attività (Impostazioni › Tempo). Scegli prima un altro conto lì."
     }
   },
   "books": {
@@ -3147,6 +3149,7 @@
     "billedRetainedHint": "{hours} · di cui {amount} da fatture eliminate",
     "retainedInvoices": "Fatture dopo il periodo di conservazione",
     "notAvailable": "non più disponibile",
-    "retainedHint": "Queste fatture sono state eliminate dopo il periodo di conservazione. L’importo fatturato resta visibile dai dati di fatturazione; numero, data e pagamenti non sono più disponibili."
+    "retainedHint": "Queste fatture sono state eliminate dopo il periodo di conservazione. L’importo fatturato resta visibile dai dati di fatturazione; numero, data e pagamenti non sono più disponibili.",
+    "accountOtherBook": "Per {activities} è impostato un conto ricavi di un altro libro. Queste righe vengono registrate sul conto ricavi scelto qui."
   }
 }

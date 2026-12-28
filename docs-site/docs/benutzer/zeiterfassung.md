@@ -109,9 +109,11 @@ Freigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.
 
 Unter **Einstellungen › Zeit** (Recht **Zeiterfassung einrichten**):
 
-- **Tätigkeiten** mit Standard «verrechenbar», **Satz je Stunde** und **Ertragskonto** (nur mit Leserecht Finanzen
-  wählbar; ohne Wahl gilt das **Konto der Verrechnung**, das beim Verrechnen gewählt wird). Ein Ertragskonto gilt nur
-  für sein Buch: wird in einem anderen Buch verrechnet, bucht die Zeile auf das Konto der Verrechnung. Eine verwendete Tätigkeit lässt sich nur
+- **Tätigkeiten** mit Standard «verrechenbar», **Satz je Stunde** und **Ertragskonto** (wählbar nur mit **Finanzen
+  verwalten**, mit Leserecht Finanzen nur sichtbar; ohne Wahl gilt das **Konto der Verrechnung**, das beim Verrechnen gewählt wird). Ein Ertragskonto gilt nur
+  für sein Buch: wird in einem anderen Buch verrechnet, bucht die Zeile auf das Konto der Verrechnung, und die
+  Vorschau weist darauf hin. Ein Ertragskonto, das eine Tätigkeit verwendet, lässt sich im Kontenplan erst archivieren
+  oder löschen, wenn keine Tätigkeit mehr darauf zeigt. Eine verwendete Tätigkeit lässt sich nur
   archivieren. Über **Abweichende Sätze** gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer
   Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.
 - **Rundung**: **Viertelstunde** oder **6 Minuten**, je Eintrag kaufmännisch. Die Umstellung gilt für neu erfasste

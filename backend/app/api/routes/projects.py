@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -389,11 +389,20 @@ def set_project_status(
 def _close(db: Session, user: CurrentUser, project_id: uuid.UUID, payload: sch.ProjectClose, *, cancel: bool) -> sch.ProjectRead:
     _edit_access(user)
     project = _project_or_404(db, user, project_id)
+    savepoint = db.begin_nested()
     try:
         projects.close(db, user, project, cancel=cancel, reason=payload.reason, lock_version=payload.lock_version)
     except projects.ProjectError as exc:
-        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        savepoint.rollback()
         raise _error(exc) from exc
+    except DBAPIError as exc:
+        # Trigger hocx_project_close_time_check (HX006, Migration 2450): offene Zeit kam nach der Prüfung dazu (Weg
+        # ohne Sperre) - dieselbe 409 wie die Prüfung im Dienst statt 500 (Review N1); andere Fehler bleiben 500
+        savepoint.rollback()
+        if "project_time_open" in str(getattr(exc, "orig", exc)):
+            raise _error(projects.ProjectError("time_open", status=409)) from exc
+        raise
+    savepoint.commit()
     _commit(db, "Project could not be closed")
     return _respond(db, user, project)
 

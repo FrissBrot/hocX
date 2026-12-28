@@ -1272,9 +1272,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/time-markers/{marker_id}` | photos.read |
 | `PATCH /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/time/activities` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
-| `POST /api/time/activities` | time.manage · je nach Fall: finances.read · Feature time_tracking |
+| `POST /api/time/activities` | time.manage · je nach Fall: finances.manage · Feature finance, time_tracking |
 | `DELETE /api/time/activities/{activity_id}` | time.manage · Feature time_tracking |
-| `PUT /api/time/activities/{activity_id}` | time.manage · je nach Fall: finances.read · Feature time_tracking |
+| `PUT /api/time/activities/{activity_id}` | time.manage · je nach Fall: finances.manage · Feature finance, time_tracking |
 | `POST /api/time/activities/{activity_id}/archive` | time.manage · Feature time_tracking |
 | `GET /api/time/activities/{activity_id}/rates` | time.manage · Feature time_tracking |
 | `POST /api/time/activities/{activity_id}/rates` | time.manage · Feature time_tracking |

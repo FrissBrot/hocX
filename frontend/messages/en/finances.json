@@ -519,7 +519,8 @@
       "vat_rate_change_in_selection": "The VAT rate changed between the earliest and the latest item. Bill the items per rate period (cut-off date).",
       "too_many_items": "At most {max} items per draft - choose an earlier cut-off date.",
       "charge_has_history": "The item was in a cancelled invoice. Set it to «not billable» instead of deleting it."
-    }
+    },
+    "activity_account_in_use": "This account is the income account of an activity (Settings › Time). Choose a different account there first."
   },
   "locked": {
     "label": "Locked entry",
@@ -980,7 +981,8 @@
       "parent_kind_mismatch": "The group belongs to a different account type.",
       "parent_not_group": "The target is not a group.",
       "group_not_empty": "The group still contains accounts.",
-      "account_in_use": "This account already has entries – archive only."
+      "account_in_use": "This account already has entries – archive only.",
+      "activity_account_in_use": "This account is the income account of an activity (Settings › Time). Choose a different account there first."
     }
   },
   "books": {
@@ -3147,6 +3149,7 @@
     "billedRetainedHint": "{hours} · of which {amount} from deleted invoices",
     "retainedInvoices": "Invoices after the retention period",
     "notAvailable": "no longer available",
-    "retainedHint": "These invoices were deleted after the retention period. The billed amount stays visible from the billing records; number, date and payments are no longer available."
+    "retainedHint": "These invoices were deleted after the retention period. The billed amount stays visible from the billing records; number, date and payments are no longer available.",
+    "accountOtherBook": "{activities} has an income account from another book. These lines are posted to the income account chosen here."
   }
 }
