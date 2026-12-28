@@ -26,6 +26,7 @@ NOW = datetime(2026, 10, 11, 12, 0, tzinfo=timezone.utc)
 class _FakeRequest:
     def __init__(self, headers: dict[str, str] | None = None) -> None:
         self.headers = headers or {}
+        self.client = type("Client", (), {"host": "127.0.0.1"})()
 
 
 def _admin() -> CurrentAdmin:
@@ -799,3 +800,16 @@ def test_cgroup_available_with_only_system_slice_mounted(tmp_path, monkeypatch):
     (slice_dir / "cgroup.controllers").write_text("memory pids\n")
     (slice_dir / ("docker-" + "ab" * 32 + ".scope") / "memory.events").write_text("oom_kill 3\n")
     assert cgroup_oom.available() and cgroup_oom.oom_kill_count("abababababab") == 3
+
+
+def test_summary_endpoint_limits_wrong_token_attempts(clean_state, monkeypatch):
+    """Öffentlicher Token-Endpunkt: Fehlversuche je Quelle begrenzen (SECURITY-RULES 3.4)."""
+    calls: list[tuple[str, int, int]] = []
+    monkeypatch.setattr(system_status_routes, "enforce_rate_limit", lambda key, *, limit, period_seconds, fail_open=False: calls.append((key.split(":")[0], limit, period_seconds)))
+    monkeypatch.setattr(system_status_routes, "rate_limit_source", lambda request: "203.0.113.9")
+
+    with pytest.raises(HTTPException) as denied:
+        system_status_routes.system_status_summary(_FakeRequest(), token="falsch", db=clean_state)
+
+    assert denied.value.status_code == 401
+    assert calls == [("status-token-failed", system_status_routes.STATUS_TOKEN_FAILURES_PER_MINUTE, 60)]
