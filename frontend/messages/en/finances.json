@@ -2936,6 +2936,7 @@
     "vatDeclaredBadge": "as on the receipt",
     "discountLabel": "Cash discount (%)",
     "discountHelp": "The supplier’s cash discount terms, e.g. 2 % if paid within 10 days.",
+    "discountInvalid": "Enter the cash discount as a percentage from 0.01 to 20, e.g. 2 or 2.5.",
     "discountUntilLabel": "Discount until",
     "discountTerms": "{pct} % until {date}",
     "discountTaken": "Cash discount",
