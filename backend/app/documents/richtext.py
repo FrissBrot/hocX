@@ -33,10 +33,12 @@ _MD = MarkdownIt("commonmark", {"html": False}).enable("strikethrough")
 _MD_BREAKS = MarkdownIt("commonmark", {"html": False, "breaks": True}).enable("strikethrough")
 
 # Nackte Links im Text (wie frontend/lib/utils/autolink.ts): http(s)-URLs, «www.»-Adressen und
-# E-Mail-Adressen. Satzzeichen am Ende gehören nicht dazu (siehe _trim_link).
+# E-Mail-Adressen. Satzzeichen am Ende gehören nicht dazu (siehe _trim_link). Der lokale Teil ist auf
+# 64 Zeichen (RFC 5321) begrenzt: unbegrenzt suchte der Regex ab jedem Wortanfang bis ans Textende
+# nach dem «@» (quadratisch, ReDoS).
 _AUTOLINK = re.compile(
     r"(?P<url>\b(?:https?://|www\.)[^\s<>\"]+)"
-    r"|(?P<mail>\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b)"
+    r"|(?P<mail>\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b)"
 )
 _TRAILING = ".,;:!?'\"»«"
 
@@ -64,15 +66,19 @@ def safe_href(href: str | None) -> str | None:
 def _trim_link(candidate: str) -> str:
     """Satzzeichen am Ende abschneiden; eine schliessende Klammer nur, wenn sie keine öffnende
     im Link schliesst (Wikipedia-Links mit «(…)»)."""
-    while candidate:
-        last = candidate[-1]
+    # Linear: Ende per Index verschieben und die Klammern einmal zählen (nicht je Zeichen neu)
+    end = len(candidate)
+    opening, closing = candidate.count("("), candidate.count(")")
+    while end:
+        last = candidate[end - 1]
         if last in _TRAILING:
-            candidate = candidate[:-1]
-        elif last == ")" and candidate.count(")") > candidate.count("("):
-            candidate = candidate[:-1]
+            end -= 1
+        elif last == ")" and closing > opening:
+            closing -= 1
+            end -= 1
         else:
             break
-    return candidate
+    return candidate[:end]
 
 
 def find_links(text: str) -> list[tuple[int, int, str]]:

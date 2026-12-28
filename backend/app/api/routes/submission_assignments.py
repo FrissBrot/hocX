@@ -79,6 +79,13 @@ def _ensure_file_level(db: Session, user: CurrentUser, stored_file: StoredFile) 
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
 
 
+def _ensure_files_level(db: Session, user: CurrentUser, stored_files) -> None:
+    """Wie _ensure_file_level für mehrere Dateien: Löschen verlangt dieselbe Sicht wie Lesen, sonst
+    löschte (und nennte) eine Person mit submissions.manage Dateien über ihrer Clearance blind."""
+    for stored_file in stored_files:
+        _ensure_file_level(db, user, stored_file)
+
+
 def _visible_elements(db: Session, user: CurrentUser, elements: list) -> list:
     """Dateien über der Clearance aus den Abgabefeldern entfernen (Namen, Zählung, ZIP)."""
     from app.services import content_access
@@ -403,6 +410,8 @@ def patch_assignment(
 def _delete_assignment_with_files(db: Session, current: SubmissionAssignment, user: CurrentUser, delete_file_ids: set[uuid.UUID] | None) -> DeletionResultRead:
     """Gemeinsamer Ablauf von DELETE (alle Dateien) und POST …/delete (Auswahl) - PRIV-003."""
     assignment_id, title = current.id, current.title
+    # Dateien über der eigenen Clearance (Klassifizierung K5) wären sonst blind mitgelöscht
+    _ensure_files_level(db, user, [item.stored_file for item in deletion_service.assignment_preview(db, current)])
     try:
         result = deletion_service.delete_assignment(db, current, delete_file_ids=delete_file_ids, actor_user_id=user.user_id, file_service=file_service)
     except SQLAlchemyError as exc:
@@ -424,7 +433,8 @@ def preview_assignment_deletion(
     """Eingereichte Dateien und Galeriefotos der Abgabe für den Lösch-Dialog (PRIV-003)."""
     require_permission(user, P.SUBMISSIONS_MANAGE)
     current = _get_assignment_or_404(db, assignment_id, user)
-    return deletion_service.preview_read(deletion_service.assignment_preview(db, current))
+    files = [item for item in deletion_service.assignment_preview(db, current) if file_classification.file_allows(db, user, item.stored_file.id)]
+    return deletion_service.preview_read(files)
 
 
 @router.post("/submission-assignments/{assignment_id}/delete", response_model=DeletionResultRead)
@@ -486,6 +496,7 @@ def delete_submission_upload(
     require_permission(user, P.SUBMISSIONS_MANAGE)
     upload = _lock_upload_or_404(db, _get_own_upload_or_404(db, upload_id, user))
     rows = [(upload_file, stored_file) for upload_file, stored_file in service.repository.list_upload_files(db, upload_id=upload.id)]
+    _ensure_files_level(db, user, [stored_file for _upload_file, stored_file in rows])
     upload_internal_id = upload.id
     try:
         if rows:
@@ -514,6 +525,7 @@ def delete_submission_file(
     rows = [(upload_file, stored_file) for upload_file, stored_file in service.repository.list_upload_files(db, upload_id=upload.id) if stored_file.public_id == file_id]
     if not rows:
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    _ensure_files_level(db, user, [stored_file for _upload_file, stored_file in rows])
     upload_internal_id = upload.id
     try:
         deleted = deletion_service.delete_submission_files(db, rows, file_service=file_service)

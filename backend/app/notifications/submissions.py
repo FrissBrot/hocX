@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.features_generated import F
@@ -33,7 +33,11 @@ def managers(db: Session, tenant_id: int) -> list[int]:
         .join(TenantRole, TenantRole.id == UserRole.role_id)
         .join(Participant, Participant.id == UserRole.user_id)
         .outerjoin(TenantRolePermission, TenantRolePermission.role_id == TenantRole.id)
-        .where(UserRole.tenant_id == tenant_id, TenantRole.tenant_id == tenant_id, Participant.is_active.is_(True))
+        .where(
+            UserRole.tenant_id == tenant_id, TenantRole.tenant_id == tenant_id, Participant.is_active.is_(True),
+            # befristete Zuweisung (1.18): abgelaufen = kein Recht mehr, also kein Empfänger
+            or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),
+        )
     ).all()
     keys: dict[int, list[str]] = {}
     systems: dict[int, list[str | None]] = {}
