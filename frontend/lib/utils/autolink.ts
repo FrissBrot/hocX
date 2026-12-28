@@ -4,22 +4,32 @@
 
 export type FoundLink = { from: number; to: number; href: string };
 
-const AUTOLINK = /(\b(?:https?:\/\/|www\.)[^\s<>"]+)|(\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b)/g;
+// Lokaler Teil höchstens 64 Zeichen (RFC 5321): unbegrenzt suchte die Regex ab jedem Wortanfang bis ans
+// Textende nach dem «@» (quadratisch, hängt den Tab bei langen Texten wie «a.a.a.…»).
+const AUTOLINK = /(\b(?:https?:\/\/|www\.)[^\s<>"]+)|(\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b)/g;
 const TRAILING = ".,;:!?'\"»«";
 
 function trimLink(candidate: string): string {
-  let value = candidate;
-  while (value) {
-    const last = value[value.length - 1];
+  // Linear: Ende per Index verschieben und die Klammern einmal zählen (nicht je Zeichen neu)
+  let end = candidate.length;
+  let opening = 0;
+  let closing = 0;
+  for (const char of candidate) {
+    if (char === "(") opening += 1;
+    else if (char === ")") closing += 1;
+  }
+  while (end > 0) {
+    const last = candidate[end - 1];
     if (TRAILING.includes(last)) {
-      value = value.slice(0, -1);
-    } else if (last === ")" && (value.match(/\)/g)?.length ?? 0) > (value.match(/\(/g)?.length ?? 0)) {
-      value = value.slice(0, -1);
+      end -= 1;
+    } else if (last === ")" && closing > opening) {
+      closing -= 1;
+      end -= 1;
     } else {
       break;
     }
   }
-  return value;
+  return candidate.slice(0, end);
 }
 
 export function findLinks(text: string): FoundLink[] {
