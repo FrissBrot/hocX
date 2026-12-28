@@ -155,7 +155,7 @@ _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_ass
                   "v_assistant_finance_dunning",
                   # 1.19 B0 (Migration finance_archive): Finanz-Archiv je Jahr und Kategorie
                   "v_assistant_finance_archive",
-                  # 1.20 K13 (Migration 3030): Auslagen ohne Texte, Belege, IBAN
+                  # 1.20 K13 (Migration 3040): Auslagen ohne Texte, Belege, IBAN
                   "v_assistant_expense_claim")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering

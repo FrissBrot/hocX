@@ -158,6 +158,13 @@
         "writer"
       ]
     },
+    "POST /api/assistant/import/list/analyze": {
+      "handler": "assistant.assistant_import_list",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/assistant/import/members/analyze": {
       "handler": "member_import.analyze_member_import",
       "allowed": [
@@ -4067,6 +4074,20 @@
         "writer"
       ]
     },
+    "POST /api/list-import-batches/{batch_id}/undo": {
+      "handler": "lists.undo_list_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/list-import-batches/{batch_id}/undo-preview": {
+      "handler": "lists.preview_list_import_undo",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/lists": {
       "handler": "lists.list_definitions",
       "allowed": [
@@ -4186,6 +4207,13 @@
         "writer"
       ]
     },
+    "GET /api/lists/{list_definition_id}/import-batches": {
+      "handler": "lists.list_list_import_batches",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/lists/{list_definition_id}/import-format": {
       "handler": "lists.get_list_import_format",
       "allowed": [
@@ -4213,6 +4241,16 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/source-files": {
+      "handler": "lists.list_source_files",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/lists/{list_id}/assignments/history": {

@@ -713,7 +713,25 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#33",
+   "id": "assistent#listen-import#33",
+   "page": "benutzer/assistent/",
+   "anchor": "listen-import",
+   "page_title": "KI-Assistent",
+   "heading": "Listen importieren",
+   "text": "Mit dem Ziel Listen (über der Eingabe, nachdem du etwas angehängt hast) macht der Assistent aus einer\nExcel- oder CSV-Datei, einem Foto einer Tabelle oder einem eingefügten Text (z. B. aus Excel kopiert)\neinen Vorschlag für eine neue Liste. Über die Büroklammer wählt Tabelle aus «Dateien» eine Datei,\ndie schon unter Dateien liegt.\n- hocX liest die Tabelle selbst, ohne KI und ohne Kontingent – Fotos mit der Texterkennung in hocX. Das\n Bild verlässt hocX nie.\n- Die Karte Importvorschlag: Liste zeigt Einträge und Spalten mit dem vorgeschlagenen Typ. Vorschau\n öffnen öffnet auf der Seite Listen den gewohnten Dialog Neue Liste aus Datei; erst dort legst du\n die Liste an (oder ergänzt eine Liste, in die die Datei schon übernommen wurde). Das Ergebnis erscheint\n als Karte mit Liste öffnen und Rückgängig (30 Tage, siehe Listen).\n- Mit KI deuten (nur wenn die Organisation es eingeschaltet hat): Lassen die Regeln eine Spalte als\n Text, die nach Zahl oder Datum aussieht, bietet die Karte die KI an. Sie sieht nur die Spaltentitel und\n die Form der Werte, keine Inhalte, und schlägt nur Text, Zahl, Datum, Ja/Nein oder Auswahl vor.\n Listen mit Personen (eine Personenspalte, Kontaktangaben oder he",
+   "part": 0
+  },
+  {
+   "id": "assistent#listen-import#34",
+   "page": "benutzer/assistent/",
+   "anchor": "listen-import",
+   "page_title": "KI-Assistent",
+   "heading": "Listen importieren",
+   "text": "ikle Spaltentitel wie Telefon oder\n Geburtsdatum) deutet hocX nur selbst.\n- Recht wie beim Termin-Import: Assistent benutzen und Termine bearbeiten.",
+   "part": 1
+  },
+  {
+   "id": "assistent#einschalten#35",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -722,7 +740,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#34",
+   "id": "assistent#einschalten#36",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -731,7 +749,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#35",
+   "id": "assistent#kontingent#37",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -740,7 +758,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#36",
+   "id": "assistent#pakete#38",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -749,7 +767,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#37",
+   "id": "assistent#pakete#39",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -758,7 +776,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#38",
+   "id": "assistent#monatsgrenze#40",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -767,7 +785,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#39",
+   "id": "assistent#datenschutz#41",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -776,7 +794,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#40",
+   "id": "assistent#datenschutz#42",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -785,7 +803,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#41",
+   "id": "assistent#datenschutz#43",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -794,7 +812,7 @@
    "part": 2
   },
   {
-   "id": "assistent#datenschutz#42",
+   "id": "assistent#datenschutz#44",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -1550,7 +1568,16 @@
    "part": 0
   },
   {
-   "id": "dateien#gut-zu-wissen#14",
+   "id": "dateien#als-liste#14",
+   "page": "benutzer/dateien/",
+   "anchor": "als-liste",
+   "page_title": "Dateien und Dokumente",
+   "heading": "Tabelle als Liste übernehmen",
+   "text": "Bei Excel- und CSV-Dateien (auch .xls und .ods) zeigt das Datei-Detail In hocX übernehmen: daraus wird\neine hocX-Liste (Blatt und Kopfzeile wählbar, mit Vorschau). Die Datei bleibt unverändert, bekommt den Tag\nIn hocX übernommen und unter Verknüpfungen die Liste. Solange eine Tabelle noch nicht übernommen ist,\nsteht im Detail der Hinweis Als hocX-Liste übernehmen?; Nicht mehr anzeigen stellt ihn für dich ab.\nEinzelheiten unter Listen.",
+   "part": 0
+  },
+  {
+   "id": "dateien#gut-zu-wissen#15",
    "page": "benutzer/dateien/",
    "anchor": "gut-zu-wissen",
    "page_title": "Dateien und Dokumente",
@@ -3989,7 +4016,34 @@
    "part": 1
   },
   {
-   "id": "listen#datentypen#4",
+   "id": "listen#aus-dateien#4",
+   "page": "benutzer/listen/",
+   "anchor": "aus-dateien",
+   "page_title": "Listen",
+   "heading": "Aus «Dateien» übernehmen",
+   "text": "Eine Excel- oder CSV-Datei, die schon unter Dateien liegt, muss nicht neu hochgeladen werden:\nim Datei-Detail führt In hocX übernehmen zu Neue Liste aus Datei mit dieser Datei. hocX liest sie mit\ndeinen Rechten (wie beim Öffnen), in derselben abgeschotteten Umgebung und ohne KI. Auch ältere Formate\n(.xls, .ods) gehen: hocX wandelt sie beim Hochladen in eine Tabelle um; bei älteren Dateien erscheint\neinmal wird umgewandelt …, die Vorschau folgt dann von selbst.\n- Die Datei bleibt, wie sie ist. Sie bekommt den Tag In hocX übernommen und unter\n Verknüpfungen die Liste. Die Liste zeigt neben ihrem Namen Übernommen aus …. Nach der Übernahme\n gilt die Liste; die Datei ist eine Momentaufnahme, nichts wird zurück in die Datei geschrieben.\n- Tabellenblatt und Kopfzeile ist Zeile: Hat die Datei mehrere Blätter, wählst du eines (je\n Übernahme ein Blatt). Titel oder Stand-Angaben über der Tabelle überspringt hocX und schlägt die\n Kopfzeile vor; mit Vorschlag Zeile … verwenden kommst du zum Vorschlag zurück.\n- Das wird nicht übernommen: hocX nennt Formeln (übernommen wird der berechnete Wert; Formeln ohne\n gespeichertes Ergebnis bleiben leer), verbundene Zellen (der Wert steht nur in der ersten",
+   "part": 0
+  },
+  {
+   "id": "listen#aus-dateien#5",
+   "page": "benutzer/listen/",
+   "anchor": "aus-dateien",
+   "page_title": "Listen",
+   "heading": "Aus «Dateien» übernehmen",
+   "text": " Zeile),\n Prozent- und Währungsformate (als Zahl). Formatierung, Farben, Kommentare und Diagramme bleiben in der\n Datei.\n- Ziel: Sieht die Tabelle wie eine Terminliste aus (Datum und Titel), schlägt hocX Als Termine\n übernehmen vor (der Termin-Import mit derselben Datei). Bei Vorname/Nachname verweist\n hocX auf den Import unter Mitglieder, bei Buchhaltungsdaten auf Finanzen.\n- Schon übernommen: Wurde die Datei schon in eine Liste übernommen, steht das oben mit Einträge\n ergänzen (der Import in diese Liste) – oder du legst darunter eine weitere Liste an.\n- Einstufung: Eine Liste aus einer vertraulichen Datei wird selbst vertraulich. In eine tiefer\n eingestufte Liste lassen sich Einträge aus einer vertraulichen Datei nicht ergänzen; Fehlerzeilen\n gibt es für vertrauliche Dateien nicht als Download.\nUnter Dateien erscheint an einer Tabelle, die noch nicht übernommen ist, der Hinweis Als\nhocX-Liste übernehmen?; Nicht mehr anzeigen stellt ihn für dich ab.",
+   "part": 1
+  },
+  {
+   "id": "listen#import-rueckgaengig#6",
+   "page": "benutzer/listen/",
+   "anchor": "import-rueckgaengig",
+   "page_title": "Listen",
+   "heading": "Importe rückgängig machen",
+   "text": "Jeder Import in eine Liste (neue Liste aus Datei, Importieren, über den Assistenten) wird als Import\nfestgehalten. Im Aktionsmenü der Liste zeigt Importe die letzten Importe mit Herkunft (bei einer Datei\naus Dateien mit ihrem Namen). Innerhalb von 30 Tagen macht Rückgängig einen Import rückgängig:\ngelöscht werden nur angelegte Einträge, die seither nicht geändert und nicht verknüpft wurden (z. B. als\nVerantwortliche in einem Protokoll). Über die Schlüsselspalte aktualisierte Einträge und neu angelegte\nPersonen bleiben; die Rückfrage nennt beides vorher.",
+   "part": 0
+  },
+  {
+   "id": "listen#datentypen#7",
    "page": "benutzer/listen/",
    "anchor": "datentypen",
    "page_title": "Listen",
@@ -3998,7 +4052,7 @@
    "part": 0
   },
   {
-   "id": "listen#datentypen#5",
+   "id": "listen#datentypen#8",
    "page": "benutzer/listen/",
    "anchor": "datentypen",
    "page_title": "Listen",
@@ -4007,7 +4061,7 @@
    "part": 1
   },
   {
-   "id": "listen#umwandeln#6",
+   "id": "listen#umwandeln#9",
    "page": "benutzer/listen/",
    "anchor": "umwandeln",
    "page_title": "Listen",
@@ -4016,7 +4070,7 @@
    "part": 0
   },
   {
-   "id": "listen#umwandeln#7",
+   "id": "listen#umwandeln#10",
    "page": "benutzer/listen/",
    "anchor": "umwandeln",
    "page_title": "Listen",
@@ -4025,7 +4079,7 @@
    "part": 1
   },
   {
-   "id": "listen#optionen#8",
+   "id": "listen#optionen#11",
    "page": "benutzer/listen/",
    "anchor": "optionen",
    "page_title": "Listen",
@@ -4034,7 +4088,7 @@
    "part": 0
   },
   {
-   "id": "listen#pflicht#9",
+   "id": "listen#pflicht#12",
    "page": "benutzer/listen/",
    "anchor": "pflicht",
    "page_title": "Listen",
@@ -4043,7 +4097,7 @@
    "part": 0
   },
   {
-   "id": "listen#summen#10",
+   "id": "listen#summen#13",
    "page": "benutzer/listen/",
    "anchor": "summen",
    "page_title": "Listen",
@@ -4052,7 +4106,7 @@
    "part": 0
   },
   {
-   "id": "listen#verknuepfen#11",
+   "id": "listen#verknuepfen#14",
    "page": "benutzer/listen/",
    "anchor": "verknuepfen",
    "page_title": "Listen",
@@ -4061,7 +4115,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#12",
+   "id": "listen#darstellung#15",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -4070,7 +4124,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#13",
+   "id": "listen#darstellung#16",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -4079,7 +4133,7 @@
    "part": 1
   },
   {
-   "id": "listen#abgaben#14",
+   "id": "listen#abgaben#17",
    "page": "benutzer/listen/",
    "anchor": "abgaben",
    "page_title": "Listen",
@@ -4088,7 +4142,7 @@
    "part": 0
   },
   {
-   "id": "listen#historisch#15",
+   "id": "listen#historisch#18",
    "page": "benutzer/listen/",
    "anchor": "historisch",
    "page_title": "Listen",
@@ -4097,7 +4151,7 @@
    "part": 0
   },
   {
-   "id": "listen#export#16",
+   "id": "listen#export#19",
    "page": "benutzer/listen/",
    "anchor": "export",
    "page_title": "Listen",
@@ -4106,7 +4160,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#17",
+   "id": "listen#import#20",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -4115,7 +4169,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#18",
+   "id": "listen#import#21",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -4124,7 +4178,7 @@
    "part": 1
   },
   {
-   "id": "listen#fehlerzeilen#19",
+   "id": "listen#fehlerzeilen#22",
    "page": "benutzer/listen/",
    "anchor": "fehlerzeilen",
    "page_title": "Listen",
@@ -4133,7 +4187,7 @@
    "part": 0
   },
   {
-   "id": "listen#gruppen-statistik#20",
+   "id": "listen#gruppen-statistik#23",
    "page": "benutzer/listen/",
    "anchor": "gruppen-statistik",
    "page_title": "Listen",
@@ -4142,7 +4196,7 @@
    "part": 0
   },
   {
-   "id": "listen#profil#21",
+   "id": "listen#profil#24",
    "page": "benutzer/listen/",
    "anchor": "profil",
    "page_title": "Listen",
@@ -4151,7 +4205,7 @@
    "part": 0
   },
   {
-   "id": "listen#nachfolge-verlauf#22",
+   "id": "listen#nachfolge-verlauf#25",
    "page": "benutzer/listen/",
    "anchor": "nachfolge-verlauf",
    "page_title": "Listen",
@@ -4160,7 +4214,7 @@
    "part": 0
   },
   {
-   "id": "listen#klassifizierung#23",
+   "id": "listen#klassifizierung#26",
    "page": "benutzer/listen/",
    "anchor": "klassifizierung",
    "page_title": "Listen",
@@ -4169,7 +4223,7 @@
    "part": 0
   },
   {
-   "id": "listen#klassifizierung#24",
+   "id": "listen#klassifizierung#27",
    "page": "benutzer/listen/",
    "anchor": "klassifizierung",
    "page_title": "Listen",
@@ -4178,7 +4232,7 @@
    "part": 1
   },
   {
-   "id": "listen#lesekreise#25",
+   "id": "listen#lesekreise#28",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -4187,7 +4241,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#26",
+   "id": "listen#loeschen#29",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",

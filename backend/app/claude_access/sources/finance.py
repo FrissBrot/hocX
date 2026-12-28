@@ -671,7 +671,7 @@ def finance_archive(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = N
     ]
 
 
-# --- Auslagen (1.20 K13, Sicht v_assistant_expense_claim aus Migration 3030) -------------------------------------
+# --- Auslagen (1.20 K13, Sicht v_assistant_expense_claim aus Migration 3040) -------------------------------------
 
 @dataclass(frozen=True)
 class ExpenseClaimRow:
