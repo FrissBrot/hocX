@@ -24,9 +24,9 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
+import { swissTodayIso } from "@/lib/submissions/outstanding";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
-import { swissDateToday } from "@/lib/utils/participant-membership";
 import type {
   FinanceBook,
   FinanceProjectOption,
@@ -55,8 +55,9 @@ function durationText(minutes: number, t: (key: string, values?: Record<string, 
   return t("projectBilling.duration", { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 }
 
-function todayIso(): string {
-  return swissDateToday();
+/** Heute als Schweizer Kalendertag (nicht der UTC-Tag, der nach Mitternacht noch der Vortag ist). */
+export function todayIso(now: Date = new Date()): string {
+  return swissTodayIso(now);
 }
 
 function accountLabel(account: LedgerAccountNode): string {

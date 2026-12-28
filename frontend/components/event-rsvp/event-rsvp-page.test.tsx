@@ -110,4 +110,14 @@ describe("EventRsvpPage", () => {
     expect(screen.queryByRole("button", { name: "Antwort ändern" })).toBeNull();
     expect(screen.getByText("Du bist angemeldet.")).toBeInTheDocument();
   });
+
+  it("zu viele Abrufe beim Öffnen: Meldung statt endlosem «Lädt»", async () => {
+    window.history.replaceState(null, "", "/termin#token=abc123abc123");
+    apiFetch.mockRejectedValue(new ApiError("limit", "backend", 429, { code: "rate_limited", message: "x" }));
+    await act(async () => {
+      render(<EventRsvpPage />);
+    });
+    expect(screen.queryByText("Termin wird geladen …")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Zu viele Versuche. Bitte warte ein paar Minuten.");
+  });
 });

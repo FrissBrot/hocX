@@ -75,6 +75,9 @@ AGENDA_DAYS = 28
 # Widgets «Meine Pendenzen» / «Termine & Fristen» (Design 6accd39c2348, 1.13): die Grösse L/XL zeigt
 # mehr Zeilen als M, darum liefern beide etwas mehr als LIST_LIMIT; das Frontend kürzt je Grösse
 TODOS_LIMIT = 8
+PROTOCOL_WIDGET_LIMIT = 200  # Protokolle je Status für «Entwürfe» und «Zu genehmigen»
+TODO_PAGE = 200  # Zeilen je Abruf der eigenen Pendenzen
+TODO_MAX_PAGES = 10  # Obergrenze: 2000 Pendenzen je Person
 AGENDA_LIMIT = 10
 # «Einnahmen und Ausgaben»: aktuelles Geschäftsjahr (Periode des Hauptzyklus), ohne Hauptzyklus
 # die letzten CHART_FALLBACK_MONTHS Monate bis heute
@@ -306,7 +309,14 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     # das Recht brauchen (Nutzerentscheid 1.12.2)
     if not user.can(P.MEETINGS_READ) and not user.can(P.TODOS_COMPLETE_OWN):
         return {"items": [], "open": 0, "overdue": 0, "empty": True, "restricted": True}
-    rows = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=0, limit=200, db=db, user=user))
+    # Die Liste ordnet offene Pendenzen vor erledigte: weitere Seiten nur, solange die letzte Zeile der
+    # vollen Seite noch offen ist, sonst zählte das Widget nur die ersten TODO_PAGE (Zähler/Überfällige)
+    rows: list[dict[str, Any]] = []
+    for page in range(TODO_MAX_PAGES):
+        chunk = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=page * TODO_PAGE, limit=TODO_PAGE, db=db, user=user))
+        rows.extend(chunk)
+        if len(chunk) < TODO_PAGE or chunk[-1].get("todo_status_code") in ("done", "cancelled"):
+            break
     today = swiss_today().isoformat()
     open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
@@ -496,15 +506,10 @@ def _myfines(db: Session, user: CurrentUser) -> dict[str, Any]:
         # Protokollnummer/-datum nur aus lesbaren Protokollen (1.12.2, B-10)
         protocol_scope=AccessService().protocol_read_scope(db, user),
     ))
-    return {"items": rows[:LIST_LIMIT], "count": len(rows), "totals": _totals(rows), "empty": not rows}
-
-
-def _totals(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    totals: dict[str, float] = {}
-    for row in rows:
-        label = row.get("currency_label") or ""
-        totals[label] = totals.get(label, 0.0) + float(row.get("amount") or 0)
-    return [{"currency_label": label, "amount": round(amount, 2)} for label, amount in totals.items()]
+    # Anzahl und Summe über alle offenen Bussen der Person (serverseitig), nicht aus der Seite der Liste
+    summary = FinesRepository().open_fines_summary(db, user.current_tenant_id, user_id=user.user_id)
+    totals = [{"currency_label": row["currency_label"], "amount": round(float(row["amount"] or 0), 2)} for row in summary["totals"]]
+    return {"items": rows[:LIST_LIMIT], "count": summary["count"], "totals": totals, "empty": not summary["count"]}
 
 
 def _fines(db: Session, user: CurrentUser) -> dict[str, Any]:
@@ -603,8 +608,13 @@ def _protocols(db: Session, user: CurrentUser, statuses: tuple[str, ...]) -> lis
     from app.api.routes import protocols as protocol_routes
     from app.schemas.protocol import ProtocolRead
 
-    rows = _dump(list[ProtocolRead], _call(protocol_routes.list_protocols, q=None, status_filter=None, skip=0, limit=60, db=db, user=user))
-    picked = [row for row in rows if row.get("status") in statuses]
+    # Je Status abfragen: die Liste ordnet nach Anlage-Reihenfolge, ein Filter erst danach übersähe
+    # (und zählte nicht) ältere Protokolle hinter den 60 neuesten (z. B. eine vergessene Genehmigung)
+    picked = [
+        row
+        for status in statuses
+        for row in _dump(list[ProtocolRead], _call(protocol_routes.list_protocols, q=None, status_filter=status, skip=0, limit=PROTOCOL_WIDGET_LIMIT, db=db, user=user))
+    ]
     picked.sort(key=lambda row: str(row.get("protocol_date") or ""))
     return [
         {"id": row["id"], "title": row.get("title") or row.get("protocol_number"), "protocol_number": row.get("protocol_number"),

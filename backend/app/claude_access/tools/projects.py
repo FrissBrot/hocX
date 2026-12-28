@@ -7,7 +7,7 @@ ersetzt ANON wie überall), **vertrauliche** Projekte - nur bei bestätigter Fra
 Platzhalter «[Projekt n]» (``Pseudonymizer.project``). Leitung/Stellvertretung als «[Person n]», Kunde nur mit
 «Geschäftspartner ansehen» (Lesenachweis) als Platzhalter. Beträge der Kostenstelle nur mit Leserecht Finanzen,
 eingeschalteten Finanzzahlen der Organisation und Buchhaltung (wie die App), immer als «[Betrag n]»; hocX rechnet.
-Keine Zeiterfassung (PR-03).
+Eigene Zeiterfassung: ``time_mine`` in ``tools/my_time.py`` (nie fremde Zeiten).
 """
 from __future__ import annotations
 

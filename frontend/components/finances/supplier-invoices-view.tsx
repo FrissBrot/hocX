@@ -30,9 +30,10 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { loadPostingAccounts } from "@/lib/finances/posting-accounts";
+import { parseDiscountBp } from "@/lib/finances/supplier-discount";
+import { swissTodayIso } from "@/lib/submissions/outstanding";
 import { parseAmountToRappen } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
-import { swissDateToday } from "@/lib/utils/participant-membership";
 import type {
   FinanceAccount,
   InputVatReport,
@@ -94,8 +95,9 @@ function nextDayIso(iso: string): string {
   return next.toISOString().slice(0, 10);
 }
 
-function todayIso(): string {
-  return swissDateToday();
+/** Heute als Schweizer Kalendertag (nicht der UTC-Tag, der nach Mitternacht noch der Vortag ist). */
+export function todayIso(now: Date = new Date()): string {
+  return swissTodayIso(now);
 }
 
 export function SupplierStatusBadge({ status, inOrder, approved, fourEyes }: {
@@ -582,7 +584,9 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
     setScanState("idle");
   }
 
-  const discountBp = discountPct.trim() ? Math.round(Number(discountPct.replace(",", ".")) * 100) || null : null;
+  const parsedDiscount = parseDiscountBp(discountPct);
+  const discountInvalid = parsedDiscount === undefined;
+  const discountBp = parsedDiscount ?? null;
   // Berechnete Vorsteuer je Satz-Code wie der Server (Brutto × Satz / (100 % + Satz), kaufmännisch auf den Rappen)
   const vatCodes = [...new Set(lines.map((line) => line.vat).filter(Boolean))];
   const computedVat = (code: string): number | null => {
@@ -649,7 +653,7 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
   }
 
   const canSave = !!partner && lines.every((line) => line.description.trim() && line.account && (parseAmountToRappen(line.amount) ?? 0) > 0)
-    && (!discountBp || !!discountUntil);
+    && !discountInvalid && (!discountBp || !!discountUntil);
   const mark = (key: keyof Suggested) => (suggested[key] ? <Badge variant="info">{t("supplierInvoices.suggestion")}</Badge> : null);
   const updateLine = (key: string, patch: Partial<LineDraft>) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -851,8 +855,11 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
           <div className="si-form-grid">
             <label className="field-stack">
               <span className="field-label">{t("supplierInvoices.discountLabel")}</span>
-              <input value={discountPct} inputMode="decimal" className="num" placeholder="2" onChange={(e) => setDiscountPct(e.target.value)} />
-              <span className="field-help">{t("supplierInvoices.discountHelp")}</span>
+              <input value={discountPct} inputMode="decimal" className="num" placeholder="2" onChange={(e) => setDiscountPct(e.target.value)}
+                     aria-invalid={discountInvalid || undefined} aria-describedby="si-discount-pct-help" />
+              <span className={discountInvalid ? "field-error" : "field-help"} id="si-discount-pct-help">
+                {discountInvalid ? t("supplierInvoices.discountInvalid") : t("supplierInvoices.discountHelp")}
+              </span>
             </label>
             <label className="field-stack">
               <span className="field-label">{t("supplierInvoices.discountUntilLabel")}</span>

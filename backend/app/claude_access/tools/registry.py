@@ -97,7 +97,7 @@ def tool(*, name: str, title: str, description: str, input_model: type[BaseModel
 def load_all() -> dict[str, ToolSpec]:
     """Importiert alle Werkzeugmodule (registriert sie) und liefert die Registry (alle Kanäle)."""
     from app.claude_access.tools import (  # noqa: F401
-        events, finance, files, lists, overview, people, photos, projects, protocols, stats, submissions, todos,
+        events, finance, files, lists, my_time, overview, people, photos, projects, protocols, stats, submissions, todos,
     )
 
     return TOOLS

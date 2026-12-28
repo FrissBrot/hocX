@@ -187,7 +187,10 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
         category_tones = ["success", "neutral"]
         series = [ChartSeries(label_key="chart.count", values=[done_count, open_count])]
     elif chart in ("groups_sessions", "groups_avg"):
-        groups = stats.aggregate_group_rows(stats.fetch_group_session_rows(ctx.db, ctx.tenant_id, bounds), params.cycle_key)
+        groups = stats.aggregate_group_rows(
+            stats.fetch_group_session_rows(ctx.db, ctx.tenant_id, bounds, per_cycle=bool(params.cycle_key and params.cycle_key != "all")),
+            params.cycle_key,
+        )
         categories = [group["name"] for group in groups]
         horizontal = True
         if chart == "groups_sessions":

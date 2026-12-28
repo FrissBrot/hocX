@@ -17,7 +17,7 @@ import { LONG_RUNNING_TIMEOUT_MS, browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { useToast } from "@/contexts/toast-context";
 import { useConfirm } from "@/contexts/confirm-context";
-import { parseAmountInput } from "@/lib/utils/amount";
+import { parseFeeRappen, parseThresholdRappen } from "@/lib/finances/reminder-fees";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type {
   BankImport,
@@ -452,14 +452,10 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   const [thresholdText, setThresholdText] = useState(
     draft.overpayment_threshold_rappen ? (draft.overpayment_threshold_rappen / 100).toFixed(2) : ""
   );
-  const thresholdRappen = (value: string) => {
-    const amount = parseAmountInput(value);
-    return amount === null ? 0 : Math.max(0, Math.min(10_000, Math.round(amount * 100)));
-  };
-  const feeRappen = (value: string) => {
-    const amount = parseAmountInput(value);
-    return amount === null ? 0 : Math.max(0, Math.min(100_000, Math.round(amount * 20) * 5));  // auf 5 Rappen (Zahlbetrag/QR)
-  };
+  const feeInvalid = (i: number) => parseFeeRappen(feeTexts[i] ?? "") === null;
+  const thresholdInvalid = parseThresholdRappen(thresholdText) === null;
+  // Ungültiges nicht still zu 0 machen: Speichern bleibt gesperrt, bis alle Felder stimmen
+  const settingsInvalid = Array.from({ length: stages }, (_, i) => feeInvalid(i)).some(Boolean) || thresholdInvalid;
   function setDay(index: number, value: number) {
     const days = [...draft.reminder_after_days];
     days[index] = value;
@@ -467,14 +463,14 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
   }
   function submit() {
     const days = Array.from({ length: stages }, (_, i) => draft.reminder_after_days[i] ?? defaults[i]).sort((a, b) => a - b);
-    const fees = Array.from({ length: stages }, (_, i) => feeRappen(feeTexts[i] ?? ""));
+    const fees = Array.from({ length: stages }, (_, i) => parseFeeRappen(feeTexts[i] ?? "") ?? 0);
     onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText), reminder_fees_rappen: fees,
-      overpayment_threshold_rappen: thresholdRappen(thresholdText) });
+      overpayment_threshold_rappen: parseThresholdRappen(thresholdText) ?? 0 });
     onClose();
   }
   return (
     <Modal open={open} title={t("bank.settingsTitle")} onClose={onClose}
-      footer={canWrite ? <button type="button" className="button-primary" onClick={submit}>{t("bank.save")}</button> : undefined}>
+      footer={canWrite ? <button type="button" className="button-primary" onClick={submit} disabled={settingsInvalid}>{t("bank.save")}</button> : undefined}>
       <div className="bank-settings">
         <Switch
           checked={draft.bank_match_mode === "auto"}
@@ -514,16 +510,16 @@ function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
           {Array.from({ length: stages }, (_, i) => (
             <label key={`fee-${i}`} className="field-stack">
               <span className="field-label">{t("bank.stageFee", { kind: t(`bank.stageKind.${stageKind(i + 1, stages)}`) })}</span>
-              <input inputMode="decimal" value={feeTexts[i] ?? ""} placeholder="0.00" disabled={!canWrite}
+              <input inputMode="decimal" value={feeTexts[i] ?? ""} placeholder="0.00" disabled={!canWrite} aria-invalid={feeInvalid(i) || undefined}
                 onChange={(e) => setFeeTexts(feeTexts.map((v, k) => (k === i ? e.target.value : v)))}
-                onBlur={() => setFeeTexts(feeTexts.map((v, k) => (k === i ? (feeRappen(v) ? (feeRappen(v) / 100).toFixed(2) : "") : v)))} />
+                onBlur={() => setFeeTexts(feeTexts.map((v, k) => (k === i ? (parseFeeRappen(v) ? ((parseFeeRappen(v) ?? 0) / 100).toFixed(2) : parseFeeRappen(v) === 0 ? "" : v) : v)))} />
             </label>
           ))}
           <label className="field-stack">
             <span className="field-label">{t("bank.overpaymentThreshold")}</span>
-            <input inputMode="decimal" value={thresholdText} placeholder="0.00" disabled={!canWrite}
+            <input inputMode="decimal" value={thresholdText} placeholder="0.00" disabled={!canWrite} aria-invalid={thresholdInvalid || undefined}
               onChange={(e) => setThresholdText(e.target.value)}
-              onBlur={() => setThresholdText(thresholdRappen(thresholdText) ? (thresholdRappen(thresholdText) / 100).toFixed(2) : "")} />
+              onBlur={() => setThresholdText(parseThresholdRappen(thresholdText) ? ((parseThresholdRappen(thresholdText) ?? 0) / 100).toFixed(2) : parseThresholdRappen(thresholdText) === 0 ? "" : thresholdText)} />
             <span className="field-help">{t("bank.overpaymentThresholdHelp")}</span>
           </label>
           <label className="field-stack">

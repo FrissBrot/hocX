@@ -394,3 +394,17 @@ def test_swiss_today_decides_the_day_near_midnight(db, org):
     und vor 07:00 - es geht nichts hinaus; 06:00 UTC am 17.03. ist 07:00 MEZ."""
     assert _scan(db, datetime(2027, 3, 16, 23, 30, tzinfo=UTC)) == 0
     assert _scan(db, MORNING) == 2
+
+
+@pytest.mark.parametrize("days", [[None], [[1]], [{}], [True], [1.7], ["2"]])
+def test_tag_reminder_rejects_non_integer_days(days):
+    """Bug-Bounty 1.19: Terminart-Erinnerung (PATCH /tag-config) mit Nicht-Ganzzahlen - vorher TypeError aus dem
+    Validator (500) bzw. still als 1 Tag gespeichert (True, 1.7); jetzt eine Prüfmeldung (422)."""
+    from pydantic import ValidationError
+
+    from app.schemas.tag_config import TagConfigPatch
+
+    with pytest.raises(ValidationError):
+        TagConfigPatch.model_validate({"Probe": {"reminder": {"days": days}}})
+    with pytest.raises(ValueError):
+        reminders.write_override(days, None)

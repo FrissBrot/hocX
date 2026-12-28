@@ -4,7 +4,7 @@ import "@/app/styles/time.css";
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MobileFab } from "@/components/mobile/mobile-ui";
@@ -37,16 +37,21 @@ const rowKey = (projectId: string, activityId: string) => `${projectId}|${activi
 const sumMinutes = (entries: TimeEntry[]) => entries.reduce((acc, entry) => acc + entry.minutes, 0);
 
 /** Eigene bzw. stellvertretend erfasste Einträge der gewählten Person in einem Zeitraum. */
-function useWeekEntries(monday: string, personId: string | null, ownUserId: string | null) {
+export function useWeekEntries(monday: string, personId: string | null, ownUserId: string | null) {
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [previous, setPrevious] = useState<TimeEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   const reload = useCallback(() => setRound((value) => value + 1), []);
+  const loadedKey = useRef<string | null>(null);
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    // Ladeanzeige nur beim Wechsel von Woche/Person: ein Neuladen nach dem Speichern lässt das Blatt stehen
+    // (sonst verschwinden «Vorwoche übernehmen»-Zeilen und der Bildlauf springt nach oben)
+    const key = `${monday}|${personId ?? ""}`;
+    if (loadedKey.current !== key) setLoading(true);
+    loadedKey.current = key;
     const person = personId && personId !== ownUserId ? personId : null;
     const query = (from: string) => ({ dateFrom: from, dateTo: addDays(from, 6), ...(person ? { personId: person } : { mine: true }) });
     Promise.all([fetchEntries(query(monday)), fetchEntries(query(addDays(monday, -7)))])
