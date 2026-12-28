@@ -30,7 +30,7 @@ def _setup(db):
 def _expire(db, member, role_id):
     db.execute(
         UserRole.__table__.update().where(UserRole.user_id == member.id, UserRole.role_id == role_id)
-        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+        .values(expires_at=datetime.now(UTC) - timedelta(hours=1))  # now() in der DB = Beginn der Test-Transaktion
     )
     db.commit()
 
