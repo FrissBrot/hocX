@@ -49,6 +49,12 @@ def _todo_line(row, masker, today) -> dict:
             "quelle": source_ref(masked(masker, todo.task), due_day, f"/todos?todo={todo.public_id}")}
 
 
+def due_of(row):
+    """Wirksame Frist einer Pendenz als Datum (Frist des Anlasses oder eigene)."""
+    due = row.resolved_due_date or row.ProtocolTodo.due_date
+    return due.date() if due is not None and hasattr(due, "date") else due
+
+
 @tool(
     name="my_obligations", group="todos", channels=("assistant",), title="hocX: Meine Aufgaben und Fristen", area="todos",
     permission=P.MEETINGS_READ, input_model=MyObligationsInput,
@@ -70,10 +76,6 @@ def my_obligations(db, principal: ToolContext, args: MyObligationsInput) -> Outp
     until = today + timedelta(days=args.within_days) if args.within_days is not None else None
     data_rows = source.obligations(db, principal, today, invites_until=until)
     masker = principal.masker(db)
-
-    def due_of(row):
-        due = row.resolved_due_date or row.ProtocolTodo.due_date
-        return due.date() if due is not None and hasattr(due, "date") else due
 
     rows = [row for row in data_rows.rows if until is None or (due_of(row) is not None and due_of(row) <= until)]
     submissions: dict[int, dict] = {}

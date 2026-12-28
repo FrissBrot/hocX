@@ -176,7 +176,7 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
     offset = offset_of(args.cursor)
     matches: int | None = None
     if args.column or args.mine or args.sum_column:
-        return _list_filtered(db, principal, args, offset)
+        return Output(data=_list_filtered(db, principal, args, offset), area="protocols")
     if args.query:
         # Platzhalter auflösen bzw. Klarnamen ablehnen wie lists_search; gesucht wird lokal in den Textzellen der
         # erlaubten Spalten (dieselben, die ausgegeben werden)
@@ -266,7 +266,7 @@ def _is_mine(columns, values: dict, me: int) -> bool:
     return False
 
 
-def _list_filtered(db, principal: ToolContext, args: ListGetInput, offset: int) -> Output:
+def _list_filtered(db, principal: ToolContext, args: ListGetInput, offset: int) -> dict:
     """Spaltenfilter, «mir zugeteilt» und Spaltensumme (1.20, F3) über bis zu ``QUERY_SCAN`` Einträge."""
     content = source.get(db, principal, args.list_id, offset=0, limit=QUERY_SCAN)
     notes: list[str] = []
@@ -326,4 +326,4 @@ def _list_filtered(db, principal: ToolContext, args: ListGetInput, offset: int) 
         notes.append(f"Gefiltert wurden die ersten {QUERY_SCAN} Einträge.")
     if notes:
         data["hinweis"] = " ".join(notes)
-    return Output(data=data, area="protocols")
+    return data
