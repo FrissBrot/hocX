@@ -79,5 +79,24 @@
   "draftsLabel": "Brouillons",
   "draft": "Brouillon",
   "deleteDraft": "Supprimer le brouillon",
-  "deleteDraftConfirm": "Supprimer ce brouillon avec ses justificatifs ?"
+  "deleteDraftConfirm": "Supprimer ce brouillon avec ses justificatifs ?",
+  "viewLinks": "Liens de frais",
+  "links": {
+    "intro": "Un lien personnel permet à une personne de déposer ses propres frais sans connexion – en son nom, avec un justificatif par position. Seule une autre personne peut valider. Un nouveau lien remplace le précédent de la personne.",
+    "person": "Personne",
+    "create": "Créer un lien",
+    "createdFor": "Lien pour {name} (visible seulement maintenant, valable 90 jours)",
+    "created": "Créé",
+    "expires": "Valable jusqu’au",
+    "used": "Dernière utilisation",
+    "action": "Action",
+    "revoke": "Révoquer",
+    "revokeConfirm": "Révoquer le lien de {name} ? La personne ne pourra plus rien déposer avec.",
+    "empty": "Aucun lien de frais actif.",
+    "errors": {
+      "person_cannot_submit": "Cette personne ne peut pas déposer de frais (droit « Déposer des frais » manquant ou personne inactive).",
+      "person_not_found": "Personne introuvable.",
+      "generic": "Cela n’a pas fonctionné."
+    }
+  }
 }

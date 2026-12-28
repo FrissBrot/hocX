@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ExpenseDialog } from "@/components/approvals/expense-dialog";
+import { ExpenseLinks } from "@/components/approvals/expense-links";
 import { ApprovalSubjectView } from "@/components/approvals/subject-views";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -27,7 +28,7 @@ import type { Expense, ExpenseSummary } from "@/lib/expenses/types";
 import { WAITING_WARN_DAYS, type Approval, type ApprovalStatus, type ApprovalTask } from "@/lib/approvals/types";
 import { formatDate, formatDateTime, formatRappen } from "@/lib/utils/format";
 
-type View = "decide" | "mine";
+type View = "decide" | "mine" | "links";
 
 const STATUS_VARIANT: Record<ApprovalStatus, "success" | "warning" | "danger" | "info" | "neutral"> = {
   open: "info",
@@ -50,8 +51,10 @@ function errorCode(error: unknown): string | null {
  * E5 a); Anfragen öffnen den Seitenbereich mit Gegenstand, Verlauf und Entscheid. Eigene Anfragen sind nie
  * «zu entscheiden» (Vier-Augen, Backend). Der zweite Faktor bei Geld kommt vom Server (403 step_up_required).
  */
-export function ApprovalsSection({ canDecide, canSubmitExpenses = false, canChooseProject = false }: {
+export function ApprovalsSection({ canDecide, canSubmitExpenses = false, canChooseProject = false, canManageLinks = false }: {
   canDecide: boolean;
+  /** Persönliche Auslagen-Links ausstellen (1.20 K13 FU5, «Auslagen freigeben») */
+  canManageLinks?: boolean;
   /** «Auslagen einreichen» (1.20 K13) und Abo-Funktion Finanzen */
   canSubmitExpenses?: boolean;
   canChooseProject?: boolean;
@@ -60,7 +63,10 @@ export function ApprovalsSection({ canDecide, canSubmitExpenses = false, canChoo
   const locale = useLocale();
   const router = useRouter();
   const params = useSearchParams();
-  const [view, setView] = useState<View>(params.get("view") === "mine" || !canDecide ? "mine" : "decide");
+  const requested = params.get("view");
+  const [view, setView] = useState<View>(
+    requested === "links" && canManageLinks ? "links" : requested === "mine" || !canDecide ? "mine" : "decide",
+  );
   const [tasks, setTasks] = useState<ApprovalTask[] | null>(null);
   const [mine, setMine] = useState<Approval[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -135,12 +141,15 @@ export function ApprovalsSection({ canDecide, canSubmitExpenses = false, canChoo
             options={[
               { value: "decide", label: t("viewDecide", { count: tasks?.length ?? 0 }) },
               { value: "mine", label: t("viewMine", { count: openCount }) },
+              ...(canManageLinks ? [{ value: "links" as View, label: t("viewLinks") }] : []),
             ]}
           />
         )}
       </div>
       {tasks === null || mine === null ? (
         <LoadState failed={failed} onRetry={load} />
+      ) : view === "links" ? (
+        <ExpenseLinks />
       ) : view === "decide" ? (
         <DecideTable tasks={tasks} locale={locale} onOpen={open} />
       ) : (

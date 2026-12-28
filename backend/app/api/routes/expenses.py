@@ -7,7 +7,10 @@ Sichtbarkeit: die eigene Auslage; eingereichte zusätzlich für wer sie entschei
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from sqlalchemy.exc import SQLAlchemyError
@@ -391,3 +394,70 @@ def order_expense(claim_id: uuid.UUID, payload: sch.ExpenseOrder, db: Session = 
         db.rollback()
         raise _db_error(db, user, exc) from exc
     return _read(db, user, claim)
+
+
+# ── Persönliche Auslagen-Links (FU5, ohne Login) ─────────────────────────────────────────────
+
+
+class ExpenseLinkCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    person_id: uuid.UUID
+
+
+class ExpenseLinkRead(BaseModel):
+    id: uuid.UUID
+    person_name: str
+    created_at: datetime
+    expires_at: datetime
+    last_used_at: datetime | None = None
+    # nur direkt nach dem Erstellen (danach nur noch der Hash gespeichert)
+    token: str | None = None
+    path: str = "/auslage"
+
+
+def _require_links(user: CurrentUser) -> None:
+    require_permission(user, P.EXPENSES_DECIDE)
+    require_feature(user, F.FINANCE)
+
+
+@router.get("/expenses/links", response_model=list[ExpenseLinkRead])
+def list_expense_links(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Aktive persönliche Auslagen-Links der Organisation (nur Person und Daten, nie das Token)."""
+    _require_links(user)
+    from app.services import expense_link_service as links
+
+    return [ExpenseLinkRead(id=row.public_id, person_name=person.display_name or "", created_at=row.created_at, expires_at=row.expires_at,
+                            last_used_at=row.last_used_at) for row, person in links.active(db, user.current_tenant_id)]
+
+
+@router.post("/expenses/links", response_model=ExpenseLinkRead, status_code=201)
+def create_expense_link(payload: ExpenseLinkCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Persönlichen Link für eine Person ausstellen (ein bisheriger Link dieser Person wird widerrufen)."""
+    _require_links(user)
+    from app.services import expense_link_service as links
+    from app.services import public_id_service
+
+    person = public_id_service.get_by_public_id(db, AppUser, payload.person_id, tenant_id=user.current_tenant_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail={"code": "person_not_found", "message": "person_not_found"})
+    try:
+        row, token = links.issue(db, user, person.id)
+        audit.log(db, action="expense_link.created", actor=user, entity_type="expense_link_token", entity_id=row.id,
+                  details={"person_id": person.id}, commit=False)
+        db.commit()
+    except links.LinkError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.code}) from exc
+    return ExpenseLinkRead(id=row.public_id, person_name=person.display_name or "", created_at=row.created_at, expires_at=row.expires_at,
+                           token=token)
+
+
+@router.delete("/expenses/links/{link_id}", status_code=204)
+def revoke_expense_link(link_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    _require_links(user)
+    from app.services import expense_link_service as links
+
+    if not links.revoke(db, user.current_tenant_id, link_id):
+        raise HTTPException(status_code=404, detail={"code": "link_not_found", "message": "link_not_found"})
+    audit.log(db, action="expense_link.revoked", actor=user, entity_type="expense_link_token", details={"link_id": str(link_id)}, commit=False)
+    db.commit()

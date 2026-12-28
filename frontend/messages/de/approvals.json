@@ -79,5 +79,24 @@
   "draftsLabel": "Entwürfe",
   "draft": "Entwurf",
   "deleteDraft": "Entwurf löschen",
-  "deleteDraftConfirm": "Diesen Entwurf samt Belegen löschen?"
+  "deleteDraftConfirm": "Diesen Entwurf samt Belegen löschen?",
+  "viewLinks": "Auslagen-Links",
+  "links": {
+    "intro": "Ein persönlicher Link erlaubt einer Person, ohne Login eigene Auslagen einzureichen – als sie selbst, mit Beleg je Position. Freigeben kann nur eine andere Person. Ein neuer Link ersetzt den bisherigen der Person.",
+    "person": "Person",
+    "create": "Link erstellen",
+    "createdFor": "Link für {name} (nur jetzt sichtbar, gültig 90 Tage)",
+    "created": "Erstellt",
+    "expires": "Gültig bis",
+    "used": "Zuletzt benutzt",
+    "action": "Aktion",
+    "revoke": "Widerrufen",
+    "revokeConfirm": "Link von {name} widerrufen? Die Person kann damit danach nichts mehr einreichen.",
+    "empty": "Keine aktiven Auslagen-Links.",
+    "errors": {
+      "person_cannot_submit": "Diese Person darf keine Auslagen einreichen (Recht «Auslagen einreichen» fehlt oder Person inaktiv).",
+      "person_not_found": "Person nicht gefunden.",
+      "generic": "Das hat nicht geklappt."
+    }
+  }
 }

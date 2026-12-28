@@ -79,5 +79,24 @@
   "draftsLabel": "Bozze",
   "draft": "Bozza",
   "deleteDraft": "Elimina bozza",
-  "deleteDraftConfirm": "Eliminare questa bozza con i giustificativi?"
+  "deleteDraftConfirm": "Eliminare questa bozza con i giustificativi?",
+  "viewLinks": "Link per le spese",
+  "links": {
+    "intro": "Un link personale permette a una persona di inoltrare le proprie spese senza accesso – a proprio nome, con un giustificativo per posizione. Solo un’altra persona può approvare. Un nuovo link sostituisce il precedente della persona.",
+    "person": "Persona",
+    "create": "Crea link",
+    "createdFor": "Link per {name} (visibile solo ora, valido 90 giorni)",
+    "created": "Creato",
+    "expires": "Valido fino al",
+    "used": "Ultimo uso",
+    "action": "Azione",
+    "revoke": "Revoca",
+    "revokeConfirm": "Revocare il link di {name}? La persona non potrà più inoltrare nulla con esso.",
+    "empty": "Nessun link per le spese attivo.",
+    "errors": {
+      "person_cannot_submit": "Questa persona non può inoltrare spese (manca il diritto «Inoltrare spese» o persona inattiva).",
+      "person_not_found": "Persona non trovata.",
+      "generic": "Non ha funzionato."
+    }
+  }
 }

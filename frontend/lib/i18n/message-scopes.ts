@@ -144,6 +144,7 @@ export const AREA_NAMESPACES = {
   statistics: ["documentStudio", "statistics"],
   // Öffentliche Seite «An- oder abmelden» (app/termin, 1.19 D1): persönlicher Link ohne Login
   eventRsvp: ["eventRsvp"],
+  expenseLink: ["expenseLink"],
   submissionAccess: ["submissionAccess"],
   submissionAssignments: ["files", "sharedLinks", "submissionAssignments"],
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],

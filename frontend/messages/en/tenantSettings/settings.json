@@ -197,7 +197,8 @@
       "account_email_change": "Login email",
       "account_login_confirm": "Login",
       "claude_original_link": "Claude original",
-      "event_rsvp": "Event response links"
+      "event_rsvp": "Event response links",
+      "expense_link": "Expense links"
     },
     "reason": {
       "share_files": "Public link to {count, plural, one {# file} other {# files}}",
@@ -218,7 +219,8 @@
       "account_email_change": "Link to confirm the new login email of {person}{sent, select, 0 { (being sent)} other {}}",
       "account_login_confirm": "Link to confirm the login of {person}{sent, select, 0 { (being sent)} other {}}",
       "claude_original_link": "One-time download link for “{file}” (Claude connection “{connection}” of {person})",
-      "event_rsvp": "{count, plural, one {# personal link} other {# personal links}} to respond to the event on {date}"
+      "event_rsvp": "{count, plural, one {# personal link} other {# personal links}} to respond to the event on {date}",
+      "expense_link": "Personal link to submit expenses without login"
     },
     "expiry": {
       "date": "until {date}",

@@ -3306,6 +3306,33 @@
         "finances.read"
       ]
     },
+    "GET /api/expenses/links": {
+      "handler": "expenses.list_expense_links",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/expenses/links": {
+      "handler": "expenses.create_expense_link",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/expenses/links/{link_id}": {
+      "handler": "expenses.revoke_expense_link",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
     "GET /api/expenses/mine": {
       "handler": "expenses.list_my_expenses",
       "requires": [
@@ -8119,6 +8146,14 @@
     "POST /api/public/event-rsvp/view": {
       "handler": "public_event_rsvp.view_rsvp",
       "note": "persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service)"
+    },
+    "POST /api/public/expense-link/submit": {
+      "handler": "public_expense_link.submit_expense_link",
+      "note": "persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service)"
+    },
+    "POST /api/public/expense-link/view": {
+      "handler": "public_expense_link.view_expense_link",
+      "note": "persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service)"
     },
     "GET /api/public/mail-logo/{key}.png": {
       "handler": "public_catalog.get_mail_logo",

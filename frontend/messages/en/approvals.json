@@ -79,5 +79,24 @@
   "draftsLabel": "Drafts",
   "draft": "Draft",
   "deleteDraft": "Delete draft",
-  "deleteDraftConfirm": "Delete this draft including its receipts?"
+  "deleteDraftConfirm": "Delete this draft including its receipts?",
+  "viewLinks": "Expense links",
+  "links": {
+    "intro": "A personal link lets a person submit their own expenses without logging in – as themselves, with a receipt per item. Only another person can approve. A new link replaces the person's previous one.",
+    "person": "Person",
+    "create": "Create link",
+    "createdFor": "Link for {name} (only visible now, valid for 90 days)",
+    "created": "Created",
+    "expires": "Valid until",
+    "used": "Last used",
+    "action": "Action",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke the link of {name}? The person can no longer submit anything with it.",
+    "empty": "No active expense links.",
+    "errors": {
+      "person_cannot_submit": "This person may not submit expenses (right «Submit expenses» missing or person inactive).",
+      "person_not_found": "Person not found.",
+      "generic": "That did not work."
+    }
+  }
 }

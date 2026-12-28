@@ -27,7 +27,8 @@ export default async function MyTasksPage() {
   return (
     <AppShell initialSession={session}>
       <Suspense fallback={null}>
-        <ApprovalsSection canDecide={canDecide} canSubmitExpenses={can(session, "expenses.submit")} canChooseProject={can(session, "projects.read")} />
+        <ApprovalsSection canDecide={canDecide} canSubmitExpenses={can(session, "expenses.submit")} canChooseProject={can(session, "projects.read")}
+          canManageLinks={can(session, "expenses.decide")} />
       </Suspense>
       <ResponsiveView
         mobile={<MobileTodos allTodos={null} myTodos={myTodos ?? []} canEdit={canEdit} participants={participants ?? []} />}

@@ -197,7 +197,8 @@
       "account_email_change": "E-mail de connexion",
       "account_login_confirm": "Accès",
       "claude_original_link": "Original Claude",
-      "event_rsvp": "Liens de réponse à un événement"
+      "event_rsvp": "Liens de réponse à un événement",
+      "expense_link": "Liens de frais"
     },
     "reason": {
       "share_files": "Lien public vers {count, plural, one {# fichier} other {# fichiers}}",
@@ -218,7 +219,8 @@
       "account_email_change": "Lien de confirmation du nouvel e-mail de connexion de {person}{sent, select, 0 { (en cours d’envoi)} other {}}",
       "account_login_confirm": "Lien de confirmation de l’accès de {person}{sent, select, 0 { (en cours d’envoi)} other {}}",
       "claude_original_link": "Lien de téléchargement à usage unique pour « {file} » (connexion Claude « {connection} » de {person})",
-      "event_rsvp": "{count, plural, one {# lien personnel} other {# liens personnels}} pour s’inscrire ou se désinscrire de l’événement du {date}"
+      "event_rsvp": "{count, plural, one {# lien personnel} other {# liens personnels}} pour s’inscrire ou se désinscrire de l’événement du {date}",
+      "expense_link": "Lien personnel pour déposer des frais sans connexion"
     },
     "expiry": {
       "date": "jusqu'au {date}",

@@ -1657,6 +1657,27 @@
         "reader"
       ]
     },
+    "GET /api/expenses/links": {
+      "handler": "expenses.list_expense_links",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/expenses/links": {
+      "handler": "expenses.create_expense_link",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/expenses/links/{link_id}": {
+      "handler": "expenses.revoke_expense_link",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/expenses/mine": {
       "handler": "expenses.list_my_expenses",
       "allowed": [

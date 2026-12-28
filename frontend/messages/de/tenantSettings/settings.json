@@ -197,7 +197,8 @@
       "account_email_change": "Login-E-Mail",
       "account_login_confirm": "Login",
       "claude_original_link": "Claude-Original",
-      "event_rsvp": "Termin-Antwortlinks"
+      "event_rsvp": "Termin-Antwortlinks",
+      "expense_link": "Auslagen-Links"
     },
     "reason": {
       "share_files": "Öffentlicher Link zu {count, plural, one {# Datei} other {# Dateien}}",
@@ -218,7 +219,8 @@
       "account_email_change": "Link zur Bestätigung der neuen Login-E-Mail von {person}{sent, select, 0 { (wird gerade versendet)} other {}}",
       "account_login_confirm": "Link zur Bestätigung des Logins von {person}{sent, select, 0 { (wird gerade versendet)} other {}}",
       "claude_original_link": "Einmaliger Download-Link für «{file}» (Claude-Verbindung «{connection}» von {person})",
-      "event_rsvp": "{count, plural, one {# persönlicher Link} other {# persönliche Links}} zum An-/Abmelden für den Termin vom {date}"
+      "event_rsvp": "{count, plural, one {# persönlicher Link} other {# persönliche Links}} zum An-/Abmelden für den Termin vom {date}",
+      "expense_link": "Persönlicher Link zum Einreichen von Auslagen ohne Login"
     },
     "expiry": {
       "date": "bis {date}",

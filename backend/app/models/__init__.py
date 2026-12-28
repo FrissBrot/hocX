@@ -473,6 +473,6 @@ __all__ += ["DomainEvent", "DomainEventDelivery"]
 from app.models.approval_entities import ApprovalRequest, ApprovalRequestEntry  # noqa: E402 - Anfrage mit Entscheid (1.20 K12), Migration 3030
 
 __all__ += ["ApprovalRequest", "ApprovalRequestEntry"]
-from app.models.expense_entities import ExpenseClaim, ExpenseClaimFile, ExpenseClaimLine  # noqa: E402 - Auslagen (1.20 K13), Migration 3040
+from app.models.expense_entities import ExpenseClaim, ExpenseClaimFile, ExpenseClaimLine, ExpenseLinkToken  # noqa: E402 - Auslagen (1.20 K13), Migrationen 3040, 3050
 
-__all__ += ["ExpenseClaim", "ExpenseClaimFile", "ExpenseClaimLine"]
+__all__ += ["ExpenseClaim", "ExpenseClaimFile", "ExpenseClaimLine", "ExpenseLinkToken"]

@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1428 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 1004
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 146
+- Routen gesamt: 1433 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 1007
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 148
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 57
 
@@ -180,6 +180,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `POST /api/public/event-rsvp/answer` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
 | `POST /api/public/event-rsvp/view` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
+| `POST /api/public/expense-link/submit` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
+| `POST /api/public/expense-link/view` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
 | `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -536,6 +538,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/events/{event_id}/publication` | meetings.edit |
 | `POST /api/events/{event_id}/publication` | meetings.edit, sharing.public |
 | `POST /api/expenses` | expenses.submit · Feature finance |
+| `GET /api/expenses/links` | expenses.decide · Feature finance |
+| `POST /api/expenses/links` | expenses.decide · Feature finance |
+| `DELETE /api/expenses/links/{link_id}` | expenses.decide · Feature finance |
 | `GET /api/expenses/mine` | expenses.submit · Feature finance |
 | `DELETE /api/expenses/{claim_id}` | expenses.submit · Feature finance |
 | `GET /api/expenses/{claim_id}` | expenses.decide oder expenses.submit oder finances.manage · Feature finance (lesen) |
@@ -1104,6 +1109,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `POST /api/public/event-rsvp/answer` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
 | `POST /api/public/event-rsvp/view` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
+| `POST /api/public/expense-link/submit` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
+| `POST /api/public/expense-link/view` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
 | `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |

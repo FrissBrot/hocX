@@ -1,0 +1,12 @@
+/* Bereichs-CSS, geladen nur von: auslage. Siehe design/DESIGN.md Abschnitt 10. */
+
+/* Öffentliche Seite «Auslage einreichen» /auslage (components/expense-link/expense-link-page.tsx, 1.20 K13 FU5):
+   persönlicher Link ohne Login, mobil zuerst - Positionen untereinander, Kamera für den Beleg. */
+.expense-link-panel { gap: var(--space-4); }
+.expense-link-eyebrow { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.expense-link-line { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); margin: 0; display: grid; gap: var(--space-2); }
+.expense-link-line legend { padding: 0 var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+.expense-link-files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.expense-link-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.expense-link-claims { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.expense-link-claims li { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px solid var(--border); padding-bottom: var(--space-1); }

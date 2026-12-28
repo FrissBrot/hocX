@@ -432,3 +432,31 @@ register(Provider(
     channel="share", max_classification=INTERNAL,
     classification_guards=("app.services.event_rsvp_link_service:event_linkable", "app.services.event_rsvp_link_service:link_available"),
 ))
+
+
+# ── Persönliche Auslagen-Links (Auslagen ohne Login, 1.20 K13 FU5) ───
+
+
+def _expense_links(db: Session, tenant_id: int) -> list[PublicLink]:
+    """Eine Zeile je Person mit aktivem Link (Name der Person, Ablauf, zuletzt benutzt). Widerrufen in «Meine Aufgaben»
+    (Freigaben › Auslagen-Links) bzw. über die Zeile."""
+    from app.services import expense_link_service
+
+    return [
+        PublicLink(
+            kind="expense_link", id=str(row.public_id), label=person.display_name or "", params={},
+            created_at=row.created_at, created_by=None, expiry="date", expires_at=row.expires_at, last_used_at=row.last_used_at,
+            manage_href="/my-tasks?view=links",
+        )
+        for row, person in expense_link_service.active(db, tenant_id)
+    ]
+
+
+register(Provider(
+    kind="expense_link", token_columns=("expense_link_token.token_hash",),
+    public_routes=("/api/public/expense-link/",), collect=_expense_links,
+    # Zeigt nur Organisation, Vorname und Titel/Betrag/Stand der eigenen Auslagen der Person des Links; nimmt Auslagen an.
+    # Inhalte der Organisation über Stufen gibt es dort nicht (Auslagen sind nicht klassifiziert, Belege bleiben intern).
+    channel="share", max_classification=INTERNAL, classification_guards=(),
+    classification_note="Nur eigene Auslagen der Person (Titel, Betrag, Stand) - keine klassifizierten Inhalte der Organisation",
+))

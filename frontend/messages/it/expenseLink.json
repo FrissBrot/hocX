@@ -1,0 +1,42 @@
+{
+  "title": "Inoltra spesa",
+  "loading": "Caricamento …",
+  "invalid": "Questo link non è più valido. Chiedi un nuovo link alla cassa.",
+  "failed": "Non ha funzionato. Riprova più tardi.",
+  "hello": "Inoltra qui le tue spese con giustificativo per il rimborso.",
+  "helloName": "Ciao {name} – inoltra qui le tue spese con giustificativo per il rimborso.",
+  "titleLabel": "Scopo",
+  "lineLegend": "Posizione {position}",
+  "dateLabel": "Data",
+  "descriptionLabel": "Cosa",
+  "amountLabel": "Importo CHF",
+  "addReceipt": "Aggiungi giustificativo",
+  "removeLine": "Rimuovi posizione",
+  "addLine": "Aggiungi posizione",
+  "total": "Totale {amount}",
+  "ibanLabel": "IBAN per il rimborso",
+  "ibanHelp": "Lascia vuoto se ricevi il rimborso in contanti.",
+  "privacy": "La cassa vede i tuoi dati e giustificativi. Solo un’altra persona può approvare; la cassa ti comunica la decisione.",
+  "submit": "Inoltra",
+  "submitted": "Spesa inoltrata.",
+  "mineTitle": "Le tue spese",
+  "status": {
+    "submitted": "aperta",
+    "changes_requested": "domanda",
+    "approved": "approvata",
+    "rejected": "respinta",
+    "withdrawn": "ritirata",
+    "paid": "rimborsata"
+  },
+  "errors": {
+    "receipt_missing": "Ogni posizione richiede un giustificativo.",
+    "receipt_rejected": "Un giustificativo non è stato accettato (solo PDF o immagine).",
+    "receipt_duplicate": "Questo giustificativo è già stato inoltrato.",
+    "line_dates_span_years": "Tutte le posizioni devono appartenere allo stesso esercizio.",
+    "iban_invalid": "L’IBAN non è valido.",
+    "line_date_future": "La data è nel futuro.",
+    "payload_invalid": "Controlla i dati.",
+    "link_invalid": "Questo link non è più valido.",
+    "generic": "Non ha funzionato."
+  }
+}

@@ -23,6 +23,8 @@ const publicLinkHeaderRules = [
   { source: "/abgabe/:path*", headers: [noIndexHeader, noReferrerHeader] },
   // An-/Abmelden per Link (1.19 D1): /termin#token=…
   { source: "/termin", headers: [noIndexHeader, noReferrerHeader] },
+  // Auslagen ohne Login (1.20 K13 FU5): /auslage#token=…
+  { source: "/auslage", headers: [noIndexHeader, noReferrerHeader] },
   { source: "/auth/:path*", headers: [noIndexHeader] },
   // Ziel des QR-Codes «Pendenzen in Apple Erinnerungen» (Einmal-Ticket im Fragment, das nie im
   // Referer steht). Bewusst nicht no-referrer: dann sendet der Browser beim Formular-POST

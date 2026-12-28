@@ -122,6 +122,30 @@
       }
     },
     {
+      "id": "expenses.links",
+      "kind": "action",
+      "route": "/my-tasks",
+      "title_key": "approvals.viewLinks",
+      "permission": "expenses.decide",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/freigaben/",
+        "anchor": "auslagen-link"
+      },
+      "hint": {
+        "de": "Persönlichen Link ausstellen, mit dem eine Person ohne Login eigene Auslagen einreicht.",
+        "en": "Issue a personal link with which a person submits their own expenses without logging in.",
+        "fr": "Créer un lien personnel avec lequel une personne dépose ses frais sans connexion.",
+        "it": "Creare un link personale con cui una persona inoltra le proprie spese senza accesso."
+      },
+      "keywords": {
+        "de": "auslagen link ohne login quittung leiter",
+        "en": "expense link without login receipt",
+        "fr": "lien frais sans connexion justificatif",
+        "it": "link spese senza accesso giustificativo"
+      }
+    },
+    {
       "id": "protocols",
       "kind": "page",
       "route": "/protocols",

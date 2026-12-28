@@ -78,3 +78,16 @@ Ist eine Auslage freigegeben, zahlt die Kasse (Recht **Finanzen verwalten**) sie
   ist (Kontoauszug oder von Hand).
 
 Die einreichende Person wird benachrichtigt, wenn ihre Auslage ausbezahlt ist.
+
+## Auslagen ohne Login {#auslagen-link}
+
+Leitende ohne Login reichen Auslagen über einen **persönlichen Link** ein. Wer Auslagen freigeben darf, öffnet in
+**Meine Aufgaben** unter **Freigaben** die Ansicht **Auslagen-Links**, wählt die **Person** und klickt **Link
+erstellen**. hocX zeigt den Link nur in diesem Moment – kopieren und der Person schicken. Er gilt 90 Tage; ein neuer
+Link für dieselbe Person ersetzt den bisherigen. Mit **Widerrufen** wird ein Link sofort ungültig. Alle aktiven Links
+stehen auch unter **Einstellungen › Zugangslinks**.
+
+Auf der Seite des Links erfasst die Person Zweck, Positionen mit **Beleg hinzufügen** (am Handy direkt mit der Kamera)
+und die IBAN und klickt **Einreichen**. Die Auslage gilt als von ihr eingereicht – freigeben kann nur eine andere
+Person, wie bei allen Auslagen. Auf der Seite sieht die Person nur die Organisation, ihren Vornamen und den Stand ihrer
+eigenen Auslagen; nie Belege, Kontoangaben oder Daten anderer.
