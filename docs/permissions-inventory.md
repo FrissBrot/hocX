@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1404 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 983
+- Routen gesamt: 1410 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 989
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 56
@@ -277,6 +277,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/assistant/import/analyze-file` | assistant.use, meetings.edit |
 | `POST /api/assistant/import/analyze-text` | assistant.use, meetings.edit |
 | `POST /api/assistant/import/list/analyze` | assistant.use, meetings.edit |
+| `POST /api/assistant/import/members/analyze` | assistant.use, participants.manage |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `GET /api/assistant/tenant` | settings.manage |
 | `PUT /api/assistant/tenant` | settings.manage · Feature assistant |
@@ -875,6 +876,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/lists/{list_id}/entries/{entry_id}/succession` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
+| `GET /api/member-imports` | participants.manage |
+| `POST /api/member-imports` | participants.manage |
+| `POST /api/member-imports/preview` | participants.manage |
+| `POST /api/member-imports/{batch_id}/undo` | participants.manage |
+| `GET /api/member-imports/{batch_id}/undo-preview` | participants.manage |
 | `GET /api/my/events` | eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16) |
 | `POST /api/my/events/{event_id}/rsvp` | eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16) |
 | `GET /api/nonprofit` | settings.manage |

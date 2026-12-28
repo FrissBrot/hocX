@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { EventImportCards, ProposalNotices } from "@/components/events/event-import-proposal";
 import { useEventImportSelection } from "@/components/events/use-event-import-selection";
+import { MEMBER_FILE_PATTERN } from "@/components/assistant/member-import";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
@@ -84,8 +85,10 @@ function formatSize(bytes: number): string {
 }
 
 /** Anhängen (Brief 103): Büroklammer mit «Datei oder Foto» und «Text als Terminliste»; Ablage und Einfügen macht das Dock. */
-export function ImportAttachButton({ onFile, onTextMode, onStored, disabled }: {
+export function ImportAttachButton({ onFile, onTextMode, disabled, allowText = true, onStored }: {
   onFile: (file: File) => void; onTextMode: () => void; disabled?: boolean;
+  /** «Text als Terminliste» nur mit dem Ziel Termine (1.20: wer nur Mitglieder importieren darf, hängt nur Tabellen an). */
+  allowText?: boolean;
   /** 1.20 I7: Tabelle aus «Dateien» wählen (nur mit Ziel «Listen»). */
   onStored?: () => void;
 }) {
@@ -114,8 +117,10 @@ export function ImportAttachButton({ onFile, onTextMode, onStored, disabled }: {
           }
           items={[
             { label: t("attachFile"), onClick: () => inputRef.current?.click() },
-            { label: t("takePhoto"), onClick: () => cameraRef.current?.click() },
-            { label: t("attachText"), onClick: onTextMode },
+            ...(allowText ? [
+              { label: t("takePhoto"), onClick: () => cameraRef.current?.click() },
+              { label: t("attachText"), onClick: onTextMode },
+            ] : []),
             ...(onStored ? [{ label: t("attachStored"), onClick: onStored }] : []),
           ]}
         />
@@ -124,48 +129,53 @@ export function ImportAttachButton({ onFile, onTextMode, onStored, disabled }: {
   );
 }
 
-/** Angehängte Datei bzw. Text-Modus über der Eingabe: Chip, Ziel «Termine» oder «Listen» (1.20 I7), ruhige Zeile, was geschieht. */
+export type ImportTarget = "events" | "lists" | "members";
+
+/** Angehängte Datei bzw. Text-Modus über der Eingabe: Chip, Ziel (Termine, seit 1.20 Listen und Mitglieder), ruhige Zeile,
+ * was geschieht. Mitglieder nur aus Tabellen (E5): bei Text oder Foto ist das Ziel gesperrt. Eine Tabelle aus «Dateien»
+ * (1.20 I7) geht nur in eine Liste. */
 export function ImportComposerExtras({
-  input,
-  onRemove,
-  target = "events",
-  onTarget,
-  targets = ["events"],
+  input, onRemove, targets = ["events"], target = "events", onTarget,
 }: {
   input: { kind: "file"; file: File } | { kind: "text" } | { kind: "stored"; id: string; name: string };
   onRemove: () => void;
-  target?: "events" | "lists";
-  onTarget?: (target: "events" | "lists") => void;
   targets?: string[];
+  target?: ImportTarget;
+  onTarget?: (target: ImportTarget) => void;
 }) {
   const t = useTranslations("assistant.import");
-  const name = input.kind === "file" ? input.file.name : input.kind === "stored" ? input.name : t(target === "lists" ? "textModeChipList" : "textModeChip");
-  // Eine Datei aus «Dateien» geht nur in eine Liste (Termine aus «Dateien» übernimmt das Datei-Detail)
-  const selectable = (["events", "lists"] as const).filter((item) => targets.includes(item) && !(input.kind === "stored" && item === "events"));
+  const tMembers = useTranslations("memberImport");
+  const membersPossible = input.kind === "file" && MEMBER_FILE_PATTERN.test(input.file.name);
+  function chip(value: ImportTarget, available: boolean) {
+    if (!available) {
+      return <span key={value} className="assistant-chip assistant-chip-disabled" aria-disabled="true">{t(`targets.${value}`)}</span>;
+    }
+    const active = target === value;
+    return (
+      <button key={value} type="button" className={`assistant-chip${active ? " assistant-chip-active" : ""}`} aria-pressed={active} onClick={() => onTarget?.(value)}>
+        {t(`targets.${value}`)}
+      </button>
+    );
+  }
   return (
     <div className="assistant-import-extras">
       <div className="assistant-import-chip">
-        <span className="assistant-import-chip-name">{name}</span>
+        <span className="assistant-import-chip-name">
+          {input.kind === "file" ? input.file.name : input.kind === "stored" ? input.name : t(target === "lists" ? "textModeChipList" : "textModeChip")}
+        </span>
         {input.kind === "file" ? <span className="muted assistant-small num">{formatSize(input.file.size)}</span> : null}
         <button type="button" className="button-ghost button-icon assistant-import-remove" aria-label={t("remove")} title={t("remove")} onClick={onRemove}>
           <ActionIcon name="close" width={14} height={14} />
         </button>
       </div>
       <div className="assistant-import-targets" role="group" aria-label={t("targetsLabel")}>
-        {selectable.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className={`assistant-chip${item === target ? " assistant-chip-active" : ""}`}
-            aria-pressed={item === target}
-            onClick={() => onTarget?.(item)}
-          >
-            {t(`targets.${item}`)}
-          </button>
-        ))}
-        <span className="assistant-chip assistant-chip-disabled" aria-disabled="true">{t("targets.members")} · {t("later")}</span>
+        {chip("events", targets.includes("events") && input.kind !== "stored")}
+        {targets.includes("lists") ? chip("lists", true) : null}
+        {targets.includes("members") ? chip("members", membersPossible) : null}
       </div>
-      <p className="assistant-note assistant-import-local">{t(target === "lists" ? "localNoteList" : "localNote")}</p>
+      {target === "members" ? <p className="assistant-note assistant-import-local">{tMembers("dock.localNote")}</p> : (
+        <p className="assistant-note assistant-import-local">{t(target === "lists" ? "localNoteList" : "localNote")}</p>
+      )}
     </div>
   );
 }

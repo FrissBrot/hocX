@@ -310,7 +310,7 @@
       "switchHelp": "hocX reads the file and proposes entries. Nothing is created until the person confirms, with their permissions.",
       "points": {
         "0": "hocX reads Excel, CSV, text, photos and PDFs on its own server, without AI. Nothing goes to the provider, the quota is not used.",
-        "1": "Only people allowed to edit events see the import in the assistant; at most 10 files per hour and person.",
+        "1": "Events only with «edit events», members (tables only) only with «manage people», address, phone and date of birth additionally only with «contact details» and a second factor; at most 10 files per hour and person.",
         "2": "Every import is logged and can be undone for 30 days."
       },
       "targets": "Targets",
@@ -325,7 +325,7 @@
         "switchHelp": "Only if hocX cannot interpret a file itself and the person confirms it for this file.",
         "points": {
           "0": "Goes out: column titles and the shape of the values; text from images and pasted text pseudonymised.",
-          "1": "Never goes out: images, lists with personal data, financial data.",
+          "1": "Never goes out: images, contents of member lists (at most column titles and the shape of the values), text with personal data, financial data.",
           "2": "Processed by {provider} (Switzerland). The AI cannot create or change anything.",
           "3": "{count, plural, =0 {Does not count towards the quota.} one {Each AI interpretation counts like a data question (# question); local interpretation does not count.} other {Each AI interpretation counts like a data question (# questions); local interpretation does not count.}}"
         },
@@ -336,7 +336,7 @@
           "feature_not_booked": "The assistant is not included in the plan."
         },
         "confirmTitle": "Switch on AI interpretation?",
-        "confirmMessage": "If hocX cannot interpret a file itself, column titles and the shape of the values or pseudonymised text go to {provider} (Switzerland) after the person confirms. Images, lists with personal data and financial data never go out.",
+        "confirmMessage": "If hocX cannot interpret a file itself, column titles and the shape of the values or pseudonymised text go to {provider} (Switzerland) after the person confirms. Images, contents of member lists, text with personal data and financial data never go out.",
         "confirmAction": "Switch on"
       }
     }

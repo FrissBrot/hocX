@@ -310,7 +310,7 @@
       "switchHelp": "hocX liest die Datei und schlägt Einträge vor. Angelegt wird erst nach Bestätigung der Person, mit ihren Rechten.",
       "points": {
         "0": "Excel, CSV, Text, Fotos und PDFs liest hocX auf dem eigenen Server, ohne KI. Nichts geht an den Anbieter, das Kontingent wird nicht belastet.",
-        "1": "Nur wer «Termine bearbeiten» darf, sieht den Import im Assistenten; höchstens 10 Dateien je Stunde und Person.",
+        "1": "Termine nur mit «Termine bearbeiten», Mitglieder (nur aus Tabellen) nur mit «Personen verwalten», Adresse, Telefon und Geburtsdatum zusätzlich nur mit «Kontaktdaten» und zweitem Faktor; höchstens 10 Dateien je Stunde und Person.",
         "2": "Jeder Import steht im Protokoll und lässt sich 30 Tage lang rückgängig machen."
       },
       "targets": "Ziele",
@@ -325,7 +325,7 @@
         "switchHelp": "Nur wenn hocX eine Datei nicht selbst deuten kann und die Person es für diese Datei bestätigt.",
         "points": {
           "0": "Geht hinaus: Spaltentitel und Form der Werte; Text aus Bildern und eingefügter Text pseudonymisiert.",
-          "1": "Geht nie hinaus: Bilder, Listen mit Personendaten, Finanzdaten.",
+          "1": "Geht nie hinaus: Bilder, Inhalte von Mitgliederlisten (höchstens Spaltentitel und Form der Werte), Text mit Personendaten, Finanzdaten.",
           "2": "Verarbeitet von {provider} (Schweiz). Die KI kann nichts anlegen oder ändern.",
           "3": "{count, plural, =0 {Zählt nicht im Kontingent.} one {Jede KI-Deutung zählt wie eine Datenfrage (# Frage); lokal gedeutet zählt nicht.} other {Jede KI-Deutung zählt wie eine Datenfrage (# Fragen); lokal gedeutet zählt nicht.}}"
         },
@@ -336,7 +336,7 @@
           "feature_not_booked": "Der Assistent ist im Abo nicht enthalten."
         },
         "confirmTitle": "KI-Deutung einschalten?",
-        "confirmMessage": "Kann hocX eine Datei nicht selbst deuten, gehen nach Bestätigung der Person Spaltentitel und die Form der Werte bzw. pseudonymisierter Text an {provider} (Schweiz). Bilder, Listen mit Personendaten und Finanzdaten gehen nie hinaus.",
+        "confirmMessage": "Kann hocX eine Datei nicht selbst deuten, gehen nach Bestätigung der Person Spaltentitel und die Form der Werte bzw. pseudonymisierter Text an {provider} (Schweiz). Bilder, Inhalte von Mitgliederlisten, Text mit Personendaten und Finanzdaten gehen nie hinaus.",
         "confirmAction": "Einschalten"
       }
     }

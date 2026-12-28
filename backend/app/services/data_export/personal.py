@@ -149,7 +149,15 @@ def collect(
             WHERE c.tenant_id = :tenant_id AND c.user_id = :pid AND c.field = 'nickname' ORDER BY c.changed_at, c.id
         """, params)]
 
-    # Anwesenheit: nur die eigene Zeile aus jedem Anwesenheitsblock
+    # Mitglieder-Import (1.20 I8): alte und neue Werte, die hocX nur für «Rückgängig» 30 Tage merkt; Kontaktfelder
+    # wie beim Verlauf nur mit contact_details
+    contact_filter = "" if contact_details else " AND c.field IN ('first_name', 'last_name', 'display_name', 'email', 'joined_at', 'nickname')"
+    data["import_changes"] = [dict(row) for row in _rows(db, """
+        SELECT c.created_at, c.field, c.old_value, c.new_value
+        FROM import_batch_change c WHERE c.tenant_id = :tenant_id AND c.user_id = :pid""" + contact_filter + """
+        ORDER BY c.created_at, c.id
+    """, params)]  # sql-ok: fester Filter aus diesem Modul, Werte gebunden
+
     data["attendance"] = []
     for row in _rows(db, """
         SELECT p.id AS protocol_id, p.status AS protocol_status, p.protocol_number, p.title, p.protocol_date,
@@ -784,6 +792,7 @@ _SECTIONS: dict[str, list[str]] = {
     "person": ["first_name", "last_name", "display_name", "email", "nickname", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
     "contact": ["birthdate", "phone_mobile", "phone_other", "address_extra", "street", "zip", "town", "country", "updated_at"],
     "contact_history": ["changed_at", "field", "old_value", "new_value", "source", "actor"],
+    "import_changes": ["created_at", "field", "old_value", "new_value"],
     "attendance": ["protocol", "title", "date", "status"],
     "event_attendance": ["date", "title", "rsvp", "rsvp_at", "status", "category", "note"],
     "membership_changes": ["protocol", "type", "date"],

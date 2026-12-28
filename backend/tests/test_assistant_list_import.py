@@ -91,7 +91,7 @@ MATERIAL = _xlsx([["Artikel", "Anzahl", "Kaufdatum"], ["Zelt", "3", "1.3.2026"],
 
 def test_status_offers_lists_and_text_proposal_writes_nothing(db, fake_provider):
     tenant, user = _ready(db, ai_on=False)
-    assert routes.get_assistant_status(db=db, user=user)["import_targets"] == ["events", "lists"]
+    assert "lists" in routes.get_assistant_status(db=db, user=user)["import_targets"]
     result = _analyze(db, user, text="Artikel\tAnzahl\nZelt\t3\nKocher\t2\n")
     assert result.source == "rows" and result.rows[0] == ["Artikel", "Anzahl"]
     assert [column.source for column in result.preview.columns] == ["Artikel", "Anzahl"]

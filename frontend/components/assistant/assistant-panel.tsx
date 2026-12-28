@@ -9,8 +9,12 @@ import { useLocale, useTranslations } from "next-intl";
 
 import {
   analyzeImport, EMPTY_ANSWERS, ImportAttachButton, ImportComposerExtras, ImportPending, ImportPreviewView, ImportProposalCard,
-  ImportResultCard, useImportError, useImportUndo, type ImportInput, type ImportItem,
+  ImportResultCard, useImportError, useImportUndo, ImportAiNotice, type ImportInput, type ImportItem, type ImportTarget,
 } from "@/components/assistant/assistant-import";
+import {
+  analyzeMemberImport, applyMemberImport, MEMBER_FILE_PATTERN, MemberPreviewView, MemberProposalCard, MemberResultCard, previewMemberImport,
+  useMemberImportConfirm, useMemberImportUndo, type MemberImportItem,
+} from "@/components/assistant/member-import";
 import {
   aiTypes, analyzeListImport, ListImportProposalCard, ListImportResultCard, listSource, StoredFilePicker, useListImportUndo,
   type ListImportInput, type ListImportItem,
@@ -47,6 +51,7 @@ import {
 } from "@/lib/assistant/api";
 import { loadAssistantStatus, type AssistantQuota } from "@/lib/assistant/status";
 import { useShortcutLabel } from "@/lib/search/shortcuts";
+import { apiErrorCode } from "@/lib/api/error-message";
 import type { EventImportResult } from "@/types/api";
 import { askAssistantStream, type AssistantStep } from "@/lib/assistant/stream";
 import { formatDate, formatDateTime, formatInteger, formatPercentNumber } from "@/lib/utils/format";
@@ -57,6 +62,8 @@ type Message =
   | { key: number; role: "error"; text: string }
   // Importe über den Assistenten (1.19 I4): Vorschlag bzw. Ergebnis, lokal gedeutet, nie im Verlauf
   | { key: number; role: "import"; item: ImportItem }
+  // Mitglieder über den Assistenten (1.20 I8): Vorschlag bzw. Ergebnis, nie im Verlauf
+  | { key: number; role: "member-import"; item: MemberImportItem }
   // Listen über den Assistenten (1.20 I7): Vorschlag «Neue Liste» bzw. Ergebnis, nie im Verlauf
   | { key: number; role: "listImport"; item: ListImportItem };
 
@@ -165,7 +172,7 @@ export function AssistantPanel({
   initialQuestion,
   historyDays = 0,
   importAvailable = false,
-  importTargets = [],
+  importTargets = ["events"],
   onNavigate,
   onOpenPath,
 }: {
@@ -180,7 +187,7 @@ export function AssistantPanel({
   historyDays?: number;
   /** Importe über den Assistenten (1.19 I4): Organisation erlaubt es, die Person darf Termine bearbeiten. */
   importAvailable?: boolean;
-  /** Ziele der Importe (1.20: «events», «lists»). */
+  /** Ziele, die die Person importieren darf (Termine: «Termine bearbeiten», Listen: «Termine bearbeiten», Mitglieder: «Personen verwalten»). */
   importTargets?: string[];
   onNavigate: (target: AssistantTarget) => void;
   /** Seite wechseln, ohne das Dock zu schliessen (1.20 I7: Dialog «Neue Liste aus Datei» auf /lists). */
@@ -197,11 +204,14 @@ export function AssistantPanel({
   const [pending, setPending] = useState(false);
   const [steps, setSteps] = useState<AssistantStep[]>([]);
   const [currentConversation, setCurrentConversation] = useState<string | null>(historyDays > 0 ? conversationId : null);
-  const [view, setView] = useState<"chat" | "history" | "import">("chat");
+  const [view, setView] = useState<"chat" | "history" | "import" | "member-import">("chat");
+  const [importTarget, setImportTarget] = useState<ImportTarget>("events");
+  const tMembers = useTranslations("memberImport");
+  const confirmMembers = useMemberImportConfirm();
+  const undoMembers = useMemberImportUndo();
   // Anhang (Datei oder «Text als Terminliste») und offene Vorschau eines Importvorschlags
   const [attachment, setAttachment] = useState<{ kind: "file"; file: File } | { kind: "text" } | { kind: "stored"; id: string; name: string } | null>(null);
-  // 1.20 I7: Ziel des Anhangs (Termine oder Liste), Dateiwahl aus «Dateien», offener Dialog «Neue Liste aus Datei»
-  const [importTarget, setImportTarget] = useState<"events" | "lists">("events");
+  // 1.20 I7: Dateiwahl aus «Dateien» für eine Liste
   const [pickerOpen, setPickerOpen] = useState(false);
   const undoListImport = useListImportUndo();
   const listsAvailable = importAvailable && importTargets.includes("lists");
@@ -383,6 +393,8 @@ export function AssistantPanel({
   function attachFile(file: File) {
     if (!importAvailable || pending || importBusy) return;
     setAttachment({ kind: "file", file });
+    // Ziel: Termine, wer nur Mitglieder darf und eine Tabelle anhängt: Mitglieder
+    setImportTarget(!importTargets.includes("events") && MEMBER_FILE_PATTERN.test(file.name) ? "members" : "events");
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }
 
@@ -452,6 +464,10 @@ export function AssistantPanel({
       void runListImport();
       return;
     }
+    if (attachment.kind === "file" && importTarget === "members") {
+      void runMemberImport(attachment.file);
+      return;
+    }
     const input: ImportInput = attachment.kind === "file" ? attachment : { kind: "text", text: draft };
     // (stored geht oben in runListImport)
     if (input.kind === "text" && !input.text.trim()) return;
@@ -518,6 +534,69 @@ export function AssistantPanel({
       setMessages((current) => [...current, { key: nextKey++, role: "error", text: importError(error) }]);
     } finally {
       setImportCommitting(false);
+    }
+  }
+
+  // ── Mitglieder (1.20 I8): lokal gedeutet, Übernehmen über POST /member-imports mit dem Recht der Person ──
+  function updateMember(key: number, update: (item: MemberImportItem) => MemberImportItem) {
+    setMessages((current) => current.map((message) => (message.key === key && message.role === "member-import" ? { ...message, item: update(message.item) } : message)));
+  }
+
+  async function runMemberImport(file: File) {
+    setMessages((current) => [...current, { key: nextKey++, role: "user", text: tMembers("dock.message", { name: file.name }) }]);
+    setImportBusy(true);
+    try {
+      const analysis = await analyzeMemberImport(file);
+      setMessages((current) => [...current, { key: nextKey++, role: "member-import", item: { kind: "proposal", file, analysis, decisions: {} } }]);
+      setAttachment(null);
+      setDraft("");
+    } catch (error) {
+      setMessages((current) => [...current, { key: nextKey++, role: "error", text: memberError(error) }]);
+    } finally {
+      setImportBusy(false);
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }
+
+  function memberError(error: unknown): string {
+    return apiErrorCode(error) === "member_import_table_only" ? tMembers("errors.tableOnly") : importError(error);
+  }
+
+  async function memberAnalysis(key: number, item: Extract<MemberImportItem, { kind: "proposal" }>, load: () => ReturnType<typeof analyzeMemberImport>) {
+    setImportBusy(true);
+    try {
+      const analysis = await load();
+      updateMember(key, () => ({ ...item, analysis }));
+    } catch (error) {
+      setMessages((current) => [...current, { key: nextKey++, role: "error", text: memberError(error) }]);
+    } finally {
+      setImportBusy(false);
+    }
+  }
+
+  async function commitMembers(key: number, item: Extract<MemberImportItem, { kind: "proposal" }>) {
+    if (!(await confirmMembers(item.analysis, item.decisions))) return;
+    setImportCommitting(true);
+    try {
+      const result = await applyMemberImport(item.file, item.analysis.column_map, item.decisions);
+      updateMember(key, () => ({ ...item, used: true }));
+      setMessages((current) => [...current, { key: nextKey++, role: "member-import", item: { kind: "result", result } }]);
+      setView("chat");
+      setImportKey(null);
+    } catch (error) {
+      setMessages((current) => [...current, { key: nextKey++, role: "error", text: memberError(error) }]);
+    } finally {
+      setImportCommitting(false);
+    }
+  }
+
+  async function undoMembersFromDock(key: number, item: Extract<MemberImportItem, { kind: "result" }>) {
+    if (!item.result.batch_id) return;
+    try {
+      const undone = await undoMembers(item.result.batch_id);
+      if (undone) updateMember(key, () => ({ ...item, undone }));
+    } catch (error) {
+      setMessages((current) => [...current, { key: nextKey++, role: "error", text: importError(error) }]);
     }
   }
 
@@ -1053,6 +1132,22 @@ export function AssistantPanel({
       >
         {dragOver ? <div className="assistant-drop-hint" aria-hidden="true">{t("import.dropHere")}</div> : null}
         {view === "history" ? historyView() : null}
+        {view === "member-import" ? (() => {
+          const message = messages.find((entry) => entry.key === importKey && entry.role === "member-import");
+          if (!message || message.role !== "member-import" || message.item.kind !== "proposal") return null;
+          const item = message.item;
+          return (
+            <MemberPreviewView
+              item={item}
+              loading={importBusy}
+              committing={importCommitting}
+              onColumns={(columnMap) => void memberAnalysis(message.key, item, () => previewMemberImport(item.file, columnMap))}
+              onDecide={(row, value) => updateMember(message.key, (current) => (current.kind === "proposal" ? { ...current, decisions: { ...current.decisions, [String(row)]: value } } : current))}
+              onBack={() => { setView("chat"); setImportKey(null); }}
+              onImport={() => void commitMembers(message.key, item)}
+            />
+          );
+        })() : null}
         {view === "import" ? (() => {
           const message = messages.find((entry) => entry.key === importKey && entry.role === "import");
           if (!message || message.role !== "import" || message.item.kind !== "proposal") return null;
@@ -1098,6 +1193,30 @@ export function AssistantPanel({
               <div key={message.key} className="assistant-message assistant-message-error" role="alert">
                 <p className="assistant-message-text">{message.text}</p>
               </div>
+            ) : message.role === "member-import" ? (
+              <div key={message.key}>
+                {message.item.kind === "proposal" ? (
+                  <MemberProposalCard
+                    item={message.item}
+                    name={message.item.file.name}
+                    onOpen={() => { setImportKey(message.key); setView("member-import"); }}
+                    onDiscard={() => updateMember(message.key, (item) => (item.kind === "proposal" ? { ...item, discarded: true } : item))}
+                    aiNotice={message.item.analysis.ai ? (
+                      <ImportAiNotice
+                        ai={message.item.analysis.ai}
+                        name={message.item.file.name}
+                        busy={importBusy}
+                        onAi={() => {
+                          const item = message.item;
+                          if (item.kind === "proposal") void memberAnalysis(message.key, item, () => analyzeMemberImport(item.file, true));
+                        }}
+                      />
+                    ) : null}
+                  />
+                ) : (
+                  <MemberResultCard item={message.item} onClose={onClose} onUndo={() => message.item.kind === "result" && void undoMembersFromDock(message.key, message.item)} />
+                )}
+              </div>
             ) : message.role === "import" ? (
               <div key={message.key}>
                 {message.item.kind === "proposal" ? (
@@ -1130,7 +1249,7 @@ export function AssistantPanel({
               <div key={message.key}>{renderAnswer(message)}</div>
             ),
           )}
-          {importBusy && view === "chat" ? <ImportPending>{t("import.reading")}</ImportPending> : null}
+          {importBusy && view === "chat" ? <ImportPending>{importTarget === "members" ? tMembers("dock.reading") : t("import.reading")}</ImportPending> : null}
           {quotaEmpty ? (
             <section className="assistant-limit" aria-label={t("usage.emptyTitle")}>
               <strong>{t("usage.emptyTitle")}</strong>
@@ -1159,7 +1278,7 @@ export function AssistantPanel({
             </div>
           ) : null}
         </div>
-        <form className="assistant-form" onSubmit={submit} hidden={view === "import"}>
+        <form className="assistant-form" onSubmit={submit} hidden={view === "import" || view === "member-import"}>
           {quotaNearly && quota ? (
             <Note>{t("usage.nearlyEmpty", { remaining: quota.remaining, quota: quota.quota })}</Note>
           ) : null}
@@ -1167,15 +1286,16 @@ export function AssistantPanel({
             <ImportComposerExtras
               input={attachment}
               onRemove={() => setAttachment(null)}
-              target={attachment.kind === "stored" ? "lists" : importTarget}
+              targets={importTargets}
+              target={attachment.kind === "stored" ? "lists" : attachment.kind === "file" || importTarget !== "members" ? importTarget : "events"}
               onTarget={setImportTarget}
-              targets={listsAvailable ? ["events", "lists"] : ["events"]}
             />
           ) : null}
           <div className="assistant-composer">
             {importAvailable ? (
               <ImportAttachButton
                 disabled={pending || importBusy}
+                allowText={importTargets.includes("events") || importTargets.includes("lists")}
                 onFile={attachFile}
                 onTextMode={() => {
                   setAttachment({ kind: "text" });

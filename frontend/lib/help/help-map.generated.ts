@@ -64,6 +64,7 @@ export const HELP_TARGETS = {
   "participants.columns": { kind: "action", route: "/participants" },
   "participants.group": { kind: "action", route: "/participants" },
   "participants.export": { kind: "action", route: "/participants" },
+  "participants.member_imports": { kind: "action", route: "/participants" },
   "files": { kind: "page", route: "/files" },
   "photos": { kind: "page", route: "/photos" },
   "lists": { kind: "page", route: "/lists" },

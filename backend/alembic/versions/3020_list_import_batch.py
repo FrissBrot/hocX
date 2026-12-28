@@ -1,15 +1,15 @@
 """Listen-Import: Stapel, Quelldatei, Rückgängig (1.20 T1/T6)
 
 Revision ID: 3020_list_import_batch
-Revises: 3000_domain_event_outbox
+Revises: 3010_member_import_batch
 Create Date: 2026-12-28
 
 Konzept Dokument-Editor §14.3 (T1 Übernahme aus abgelegter Datei, T4 .xls/.ods, T6 Rückgängig für Listen-Einträge),
 Entscheide Nutzer 24.12.2026 (O2 Verweis Datei <-> Liste) und 28.12.2026 (E6 Listen über den Assistenten):
 
 * ``import_batch`` (1.19 I1, bisher nur Termine) kennt das Ziel ``list``: ``list_definition_id`` (mandantengleicher FK,
-  ``ON DELETE CASCADE`` - ohne Liste kein Stapel), ``updated_count`` (Einträge, die der Import über die Schlüsselspalte
-  geändert hat; Rückgängig nimmt nur angelegte zurück) und - für die Übernahme aus «Dateien» - die Quelldatei
+  ``ON DELETE CASCADE`` - ohne Liste kein Stapel; ``updated_count`` aus 3010 zählt die über die Schlüsselspalte geänderten
+  Einträge, Rückgängig nimmt nur angelegte zurück) und - für die Übernahme aus «Dateien» - die Quelldatei
   ``source_stored_file_id`` (``ON DELETE SET NULL``; ein Trigger stellt sicher, dass sie im selben Mandanten liegt).
   Neue Herkunft ``stored_file``. Weiterhin keine Inhalte, keine Dateinamen.
 * ``list_entry.import_batch_id`` - FK (Stapel, Liste) auf ``import_batch (id, list_definition_id)``: ein Eintrag kann nur
@@ -27,7 +27,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "3020_list_import_batch"
-down_revision = "3000_domain_event_outbox"
+down_revision = "3010_member_import_batch"
 branch_labels = None
 depends_on = None
 
@@ -37,14 +37,13 @@ def upgrade() -> None:
     op.execute("SET CONSTRAINTS ALL IMMEDIATE")
     op.execute("ALTER TABLE public.import_batch DROP CONSTRAINT ck_import_batch_target")
     op.execute("ALTER TABLE public.import_batch DROP CONSTRAINT ck_import_batch_source")
-    op.execute("ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_target CHECK (target IN ('event', 'list'))")
+    op.execute("ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_target CHECK (target IN ('event', 'participant', 'list'))")
     op.execute(
         "ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_source "
         "CHECK (source IN ('file', 'text', 'assistant', 'image', 'stored_file'))"
     )
     op.execute("ALTER TABLE public.import_batch ADD COLUMN list_definition_id bigint")
     op.execute("ALTER TABLE public.import_batch ADD COLUMN source_stored_file_id bigint REFERENCES public.stored_file(id) ON DELETE SET NULL")
-    op.execute("ALTER TABLE public.import_batch ADD COLUMN updated_count integer NOT NULL DEFAULT 0")
     op.execute(
         "ALTER TABLE public.import_batch ADD CONSTRAINT fk_import_batch_list FOREIGN KEY (tenant_id, list_definition_id) "
         "REFERENCES public.list_definition (tenant_id, id) ON DELETE CASCADE"
@@ -53,7 +52,6 @@ def upgrade() -> None:
         "ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_list_target "
         "CHECK ((target = 'list') = (list_definition_id IS NOT NULL))"
     )
-    op.execute("ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_updated CHECK (updated_count >= 0)")
     op.execute("ALTER TABLE public.import_batch ADD CONSTRAINT uq_import_batch_id_list UNIQUE (id, list_definition_id)")
     op.execute(
         "CREATE INDEX idx_import_batch_list ON public.import_batch (list_definition_id, created_at DESC) "
@@ -130,11 +128,11 @@ def downgrade() -> None:
     op.execute("UPDATE public.import_batch SET source = 'file' WHERE source = 'stored_file'")
     op.execute("DROP INDEX IF EXISTS public.idx_import_batch_source_file")
     op.execute("DROP INDEX IF EXISTS public.idx_import_batch_list")
-    for constraint in ("uq_import_batch_id_list", "ck_import_batch_updated", "ck_import_batch_list_target", "fk_import_batch_list",
+    for constraint in ("uq_import_batch_id_list", "ck_import_batch_list_target", "fk_import_batch_list",
                        "ck_import_batch_source", "ck_import_batch_target"):
         op.execute(f"ALTER TABLE public.import_batch DROP CONSTRAINT IF EXISTS {constraint}")  # sql-ok: feste Namen
-    for column in ("updated_count", "source_stored_file_id", "list_definition_id"):
+    for column in ("source_stored_file_id", "list_definition_id"):
         op.execute(f"ALTER TABLE public.import_batch DROP COLUMN IF EXISTS {column}")  # sql-ok: feste Namen
-    op.execute("ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_target CHECK (target IN ('event'))")
+    op.execute("ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_target CHECK (target IN ('event', 'participant'))")
     op.execute("ALTER TABLE public.import_batch ADD CONSTRAINT ck_import_batch_source CHECK (source IN ('file', 'text', 'assistant', 'image'))")
     op.execute("SET CONSTRAINTS ALL DEFERRED")

@@ -1,0 +1,135 @@
+{
+  "proposal": {
+    "title": "Import proposal: members",
+    "withAi": "Interpreted with AI",
+    "local": "Interpreted without AI",
+    "tiles": {
+      "recognized": "rows",
+      "new": "new",
+      "update": "to update",
+      "check": "to check"
+    },
+    "assumptions": "Assumptions",
+    "column": "Column ‹{header}› = {field}",
+    "columnAi": "Column ‹{header}› = {field} (AI)",
+    "contactIgnored": "{count, plural, one {# contact column} other {# contact columns}} not imported without the «contact details» permission and a second factor",
+    "errors": "{count, plural, one {# row with an error} other {# rows with errors}} – will be skipped",
+    "none": "I don’t recognise any people. Does the table have a header row with names?",
+    "nothingCreated": "Nothing created or changed yet.",
+    "used": "Imported.",
+    "discarded": "Discarded.",
+    "discard": "Discard",
+    "open": "Open preview"
+  },
+  "fields": {
+    "display_name": "Name",
+    "first_name": "First name",
+    "last_name": "Last name",
+    "nickname": "Nickname",
+    "email": "Email",
+    "joined_at": "Joined",
+    "birthdate": "Date of birth",
+    "phone_mobile": "Phone",
+    "street": "Street",
+    "zip": "Postcode",
+    "town": "Town",
+    "address_extra": "Address line 2",
+    "country": "Country"
+  },
+  "status": {
+    "new": "new",
+    "update": "update",
+    "unchanged": "unchanged",
+    "unclear": "unclear",
+    "similar": "similar",
+    "file_duplicate": "duplicate in file",
+    "error": "error"
+  },
+  "actions": {
+    "create": "Create new",
+    "update": "Update",
+    "skip": "Skip"
+  },
+  "preview": {
+    "title": "Preview: members",
+    "empty": "(empty)",
+    "noName": "No name",
+    "row": "Row {row}",
+    "matched": "matches {name}",
+    "duplicateOf": "Already in row {row}.",
+    "unclearHint": "Several people match, or email and name don’t match. hocX doesn’t guess – choose yourself.",
+    "similarHint": "A person with a very similar name already exists. Is it the same one?",
+    "decision": "What should happen?",
+    "matchWith": "Match with {name} {detail}",
+    "managed": "Managed via {source}: {fields} stay unchanged.",
+    "columns": "Columns ({count} mapped)",
+    "notMapped": "Don’t import",
+    "contactIgnored": "hocX only imports address, phone and date of birth with the «contact details» permission and when signed in with a second factor.",
+    "showUnchanged": "Show unchanged ({count})",
+    "summary": "{create} new, {update} to update, {skip} skipped",
+    "back": "Back",
+    "importing": "Importing …",
+    "import": "{count, plural, one {Import # person} other {Import # people}}"
+  },
+  "errors": {
+    "nameMissing": "Name missing.",
+    "joinedAtInvalid": "Joined is not a valid date.",
+    "valueInvalid": "A value is invalid (e.g. phone, postcode or date of birth).",
+    "valueTooLong": "A value is too long.",
+    "emailInvalid": "Email address is invalid.",
+    "invalidCharacters": "The row contains invalid characters.",
+    "tableOnly": "hocX only imports members from tables (Excel or CSV), never from photos or PDFs.",
+    "failed": "The member list could not be read."
+  },
+  "confirm": {
+    "title": "Import members?",
+    "message": "Create {create} people, update {update}. {skip} rows will be skipped ({errors} with errors). You can undo for 30 days.",
+    "action": "Import"
+  },
+  "result": {
+    "title": "{created} created, {updated} updated",
+    "skipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
+    "undone": "Undone: {deleted} deleted, {restored} reset{kept, plural, =0 {} other {, # remain}}.",
+    "showAll": "Show people",
+    "undo": "Undo"
+  },
+  "undo": {
+    "title": "Undo member import?",
+    "action": "Undo",
+    "deletes": "{count, plural, =0 {No new person will be deleted.} one {# new person will be deleted.} other {# new people will be deleted.}}",
+    "restores": "{count, plural, =0 {} one {# person gets the previous values back.} other {# people get the previous values back.}}",
+    "kept": "{count, plural, one {# entry remains:} other {# entries remain:}}",
+    "reason": {
+      "changed": "changed since",
+      "linked": "linked",
+      "login": "has a login",
+      "managed": "managed via MiData, jubla.db or cevi.db",
+      "rights": "«contact details» permission missing"
+    }
+  },
+  "batches": {
+    "button": "Imports",
+    "title": "Member imports",
+    "intro": "Imports via the assistant can be undone for 30 days. Only newly created people who are unchanged and not linked since are deleted; changed fields get their previous value back.",
+    "empty": "No member imports yet.",
+    "loadFailed": "Imports could not be loaded.",
+    "date": "Date",
+    "by": "By",
+    "counts": "Result",
+    "countsValue": "{created} new, {updated} updated",
+    "statusLabel": "Status",
+    "status": {
+      "active": "undo until {date}",
+      "undone": "undone",
+      "expired": "expired"
+    },
+    "undo": "Undo",
+    "undone": "Undone: {deleted} deleted, {restored} reset.",
+    "undoFailed": "Undo failed."
+  },
+  "dock": {
+    "localNote": "hocX reads the table here, without AI and without using your quota. Nothing is created or changed until you confirm.",
+    "message": "{name} (members)",
+    "reading": "Reading member list …"
+  }
+}

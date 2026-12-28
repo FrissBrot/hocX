@@ -335,7 +335,26 @@ die angelegten Termine, **Alle anzeigen** und **Rückgängig** (30 Tage, siehe
   3 Seiten).
 - Datei, Text und Vorschlag werden nicht gespeichert, auch nicht im Verlauf.
 - Einschalten: Einstellungen › Assistent › **Importe über den Assistenten** (Standard aus). Ziele
-  sind heute nur Termine; Listen und Mitglieder kommen später.
+  sind Termine und [Mitglieder](#import-mitglieder); Listen kommen später.
+
+### Mitglieder importieren {#import-mitglieder}
+
+Darfst du Personen verwalten, zeigt der Anhang einer Excel- oder CSV-Datei das Ziel **Mitglieder**.
+Fotos, PDFs und Text gehen dafür nicht. **Vorschlag erstellen** liest die Tabelle in hocX, ohne KI
+und ohne Kontingent, und gleicht jede Zeile mit euren Personen ab. Die Karte **Importvorschlag:
+Mitglieder** zeigt, wie viele Zeilen neu sind, welche bestehende Personen aktualisieren und welche
+du prüfen musst (**unklar** oder **ähnlich**). **Noch nichts angelegt oder geändert.**
+
+**Vorschau öffnen** zeigt jede Zeile mit Status und den Feldern alt → neu. Unter **Spalten** kannst
+du die Zuordnung ändern. Adresse, Telefon und Geburtsdatum übernimmt hocX nur mit dem Recht
+«Kontaktdaten» und wenn du mit zweitem Faktor angemeldet bist, sonst werden diese Spalten weder
+gezeigt noch übernommen. Nach der Rückfrage legt **… Personen übernehmen** die Personen an bzw.
+aktualisiert sie, mit deinem Recht «Personen verwalten». Die Karte danach bietet **Personen anzeigen**
+und **Rückgängig** (30 Tage, siehe [Über den Assistenten](mitglieder.md#import-assistent)).
+
+Mit KI deuten (unten) gibt es auch für Mitgliederlisten, aber nur als Spaltenprofil: Der Anbieter
+sieht höchstens die Spaltentitel und die Form der Werte, nie Namen, Adressen oder andere Inhalte.
+Sieht die erste Zeile nicht wie eine Kopfzeile aus, gehen auch die Titel nicht hinaus.
 
 ### Mit KI deuten {#import-ki}
 

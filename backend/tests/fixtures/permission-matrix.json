@@ -148,6 +148,13 @@
         "writer"
       ]
     },
+    "POST /api/assistant/import/members/analyze": {
+      "handler": "member_import.analyze_member_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/assistant/tenant": {
       "handler": "assistant.get_assistant_tenant",
       "allowed": [
@@ -4148,6 +4155,41 @@
       "handler": "media_settings.update_media_settings",
       "allowed": [
         "admin"
+      ]
+    },
+    "GET /api/member-imports": {
+      "handler": "member_import.list_member_imports",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/member-imports": {
+      "handler": "member_import.apply_member_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/member-imports/preview": {
+      "handler": "member_import.preview_member_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/member-imports/{batch_id}/undo": {
+      "handler": "member_import.undo_member_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/member-imports/{batch_id}/undo-preview": {
+      "handler": "member_import.preview_member_import_undo",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "GET /api/nonprofit": {

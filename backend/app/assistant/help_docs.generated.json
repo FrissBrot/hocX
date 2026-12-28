@@ -673,11 +673,29 @@
    "anchor": "import",
    "page_title": "KI-Assistent",
    "heading": "Termine importieren",
-   "text": "e einer Wiederholung) und entscheide bei neuen Tags. Erst\n… Termine importieren legt die Termine an – über den normalen Termin-Import, mit deinem Recht\n«Termine bearbeiten». Der Assistent selbst kann nichts anlegen oder ändern. Danach zeigt die Karte\ndie angelegten Termine, Alle anzeigen und Rückgängig (30 Tage, siehe\nImport rückgängig machen).\n- Höchstens 10 Dateien je Stunde und Person; Fotos und PDFs wie im Termin-Import (15 MB, PDF bis\n 3 Seiten).\n- Datei, Text und Vorschlag werden nicht gespeichert, auch nicht im Verlauf.\n- Einschalten: Einstellungen › Assistent › Importe über den Assistenten (Standard aus). Ziele\n sind heute nur Termine; Listen und Mitglieder kommen später.",
+   "text": "e einer Wiederholung) und entscheide bei neuen Tags. Erst\n… Termine importieren legt die Termine an – über den normalen Termin-Import, mit deinem Recht\n«Termine bearbeiten». Der Assistent selbst kann nichts anlegen oder ändern. Danach zeigt die Karte\ndie angelegten Termine, Alle anzeigen und Rückgängig (30 Tage, siehe\nImport rückgängig machen).\n- Höchstens 10 Dateien je Stunde und Person; Fotos und PDFs wie im Termin-Import (15 MB, PDF bis\n 3 Seiten).\n- Datei, Text und Vorschlag werden nicht gespeichert, auch nicht im Verlauf.\n- Einschalten: Einstellungen › Assistent › Importe über den Assistenten (Standard aus). Ziele\n sind Termine und Mitglieder; Listen kommen später.",
    "part": 1
   },
   {
-   "id": "assistent#import-ki#29",
+   "id": "assistent#import-mitglieder#29",
+   "page": "benutzer/assistent/",
+   "anchor": "import-mitglieder",
+   "page_title": "KI-Assistent",
+   "heading": "Mitglieder importieren",
+   "text": "Darfst du Personen verwalten, zeigt der Anhang einer Excel- oder CSV-Datei das Ziel Mitglieder.\nFotos, PDFs und Text gehen dafür nicht. Vorschlag erstellen liest die Tabelle in hocX, ohne KI\nund ohne Kontingent, und gleicht jede Zeile mit euren Personen ab. Die Karte Importvorschlag:\nMitglieder zeigt, wie viele Zeilen neu sind, welche bestehende Personen aktualisieren und welche\ndu prüfen musst (unklar oder ähnlich). Noch nichts angelegt oder geändert.\nVorschau öffnen zeigt jede Zeile mit Status und den Feldern alt → neu. Unter Spalten kannst\ndu die Zuordnung ändern. Adresse, Telefon und Geburtsdatum übernimmt hocX nur mit dem Recht\n«Kontaktdaten» und wenn du mit zweitem Faktor angemeldet bist, sonst werden diese Spalten weder\ngezeigt noch übernommen. Nach der Rückfrage legt … Personen übernehmen die Personen an bzw.\naktualisiert sie, mit deinem Recht «Personen verwalten». Die Karte danach bietet Personen anzeigen\nund Rückgängig (30 Tage, siehe Über den Assistenten).\nMit KI deuten (unten) gibt es auch für Mitgliederlisten, aber nur als Spaltenprofil: Der Anbieter\nsieht höchstens die Spaltentitel und die Form der Werte, nie Namen, Adressen oder andere Inhalte.\nSieht die erste Zeile ",
+   "part": 0
+  },
+  {
+   "id": "assistent#import-mitglieder#30",
+   "page": "benutzer/assistent/",
+   "anchor": "import-mitglieder",
+   "page_title": "KI-Assistent",
+   "heading": "Mitglieder importieren",
+   "text": "nicht wie eine Kopfzeile aus, gehen auch die Titel nicht hinaus.",
+   "part": 1
+  },
+  {
+   "id": "assistent#import-ki#31",
    "page": "benutzer/assistent/",
    "anchor": "import-ki",
    "page_title": "KI-Assistent",
@@ -686,7 +704,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import-ki#30",
+   "id": "assistent#import-ki#32",
    "page": "benutzer/assistent/",
    "anchor": "import-ki",
    "page_title": "KI-Assistent",
@@ -695,7 +713,7 @@
    "part": 1
   },
   {
-   "id": "assistent#listen-import#31",
+   "id": "assistent#listen-import#33",
    "page": "benutzer/assistent/",
    "anchor": "listen-import",
    "page_title": "KI-Assistent",
@@ -704,7 +722,7 @@
    "part": 0
   },
   {
-   "id": "assistent#listen-import#32",
+   "id": "assistent#listen-import#34",
    "page": "benutzer/assistent/",
    "anchor": "listen-import",
    "page_title": "KI-Assistent",
@@ -713,7 +731,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#33",
+   "id": "assistent#einschalten#35",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -722,7 +740,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#34",
+   "id": "assistent#einschalten#36",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -731,7 +749,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#35",
+   "id": "assistent#kontingent#37",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -740,7 +758,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#36",
+   "id": "assistent#pakete#38",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -749,7 +767,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#37",
+   "id": "assistent#pakete#39",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -758,7 +776,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#38",
+   "id": "assistent#monatsgrenze#40",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -767,7 +785,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#39",
+   "id": "assistent#datenschutz#41",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -776,7 +794,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#40",
+   "id": "assistent#datenschutz#42",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -785,7 +803,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#41",
+   "id": "assistent#datenschutz#43",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -794,7 +812,7 @@
    "part": 2
   },
   {
-   "id": "assistent#datenschutz#42",
+   "id": "assistent#datenschutz#44",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -4322,7 +4340,25 @@
    "part": 0
   },
   {
-   "id": "mitglieder#tabelle#18",
+   "id": "mitglieder#import-assistent#18",
+   "page": "benutzer/mitglieder/",
+   "anchor": "import-assistent",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Über den Assistenten",
+   "text": "Hat die Organisation Dateien über den Assistenten importieren eingeschaltet und darfst du Personen\nverwalten, kannst du dem Assistenten eine Mitgliederliste geben: Büroklammer › Datei oder Foto\nanhängen, eine Excel- oder CSV-Datei wählen und als Ziel Mitglieder antippen. Mitglieder\nübernimmt hocX nur aus Tabellen, nie aus Fotos oder PDFs. Details zum Ablauf im Assistenten:\nMitglieder importieren.\nDie Vorschau gleicht jede Zeile mit den bestehenden Personen ab wie Bestehende aktualisieren\n(oben) und zeigt zusätzlich mögliche Dubletten:\n- neu und aktualisieren sind vorausgewählt; bei aktualisieren steht je Feld alt → neu.\n- unklar (mehrere Personen passen, z. B. Geschwister mit derselben E-Mail) und ähnlich\n (fast gleicher Name, etwa «Muster Anna» statt «Anna Muster» oder ohne Akzente) werden ausgelassen,\n bis du unter Was soll geschehen? eine der Personen wählst oder Neu anlegen nimmst.\n- doppelt in der Datei und Zeilen mit Fehler werden ausgelassen.\n- Personen, die über MiData, jubla.db oder cevi.db verwaltet werden, behalten deren Werte; die Zeile\n sagt, welche Felder unverändert bleiben.\n… Personen übernehmen legt an bzw. aktualisiert erst nach einer Rückfrage, mit deinem Recht\n«",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#import-assistent#19",
+   "page": "benutzer/mitglieder/",
+   "anchor": "import-assistent",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Über den Assistenten",
+   "text": "Personen verwalten». Neue Personen bekommen kein Login.\nImporte (Knopf oben in der Mitgliederliste) zeigt die Mitglieder-Importe der letzten Zeit. Mit\nRückgängig (30 Tage) löscht hocX die neu angelegten Personen, die seither unverändert, ohne Login\nund nicht verknüpft sind, und setzt geänderte Felder auf den alten Wert zurück, wenn sie seither nicht\nwieder geändert wurden. Was bleibt, nennt die Rückfrage. Die alten Werte merkt sich hocX nur für\ndiese 30 Tage; sie stehen in der Datenauskunft der Person und werden danach gelöscht.",
+   "part": 1
+  },
+  {
+   "id": "mitglieder#tabelle#20",
    "page": "benutzer/mitglieder/",
    "anchor": "tabelle",
    "page_title": "Mitglieder & Logins",
@@ -4331,7 +4367,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#tabelle#19",
+   "id": "mitglieder#tabelle#21",
    "page": "benutzer/mitglieder/",
    "anchor": "tabelle",
    "page_title": "Mitglieder & Logins",
@@ -4340,7 +4376,7 @@
    "part": 1
   },
   {
-   "id": "mitglieder#export#20",
+   "id": "mitglieder#export#22",
    "page": "benutzer/mitglieder/",
    "anchor": "export",
    "page_title": "Mitglieder & Logins",
@@ -4349,7 +4385,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#21",
+   "id": "mitglieder#loeschen#23",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -4358,7 +4394,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#22",
+   "id": "mitglieder#datenauskunft#24",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
