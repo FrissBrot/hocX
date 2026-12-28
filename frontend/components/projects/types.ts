@@ -102,7 +102,7 @@ export type ProjectLinkedItem = {
   status: string | null;
   classification: number | null;
   writable: boolean;
-  /** Pendenz als Meilenstein markiert (1.19, Migration 2440) */
+  /** Pendenz als Meilenstein markiert (1.19, Migration 2450) */
   milestone?: boolean;
 };
 
@@ -159,7 +159,7 @@ export type ProjectHistoryEntry = {
   status_to: string | null;
 };
 
-/** Notiz der Projektakte (Reiter «Verlauf», 1.19 Migration 2440) */
+/** Notiz der Projektakte (Reiter «Verlauf», 1.19 Migration 2450) */
 export type ProjectNote = { id: string; body: string; author_name: string | null; created_at: string; can_delete: boolean };
 export type ProjectNotes = { items: ProjectNote[]; can_add: boolean };
 

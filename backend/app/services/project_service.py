@@ -830,7 +830,7 @@ class LinkedItem:
     status: str | None = None
     classification: int | None = None
     writable: bool = False
-    # Pendenz als Meilenstein markiert (1.19, Migration 2440)
+    # Pendenz als Meilenstein markiert (1.19, Migration 2450)
     milestone: bool = False
 
 
@@ -967,7 +967,7 @@ def person_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any
 
 
 def note_person_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any]]:
-    """Für die Auskunft einer Person: Notizen, die sie in Projektakten geschrieben hat (Migration 2440)."""
+    """Für die Auskunft einer Person: Notizen, die sie in Projektakten geschrieben hat (Migration 2450)."""
     from app.models.project_entities import ProjectNote
 
     rows = db.execute(

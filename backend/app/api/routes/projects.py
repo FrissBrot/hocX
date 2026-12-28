@@ -593,7 +593,7 @@ def unlink_project_item(
     return Response(status_code=204)
 
 
-# ── Meilensteine und Notizen (Briefs 65/66, Migration 2440) ────────────
+# ── Meilensteine und Notizen (Briefs 65/66, Migration 2450) ────────────
 
 
 @router.put("/projects/{project_id}/milestones/{todo_id}", status_code=204)

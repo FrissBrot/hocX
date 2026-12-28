@@ -125,7 +125,7 @@ class Overview:
     minutes_recorded: int | None
     budget_minutes: int | None
     light: TrafficLight
-    # Meilensteine (Pendenzen mit Markierung, 1.19 Migration 2440): nur sichtbare, nach Fälligkeit
+    # Meilensteine (Pendenzen mit Markierung, 1.19 Migration 2450): nur sichtbare, nach Fälligkeit
     milestones: list[projects.LinkedItem] = field(default_factory=list)
 
 
@@ -362,7 +362,7 @@ def history(db: Session, user: CurrentUser, project: Project) -> list[HistoryEnt
     return entries
 
 
-# ── Notizen (Reiter «Verlauf», Brief 66, Migration 2440) ─────────────────
+# ── Notizen (Reiter «Verlauf», Brief 66, Migration 2450) ─────────────────
 
 
 @dataclass

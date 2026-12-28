@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2440_project_notes_milestones.
+"""Deploy-naher Migrationstest für 2450_project_notes_milestones.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2440_project_notes_milestones"
+REVISION = "2450_project_notes_milestones"
 
 
 def _seed(engine) -> dict:
@@ -23,7 +23,7 @@ def _seed(engine) -> dict:
     with engine.begin() as conn:
         tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Notizen-Deploy') RETURNING id")).scalar_one()
         user = conn.execute(
-            text("INSERT INTO app_user (tenant_id, display_name, email) VALUES (:t, 'Leitung', 'm2440@example.com') RETURNING id"),
+            text("INSERT INTO app_user (tenant_id, display_name, email) VALUES (:t, 'Leitung', 'm2450@example.com') RETURNING id"),
             {"t": tenant},
         ).scalar_one()
         todo = conn.execute(text(
@@ -58,7 +58,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2440") as (url, engine):
+    with deploy_db("m2450") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
