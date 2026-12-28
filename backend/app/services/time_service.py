@@ -44,7 +44,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import AppUser
 from app.models.partner_entities import BusinessPartner
-from app.models.project_entities import Project, ProjectType
+from app.models.project_entities import ENDED_STATUSES, Project, ProjectType
 from app.models.time_entities import EDITABLE_STATUSES, TIME_STATUSES, ActivityRate, ActivityType, TimeEntry, TimePeriodLock, TimeSettings
 from app.services import project_service, public_id_service, time_math
 from app.services.audit_service import AuditService
@@ -795,6 +795,10 @@ def decide(db: Session, user: CurrentUser, ids: list[uuid.UUID], *, approve: boo
         if entry.status != "submitted":
             raise TimeError("not_submitted", field="entry_ids", status=409)
         _check_decider(access, entry, project)
+        if project is None or project.archived_at is not None or project.status in ENDED_STATUSES:
+            # Abgeschlossen oder abgebrochen (Fund BB 1.19): eingefroren wie beim Abschluss - weder freigeben noch
+            # zurückweisen, erst nach dem Wiederöffnen
+            raise TimeError("project_not_open", field="entry_ids", status=409)
         _check_open_month(db, entry.tenant_id, entry.work_date)
         if approve:
             _approve(db, entry, project, user.user_id)

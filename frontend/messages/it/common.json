@@ -637,6 +637,8 @@
     "hiddenHint": "Non vedi questo progetto; può modificarlo chi lo vede.",
     "lockedHint": "La modifica richiede il diritto di modifica e un progetto aperto.",
     "saved": "Progetto salvato",
-    "failed": "Impossibile salvare il progetto."
+    "failed": "Impossibile salvare il progetto.",
+    "chip": "Progetto: {name}",
+    "protocolHint": "Un verbale appartiene al massimo a un progetto. La scelta viene salvata subito."
   }
 }

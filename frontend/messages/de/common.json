@@ -637,6 +637,8 @@
     "hiddenHint": "Das Projekt siehst du nicht; ändern kann es, wer es sieht.",
     "lockedHint": "Ändern geht nur mit Bearbeitungsrecht und bei einem offenen Projekt.",
     "saved": "Projekt gespeichert",
-    "failed": "Projekt konnte nicht gespeichert werden."
+    "failed": "Projekt konnte nicht gespeichert werden.",
+    "chip": "Projekt: {name}",
+    "protocolHint": "Ein Protokoll gehört zu höchstens einem Projekt. Die Wahl wird sofort gespeichert."
   }
 }

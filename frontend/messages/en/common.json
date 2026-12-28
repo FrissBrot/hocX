@@ -637,6 +637,8 @@
     "hiddenHint": "You cannot see this project; someone who can see it can change it.",
     "lockedHint": "Changing requires edit rights and an open project.",
     "saved": "Project saved",
-    "failed": "Project could not be saved."
+    "failed": "Project could not be saved.",
+    "chip": "Project: {name}",
+    "protocolHint": "A minute belongs to at most one project. Your choice is saved immediately."
   }
 }

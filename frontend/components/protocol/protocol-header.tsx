@@ -81,6 +81,8 @@ type Props = {
   readingCircle?: ReactNode;
   /** Klassifizierung (1.15, K3): Badge der Stufe, für Bearbeitende mit Auswahl */
   classification?: ReactNode;
+  /** Feld «Projekt» (1.19, Brief 67): Chip mit Popover, nur mit Projekt-Recht und Feature */
+  project?: ReactNode;
   /** «Design ändern» (Designer D4): nur wer gestalten darf (templates.edit + Feature) */
   canDesign?: boolean;
   /** «Protokoll prüfen» (Abschluss-Check, 1.18): nur im offenen Protokoll mit Bearbeitungsrecht */
@@ -116,6 +118,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   outlineToggle,
   readingCircle,
   classification,
+  project,
   canDesign = false,
   onCheck,
 }: Props) {
@@ -217,11 +220,12 @@ export const ProtocolHeader = memo(function ProtocolHeader({
             {t("header.templateVersion", { version: templateVersion })}
           </span>
         ) : null}
-        {classification || readingCircle ? (
+        {classification || readingCircle || project ? (
           // Zugriff (1.16): Klassifizierung und Lesekreis als Gruppe, abgesetzt von den Meta-Chips
           <span className="protocol-header-access" role="group" aria-label={tCircle("accessGroup")}>
             {classification}
             {readingCircle}
+            {project}
           </span>
         ) : null}
         {templateChangeVisible ? (

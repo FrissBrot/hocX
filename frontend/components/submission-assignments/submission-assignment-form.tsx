@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { browserApiFetch } from "@/lib/api/client";
 
+import { ProjectLinkField } from "@/components/projects/project-link-field";
 import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
 import { HelpPopover } from "@/components/ui/help-popover";
@@ -825,6 +826,8 @@ type Props = {
   /** Bearbeiten: diesen Abschnitt beim Öffnen aufklappen, hinscrollen und fokussieren
    * (z. B. «Zeitfenster bearbeiten» aus dem Hinweis der Abgabenliste). */
   initialSection?: SectionKey | null;
+  /** Feld «Projekt» (1.19, Brief 67): ID der bearbeiteten Abgabe, nur mit Projekt-Recht und Feature; sonst null */
+  projectItemId?: string | null;
 };
 
 export function SubmissionAssignmentFormModal({
@@ -849,6 +852,7 @@ export function SubmissionAssignmentFormModal({
   onClose,
   onManageLinks,
   initialSection = null,
+  projectItemId = null,
 }: Props) {
   const t = useTranslations("submissionAssignments");
   const locale = useLocale();
@@ -1163,6 +1167,9 @@ export function SubmissionAssignmentFormModal({
                 )}
               </FieldRow>
             ) : null}
+
+            {/* Feld «Projekt» (1.19, Brief 67): nur beim Bearbeiten; speichert sofort über die Verknüpfung */}
+            {editing && projectItemId ? <ProjectLinkField kind="submission" itemId={projectItemId} /> : null}
           </>
         );
 

@@ -33,7 +33,10 @@ wer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «
    wählen.
 5. Mit Geschäftspartnern: unter **Kunde** einen Geschäftspartner mit der Rolle Kunde wählen.
 6. Unter **Verrechnung und Budget** optional **Stundenbudget (h)** und **Kostenziel (CHF)**
-   eintragen; mit Verrechnung zusätzlich **Verrechnung** «Nach Aufwand».
+   eintragen; mit Verrechnung zusätzlich **Verrechnung** «Nach Aufwand». Kostenziel und Verrechnung
+   sieht und ändert nur, wer den Reiter **Finanzen** sieht (Leserecht Finanzen mit Buchhaltung) oder
+   die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im
+   **Verlauf**.
 7. **Projekt anlegen** – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.
 
 Ändern kannst du ein Projekt in der Projektakte mit **Bearbeiten**.
@@ -122,11 +125,16 @@ nötig** und **Projekt ist Pflicht für Zeit** – die Zeit-Schalter nur mit geb
 Ein ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den
 Pfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.
 
-## Feld «Projekt» in Termin und Pendenz {#feld-projekt}
+## Feld «Projekt» in Termin, Pendenz, Protokoll, Abgabe und Rechnung {#feld-projekt}
 
-Im Termin-Dialog (bei bestehenden Terminen) und in der Pendenz steht das Feld **Projekt**. Die Suche
-findet offene Projekte über Titel oder Nummer; **Kein Projekt** löst die Zuordnung. Ändern darf, wer
-den Termin bzw. die Pendenz bearbeiten darf, und nur bei einem offenen Projekt. Gehört der Eintrag zu
-einem Projekt, das du nicht siehst, steht dort «Gehört zu einem anderen Projekt». In der Buchungsmaske,
-bei Lieferantenrechnungen und in der Zeiterfassung gibt es das Feld schon (siehe
-[Finanzen](finanzen.md#projekt-kostenstelle)).
+Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das
+Feld **Projekt**. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet
+das Feld. Die Suche findet offene Projekte über Titel oder Nummer; **Kein Projekt** löst die
+Zuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei
+einem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu
+einem anderen Projekt».
+
+Im **Rechnungs-Editor** steht das Feld **Projekt** nach dem Termin. Es ordnet den Entwurf einem
+offenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung
+bleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung
+gibt es das Feld schon (siehe [Finanzen](finanzen.md#projekt-kostenstelle)).
