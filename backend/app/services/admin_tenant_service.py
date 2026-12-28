@@ -1037,10 +1037,15 @@ class AdminTenantService:
         style_asset_paths = list(db.scalars(select(DocumentAsset.storage_path).where(DocumentAsset.tenant_id == tenant_id)))
         # Fertige Vereinsexporte (AES-ZIP mit allen Personendaten): die Zeile verschwindet per
         # CASCADE, danach fände der Ablauf-Job (data_export/tenant.py::_expire) das Objekt nie mehr.
-        from app.models import TenantDataExport
+        from app.models import FinanceArchiveExport, TenantDataExport
 
         export_object_keys = [
             key for key in db.scalars(select(TenantDataExport.object_key).where(TenantDataExport.tenant_id == tenant_id)) if key
+        ]
+        # Dasselbe für das Finanzarchiv (Rechnungs-PDFs mit Empfängeradressen, Journale, Belege): der
+        # Plattform-Admin baut es gerade vor der Löschung, es ist bis zu 7 Tage abrufbar.
+        export_object_keys += [
+            key for key in db.scalars(select(FinanceArchiveExport.object_key).where(FinanceArchiveExport.tenant_id == tenant_id)) if key
         ]
 
         # Album-Einträge in Alben ANDERER Mandanten (geteilte Alben) haben keinen Fremdschlüssel auf
