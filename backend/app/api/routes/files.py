@@ -1818,7 +1818,25 @@ def get_stored_file_metadata(
     if not _sees_location(user):
         metadata = metadata.model_copy(update={"gps": None})
     metadata = _with_project(db, user, stored_file, metadata)
+    metadata = _with_list_import(db, user, stored_file, metadata)
     return _with_upload_job(db, user, stored_file, metadata)
+
+
+def _with_list_import(db: Session, user: CurrentUser, stored_file: StoredFile, metadata: StoredFileMetadata) -> StoredFileMetadata:
+    """«In hocX übernehmen» (1.20, T1/T5): Tabellen-Datei des eigenen Mandanten und Recht, Listen anzulegen. Der
+    Hinweis erscheint nur, wenn die Person ihn nicht abgestellt hat, die Datei noch nicht übernommen ist und sie keine
+    Abgabe-Einreichung ist (Konzept §14.3.5)."""
+    from app.schemas.files import FileImportedList, FileListImport
+    from app.services import list_import_batch_service, list_import_source, ui_preference_service
+
+    if stored_file.tenant_id != user.current_tenant_id or not user.can(P.MEETINGS_EDIT) or not list_import_source.is_spreadsheet(stored_file):
+        return metadata
+    imported = list_import_batch_service.lists_from_files(db, user, list_import_batch_service.document_file_ids(db, stored_file))
+    hint_hidden = bool((ui_preference_service.get_value(db, user, ui_preference_service.LIST_IMPORT_HINT_KEY) or {}).get("hidden"))
+    show_hint = not imported and not hint_hidden and stored_file.context_type != "abgabe"
+    return metadata.model_copy(update={"list_import": FileListImport(
+        imported_lists=[FileImportedList(**item) for item in imported], show_hint=show_hint,
+    )})
 
 
 def _with_project(db: Session, user: CurrentUser, stored_file: StoredFile, metadata: StoredFileMetadata) -> StoredFileMetadata:

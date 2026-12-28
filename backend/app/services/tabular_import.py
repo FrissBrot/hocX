@@ -12,6 +12,10 @@ gespeichert, sie existiert nur im Speicher des Requests.
   ``app/parser/server.py`` (Parser-Dienst) und ``services/documents/sandbox.py``.
 - Höchstens ``MAX_CSV_IMPORT_ROWS`` Datenzeilen (``core/csv_limits.py``), ``MAX_COLUMNS`` Spalten,
   ``MAX_SHEETS`` Tabellenblätter (gelesen wird das erste Blatt mit Daten).
+- Seit 1.20 (T2, Konzept Dokument-Editor §14.3.2): ``read_tabular`` liest ein **gewähltes Blatt**, schlägt die
+  **Kopfzeile** vor (Titelzeilen über der Tabelle werden übersprungen, in der Vorschau änderbar) und nennt, was
+  beim Übernehmen verloren geht (Formeln → berechneter Wert, verbundene Zellen, Prozent-/Währungsformat) - aus
+  Zählern des Kindprozesses, nie aus Inhalten.
 
 Alle erwarteten Ablehnungen sind ``ValueError`` (``TabularImportError`` mit Code, nicht im
 Fehlerprotokoll); die Routen antworten mit 400 bzw. 503 und ``detail = {code, message, params}``.
@@ -57,6 +61,8 @@ MAX_CELL_CHARS = 1000
 MAX_TOTAL_CHARS = 4_000_000
 # Leere Zeilen vor der Kopfzeile, die noch übersprungen werden.
 MAX_LEADING_EMPTY_ROWS = 20
+# Gewählte bzw. vorgeschlagene Kopfzeile höchstens in Zeile 30 (darüber: Titel, Stand, Legende)
+MAX_HEADER_ROW_INDEX = 29
 
 # ZIP-Vorprüfung (vor dem Entpacken): Zahl der Einträge, deklarierte Gesamtgrösse entpackt und
 # Kompressionsrate grosser Einträge. Eine echte Vereinsliste liegt weit darunter.
@@ -65,9 +71,10 @@ MAX_ZIP_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
 MAX_ZIP_RATIO = 200
 ZIP_RATIO_MIN_BYTES = 1024 * 1024
 
-XLSX_TIMEOUT_SECONDS = 15.0
+# Seit 1.20 bis zu drei Durchgänge über das gewählte Blatt (Daten, Formelpositionen, Formate)
+XLSX_TIMEOUT_SECONDS = 20.0
 XLSX_MEMORY_LIMIT_BYTES = 512 * 1024 * 1024
-XLSX_CPU_SECONDS = 20
+XLSX_CPU_SECONDS = 25
 XLSX_STDOUT_LIMIT = 4 * MAX_TOTAL_CHARS + 1024 * 1024
 STDERR_LIMIT = 4096
 # Gleichzeitige XLSX-Kindprozesse je Webprozess; weitere warten nur kurz auf einen Platz (sonst 503),
@@ -86,7 +93,8 @@ _STDERR_CODE = re.compile(r"^[A-Za-z_]+(: [a-z_]+)?$")
 
 _parse_slots = threading.BoundedSemaphore(MAX_CONCURRENT_PARSES)
 
-TabularFormat = Literal["csv", "xlsx"]
+# «rows»: geprüfte Zeilen aus dem Assistenten (Foto/Text, 1.20 I7), kein Dateiformat
+TabularFormat = Literal["csv", "xlsx", "rows"]
 
 
 class TabularImportError(ValueError):
@@ -233,6 +241,10 @@ def _delimiter_line(text: str) -> str:
 
 
 def parse_csv_text(text: str) -> TabularData:
+    return _build_table("csv", _csv_rows(text))
+
+
+def _csv_rows(text: str) -> list[list[str]]:
     normalized = text.lstrip("﻿")
     first_line = _delimiter_line(normalized)
     reader = csv.reader(io.StringIO(normalized), delimiter=_delimiter(first_line))
@@ -245,15 +257,22 @@ def parse_csv_text(text: str) -> TabularData:
                 break
     except csv.Error as exc:
         raise TabularImportError("tabular_unreadable", "Die CSV-Datei konnte nicht gelesen werden.") from exc
-    return _build_table("csv", raw_rows)
+    return raw_rows
 
 
-def _build_table(fmt: TabularFormat, raw_rows: list[list[str]]) -> TabularData:
-    header_index = next((i for i, row in enumerate(raw_rows) if any(cell.strip() for cell in row)), None)
-    if header_index is None:
+def _build_table(fmt: TabularFormat, raw_rows: list[list[str]], header_index: int | None = None) -> TabularData:
+    """Kopfzeile = ``header_index`` (0-basiert, gewählt in der Vorschau) oder die erste nicht leere Zeile."""
+    first = next((i for i, row in enumerate(raw_rows) if any(cell.strip() for cell in row)), None)
+    if first is None:
         raise TabularImportError("tabular_empty", "Die Datei enthält keine Daten.")
-    if header_index > MAX_LEADING_EMPTY_ROWS:
+    if header_index is None:
+        header_index = first
+    elif header_index >= len(raw_rows) or not any(cell.strip() for cell in raw_rows[header_index]):
+        raise TabularImportError("tabular_header_row_invalid", "In dieser Zeile steht keine Kopfzeile.")
+    if header_index > MAX_LEADING_EMPTY_ROWS and header_index == first:
         raise TabularImportError("tabular_empty", "Die Kopfzeile fehlt.")
+    if header_index > MAX_HEADER_ROW_INDEX:
+        raise TabularImportError("tabular_header_row_invalid", "Die Kopfzeile muss in den ersten Zeilen stehen.", max=MAX_HEADER_ROW_INDEX + 1)
     header_cells = raw_rows[header_index]
     while header_cells and not header_cells[-1].strip():
         header_cells = header_cells[:-1]
@@ -463,18 +482,18 @@ def _write_stdin(stream, data: bytes) -> None:
             pass
 
 
-def run_xlsx_child(data: bytes, *, timeout: float = XLSX_TIMEOUT_SECONDS) -> dict:
-    """Startet den Kindprozess und gibt sein JSON zurück. Wirft TabularImportError bei Timeout,
-    Limit oder Lesefehler; TabularBusy, wenn kein Platz frei wird."""
+def run_xlsx_child(data: bytes, *, timeout: float = XLSX_TIMEOUT_SECONDS, sheet: int = -1) -> dict:
+    """Startet den Kindprozess und gibt sein JSON zurück (``sheet`` 0-basiert, -1 = erstes Blatt mit Daten).
+    Wirft TabularImportError bei Timeout, Limit oder Lesefehler; TabularBusy, wenn kein Platz frei wird."""
     if not _parse_slots.acquire(timeout=SLOT_WAIT_SECONDS):
         raise TabularBusy()
     try:
-        return _run_child(data, timeout=timeout)
+        return _run_child(data, timeout=timeout, sheet=sheet)
     finally:
         _parse_slots.release()
 
 
-def _run_child(data: bytes, *, timeout: float) -> dict:
+def _run_child(data: bytes, *, timeout: float, sheet: int = -1) -> dict:
     # Derselbe seccomp-Filter wie im Parser-Dienst (C-06): der Elternprozess baut das BPF-Programm
     # (Denylist allein in app/parser/seccomp.py), der Kindprozess wendet es vor dem Lesen an. Leer
     # bei unbekannter Architektur - dann greifen nur Landlock und die rlimits.
@@ -482,7 +501,7 @@ def _run_child(data: bytes, *, timeout: float) -> dict:
     args = [
         sys.executable, "-I", "-B", "-W", "ignore", "-c", _ENTRY_SOURCE,
         str(MAX_TABULAR_IMPORT_BYTES), str(MAX_CSV_IMPORT_ROWS + MAX_LEADING_EMPTY_ROWS + 1),
-        str(MAX_COLUMNS), str(MAX_SHEETS), str(MAX_CELL_CHARS), str(MAX_TOTAL_CHARS), seccomp_program,
+        str(MAX_COLUMNS), str(MAX_SHEETS), str(MAX_CELL_CHARS), str(MAX_TOTAL_CHARS), str(int(sheet)), seccomp_program,
     ]
     # Leerer, eigener Arbeitsordner (wird nie beschrieben, RLIMIT_FSIZE=0); die Datei selbst geht
     # nur über stdin.
@@ -540,6 +559,8 @@ def _run_child(data: bytes, *, timeout: float) -> dict:
             raise CsvTooManyRows(MAX_CSV_IMPORT_ROWS)
         if stderr_code == "LimitExceeded: too_many_sheets":
             raise TabularImportError("tabular_too_many_sheets", "Die Excel-Datei hat zu viele Tabellenblätter.", max=MAX_SHEETS)
+        if stderr_code == "LimitExceeded: no_such_sheet":
+            raise TabularImportError("tabular_no_such_sheet", "Dieses Tabellenblatt gibt es in der Datei nicht.")
         if stderr_code.startswith("LimitExceeded") or stderr_code == "MemoryError" or process.returncode < 0:
             # Negativer Code: vom Kernel beendet (RLIMIT_CPU/AS) - typisch für ZIP- oder XML-Bomben.
             raise TabularImportError("tabular_xlsx_too_complex", "Die Excel-Datei ist zu umfangreich.")
@@ -562,6 +583,168 @@ def parse_xlsx(data: bytes) -> TabularData:
     result = run_xlsx_child(data)
     raw_rows = [[str(cell) for cell in row[:MAX_COLUMNS]] for row in result["rows"] if isinstance(row, list)]
     return _build_table("xlsx", raw_rows)
+
+
+# ── Blatt, Kopfzeile, Verlust-Hinweise (1.20, T2) ───────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class TabularReading:
+    """Ergebnis von ``read_tabular``: die Tabelle ab der gewählten Kopfzeile und was die Vorschau dazu zeigt.
+    ``sheets`` (nur Excel): Name und Grösse je Blatt; ``header_row``/``suggested_header_row`` 1-basiert;
+    ``notes``: Hinweise ohne Inhalte (``{"code", "count", "columns"}``)."""
+
+    table: TabularData
+    sheets: list[dict]
+    sheet_index: int | None
+    header_row: int
+    suggested_header_row: int
+    notes: list[dict]
+
+
+def _filled(row: list[str]) -> int:
+    return sum(1 for cell in row if str(cell).strip())
+
+
+def suggest_header_index(raw_rows: list[list[str]]) -> int | None:
+    """Vorschlag für die Kopfzeile (0-basiert): die erste Zeile, in der fast so viele Zellen gefüllt sind wie in der
+    breitesten Zeile der ersten Zeilen, und unter der noch Daten folgen. Titel («Materialliste 2026»), Stand-Angaben
+    oder Legenden über der Tabelle fallen so weg. None, wenn die Datei leer ist."""
+    window = raw_rows[: MAX_HEADER_ROW_INDEX + 1 + 50]
+    widths = [_filled(row) for row in window]
+    if not any(widths):
+        return None
+    widest = max(widths)
+    needed = max(1, -(-widest * 3 // 4))  # aufgerundet drei Viertel
+    for index, width in enumerate(widths[: MAX_HEADER_ROW_INDEX + 1]):
+        if width >= needed and any(_filled(row) for row in raw_rows[index + 1:index + 1 + MAX_LEADING_EMPTY_ROWS]):
+            return index
+    return next(index for index, width in enumerate(widths) if width)
+
+
+def _column_names(table: TabularData, counts: Mapping[str, int] | None) -> tuple[int, list[str]]:
+    total = 0
+    names: list[str] = []
+    for key, count in (counts or {}).items():
+        try:
+            index = int(key)
+            amount = int(count)
+        except (TypeError, ValueError):
+            continue
+        if amount <= 0:
+            continue
+        total += amount
+        if 0 <= index < len(table.headers) and table.headers[index] not in names:
+            names.append(table.headers[index])
+    return total, names[:10]
+
+
+def reading_notes(table: TabularData, meta: Mapping[str, object] | None, *, skipped_rows: int) -> list[dict]:
+    """Hinweise statt stiller Verluste (§14.3.2): nur Zähler und Spaltenköpfe der eigenen Datei, keine Zellinhalte."""
+    notes: list[dict] = []
+    if skipped_rows > 0:
+        notes.append({"code": "header_skipped", "count": skipped_rows, "columns": []})
+    meta = meta or {}
+    for code in ("formulas", "formulas_empty", "percent", "currency"):
+        counts = meta.get(code)
+        total, names = _column_names(table, counts if isinstance(counts, dict) else None)
+        if total:
+            notes.append({"code": code, "count": total, "columns": names})
+    merged = meta.get("merged")
+    if isinstance(merged, dict):
+        total, names = _column_names(table, merged.get("columns") if isinstance(merged.get("columns"), dict) else None)
+        ranges = merged.get("ranges")
+        if isinstance(ranges, int) and ranges > 0:
+            vertical = merged.get("vertical") if isinstance(merged.get("vertical"), int) else 0
+            notes.append({"code": "merged_vertical" if vertical else "merged", "count": ranges, "columns": names})
+    return notes
+
+
+def _sheet_list(raw: object) -> list[dict]:
+    sheets: list[dict] = []
+    for entry in raw if isinstance(raw, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        rows = entry.get("rows")
+        sheets.append({"name": str(entry.get("name") or "")[:100], "rows": rows if isinstance(rows, int) and rows >= 0 else None})
+    return sheets[:MAX_SHEETS]
+
+
+def read_tabular(
+    data: bytes, filename: str | None = None, *, sheet: int | None = None, header_row: int | None = None,
+    fallback_encoding: str | None = None,
+) -> TabularReading:
+    """Wie ``parse_tabular``, aber mit Blattwahl (``sheet`` 0-basiert, None = erstes Blatt mit Daten), Kopfzeile
+    (``header_row`` 1-basiert, None = Vorschlag ``suggest_header_index``) und Hinweisen. Gleiche Grenzen und Sandbox."""
+    if not data or not data.strip():
+        raise TabularImportError("tabular_empty", "Die Datei ist leer.")
+    if sheet is not None and not 0 <= sheet < MAX_SHEETS:
+        raise TabularImportError("tabular_no_such_sheet", "Dieses Tabellenblatt gibt es in der Datei nicht.")
+    if header_row is not None and not 1 <= header_row <= MAX_HEADER_ROW_INDEX + 1:
+        raise TabularImportError("tabular_header_row_invalid", "Die Kopfzeile muss in den ersten Zeilen stehen.", max=MAX_HEADER_ROW_INDEX + 1)
+    meta: dict = {}
+    sheets: list[dict] = []
+    sheet_index: int | None = None
+    if detect_format(data, filename) == "xlsx":
+        if len(data) > MAX_TABULAR_IMPORT_BYTES:
+            raise TabularImportError("tabular_too_large", "Die Datei ist zu gross.", max_mb=MAX_TABULAR_IMPORT_BYTES // 1024 // 1024)
+        _check_zip(data)
+        result = run_xlsx_child(data, sheet=-1 if sheet is None else sheet)
+        raw_rows = [[str(cell) for cell in row[:MAX_COLUMNS]] for row in result["rows"] if isinstance(row, list)]
+        meta = result.get("meta") if isinstance(result.get("meta"), dict) else {}
+        sheets = _sheet_list(result.get("sheets"))
+        sheet_index = result.get("sheet_index") if isinstance(result.get("sheet_index"), int) else 0
+        fmt: TabularFormat = "xlsx"
+    else:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            if not fallback_encoding:
+                raise TabularImportError("tabular_encoding", "Die CSV-Datei ist nicht UTF-8-kodiert. Bitte als «CSV UTF-8» speichern.") from exc
+            try:
+                text = data.decode(fallback_encoding)
+            except UnicodeDecodeError as inner:
+                raise TabularImportError("tabular_encoding", "Die CSV-Datei ist nicht UTF-8-kodiert. Bitte als «CSV UTF-8» speichern.") from inner
+        raw_rows = _csv_rows(text)
+        fmt = "csv"
+    return _reading(fmt, raw_rows, meta=meta, sheets=sheets, sheet_index=sheet_index, header_row=header_row)
+
+
+MAX_GRID_JSON_CHARS = 1_000_000
+
+
+def read_grid(raw: object, *, header_row: int | None = None) -> TabularReading:
+    """Geprüfte Zeilen statt Datei (1.20 I7: Foto und eingefügter Text aus dem Assistenten, dort lokal erkannt): Liste
+    von Zeilen mit Text-Zellen, gleiche Grenzen wie eine Datei (Zeilen, Spalten, Zeichen je Zelle)."""
+    if not isinstance(raw, list) or not raw:
+        raise TabularImportError("tabular_empty", "Die Datei enthält keine Daten.")
+    if len(raw) > MAX_CSV_IMPORT_ROWS + MAX_LEADING_EMPTY_ROWS + 1:
+        raise CsvTooManyRows(MAX_CSV_IMPORT_ROWS)
+    rows: list[list[str]] = []
+    for row in raw:
+        if not isinstance(row, list) or len(row) > MAX_COLUMNS or any(not isinstance(cell, (str, int, float)) or isinstance(cell, bool) for cell in row):
+            raise TabularImportError("tabular_unreadable", "Die Zeilen sind ungültig.")
+        rows.append([str(cell)[:MAX_CELL_CHARS] for cell in row])
+    if header_row is not None and not 1 <= header_row <= MAX_HEADER_ROW_INDEX + 1:
+        raise TabularImportError("tabular_header_row_invalid", "Die Kopfzeile muss in den ersten Zeilen stehen.", max=MAX_HEADER_ROW_INDEX + 1)
+    return _reading("rows", rows, meta={}, sheets=[], sheet_index=None, header_row=header_row)
+
+
+def _reading(fmt: TabularFormat, raw_rows: list[list[str]], *, meta: Mapping[str, object], sheets: list[dict], sheet_index: int | None,
+             header_row: int | None) -> TabularReading:
+    if any("\x00" in cell for row in raw_rows for cell in row):
+        raise TabularImportError("tabular_unreadable", "Die Datei enthält ungültige Zeichen.")
+    suggested = suggest_header_index(raw_rows)
+    if suggested is None:
+        raise TabularImportError("tabular_empty", "Die Datei enthält keine Daten.")
+    chosen = suggested if header_row is None else header_row - 1
+    table = _build_table(fmt, raw_rows, chosen)
+    first = next(index for index, row in enumerate(raw_rows) if _filled(row))
+    skipped = sum(1 for row in raw_rows[first:table.header_row - 1] if _filled(row))
+    return TabularReading(
+        table=table, sheets=sheets, sheet_index=sheet_index, header_row=table.header_row, suggested_header_row=suggested + 1,
+        notes=reading_notes(table, meta, skipped_rows=skipped),
+    )
 
 
 # ── Zuordnung ──────────────────────────────────────────────────────────────────────────────

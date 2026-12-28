@@ -2425,6 +2425,42 @@
    }
   },
   {
+   "id": "files.list_import",
+   "kind": "action",
+   "route": "/files",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "In hocX übernehmen",
+    "en": "Take over into hocX",
+    "fr": "Reprendre dans hocX",
+    "it": "Riprendi in hocX"
+   },
+   "hint": {
+    "de": "Excel- oder CSV-Datei aus «Dateien» als hocX-Liste übernehmen (Datei-Detail › In hocX übernehmen): Blatt und Kopfzeile wählen, Vorschau, die Datei bleibt unverändert.",
+    "en": "Take over an Excel or CSV file from «Files» as a hocX list (file detail › Take over into hocX): choose sheet and header, preview, the file stays unchanged.",
+    "fr": "Reprendre un fichier Excel ou CSV de «Fichiers» comme liste hocX (détail du fichier › Reprendre dans hocX) : choisir la feuille et l'en-tête, aperçu, le fichier reste inchangé.",
+    "it": "Riprendere un file Excel o CSV da «File» come lista hocX (dettaglio del file › Riprendi in hocX): scegliere foglio e intestazione, anteprima, il file resta invariato."
+   },
+   "keywords": {
+    "de": "excel tabelle übernehmen liste aus datei dateien xls ods csv blatt",
+    "en": "excel spreadsheet take over list from file files xls ods csv sheet",
+    "fr": "excel tableau reprendre liste depuis fichier fichiers xls ods csv feuille",
+    "it": "excel tabella riprendere lista da file xls ods csv foglio"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "aus-dateien",
+    "title": "Listen"
+   }
+  },
+  {
    "id": "templates",
    "kind": "setting",
    "route": "/templates",

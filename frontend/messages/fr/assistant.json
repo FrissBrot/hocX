@@ -524,7 +524,8 @@
         "personal_data": "La liste contient des données personnelles. hocX l'interprète uniquement localement, sans IA.",
         "too_large": "Le fichier est trop grand pour l'interprétation par l'IA. hocX l'interprète uniquement localement.",
         "quota": "Le contingent ne suffit pas pour une interprétation par l'IA. hocX interprète uniquement localement.",
-        "rate_limited": "Plus d'interprétation par l'IA possible pour cette heure. hocX interprète uniquement localement."
+        "rate_limited": "Plus d'interprétation par l'IA possible pour cette heure. hocX interprète uniquement localement.",
+        "confidential": "Le fichier est confidentiel. hocX l'interprète uniquement en local, sans IA."
       },
       "errors": {
         "unavailable": "L'interprétation par l'IA n'est pas joignable pour le moment. Attribue toi-même les colonnes ouvertes dans l'aperçu.",
@@ -532,11 +533,48 @@
         "bad_response": "L'interprétation par l'IA n'était pas utilisable et a été rejetée. Rien n'a été décompté.",
         "no_result": "L'IA n'a rien trouvé qui figure dans le fichier. Rien n'a été décompté."
       }
-    }
+    },
+    "attachStored": "Tableau depuis «Fichiers»",
+    "textModeChipList": "Liste en texte",
+    "localNoteList": "hocX lit le tableau ici, sans IA et sans ton contingent. Rien n'est créé tant que tu ne reprends pas la liste dans la boîte de dialogue."
   },
   "sourceMark": {
     "found": "Passage mis en évidence. Échap supprime la mise en évidence.",
     "section": "Section du passage mise en évidence. Échap supprime la mise en évidence.",
     "missing": "Le passage n’est pas visible sur cette page."
+  },
+  "listImport": {
+    "title": "Proposition d'import : liste",
+    "local": "Interprété sans IA",
+    "withAi": "Interprété avec IA",
+    "tiles": {
+      "entries": "Entrées",
+      "columns": "Colonnes"
+    },
+    "none": "Je ne reconnais aucune colonne. Le tableau a-t-il un en-tête ?",
+    "alreadyImported": "Déjà repris dans «{name}» le {date}.",
+    "confidential": "Le fichier est confidentiel : la liste le sera aussi.",
+    "nothingCreated": "Rien n'a encore été créé.",
+    "used": "Repris.",
+    "discarded": "Écarté.",
+    "discard": "Écarter",
+    "open": "Ouvrir l'aperçu",
+    "textChip": "Liste en texte",
+    "textMessage": "Liste (texte)",
+    "placeholderText": "Coller un tableau – p. ex. copié d'Excel, une ligne par entrée ; {shortcut} crée la proposition",
+    "result": {
+      "title": "{count, plural, one {Liste créée avec # entrée} other {Liste créée avec # entrées}}",
+      "appended": "{count, plural, one {# entrée ajoutée} other {# entrées ajoutées}}",
+      "undone": "Annulé : {count} supprimées{kept, plural, =0 {} other {, # restent}}.",
+      "open": "Ouvrir la liste",
+      "undo": "Annuler"
+    },
+    "picker": {
+      "title": "Tableau depuis «Fichiers»",
+      "description": "Fichiers Excel et CSV que tu peux lire. hocX les lit avec tes droits ; le fichier reste inchangé.",
+      "search": "Rechercher un fichier",
+      "failed": "Les fichiers n'ont pas pu être chargés.",
+      "empty": "Aucun tableau correspondant trouvé."
+    }
   }
 }

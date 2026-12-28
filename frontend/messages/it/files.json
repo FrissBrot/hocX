@@ -111,7 +111,15 @@
       "submission": "Consegna",
       "reference": "Riferimento",
       "element": "Elemento",
-      "project": "Progetto"
+      "project": "Progetto",
+      "list": "Lista"
+    },
+    "listImport": {
+      "action": "Riprendi in hocX",
+      "importedOn": "Ripreso il {date}",
+      "hintTitle": "Riprendere come lista hocX?",
+      "hintText": "Questa tabella si può riprendere come lista. Il file resta com'è.",
+      "hide": "Non mostrare più"
     }
   },
   "table": {

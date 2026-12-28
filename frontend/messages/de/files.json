@@ -111,7 +111,15 @@
       "submission": "Abgabe",
       "reference": "Bezug",
       "element": "Element",
-      "project": "Projekt"
+      "project": "Projekt",
+      "list": "Liste"
+    },
+    "listImport": {
+      "action": "In hocX übernehmen",
+      "importedOn": "Übernommen am {date}",
+      "hintTitle": "Als hocX-Liste übernehmen?",
+      "hintText": "Diese Tabelle lässt sich als Liste übernehmen. Die Datei bleibt, wie sie ist.",
+      "hide": "Nicht mehr anzeigen"
     }
   },
   "table": {

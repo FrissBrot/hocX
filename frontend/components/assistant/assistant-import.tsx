@@ -84,7 +84,11 @@ function formatSize(bytes: number): string {
 }
 
 /** Anhängen (Brief 103): Büroklammer mit «Datei oder Foto» und «Text als Terminliste»; Ablage und Einfügen macht das Dock. */
-export function ImportAttachButton({ onFile, onTextMode, disabled }: { onFile: (file: File) => void; onTextMode: () => void; disabled?: boolean }) {
+export function ImportAttachButton({ onFile, onTextMode, onStored, disabled }: {
+  onFile: (file: File) => void; onTextMode: () => void; disabled?: boolean;
+  /** 1.20 I7: Tabelle aus «Dateien» wählen (nur mit Ziel «Listen»). */
+  onStored?: () => void;
+}) {
   const t = useTranslations("assistant.import");
   const inputRef = useRef<HTMLInputElement | null>(null);
   // Kamera direkt öffnen (Brief 103/108, Smartphone); am Computer öffnet es die Dateiwahl für Bilder
@@ -112,6 +116,7 @@ export function ImportAttachButton({ onFile, onTextMode, disabled }: { onFile: (
             { label: t("attachFile"), onClick: () => inputRef.current?.click() },
             { label: t("takePhoto"), onClick: () => cameraRef.current?.click() },
             { label: t("attachText"), onClick: onTextMode },
+            ...(onStored ? [{ label: t("attachStored"), onClick: onStored }] : []),
           ]}
         />
       )}
@@ -119,24 +124,48 @@ export function ImportAttachButton({ onFile, onTextMode, disabled }: { onFile: (
   );
 }
 
-/** Angehängte Datei bzw. Text-Modus über der Eingabe: Chip, Ziel «Termine», ruhige Zeile, was geschieht. */
-export function ImportComposerExtras({ input, onRemove }: { input: { kind: "file"; file: File } | { kind: "text" }; onRemove: () => void }) {
+/** Angehängte Datei bzw. Text-Modus über der Eingabe: Chip, Ziel «Termine» oder «Listen» (1.20 I7), ruhige Zeile, was geschieht. */
+export function ImportComposerExtras({
+  input,
+  onRemove,
+  target = "events",
+  onTarget,
+  targets = ["events"],
+}: {
+  input: { kind: "file"; file: File } | { kind: "text" } | { kind: "stored"; id: string; name: string };
+  onRemove: () => void;
+  target?: "events" | "lists";
+  onTarget?: (target: "events" | "lists") => void;
+  targets?: string[];
+}) {
   const t = useTranslations("assistant.import");
+  const name = input.kind === "file" ? input.file.name : input.kind === "stored" ? input.name : t(target === "lists" ? "textModeChipList" : "textModeChip");
+  // Eine Datei aus «Dateien» geht nur in eine Liste (Termine aus «Dateien» übernimmt das Datei-Detail)
+  const selectable = (["events", "lists"] as const).filter((item) => targets.includes(item) && !(input.kind === "stored" && item === "events"));
   return (
     <div className="assistant-import-extras">
       <div className="assistant-import-chip">
-        <span className="assistant-import-chip-name">{input.kind === "file" ? input.file.name : t("textModeChip")}</span>
+        <span className="assistant-import-chip-name">{name}</span>
         {input.kind === "file" ? <span className="muted assistant-small num">{formatSize(input.file.size)}</span> : null}
         <button type="button" className="button-ghost button-icon assistant-import-remove" aria-label={t("remove")} title={t("remove")} onClick={onRemove}>
           <ActionIcon name="close" width={14} height={14} />
         </button>
       </div>
       <div className="assistant-import-targets" role="group" aria-label={t("targetsLabel")}>
-        <button type="button" className="assistant-chip assistant-chip-active" aria-pressed="true">{t("targets.events")}</button>
-        <span className="assistant-chip assistant-chip-disabled" aria-disabled="true">{t("targets.lists")} · {t("later")}</span>
+        {selectable.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className={`assistant-chip${item === target ? " assistant-chip-active" : ""}`}
+            aria-pressed={item === target}
+            onClick={() => onTarget?.(item)}
+          >
+            {t(`targets.${item}`)}
+          </button>
+        ))}
         <span className="assistant-chip assistant-chip-disabled" aria-disabled="true">{t("targets.members")} · {t("later")}</span>
       </div>
-      <p className="assistant-note assistant-import-local">{t("localNote")}</p>
+      <p className="assistant-note assistant-import-local">{t(target === "lists" ? "localNoteList" : "localNote")}</p>
     </div>
   );
 }
@@ -234,7 +263,7 @@ export function ImportProposalCard({
  * KI-Deutung auf der Vorschlagskarte (1.19 I5, Briefe 104/107): Angebot mit dem Bestätigungssatz je Datei (E5), Ergebnis
  * (verworfene, nicht belegte Werte) oder Grund, warum hocX nur lokal deutet. Nichts davon wird ohne Klick gesendet.
  */
-function ImportAiNotice({ ai, name, busy, onAi }: { ai: NonNullable<EventFreeImportAnalysis["ai"]>; name: string; busy: boolean; onAi?: () => void }) {
+export function ImportAiNotice({ ai, name, busy, onAi }: { ai: NonNullable<EventFreeImportAnalysis["ai"]>; name: string; busy: boolean; onAi?: () => void }) {
   const t = useTranslations("assistant.import.ai");
   const provider = ai.provider ?? t("providerFallback");
   if (ai.used) {

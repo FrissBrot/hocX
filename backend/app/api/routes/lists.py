@@ -1,6 +1,7 @@
 import json
 import re
 import uuid
+from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from sqlalchemy import Text, cast, or_, select
@@ -48,17 +49,27 @@ from app.schemas.list_definition import (
     ListEntryUpdate,
 )
 from app.schemas.list_import import (
+    ImportedListRef,
     ListFromFilePreview,
     ListFromFileResult,
     ListFromFileSpec,
+    ListImportBatchRead,
     ListImportFormat,
     ListImportOptions,
     ListImportPreview,
     ListImportResult,
+    ListImportSourceFile,
+    ListImportUndoPreview,
+    ListImportUndoResult,
+    ListSourceFileRead,
+    TabularNote,
+    TabularReadingRead,
+    TabularSheet,
 )
 from app.schemas.circle_source import ListCircleBinding
 from app.services import (
-    circle_source_service, field_values, list_classification, list_from_file_service, list_profile_service, public_id_service, tabular_import,
+    circle_source_service, field_values, list_classification, list_from_file_service, list_import_batch_service, list_import_source,
+    list_profile_service, public_id_service, tabular_import,
 )
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
@@ -603,10 +614,41 @@ def _import_options(raw: str) -> ListImportOptions:
         raise TabularImportError("list_import_options_invalid", "options ist ungültig") from exc
 
 
-async def _read_list_import(db: Session, user: CurrentUser, file: UploadFile) -> tabular_import.TabularData:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
-    """CSV oder XLSX (Magic-Bytes entscheiden, tabular_import.py), höchstens 5 MB; CSV auch aus
-    Excel unter Windows (Windows-1252)."""
+# ── Quelle: Upload, abgelegte Datei, geprüfte Zeilen (1.15/1.16, seit 1.20 T1/T2/I7) ────────
+
+
+@dataclass
+class _Source:
+    reading: tabular_import.TabularReading
+    stored: list_import_source.StoredSource | None
+    kind: str  # file | stored_file | rows
+
+    @property
+    def table(self) -> tabular_import.TabularData:
+        return self.reading.table
+
+
+ORIGINS = ("dialog", "assistant")
+
+
+async def _read_source(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    db: Session, user: CurrentUser, file: UploadFile | None, *, stored_file_id: uuid.UUID | None = None, rows: str = "",
+    sheet: int | None = None, header_row: int | None = None,
+) -> _Source:
+    """Genau eine Quelle: Upload (CSV oder XLSX, Magic-Bytes entscheiden, höchstens 5 MB, CSV auch Windows-1252),
+    abgelegte Datei aus «Dateien» (Rechte der Person, ``list_import_source.read_stored``) oder geprüfte Zeilen aus dem
+    Assistenten (Foto/Text, lokal erkannt). Dazu Blattwahl und Kopfzeile (1.20, T2)."""
     tabular_import.prepare_import(db, user)
+    given = sum((file is not None, stored_file_id is not None, bool(rows)))
+    if given != 1:
+        raise TabularImportError("list_import_source_invalid", "Genau eine Quelle angeben (Datei, abgelegte Datei oder Zeilen).")
+    if stored_file_id is not None:
+        data, name, stored = list_import_source.read_stored(db, user, stored_file_id)
+        reading = tabular_import.read_tabular(data, name, sheet=sheet, header_row=header_row, fallback_encoding="cp1252")
+        return _Source(reading=reading, stored=stored, kind="stored_file")
+    if rows:
+        reading = tabular_import.read_grid(list_import_source.parse_rows_field(rows), header_row=header_row)
+        return _Source(reading=reading, stored=None, kind="rows")
     raw_bytes = await tabular_import.read_upload_limited(file, tabular_import.MAX_TABULAR_IMPORT_BYTES)
     if raw_bytes is None:
         max_mb = tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024
@@ -614,7 +656,77 @@ async def _read_list_import(db: Session, user: CurrentUser, file: UploadFile) ->
             status_code=413,
             detail={"code": "tabular_too_large", "message": f"Datei zu gross. Maximum {max_mb} MB", "params": {"max_mb": max_mb}},
         )
-    return tabular_import.parse_tabular(raw_bytes, file.filename, fallback_encoding="cp1252")
+    reading = tabular_import.read_tabular(raw_bytes, file.filename, sheet=sheet, header_row=header_row, fallback_encoding="cp1252")
+    return _Source(reading=reading, stored=None, kind="file")
+
+
+async def _read_list_import(db: Session, user: CurrentUser, file: UploadFile) -> tabular_import.TabularData:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    """Nur Upload (für Aufrufer ohne Blatt/Kopfzeile)."""
+    return (await _read_source(db, user, file)).table
+
+
+def _batch_source(source: _Source, origin: str) -> str:
+    if source.kind == "stored_file":
+        return "stored_file"
+    if source.kind == "rows" or origin == "assistant":
+        return "assistant"
+    return "file"
+
+
+def _reading_read(source: _Source) -> TabularReadingRead:
+    reading = source.reading
+    return TabularReadingRead(
+        sheets=[TabularSheet(**sheet) for sheet in reading.sheets], sheet_index=reading.sheet_index, header_row=reading.header_row,
+        suggested_header_row=reading.suggested_header_row, notes=[TabularNote(**note) for note in reading.notes],
+    )
+
+
+def _source_file_read(db: Session, user: CurrentUser, source: _Source) -> ListImportSourceFile | None:
+    if source.stored is None:
+        return None
+    stored_file = source.stored.stored_file
+    imported = list_import_batch_service.lists_from_files(db, user, list_import_batch_service.document_file_ids(db, stored_file))
+    return ListImportSourceFile(
+        id=stored_file.public_id, name=stored_file.original_name, version=source.stored.version, level=source.stored.level,
+        imported_lists=[ImportedListRef(**item) for item in imported],
+    )
+
+
+def _with_source(db: Session, user: CurrentUser, preview: ListImportPreview, source: _Source) -> ListImportPreview:
+    return preview.model_copy(update={"reading": _reading_read(source), "source_file": _source_file_read(db, user, source)})
+
+
+IMPORTED_TAG = "In hocX übernommen"
+
+
+def _mark_imported(source: _Source, user: CurrentUser) -> None:
+    """O2: das Original bleibt unverändert und bekommt nur den Tag «In hocX übernommen» (sichtbar, filterbar) - nur mit
+    dem Recht, Tags dieser Datei zu setzen (wie PATCH /stored-files/{id}/tags); der Verweis steht ohnehin im Stapel."""
+    from app.services.media_kind import is_gallery_media_mime
+
+    if source.stored is None:
+        return
+    stored_file = source.stored.stored_file
+    if not user.can(P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE):
+        return
+    tags = list(stored_file.tags or [])
+    if IMPORTED_TAG not in tags:
+        stored_file.tags = [*tags, IMPORTED_TAG]
+
+
+def _source_audit(source: _Source, batch) -> dict:
+    """Herkunft im Audit ohne Inhalte und ohne Dateinamen: Art, Stapel und - aus «Dateien» - Datei-ID und Version."""
+    details: dict = {"source": source.kind}
+    if batch is not None:
+        details["batch_id"] = str(batch.public_id)
+    if source.stored is not None:
+        details["stored_file_id"] = str(source.stored.stored_file.public_id)
+        if source.stored.version is not None:
+            details["file_version"] = source.stored.version
+        details["file_level"] = source.stored.level
+    if source.reading.sheet_index is not None:
+        details["sheet"] = source.reading.sheet_index
+    return details
 
 
 def _require_people_creation(db: Session, user: CurrentUser) -> None:
@@ -634,33 +746,51 @@ def _import_http_error(db: Session, exc: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail="List import failed")
 
 
+# Gemeinsame Formularfelder der Import-Routen (1.20): genau eine Quelle, dazu Blatt und Kopfzeile
+_SourceFile = Annotated[UploadFile | None, File()]
+_StoredFileId = Annotated[uuid.UUID | None, Form()]
+_Rows = Annotated[str, Form()]
+_Sheet = Annotated[int | None, Form(ge=0, le=tabular_import.MAX_SHEETS)]
+_HeaderRow = Annotated[int | None, Form(ge=1, le=tabular_import.MAX_HEADER_ROW_INDEX + 1)]
+_Origin = Annotated[Literal["dialog", "assistant"], Form()]
+
+
 @router.post("/lists/{list_definition_id}/import/preview", response_model=ListImportPreview)
 async def preview_list_import(
     list_definition_id: uuid.UUID,
-    file: UploadFile = File(...),
+    file: _SourceFile = None,
     column_map: str = Form(default=""),
     options: str = Form(default=""),
+    stored_file_id: _StoredFileId = None,
+    rows: _Rows = "",
+    sheet: _Sheet = None,
+    header_row: _HeaderRow = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Vorschau eines Listen-Imports (Zuordnung, Auflösung je Zelle). Schreibt nichts; die Datei
-    wird nicht gespeichert."""
+    wird nicht gespeichert. Quelle: Upload, abgelegte Datei aus «Dateien» (``stored_file_id``) oder Zeilen."""
     return await run_coroutine_in_thread(
-        _preview_list_import_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options, db=db, user=user
+        _preview_list_import_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options, db=db, user=user,
+        stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row,
     )
 
 
 async def _preview_list_import_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
-    list_definition_id: uuid.UUID, file: UploadFile, column_map: str, options: str, db: Session, user: CurrentUser
+    list_definition_id: uuid.UUID, file: UploadFile | None, column_map: str, options: str, db: Session, user: CurrentUser,
+    stored_file_id: uuid.UUID | None = None, rows: str = "", sheet: int | None = None, header_row: int | None = None,
 ) -> ListImportPreview:
     require_permission(user, P.MEETINGS_EDIT)
     _get_definition_or_404(db, list_definition_id, user)
     try:
-        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Optionen
+        # zuerst: Rate-Limit vor dem Parsen der Optionen
+        source = await _read_source(db, user, file, stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row)
         mapping = tabular_import.parse_column_map(column_map)
         parsed_options = _import_options(options)
         definition = _get_definition_or_404(db, list_definition_id, user)
-        return import_service.preview(db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
+        list_import_source.ensure_target_level(source.stored, definition)
+        result = import_service.preview(db, definition, source.table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
+        return _with_source(db, user, result, source)
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
 
@@ -668,46 +798,63 @@ async def _preview_list_import_impl(  # loop-ok: nur über run_coroutine_in_thre
 @router.post("/lists/{list_definition_id}/import", response_model=ListImportResult)
 async def import_list(
     list_definition_id: uuid.UUID,
-    file: UploadFile = File(...),
+    file: _SourceFile = None,
     column_map: str = Form(default=""),
     options: str = Form(default=""),
+    stored_file_id: _StoredFileId = None,
+    rows: _Rows = "",
+    sheet: _Sheet = None,
+    header_row: _HeaderRow = None,
+    origin: _Origin = "dialog",
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Einträge aus CSV oder XLSX anhängen bzw. über eine Schlüsselspalte aktualisieren.
     ``column_map`` (JSON Spalten-Key → Spaltenkopf) und ``options`` (Auswahl je Zelle, Personen
-    anlegen, Schlüsselspalte) aus der Vorschau."""
+    anlegen, Schlüsselspalte) aus der Vorschau. Seit 1.20 mit Import-Stapel (Rückgängig 30 Tage)."""
     return await run_coroutine_in_thread(
-        _import_list_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options, db=db, user=user
+        _import_list_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options, db=db, user=user,
+        stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row, origin=origin,
     )
 
 
 async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
-    list_definition_id: uuid.UUID, file: UploadFile, column_map: str, options: str, db: Session, user: CurrentUser
+    list_definition_id: uuid.UUID, file: UploadFile | None, column_map: str, options: str, db: Session, user: CurrentUser,
+    stored_file_id: uuid.UUID | None = None, rows: str = "", sheet: int | None = None, header_row: int | None = None,
+    origin: str = "dialog",
 ) -> ListImportResult:
     require_permission(user, P.MEETINGS_EDIT)
     _get_definition_or_404(db, list_definition_id, user)
     try:
-        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Optionen
+        # zuerst: Rate-Limit vor dem Parsen der Optionen
+        source = await _read_source(db, user, file, stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row)
         mapping = tabular_import.parse_column_map(column_map)
         parsed_options = _import_options(options)
         if parsed_options.create_missing_people:
             _require_people_creation(db, user)
         definition = _get_definition_or_404(db, list_definition_id, user)
+        list_import_source.ensure_target_level(source.stored, definition)
         if circle_source_service.is_list_bound(db, definition.tenant_id, definition.id):
             # Massenimport auf eine Liste, die Lesekreise steuert: nur wer Kreise verwaltet (Entscheid 5)
             require_permission(user, P.READING_CIRCLES_MANAGE)
             circle_source_service.require_bound_list_proof(db, user, definition)
-        result = import_service.run_import(db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
+        batch = list_import_batch_service.create_batch(
+            db, user, definition, source=_batch_source(source, origin),
+            source_file_id=source.stored.stored_file.id if source.stored is not None else None,
+        )
+        _mark_imported(source, user)
+        result = import_service.run_import(
+            db, definition, source.table, scope=_import_scope(user), column_map=mapping, options=parsed_options, batch=batch,
+        )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
     # Ohne Inhalte: nur Format und Zahlen; vor dem Nachführen, damit ein Fehler dort den Eintrag nicht verhindert
     audit.log(
         db, action="list.imported", actor=user, entity_type="list_definition", entity_id=definition.id,
         details={
-            "format": table.format, "rows": len(table.rows), "created": result.created, "updated": result.updated,
+            "format": source.table.format, "rows": len(source.table.rows), "created": result.created, "updated": result.updated,
             "people_created": result.people_created, "open": result.open_count, "mode": "update" if parsed_options.key_column else "append",
-            "skipped": result.skipped, "invalid": result.invalid, "options_created": result.options_created,
+            "skipped": result.skipped, "invalid": result.invalid, "options_created": result.options_created, **_source_audit(source, batch),
         },
     )
     circle_source_service.after_list_change(db, user, definition, reason="list_imported")
@@ -731,61 +878,102 @@ def _from_file_spec(raw: str) -> ListFromFileSpec:
 
 @router.post("/lists/from-file/preview", response_model=ListFromFilePreview)
 async def preview_list_from_file(
-    file: UploadFile = File(...),
+    file: _SourceFile = None,
     spec: str = Form(default=""),
+    stored_file_id: _StoredFileId = None,
+    rows: _Rows = "",
+    sheet: _Sheet = None,
+    header_row: _HeaderRow = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Vorschau «Neue Liste aus Datei»: Spalten aus der Kopfzeile, Typ-Vorschlag je Spalte (ohne
     ``spec.columns``) und Auflösung je Zelle wie beim Import. Schreibt nichts; die Datei wird nicht
-    gespeichert."""
-    return await run_coroutine_in_thread(_preview_list_from_file_impl, file=file, spec=spec, db=db, user=user)
+    gespeichert. Seit 1.20 auch aus «Dateien» (``stored_file_id``) bzw. aus Zeilen, mit Blatt, Kopfzeile, Hinweisen,
+    Zielvorschlag und der Stufe, die die neue Liste bekäme."""
+    return await run_coroutine_in_thread(
+        _preview_list_from_file_impl, file=file, spec=spec, db=db, user=user, stored_file_id=stored_file_id, rows=rows, sheet=sheet,
+        header_row=header_row,
+    )
 
 
-async def _preview_list_from_file_impl(file: UploadFile, spec: str, db: Session, user: CurrentUser) -> ListFromFilePreview:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+async def _preview_list_from_file_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile | None, spec: str, db: Session, user: CurrentUser, stored_file_id: uuid.UUID | None = None, rows: str = "",
+    sheet: int | None = None, header_row: int | None = None,
+) -> ListFromFilePreview:
     require_permission(user, P.MEETINGS_EDIT)
     try:
-        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Angaben
-        return list_from_file_service.preview(db, table, _from_file_spec(spec), scope=_import_scope(user))
+        # zuerst: Rate-Limit vor dem Parsen der Angaben
+        source = await _read_source(db, user, file, stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row)
+        level = list_import_source.new_list_level(source.stored)
+        result = list_from_file_service.preview(db, source.table, _from_file_spec(spec), scope=_import_scope(user), classification=level)
+        return result.model_copy(update={"preview": _with_source(db, user, result.preview, source)})
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
 
 
 @router.post("/lists/from-file", response_model=ListFromFileResult, status_code=status.HTTP_201_CREATED)
 async def create_list_from_file(
-    file: UploadFile = File(...),
+    file: _SourceFile = None,
     spec: str = Form(default=""),
+    stored_file_id: _StoredFileId = None,
+    rows: _Rows = "",
+    sheet: _Sheet = None,
+    header_row: _HeaderRow = None,
+    origin: _Origin = "dialog",
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Neue Liste aus CSV oder XLSX anlegen und füllen, in einer Transaktion: scheitert der Import,
     entsteht keine Liste. ``spec``: Name, Spalten (Dateispalte, Name, Typ, übernehmen), Auswahl je
-    Zelle und «Personen anlegen» aus der Vorschau."""
-    return await run_coroutine_in_thread(_create_list_from_file_impl, file=file, spec=spec, db=db, user=user)
+    Zelle und «Personen anlegen» aus der Vorschau. Seit 1.20 mit Stapel, Verweis auf die Quelldatei und deren Stufe."""
+    return await run_coroutine_in_thread(
+        _create_list_from_file_impl, file=file, spec=spec, db=db, user=user, stored_file_id=stored_file_id, rows=rows, sheet=sheet,
+        header_row=header_row, origin=origin,
+    )
 
 
-async def _create_list_from_file_impl(file: UploadFile, spec: str, db: Session, user: CurrentUser) -> ListFromFileResult:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+async def _create_list_from_file_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile | None, spec: str, db: Session, user: CurrentUser, stored_file_id: uuid.UUID | None = None, rows: str = "",
+    sheet: int | None = None, header_row: int | None = None, origin: str = "dialog",
+) -> ListFromFileResult:
     # Wie «Liste anlegen» und «Importieren»: meetings.edit
     require_permission(user, P.MEETINGS_EDIT)
+    batches: list = []
     try:
-        table = await _read_list_import(db, user, file)
+        source = await _read_source(db, user, file, stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row)
         parsed = _from_file_spec(spec)
         if parsed.create_missing_people:
             _require_people_creation(db, user)
-        definition, result = list_from_file_service.create(db, table, parsed, scope=_import_scope(user))
+        level = list_import_source.new_list_level(source.stored)
+
+        def batch_for(definition):
+            batch = list_import_batch_service.create_batch(
+                db, user, definition, source=_batch_source(source, origin),
+                source_file_id=source.stored.stored_file.id if source.stored is not None else None,
+            )
+            batches.append(batch)
+            return batch
+
+        _mark_imported(source, user)
+        definition, result = list_from_file_service.create(
+            db, source.table, parsed, scope=_import_scope(user), classification=level, batch_factory=batch_for,
+        )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
+    batch = batches[0] if batches else None
     # Ohne Inhalte und ohne Spaltennamen: nur Format und Zahlen (wie list.imported)
     audit.log(
         db, action="list.created_from_file", actor=user, entity_type="list_definition", entity_id=definition.id,
         details={
-            "format": table.format, "rows": len(table.rows), "columns": len(definition.columns), "created": result.created,
-            "people_created": result.people_created, "open": result.open_count, "invalid": result.invalid,
+            "format": source.table.format, "rows": len(source.table.rows), "columns": len(definition.columns), "created": result.created,
+            "people_created": result.people_created, "open": result.open_count, "invalid": result.invalid, "classification": level,
+            **_source_audit(source, batch),
         },
     )
     return ListFromFileResult(
         list_id=definition.public_id, created=result.created, people_created=result.people_created, open_count=result.open_count,
-        invalid=result.invalid,
+        invalid=result.invalid, batch_id=batch.public_id if batch is not None else None, classification=level,
     )
 
 
@@ -821,13 +1009,26 @@ def _error_file(rows: list[list[str]], name: str, format: str) -> Response:
     )
 
 
+def _ensure_error_download_allowed(source: _Source) -> None:
+    """Fehlerzeilen gehen unverschlüsselt hinaus (SECURITY-RULES 4.4: nur der eigene Upload). Aus «Dateien» nur bis
+    «intern» - eine vertrauliche Datei verlässt hocX nie unverschlüsselt (wie ihr Download)."""
+    from app.services import protected_download
+
+    if source.stored is not None and protected_download.requires_encryption(source.stored.level):
+        raise list_import_source.SourceRefused("list_import_errors_confidential", "Fehlerzeilen einer vertraulichen Datei gibt es nicht als Download.")
+
+
 @router.post("/lists/{list_definition_id}/import/errors")
 async def download_list_import_errors(
     list_definition_id: uuid.UUID,
-    file: UploadFile = File(...),
+    file: _SourceFile = None,
     column_map: str = Form(default=""),
     options: str = Form(default=""),
     format: Literal["csv", "xlsx"] = Form(default="csv"),
+    stored_file_id: _StoredFileId = None,
+    rows: _Rows = "",
+    sheet: _Sheet = None,
+    header_row: _HeaderRow = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -835,58 +1036,135 @@ async def download_list_import_errors(
     fehlt, Person/Termin offen), mit Grund - wie die Vorschau, schreibt nichts."""
     return await run_coroutine_in_thread(
         _list_import_errors_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options,
-        format=format, db=db, user=user,
+        format=format, db=db, user=user, stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row,
     )
 
 
 async def _list_import_errors_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
-    list_definition_id: uuid.UUID, file: UploadFile, column_map: str, options: str, format: str, db: Session, user: CurrentUser
+    list_definition_id: uuid.UUID, file: UploadFile | None, column_map: str, options: str, format: str, db: Session, user: CurrentUser,
+    stored_file_id: uuid.UUID | None = None, rows: str = "", sheet: int | None = None, header_row: int | None = None,
 ) -> Response:
     require_permission(user, P.MEETINGS_EDIT)
     from app.documents.strings import strings_for
 
     _get_definition_or_404(db, list_definition_id, user)
     try:
-        table = await _read_list_import(db, user, file)
+        source = await _read_source(db, user, file, stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row)
+        _ensure_error_download_allowed(source)
         mapping = tabular_import.parse_column_map(column_map)
         parsed_options = _import_options(options)
         definition = _get_definition_or_404(db, list_definition_id, user)
-        rows = import_service.error_rows(
-            db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options,
+        error_rows = import_service.error_rows(
+            db, definition, source.table, scope=_import_scope(user), column_map=mapping, options=parsed_options,
             strings=strings_for(user.preferred_language),
         )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
-    _audit_error_file(db, user, rows, format, entity_id=definition.id)
-    return _error_file(rows, definition.name, format)
+    _audit_error_file(db, user, error_rows, format, entity_id=definition.id)
+    return _error_file(error_rows, definition.name, format)
 
 
 @router.post("/lists/from-file/errors")
 async def download_list_from_file_errors(
-    file: UploadFile = File(...),
+    file: _SourceFile = None,
     spec: str = Form(default=""),
     format: Literal["csv", "xlsx"] = Form(default="csv"),
+    stored_file_id: _StoredFileId = None,
+    rows: _Rows = "",
+    sheet: _Sheet = None,
+    header_row: _HeaderRow = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Fehlerzeilen für «Neue Liste aus Datei» (Spalten und Typen aus ``spec``). Schreibt nichts."""
-    return await run_coroutine_in_thread(_list_from_file_errors_impl, file=file, spec=spec, format=format, db=db, user=user)
+    return await run_coroutine_in_thread(
+        _list_from_file_errors_impl, file=file, spec=spec, format=format, db=db, user=user, stored_file_id=stored_file_id, rows=rows,
+        sheet=sheet, header_row=header_row,
+    )
 
 
 async def _list_from_file_errors_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
-    file: UploadFile, spec: str, format: str, db: Session, user: CurrentUser
+    file: UploadFile | None, spec: str, format: str, db: Session, user: CurrentUser, stored_file_id: uuid.UUID | None = None,
+    rows: str = "", sheet: int | None = None, header_row: int | None = None,
 ) -> Response:
     require_permission(user, P.MEETINGS_EDIT)
     from app.documents.strings import strings_for
 
     try:
-        table = await _read_list_import(db, user, file)
+        source = await _read_source(db, user, file, stored_file_id=stored_file_id, rows=rows, sheet=sheet, header_row=header_row)
+        _ensure_error_download_allowed(source)
         parsed = _from_file_spec(spec)
-        rows = list_from_file_service.error_rows(db, table, parsed, scope=_import_scope(user), strings=strings_for(user.preferred_language))
+        error_rows = list_from_file_service.error_rows(
+            db, source.table, parsed, scope=_import_scope(user), strings=strings_for(user.preferred_language),
+        )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
-    _audit_error_file(db, user, rows, format, entity_id=None)
-    return _error_file(rows, parsed.name or "list", format)
+    _audit_error_file(db, user, error_rows, format, entity_id=None)
+    return _error_file(error_rows, parsed.name or "list", format)
+
+
+# ── Import-Stapel der Listen: anzeigen, rückgängig (1.20, T6) ─────────────────────────────────
+
+
+@router.get("/lists/{list_definition_id}/import-batches", response_model=list[ListImportBatchRead])
+def list_list_import_batches(list_definition_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Importe einer Liste (Stapel, neueste zuerst) mit Stand «Rückgängig»; Quelldatei nur, wenn lesbar."""
+    require_permission(user, P.MEETINGS_EDIT)
+    definition = _get_definition_or_404(db, list_definition_id, user)
+    return list_import_batch_service.list_batches(db, user, definition)
+
+
+@router.get("/lists/{list_definition_id}/source-files", response_model=list[ListSourceFileRead])
+def list_source_files(list_definition_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """«Übernommen aus …» (O2): Dateien, aus denen Einträge dieser Liste stammen - nur Dateien, die die Person lesen darf."""
+    require_permission(user, P.MEETINGS_READ)
+    definition = _get_definition_or_404(db, list_definition_id, user)
+    return list_import_batch_service.source_files_of_list(db, user, definition)
+
+
+def _list_batch_or_404(db: Session, user: CurrentUser, batch_id: uuid.UUID, *, for_update: bool = False):
+    batch = list_import_batch_service.get_batch(db, user, batch_id, for_update=for_update)
+    if batch is None:
+        raise HTTPException(status_code=404, detail="Import not found")
+    return batch
+
+
+@router.get("/list-import-batches/{batch_id}/undo-preview", response_model=ListImportUndoPreview)
+def preview_list_import_undo(batch_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Was «Rückgängig» löschen würde und was bleibt (geändert, verknüpft). Schreibt nichts."""
+    require_permission(user, P.MEETINGS_EDIT)
+    return list_import_batch_service.undo_preview(db, user, _list_batch_or_404(db, user, batch_id))
+
+
+@router.post("/list-import-batches/{batch_id}/undo", response_model=ListImportUndoResult)
+def undo_list_import(batch_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Import zurücknehmen (30 Tage, einmal): löscht die seither unveränderten, unverknüpften Einträge des Stapels."""
+    require_permission(user, P.MEETINGS_EDIT)
+    batch = _list_batch_or_404(db, user, batch_id)
+    definition = _get_definition_or_404(db, _definition_public_id(db, batch.list_definition_id), user)
+    if circle_source_service.is_list_bound(db, definition.tenant_id, definition.id):
+        # Wie der Import selbst: eine Liste, die Lesekreise steuert, ändert nur, wer Kreise verwaltet
+        require_permission(user, P.READING_CIRCLES_MANAGE)
+        circle_source_service.require_bound_list_proof(db, user, definition)
+    try:
+        definition, result = list_import_batch_service.undo(db, user, batch_id)
+    except LookupError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Import not found") from exc
+    except list_import_batch_service.BatchUndoRefused as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": exc.code, "params": {}}) from exc
+    circle_source_service.after_list_change(db, user, definition, reason="list_imported")
+    _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
+    db.commit()
+    return result
+
+
+def _definition_public_id(db: Session, definition_id: int) -> uuid.UUID:
+    public_id = db.scalar(select(ListDefinition.public_id).where(ListDefinition.id == definition_id))
+    if public_id is None:
+        raise HTTPException(status_code=404, detail="Import not found")
+    return public_id
 
 
 @router.get("/lists/{list_definition_id}/import-format", response_model=ListImportFormat)

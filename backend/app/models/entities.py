@@ -1149,6 +1149,10 @@ class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
         # P6 (1.18): je Verbindung und Rollentyp genau ein Eintrag je Liste (Rollen → Funktion).
         Index("uq_list_entry_source_key", "list_definition_id", "source_key", unique=True,
               postgresql_where=text("source_key IS NOT NULL")),
+        # Import-Stapel (1.20, Migration 3020): nur ein Stapel derselben Liste
+        ForeignKeyConstraint(["import_batch_id", "list_definition_id"], ["import_batch.id", "import_batch.list_definition_id"],
+                             name="fk_list_entry_import_batch"),
+        Index("idx_list_entry_import_batch", "import_batch_id", postgresql_where=text("import_batch_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1169,6 +1173,8 @@ class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
     source: Mapped[str | None] = mapped_column(Text)
     # Stabiler Schlüssel der Quelle, z. B. "<connection_id>:<role_type>" (eindeutig je Liste).
     source_key: Mapped[str | None] = mapped_column(Text)
+    # Import-Stapel (1.20, T6): «Rückgängig» löscht angelegte, seither unveränderte Einträge des Stapels
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class ListAssignment(Base):

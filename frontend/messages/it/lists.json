@@ -342,7 +342,11 @@
       "list_import_spec_invalid": "Le colonne non corrispondono al file. Scegliere di nuovo il file.",
       "list_import_no_columns": "Riprendere almeno una colonna.",
       "list_import_too_many_columns": "Una lista ha al massimo {max} colonne.",
-      "list_import_name_missing": "Dare un nome alla lista."
+      "list_import_name_missing": "Dare un nome alla lista.",
+      "list_import_source_invalid": "Scegli esattamente una fonte: un file dal tuo dispositivo o da «File».",
+      "list_import_source_level": "Questo file è classificato più in alto di quanto possa esserlo una lista. Resta un file.",
+      "list_import_classification_blocked": "Il file è confidenziale, la lista no. Porta prima la lista a «confidenziale» o crea una nuova lista.",
+      "list_import_errors_confidential": "Le righe con errori di un file confidenziale non sono scaricabili."
     },
     "invalid": {
       "notNumber": "Non è un numero – resta vuoto",
@@ -359,7 +363,9 @@
       "xlsx": "Excel",
       "failed": "Non è stato possibile creare le righe con errori",
       "name": "righe-errori"
-    }
+    },
+    "batches": "Importazioni",
+    "undo": "Annulla"
   },
   "typeGroups": {
     "content": "Contenuto",
