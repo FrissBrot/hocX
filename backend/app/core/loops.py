@@ -368,6 +368,13 @@ async def domain_event_dispatch_loop() -> None:
     await run_advisory_locked_loop(name="domain_event_dispatch", interval_seconds=30, task=event_dispatch.run)
 
 
+async def approval_reminders_loop() -> None:
+    """Erinnert an Anfragen mit Entscheid, die seit 7 Tagen warten, danach wöchentlich (1.20 K12, notifications/approvals.py)."""
+    from app.notifications import approvals
+
+    await run_advisory_locked_loop(name="approval_reminders", interval_seconds=60 * 60, task=approvals.scan_reminders)
+
+
 async def finance_invoice_dispatch_loop() -> None:
     """Versendet ausstehende QR-Rechnungen per E-Mail mit PDF-Anhang (app/notifications/invoice_dispatch.py)."""
     from app.notifications import invoice_dispatch
@@ -917,6 +924,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     finance_archive_export_loop,
     notification_dispatch_loop,
     domain_event_dispatch_loop,
+    approval_reminders_loop,
     finance_invoice_dispatch_loop,
     finance_dues_issue_loop,
     finance_reminders_loop,

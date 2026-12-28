@@ -446,7 +446,11 @@
       "event_reminder": "Appuntamento: promemoria",
       "event_invitation": "Appuntamento: invito inviato",
       "protocol_sent": "Verbale inviato",
-      "submission_received": "Nuove consegne ricevute"
+      "submission_received": "Nuove consegne ricevute",
+      "approval_requested": "Approvazione: nuova richiesta",
+      "approval_reminder": "Approvazione: promemoria",
+      "approval_supplier_invoice": "Approvazione: fattura fornitore",
+      "approval_decided": "Approvazione: decisa"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

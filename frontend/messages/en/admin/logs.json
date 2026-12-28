@@ -446,7 +446,11 @@
       "event_reminder": "Event: reminder",
       "event_invitation": "Event: invitation sent",
       "protocol_sent": "Minutes sent",
-      "submission_received": "New submissions received"
+      "submission_received": "New submissions received",
+      "approval_requested": "Approval: new request",
+      "approval_reminder": "Approval: reminder",
+      "approval_supplier_invoice": "Approval: supplier invoice",
+      "approval_decided": "Approval: decided"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

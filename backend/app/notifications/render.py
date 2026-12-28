@@ -1615,6 +1615,74 @@ def render_submission_received(
     )
 
 
+# ── Anfragen mit Entscheid (1.20 K12) ───────────────────
+
+
+def _approval_amount(item: dict) -> str:
+    amount = item.get("amount_rappen")
+    return money(Decimal(int(amount)) / 100, str(item.get("currency") or "CHF")) if amount is not None else ""
+
+
+def _approval_label(lang: str, item: dict) -> str:
+    kind = str(item.get("type") or "")
+    if kind == "supplier_invoice":
+        return text(lang, "email.approvals.typeSupplierInvoice", number=str(item.get("number") or ""))
+    return text(lang, f"email.approvals.type.{kind}") if kind in ("expense_claim",) else text(lang, "email.approvals.typeOther")
+
+
+def render_approvals_requested(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Zu entscheiden (approval.requested/reminder/supplier_invoice): nur Art, Betrag, Datum - kein Freitext."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.approvals.requestedIntro", tenant=tenant_name)
+    rows = []
+    for item in items:
+        sub = text(lang, "email.approvals.reminderSub") if item.get("reminder") else ""
+        submitted = item.get("submitted_at")
+        if isinstance(submitted, datetime):
+            sub = (sub + " · " if sub else "") + text(lang, "email.approvals.submittedOn", date=_fmt(submitted.astimezone(TZ).date()))
+        rows.append(Row(title=_approval_label(lang, item), sub=sub, right=_approval_amount(item), right_strong=True))
+    html_parts = [_kicker(text(lang, "email.approvals.kicker")), _title(text(lang, "email.approvals.requestedTitle")),
+                  _greeting(greeting, intro), _rows(rows)]
+    plain = [greeting, "", intro, "", *[f"- {row.title}{' · ' + row.sub if row.sub else ''}: {row.right}" for row in rows], ""]
+    if base_url and can_login:
+        button = text(lang, "email.approvals.openButton")
+        html_parts.append(_button(button, f"{base_url}/my-tasks"))
+        plain += [f"{button}: {base_url}/my-tasks", ""]
+    return _finish(
+        subject=_plural(lang, "email.approvals.requestedSubject", len(items), tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
+def render_approvals_decided(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Entschieden (approval.decided) an die anfragende Person: Art, Betrag, Ergebnis - die Begründung steht nur in hocX."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.approvals.decidedIntro", tenant=tenant_name)
+    rows = [
+        Row(title=_approval_label(lang, item), sub=text(lang, f"email.approvals.status.{item.get('status')}"), right=_approval_amount(item))
+        for item in items
+    ]
+    html_parts = [_kicker(text(lang, "email.approvals.kicker")), _title(text(lang, "email.approvals.decidedTitle")),
+                  _greeting(greeting, intro), _rows(rows)]
+    plain = [greeting, "", intro, "", *[f"- {row.title} · {row.sub}: {row.right}" for row in rows], ""]
+    if base_url and can_login:
+        button = text(lang, "email.approvals.mineButton")
+        html_parts.append(_button(button, f"{base_url}/my-tasks?view=mine"))
+        plain += [f"{button}: {base_url}/my-tasks?view=mine", ""]
+    return _finish(
+        subject=_plural(lang, "email.approvals.decidedSubject", len(items), tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 # ── Vertraulich (1.16, K7): neutraler Hinweis statt Inhalt ───────────────────
 
 
@@ -1663,6 +1731,8 @@ FINE_RENDERERS = {
     "meeting.invitation": lambda **kwargs: render_meeting_mail(group="meeting.invitation", **kwargs),
     "meeting.protocol": lambda **kwargs: render_meeting_mail(group="meeting.protocol", **kwargs),
     "submission.received": render_submission_received,
+    "approval.requested": render_approvals_requested,
+    "approval.decided": render_approvals_decided,
 }
 
 

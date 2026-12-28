@@ -480,6 +480,10 @@
       "domain_event_dispatch": {
         "title": "Traitement des événements",
         "description": "Toutes les 30 secondes : traite les événements laissés par les modifications (par ex. pour les notifications), avec nouvelle tentative en cas d’erreur. Supprime les événements traités après 90 jours."
+      },
+      "approval_reminders": {
+        "title": "Rappels de validations",
+        "description": "Toutes les heures, en journée : rappelle aux personnes qui décident les demandes (p. ex. frais) en attente depuis 7 jours, puis chaque semaine. Les demandes n’expirent jamais d’elles-mêmes."
       }
     },
     "kpis": {

@@ -480,6 +480,10 @@
       "domain_event_dispatch": {
         "title": "Ereignis-Verarbeitung",
         "description": "Alle 30 Sekunden: verarbeitet die Ereignisse, die Fachänderungen hinterlassen (z. B. für Benachrichtigungen), mit Wiederholung bei Fehlern. Räumt verarbeitete Ereignisse nach 90 Tagen weg."
+      },
+      "approval_reminders": {
+        "title": "Erinnerungen an Freigaben",
+        "description": "Stündlich, tagsüber: erinnert die Entscheidenden an Anfragen (z. B. Auslagen), die seit 7 Tagen warten, danach wöchentlich. Anfragen verfallen nie von selbst."
       }
     },
     "kpis": {

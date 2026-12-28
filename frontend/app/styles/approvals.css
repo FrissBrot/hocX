@@ -1,0 +1,15 @@
+/* Anfragen mit Entscheid (1.20 K12): «Zu entscheiden» und «Meine Anfragen» in «Meine Aufgaben», Seitenbereich */
+.approvals-section { display: grid; gap: var(--space-4); }
+.approvals-section .page-header { margin: 0; }
+.approvals-mine-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.approvals-mine-card {
+  display: grid; gap: var(--space-1); width: 100%; text-align: start; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); color: var(--text);
+}
+.approvals-mine-card:hover { border-color: var(--border-strong); }
+.approvals-mine-head { display: flex; align-items: center; gap: var(--space-2); }
+.approvals-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0; }
+.approvals-facts dt { color: var(--muted); }
+.approvals-facts dd { margin: 0; }
+.approvals-history { margin: 0; padding-inline-start: var(--space-4); display: grid; gap: var(--space-2); }
+.approvals-history p { margin: var(--space-1) 0 0; white-space: pre-wrap; }

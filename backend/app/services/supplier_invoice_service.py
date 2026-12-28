@@ -617,6 +617,12 @@ def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
     if book.method == "double":
         invoice.ledger_entry_id = _book_capture(db, invoice, actor_user_id=actor_user_id)
         db.flush()
+    if invoice.approved_at is None:
+        # Vier-Augen (1.20 K12, E5 a): die Kasse ohne die erfassende Person erfährt, dass eine Freigabe wartet
+        from app.events import emit
+
+        emit(db, event_type="supplier_invoice.approval_requested", tenant_id=invoice.tenant_id, resource_id=str(invoice.public_id),
+             actor_user_id=actor_user_id)
     return invoice
 
 
@@ -671,6 +677,10 @@ def approve(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
     invoice.approved_by = actor_user_id
     invoice.updated_by = actor_user_id
     db.flush()
+    from app.events import emit
+
+    emit(db, event_type="supplier_invoice.approved", tenant_id=invoice.tenant_id, resource_id=str(invoice.public_id),
+         actor_user_id=actor_user_id)
     return invoice
 
 

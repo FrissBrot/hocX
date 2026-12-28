@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app.core.error_log import record_system_error
 from app.core.tenant_scope import tenant_scope
 from app.events import idempotency_key
-from app.events.consumers import CONSUMERS
+from app.events import consumers as consumer_registry
 from app.models import DomainEvent, DomainEventDelivery
 
 _logger = logging.getLogger(__name__)
@@ -109,7 +109,7 @@ def _execute(db: Session, item: Claim, now: datetime) -> str:
             db.commit()  # nichts geändert; schliesst nur die Transaktion
             return "stale"
         event = db.get(DomainEvent, item.event_id)
-        consumer = CONSUMERS.get(item.consumer)
+        consumer = consumer_registry.get(item.consumer)
         if consumer is None or event is None or event.event_type not in consumer.event_types:
             # Empfänger aus dem Code entfernt bzw. umgestellt: sichtbar als failed statt still verworfen
             delivery.status = "failed"

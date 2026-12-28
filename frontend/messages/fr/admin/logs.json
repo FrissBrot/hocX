@@ -446,7 +446,11 @@
       "event_reminder": "Rendez-vous : rappel",
       "event_invitation": "Rendez-vous : invitation envoyée",
       "protocol_sent": "Procès-verbal envoyé",
-      "submission_received": "Nouveaux dépôts reçus"
+      "submission_received": "Nouveaux dépôts reçus",
+      "approval_requested": "Validation : nouvelle demande",
+      "approval_reminder": "Validation : rappel",
+      "approval_supplier_invoice": "Validation : facture fournisseur",
+      "approval_decided": "Validation : décidée"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

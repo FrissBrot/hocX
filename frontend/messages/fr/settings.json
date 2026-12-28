@@ -99,6 +99,10 @@
         "submission_arrivals": {
           "label": "Nouveaux dépôts",
           "hint": "Quand de nouveaux dépôts arrivent pour un dépôt que tu contrôles ou gères – immédiatement ou regroupés à 18:00, selon le dépôt. Seulement le nombre, jamais les noms de fichiers."
+        },
+        "approvals": {
+          "label": "Validations",
+          "hint": "Lorsqu’une demande (p. ex. des frais) attend ta décision, après une semaine sans décision et lorsque ta propre demande a été décidée. Uniquement le type et le montant, jamais de justificatifs ni de coordonnées bancaires."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",

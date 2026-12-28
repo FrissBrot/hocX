@@ -52,7 +52,7 @@ OPEN_TODO_STATUS = ("open", "in_progress")
 # Subjekttypen, die ``POST /api/inbox/seen`` annimmt (Detailansichten im Frontend)
 SEEN_SUBJECT_TYPES = frozenset({
     "todo", "fine", "submission_assignment", "export", "import_job", "integration", "account", "claude_connection",
-    "dpa", "charge", "storage", "notice", "hitobito_events", "circle", "package_request",
+    "dpa", "charge", "storage", "notice", "hitobito_events", "circle", "package_request", "approval", "supplier_invoice",
 })
 
 
@@ -355,6 +355,36 @@ for _kind in KINDS:
 # Vorfall-Hinweis, Unterauftragsbearbeiter, Datenschutzverletzung, Mitteilung und jede künftige Art
 # ohne eigenen Eintrag oben (z. B. setup.reminder): Mitteilung ohne Objekt
 _RESOLVERS["security.incident_notice"] = _notice_subject
+
+
+def _approval_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Anfrage mit Entscheid (1.20 K12): nur Art, Betrag und Status - nie der Freitext des Antrags."""
+    from app.models import ApprovalRequest
+
+    request = db.get(ApprovalRequest, subject_id) if subject_id else None
+    if request is None or request.tenant_id != tenant_id:
+        return None
+    params: dict[str, Any] = {"type": request.kind, "status": str(payload.get("status") or request.status)}
+    if request.amount_rappen is not None:
+        params["amount_rp"] = int(request.amount_rappen)
+    return Subject("approval", str(request.public_id), "", params)
+
+
+def _supplier_invoice_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    from app.models.supplier_invoice_entities import SupplierInvoice
+
+    invoice = db.get(SupplierInvoice, subject_id) if subject_id else None
+    if invoice is None or invoice.tenant_id != tenant_id:
+        return None
+    return Subject("supplier_invoice", str(invoice.public_id), _short(invoice.number), {"amount_rp": int(invoice.total_rappen or 0)})
+
+
+_RESOLVERS.update({
+    "approval.requested": _approval_subject,
+    "approval.reminder": _approval_subject,
+    "approval.decided": _approval_subject,
+    "approval.supplier_invoice": _supplier_invoice_subject,
+})
 
 
 def resolve(db: Session, kind: str, tenant_id: int, subject_id: int | None, payload: dict | None) -> Subject | None:

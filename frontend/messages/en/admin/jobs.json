@@ -480,6 +480,10 @@
       "domain_event_dispatch": {
         "title": "Event processing",
         "description": "Every 30 seconds: processes the events left by changes (for example for notifications), retrying on errors. Removes processed events after 90 days."
+      },
+      "approval_reminders": {
+        "title": "Approval reminders",
+        "description": "Hourly, during the day: reminds decision makers of requests (e.g. expenses) waiting for 7 days, then weekly. Requests never expire on their own."
       }
     },
     "kpis": {

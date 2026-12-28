@@ -10,11 +10,12 @@ type TFunc = {
 
 /** Bereiche der Seite «Benachrichtigungen» (Design: Kategorien links). Kategorien ohne Eintrag
  * (z. B. neue Kategorien anderer Pakete) erscheinen unter «Alle». */
-export const INBOX_GROUPS = ["todos", "fines", "submissions", "background", "connections", "security", "org"] as const;
+export const INBOX_GROUPS = ["todos", "approvals", "fines", "submissions", "background", "connections", "security", "org"] as const;
 export type InboxGroup = (typeof INBOX_GROUPS)[number];
 
 export const GROUP_CATEGORIES: Record<InboxGroup, string[]> = {
   todos: ["todo_new", "todo_reminders", "todo_submissions", "setup_reminders", "events", "event_reminders", "meeting_mail"],
+  approvals: ["approvals"],
   fines: ["fines"],
   submissions: ["submission_changes", "submission_arrivals"],
   background: ["exports", "imports"],
@@ -95,6 +96,11 @@ export function inboxHref(item: InboxItem): string | null {
       // Anwesenheit pro Termin (1.16): Abmeldungen -> Termin; eigene Rückmeldung ist seit Design 1.18
       // in der Übersicht («Meine Pendenzen»/«Termine & Fristen»), kein eigenes Menü mehr.
       return item.kind === "event.declined" ? `/events?event=${ref}` : "/";
+    case "approval":
+      // Anfrage mit Entscheid (1.20 K12): Entscheid in «Meine Aufgaben», eigene Anfrage unter «Meine Anfragen»
+      return item.kind === "approval.decided" ? `/my-tasks?view=mine&request=${ref}` : `/my-tasks?request=${ref}`;
+    case "supplier_invoice":
+      return "/finances/supplier-invoices";
     case "circle":
       return `/users/reading-circles?circle=${ref}`;
     case "protocol":

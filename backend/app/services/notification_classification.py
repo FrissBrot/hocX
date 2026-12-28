@@ -62,6 +62,8 @@ INBOX_SUBJECT_TYPES = frozenset({"todo", "fine", "submission_assignment", "event
 INBOX_UNCLASSIFIED_SUBJECT_TYPES = frozenset({
     "export", "import_job", "integration", "account", "claude_connection", "dpa", "charge", "storage", "notice",
     "nonprofit", "hitobito_events", "circle", "publication", "package_request",
+    # Anfragen mit Entscheid / Lieferantenrechnung zur Freigabe (1.20 K12): nur Art, Betrag, Nummer - kein Freitext
+    "approval", "supplier_invoice",
 })
 
 # Arten ohne klassifizierten Inhalt (Präfix oder genaue Art) - mit Begründung
@@ -78,6 +80,7 @@ UNCLASSIFIED_KINDS: dict[str, str] = {
     "hitobito.": "Neue Anlässe aus hitobito: nur Anzahl und Name der Verbindung (keine Titel)",
     "circle.": "Lesekreis geändert: Name des Kreises und Zahlen (Kreise sind nicht klassifiziert)",
     "publication.": "Veröffentlichungen zurückgezogen: nur die Anzahl, keine Namen von Dateien oder Alben",
+    "approval.": "Anfrage mit Entscheid bzw. Lieferantenrechnung zur Freigabe: nur Art, Betrag, Nummer und Datum - nie Freitext, Belege oder Kontoangaben (Finanzen sind nicht klassifiziert)",
 }
 
 
@@ -346,6 +349,8 @@ MAIL_LINKS: dict[str, tuple[str, str | None]] = {
     "meeting.invitation": ("/", None),
     "meeting.protocol": ("/protocols", None),
     "submission.received": ("/submission-assignments", None),
+    "approval.requested": ("/my-tasks", None),
+    "approval.decided": ("/my-tasks", None),
 }
 
 
