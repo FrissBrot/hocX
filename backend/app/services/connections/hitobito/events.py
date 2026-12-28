@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
@@ -840,7 +840,10 @@ def managers(db: Session, tenant_id: int) -> list[int]:
         .join(TenantRole, (TenantRole.id == UserRole.role_id) & (TenantRole.tenant_id == UserRole.tenant_id))
         .join(Participant, (Participant.id == UserRole.user_id) & (Participant.tenant_id == UserRole.tenant_id))
         .outerjoin(TenantRolePermission, TenantRolePermission.role_id == TenantRole.id)
-        .where(UserRole.tenant_id == tenant_id, Participant.is_active.is_(True))
+        .where(
+            UserRole.tenant_id == tenant_id, Participant.is_active.is_(True),
+            or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),  # befristete Zuweisung (1.18)
+        )
     ).all()
     keys: dict[int, list[str]] = {}
     systems: dict[int, list[str | None]] = {}
