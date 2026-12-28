@@ -2679,6 +2679,7 @@
     "deleteFailed": "Échec de la suppression",
     "deleted": "Supprimé",
     "deleteLineConfirm": "Retirer ce paiement ?",
+    "confirmNotExecuted": "Cet ordre a déjà été téléchargé. Le supprimer libère à nouveau les factures fournisseurs ou avoirs pour le paiement. Ne le supprimez que si le fichier n’a certainement pas été exécuté à la banque, sinon le paiement sera effectué deux fois.",
     "lineSaved": "Paiement enregistré",
     "helpTopic": "Ordres de paiement et pain.001",
     "help": "Composez des paiements sortants et téléchargez-les sous forme de fichier pain.001 (ISO 20022) à téléverser dans votre e-banking. hocX n'envoie rien directement à la banque.",

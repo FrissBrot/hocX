@@ -2679,6 +2679,7 @@
     "deleteFailed": "Löschen fehlgeschlagen",
     "deleted": "Gelöscht",
     "deleteLineConfirm": "Diese Zahlung entfernen?",
+    "confirmNotExecuted": "Dieser Auftrag wurde schon heruntergeladen. Löschen gibt die Lieferantenrechnungen bzw. Guthaben wieder zur Zahlung frei. Nur löschen, wenn die Datei sicher nicht bei der Bank ausgeführt wurde - sonst wird doppelt bezahlt.",
     "lineSaved": "Zahlung gespeichert",
     "helpTopic": "Zahlungsaufträge und pain.001",
     "help": "Stelle ausgehende Zahlungen zusammen und lade sie als pain.001-Datei (ISO 20022) herunter, um sie in deinem E-Banking hochzuladen. hocX sendet nichts direkt an die Bank.",

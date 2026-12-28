@@ -2679,6 +2679,7 @@
     "deleteFailed": "Eliminazione non riuscita",
     "deleted": "Eliminato",
     "deleteLineConfirm": "Rimuovere questo pagamento?",
+    "confirmNotExecuted": "Questo ordine è già stato scaricato. Eliminarlo rende di nuovo pagabili le fatture dei fornitori o gli averi. Eliminarlo solo se il file non è stato sicuramente eseguito in banca, altrimenti si paga due volte.",
     "lineSaved": "Pagamento salvato",
     "helpTopic": "Ordini di pagamento e pain.001",
     "help": "Componi i pagamenti in uscita e scaricali come file pain.001 (ISO 20022) da caricare nel tuo e-banking. hocX non invia nulla direttamente alla banca.",

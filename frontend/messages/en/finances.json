@@ -2679,6 +2679,7 @@
     "deleteFailed": "Could not delete",
     "deleted": "Deleted",
     "deleteLineConfirm": "Remove this payment?",
+    "confirmNotExecuted": "This order has already been downloaded. Deleting it releases the supplier invoices or credit balances for payment again. Only delete it if the file was definitely not executed at the bank - otherwise they will be paid twice.",
     "lineSaved": "Payment saved",
     "helpTopic": "Payment orders and pain.001",
     "help": "Compile outgoing payments and download them as a pain.001 file (ISO 20022) to upload in your e-banking. hocX sends nothing directly to the bank.",

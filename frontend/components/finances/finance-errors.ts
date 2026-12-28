@@ -119,3 +119,10 @@ export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | 
   if (tx.locked_reason === "credit_balance") return t("locked.creditBalance");
   return t("locked.fine", { name: detail });
 }
+
+/** 409 «confirm_not_executed» (1.19 GP6/Ü3): heruntergeladener Zahlungsauftrag mit Lieferanten- oder Rückzahlungszeilen -
+ * Löschen nur nach der Bestätigung, dass die Datei nicht bei der Bank ausgeführt wurde (sonst Doppelzahlung). */
+export function needsNotExecutedConfirm(error: unknown): boolean {
+  const { status, detail } = (error ?? {}) as { status?: number; detail?: unknown };
+  return status === 409 && detailCodeOf(detail) === "confirm_not_executed";
+}
