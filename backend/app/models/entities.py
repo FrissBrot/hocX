@@ -664,6 +664,8 @@ class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "platform_admin"
     __table_args__ = (
         UniqueConstraint("email", name="uq_platform_admin_email"),
+        # nur bekannte Rollenwerte (Baseline-Schema; Test test_platform_admin_rb0_hardening)
+        CheckConstraint("role IN ('owner', 'support')", name="ck_platform_admin_role"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
