@@ -101,7 +101,7 @@ test.describe("Geschäftspartner", () => {
     const card = page.getByTestId("partner-pays-for");
     await card.getByRole("button", { name: "Mitglied hinzufügen" }).click();
     const dialog = page.getByRole("dialog", { name: /zahlt für/ });
-    await dialog.getByRole("button", { name: "Auswählen" }).click();
+    await dialog.getByRole("button", { name: "Mitglied" }).click();
     await page.getByRole("option", { name: child }).click();
     await dialog.getByTestId("payer-assign-submit").click();
     await expect(card).toContainText(child);

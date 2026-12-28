@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { LockedField } from "@/components/ui/locked-field";
@@ -64,6 +64,7 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
   const [draft, setDraft] = useState<Draft>(() => (partner ? draftOf(partner) : emptyDraft()));
   const [roles, setRoles] = useState<PartnerRole[]>(partner?.roles ?? (presetRole ? [presetRole] : ["debtor"]));
   const [members, setMembers] = useState<Member[] | null>(null);
+  const memberLabelId = useId();
   const [memberId, setMemberId] = useState<string | null>(null);
   const [similar, setSimilar] = useState<PartnerSimilar[]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -255,8 +256,8 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
         {isMemberPartner ? (
           <section className="partner-form-section">
             {mode === "member" && !editing ? (
-              <label className="field-stack">
-                <span className="field-label">{t("form.member")}</span>
+              <div className="field-stack">
+                <span className="field-label" id={memberLabelId}>{t("form.member")}</span>
                 <SearchableSelect<Member, string>
                   options={members ?? []}
                   getId={(m) => m.id}
@@ -264,8 +265,9 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
                   value={memberId}
                   onChange={(m) => setMemberId(m?.id ?? null)}
                   placeholder={members === null ? t("form.loading") : t("form.memberPlaceholder")}
+                  triggerProps={{ "aria-labelledby": memberLabelId }}
                 />
-              </label>
+              </div>
             ) : null}
             <p className="field-help">{t("form.memberHint")}</p>
           </section>
