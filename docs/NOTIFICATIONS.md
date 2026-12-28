@@ -177,7 +177,7 @@ Eine Quelle: `publish` legt neben der Mail-Warteschlange den App-Eintrag an
   (ICS, Protokoll-PDF bis «intern», SECURITY-RULES 4.4), Endstatus vor dem Aufräumen der Warteschlange.
 - **Neue Abgaben** (`notifications/submissions.py::scan_arrivals`, im Job `submission_todo_sync`): je Datei
   einmal (`submission_upload_file.arrival_notified_at`), «täglich» per `deliver_after` 18:00.
-- **Woche nicht eingereicht** (`notifications/time_reminders.py`, Job `time_week_reminders`, Lock 202602430):
+- **Woche nicht eingereicht** (`notifications/time_reminders.py`, Job `time_week_reminders`, Lock 202602440):
   Organisation `time_settings.week_reminder` (Vorgabe an), montags ab 07:00 Ortszeit für die Vorwoche an Personen mit
   Einträgen im Entwurf/zurückgewiesen (Projekt offen, Monat nicht gesperrt, Recht `time.track`), je Person und Woche
   einmal (`dedupe` = Montag der Vorwoche); Lader `time_reminders.items_for` zählt beim Versand neu.

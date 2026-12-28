@@ -451,7 +451,7 @@ def _lock_project(db: Session, project: Project) -> Project:
     """Projektzeile bis zum Ende der Transaktion teilen-sperren (``FOR SHARE``) und frisch lesen: ein gleichzeitiges
     Abschliessen (``project_service.close`` sperrt ``FOR UPDATE``) wartet auf diese Transaktion bzw. ist hier schon
     zu sehen. Ohne Sperre lasen Zeit und Abschluss je den alten Stand, und ein Entwurf blieb am abgeschlossenen
-    Projekt zurück (Verdacht 28.12.2026; die Datenbank prüft es zusätzlich, Migration 2430)."""
+    Projekt zurück (Verdacht 28.12.2026; die Datenbank prüft es zusätzlich, Migration 2440)."""
     db.flush()
     row = db.execute(select(Project).where(Project.tenant_id == project.tenant_id, Project.id == project.id)
                      .with_for_update(read=True).execution_options(populate_existing=True)).scalar_one_or_none()

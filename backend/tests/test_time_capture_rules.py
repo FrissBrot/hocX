@@ -308,4 +308,4 @@ def test_job_is_registered_with_own_lock():
     from app.core.lock_ids import BACKGROUND_LOCK_IDS
 
     assert "time_week_reminders" in {job.name for job in JOB_DEFINITIONS}
-    assert BACKGROUND_LOCK_IDS["time_week_reminders"] == 202602430
+    assert BACKGROUND_LOCK_IDS["time_week_reminders"] == 202602440

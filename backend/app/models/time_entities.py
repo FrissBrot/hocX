@@ -40,7 +40,7 @@ class TimeSettings(Base):
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     rounding_unit: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("15"), default=15)
-    # «Text ist Pflicht» (Migration 2430, Brief 76 «Erfassung»): durchgesetzt in time_service
+    # «Text ist Pflicht» (Migration 2440, Brief 76 «Erfassung»): durchgesetzt in time_service
     text_required: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Erinnerung Montag 07:00 für die Vorwoche (Job time_week_reminders, Entscheid E9 vom 28.12.2026)
     week_reminder: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)

@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2430_time_capture_rules.
+"""Deploy-naher Migrationstest für 2440_time_capture_rules.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Mandant als Altdaten, dann ``alembic upgrade head`` in einer Transaktion; danach Rückbau und erneut Upgrade. Die
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2430_time_capture_rules"
+REVISION = "2440_time_capture_rules"
 ROLE = "hocx_assistant"
 VIEW = "v_assistant_time_settings"
 COLUMNS = SeedColumns()
@@ -76,7 +76,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2430") as (url, engine):
+    with deploy_db("m2440") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
