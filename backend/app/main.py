@@ -348,9 +348,13 @@ app.add_middleware(
         ("/api/files/document-uploads", files.MAX_DOCUMENT_UPLOAD_BATCH_BYTES + _MULTIPART_OVERHEAD_BYTES),
         ("/api/admin/tenants/import", admin.MAX_TENANT_IMPORT_UPLOAD_BYTES + _MULTIPART_OVERHEAD_BYTES),
         (public_submission_access.UPLOAD_PATH, public_submission_access.MAX_UPLOAD_REQUEST_BYTES),
+        (public_expense_link.SUBMIT_PATH, public_expense_link.MAX_SUBMIT_REQUEST_BYTES),
     ),
     skip_prefixes=("/api/files/gallery-uploads", "/api/cloud-import/uploads/"),
-    token_paths=((public_submission_access.UPLOAD_PATH, public_submission_access.TOKEN_HEADER, public_submission_access.upload_token_valid),),
+    token_paths=(
+        (public_submission_access.UPLOAD_PATH, public_submission_access.TOKEN_HEADER, public_submission_access.upload_token_valid),
+        (public_expense_link.SUBMIT_PATH, public_expense_link.TOKEN_HEADER, public_expense_link.submit_token_valid),
+    ),
 )
 
 # MAIN-OPS-013: übrige Bodies (JSON etc.) begrenzen; Multipart deckt der Guard oben ab.

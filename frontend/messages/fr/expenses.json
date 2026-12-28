@@ -81,5 +81,7 @@
     "book_not_found": "Livre introuvable."
   },
   "bookLabel": "Livre",
-  "bookHelp": "Un autre livre réinitialise les comptes de charges."
+  "bookHelp": "Un autre livre réinitialise les comptes de charges.",
+  "viaLink": "Soumis via un lien de frais – l’IBAN a été saisi sans connexion, à vérifier avant le versement.",
+  "viaLinkBy": "Soumis via le lien de frais de {name} – l’IBAN a été saisi sans connexion, à vérifier avant le versement. {name} ne peut pas approuver ces frais."
 }

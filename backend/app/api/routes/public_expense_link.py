@@ -1,7 +1,8 @@
 """Öffentliche Seite «Auslage einreichen» (/auslage): persönlicher Auslagen-Link ohne Login (1.20 K13 FU5,
 ``services/expense_link_service.py``).
 
-- Token immer im Body (Formularfeld bzw. JSON), nie in Pfad oder Query; alles über POST (Origin-Prüfung).
+- Token nie in Pfad oder Query: beim Ansehen im JSON-Body, beim Einreichen im Header ``TOKEN_HEADER`` - so prüft der
+  Multipart-Schutz (``main.py``) ihn, bevor der Upload gelesen wird. Alles über POST (Origin-Prüfung).
 - Jede ungültige Anfrage (unbekannt, abgelaufen, widerrufen, Person ohne Recht, Organisation gesperrt) bekommt dieselbe
   404-Antwort ohne Hinweis, woran es liegt.
 - Rate-Limit je IP und je Link; Einreichen strenger.
@@ -17,7 +18,7 @@ import uuid
 from datetime import date
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -33,6 +34,7 @@ from app.models.expense_entities import ExpenseClaim
 from app.schemas.expense import ExpenseLineWrite
 from app.services import approval_kinds  # noqa: F401 - Art «expense_claim»
 from app.services import approval_service, expense_link_service as link_service, expense_service, expense_uploads
+from app.services.audit_service import AuditService
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, _CONTROL_CHARS, stage_upload_to_disk
 
 # Persönlicher Auslagen-Link: Token-Auflösung im Systemkontext (M8), danach bindet der Dienst den Mandanten
@@ -40,6 +42,18 @@ router = APIRouter(dependencies=[Depends(system_scope_dependency("public_link:ex
 INVALID = "Dieser Link ist nicht mehr gültig"
 NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}
 MAX_FILES = 20
+SUBMIT_PATH = "/api/public/expense-link/submit"
+TOKEN_HEADER = "X-Expense-Link-Token"
+MAX_SUBMIT_REQUEST_BYTES = MAX_FILES * MAX_UPLOAD_BYTES + 5 * 1024 * 1024
+# Tagesgrenzen fürs Einreichen: je Link und je Organisation (ein geleakter Link flutet nicht die Kasse)
+PER_LINK_DAY = 10
+PER_TENANT_DAY = 100
+audit = AuditService()
+
+
+def submit_token_valid(token: str) -> bool:
+    """Vorprüfung im Multipart-Schutz, bevor der Body gelesen wird (nur Ja/Nein)."""
+    return link_service.token_active(token)
 
 
 class LinkTokenBody(BaseModel):
@@ -109,8 +123,9 @@ def view_expense_link(body: LinkTokenBody, request: Request, response: Response,
 
 @router.post("/public/expense-link/submit", response_model=LinkViewRead)
 async def submit_expense_link(
-    request: Request, response: Response, token: str = Form(...), payload: str = Form(...),
+    request: Request, response: Response, payload: str = Form(...),
     files: list[UploadFile] = File(default_factory=list), file_positions: list[int] = Form(default_factory=list),
+    token: str = Header(..., alias=TOKEN_HEADER, min_length=10, max_length=link_service.TOKEN_MAX_LENGTH),
     db: Session = Depends(get_db),
 ):
     """Auslage mit Positionen und Belegen in einem Schritt einreichen (Beleg je Position Pflicht)."""
@@ -126,6 +141,8 @@ async def _submit_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
     _limit(request, token, "submit", per_ip=10, per_token=10)
     response.headers.update(NO_STORE)
     access = _resolve_or_404(db, token)
+    enforce_rate_limit(f"expense-link-day:link:{access.token.id}", limit=PER_LINK_DAY, period_seconds=24 * 3600)
+    enforce_rate_limit(f"expense-link-day:tenant:{access.person.tenant_id}", limit=PER_TENANT_DAY, period_seconds=24 * 3600)
     try:
         data = LinkSubmitPayload.model_validate(json.loads(payload))
     except (ValueError, ValidationError) as exc:
@@ -158,7 +175,11 @@ async def _submit_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
             if outcome.rejected:
                 raise expense_service.ExpenseError("receipt_rejected", params={"names": [r.get("name") for r in outcome.rejected]})
         claim = db.scalar(select(ExpenseClaim).where(ExpenseClaim.public_id == claim_id))
-        expense_service.submit(db, user, claim, lock_version=None)
+        approval = expense_service.submit(db, user, claim, lock_version=None, via_link_id=access.token.id,
+                                          link_issuer_id=access.token.created_by)
+        audit.log(db, action="expense_claim.submitted_via_link", actor=user, entity_type="expense_claim", entity_id=claim.id,
+                  details={"total_rappen": int(claim.total_rappen), "revision": approval.revision, "link_id": access.token.id},
+                  commit=False)
         db.commit()
     except (expense_service.ExpenseError, approval_service.ApprovalError) as exc:
         db.rollback()
@@ -170,6 +191,11 @@ async def _submit_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
         _drop_draft(db, user, claim_id)
         record_system_error(db, exc=exc, tenant_id=access.person.tenant_id)
         raise HTTPException(status_code=500, detail={"code": "internal", "message": "internal"}) from exc
+    except Exception:
+        # unerwarteter Fehler (z. B. Speicher/Virenscan): keinen halben Entwurf zurücklassen, Fehler weiterreichen
+        db.rollback()
+        _drop_draft(db, user, claim_id)
+        raise
     return _view(db, access)
 
 

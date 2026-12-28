@@ -129,6 +129,7 @@ def _emit(db: Session, request: ApprovalRequest, event_type: str, actor: int | N
 def open_request(
     db: Session, *, kind: str, tenant_id: int, subject_id: int, subject_hash_value: str, title: str,
     amount_rappen: int | None, currency: str = "CHF", requested_by: int | None, requester_label: str | None = None,
+    excluded_decider_id: int | None = None,
 ) -> ApprovalRequest:
     """Neue Anfrage (Fassung 1) für einen Gegenstand, der noch keine hat. Ohne Konto (Abgabebox-Link) trägt
     ``requester_label`` den Namen; dann entscheidet jede berechtigte Person."""
@@ -142,6 +143,7 @@ def open_request(
         subject_hash=subject_hash_value, title=_clean(title, limit=TITLE_MAX, required=True, field="title"),
         amount_rappen=amount_rappen, currency=currency, requested_by=requested_by, requester_user_id=requested_by,
         submitted_by=requested_by, requester_label=_clean(requester_label, limit=120, required=False, field="requester_label"), status="open",
+        excluded_decider_id=excluded_decider_id,
     )
     db.add(request)
     db.flush()
@@ -199,6 +201,11 @@ def _own(user_id: int | None, request: ApprovalRequest) -> bool:
     return user_id is not None and user_id in {request.requested_by, request.requester_user_id, request.submitted_by}
 
 
+def _barred(user_id: int | None, request: ApprovalRequest) -> bool:
+    """Darf nie entscheiden: die anfragende Person und wer den Link ausgestellt hat, über den eingereicht wurde."""
+    return _own(user_id, request) or (user_id is not None and user_id == request.excluded_decider_id)
+
+
 def _feature_ok(user: CurrentUser, spec: ApprovalKind) -> bool:
     return spec.feature is None or spec.feature in user.current_tenant_features
 
@@ -213,7 +220,7 @@ def can_decide(user: CurrentUser, request: ApprovalRequest) -> bool:
     spec = KINDS.get(request.kind)
     return (
         spec is not None and request.tenant_id == user.current_tenant_id and user.can(spec.decide_permission)
-        and _feature_ok(user, spec) and not _own(user.user_id, request)
+        and _feature_ok(user, spec) and not _barred(user.user_id, request)
     )
 
 
@@ -221,7 +228,7 @@ def _check_decision(db: Session, user: CurrentUser, request: ApprovalRequest, ex
     spec = kind_of(request)
     if request.tenant_id != user.current_tenant_id:
         raise ApprovalError("not_found", status=404)
-    if _own(user.user_id, request):
+    if _barred(user.user_id, request):
         raise ApprovalError("self_decision")
     if not user.can(spec.decide_permission) or not _feature_ok(user, spec):
         raise ApprovalError("not_allowed", status=403)
@@ -331,7 +338,7 @@ def deciders(db: Session, request: ApprovalRequest) -> list[int]:
     spec = KINDS.get(request.kind)
     if spec is None or request.status != "open" or not _tenant_has_feature(db, request.tenant_id, spec.feature):
         return []
-    return [user_id for user_id in holders(db, request.tenant_id, spec.decide_permission) if not _own(user_id, request)]
+    return [user_id for user_id in holders(db, request.tenant_id, spec.decide_permission) if not _barred(user_id, request)]
 
 
 # ── Lesen ────────────────────────────────────────────────────────────────────────────────────
@@ -357,6 +364,7 @@ def to_decide(db: Session, user: CurrentUser, *, limit: int = 200) -> list[Appro
         select(ApprovalRequest).where(
             ApprovalRequest.tenant_id == user.current_tenant_id, ApprovalRequest.kind.in_(allowed), ApprovalRequest.status == "open",
             ApprovalRequest.requester_user_id.is_distinct_from(user.user_id), ApprovalRequest.submitted_by.is_distinct_from(user.user_id),
+            ApprovalRequest.excluded_decider_id.is_distinct_from(user.user_id),
         ).order_by(ApprovalRequest.submitted_at, ApprovalRequest.id).limit(limit)
     ).all())
 

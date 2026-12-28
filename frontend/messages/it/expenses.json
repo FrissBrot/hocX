@@ -81,5 +81,7 @@
     "book_not_found": "Libro non trovato."
   },
   "bookLabel": "Libro",
-  "bookHelp": "Un altro libro azzera i conti di costo."
+  "bookHelp": "Un altro libro azzera i conti di costo.",
+  "viaLink": "Inviata tramite link spese – l’IBAN è stato inserito senza login, verificarlo prima del pagamento.",
+  "viaLinkBy": "Inviata tramite il link spese di {name} – l’IBAN è stato inserito senza login, verificarlo prima del pagamento. {name} non può approvare questa spesa."
 }

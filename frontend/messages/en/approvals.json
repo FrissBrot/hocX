@@ -85,7 +85,7 @@
     "intro": "A personal link lets a person submit their own expenses without logging in – as themselves, with a receipt per item. Only another person can approve. A new link replaces the person's previous one.",
     "person": "Person",
     "create": "Create link",
-    "createdFor": "Link for {name} (only visible now, valid for 90 days)",
+    "createdFor": "Link for {name} (only visible now, valid for 30 days)",
     "created": "Created",
     "expires": "Valid until",
     "used": "Last used",

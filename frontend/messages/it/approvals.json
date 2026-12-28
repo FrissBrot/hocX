@@ -85,7 +85,7 @@
     "intro": "Un link personale permette a una persona di inoltrare le proprie spese senza accesso – a proprio nome, con un giustificativo per posizione. Solo un’altra persona può approvare. Un nuovo link sostituisce il precedente della persona.",
     "person": "Persona",
     "create": "Crea link",
-    "createdFor": "Link per {name} (visibile solo ora, valido 90 giorni)",
+    "createdFor": "Link per {name} (visibile solo ora, valido 30 giorni)",
     "created": "Creato",
     "expires": "Valido fino al",
     "used": "Ultimo uso",

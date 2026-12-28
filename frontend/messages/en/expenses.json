@@ -81,5 +81,7 @@
     "book_not_found": "Book not found."
   },
   "bookLabel": "Book",
-  "bookHelp": "Another book resets the expense accounts."
+  "bookHelp": "Another book resets the expense accounts.",
+  "viaLink": "Submitted via expense link – the IBAN was entered without login, check it before paying out.",
+  "viaLinkBy": "Submitted via expense link from {name} – the IBAN was entered without login, check it before paying out. {name} cannot approve this expense."
 }

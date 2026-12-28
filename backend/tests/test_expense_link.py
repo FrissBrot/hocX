@@ -80,10 +80,23 @@ def test_link_submits_as_the_person_and_cashier_decides(db):
     assert [c.status for c in after.claims] == ["submitted"] and after.claims[0].total_rappen == 8_430
     claim = db.scalar(select(ExpenseClaim).where(ExpenseClaim.tenant_id == org.tenant.id))
     assert claim.requested_by == org.leader.id and claim.status == "submitted"
+    assert claim.via_link_id is not None
     request = approval_service.for_subject(db, org.tenant.id, "expense_claim", claim.id)
-    assert request.requested_by == org.leader.id and approval_service.can_decide(org.u_cashier, request)
+    assert request.requested_by == org.leader.id and request.excluded_decider_id == org.cashier.id
     leader_user = make_current_user(org.tenant.id, role="kassier", user_id=org.leader.id, features=FEATURES, permissions=DECIDE)
     assert not approval_service.can_decide(leader_user, request)  # auch mit Recht nie die eigene
+    # wer den Link ausgestellt hat, kennt das Token: entscheidet nie über diese Auslage (Security-Review FU5 Fund 1)
+    assert not approval_service.can_decide(org.u_cashier, request)
+    assert request.id not in {r.id for r in approval_service.to_decide(db, org.u_cashier)}
+    assert org.cashier.id not in approval_service.deciders(db, request)
+    with pytest.raises(approval_service.ApprovalError) as exc:
+        approval_service._check_decision(db, org.u_cashier, request, request.revision)
+    assert exc.value.code == "self_decision"
+    second = make_app_user(db, email="kasse2-link@example.test", tenant_id=org.tenant.id, role_code="kassier")
+    u_second = make_current_user(org.tenant.id, role="kassier", user_id=second.id, features=FEATURES, permissions=DECIDE)
+    assert approval_service.can_decide(u_second, request)
+    read = routes._read(db, u_second, claim)
+    assert read.via_link and read.via_link_issuer == org.cashier.display_name
 
 
 def test_invalid_revoked_and_foreign_links_look_the_same(db):
@@ -128,3 +141,36 @@ def test_person_without_submit_right_gets_no_link(db):
     with pytest.raises(links.LinkError) as exc:
         links.issue(db, org.u_cashier, org.leader.id)
     assert exc.value.code == "person_cannot_submit"
+
+
+def test_link_user_only_submits_and_daily_limits(db, monkeypatch):
+    org = _org(db, "Link Rechte")
+    created = routes.create_expense_link(routes.ExpenseLinkCreate(person_id=org.leader.public_id), db=db, user=org.u_cashier)
+    bind_system_scope(db, "test:public")
+    access = links.resolve(db, created.token)
+    # über den Link nur «Auslagen einreichen», auch wenn die Rolle mehr kann (Fund 4)
+    assert access.user.permissions == frozenset({P.EXPENSES_SUBMIT.value})
+    keys = []
+    monkeypatch.setattr(public, "enforce_rate_limit", lambda key, **kwargs: keys.append((key, kwargs.get("limit"))))
+    _submit(db, created.token)
+    assert (f"expense-link-day:link:{access.token.id}", public.PER_LINK_DAY) in keys
+    assert (f"expense-link-day:tenant:{org.tenant.id}", public.PER_TENANT_DAY) in keys
+    assert links.VALIDITY.days == 30
+
+
+def test_submit_upload_needs_token_header_before_body_is_read(monkeypatch):
+    """Multipart-Schutz in main.py: ohne bzw. mit ungültigem Header 404, bevor der Upload gelesen wird (Fund 2)."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    checked = []
+    monkeypatch.setattr(links, "token_active", lambda token: checked.append(token) or False)
+    client = TestClient(app)
+    files = {"files": ("q.pdf", PDF, "application/pdf")}
+    data = {"payload": "{}", "file_positions": "1"}
+    assert client.post(public.SUBMIT_PATH, files=files, data=data).status_code == 404
+    assert checked == []
+    response = client.post(public.SUBMIT_PATH, files=files, data=data, headers={public.TOKEN_HEADER: "y" * 43})
+    assert response.status_code == 404 and response.json()["detail"]["code"] == "link_invalid"
+    assert checked == ["y" * 43]

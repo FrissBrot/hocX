@@ -15,6 +15,8 @@ export type Expense = {
   project_title: string | null;
   payee_iban: string | null;
   payee_iban_masked: boolean;
+  via_link: boolean;
+  via_link_issuer: string | null;
   currency: string;
   total_rappen: number;
   requester_name: string | null;

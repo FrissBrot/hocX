@@ -162,6 +162,9 @@ export function ExpenseSubject({ approval, onSubjectVersion }: { approval: Appro
           <button type="button" className="button-secondary" disabled={busy} onClick={saveAccounts}>{t("saveAccounts")}</button>
         </div>
       )}
+      {expense.via_link && (
+        <StatusBanner tone="warning" message={expense.via_link_issuer ? t("viaLinkBy", { name: expense.via_link_issuer }) : t("viaLink")} />
+      )}
       <dl className="approvals-facts">
         <dt>{t("payoutTo")}</dt>
         <dd>{expense.payee_iban ?? t("noIban")}</dd>

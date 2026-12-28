@@ -81,5 +81,7 @@
     "book_not_found": "Buch nicht gefunden."
   },
   "bookLabel": "Buch",
-  "bookHelp": "Ein anderes Buch setzt die Aufwandkonten zurück."
+  "bookHelp": "Ein anderes Buch setzt die Aufwandkonten zurück.",
+  "viaLink": "Über Auslagen-Link eingereicht – die IBAN hat die Person ohne Login angegeben, vor der Auszahlung prüfen.",
+  "viaLinkBy": "Über Auslagen-Link von {name} eingereicht – die IBAN hat die Person ohne Login angegeben, vor der Auszahlung prüfen. {name} kann diese Auslage nicht freigeben."
 }

@@ -90,7 +90,6 @@ export function ExpenseLinkPage() {
     setBusy(true);
     setError(null);
     const body = new FormData();
-    body.append("token", token);
     body.append("payload", JSON.stringify({
       title: title.trim(), payee_iban: iban.trim() || null,
       lines: lines.map((l) => ({ spent_on: l.spentOn, description: l.description.trim(), amount_rappen: parseAmountToRappen(l.amount) ?? 0 })),
@@ -100,7 +99,11 @@ export function ExpenseLinkPage() {
       body.append("file_positions", String(index + 1));
     }));
     try {
-      const view = await browserApiFetch<View>("/api/public/expense-link/submit", { method: "POST", body, timeoutMs: LONG_RUNNING_TIMEOUT_MS, skipStepUp: true });
+      const view = await browserApiFetch<View>("/api/public/expense-link/submit", {
+        method: "POST", body, timeoutMs: LONG_RUNNING_TIMEOUT_MS, skipStepUp: true,
+        // Token im Header: der Multipart-Schutz prüft ihn, bevor der Upload gelesen wird
+        headers: { "X-Expense-Link-Token": token }, // i18n-ok: Header-Name
+      });
       setState({ kind: "ready", view });
       setTitle("");
       setIban("");

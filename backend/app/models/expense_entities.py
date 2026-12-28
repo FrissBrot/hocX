@@ -34,6 +34,8 @@ class ExpenseClaim(Base):
     currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"), default="CHF")
     total_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
     supplier_invoice_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("supplier_invoice.id"))
+    # über einen persönlichen Auslagen-Link eingereicht (FU5)
+    via_link_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("expense_link_token.id", ondelete="SET NULL"))
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

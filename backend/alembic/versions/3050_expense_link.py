@@ -13,6 +13,9 @@ je Position, Vier-Augen, Buchung erst bei der Freigabe). Kein anonymer Link.
   benutzt, ausgestellt von. ``tenant_id`` + RLS; externe Rollen ohne Rechte. Registriert in der Übersicht «Zugangslinks».
 """
 
+import importlib.util
+from pathlib import Path
+
 from alembic import op
 
 revision = "3050_expense_link"
@@ -24,6 +27,25 @@ SCOPE = "(SELECT public.hocx_rls_tenant())"
 BASE = f"({SCOPE} IS NULL OR tenant_id = {SCOPE})"
 _EXTERNAL_ROLES = ("hocx_connector", "hocx_assistant", "hocx_abgabebox", "hocx_photo_worker")
 TABLE = "expense_link_token"
+
+
+def _load(filename: str):
+    path = Path(__file__).with_name(filename)
+    spec = importlib.util.spec_from_file_location(f"hocx_migration_{path.stem}", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+_M3030 = _load("3030_approval_request.py")
+_OLD_CHECK = "IF NEW.decided_by = NEW.requester_user_id OR NEW.decided_by = NEW.submitted_by THEN"
+# Vier-Augen auch gegen die Person, die den Link ausgestellt hat (Security-Review FU5 Fund 1): sie kennt das Token und
+# könnte sonst im Namen der Person einreichen und selbst freigeben
+GUARD = _M3030.GUARD.replace(_OLD_CHECK, _OLD_CHECK.replace(" THEN", " OR NEW.decided_by = NEW.excluded_decider_id THEN"))
+_OLD_FIXED = "OR NEW.requester_user_id IS DISTINCT FROM OLD.requester_user_id"
+GUARD = GUARD.replace(_OLD_FIXED, _OLD_FIXED + " OR NEW.excluded_decider_id IS DISTINCT FROM OLD.excluded_decider_id")
+assert GUARD != _M3030.GUARD and GUARD.count("excluded_decider_id") == 3
 
 
 def upgrade() -> None:
@@ -43,6 +65,10 @@ def upgrade() -> None:
             CONSTRAINT ck_expense_link_token_expiry CHECK (expires_at > created_at)
         )
     """)
+    # Anfrage: wer zusätzlich nie entscheiden darf (Aussteller des Links), fest ab dem Einreichen
+    op.execute("ALTER TABLE public.approval_request ADD COLUMN excluded_decider_id bigint")
+    op.execute("ALTER TABLE public.expense_claim ADD COLUMN via_link_id bigint REFERENCES expense_link_token(id) ON DELETE SET NULL")
+    op.execute(GUARD)
     op.execute("CREATE INDEX idx_expense_link_token_user ON public.expense_link_token (tenant_id, user_id) WHERE revoked_at IS NULL")
     op.execute("CREATE INDEX idx_expense_link_token_created_by ON public.expense_link_token (created_by) WHERE created_by IS NOT NULL")
     op.execute(f"CREATE POLICY tenant_isolation ON public.{TABLE} FOR ALL USING {BASE} WITH CHECK {BASE}")  # sql-ok: feste Policy
@@ -55,4 +81,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute(_M3030.GUARD)
+    op.execute("ALTER TABLE public.expense_claim DROP COLUMN IF EXISTS via_link_id")
+    op.execute("ALTER TABLE public.approval_request DROP COLUMN IF EXISTS excluded_decider_id")
     op.execute("DROP TABLE IF EXISTS public.expense_link_token")

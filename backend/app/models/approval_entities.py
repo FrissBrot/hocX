@@ -39,6 +39,8 @@ class ApprovalRequest(Base):
     requester_user_id: Mapped[int | None] = mapped_column(BigInteger)
     # wer die aktuelle Fassung eingereicht hat (immer die anfragende Person, Trigger)
     submitted_by: Mapped[int | None] = mapped_column(BigInteger)
+    # wer zusätzlich nie entscheiden darf: Aussteller eines Auslagen-Links (kennt das Token, FU5 Security-Review Fund 1)
+    excluded_decider_id: Mapped[int | None] = mapped_column(BigInteger)
     requester_label: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"), default="open")
     reason: Mapped[str | None] = mapped_column(Text)

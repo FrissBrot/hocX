@@ -85,7 +85,7 @@
     "intro": "Ein persönlicher Link erlaubt einer Person, ohne Login eigene Auslagen einzureichen – als sie selbst, mit Beleg je Position. Freigeben kann nur eine andere Person. Ein neuer Link ersetzt den bisherigen der Person.",
     "person": "Person",
     "create": "Link erstellen",
-    "createdFor": "Link für {name} (nur jetzt sichtbar, gültig 90 Tage)",
+    "createdFor": "Link für {name} (nur jetzt sichtbar, gültig 30 Tage)",
     "created": "Erstellt",
     "expires": "Gültig bis",
     "used": "Zuletzt benutzt",

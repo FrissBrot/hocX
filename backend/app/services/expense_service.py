@@ -334,8 +334,12 @@ def _check_duplicate_receipts(db: Session, claim: ExpenseClaim, files: list[tupl
         raise ExpenseError("receipt_duplicate", status=409, field="files")
 
 
-def submit(db: Session, user: CurrentUser, claim: ExpenseClaim, *, lock_version: int | None) -> ApprovalRequest:
-    """Einreichen bzw. nach einer Rückfrage neu einreichen. Jede Position braucht mindestens einen Beleg."""
+def submit(
+    db: Session, user: CurrentUser, claim: ExpenseClaim, *, lock_version: int | None, via_link_id: int | None = None,
+    link_issuer_id: int | None = None,
+) -> ApprovalRequest:
+    """Einreichen bzw. nach einer Rückfrage neu einreichen. Jede Position braucht mindestens einen Beleg. Über einen
+    Auslagen-Link: ``link_issuer_id`` (wer den Link ausgestellt hat) entscheidet nie über diese Auslage."""
     claim = _lock(db, claim)
     _require_editable(user, claim, lock_version)
     lines = lines_of(db, claim)
@@ -356,6 +360,8 @@ def submit(db: Session, user: CurrentUser, claim: ExpenseClaim, *, lock_version:
     if request is not None and request.status not in ("open", "changes_requested"):
         raise ExpenseError("not_editable", status=409)
     claim.status = "submitted"
+    if via_link_id is not None:
+        claim.via_link_id = via_link_id
     now = _now()
     claim.submitted_at = now
     claim.updated_at = now
@@ -366,6 +372,7 @@ def submit(db: Session, user: CurrentUser, claim: ExpenseClaim, *, lock_version:
         return approval_service.open_request(
             db, kind=KIND, tenant_id=claim.tenant_id, subject_id=claim.id, subject_hash_value=digest, title=claim.title,
             amount_rappen=int(claim.total_rappen), currency=claim.currency, requested_by=user.user_id,
+            excluded_decider_id=link_issuer_id,
         )
     return approval_service.resubmit(db, request, actor_user_id=user.user_id, subject_hash_value=digest, title=claim.title,
                                      amount_rappen=int(claim.total_rappen))

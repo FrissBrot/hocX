@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -30,7 +30,8 @@ from app.core.tenant_scope import bind_tenant_scope
 from app.models import AppUser, Tenant
 from app.models.expense_entities import ExpenseLinkToken
 
-VALIDITY = timedelta(days=90)
+# kurz gehalten: der Link trägt die Kontoangabe für die Auszahlung (Security-Review FU5 Fund 3)
+VALIDITY = timedelta(days=30)
 TOKEN_MAX_LENGTH = 200
 PAGE_PATH = "/auslage"
 
@@ -60,7 +61,8 @@ def _person_user(db: Session, person: AppUser) -> CurrentUser | None:
     user = build_current_user(db, person, mfa_verified=False)
     if not user.can(P.EXPENSES_SUBMIT) or F.FINANCE not in user.current_tenant_features:
         return None
-    return user
+    # über den Link nur «Auslagen einreichen» - auch wenn die Person in der App mehr darf (Security-Review FU5 Fund 4)
+    return replace(user, permissions=frozenset({P.EXPENSES_SUBMIT.value}))
 
 
 def issue(db: Session, actor: CurrentUser, person_id: int) -> tuple[ExpenseLinkToken, str]:
@@ -102,6 +104,19 @@ def revoke(db: Session, tenant_id: int, public_id) -> bool:
     row.revoked_at = _now()
     db.flush()
     return True
+
+
+def token_active(token: str) -> bool:
+    """Schnelle Vorprüfung ohne Request-Session (Multipart-Schutz vor dem Lesen des Uploads): gibt es den Link,
+    ist er weder widerrufen noch abgelaufen? Nur Ja/Nein; alles Weitere prüft ``resolve`` in der Route."""
+    from app.core.db import system_session
+
+    if not token or len(token) > TOKEN_MAX_LENGTH:
+        return False
+    with system_session("public_link:expense_link_precheck") as db:
+        return db.scalar(select(ExpenseLinkToken.id).where(
+            ExpenseLinkToken.token_hash == hash_token(token), ExpenseLinkToken.revoked_at.is_(None), ExpenseLinkToken.expires_at > _now(),
+        )) is not None
 
 
 @dataclass

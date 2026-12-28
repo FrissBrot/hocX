@@ -82,6 +82,9 @@ class ExpenseRead(BaseModel):
     # IBAN nur für die anfragende Person bzw. mit Kontaktdaten-Recht, sonst maskiert
     payee_iban: str | None = None
     payee_iban_masked: bool = False
+    # über einen Auslagen-Link eingereicht: Kontoangabe kam ohne Login, vor der Auszahlung prüfen (FU5)
+    via_link: bool = False
+    via_link_issuer: str | None = None
     currency: str
     total_rappen: int
     requester_name: str | None = None

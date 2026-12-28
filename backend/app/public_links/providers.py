@@ -442,13 +442,15 @@ def _expense_links(db: Session, tenant_id: int) -> list[PublicLink]:
     (Freigaben › Auslagen-Links) bzw. über die Zeile."""
     from app.services import expense_link_service
 
+    rows = expense_link_service.active(db, tenant_id)
+    names = _names(db, {row.created_by for row, _ in rows if row.created_by})
     return [
         PublicLink(
             kind="expense_link", id=str(row.public_id), label=person.display_name or "", params={},
-            created_at=row.created_at, created_by=None, expiry="date", expires_at=row.expires_at, last_used_at=row.last_used_at,
+            created_at=row.created_at, created_by=names.get(row.created_by) if row.created_by else None, expiry="date", expires_at=row.expires_at, last_used_at=row.last_used_at,
             manage_href="/my-tasks?view=links",
         )
-        for row, person in expense_link_service.active(db, tenant_id)
+        for row, person in rows
     ]
 
 
