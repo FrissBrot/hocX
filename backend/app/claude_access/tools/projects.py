@@ -337,6 +337,11 @@ def project_billing(db, principal: ToolContext, args: ProjectBillingInput) -> Ou
                 "im_rechnungsentwurf": _amount(masker, int(found.in_draft_rappen), "CHF"),
                 "verrechnet": _amount(masker, int(found.billed_rappen), "CHF"),
             }
+            if int(found.billed_retained_rappen or 0):
+                # E13: Rechnungen nach Ablauf der Aufbewahrungsfrist gelöscht - Betrag aus der Verrechnung
+                data["betraege"]["davon_aus_geloeschten_rechnungen"] = _amount(masker, int(found.billed_retained_rappen), "CHF")
+                data["betraege"]["hinweis_geloescht"] = ("Einzelne Rechnungen sind nach Ablauf der Aufbewahrungsfrist gelöscht "
+                                                         "und nicht mehr vorhanden; ihr verrechneter Betrag ist enthalten")
         data["hinweis"] = "Stunden gerundet je Eintrag wie in der Rechnung; ohne interne Kostensätze"
     data["quelle"] = source_ref(title, row.start_date, _path(row.public_id))
     return Output(data=data, area="projects", items=[("projects", row.public_id)])

@@ -103,6 +103,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
     # Erinnerungen an Sitzungen/Termine (1.19 D2): tickt alle 30 min, legt ab 07:00 Ortszeit an (idempotent)
     _loop("event_reminders", "maintenance", 30, service="job-worker"),
+    # Erinnerung «Woche nicht eingereicht» (1.19 Zeit): tickt alle 30 min, legt montags ab 07:00 an (idempotent)
+    _loop("time_week_reminders", "maintenance", 30, service="job-worker"),
     # Läuft nur im konfigurierten Zeitfenster und bei niedriger Host-Last (should_run) - ein
     # Tag ohne Lauf ist darum noch kein Fehler.
     _loop(

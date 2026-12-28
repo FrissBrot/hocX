@@ -99,6 +99,10 @@
         "submission_arrivals": {
           "label": "Neue Abgaben",
           "hint": "Wenn zu einer Abgabe, die du prüfst oder verwaltest, neue Abgaben eingegangen sind – sofort oder gesammelt um 18:00, je nach Abgabe. Nur die Anzahl, nie Dateinamen."
+        },
+        "time_reminders": {
+          "label": "Erinnerung an die Zeiterfassung",
+          "hint": "Am Montag um 07:00, wenn von deiner Zeit der Vorwoche noch Einträge nicht eingereicht oder zurückgewiesen sind. Deine Organisation kann die Erinnerung ausschalten."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer per E-Mail. Mitglieder ohne Login bekommen keine Benachrichtigungen in hocX. Was schon als Aufgabe auf der Übersicht steht, erscheint nicht zusätzlich.",

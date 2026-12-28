@@ -2881,6 +2881,7 @@ class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
 
     __tablename__ = "ledger_account"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_ledger_account_tenant_id"),
         Index("idx_ledger_account_tenant", "tenant_id", "kind"),
         Index("idx_ledger_account_book", "book_id", "kind"),
         Index("uq_ledger_account_template", "book_id", "template_key", unique=True, postgresql_where=text("template_key IS NOT NULL")),
@@ -4239,7 +4240,8 @@ class TodoFineRule(Base, TimestampMixin, UpdatedAtMixin):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
-    applies_from: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
+    applies_from: Mapped[date] = mapped_column(
+        Date, nullable=False, server_default=text("(now() AT TIME ZONE 'Europe/Zurich')::date"))
     interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
     split_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'each'"), default="each")
     account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="SET NULL"))

@@ -172,7 +172,7 @@ def test_db_invariants_on_payer_links(db):
     # Endzustand bleibt; Partner/Mandant unveränderlich
     with _rejected(db, "partner_payer_link_immutable"):
         db.execute(text("UPDATE partner_payer_link SET partner_id = :p WHERE id = :i"), {"p": father.id, "i": link.id})
-    db.execute(text("UPDATE partner_payer_link SET status = 'ended', valid_to = current_date WHERE id = :i"), {"i": link.id})
+    db.execute(text("UPDATE partner_payer_link SET status = 'ended', valid_to = valid_from WHERE id = :i"), {"i": link.id})
     with _rejected(db, "partner_payer_link_transition"):
         db.execute(text("UPDATE partner_payer_link SET status = 'confirmed' WHERE id = :i"), {"i": link.id})
     # nicht an einen archivierten Partner, nicht an den eigenen Mitglieds-Partner
@@ -672,7 +672,7 @@ def test_parent_retention_keeps_partner_with_invoice_and_counts_deleted_child(db
     ParticipantService().delete_participant(db, gone.id, tenant_id=tenant.id)
     kid.left_at = TODAY - timedelta(days=800)
     db.flush()
-    _backdate(db, "UPDATE partner_payer_link SET valid_from = current_date - 500, valid_to = current_date - 400 WHERE partner_id = :p", p=orphan.id)
+    _backdate(db, "UPDATE partner_payer_link SET valid_from = (now() AT TIME ZONE 'Europe/Zurich')::date - 500, valid_to = (now() AT TIME ZONE 'Europe/Zurich')::date - 400 WHERE partner_id = :p", p=orphan.id)
     _backdate(db, "UPDATE business_partner SET updated_at = now() - interval '2 years' WHERE tenant_id = :t", t=tenant.id)
     # mit Rechnung: 10-Jahres-Regel (anonymisieren), nicht löschen; Kind gelöscht vor 13 Monaten: löschen
     assert partner_payer_service.parent_partners_due(db, tenant.id, today=TODAY) == [orphan.id]

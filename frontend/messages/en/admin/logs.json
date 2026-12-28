@@ -446,7 +446,8 @@
       "event_reminder": "Event: reminder",
       "event_invitation": "Event: invitation sent",
       "protocol_sent": "Minutes sent",
-      "submission_received": "New submissions received"
+      "submission_received": "New submissions received",
+      "time_week_open": "Time: week not submitted"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

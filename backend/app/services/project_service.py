@@ -611,6 +611,11 @@ def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, rea
     """Abschliessen (Begründung freiwillig) oder abbrechen (Begründung Pflicht). Danach ist das Projekt
     eingefroren: Felder und Verknüpfungen erst nach dem Wiederöffnen änderbar."""
     ensure_can_edit(user, project)
+    # Sperre vor dem Zählen offener Zeit: gleichzeitiges Erfassen (time_service sperrt das Projekt FOR SHARE) wartet
+    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2450)
+    from app.documents.locking import lock_row
+
+    project = lock_row(db, project)
     _require_editable(project)
     _check_version(project, lock_version)
     text_reason = clean_text("reason", reason, multiline=True, required=cancel)

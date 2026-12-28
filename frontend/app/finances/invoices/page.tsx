@@ -31,6 +31,7 @@ export default async function FinanceInvoicesPage({ searchParams }: { searchPara
         currency={session.current_tenant?.finance_currency ?? "CHF"}
         canWrite={can(session, "finances.manage")}
         openFineCount={openSummary ? openSummary.count : null}
+        showProjects={can(session, "projects.read") && featureAccess(session, "projects") === "full"}
       />
     </AppShell>
   );

@@ -17,6 +17,20 @@ from app.models import Event, ListDefinition, ListEntry, Participant
 from app.services import field_values, list_classification, list_columns, list_display, list_legacy_adapter
 
 
+def _shown_event(ctx: BuildContext, ref: Any) -> Event | None:
+    """Termin einer Liste/eines Formulars nur bis zur Stufe des Protokolls (mindestens «intern»,
+    K6, wie ``protocol.event_title``): ein vertraulicher Termin nennt seinen Titel nicht in einem
+    Dokument darunter."""
+    event = ctx.entity_by_ref(Event, ref)
+    if event is None:
+        return None
+    from app.services.content_access import effective_level
+    from app.services.event_visibility import event_level_cap_for_protocol
+
+    cap = event_level_cap_for_protocol(ctx.db, ctx.protocol.id if ctx.protocol is not None else None)
+    return event if effective_level(event.classification, event.classification_min) <= cap else None
+
+
 def _bool_words(ctx: BuildContext) -> tuple[str, str]:
     """Ja/Nein in der Sprache des Dokuments (documentPdf fieldValue.*)."""
     from app.documents.strings import strings_for
@@ -39,7 +53,7 @@ def form_row_value(ctx: BuildContext, row: dict, *, field: field_values.Field | 
         participants = [ctx.entity_by_ref(Participant, ref) for ref in row.get("participant_ids", [])]
         return ", ".join(participant.display_name for participant in participants if participant)
     if value_type == "event" and row.get("event_id"):
-        event = ctx.entity_by_ref(Event, row["event_id"])
+        event = _shown_event(ctx, row["event_id"])
         if not event:
             return ""
         return f"{format_date_range(event.event_date, event.event_end_date)} – {event.title}"
@@ -210,7 +224,7 @@ def _sort_text(ctx: BuildContext, value_type: str, value: dict) -> str:
         participants.sort(key=lambda participant: (participant.display_name.casefold(), participant.id))
         return ", ".join(participant.display_name for participant in participants)
     if value_type == "event":
-        event = ctx.entity_by_ref(Event, value.get("event_id"))
+        event = _shown_event(ctx, value.get("event_id"))
         return str(event.title if event else "").strip()
     return field_values.display_text(field_values.Field(value_type=value_type), value)
 

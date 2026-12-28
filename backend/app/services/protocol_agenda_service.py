@@ -52,6 +52,16 @@ _TEMPLATE_PARKED_SORT_INDEX = 1_000_000
 _ADDED_BLOCK_SORT_INDEX = 10
 
 
+def _lock_open_protocol(db: Session, protocol: Protocol) -> Protocol:
+    """Protokollzeile sperren und den Status danach erneut prüfen: die Route prüft ihn vorher ohne
+    Sperre. Lief ein Abschluss gleichzeitig, wartet die Sperre auf ihn und sieht «abgeschlossen» -
+    ohne diese Prüfung änderte die Anfrage noch das abgeschlossene Protokoll."""
+    protocol = lock_row(db, protocol)
+    if protocol.status == "abgeschlossen":
+        raise AgendaError("protocol_closed", "Protocol is already abgeschlossen")
+    return protocol
+
+
 class AgendaError(ValueError):
     """Erwartete, kuratierte Ablehnung (Route übersetzt den Code in 409/422)."""
 
@@ -107,7 +117,7 @@ class ProtocolAgendaService:
         (intern, bereits als Element dieses Protokolls geprüft) = Vorgänger; None = am Ende vor
         den Sitzungsnotizen."""
         title = clean_title(title)
-        protocol = lock_row(db, protocol)
+        protocol = _lock_open_protocol(db, protocol)
         elements = ordered_elements(db, protocol.id)
         text_type_id = element_type_id_for_code("text")
         if text_type_id is None:
@@ -188,7 +198,7 @@ class ProtocolAgendaService:
         oder die Menge der Traktanden vom aktuellen Stand ab: OrderConflict."""
         if len(set(element_ids)) != len(element_ids):
             raise AgendaError("duplicate_ids", "Ein Traktandum kommt mehrfach vor")
-        protocol = lock_row(db, protocol)
+        protocol = _lock_open_protocol(db, protocol)
         elements = ordered_elements(db, protocol.id)
         current = [element.public_id for element in elements]
         if list(expected_element_ids) != current or set(element_ids) != set(current):

@@ -250,6 +250,7 @@ def billing_preview(project_id: uuid.UUID, payload: sch.BillingRequestWrite, db:
         raise _error(exc) from exc
     built = result.built
     per_key: dict[uuid.UUID, bm.LinePlan] = dict(zip(built.line_keys, built.lines))
+    per_account = dict(zip(built.line_keys, built.line_accounts))
     lines = []
     for line in result.lines:
         plan = per_key.get(line["billing_key"])
@@ -258,6 +259,8 @@ def billing_preview(project_id: uuid.UUID, payload: sch.BillingRequestWrite, db:
             unit_rappen=line["unit_rappen"], amount_rappen=line["amount_rappen"], vat_code=line["vat_code"],
             vat_rate_bp=line["vat_rate_bp"], minutes=plan.minutes if plan is not None else None,
             entries=len(plan.items) if plan is not None and plan.source == "time" else 0,
+            income_account_id=per_account.get(line["billing_key"], (None, None))[0],
+            income_account_source=per_account.get(line["billing_key"], (None, None))[1],
         ))
     return sch.PreviewRead(
         preview_hash=built.preview_hash, recipient_name=result.recipient_name, recipient_has_address=result.recipient_has_address,
@@ -296,6 +299,7 @@ def billing_summary(project_id: uuid.UUID, db: Session = Depends(get_db), user: 
         minutes_billed=result.minutes_billed, minutes_not_billable=result.minutes_not_billable, zero_entries=result.zero_entries,
         open_time_rappen=result.open_time_rappen, charges_open=result.charges_open, charges_open_rappen=result.charges_open_rappen,
         in_draft_rappen=result.in_draft_rappen, billed_rappen=result.billed_rappen,
+        billed_retained_rappen=result.billed_retained_rappen, retained_lines=result.retained_lines,
         activities=[sch.ActivitySummaryRead(
             activity_id=g.activity.public_id, activity_name=g.activity.name, minutes_recorded=g.minutes_recorded,
             minutes_waiting=g.minutes_waiting, minutes_open=g.minutes_open, minutes_in_draft=g.minutes_in_draft,

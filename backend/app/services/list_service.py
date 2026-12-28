@@ -545,6 +545,13 @@ class ListService:
         Transaktion (Liste gesperrt). ``clear_failing`` leert Unpassendes, ``strict`` bricht dann ab."""
         from app.services.field_values import convert
 
+        # Reihenfolge wie beim Bearbeiten eines Eintrags (erst Eintrag, dann Liste: das Hochzählen der
+        # content_version sperrt die Liste): zuerst alle Einträge, dann die Liste. Umgekehrt entstand mit
+        # einer gleichzeitigen Zellenänderung ein Deadlock, und eine Änderung zwischen Lesen und
+        # Zurückschreiben der Werte ging verloren.
+        db.execute(
+            select(ListEntry.id).where(ListEntry.list_definition_id == definition.id).order_by(ListEntry.id).with_for_update()
+        ).all()
         db.execute(select(ListDefinition.id).where(ListDefinition.id == definition.id).with_for_update())
         stored = self._column_values(db, definition, column)
         plan = convert.plan(list_columns.field_of(column), target_type, target_config, [value for _id, value in stored], **_yes_no(language))

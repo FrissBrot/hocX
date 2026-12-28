@@ -549,6 +549,8 @@ class TenantImportService:
         document_template_maps = self._import_document_templates(new_tenant.id, template_map, document_style_map)
         self._import_document_exports(new_tenant.id, protocol_map, stored_file_map, document_template_maps, document_style_map)
         finance_transaction_map = self._import_finance_transactions(finance_account_map, protocol_map, new_tenant.id, event_map=event_map)
+        # Ertragskonto je Tätigkeit (Migration 2460): erst jetzt sind die Konten dieses Imports bekannt
+        self._import_activity_accounts()
         self._import_finance_receipts(new_tenant.id, finance_transaction_map, stored_file_map)
         self._import_attendance_fines(protocol_map, participant_map, finance_account_map, finance_transaction_map)
         task_package_item_map = self._import_task_packages(
@@ -1255,7 +1257,9 @@ class TenantImportService:
 
         for row in self._t("time_settings")[:1]:
             unit = row.get("rounding_unit") if row.get("rounding_unit") in time_math.ROUNDING_UNITS else time_math.DEFAULT_ROUNDING_UNIT
-            save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit), "time_settings")
+            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2450; ältere Exporte: Vorgaben
+            save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit, text_required=row.get("text_required") is True,
+                              week_reminder=row.get("week_reminder") is not False), "time_settings")
         projects = getattr(self, "_project_map", {})
         partners = getattr(self, "_partner_map", {})
         activity_map: dict[Any, int] = {}
@@ -1275,6 +1279,8 @@ class TenantImportService:
             )
             if save(activity, "activity_type"):
                 activity_map[row.get("id")] = activity.id
+                if isinstance(row.get("income_account_id"), int):
+                    self._activity_account_rows = [*getattr(self, "_activity_account_rows", []), (activity.id, row["income_account_id"])]
         for row in self._t("activity_rate"):
             activity_id = activity_map.get(row.get("activity_type_id"))
             project_id = projects.get(row.get("project_id")) if row.get("project_id") else None
@@ -1287,8 +1293,16 @@ class TenantImportService:
                               valid_from=coerce_value(ActivityRate.__table__.c["valid_from"], row.get("valid_from")),
                               rate_rappen=row["rate_rappen"], created_by=person(row.get("created_by"))), "activity_rate")
         columns = TimeEntry.__table__.c
+        from app.models.project_entities import Project
+
+        closed_projects = set(self.db.scalars(select(Project.id).where(
+            Project.tenant_id == new_tenant_id, Project.status == "closed"))) if projects else set()
         for row in self._t("time_entry"):
             project_id = projects.get(row.get("project_id"))
+            if project_id in closed_projects and row.get("status") in ("draft", "submitted", "rejected"):
+                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2450, entstand nur vor dem Fix)
+                self.warnings.append("time_entry: offener Eintrag an abgeschlossenem Projekt übersprungen.")
+                continue
             activity_id = activity_map.get(row.get("activity_type_id"))
             minutes, unit, rounded = row.get("minutes"), row.get("rounding_unit"), row.get("rounded_minutes")
             status = row.get("status")
@@ -1350,6 +1364,30 @@ class TenantImportService:
                 continue
             save(TimePeriodLock(tenant_id=new_tenant_id, month=month, locked_by=person(row.get("locked_by"))), "time_period_lock")
         self.db.commit()
+
+    def _import_activity_accounts(self) -> None:
+        """Ertragskonto je Tätigkeit nach dem Kontenplan zuordnen; ein Konto, das dieser Import nicht angelegt hat (oder
+        das kein gültiges Ertragskonto ist), bleibt leer = Konto der Verrechnung (mit Warnung)."""
+        from sqlalchemy.exc import DBAPIError
+
+        from app.models.time_entities import ActivityType
+
+        category_map: dict[int, int] = getattr(self, "_ledger_category_map", {}) or {}
+        for activity_id, old_account in getattr(self, "_activity_account_rows", []):
+            new_account = category_map.get(old_account)
+            activity = self.db.get(ActivityType, activity_id)
+            if activity is None or new_account is None:
+                self.warnings.append("activity_type: Ertragskonto nicht übernommen (Konto fehlt im Import).")
+                continue
+            savepoint = self.db.begin_nested()
+            try:
+                activity.income_account_id = new_account
+                self.db.flush()
+            except DBAPIError:
+                savepoint.rollback()
+                self.warnings.append("activity_type: Ertragskonto nicht übernommen (kein gültiges Ertragskonto).")
+                continue
+            savepoint.commit()
 
     def _import_project_charges(self, new_tenant_id: int, projects: dict, person, save) -> None:
         """Positionen von Hand (1.19 P8, ab Format 22). Verrechnete kommen als nicht verrechenbar (Rechnungen reisen nicht mit).

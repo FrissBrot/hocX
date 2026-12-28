@@ -13,6 +13,7 @@ die Zieladresse steht als Snapshot in ``invoice_delivery.to_address`` (beim Einr
 from __future__ import annotations
 
 import dataclasses
+import html as _html
 import logging
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -116,14 +117,16 @@ def _send_one(db: Session, config: email_transport.EmailConfig, delivery: Invoic
     reply_to = (org.email.strip() if org and org.email else None) or config.reply_to
     send_config = dataclasses.replace(config, reply_to=reply_to)
 
+    # Das Präfix der Nummer ist freier Text: ohne Zeilenumbrüche, sonst lehnt der Mail-Header den Betreff ab
+    number = " ".join((invoice.number or "").split())
     due = invoice.due_date.strftime("%d.%m.%Y") if invoice.due_date else ""
     fields = {
-        "number": invoice.number or "", "currency": invoice.currency,
+        "number": number, "currency": invoice.currency,
         "amount": _amount_str(invoice.total_rappen), "due": due, "org": brand.name,
     }
     subject = _SUBJECT.get(lang, _SUBJECT["de"]).format(**fields)
     text = _BODY.get(lang, _BODY["de"]).format(**fields)
-    filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
+    filename = f"{(number or 'Rechnung').replace('/', '-')}.pdf"
     attachments = [email_transport.Attachment(filename=filename, content=pdf_bytes)]
     if reminder is None and invoice.timesheet_mode in ("full", "no_persons"):
         # Beilage «Stundennachweis» (1.19 P8): an der Rechnung gewählt; ohne Namen, wenn so eingestellt
@@ -174,7 +177,7 @@ def _send_one(db: Session, config: email_transport.EmailConfig, delivery: Invoic
         attachments = [email_transport.Attachment(filename=f"{reminder_fields['title']}-{filename}", content=letter),
                        *attachments]
     email = email_transport.OutgoingEmail(
-        to=to_address, subject=subject, text=text, html=f"<pre>{text}</pre>", organisation=brand.name,
+        to=to_address, subject=subject, text=text, html=f"<pre>{_html.escape(text)}</pre>", organisation=brand.name,
         attachments=tuple(attachments),
     )
     try:

@@ -308,6 +308,12 @@
         "anchor_mismatch": "L'hash di testa differisce dall'ancora del backup",
         "anchor_missing": "Manca il sigillo dell'ancora del backup"
       }
+    },
+    "time": {
+      "weekSubject": "{tenant}: il tuo tempo della settimana scorsa non è ancora stato inviato",
+      "weekBodyOne": "{count} registrazione del tuo tempo dal {start} al {end} non è ancora stata inviata. Controllala e invia la settimana, così {tenant} può approvarla.",
+      "weekBodyOther": "{count} registrazioni del tuo tempo dal {start} al {end} non sono ancora state inviate. Controllale e invia la settimana, così {tenant} può approvarla.",
+      "weekButton": "Apri il mio tempo"
     }
   }
 }

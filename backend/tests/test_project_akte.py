@@ -224,6 +224,39 @@ def test_history_lists_changes_and_hides_invisible_links(db, org):
     assert [entry.item_title for entry in linked] == ["Ausflug"]
 
 
+def test_budget_fields_only_with_project_finances_right(db, org):
+    """Fund BB 1.19: Detail und Verlauf zeigen Kostenziel/Verrechnungsart einheitlich nur mit Recht auf die
+    Nachkalkulation (Reiter Finanzen oder Verrechnung lesen); ändern ebenso nur damit."""
+    tenant, actor = org
+    finance_features = FEATURES | {"accounting"}
+    boss = make_current_user(tenant.id, user_id=actor.id, permissions=MANAGE | {P.FINANCES_READ.value},
+                             features=finance_features, max_classification=2)
+    boss.mfa_verified = True
+    created = _create(db, boss, budget_rappen=120_000)
+    assert created.budget_rappen == 120_000 and created.billing_mode == "none" and created.finances_visible
+    routes.update_project(created.id, sch.ProjectUpdate(budget_rappen=90_000, location="Zeltplatz", lock_version=created.lock_version),
+                          db=db, user=boss)
+    fields = next(e for e in routes.project_history(created.id, db=db, user=boss) if e.action == "updated").fields
+    assert fields == ["budget_rappen", "location"]
+
+    member = make_app_user(db, email="akte-budget@example.com", tenant_id=tenant.id)
+    leader = _user(tenant.id, MANAGE, user_id=member.id)
+    seen = routes.get_project(created.id, db=db, user=leader)
+    assert seen.budget_rappen is None and seen.billing_mode is None and not seen.finances_visible
+    assert seen.budget_minutes is None and not seen.hours_visible
+    fields = next(e for e in routes.project_history(created.id, db=db, user=leader) if e.action == "updated").fields
+    assert fields == ["location"]
+    for change in ({"budget_rappen": 1}, {"billing_mode": "effort"}):
+        with pytest.raises(HTTPException) as denied:
+            routes.update_project(created.id, sch.ProjectUpdate(**change, lock_version=seen.lock_version), db=db, user=leader)
+        assert denied.value.status_code == 403 and denied.value.detail["code"] == "project_finances_forbidden"
+    with pytest.raises(HTTPException) as denied:
+        _create(db, leader, title="Ohne Recht", budget_rappen=5)
+    assert denied.value.status_code == 403
+    # Ohne Kostenziel-Felder speichert die Leitung weiter normal
+    routes.update_project(created.id, sch.ProjectUpdate(location="Kandersteg", lock_version=seen.lock_version), db=db, user=leader)
+
+
 # ── Zeit sperrt den Abschluss (Security-Review: auch im Backend, Anzahlen nur mit Zeit-Sicht) ─────────────────
 
 

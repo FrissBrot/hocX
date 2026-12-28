@@ -214,6 +214,11 @@ def sync_charges(db: Session, *, today: date | None = None, tenant_ids: list[int
         select(Tenant)
         .where((Tenant.billing_charged_until.is_(None)) | (Tenant.billing_charged_until <= today))
         .order_by(Tenant.id)
+        # Gesperrt und frisch gelesen: ändert ein Admin gleichzeitig Abo-Start oder Plan (Zeilensperre
+        # in update_tenant_subscription), rechnet der Abgleich danach mit dem neuen Stand statt
+        # Forderungen nach dem alten Start anzulegen und den alten Cursor zurückzuschreiben.
+        .with_for_update(of=Tenant)
+        .execution_options(populate_existing=True)
     )
     if tenant_ids is not None:
         query = query.where(Tenant.id.in_(tenant_ids))

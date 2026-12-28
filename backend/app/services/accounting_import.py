@@ -21,6 +21,7 @@ from app.services import accounting_service, journal_service, ledger_service
 from app.services.ledger_service import LedgerError
 from app.services.ledger_templates import ACCOUNT_KINDS
 from app.services.tabular_import import TabularData
+from app.core.swiss_date import swiss_today
 
 # Deutsche (und englische) Spaltenwörter → Kontoart. Mehrdeutiges wird unten je Zeile geprüft.
 KIND_WORDS: dict[str, str] = {
@@ -242,7 +243,7 @@ def apply(
         if len(lines) >= 2:
             journal_service.create_journal(
                 db, tenant_id, book.id, actor_user_id=actor_user_id,
-                entry_date=opening_date or date.today(), description="Eröffnungsbilanz (Import)",
+                entry_date=opening_date or swiss_today(), description="Eröffnungsbilanz (Import)",
                 source="opening", lines=lines,
             )
             result.opening_entry = True

@@ -184,7 +184,7 @@ class PartnerPayerLink(Base):
     partner_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'suggested'"), default="suggested")
     source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'manual'"), default="manual")
-    valid_from: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("current_date"))
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("(now() AT TIME ZONE 'Europe/Zurich')::date"))
     valid_to: Mapped[date | None] = mapped_column(Date)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))

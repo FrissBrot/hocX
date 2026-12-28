@@ -446,7 +446,8 @@
       "event_reminder": "Termin: Erinnerung",
       "event_invitation": "Termin: Einladung versendet",
       "protocol_sent": "Protokoll versendet",
-      "submission_received": "Neue Abgaben eingegangen"
+      "submission_received": "Neue Abgaben eingegangen",
+      "time_week_open": "Zeit: Woche nicht eingereicht"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

@@ -79,6 +79,9 @@ class SupplierInvoice(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+    # Wer den Entwurf angelegt oder bearbeitet hat (2440): von der Vier-Augen-Freigabe ausgeschlossen; nach dem Erfassen
+    # eingefroren (Trigger trg_supplier_invoice_editors_frozen)
+    draft_editor_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), nullable=False, server_default=text("'{}'"), default=list)
 
 
 class SupplierInvoiceLine(Base):

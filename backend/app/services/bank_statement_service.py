@@ -239,7 +239,7 @@ def import_parsed(
             amount_rappen=int(raw.get("amount_rappen") or 0),
             currency=(raw.get("currency") or "CHF")[:3],
             reference=(raw.get("reference") or None),
-            remittance=(raw.get("remittance") or None),
+            remittance=((raw.get("remittance") or "")[:140] or None),
             counterparty_name=(raw.get("counterparty_name") or None),
             counterparty_iban=(raw.get("counterparty_iban") or None),
             end_to_end_id=((raw.get("end_to_end_id") or "")[:35] or None),
@@ -705,6 +705,9 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
     booked = 0
     for line in lines:
         suggestion = line.suggestion or {}
+        on = line.value_date or line.booking_date
+        if on is not None and fiscal_year_service.closed_year_for(db, line.book_id, on) is not None:
+            continue  # Valuta im abgeschlossenen Jahr: nie automatisch, die Zeile bleibt Vorschlag (sonst scheitert der Import)
         if suggestion.get("confidence") == "exact" and suggestion.get("type") == "supplier_payment":
             # Lieferantenzahlung (1.19 GP6): nur der eindeutige Treffer, im Buch des Geldkontos, unter Zeilensperre neu geprüft
             from app.models.supplier_invoice_entities import SupplierInvoice

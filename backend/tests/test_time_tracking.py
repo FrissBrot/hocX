@@ -26,7 +26,7 @@ from app.core.permissions import SYSTEM_ROLE_PERMISSIONS, P
 from app.core.tenant_scope import bind_tenant_scope
 from app.models import Circle
 from app.models.project_entities import Project, ProjectType
-from app.models.time_entities import ActivityType, TimeEntry
+from app.models.time_entities import ActivityType, TimeEntry, TimeSettings
 from app.schemas import project as project_sch
 from app.schemas import time_tracking as sch
 from app.services import time_math, time_service as svc
@@ -782,6 +782,8 @@ def test_export_import_and_clone_carry_time(db, org):
     routes.create_rate(org["activity"].id, sch.RateCreate(valid_from=date(2026, 1, 1), rate_rappen=9000, project_id=org["project"].id),
                        db=db, user=manager)
     routes.lock_month(sch.LockRequest(month=date(2026, 1, 1)), db=db, user=manager)
+    # «Text ist Pflicht»/Wochen-Erinnerung (Migration 2430) reisen mit Export, Import und Klon
+    routes.update_time_settings(sch.TimeSettingsUpdate(lock_version=0, text_required=True, week_reminder=False), db=db, user=manager)
     assert FORMAT_VERSION >= 20
     service = TenantExportService()
     service._user_cache = type("Cache", (), {"reference_for": staticmethod(lambda user_id: f"u{user_id}" if user_id else None)})()
@@ -818,6 +820,8 @@ def test_export_import_and_clone_carry_time(db, org):
     assert db.scalar(select(TimePeriodLock).where(TimePeriodLock.tenant_id == target.id)) is not None
     assert len(db.scalars(select(ActivityRate).where(ActivityRate.tenant_id == target.id)).all()) == 1
     assert any("time_entry" in warning for warning in importer.warnings)  # Zeile mit falscher Rundung
+    imported_settings = db.get(TimeSettings, target.id)
+    assert (imported_settings.text_required, imported_settings.week_reminder) == (True, False)
     # Struktur-Klon: nur Konfiguration
     new_tenant = Tenant(name="Zeit Klon")
     db.add(new_tenant)
@@ -828,6 +832,8 @@ def test_export_import_and_clone_carry_time(db, org):
     finally:
         clone._PROJECT_MAP.reset(token)
     assert db.scalar(select(ActivityType.name).where(ActivityType.tenant_id == new_tenant.id)) == "Beratung"
+    cloned_settings = db.get(TimeSettings, new_tenant.id)
+    assert (cloned_settings.text_required, cloned_settings.week_reminder) == (True, False)
     assert db.scalars(select(TimeEntry).where(TimeEntry.tenant_id == new_tenant.id)).all() == []
     assert db.scalars(select(ActivityRate).where(ActivityRate.tenant_id == new_tenant.id)).all() == []
 
@@ -999,3 +1005,42 @@ def test_rejected_time_blocks_project_close(db, org):
         project_routes.close_project(org["project"].id, project_sch.ProjectClose(reason=None, lock_version=project.lock_version),
                                      db=db, user=anna)
     assert blocked.value.status_code == 409 and blocked.value.detail["code"] == "project_time_open"
+
+
+def test_cancelled_project_time_cannot_be_decided(db, org):
+    """Bug-Bounty 1.19: Abbrechen lässt eingereichte Zeit zu (anders als Abschliessen). Danach ist sie eingefroren wie
+    bei einem abgeschlossenen Projekt - weder freigeben noch zurückweisen, erst nach dem Wiederöffnen."""
+    _require_approval(db, org)
+    carla, anna = _carla(org), _anna(org)
+    entry = _entry(db, carla, org, minutes=60)
+    routes.submit_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=carla)
+    project = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.cancel_project(org["project"].id, project_sch.ProjectClose(reason="Kunde springt ab", lock_version=project.lock_version),
+                                  db=db, user=anna)
+    for call in (
+        lambda: routes.approve_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=anna),
+        lambda: routes.reject_entries(sch.RejectRequest(entry_ids=[entry.id], reason="Projekt abgebrochen"), db=db, user=anna),
+    ):
+        with pytest.raises(HTTPException) as frozen:
+            call()
+        assert frozen.value.status_code == 409 and frozen.value.detail["code"] == "time_project_not_open"
+    assert _row(db, entry.id).status == "submitted"
+    project = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.reopen_project(org["project"].id, project_sch.ProjectReopen(reason="Doch weiter", lock_version=project.lock_version),
+                                  db=db, user=anna)
+    assert routes.approve_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=anna).count == 1
+
+
+def test_approved_time_of_ended_project_cannot_be_corrected(db, org):
+    """Security-Review PR #777: Korrektur hängt freigegebene Zeit eines beendeten Projekts nicht in ein offenes um."""
+    carla, anna = _carla(org), _anna(org)
+    entry = _entry(db, carla, org, minutes=30)
+    routes.submit_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=carla)
+    row = _row(db, entry.id)
+    assert row.status == "approved"
+    project = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.cancel_project(org["project"].id, project_sch.ProjectClose(reason="Abgesagt", lock_version=project.lock_version),
+                                  db=db, user=anna)
+    with pytest.raises(HTTPException) as frozen:
+        routes.correct_entry(entry.id, sch.EntryCorrect(minutes=15, reason="Korrektur", lock_version=row.lock_version), db=db, user=anna)
+    assert frozen.value.status_code == 409 and frozen.value.detail["code"] == "time_project_not_open"

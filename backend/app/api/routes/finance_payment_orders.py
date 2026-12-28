@@ -215,9 +215,10 @@ def update_payment_order(
 
 
 def _require_not_executed(db: Session, order: PaymentOrder, confirmed: bool) -> None:
-    """Heruntergeladener Auftrag mit Lieferantenrechnungen (1.19 GP6): Löschen gibt die Rechnungen wieder frei - nur
-    mit ausdrücklicher Bestätigung, dass die Datei nicht ausgeführt wurde (sonst Gefahr einer Doppelzahlung)."""
-    if order.status == "exported" and not confirmed and payment_order_service.has_supplier_lines(db, order):
+    """Heruntergeladener Auftrag mit Lieferantenrechnungen (1.19 GP6) oder Rückzahlungen eines Guthabens (1.19 Ü3): Löschen
+    gibt die Rechnungen bzw. das Guthaben wieder frei - nur mit ausdrücklicher Bestätigung, dass die Datei nicht ausgeführt
+    wurde (sonst Gefahr einer Doppelzahlung)."""
+    if order.status == "exported" and not confirmed and payment_order_service.has_releasing_lines(db, order):
         raise HTTPException(status_code=409, detail={"code": "confirm_not_executed", "message": "Bestätigung nötig"})
 
 

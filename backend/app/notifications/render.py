@@ -1448,6 +1448,32 @@ def render_setup_reminder(
     )
 
 
+def render_time_week_open(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Woche nicht eingereicht (1.19 Zeit): Woche und Anzahl offener Einträge, Link auf «Meine Zeit». Mehrere Wochen in
+    einer Mail: die jüngste (``items`` sind nach Anlage sortiert)."""
+    brand = brand or Brand(tenant_name)
+    item = items[-1]
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    count = max(int(item.get("open") or 0), 1)
+    week_from = _fmt(date.fromisoformat(str(item["week"]))) if item.get("week") else ""
+    week_to = _fmt(date.fromisoformat(str(item["week_end"]))) if item.get("week_end") else ""
+    body = _plural(lang, "email.time.weekBody", count, tenant=tenant_name, start=week_from, end=week_to)
+    html_parts = [_kicker(text(lang, "email.kicker.time")), _title(text(lang, "email.title.timeWeek")), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    link = f"{base_url}/time" if base_url and can_login else None
+    if link:
+        button = text(lang, "email.time.weekButton")
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.time.weekSubject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 def render_setup_desktop_link(
     *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
     brand: Brand | None = None, **_,
@@ -1663,6 +1689,7 @@ FINE_RENDERERS = {
     "meeting.invitation": lambda **kwargs: render_meeting_mail(group="meeting.invitation", **kwargs),
     "meeting.protocol": lambda **kwargs: render_meeting_mail(group="meeting.protocol", **kwargs),
     "submission.received": render_submission_received,
+    "time.week_open": render_time_week_open,
 }
 
 

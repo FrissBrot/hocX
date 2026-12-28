@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Meeting reminders",
         "description": "Every 30 minutes, effective from 07:00: creates reminders for events taking place in the number of days the organisation chose (once per event and time)."
+      },
+      "time_week_reminders": {
+        "title": "Time tracking reminder",
+        "description": "Every 30 minutes, effective on Mondays from 07:00: reminds people of entries from the previous week that have not been submitted (once per person and week, unless the organisation has switched the reminder off)."
       }
     },
     "kpis": {
