@@ -9,8 +9,11 @@ import type { ParticipantSummary } from "@/types/api";
 
 /** Übersicht › Meine Zeit (1.19 P7, Briefs 72/73): Wochenblatt am Computer, Tagesrapport am Handy. Ohne gebuchte
  * Zeiterfassung nur der Hinweis «Im Abo nicht enthalten» (nur bei direktem Aufruf). Das Backend prüft jede Abfrage. */
-export default async function TimePage() {
+export default async function TimePage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
   const session = await requireSession();
+  // Link «Zeit eines Projekts» (z. B. Platzhalter im Reiter «Zeit» der Projektakte): eigene Projektseite
+  const project = (await searchParams).project;
+  if (project && /^[0-9a-f-]{36}$/i.test(project)) redirect(`/time/projects/${project}`);
   const access = featureAccess(session, "time_tracking");
   if (!canAny(session, "time.track", "time.approve", "time.read_all", "time.manage")) redirect("/");
   if (access === "none") {
