@@ -247,6 +247,34 @@ In der Vorschau steht je Zeile **neu**, **aktualisiert** (mit den betroffenen Fe
 - Zuweisungen zu Listen und Funktionen laufen nicht über diesen Import, sondern in der jeweiligen
   Liste.
 
+### Über den Assistenten {#import-assistent}
+
+Hat die Organisation **Dateien über den Assistenten importieren** eingeschaltet und darfst du Personen
+verwalten, kannst du dem Assistenten eine Mitgliederliste geben: Büroklammer › **Datei oder Foto
+anhängen**, eine Excel- oder CSV-Datei wählen und als Ziel **Mitglieder** antippen. Mitglieder
+übernimmt hocX **nur aus Tabellen**, nie aus Fotos oder PDFs. Details zum Ablauf im Assistenten:
+[Mitglieder importieren](assistent.md#import-mitglieder).
+
+Die Vorschau gleicht jede Zeile mit den bestehenden Personen ab wie **Bestehende aktualisieren**
+(oben) und zeigt zusätzlich mögliche Dubletten:
+
+- **neu** und **aktualisieren** sind vorausgewählt; bei **aktualisieren** steht je Feld alt → neu.
+- **unklar** (mehrere Personen passen, z. B. Geschwister mit derselben E-Mail) und **ähnlich**
+  (fast gleicher Name, etwa «Muster Anna» statt «Anna Muster» oder ohne Akzente) werden ausgelassen,
+  bis du unter **Was soll geschehen?** eine der Personen wählst oder **Neu anlegen** nimmst.
+- **doppelt in der Datei** und Zeilen mit **Fehler** werden ausgelassen.
+- Personen, die über MiData, jubla.db oder cevi.db verwaltet werden, behalten deren Werte; die Zeile
+  sagt, welche Felder unverändert bleiben.
+
+**… Personen übernehmen** legt an bzw. aktualisiert erst nach einer Rückfrage, mit deinem Recht
+«Personen verwalten». Neue Personen bekommen kein Login.
+
+**Importe** (Knopf oben in der Mitgliederliste) zeigt die Mitglieder-Importe der letzten Zeit. Mit
+**Rückgängig** (30 Tage) löscht hocX die neu angelegten Personen, die seither unverändert, ohne Login
+und nicht verknüpft sind, und setzt geänderte Felder auf den alten Wert zurück, wenn sie seither nicht
+wieder geändert wurden. Was bleibt, nennt die Rückfrage. Die alten Werte merkt sich hocX nur für
+diese 30 Tage; sie stehen in der Datenauskunft der Person und werden danach gelöscht.
+
 ## Tabellenansicht, Filter und Gruppen {#tabelle}
 
 Über den Umschalter **Tabelle** zeigt die Mitgliederliste frei wählbare Spalten. Mit **Spalten**

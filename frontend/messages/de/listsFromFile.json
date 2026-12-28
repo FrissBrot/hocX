@@ -24,5 +24,116 @@
     "done": "Liste «{name}» angelegt: {created} Einträge, {people} Personen angelegt",
     "failed": "Liste konnte nicht angelegt werden",
     "previewFailed": "Vorschau konnte nicht erstellt werden"
+  },
+  "descriptionStored": "Übernimmt die Tabelle aus «Dateien» als neue Liste. Die Datei bleibt unverändert und bekommt den Tag «In hocX übernommen»; danach gilt die Liste.",
+  "source": {
+    "recognized": "Erkannte Tabelle",
+    "version": "Version {version}",
+    "converting": "wird umgewandelt …",
+    "convertingHelp": "hocX wandelt die alte Excel- bzw. OpenDocument-Datei gerade in eine Tabelle um. Die Vorschau erscheint gleich von selbst."
+  },
+  "classification": {
+    "inherited": "Die Datei ist vertraulich: Die neue Liste wird ebenfalls vertraulich."
+  },
+  "reading": {
+    "sheet": "Tabellenblatt",
+    "sheetOption": "{name} (ca. {rows} Zeilen)",
+    "sheetUnnamed": "Blatt {number}",
+    "headerRow": "Kopfzeile ist Zeile",
+    "useSuggestion": "Vorschlag Zeile {row} verwenden"
+  },
+  "alreadyImported": {
+    "title": "Schon übernommen",
+    "item": "In Liste «{name}» am {date}",
+    "append": "Einträge ergänzen",
+    "newList": "Unten legst du eine weitere, neue Liste an."
+  },
+  "target": {
+    "title": "Vorschlag für das Ziel",
+    "events": {
+      "title": "Sieht aus wie eine Terminliste",
+      "text": "Als Termine übernommen erscheint sie im Kalender, mit Dubletten-Prüfung und Rückgängig.",
+      "action": "Als Termine übernehmen"
+    },
+    "participants": {
+      "title": "Sieht aus wie eine Personenliste",
+      "text": "Personen übernimmst du unter «Mitglieder» › Importieren; dort prüft hocX Dubletten und Kontaktdaten."
+    },
+    "finance": {
+      "title": "Sieht aus wie Buchhaltungsdaten",
+      "text": "Buchungen übernimmt hocX nicht als Liste: Kontenrahmen und alte Kassabücher haben unter «Finanzen» eigene Importe."
+    },
+    "reasons": {
+      "date_title": "Datum und Titel erkannt.",
+      "first_last_name": "Vorname und Nachname erkannt.",
+      "name_contact": "Name und Kontaktangaben erkannt.",
+      "amount_account": "Betrag und Konto erkannt."
+    }
+  },
+  "notes": {
+    "title": "Das wird nicht übernommen",
+    "header_skipped": "{count, plural, one {# Zeile über der Kopfzeile (z. B. ein Titel) wird übersprungen.} other {# Zeilen über der Kopfzeile (z. B. ein Titel) werden übersprungen.}}",
+    "formulas": "{count, plural, one {# Zelle} other {# Zellen}} mit Formel ({columns}): übernommen wird der berechnete Wert.",
+    "formulas_empty": "{count, plural, one {# Formel} other {# Formeln}} ohne gespeichertes Ergebnis ({columns}) bleiben leer – die Datei wurde wohl nie in Excel geöffnet und gespeichert.",
+    "percent": "Prozentformat ({columns}) wird als Zahl übernommen (50 % wird zu 0.5).",
+    "currency": "Währungsformat ({columns}) wird als blosse Zahl übernommen.",
+    "merged": "{count, plural, one {# verbundener Bereich} other {# verbundene Bereiche}}: der Wert steht nur in der ersten Zelle.",
+    "merged_vertical": "{count, plural, one {# verbundener Bereich} other {# verbundene Bereiche}} ({columns}): der Wert steht nur in der ersten Zeile, die übrigen bleiben leer."
+  },
+  "batches": {
+    "title": "Importe in «{name}»",
+    "description": "Innerhalb von 30 Tagen lässt sich ein Import rückgängig machen. Gelöscht werden nur angelegte Einträge, die seither nicht geändert oder verknüpft wurden; aktualisierte Einträge bleiben.",
+    "loadFailed": "Die Importe konnten nicht geladen werden.",
+    "undoFailed": "Der Import konnte nicht rückgängig gemacht werden.",
+    "undone": "{count, plural, one {# Eintrag gelöscht} other {# Einträge gelöscht}}{kept, plural, =0 {} one {, # bleibt} other {, # bleiben}}",
+    "status": {
+      "active": "Rückgängig bis {date}",
+      "undone": "Rückgängig gemacht ({count} gelöscht)",
+      "expired": "Frist abgelaufen"
+    },
+    "alreadyUndone": "Dieser Import wurde schon rückgängig gemacht.",
+    "expired": "Die Frist von 30 Tagen ist abgelaufen. Einträge dieses Imports lassen sich nur noch einzeln löschen.",
+    "empty": "Noch keine Importe in diese Liste.",
+    "countCell": "{count}{updated, plural, =0 {} other { (# aktualisiert)}}",
+    "undo": "Rückgängig",
+    "columns": {
+      "date": "Datum",
+      "person": "Person",
+      "source": "Herkunft",
+      "count": "Einträge",
+      "status": "Status",
+      "action": "Aktion"
+    },
+    "source": {
+      "file": "Datei",
+      "text": "Eingefügter Text",
+      "assistant": "Assistent",
+      "image": "Bild",
+      "stored_file": "Aus «Dateien»"
+    },
+    "reason": {
+      "changed": "seither geändert",
+      "linked": "verknüpft"
+    },
+    "confirm": {
+      "title": "Import rückgängig machen",
+      "question": "Import vom {date} rückgängig machen?",
+      "deletes": "{count, plural, =0 {Kein Eintrag kann gelöscht werden.} one {# Eintrag wird gelöscht.} other {# Einträge werden gelöscht.}}",
+      "kept": "{count, plural, one {# Eintrag bleibt, weil er seither geändert oder verknüpft wurde:} other {# Einträge bleiben, weil sie seither geändert oder verknüpft wurden:}}",
+      "updated": "{count, plural, one {# aktualisierter Eintrag bleibt, wie er jetzt ist.} other {# aktualisierte Einträge bleiben, wie sie jetzt sind.}}",
+      "unnamed": "Eintrag ohne Bezeichnung",
+      "back": "Zurück",
+      "action": "{count, plural, one {# Eintrag löschen} other {# Einträge löschen}}"
+    }
+  },
+  "sourceFiles": {
+    "label": "Übernommen aus",
+    "version": "Version {version}",
+    "date": "am {date}",
+    "more": "{count, plural, one {und # weiteren Datei} other {und # weiteren Dateien}}"
+  },
+  "flow": {
+    "listMissing": "Die Liste ist nicht mehr verfügbar.",
+    "eventsFailed": "Die Datei konnte nicht an den Termin-Import übergeben werden."
   }
 }

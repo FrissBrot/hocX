@@ -310,7 +310,7 @@
       "switchHelp": "hocX liest die Datei und schlägt Einträge vor. Angelegt wird erst nach Bestätigung der Person, mit ihren Rechten.",
       "points": {
         "0": "Excel, CSV, Text, Fotos und PDFs liest hocX auf dem eigenen Server, ohne KI. Nichts geht an den Anbieter, das Kontingent wird nicht belastet.",
-        "1": "Nur wer «Termine bearbeiten» darf, sieht den Import im Assistenten; höchstens 10 Dateien je Stunde und Person.",
+        "1": "Termine nur mit «Termine bearbeiten», Mitglieder (nur aus Tabellen) nur mit «Personen verwalten», Adresse, Telefon und Geburtsdatum zusätzlich nur mit «Kontaktdaten» und zweitem Faktor; höchstens 10 Dateien je Stunde und Person.",
         "2": "Jeder Import steht im Protokoll und lässt sich 30 Tage lang rückgängig machen."
       },
       "targets": "Ziele",
@@ -325,7 +325,7 @@
         "switchHelp": "Nur wenn hocX eine Datei nicht selbst deuten kann und die Person es für diese Datei bestätigt.",
         "points": {
           "0": "Geht hinaus: Spaltentitel und Form der Werte; Text aus Bildern und eingefügter Text pseudonymisiert.",
-          "1": "Geht nie hinaus: Bilder, Listen mit Personendaten, Finanzdaten.",
+          "1": "Geht nie hinaus: Bilder, Inhalte von Mitgliederlisten (höchstens Spaltentitel und Form der Werte), Text mit Personendaten, Finanzdaten.",
           "2": "Verarbeitet von {provider} (Schweiz). Die KI kann nichts anlegen oder ändern.",
           "3": "{count, plural, =0 {Zählt nicht im Kontingent.} one {Jede KI-Deutung zählt wie eine Datenfrage (# Frage); lokal gedeutet zählt nicht.} other {Jede KI-Deutung zählt wie eine Datenfrage (# Fragen); lokal gedeutet zählt nicht.}}"
         },
@@ -336,7 +336,7 @@
           "feature_not_booked": "Der Assistent ist im Abo nicht enthalten."
         },
         "confirmTitle": "KI-Deutung einschalten?",
-        "confirmMessage": "Kann hocX eine Datei nicht selbst deuten, gehen nach Bestätigung der Person Spaltentitel und die Form der Werte bzw. pseudonymisierter Text an {provider} (Schweiz). Bilder, Listen mit Personendaten und Finanzdaten gehen nie hinaus.",
+        "confirmMessage": "Kann hocX eine Datei nicht selbst deuten, gehen nach Bestätigung der Person Spaltentitel und die Form der Werte bzw. pseudonymisierter Text an {provider} (Schweiz). Bilder, Inhalte von Mitgliederlisten, Text mit Personendaten und Finanzdaten gehen nie hinaus.",
         "confirmAction": "Einschalten"
       }
     }
@@ -564,7 +564,8 @@
         "personal_data": "Die Liste enthält Personendaten. hocX deutet sie nur lokal, ohne KI.",
         "too_large": "Die Datei ist für die KI-Deutung zu gross. hocX deutet sie nur lokal.",
         "quota": "Das Kontingent reicht nicht für eine KI-Deutung. hocX deutet nur lokal.",
-        "rate_limited": "Für diese Stunde sind keine KI-Deutungen mehr möglich. hocX deutet nur lokal."
+        "rate_limited": "Für diese Stunde sind keine KI-Deutungen mehr möglich. hocX deutet nur lokal.",
+        "confidential": "Die Datei ist vertraulich. hocX deutet sie nur lokal, ohne KI."
       },
       "errors": {
         "unavailable": "Die KI-Deutung ist gerade nicht erreichbar. Ordne offene Spalten in der Vorschau selbst zu.",
@@ -572,12 +573,68 @@
         "bad_response": "Die KI-Deutung war nicht brauchbar und wurde verworfen. Nichts wurde abgebucht.",
         "no_result": "Die KI fand nichts, was in der Datei belegt ist. Nichts wurde abgebucht."
       }
-    }
+    },
+    "attachStored": "Tabelle aus «Dateien»",
+    "textModeChipList": "Liste als Text",
+    "localNoteList": "hocX liest die Tabelle hier, ohne KI und ohne dein Kontingent. Angelegt wird erst, wenn du die Liste im Dialog übernimmst."
   },
   "sourceMark": {
     "found": "Fundstelle markiert. Escape entfernt die Markierung.",
     "section": "Abschnitt der Fundstelle markiert. Escape entfernt die Markierung.",
     "missing": "Die Fundstelle ist auf dieser Seite nicht sichtbar."
+  },
+  "listImport": {
+    "title": "Importvorschlag: Liste",
+    "local": "Ohne KI gedeutet",
+    "withAi": "Mit KI gedeutet",
+    "tiles": {
+      "entries": "Einträge",
+      "columns": "Spalten"
+    },
+    "none": "Ich erkenne keine Spalten. Hat die Tabelle eine Kopfzeile?",
+    "alreadyImported": "Schon übernommen in «{name}» am {date}.",
+    "confidential": "Die Datei ist vertraulich: die Liste wird es auch.",
+    "nothingCreated": "Noch nichts angelegt.",
+    "used": "Übernommen.",
+    "discarded": "Verworfen.",
+    "discard": "Verwerfen",
+    "open": "Vorschau öffnen",
+    "textChip": "Liste als Text",
+    "textMessage": "Liste (Text)",
+    "placeholderText": "Tabelle einfügen – z. B. aus Excel kopiert, eine Zeile je Eintrag; {shortcut} erstellt den Vorschlag",
+    "result": {
+      "title": "{count, plural, one {Liste mit # Eintrag angelegt} other {Liste mit # Einträgen angelegt}}",
+      "appended": "{count, plural, one {# Eintrag ergänzt} other {# Einträge ergänzt}}",
+      "undone": "Rückgängig gemacht: {count} gelöscht{kept, plural, =0 {} other {, # bleiben}}.",
+      "open": "Liste öffnen",
+      "undo": "Rückgängig"
+    },
+    "picker": {
+      "title": "Tabelle aus «Dateien»",
+      "description": "Excel- und CSV-Dateien, die du lesen darfst. hocX liest sie mit deinen Rechten, die Datei bleibt unverändert.",
+      "search": "Datei suchen",
+      "failed": "Die Dateien konnten nicht geladen werden.",
+      "empty": "Keine passende Tabelle gefunden."
+    },
+    "types": {
+      "text": "Freier Text",
+      "participant": "Ein Teilnehmer",
+      "participants": "Mehrere Teilnehmer",
+      "event": "Ein Termin",
+      "number": "Zahl",
+      "date": "Datum",
+      "choice": "Auswahl",
+      "boolean": "Ja/Nein"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Import rückgängig machen",
+        "deletes": "{count, plural, =0 {Kein Eintrag kann gelöscht werden.} one {# Eintrag wird gelöscht.} other {# Einträge werden gelöscht.}}",
+        "kept": "{count, plural, one {# Eintrag bleibt, weil er seither geändert oder verknüpft wurde:} other {# Einträge bleiben, weil sie seither geändert oder verknüpft wurden:}}",
+        "updated": "{count, plural, one {# aktualisierter Eintrag bleibt, wie er jetzt ist.} other {# aktualisierte Einträge bleiben, wie sie jetzt sind.}}",
+        "action": "{count, plural, one {# Eintrag löschen} other {# Einträge löschen}}"
+      }
+    }
   },
   "listCard": {
     "title": {

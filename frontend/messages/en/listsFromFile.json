@@ -24,5 +24,116 @@
     "done": "List «{name}» created: {created} entries, {people} people created",
     "failed": "The list could not be created",
     "previewFailed": "Preview could not be created"
+  },
+  "descriptionStored": "Takes over the table from «Files» as a new list. The file stays unchanged and gets the tag «In hocX übernommen»; from then on the list is what counts.",
+  "source": {
+    "recognized": "Recognised table",
+    "version": "Version {version}",
+    "converting": "converting …",
+    "convertingHelp": "hocX is converting the older Excel or OpenDocument file into a table. The preview appears automatically in a moment."
+  },
+  "classification": {
+    "inherited": "The file is confidential: the new list will be confidential as well."
+  },
+  "reading": {
+    "sheet": "Sheet",
+    "sheetOption": "{name} (approx. {rows} rows)",
+    "sheetUnnamed": "Sheet {number}",
+    "headerRow": "Header is row",
+    "useSuggestion": "Use suggested row {row}"
+  },
+  "alreadyImported": {
+    "title": "Already taken over",
+    "item": "Into list «{name}» on {date}",
+    "append": "Add entries",
+    "newList": "Below you create another, new list."
+  },
+  "target": {
+    "title": "Suggested target",
+    "events": {
+      "title": "Looks like a list of events",
+      "text": "Taken over as events it appears in the calendar, with duplicate check and undo.",
+      "action": "Take over as events"
+    },
+    "participants": {
+      "title": "Looks like a list of people",
+      "text": "You take over people under «Members» › Import; there hocX checks duplicates and contact details."
+    },
+    "finance": {
+      "title": "Looks like accounting data",
+      "text": "hocX does not take over bookings as a list: the chart of accounts and old cash books have their own imports under «Finances»."
+    },
+    "reasons": {
+      "date_title": "Date and title recognised.",
+      "first_last_name": "First and last name recognised.",
+      "name_contact": "Name and contact details recognised.",
+      "amount_account": "Amount and account recognised."
+    }
+  },
+  "notes": {
+    "title": "What is not taken over",
+    "header_skipped": "{count, plural, one {# row above the header (e.g. a title) is skipped.} other {# rows above the header (e.g. a title) are skipped.}}",
+    "formulas": "{count, plural, one {# cell} other {# cells}} with a formula ({columns}): the calculated value is taken over.",
+    "formulas_empty": "{count, plural, one {# formula} other {# formulas}} without a stored result ({columns}) stay empty – the file was probably never opened and saved in Excel.",
+    "percent": "Percent format ({columns}) is taken over as a number (50 % becomes 0.5).",
+    "currency": "Currency format ({columns}) is taken over as a plain number.",
+    "merged": "{count, plural, one {# merged range} other {# merged ranges}}: the value is only in the first cell.",
+    "merged_vertical": "{count, plural, one {# merged range} other {# merged ranges}} ({columns}): the value is only in the first row, the others stay empty."
+  },
+  "batches": {
+    "title": "Imports into «{name}»",
+    "description": "An import can be undone within 30 days. Only created entries that have not been changed or linked since are deleted; updated entries stay.",
+    "loadFailed": "The imports could not be loaded.",
+    "undoFailed": "The import could not be undone.",
+    "undone": "{count, plural, one {# entry deleted} other {# entries deleted}}{kept, plural, =0 {} other {, # stay}}",
+    "status": {
+      "active": "Undo until {date}",
+      "undone": "Undone ({count} deleted)",
+      "expired": "Period expired"
+    },
+    "alreadyUndone": "This import has already been undone.",
+    "expired": "The 30-day period has expired. Entries of this import can only be deleted one by one.",
+    "empty": "No imports into this list yet.",
+    "countCell": "{count}{updated, plural, =0 {} other { (# updated)}}",
+    "undo": "Undo",
+    "columns": {
+      "date": "Date",
+      "person": "Person",
+      "source": "Source",
+      "count": "Entries",
+      "status": "Status",
+      "action": "Action"
+    },
+    "source": {
+      "file": "File",
+      "text": "Pasted text",
+      "assistant": "Assistant",
+      "image": "Image",
+      "stored_file": "From «Files»"
+    },
+    "reason": {
+      "changed": "changed since",
+      "linked": "linked"
+    },
+    "confirm": {
+      "title": "Undo import",
+      "question": "Undo the import of {date}?",
+      "deletes": "{count, plural, =0 {No entry can be deleted.} one {# entry will be deleted.} other {# entries will be deleted.}}",
+      "kept": "{count, plural, one {# entry stays because it was changed or linked since:} other {# entries stay because they were changed or linked since:}}",
+      "updated": "{count, plural, one {# updated entry stays as it is now.} other {# updated entries stay as they are now.}}",
+      "unnamed": "Entry without label",
+      "back": "Back",
+      "action": "{count, plural, one {Delete # entry} other {Delete # entries}}"
+    }
+  },
+  "sourceFiles": {
+    "label": "Taken over from",
+    "version": "version {version}",
+    "date": "on {date}",
+    "more": "{count, plural, one {and # other file} other {and # other files}}"
+  },
+  "flow": {
+    "listMissing": "The list is no longer available.",
+    "eventsFailed": "The file could not be handed over to the event import."
   }
 }

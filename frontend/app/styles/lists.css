@@ -273,10 +273,6 @@
 }
 
 /* Neue Liste aus Datei (1.16): Spalten der Datei mit Übernehmen, Name und Typ */
-.list-from-file-columns { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--space-2); }
-.list-from-file-columns .table-shell { max-height: 320px; overflow: auto; }
-.list-from-file-title { width: 100%; min-width: 140px; }
-.list-from-file-skipped td { color: var(--muted); }
 
 /* Spalten-Einstellungen (1.17, L2): Pflicht, Zahl, Auswahl-Optionen, entfernte Optionen in Verwendung */
 .list-column-settings { display: grid; gap: var(--space-3); margin: var(--space-2) 0 0 var(--space-6); }
@@ -310,3 +306,48 @@
 .la-history-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
 .la-history-row:last-child { border-bottom: 0; }
 .la-history-main { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+
+/* «Neue Liste aus Datei» (1.16) und Übernahme aus «Dateien»/Assistent (1.20), auf /lists geöffnet */
+.list-from-file-columns { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--space-2); }
+.list-from-file-columns .table-shell { max-height: 320px; overflow: auto; }
+.list-from-file-title { width: 100%; min-width: 140px; }
+.list-from-file-skipped td { color: var(--muted); }
+
+/* Übernahme aus «Dateien» (1.20, T1-T3): Blatt/Kopfzeile, Hinweise auf Verluste, «schon übernommen» */
+.list-import-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.list-import-reading .field-stack {
+  min-width: 12rem;
+}
+
+.list-import-header-row {
+  width: 6rem;
+}
+
+.list-import-notice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+.list-import-notice ul {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.list-import-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+

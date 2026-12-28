@@ -772,7 +772,7 @@ def _data_slot(user: CurrentUser):
 
 
 def _account(db: Session, user: CurrentUser, *, hold, stage, quota_value: int, usage, charge: bool, error: str | None,
-             started: float, placeholders: dict) -> None:
+             started: float, placeholders: dict, area: str = "event_import") -> None:
     """Reservierung abrechnen oder freigeben, Verbrauch (auch ohne Abbuchung) und Zählzeile ohne Inhalt festschreiben."""
     from app.models import AssistantQuestion
 
@@ -787,7 +787,7 @@ def _account(db: Session, user: CurrentUser, *, hold, stage, quota_value: int, u
                          measured=credits.Measured(tokens_in=usage.tokens_in, tokens_out=usage.tokens_out, credits=usage.measured,
                                                    cost_uchf=usage.cost_uchf), quota_value=quota_value)
     db.add(AssistantQuestion(
-        tenant_id=tenant_id, user_id=user.user_id, area="event_import", path="import", outcome="answered" if charge else "error",
+        tenant_id=tenant_id, user_id=user.user_id, area=area, path="import", outcome="answered" if charge else "error",
         model=usage.model, tokens_in=usage.tokens_in, tokens_out=usage.tokens_out, credits=usage.credits if charge else 0,
         duration_ms=int((time.monotonic() - started) * 1000), error_code=error or (None if charge else "no_result"),
         stage="I", tool_calls=0, confidential=False, placeholders=placeholders or None,

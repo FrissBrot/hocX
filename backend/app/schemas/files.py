@@ -564,6 +564,23 @@ class StoredFileMetadata(BaseModel):
     video: "VideoMetadataRead | None" = None
     # Projekt der Datei (1.19, stored_file.project_id) - nur, wenn die Person das Projekt sieht
     project: "FileProjectRef | None" = None
+    # «In hocX übernehmen» (1.20, T1/T5): nur für Tabellen-Dateien und mit dem Recht, Listen anzulegen
+    list_import: "FileListImport | None" = None
+
+
+class FileImportedList(BaseModel):
+    id: uuid.UUID
+    name: str
+    imported_at: datetime
+    active: bool = True
+
+
+class FileListImport(BaseModel):
+    """Übernahme einer Tabellen-Datei in eine hocX-Liste: Listen, in die sie schon übernommen wurde (nur sichtbare),
+    und ob der dezente Hinweis erscheint (nicht abgestellt, noch nicht übernommen, keine Abgabe-Einreichung)."""
+
+    imported_lists: list[FileImportedList] = []
+    show_hint: bool = False
 
 
 class FileProjectRef(BaseModel):

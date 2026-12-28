@@ -310,7 +310,7 @@
       "switchHelp": "hocX reads the file and proposes entries. Nothing is created until the person confirms, with their permissions.",
       "points": {
         "0": "hocX reads Excel, CSV, text, photos and PDFs on its own server, without AI. Nothing goes to the provider, the quota is not used.",
-        "1": "Only people allowed to edit events see the import in the assistant; at most 10 files per hour and person.",
+        "1": "Events only with «edit events», members (tables only) only with «manage people», address, phone and date of birth additionally only with «contact details» and a second factor; at most 10 files per hour and person.",
         "2": "Every import is logged and can be undone for 30 days."
       },
       "targets": "Targets",
@@ -325,7 +325,7 @@
         "switchHelp": "Only if hocX cannot interpret a file itself and the person confirms it for this file.",
         "points": {
           "0": "Goes out: column titles and the shape of the values; text from images and pasted text pseudonymised.",
-          "1": "Never goes out: images, lists with personal data, financial data.",
+          "1": "Never goes out: images, contents of member lists (at most column titles and the shape of the values), text with personal data, financial data.",
           "2": "Processed by {provider} (Switzerland). The AI cannot create or change anything.",
           "3": "{count, plural, =0 {Does not count towards the quota.} one {Each AI interpretation counts like a data question (# question); local interpretation does not count.} other {Each AI interpretation counts like a data question (# questions); local interpretation does not count.}}"
         },
@@ -336,7 +336,7 @@
           "feature_not_booked": "The assistant is not included in the plan."
         },
         "confirmTitle": "Switch on AI interpretation?",
-        "confirmMessage": "If hocX cannot interpret a file itself, column titles and the shape of the values or pseudonymised text go to {provider} (Switzerland) after the person confirms. Images, lists with personal data and financial data never go out.",
+        "confirmMessage": "If hocX cannot interpret a file itself, column titles and the shape of the values or pseudonymised text go to {provider} (Switzerland) after the person confirms. Images, contents of member lists, text with personal data and financial data never go out.",
         "confirmAction": "Switch on"
       }
     }
@@ -564,7 +564,8 @@
         "personal_data": "The list contains personal data. hocX interprets it locally only, without AI.",
         "too_large": "The file is too large for AI interpretation. hocX interprets it locally only.",
         "quota": "The quota is not enough for an AI interpretation. hocX interprets locally only.",
-        "rate_limited": "No more AI interpretations possible this hour. hocX interprets locally only."
+        "rate_limited": "No more AI interpretations possible this hour. hocX interprets locally only.",
+        "confidential": "The file is confidential. hocX interprets it locally only, without AI."
       },
       "errors": {
         "unavailable": "AI interpretation is not reachable right now. Assign open columns yourself in the preview.",
@@ -572,12 +573,68 @@
         "bad_response": "The AI interpretation was not usable and was discarded. Nothing was charged.",
         "no_result": "The AI found nothing that is backed by the file. Nothing was charged."
       }
-    }
+    },
+    "attachStored": "Table from «Files»",
+    "textModeChipList": "List as text",
+    "localNoteList": "hocX reads the table here, without AI and without using your quota. Nothing is created until you take over the list in the dialog."
   },
   "sourceMark": {
     "found": "Passage highlighted. Press Escape to remove the highlight.",
     "section": "Section of the passage highlighted. Press Escape to remove the highlight.",
     "missing": "The passage is not visible on this page."
+  },
+  "listImport": {
+    "title": "Import proposal: list",
+    "local": "Interpreted without AI",
+    "withAi": "Interpreted with AI",
+    "tiles": {
+      "entries": "Entries",
+      "columns": "Columns"
+    },
+    "none": "I don't recognise any columns. Does the table have a header?",
+    "alreadyImported": "Already taken over into «{name}» on {date}.",
+    "confidential": "The file is confidential: the list will be too.",
+    "nothingCreated": "Nothing created yet.",
+    "used": "Taken over.",
+    "discarded": "Discarded.",
+    "discard": "Discard",
+    "open": "Open preview",
+    "textChip": "List as text",
+    "textMessage": "List (text)",
+    "placeholderText": "Paste a table – e.g. copied from Excel, one row per entry; {shortcut} creates the proposal",
+    "result": {
+      "title": "{count, plural, one {List with # entry created} other {List with # entries created}}",
+      "appended": "{count, plural, one {# entry added} other {# entries added}}",
+      "undone": "Undone: {count} deleted{kept, plural, =0 {} other {, # stay}}.",
+      "open": "Open list",
+      "undo": "Undo"
+    },
+    "picker": {
+      "title": "Table from «Files»",
+      "description": "Excel and CSV files you may read. hocX reads them with your permissions; the file stays unchanged.",
+      "search": "Search file",
+      "failed": "The files could not be loaded.",
+      "empty": "No matching table found."
+    },
+    "types": {
+      "text": "Free text",
+      "participant": "One participant",
+      "participants": "Multiple participants",
+      "event": "One event",
+      "number": "Number",
+      "date": "Date",
+      "choice": "Choice",
+      "boolean": "Yes/No"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Undo import",
+        "deletes": "{count, plural, =0 {No entry can be deleted.} one {# entry will be deleted.} other {# entries will be deleted.}}",
+        "kept": "{count, plural, one {# entry stays because it was changed or linked since:} other {# entries stay because they were changed or linked since:}}",
+        "updated": "{count, plural, one {# updated entry stays as it is now.} other {# updated entries stay as they are now.}}",
+        "action": "{count, plural, one {Delete # entry} other {Delete # entries}}"
+      }
+    }
   },
   "listCard": {
     "title": {

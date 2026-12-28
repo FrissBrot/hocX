@@ -310,7 +310,7 @@
       "switchHelp": "hocX lit le fichier et propose des entrées. Rien n'est créé avant la confirmation de la personne, avec ses droits.",
       "points": {
         "0": "hocX lit Excel, CSV, texte, photos et PDF sur son propre serveur, sans IA. Rien ne part chez le fournisseur, le contingent n'est pas utilisé.",
-        "1": "Seules les personnes pouvant modifier les événements voient l'import dans l'assistant ; au plus 10 fichiers par heure et par personne.",
+        "1": "Événements seulement avec «modifier les événements», membres (tableaux seulement) seulement avec «gérer les personnes», adresse, téléphone et date de naissance en plus seulement avec «coordonnées» et un second facteur ; au plus 10 fichiers par heure et par personne.",
         "2": "Chaque import est journalisé et peut être annulé pendant 30 jours."
       },
       "targets": "Cibles",
@@ -325,7 +325,7 @@
         "switchHelp": "Seulement si hocX ne peut pas interpréter un fichier lui-même et que la personne le confirme pour ce fichier.",
         "points": {
           "0": "Est envoyé : titres des colonnes et forme des valeurs ; texte des images et texte collé pseudonymisés.",
-          "1": "N'est jamais envoyé : images, listes avec des données personnelles, données financières.",
+          "1": "Ne sort jamais : les images, le contenu des listes de membres (au plus les titres des colonnes et la forme des valeurs), le texte contenant des données personnelles, les données financières.",
           "2": "Traité par {provider} (Suisse). L'IA ne peut rien créer ni modifier.",
           "3": "{count, plural, =0 {Ne compte pas dans le contingent.} one {Chaque interprétation par l'IA compte comme une question sur les données (# question) ; l'interprétation locale ne compte pas.} other {Chaque interprétation par l'IA compte comme une question sur les données (# questions) ; l'interprétation locale ne compte pas.}}"
         },
@@ -336,7 +336,7 @@
           "feature_not_booked": "L'assistant n'est pas compris dans l'abonnement."
         },
         "confirmTitle": "Activer l'interprétation par l'IA ?",
-        "confirmMessage": "Si hocX ne peut pas interpréter un fichier lui-même, les titres des colonnes et la forme des valeurs ou un texte pseudonymisé sont envoyés à {provider} (Suisse) après confirmation de la personne. Les images, les listes avec des données personnelles et les données financières ne sont jamais envoyées.",
+        "confirmMessage": "Si hocX ne peut pas interpréter un fichier lui-même, les titres des colonnes et la forme des valeurs ou le texte pseudonymisé sont envoyés à {provider} (Suisse) après confirmation de la personne. Les images, le contenu des listes de membres, le texte contenant des données personnelles et les données financières ne sortent jamais.",
         "confirmAction": "Activer"
       }
     }
@@ -564,7 +564,8 @@
         "personal_data": "La liste contient des données personnelles. hocX l'interprète uniquement localement, sans IA.",
         "too_large": "Le fichier est trop grand pour l'interprétation par l'IA. hocX l'interprète uniquement localement.",
         "quota": "Le contingent ne suffit pas pour une interprétation par l'IA. hocX interprète uniquement localement.",
-        "rate_limited": "Plus d'interprétation par l'IA possible pour cette heure. hocX interprète uniquement localement."
+        "rate_limited": "Plus d'interprétation par l'IA possible pour cette heure. hocX interprète uniquement localement.",
+        "confidential": "Le fichier est confidentiel. hocX l'interprète uniquement en local, sans IA."
       },
       "errors": {
         "unavailable": "L'interprétation par l'IA n'est pas joignable pour le moment. Attribue toi-même les colonnes ouvertes dans l'aperçu.",
@@ -572,12 +573,68 @@
         "bad_response": "L'interprétation par l'IA n'était pas utilisable et a été rejetée. Rien n'a été décompté.",
         "no_result": "L'IA n'a rien trouvé qui figure dans le fichier. Rien n'a été décompté."
       }
-    }
+    },
+    "attachStored": "Tableau depuis «Fichiers»",
+    "textModeChipList": "Liste en texte",
+    "localNoteList": "hocX lit le tableau ici, sans IA et sans ton contingent. Rien n'est créé tant que tu ne reprends pas la liste dans la boîte de dialogue."
   },
   "sourceMark": {
     "found": "Passage mis en évidence. Échap supprime la mise en évidence.",
     "section": "Section du passage mise en évidence. Échap supprime la mise en évidence.",
     "missing": "Le passage n’est pas visible sur cette page."
+  },
+  "listImport": {
+    "title": "Proposition d'import : liste",
+    "local": "Interprété sans IA",
+    "withAi": "Interprété avec IA",
+    "tiles": {
+      "entries": "Entrées",
+      "columns": "Colonnes"
+    },
+    "none": "Je ne reconnais aucune colonne. Le tableau a-t-il un en-tête ?",
+    "alreadyImported": "Déjà repris dans «{name}» le {date}.",
+    "confidential": "Le fichier est confidentiel : la liste le sera aussi.",
+    "nothingCreated": "Rien n'a encore été créé.",
+    "used": "Repris.",
+    "discarded": "Écarté.",
+    "discard": "Écarter",
+    "open": "Ouvrir l'aperçu",
+    "textChip": "Liste en texte",
+    "textMessage": "Liste (texte)",
+    "placeholderText": "Coller un tableau – p. ex. copié d'Excel, une ligne par entrée ; {shortcut} crée la proposition",
+    "result": {
+      "title": "{count, plural, one {Liste créée avec # entrée} other {Liste créée avec # entrées}}",
+      "appended": "{count, plural, one {# entrée ajoutée} other {# entrées ajoutées}}",
+      "undone": "Annulé : {count} supprimées{kept, plural, =0 {} other {, # restent}}.",
+      "open": "Ouvrir la liste",
+      "undo": "Annuler"
+    },
+    "picker": {
+      "title": "Tableau depuis «Fichiers»",
+      "description": "Fichiers Excel et CSV que tu peux lire. hocX les lit avec tes droits ; le fichier reste inchangé.",
+      "search": "Rechercher un fichier",
+      "failed": "Les fichiers n'ont pas pu être chargés.",
+      "empty": "Aucun tableau correspondant trouvé."
+    },
+    "types": {
+      "text": "Texte libre",
+      "participant": "Un participant",
+      "participants": "Plusieurs participants",
+      "event": "Un événement",
+      "number": "Nombre",
+      "date": "Date",
+      "choice": "Choix",
+      "boolean": "Oui/Non"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Annuler l'import",
+        "deletes": "{count, plural, =0 {Aucune entrée ne peut être supprimée.} one {# entrée sera supprimée.} other {# entrées seront supprimées.}}",
+        "kept": "{count, plural, one {# entrée reste, car elle a été modifiée ou liée depuis :} other {# entrées restent, car elles ont été modifiées ou liées depuis :}}",
+        "updated": "{count, plural, one {# entrée mise à jour reste telle quelle.} other {# entrées mises à jour restent telles quelles.}}",
+        "action": "{count, plural, one {Supprimer # entrée} other {Supprimer # entrées}}"
+      }
+    }
   },
   "listCard": {
     "title": {

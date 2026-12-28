@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Promemoria delle sedute",
         "description": "Ogni 30 minuti, attivo dalle 07:00: crea i promemoria per gli appuntamenti che si svolgono nei giorni scelti dall’organizzazione (una volta per appuntamento e momento)."
+      },
+      "domain_event_dispatch": {
+        "title": "Elaborazione degli eventi",
+        "description": "Ogni 30 secondi: elabora gli eventi lasciati dalle modifiche (ad es. per le notifiche), con nuovi tentativi in caso di errore. Elimina gli eventi elaborati dopo 90 giorni."
       }
     },
     "kpis": {

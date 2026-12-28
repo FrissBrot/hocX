@@ -342,7 +342,11 @@
       "list_import_spec_invalid": "The columns do not match the file. Please choose the file again.",
       "list_import_no_columns": "Include at least one column.",
       "list_import_too_many_columns": "A list has at most {max} columns.",
-      "list_import_name_missing": "Give the list a name."
+      "list_import_name_missing": "Give the list a name.",
+      "list_import_source_invalid": "Please choose exactly one source: a file from your device or from «Files».",
+      "list_import_source_level": "This file is classified higher than a list can be. It stays a file.",
+      "list_import_classification_blocked": "The file is confidential, the list is not. First raise the list to «confidential» or create a new list.",
+      "list_import_errors_confidential": "Error rows of a confidential file are not available as a download."
     },
     "invalid": {
       "notNumber": "Not a number – stays empty",
@@ -359,7 +363,9 @@
       "xlsx": "Excel",
       "failed": "The error rows could not be created",
       "name": "error-rows"
-    }
+    },
+    "batches": "Imports",
+    "undo": "Undo"
   },
   "typeGroups": {
     "content": "Content",

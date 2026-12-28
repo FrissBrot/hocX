@@ -242,6 +242,16 @@ body:has(.mobile-shell) .assistant-form { padding: var(--space-2) var(--space-3)
   .assistant-import-actions > * { flex: 1 1 auto; }
 }
 
+/* 1.20 I8: Mitglieder über den Assistenten - Vorschau mit Dubletten und Entscheid je Zeile */
+.assistant-member-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.assistant-member-row { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); }
+.assistant-member-row p { margin: 0; }
+.assistant-member-changes { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.assistant-member-old { color: var(--muted); text-decoration: line-through; }
+.assistant-member-toggle { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.assistant-member-columns summary { cursor: pointer; font-size: var(--text-sm); color: var(--muted); }
+.assistant-member-column-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+
 /* 1.19 (QW1): «nichts gefunden» erklärt / «Das kann ich» */
 .assistant-explain { display: flex; flex-direction: column; gap: var(--space-2); }
 .assistant-explain-more summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); }

@@ -212,6 +212,10 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
             "spalten": columns, "spalten_ausgelassen": content.hidden_columns,
             "eintraege_gesamt": content.entry_count, "zahlen": {"eintraege": content.entry_count},
             "next_cursor": next_cursor(offset, args.limit, len(entries)), "eintraege": entries}
+    # 1.20 (Konzept §14.6): aus welcher Datei die Liste übernommen wurde - nur eine Datei, die der Assistent lesen darf
+    origin = source.source_file(db, principal, content.definition)
+    if origin is not None:
+        data["uebernommen_aus_datei"] = {**origin, "name": masked(masker, origin["name"])}
     if matches is not None:
         data["treffer_suche"] = matches
         if not matches:

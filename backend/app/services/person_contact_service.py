@@ -361,6 +361,10 @@ def erase_field(db: Session, *, tenant_id: int, user_id: int, field: str, actor:
         PersonContactChange.tenant_id == tenant_id, PersonContactChange.user_id == user_id, PersonContactChange.field == field,
     ))
     removed = int(result.rowcount or 0)
+    # Alte Werte eines Mitglieder-Imports (1.20 I8, nur für «Rückgängig» gemerkt) gehören zum Verlauf
+    from app.services import member_import_batch_service
+
+    member_import_batch_service.forget_fields(db, tenant_id, user_id, [field])
     AuditService().log(
         db, action="participant.contact_erased", actor=actor, tenant_id=tenant_id, entity_type="participant", entity_id=user_id,
         details={"field": field, "history_removed": removed}, commit=False,
@@ -396,6 +400,9 @@ def apply_contact_exit(db: Session, *, tenant_id: int, user_id: int) -> dict[str
         PersonContactChange.tenant_id == tenant_id, PersonContactChange.user_id == user_id, PersonContactChange.field != NICKNAME,
     ))
     removed = int(result.rowcount or 0)
+    from app.services import member_import_batch_service
+
+    member_import_batch_service.forget_fields(db, tenant_id, user_id, list(CONTACT_FIELDS))
     # Nachweis: je tatsächlich geleertem Feld eine Zeile ohne Werte (nach dem Löschen eingefügt).
     for field in cleared:
         db.add(PersonContactChange(
@@ -434,11 +441,22 @@ def purge_tenant(db: Session, tenant_id: int, months: int, *, now: datetime | No
 
 
 def run_purge_job(db: Session) -> dict[str, int]:
-    """Job ``contact_history_purge`` (täglich): nur Organisationen mit gesetzter Frist (ab Werk keine)."""
+    """Job ``contact_history_purge`` (täglich): nur Organisationen mit gesetzter Frist (ab Werk keine). Dazu die alten
+    Werte abgelaufener Mitglieder-Importe (``import_batch_change``, 30 Tage)."""
     from app.core.error_log import record_system_error
     from app.core.tenant_scope import tenant_scope
 
-    stats = {"tenants": 0, "deleted": 0, "failed": 0}
+    stats = {"tenants": 0, "deleted": 0, "failed": 0, "import_changes": 0}
+    # Alte Werte abgelaufener Mitglieder-Importe (1.20 I8): nur für «Rückgängig» (30 Tage) gemerkt, danach weg
+    try:
+        from app.services import member_import_batch_service
+
+        stats["import_changes"] = member_import_batch_service.purge_expired(db)
+    except Exception as exc:  # noqa: BLE001 - Verlauf trotzdem aufräumen; Fehler sichtbar im Fehlerprotokoll
+        db.rollback()
+        _logger.exception("Mitglieder-Import: alte Werte nicht gelöscht")
+        stats["failed"] += 1
+        record_system_error(db, exc=exc)
     policies = list(db.execute(
         select(TenantRetentionPolicy.tenant_id, TenantRetentionPolicy.contact_history_months)
         .where(TenantRetentionPolicy.contact_history_months.is_not(None))

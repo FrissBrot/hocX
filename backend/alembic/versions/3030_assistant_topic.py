@@ -6,7 +6,7 @@ Muster wie ``area``. Das Ergebnis ``clarify`` (Rückfrage «Meinst du …?», oh
 Werte von ``outcome``. Nur neue nullbare Spalte und eine erweiterte Prüfung, keine Datenänderung.
 
 Revision ID: 3030_assistant_topic
-Revises: 2410_billing_function_grants
+Revises: 3020_list_import_batch
 Create Date: 2026-12-28
 """
 
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "3030_assistant_topic"
-down_revision = "2410_billing_function_grants"
+down_revision = "3020_list_import_batch"
 branch_labels = None
 depends_on = None
 
