@@ -15,7 +15,7 @@ der Assistent nicht. Zählungen nur über die sichtbaren Objekte (kein Orakel ü
 
 **Kostenstelle** (``finance``): nur aus den Sichten ``v_assistant_project_finance``/``v_assistant_project_cost_target``
 (Migration 2190, dieselbe Rechnung wie ``project_finance_service.finances``); das Werkzeug fragt sie nur für ein
-Projekt ab, das diese Sicht schon zeigt. Zeiterfassung bleibt draussen (PR-03).
+Projekt ab, das diese Sicht schon zeigt. Zeiterfassung: nur die eigene Zeit der fragenden Person, in ``sources/my_time.py`` (PR-03, Entscheid 28.12.2026).
 
 Gelesen wird unter der Rolle ``hocx_assistant``: Spaltenrechte auf ``project``/``project_type`` (2190), Kreise
 (1070), die Tabellen der verknüpften Bereiche (wie deren Werkzeuge).

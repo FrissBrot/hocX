@@ -18,7 +18,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { formatDate, formatDateRange } from "@/lib/utils/format";
+import { formatDate, formatDateRange, formatTimestampDate } from "@/lib/utils/format";
 import type { SessionInfo } from "@/types/api";
 
 import { ProjectCloseDialog } from "./project-close-dialog";
@@ -248,8 +248,8 @@ export function ProjectFile({
         <StatusBanner
           tone="info"
           message={project.status === "cancelled"
-            ? t("file.cancelledBanner", { date: formatDate(project.closed_at) })
-            : t("file.closedBanner", { date: formatDate(project.closed_at) })}
+            ? t("file.cancelledBanner", { date: formatTimestampDate(project.closed_at) })
+            : t("file.closedBanner", { date: formatTimestampDate(project.closed_at) })}
         />
       ) : null}
       {archived ? <StatusBanner tone="info" message={t("file.archivedBanner")} /> : null}

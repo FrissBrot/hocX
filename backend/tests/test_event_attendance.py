@@ -577,3 +577,18 @@ def test_protocol_for_closed_event_reopens_attendance(db):
     entries = db.get(type(block), block.id).configuration_snapshot_json["attendance_entries"]
     assert [(entry["participant_id"], entry.get("status")) for entry in entries] == [(anna.id, "present")]
     assert svc.own_row(db, event, anna.id).status == "present"
+
+
+def test_statistics_count_recorded_status_of_person_no_longer_invited(db):
+    """Anwesend erfasst, danach fällt die Person aus dem Kreis: die erfasste Anwesenheit zählt weiter
+    (wie im Protokoll-Block, dort bleibt die Zeile mit Status erhalten)."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    event.event_date = date(2026, 3, 5)
+    db.flush()
+    manager = _user(beat, "writer")
+    routes.set_attendance_status(event.public_id, anna.public_id, StatusUpdate(status="present"), db=db, user=manager)
+    db.query(CircleMember).filter(CircleMember.user_id == anna.id).delete()
+    db.flush()
+    routes.close_attendance(event.public_id, db=db, user=manager)
+    monthly, people = aggregate_attendance(fetch_attendance_blocks(db, tenant.id, (date(2026, 1, 1), date(2026, 12, 31))))
+    assert monthly["2026-03"].present == 1
