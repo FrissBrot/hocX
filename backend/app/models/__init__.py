@@ -467,3 +467,6 @@ __all__ += ["MeetingDispatch", "MeetingDispatchRecipient"]
 from app.models.finance_archive_entities import FinanceArchiveBatch, FinanceArchiveEntry  # noqa: E402 - Finanz-Archiv (1.19 B0), Migration finance_archive
 
 __all__ += ["FinanceArchiveBatch", "FinanceArchiveEntry"]
+from app.models.domain_event_entities import DomainEvent, DomainEventDelivery  # noqa: E402 - Ereignis-Outbox (1.20 K12), Migration 3000
+
+__all__ += ["DomainEvent", "DomainEventDelivery"]
