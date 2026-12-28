@@ -202,7 +202,9 @@ def test_contact_fields_need_right_and_second_factor(db, mfa, contact_right):
     assert ignored == {"Telefon", "Geburtsdatum"}
     row = _rows(analysis)[2]
     assert {change["field"] for change in row["changes"]} == {"joined_at"}
-    assert "079" not in json.dumps(analysis) and "2011" not in json.dumps(analysis)
+    dumped = json.dumps(analysis)
+    # Weder Telefon (in keiner Schreibweise) noch Geburtsdatum in der Antwort (IDs können zufällig «079» enthalten)
+    assert "079 123" not in dumped and "41791234567" not in dumped and "2011-03-14" not in dumped and "14.03.2011" not in dumped
     _apply(db, user, TABLE)
     assert db.scalar(select(PersonContact).where(PersonContact.user_id == carla.id)) is None
 
