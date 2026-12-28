@@ -411,6 +411,28 @@ def log_chain(verify: bool, acknowledge: bool, reason: str | None) -> int:
         return 0 if all(item.get("ok", True) for item in state.values()) else 3
 
 
+def dbsc_readiness() -> int:
+    """Auswertung der Messphase der Gerätebindung (1.20, TM-17): nur Zahlen und eine Empfehlung.
+    Umgeschaltet wird nur über AUTH_DBSC in .env und deploy.sh (Betreiberentscheid)."""
+    from app.auth_security import dbsc
+
+    result = dbsc.readiness()
+    print(
+        f"Modus {dbsc.mode()}: Messtage {result['measuredDays']}/{result['requiredDays']}, gebunden {result['registered']}, "
+        f"erneuert {result['refreshed']}, Erneuerung gescheitert {result['refreshFailed']}, wäre abgewiesen {result['wouldReject']}"
+    )
+    advice = {
+        "ready": "Empfehlung: AUTH_DBSC=enforce setzen und deploy.sh ausführen (RUNBOOK «Gerätegebundene Sitzungen»).",
+        "collecting": "Messphase läuft noch - noch nicht umschalten.",
+        "too_little_data": "Zu wenige gebundene Sitzungen für eine Aussage - weiter messen.",
+        "not_ready": "Zu viele «wäre abgewiesen» bzw. gescheiterte Erneuerungen - erst die Ursache klären (Sicherheitsprotokoll session.binding_failed).",
+        "enforced": "Gerätebindung wird bereits erzwungen.",
+        "off": "AUTH_DBSC=off - keine Messung. Auf monitor stellen.",
+    }[str(result["verdict"])]
+    print(advice)
+    return 0 if result["verdict"] in ("ready", "enforced") else 3
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.admin_cli", description="Notausgang Plattform-Admin")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -442,7 +464,10 @@ def main(argv: list[str] | None = None) -> int:
     chain.add_argument("--verify", action="store_true", help="Ganze Kette sofort prüfen")
     chain.add_argument("--acknowledge", action="store_true", help="Geklärten roten Zustand zurücksetzen (nur Dienst migrate)")
     chain.add_argument("--reason", help="Begründung (Pflicht mit --acknowledge, landet im Audit-Log)")
+    commands.add_parser("dbsc-readiness", help="Gerätebindung: Auswertung der Messphase (Empfehlung zum Erzwingen)")
     args = parser.parse_args(argv)
+    if args.command == "dbsc-readiness":
+        return dbsc_readiness()
     if args.command == "log-chain":
         return log_chain(args.verify, args.acknowledge, args.reason)
     if args.command == "rls-mode":

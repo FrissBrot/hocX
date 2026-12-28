@@ -853,6 +853,16 @@ async def log_chain_verify_loop() -> None:
     )
 
 
+async def log_offsite_export_loop() -> None:
+    """Siegel signiert ausserhalb des Servers kopieren und täglich abgleichen (1.20, TM-06). Ohne Ziel leer."""
+    from app.services import log_offsite_service
+
+    await run_advisory_locked_loop(
+        name="log_offsite_export", interval_seconds=settings.log_offsite_interval_minutes * 60,
+        task=lambda db: log_offsite_service.run_tick(db),
+    )
+
+
 LoopFactory = Callable[[], Coroutine[Any, Any, None]]
 
 # Leicht: Steuerung, Überwachung, kurze Abfragen - bleiben in den uvicorn-Workern.
@@ -935,4 +945,5 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     photo_places_resolve_loop,
     log_chain_seal_loop,
     log_chain_verify_loop,
+    log_offsite_export_loop,
 )

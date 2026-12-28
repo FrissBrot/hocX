@@ -1,7 +1,12 @@
-"""Umschlüsseln gespeicherter Geheimnisse nach einer Rotation von DATA_ENCRYPTION_KEY
-(Security-Audit 2026-11-28, M5/F-03/F-05; RUNBOOK «Secrets rotieren»).
+"""Umschlüsseln gespeicherter Geheimnisse nach einer Rotation von DATA_ENCRYPTION_KEY bzw.
+STORAGE_CREDENTIALS_KEY (Security-Audit 2026-11-28, M5/F-03/F-05; RUNBOOK «Secrets rotieren»).
 
     python -m app.secret_rotation_cli rekey-data [--check]
+    python -m app.secret_rotation_cli rekey-storage [--check]
+
+``rekey-storage`` (1.20, Register F-05): Zugangsdaten der Speicherprofile (``storage_profile.*_enc``),
+die noch mit STORAGE_CREDENTIALS_KEY_PREVIOUS verschlüsselt sind, auf STORAGE_CREDENTIALS_KEY
+umschlüsseln. Gleiche Exit-Codes wie ``rekey-data``.
 
 Läuft im Einmal-Dienst ``migrate`` (Owner-URL, sieht alle Mandanten ohne Row-Level-Security;
 deploy.sh ruft ihn nach der Migration auf, solange DATA_ENCRYPTION_KEY_PREVIOUS gesetzt ist).
@@ -23,6 +28,7 @@ from dataclasses import dataclass
 from sqlalchemy import create_engine, text
 
 from app.core.config import settings
+from app.core.objstore_client import StorageConfigError, credential_needs_rekey, rekey_credential
 from app.core.secret_crypto import SecretDecryptionError, looks_encrypted, needs_rekey, rekey_secret
 
 
@@ -123,14 +129,70 @@ def rekey_data(*, check_only: bool, engine=None) -> int:
     return 0
 
 
+# Spalten mit Zugangsdaten der Speicherprofile (objstore_client.encrypt_credential, STORAGE_CREDENTIALS_KEY)
+STORAGE_COLUMNS: tuple[str, ...] = (
+    "access_key_enc", "secret_key_enc", "restricted_access_key_enc", "restricted_secret_key_enc",
+    "readonly_access_key_enc", "readonly_secret_key_enc",
+)
+
+
+def rekey_storage(*, check_only: bool, engine=None) -> int:
+    current = settings.storage_credentials_key
+    previous = settings.storage_credentials_key_previous or None
+    if not current or len(current) < 32:
+        print("STORAGE_CREDENTIALS_KEY fehlt in diesem Prozess.", file=sys.stderr)
+        return 2
+    engine = engine or create_engine(settings.database_url, pool_pre_ping=True)
+    totals = {"rekeyed": 0, "pending": 0, "unreadable": 0, "readable": 0}
+    with engine.begin() as connection:
+        rows = connection.execute(text(f"SELECT id, {', '.join(STORAGE_COLUMNS)} FROM public.storage_profile")).all()  # sql-ok: feste Spaltenliste
+        for row in rows:
+            for column in STORAGE_COLUMNS:
+                value = getattr(row, column)
+                if not value:
+                    continue
+                if not credential_needs_rekey(value, current):
+                    totals["readable"] += 1
+                    continue
+                try:
+                    new_value = rekey_credential(value, current, previous)
+                except StorageConfigError:
+                    totals["unreadable"] += 1
+                    continue
+                totals["readable"] += 1
+                if check_only:
+                    totals["pending"] += 1
+                    continue
+                result = connection.execute(
+                    text(f"UPDATE public.storage_profile SET {column} = :new, updated_at = now() WHERE id = :id AND {column} = :old"),  # sql-ok: Spalte aus STORAGE_COLUMNS
+                    {"new": new_value, "id": row.id, "old": value},
+                )
+                totals["rekeyed"] += result.rowcount
+    print(
+        f"storage_profile: umgeschlüsselt {totals['rekeyed']}, offen {totals['pending']}, unlesbar {totals['unreadable']}"
+    )
+    if totals["unreadable"] and not totals["readable"]:
+        print("Keine Zugangsdaten sind mit STORAGE_CREDENTIALS_KEY/_PREVIOUS lesbar - falscher Schlüssel in .env?", file=sys.stderr)
+        return 3
+    if totals["unreadable"] or totals["pending"]:
+        print("Nicht alles ist mit STORAGE_CREDENTIALS_KEY lesbar - STORAGE_CREDENTIALS_KEY_PREVIOUS noch nicht leeren.", file=sys.stderr)
+        return 2
+    print("Alle Zugangsdaten der Speicherprofile sind mit STORAGE_CREDENTIALS_KEY verschlüsselt.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.secret_rotation_cli")
     sub = parser.add_subparsers(dest="command", required=True)
     rekey = sub.add_parser("rekey-data", help="Gespeicherte Geheimnisse auf DATA_ENCRYPTION_KEY umschlüsseln")
     rekey.add_argument("--check", action="store_true", help="nur zählen, nichts ändern")
+    storage = sub.add_parser("rekey-storage", help="Zugangsdaten der Speicherprofile auf STORAGE_CREDENTIALS_KEY umschlüsseln")
+    storage.add_argument("--check", action="store_true", help="nur zählen, nichts ändern")
     args = parser.parse_args(argv)
     if args.command == "rekey-data":
         return rekey_data(check_only=args.check)
+    if args.command == "rekey-storage":
+        return rekey_storage(check_only=args.check)
     return 1
 
 

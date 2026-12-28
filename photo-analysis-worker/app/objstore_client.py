@@ -236,21 +236,56 @@ def _fernet(credentials_key: str):
     return Fernet(derived)
 
 
+def _fernets(credentials_key: str, previous_key: str | None):
+    """Aktueller Schlüssel zuerst, danach der Übergangsschlüssel einer Rotation (Register F-05,
+    ``STORAGE_CREDENTIALS_KEY_PREVIOUS``). Geschrieben wird immer mit dem aktuellen."""
+    from cryptography.fernet import MultiFernet
+
+    keys = [_fernet(credentials_key)]
+    if previous_key and previous_key != credentials_key:
+        keys.append(_fernet(previous_key))
+    return MultiFernet(keys)
+
+
 def encrypt_credential(plain: str | None, credentials_key: str) -> str | None:
     if plain is None or plain == "":
         return None
     return _fernet(credentials_key).encrypt(plain.encode()).decode()
 
 
-def decrypt_credential(token: str | None, credentials_key: str) -> str | None:
+def decrypt_credential(token: str | None, credentials_key: str, previous_key: str | None = None) -> str | None:
     """Kein stiller Rückfall auf Klartext (anders als secret_crypto.decrypt_secret): ein nicht
-    entschlüsselbarer Wert ist hier immer ein Konfigurationsfehler."""
+    entschlüsselbarer Wert ist hier immer ein Konfigurationsfehler. Während einer Rotation öffnet
+    auch ``previous_key`` (bisheriger STORAGE_CREDENTIALS_KEY) den Wert."""
     if token is None or token == "":
         return None
     from cryptography.fernet import InvalidToken
 
     try:
-        return _fernet(credentials_key).decrypt(token.encode()).decode()
+        return _fernets(credentials_key, previous_key).decrypt(token.encode()).decode()
+    except (InvalidToken, ValueError) as exc:
+        raise StorageConfigError("Zugangsdaten des Speicherprofils konnten nicht entschlüsselt werden") from exc
+
+
+def credential_needs_rekey(token: str | None, credentials_key: str) -> bool:
+    """True, wenn der Wert nicht mit dem aktuellen Schlüssel verschlüsselt ist (Rotation, F-05)."""
+    if token is None or token == "":
+        return False
+    from cryptography.fernet import InvalidToken
+
+    try:
+        _fernet(credentials_key).decrypt(token.encode())
+    except (InvalidToken, ValueError):
+        return True
+    return False
+
+
+def rekey_credential(token: str, credentials_key: str, previous_key: str | None) -> str:
+    """Wert auf den aktuellen Schlüssel umschlüsseln (wirft StorageConfigError, wenn keiner passt)."""
+    from cryptography.fernet import InvalidToken
+
+    try:
+        return _fernets(credentials_key, previous_key).rotate(token.encode()).decode()
     except (InvalidToken, ValueError) as exc:
         raise StorageConfigError("Zugangsdaten des Speicherprofils konnten nicht entschlüsselt werden") from exc
 
@@ -636,14 +671,14 @@ class _WriteTicket:
     generation: int
 
 
-def _row_to_config(row: Any, credentials_key: str | None) -> ProfileConfig:
+def _row_to_config(row: Any, credentials_key: str | None, previous_key: str | None = None) -> ProfileConfig:
     mapping = row._mapping if hasattr(row, "_mapping") else row
     provider = mapping["provider"]
     if provider == "filesystem":
         # Nur noch S3 (0168_s3_only): ein aktives Dateisystem-Profil verhindert das Upgrade.
         raise StorageConfigError("Dateisystem-Speicher wird nicht mehr unterstützt - nur noch S3-Profile")
-    access_key = decrypt_credential(mapping["access_key_enc"], credentials_key or "")
-    secret_key = decrypt_credential(mapping["secret_key_enc"], credentials_key or "")
+    access_key = decrypt_credential(mapping["access_key_enc"], credentials_key or "", previous_key)
+    secret_key = decrypt_credential(mapping["secret_key_enc"], credentials_key or "", previous_key)
     return ProfileConfig(
         profile_id=int(mapping["profile_id"]),
         generation=int(mapping["generation"]),
@@ -676,10 +711,13 @@ class ObjectStore:
         credentials_key: "str | Callable[[], str] | None",
         backend_factory: BackendFactory | None = None,
         ttl_seconds: float = ACTIVE_CONFIG_TTL_SECONDS,
+        previous_credentials_key: "str | Callable[[], str] | None" = None,
     ) -> None:
         self.service = service
         self._connect = connect
         self._credentials_key_source = credentials_key
+        # Übergangsschlüssel einer Rotation (STORAGE_CREDENTIALS_KEY_PREVIOUS, Register F-05)
+        self._previous_key_source = previous_credentials_key
         self._backend_factory = backend_factory
         self._ttl = ttl_seconds
         self._lock = threading.Lock()
@@ -692,6 +730,11 @@ class ObjectStore:
     def _credentials_key(self) -> str | None:
         source = self._credentials_key_source
         return source() if callable(source) else source
+
+    @property
+    def _previous_credentials_key(self) -> str | None:
+        source = self._previous_key_source
+        return (source() if callable(source) else source) or None
 
     def make_backend(self, config: ProfileConfig) -> Backend:
         if self._backend_factory is not None:
@@ -737,7 +780,7 @@ class ObjectStore:
             return cached
         with self._connect() as conn:
             row = conn.execute(text("SELECT * FROM storage_active_config(:service)"), {"service": self.service}).one()
-        state = ActiveState(config=_row_to_config(row, self._credentials_key), fenced=bool(row._mapping["fenced"]), loaded_at=time.monotonic())
+        state = ActiveState(config=_row_to_config(row, self._credentials_key, self._previous_credentials_key), fenced=bool(row._mapping["fenced"]), loaded_at=time.monotonic())
         with self._lock:
             self._active = state
         return state

@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Erinnerungen an Sitzungen",
         "description": "Alle 30 Minuten, wirkt ab 07:00: legt Erinnerungen für Termine an, die in den von der Organisation gewählten Tagen stattfinden (je Termin und Zeitpunkt einmal)."
+      },
+      "log_offsite_export": {
+        "title": "Siegel ausserhalb kopieren",
+        "description": "Kopiert neue Siegel der Hash-Kette signiert an das Offsite-Ziel aus .env und gleicht täglich die Kopie mit der Datenbank ab. Ohne Ziel ohne Wirkung."
       }
     },
     "kpis": {

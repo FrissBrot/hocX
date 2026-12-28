@@ -161,6 +161,30 @@ class RestoreJobRead(BaseModel):
     events: list[BackupEventRead] = Field(default_factory=list)
 
 
+class RecoveryMeasureRead(BaseModel):
+    at: datetime
+    duration_seconds: int | None = None
+
+
+class RecoveryDrillRead(RecoveryMeasureRead):
+    scenario: Literal["new_server", "database", "full_restore", "tenant_copy"]
+    succeeded: bool
+    source: Literal["cli", "deploy_restore"]
+
+
+class RecoveryTimeRead(BaseModel):
+    """Wiederherstellungsdauer (1.20, Register H-01, services/recovery_time_service.py)."""
+
+    state: Literal["ok", "no_drill", "drill_overdue", "over_target"]
+    rto_seconds: int
+    drill_interval_days: int
+    last_restore_test: RecoveryMeasureRead | None = None
+    last_full_restore: RecoveryMeasureRead | None = None
+    last_tenant_copy: RecoveryMeasureRead | None = None
+    last_drill: RecoveryDrillRead | None = None
+    estimate_seconds: int | None = None
+
+
 class BackupStatusRead(BaseModel):
     enabled: bool
     overall: Literal["ok", "warning", "critical", "disabled"]
@@ -184,6 +208,7 @@ class BackupStatusRead(BaseModel):
     # Alle Backup-Ziele als Karten (Ziel 1 eingeschlossen); overall ist der schlechteste Zustand aller Ziele,
     # problems und die Felder oben beziehen sich auf Ziel 1 (Hauptziel).
     targets: list["BackupTargetRead"] = Field(default_factory=list)
+    recovery_time: RecoveryTimeRead | None = None
 
 
 class BackupProbeStepRead(BaseModel):

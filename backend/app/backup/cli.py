@@ -19,6 +19,7 @@ Befehle (Details: --help je Befehl, Ablauf: docs-site/docs/technik/backup/restor
   compact           Speicher freigeben (nur mit Wartungsschlüssel, nie im Normalbetrieb)
   break-lock        verwaisten Repository-Lock entfernen
   enqueue-backup    Backup-Auftrag anlegen und optional auf das Ende warten (braucht die hocX-DB)
+  record-drill      Notfallübung mit Beginn und Ende festhalten (Wiederherstellungsdauer, braucht die hocX-DB)
 
 Mehrere Ziele (1.14): ``--target N`` (vor dem Befehl) wählt das Backup-Ziel (Default 1 = BACKUP_*,
 weitere aus BACKUP_TARGET<N>_*), z. B. ``... -m app.backup.cli --target 2 list``.
@@ -854,6 +855,43 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
     return 1
 
 
+def _aware_time(value: str):
+    from datetime import datetime
+
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Zeitpunkt im ISO-Format mit Zeitzone, z. B. 2027-03-02T09:00:00+01:00") from exc
+    if parsed.tzinfo is None:
+        raise argparse.ArgumentTypeError("Zeitpunkt braucht eine Zeitzone (z. B. +01:00 oder Z)")
+    return parsed
+
+
+def cmd_record_drill(args: argparse.Namespace) -> int:
+    """Notfallübung festhalten (1.20, Register H-01): Beginn und Ende der Übung. Erscheint in der
+    Admin-Konsole unter System › Backups («Wiederherstellungsdauer»). deploy.sh --restore-from-backup
+    ruft das am Ende selbst auf (--source deploy_restore)."""
+    from datetime import UTC, datetime
+
+    from app.core.db import system_session
+    from app.services import recovery_time_service
+
+    finished = args.finished or datetime.now(UTC)
+    try:
+        with system_session("cli:backup") as db:
+            row_id = recovery_time_service.record_drill(
+                db, scenario=args.scenario, started_at=args.started, finished_at=finished, succeeded=not args.failed,
+                archive_name=args.archive, app_version=os.environ.get("HOCX_VERSION") or None, recorded_by=args.by,
+                source=args.source, note=args.note,
+            )
+    except ValueError as exc:
+        print(f"Nicht erfasst: {exc}", file=sys.stderr)
+        return 1
+    minutes = int((finished - args.started).total_seconds() // 60)
+    print(f"Notfallübung {row_id} erfasst: {args.scenario}, {minutes // 60} h {minutes % 60:02d} min")
+    return 0
+
+
 def _protect_days(value: str) -> int:
     days = int(value)
     if not 1 <= days <= 3650:
@@ -967,6 +1005,16 @@ def build_parser() -> argparse.ArgumentParser:
                         "die fehlenden Objekte werden ausgegeben")
     p.add_argument("--poll-seconds", type=float, default=10, help=argparse.SUPPRESS)
     p.set_defaults(func=cmd_enqueue_backup)
+    p = sub.add_parser("record-drill", help="Notfallübung festhalten (Beginn/Ende, H-01)")
+    p.add_argument("--scenario", required=True, choices=("new_server", "database", "full_restore", "tenant_copy"))
+    p.add_argument("--started", required=True, type=_aware_time, help="Beginn (ISO mit Zeitzone)")
+    p.add_argument("--finished", type=_aware_time, help="Ende (ISO mit Zeitzone; Standard: jetzt)")
+    p.add_argument("--failed", action="store_true", help="Übung ist gescheitert")
+    p.add_argument("--archive", help="verwendeter Sicherungspunkt (hocx-rp-…)")
+    p.add_argument("--by", help="wer geübt hat (Name/Kürzel)")
+    p.add_argument("--note", help="kurze Notiz (höchstens 500 Zeichen, keine Secrets)")
+    p.add_argument("--source", default="cli", choices=("cli", "deploy_restore"), help=argparse.SUPPRESS)
+    p.set_defaults(func=cmd_record_drill)
     return parser
 
 

@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Meeting reminders",
         "description": "Every 30 minutes, effective from 07:00: creates reminders for events taking place in the number of days the organisation chose (once per event and time)."
+      },
+      "log_offsite_export": {
+        "title": "Copy seals off-site",
+        "description": "Copies new seals of the hash chain, signed, to the off-site target from .env and compares the copy with the database daily. Without a target it does nothing."
       }
     },
     "kpis": {

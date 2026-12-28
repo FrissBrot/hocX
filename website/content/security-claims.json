@@ -5181,16 +5181,26 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Wiederherstellungen werden automatisch getestet; eine vollständige Notfallübung auf einem neuen Server steht noch aus.",
-        "en": "Restores are tested automatically; a full disaster-recovery exercise on a new server is still pending.",
-        "fr": "Les restaurations sont testées automatiquement ; un exercice complet de reprise sur un nouveau serveur reste à faire.",
-        "it": "I ripristini vengono testati automaticamente; un’esercitazione completa di emergenza su un nuovo server è ancora da fare."
+        "de": "Wiederherstellungen werden automatisch getestet, ihre Dauer gemessen und in der Verwaltung dem Ziel gegenübergestellt; eine vollständige Notfallübung auf einem neuen Server steht noch aus.",
+        "en": "Restores are tested automatically, their duration is measured and compared with the target in the administration; a full disaster-recovery exercise on a new server is still pending.",
+        "fr": "Les restaurations sont testées automatiquement, leur durée est mesurée et comparée à l’objectif dans l’administration ; un exercice complet de reprise sur un nouveau serveur reste à faire.",
+        "it": "I ripristini vengono testati automaticamente, la loro durata viene misurata e confrontata con l’obiettivo nell’amministrazione; un’esercitazione completa di emergenza su un nuovo server è ancora da fare."
       },
       "evidence": [
         {
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "symbol": "H-04"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "symbol": "H-01"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/recovery_time_service.py",
+          "symbol": "def summary("
         }
       ]
     },
@@ -5320,10 +5330,10 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Hash-Kette macht nachträgliche Änderungen sichtbar, verhindert aber nicht, dass ein übernommener Server falsche Einträge anfügt. Wer die Datenbank mit Eigentümerrechten übernimmt, kann die Siegel neu berechnen; das zeigt erst der Abgleich mit dem Stand in Sicherungen und Mails. Einträge der letzten Minuten sind bis zur nächsten Versiegelung ungeschützt, ältere Einträge erst ab der Einführung. Eine laufende Kopie der Protokolle ausserhalb des Servers gibt es noch nicht. Für den Datenschutz geleerte Personenangaben fallen bewusst nicht auf.",
-        "en": "The hash chain makes later changes visible, but does not stop a compromised server from appending false entries. Anyone who takes over the database with owner rights can recompute the seals; only comparison with the state in backups and emails reveals this. Entries from the last few minutes are unprotected until the next sealing, older entries only from its introduction. There is no continuous copy of the logs outside the server yet. Personal details cleared for data protection deliberately do not show up.",
-        "fr": "La chaîne de hachage rend visibles les modifications ultérieures, sans empêcher un serveur compromis d'ajouter de fausses entrées. Quiconque prend la base avec les droits de propriétaire peut recalculer les sceaux ; seule la comparaison avec l'état des sauvegardes et des e-mails le révèle. Les entrées des dernières minutes ne sont protégées qu'au prochain scellement, les anciennes à partir de l'introduction. Pas encore de copie continue des journaux hors du serveur. Les données personnelles effacées pour la protection des données n'apparaissent volontairement pas.",
-        "it": "La catena di hash rende visibili le modifiche successive, ma non impedisce a un server compromesso di aggiungere voci false. Chi prende la banca dati con i diritti di proprietario può ricalcolare i sigilli; lo rivela solo il confronto con lo stato nei backup e nelle e-mail. Le voci degli ultimi minuti sono protette solo dalla prossima sigillatura, quelle vecchie dalla sua introduzione. Non esiste ancora una copia continua dei registri fuori dal server. I dati personali cancellati per la protezione dei dati volutamente non emergono."
+        "de": "Die Hash-Kette macht nachträgliche Änderungen sichtbar, verhindert aber nicht, dass ein übernommener Server falsche Einträge anfügt. Wer die Datenbank mit Eigentümerrechten übernimmt, kann die Siegel neu berechnen; das zeigt erst der Abgleich mit dem Stand in Sicherungen und Mails. Einträge der letzten Minuten sind bis zur nächsten Versiegelung ungeschützt, ältere Einträge erst ab der Einführung. Eine signierte Offsite-Kopie der Siegel (ohne Inhalte) ist vorbereitet; ihr Schutz hängt vom Ziel ab. Für den Datenschutz geleerte Personenangaben fallen bewusst nicht auf.",
+        "en": "The hash chain makes later changes visible, but does not stop a compromised server from appending false entries. Anyone who takes over the database with owner rights can recompute the seals; only comparison with the state in backups and emails reveals this. Entries from the last few minutes are unprotected until the next sealing, older entries only from its introduction. A signed off-site copy of the seals (no contents) is prepared; its protection depends on the target. Personal details cleared for data protection deliberately do not show up.",
+        "fr": "La chaîne de hachage rend visibles les modifications ultérieures, sans empêcher un serveur compromis d'ajouter de fausses entrées. Quiconque prend la base avec les droits de propriétaire peut recalculer les sceaux ; seule la comparaison avec l'état des sauvegardes et des e-mails le révèle. Les entrées des dernières minutes ne sont protégées qu'au prochain scellement, les anciennes à partir de l'introduction. Copie externe signée des sceaux (sans contenu) prête ; sa protection dépend de la cible. Les données personnelles effacées pour la protection des données n'apparaissent volontairement pas.",
+        "it": "La catena di hash rende visibili le modifiche successive, ma non impedisce a un server compromesso di aggiungere voci false. Chi prende la banca dati con i diritti di proprietario può ricalcolare i sigilli; lo rivela solo il confronto con lo stato nei backup e nelle e-mail. Le voci degli ultimi minuti sono protette solo dalla prossima sigillatura, quelle vecchie dalla sua introduzione. Una copia firmata dei sigilli (senza contenuti) è predisposta; la protezione dipende dalla destinazione. I dati personali cancellati per la protezione dei dati volutamente non emergono."
       },
       "evidence": [
         {
@@ -5335,6 +5345,16 @@
           "type": "code",
           "path": "backend/app/services/log_chain_service.py",
           "symbol": "Grenze (Sicherheitsseite)"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/log_offsite_service.py",
+          "symbol": "def run_tick("
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "symbol": "**Offsite-Kopie der Siegel (1.20)**"
         }
       ]
     },

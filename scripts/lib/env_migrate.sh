@@ -165,7 +165,9 @@ migrate_env_file() {
   # Neuerzeugen pausiert diese Verbindungen (Passwort neu eingeben).
   # CLIENT_IP_SIGNING_SECRET (1.13, RUNBOOK §38): signiert die Client-Adresse, die das Frontend bei
   # serverseitigen Aufrufen weiterreicht; ein Neuerzeugen ist folgenlos.
-  for storage_key in STORAGE_CREDENTIALS_KEY EXPORT_ENCRYPTION_KEY ADMIN_GATE_SECRET CLOUD_IMPORT_TOKEN_KEY CONNECTIONS_SECRET_KEY CLIENT_IP_SIGNING_SECRET GARAGE_RPC_SECRET GARAGE_ADMIN_TOKEN \
+  # LOG_SIGNING_KEY (1.20, Register TM-06): Ed25519-Seed (64 Hex), signiert die Offsite-Kopie der
+  # Siegel; den öffentlichen Teil notiert der Betreiber (log_offsite_cli public-key).
+  for storage_key in STORAGE_CREDENTIALS_KEY EXPORT_ENCRYPTION_KEY ADMIN_GATE_SECRET CLOUD_IMPORT_TOKEN_KEY CONNECTIONS_SECRET_KEY CLIENT_IP_SIGNING_SECRET LOG_SIGNING_KEY GARAGE_RPC_SECRET GARAGE_ADMIN_TOKEN \
     LOCAL_S3_ACCESS_KEY LOCAL_S3_SECRET_KEY LOCAL_S3_ABGABEBOX_ACCESS_KEY LOCAL_S3_ABGABEBOX_SECRET_KEY \
     LOCAL_S3_PHOTO_WORKER_ACCESS_KEY LOCAL_S3_PHOTO_WORKER_SECRET_KEY; do
     if [ -n "$(env_file_value "$tmp_file" "$storage_key")" ]; then

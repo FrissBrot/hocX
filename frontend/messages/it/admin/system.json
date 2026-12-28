@@ -287,7 +287,7 @@
       },
       "session_binding": {
         "title": "Sessioni legate al dispositivo (DBSC)",
-        "detail": "{mode, select, off {Disattivato: le sessioni non sono legate ai dispositivi.} enforce {Imposto: una sessione legata è valida solo con una prova del dispositivo valida.} other {Fase di misurazione: collegare e misurare, nessuno viene disconnesso.}} {bound, number} sessioni legate attive (Chrome e browser compatibili). 7 giorni: {registered, number} legate, {refreshed, number} rinnovate, {refreshFailed, number} rinnovi non riusciti, {wouldReject, number} sarebbero state respinte, {rejected, number} respinte.",
+        "detail": "{mode, select, off {Disattivato: le sessioni non sono legate ai dispositivi.} enforce {Imposto: una sessione legata è valida solo con una prova del dispositivo valida.} other {Fase di misurazione: collegare e misurare, nessuno viene disconnesso.}} {bound, number} sessioni legate attive (Chrome e browser compatibili). 7 giorni: {registered, number} legate, {refreshed, number} rinnovate, {refreshFailed, number} rinnovi non riusciti, {wouldReject, number} sarebbero state respinte, {rejected, number} respinte. Valutazione della fase di misurazione: {readiness, select, ready {pronta per l’obbligo (decisione del gestore: AUTH_DBSC=enforce).} collecting {in corso ({measuredDays, number} di {requiredDays, number} giorni).} too_little_data {troppo poche sessioni vincolate per una conclusione.} not_ready {non ancora pronta – troppi «verrebbe respinta» o rinnovi falliti.} enforced {il vincolo è imposto.} other {nessuna misurazione.}}",
         "problem": "Collegamento delle sessioni al dispositivo disattivato o misurazione disturbata"
       },
       "log_chain": {
@@ -299,6 +299,11 @@
         "title": "Dominio e-mail (SPF, DKIM, DMARC, CAA)",
         "detail": "{state, select, not_configured {Non configurato – nessun indirizzo mittente né MAIL_DOMAIN_CHECK_DOMAIN} pending {{domain}: non ancora verificato (job mail_domain_check)} stale {{domain}: ultima verifica non aggiornata} dns_error {{domain}: DNS senza risposta all’ultima verifica} warning {{domain}: {missing} mancante o non valido} other {{domain}: SPF, CAA e DMARC presenti}}{dmarc, select, none { · DMARC in modalità osservazione (p=none)} quarantine { · DMARC quarantine} reject { · DMARC reject} other {}}{dkim, select, ok { · DKIM ok} not_configured { · selettore DKIM non configurato} other {}}{mtaSts, select, present { · MTA-STS presente} absent { · senza MTA-STS} other {}}{tlsRpt, select, present { · TLS-RPT presente} absent { · senza TLS-RPT} other {}}",
         "problem": "Record DNS del dominio e-mail incompleti"
+      },
+      "log_offsite": {
+        "title": "Copia esterna dei sigilli",
+        "detail": "{state, select, not_configured {Non configurata: i sigilli dei protocolli di sicurezza non vengono copiati continuamente fuori dal server (RUNBOOK «Hash-Kette»).} pending {Configurata, ancora nulla copiato – la prossima esecuzione di log_offsite_export copia i sigilli.} mismatch {Discrepanza: la copia esterna non corrisponde alla banca dati o la sua firma non è valida. Verificare l’incidente, eseguire log_offsite_cli verify.} missing {L’ultimo oggetto copiato manca nella destinazione – verificare destinazione e conservazione.} error {Copia non riuscita ({error}) – verificare destinazione e accesso in .env.} branch {Dopo un ripristino la catena differisce dalla copia (ramo) – una volta chiarito, eseguire log_offsite_cli verify.} behind {Sigilli non copiati da {behindMinutes, number} minuti – verificare il job log_offsite_export.} other {{seals, number} sigilli copiati e firmati fuori dal server.}}",
+        "problem": "Copia esterna dei sigilli: discrepanza, errore o ritardo"
       }
     },
     "problems": {

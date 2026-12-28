@@ -875,5 +875,33 @@
     "probeOk": "Ultimo controllo della connessione riuscito.",
     "probeFailed": "Ultimo controllo della connessione fallito.",
     "setupHint": "Le destinazioni aggiuntive vengono configurate dal gestore sul server (deploy.sh --add-backup-target). Nel portale di amministrazione non si possono né creare né reindirizzare; hocX segnala ogni modifica a tutti gli owner."
+  },
+  "recoveryTime": {
+    "title": "Durata del ripristino",
+    "target": "Obiettivo: ricostruzione su un nuovo server in al massimo {duration}; esercitazione d’emergenza ogni {days, number} giorni.",
+    "state": {
+      "ok": "nell’obiettivo",
+      "no_drill": "non esercitato",
+      "drill_overdue": "esercitazione dovuta",
+      "over_target": "oltre l’obiettivo"
+    },
+    "rows": {
+      "drill": "Ultima esercitazione d’emergenza",
+      "restoreTest": "Ultimo test di ripristino",
+      "fullRestore": "Ultimo ripristino completo",
+      "tenantCopy": "Ultimo ripristino come copia",
+      "estimate": "Stima della ricostruzione"
+    },
+    "measured": "{duration} ({time})",
+    "notMeasured": "non ancora misurato",
+    "failed": "non riuscita",
+    "estimate": "circa {duration} (stima dall’ultimo test di ripristino completo)",
+    "noEstimate": "nessuna stima (serve un test di ripristino su tutti i file)",
+    "hint": {
+      "ok": "L’ultima esercitazione d’emergenza era nell’obiettivo.",
+      "no_drill": "Nessuna esercitazione d’emergenza misurata. Un ripristino su un nuovo server con deploy.sh --restore-from-backup misura da sé la durata (RUNBOOK «Wiederherstellungsziele»).",
+      "drill_overdue": "L’ultima esercitazione d’emergenza è più vecchia del previsto – pianificare la prossima.",
+      "over_target": "Esercitazione o stima oltre l’obiettivo – rivedere la procedura o fissare un nuovo obiettivo."
+    }
   }
 }
