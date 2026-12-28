@@ -782,6 +782,9 @@ def replace_template_participants(
     template = public_id_service.get_by_public_id(db, Template, template_id, tenant_id=user.current_tenant_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
+    # Schreiben ist nicht schwächer als Lesen (SECURITY-RULES 1.2): eine nicht lesbare Vorlage
+    # (eingeschränkter Leser) weder ändern noch über die Antwort auslesen.
+    access_service.ensure_can_read_template(db, user, template.id)
 
     # Raises 400 itself if a participant_id doesn't resolve within this tenant.
     assignments = _normalized_template_participant_assignments(db, payload, tenant_id=user.current_tenant_id)
@@ -824,6 +827,10 @@ def replace_participant_templates(
     template_id_map = public_id_service.resolve_internal_ids(db, Template, payload.template_ids, tenant_id=user.current_tenant_id)
     if len(template_id_map) != len(set(payload.template_ids)):
         raise HTTPException(status_code=400, detail="One or more templates do not belong to the current tenant")
+    # Zuordnungen zu nicht lesbaren Vorlagen (eingeschränkter Leser) weder hinzufügen noch entfernen.
+    current_ids = {template.id for template in participant_service.list_templates_for_participant(db, participant.id)}
+    for changed_id in current_ids.symmetric_difference(template_id_map.values()):
+        access_service.ensure_can_read_template(db, user, changed_id)
     try:
         return participant_service.replace_templates_for_participant(db, participant.id, sorted(set(template_id_map.values())))
     except SQLAlchemyError as exc:
