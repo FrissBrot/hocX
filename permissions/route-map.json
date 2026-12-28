@@ -1506,6 +1506,44 @@
         "meetings.edit"
       ]
     },
+    "GET /api/approvals/mine": {
+      "handler": "approvals.list_my_approvals",
+      "note": "eigene Anfragen mit Entscheid (nur anfragende Person im eigenen Mandanten, 1.20 K12)"
+    },
+    "GET /api/approvals/to-decide": {
+      "handler": "approvals.list_to_decide",
+      "requires_any": [
+        [
+          "<*svc.decide_permissions()>",
+          "finances.manage",
+          "time.approve"
+        ]
+      ],
+      "branches": [
+        "finances.manage",
+        "time.approve"
+      ]
+    },
+    "GET /api/approvals/{approval_id}": {
+      "handler": "approvals.get_approval",
+      "note": "Anfrage-Detail: nur anfragende Person oder wer sie nach dem Recht ihrer Art entscheiden darf, sonst 404 wie fremd (1.20 K12)"
+    },
+    "POST /api/approvals/{approval_id}/decide": {
+      "handler": "approvals.decide_approval",
+      "requires": [
+        "<spec.decide_permission>"
+      ]
+    },
+    "POST /api/approvals/{approval_id}/request-changes": {
+      "handler": "approvals.request_approval_changes",
+      "requires": [
+        "<svc.kind_of(request).decide_permission>"
+      ]
+    },
+    "POST /api/approvals/{approval_id}/withdraw": {
+      "handler": "approvals.withdraw_approval",
+      "note": "eigene Anfrage zurückziehen: nur die anfragende Person, sonst 404 wie fremd (1.20 K12)"
+    },
     "POST /api/assistant/ask": {
       "handler": "assistant.ask_assistant",
       "requires": [

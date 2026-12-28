@@ -76,6 +76,23 @@
         "writer"
       ]
     },
+    "GET /api/approvals/to-decide": {
+      "handler": "approvals.list_to_decide",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/approvals/{approval_id}/decide": {
+      "handler": "approvals.decide_approval",
+      "allowed": []
+    },
+    "POST /api/approvals/{approval_id}/request-changes": {
+      "handler": "approvals.request_approval_changes",
+      "allowed": []
+    },
     "POST /api/assistant/ask": {
       "handler": "assistant.ask_assistant",
       "allowed": [

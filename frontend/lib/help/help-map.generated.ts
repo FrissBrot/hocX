@@ -4,6 +4,7 @@
 export const HELP_TARGETS = {
   "dashboard": { kind: "page", route: "/" },
   "my_tasks": { kind: "page", route: "/my-tasks" },
+  "approvals.section": { kind: "action", route: "/my-tasks" },
   "protocols": { kind: "page", route: "/protocols" },
   "protocols.create": { kind: "action", route: "/protocols" },
   "protocols.block.new_event": { kind: "action", route: "/protocols" },

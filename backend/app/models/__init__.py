@@ -470,6 +470,6 @@ __all__ += ["FinanceArchiveBatch", "FinanceArchiveEntry"]
 from app.models.domain_event_entities import DomainEvent, DomainEventDelivery  # noqa: E402 - Ereignis-Outbox (1.20 K12), Migration 3000
 
 __all__ += ["DomainEvent", "DomainEventDelivery"]
-from app.models.approval_entities import ApprovalRequest, ApprovalRequestEntry  # noqa: E402 - Anfrage mit Entscheid (1.20 K12), Migration 3010
+from app.models.approval_entities import ApprovalRequest, ApprovalRequestEntry  # noqa: E402 - Anfrage mit Entscheid (1.20 K12), Migration 3020
 
 __all__ += ["ApprovalRequest", "ApprovalRequestEntry"]

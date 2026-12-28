@@ -8,7 +8,7 @@ Bau-Prüfung ``release-1.20/fundament-BAU-PRUEFUNG.md`` §3, Entscheide Nutzer 2
 * Die Anfrage bindet an eine **Fassung** (``revision``) und den **Hash** des Gegenstands. Ändert die anfragende Person
   etwas, entsteht eine neue Fassung; ein Entscheid nennt die Fassung, die er gesehen hat (``expected_revision``), und
   der Hash wird vor dem Entscheid aus dem aktuellen Gegenstand neu berechnet (``current_hash``) - sonst 409 «stale».
-* **Nie die anfragende Person** entscheidet (hier, in ``can_decide`` und im Trigger der Migration 3010).
+* **Nie die anfragende Person** entscheidet (hier, in ``can_decide`` und im Trigger der Migration 3020).
 * Zurückweisen und Rückfrage brauchen eine Begründung; der Betrag ist nicht änderbar (E14) - die Person korrigiert
   und reicht eine neue Fassung ein.
 * Kein Verfall (E7): Erinnerung an die Entscheidenden nach 7 Tagen, dann wöchentlich (Loop ``approval_reminders``).

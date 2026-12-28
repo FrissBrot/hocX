@@ -64,6 +64,37 @@
    }
   },
   {
+   "id": "approvals.section",
+   "kind": "action",
+   "route": "/my-tasks",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Freigaben",
+    "en": "Approvals",
+    "fr": "Validations",
+    "it": "Approvazioni"
+   },
+   "hint": {
+    "de": "Anfragen, die auf deinen Entscheid warten (z. B. Auslagen), und der Stand deiner eigenen Anfragen.",
+    "en": "Requests waiting for your decision (e.g. expenses) and the status of your own requests.",
+    "fr": "Demandes qui attendent ta décision (p. ex. frais) et l'état de tes propres demandes.",
+    "it": "Richieste in attesa della tua decisione (ad es. spese) e lo stato delle tue richieste."
+   },
+   "keywords": {
+    "de": "freigaben zu entscheiden freigeben vier augen anfragen genehmigen",
+    "en": "approvals decide approve four eyes requests",
+    "fr": "validations décider valider quatre yeux demandes",
+    "it": "approvazioni decidere approvare quattro occhi richieste"
+   },
+   "docs": {
+    "page": "benutzer/freigaben/",
+    "anchor": null,
+    "title": "Freigaben"
+   }
+  },
+  {
    "id": "protocols",
    "kind": "page",
    "route": "/protocols",

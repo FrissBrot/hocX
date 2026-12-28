@@ -3683,6 +3683,51 @@
    "part": 0
   },
   {
+   "id": "freigaben##0",
+   "page": "benutzer/freigaben/",
+   "anchor": null,
+   "page_title": "Freigaben",
+   "heading": "Freigaben",
+   "text": "Manche Dinge in hocX braucht den Entscheid einer zweiten Person: Wer etwas einreicht, entscheidet nie selbst\ndarüber (Vier-Augen-Prinzip). Alles, was auf deinen Entscheid wartet, und der Stand deiner eigenen Anfragen\nstehen oben in Meine Aufgaben im Bereich Freigaben.",
+   "part": 0
+  },
+  {
+   "id": "freigaben#zu-entscheiden#1",
+   "page": "benutzer/freigaben/",
+   "anchor": "zu-entscheiden",
+   "page_title": "Freigaben",
+   "heading": "Zu entscheiden",
+   "text": "Unter Zu entscheiden siehst du alle offenen Anfragen, die du entscheiden darf, die älteste zuerst.\nWartet eine Anfrage seit mehr als einer Woche, ist sie markiert.\nZusätzlich erscheinen dort die Freigaben, die es schon in den Modulen gibt:\n- Lieferantenrechnungen, wenn im Buch das Vier-Augen-Prinzip eingeschaltet ist und eine andere Person die\n Rechnung erfasst hat,\n- Zeit, die in deinen Projekten eingereicht wurde.\nDiese Zeilen führen mit Im Modul öffnen in das jeweilige Modul; entschieden wird dort wie bisher.",
+   "part": 0
+  },
+  {
+   "id": "freigaben#pruefen#2",
+   "page": "benutzer/freigaben/",
+   "anchor": "pruefen",
+   "page_title": "Freigaben",
+   "heading": "Eine Anfrage prüfen",
+   "text": "Prüfen öffnet die Anfrage rechts. Du siehst den Gegenstand, den Betrag, wer eingereicht hat und den Verlauf.\n- Freigeben gibt die Anfrage frei. Geht es um Geld, fragt hocX zuerst nach deinem zweiten Faktor.\n- Zurückweisen verlangt eine Begründung. Die anfragende Person sieht sie.\n- Rückfrage stellen schickt die Anfrage mit einer Begründung zur Korrektur zurück. Die Person reicht danach\n eine neue Fassung ein; du entscheidest über diese neue Fassung.\nÄndert sich eine Anfrage, während du sie offen hast, meldet hocX «Die Anfrage wurde geändert – bitte die neue\nFassung prüfen.» Entschieden wird immer über die Fassung, die du gesehen hast.",
+   "part": 0
+  },
+  {
+   "id": "freigaben#meine-anfragen#3",
+   "page": "benutzer/freigaben/",
+   "anchor": "meine-anfragen",
+   "page_title": "Freigaben",
+   "heading": "Meine Anfragen",
+   "text": "Unter Meine Anfragen steht der Stand deiner eigenen Anfragen: offen, Rückfrage, freigegeben, zurückgewiesen\noder zurückgezogen. Solange nicht entschieden ist, kannst du eine Anfrage zurückziehen.",
+   "part": 0
+  },
+  {
+   "id": "freigaben#benachrichtigungen#4",
+   "page": "benutzer/freigaben/",
+   "anchor": "benachrichtigungen",
+   "page_title": "Freigaben",
+   "heading": "Benachrichtigungen",
+   "text": "Wer entscheiden darf, erhält eine Mitteilung in der Glocke und per E-Mail (Kategorie Freigaben). Ist nach\n7 Tagen nicht entschieden, erinnert hocX daran, danach jede Woche. Anfragen verfallen nie von selbst. Über deinen\neigenen Entscheid wirst du ebenfalls benachrichtigt. Mitteilungen enthalten nur Art und Betrag, nie Belege oder\nKontoangaben.",
+   "part": 0
+  },
+  {
    "id": "konto##0",
    "page": "benutzer/konto/",
    "anchor": null,

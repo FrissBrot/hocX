@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1405 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 984
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
+- Routen gesamt: 1411 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 987
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 146
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 56
 
@@ -110,6 +110,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/admin/auth/mfa/passkey/start` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `POST /api/admin/auth/mfa/passkey/verify` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `GET /api/admin/auth/session` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
+| `GET /api/approvals/mine` | eigene Anfragen mit Entscheid (nur anfragende Person im eigenen Mandanten, 1.20 K12) |
+| `GET /api/approvals/{approval_id}` | Anfrage-Detail: nur anfragende Person oder wer sie nach dem Recht ihrer Art entscheiden darf, sonst 404 wie fremd (1.20 K12) |
+| `POST /api/approvals/{approval_id}/withdraw` | eigene Anfrage zurückziehen: nur die anfragende Person, sonst 404 wie fremd (1.20 K12) |
 | `DELETE /api/assistant/history` | ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630) |
 | `DELETE /api/assistant/history/{conversation_id}` | eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630) |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
@@ -267,6 +270,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/agenda-items/{item_id}` | meetings.edit |
 | `PATCH /api/agenda-items/{item_id}` | meetings.edit |
 | `POST /api/agenda-items/{item_id}/postpone` | meetings.edit |
+| `GET /api/approvals/mine` | eigene Anfragen mit Entscheid (nur anfragende Person im eigenen Mandanten, 1.20 K12) |
+| `GET /api/approvals/to-decide` | <*svc.decide_permissions()> oder finances.manage oder time.approve |
+| `GET /api/approvals/{approval_id}` | Anfrage-Detail: nur anfragende Person oder wer sie nach dem Recht ihrer Art entscheiden darf, sonst 404 wie fremd (1.20 K12) |
+| `POST /api/approvals/{approval_id}/decide` | <spec.decide_permission> |
+| `POST /api/approvals/{approval_id}/request-changes` | <svc.kind_of(request).decide_permission> |
+| `POST /api/approvals/{approval_id}/withdraw` | eigene Anfrage zurückziehen: nur die anfragende Person, sonst 404 wie fremd (1.20 K12) |
 | `POST /api/assistant/ask` | assistant.use |
 | `POST /api/assistant/ask/stream` | assistant.use |
 | `POST /api/assistant/feedback` | assistant.use |
