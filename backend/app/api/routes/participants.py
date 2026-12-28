@@ -579,7 +579,8 @@ async def _preview_participant_update_impl(  # loop-ok: nur über run_coroutine_
         mapping = tabular_import.parse_column_map(column_map)
         table = await _read_import_table(db, user, file)
         return participant_update_import.preview(
-            db, table, tenant_id=user.current_tenant_id, column_map=mapping, may_contact=can_see_contact_details(user)
+            db, table, tenant_id=user.current_tenant_id, column_map=mapping, may_contact=can_see_contact_details(user),
+            may_access=user.can(P.ACCESS_MANAGE),
         )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
@@ -610,7 +611,7 @@ async def _update_participants_from_import_impl(  # loop-ok: nur über run_corou
         table = await _read_import_table(db, user, file)
         result = participant_update_import.apply(
             db, participant_service, table, tenant_id=user.current_tenant_id, column_map=mapping, actor=user,
-            may_contact=can_see_contact_details(user),
+            may_contact=can_see_contact_details(user), may_access=user.can(P.ACCESS_MANAGE),
         )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
