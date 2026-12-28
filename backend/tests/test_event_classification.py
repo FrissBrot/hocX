@@ -442,3 +442,21 @@ def test_statistics_groups_skip_confidential_events_without_clearance(db):
         db, admin, None, 0, year=secret.event_date.year, protocol_scope=AccessService().protocol_read_scope(db, admin),
     )
     assert {"Adler", "Leitung"} <= {stat.group_name for stat in full.groups_stats}
+
+
+def test_document_list_table_hides_confidential_event_titles_without_clearance(db):
+    """Dokument-Baustein «Liste»: Termin-Spalte nennt keinen Titel über der Clearance der Person."""
+    from app.documents.context import BuildContext
+    from app.documents.providers.lists import list_table
+    from tests.factories import make_list_definition, make_list_entry
+
+    tenant, internal, secret = _org(db)
+    definition = make_list_definition(db, tenant.id, first_title="Notiz", second_title="Anlass", second_type="event")
+    make_list_entry(db, definition.id, sort_index=10, values={"k1": {"text_value": "A"}, "k2": {"event_id": secret.id}})
+    make_list_entry(db, definition.id, sort_index=20, values={"k1": {"text_value": "B"}, "k2": {"event_id": internal.id}})
+    writer = make_current_user(tenant.id, "writer")
+    ctx = BuildContext(db=db, tenant_id=tenant.id, language="de", user=writer)
+    table = list_table(ctx, definition.id, {})
+    flat = repr(table)
+    assert "Sommerlager" in flat
+    assert "Personalgespräch" not in flat
