@@ -298,6 +298,10 @@
       "title": "{count, plural, one {Neue Abgabe zu «{title}»} other {Neue Abgaben zu «{title}»}}",
       "confidential": "Neue Abgaben (vertraulich)",
       "sub": "Ansehen unter «Abgaben»."
+    },
+    "time_week_open": {
+      "title": "{open, plural, one {Woche vom {week} noch nicht eingereicht: # Eintrag offen} other {Woche vom {week} noch nicht eingereicht: # Einträge offen}}",
+      "sub": "Prüfe die Einträge unter «Zeit» und reiche die Woche ein."
     }
   }
 }

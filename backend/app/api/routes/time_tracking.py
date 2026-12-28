@@ -12,6 +12,7 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -98,30 +99,60 @@ def _sees_base_rates(user: CurrentUser) -> bool:
 @router.get("/time/settings", response_model=sch.TimeSettingsRead)
 def get_time_settings(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _read_access(user)
-    row = svc.settings_for(db, user.current_tenant_id)
-    return sch.TimeSettingsRead(rounding_unit=row.rounding_unit, lock_version=row.lock_version)
+    return _settings_read(svc.settings_for(db, user.current_tenant_id))
+
+
+def _settings_read(row) -> sch.TimeSettingsRead:
+    return sch.TimeSettingsRead(rounding_unit=row.rounding_unit, text_required=bool(row.text_required),
+                                week_reminder=bool(row.week_reminder), lock_version=row.lock_version)
 
 
 @router.put("/time/settings", response_model=sch.TimeSettingsRead)
 def update_time_settings(payload: sch.TimeSettingsUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Rundungseinheit (15 oder 6 Minuten, Entscheid 2). Wirkt nur auf neu gespeicherte Einträge."""
+    """Rundungseinheit (15 oder 6 Minuten, Entscheid 2; wirkt nur auf neu gespeicherte Einträge), «Text ist Pflicht»
+    und Wochen-Erinnerung (Montag 07:00 für die Vorwoche). Nur übergebene Felder."""
     _manage_access(user)
     try:
-        row = svc.update_settings(db, user, rounding_unit=payload.rounding_unit, lock_version=payload.lock_version)
+        row = svc.update_settings(db, user, lock_version=payload.lock_version, rounding_unit=payload.rounding_unit,
+                                  text_required=payload.text_required, week_reminder=payload.week_reminder)
     except svc.TimeError as exc:
         # Geprüft vor jedem Schreiben: nichts zurückzurollen
         raise _error(exc) from exc
     _commit(db, "Settings could not be saved")
-    return sch.TimeSettingsRead(rounding_unit=row.rounding_unit, lock_version=row.lock_version)
+    return _settings_read(row)
 
 
 # ── Tätigkeiten und Sätze ────────────────────────────────────────────────
 
 
-def _activity_read(row: ActivityType, *, with_rate: bool) -> sch.ActivityRead:
+def _accounts(db: Session, tenant_id: int, rows) -> dict[int, sch.ActivityAccountRead]:
+    """Ertragskonten der Tätigkeiten (Nummer, Name, Buch) - mandantenscharf."""
+    from app.models.entities import FinanceBook, LedgerAccount
+
+    ids = {row.income_account_id for row in rows if row.income_account_id is not None}
+    if not ids:
+        return {}
+    result = {}
+    for account, book_public_id in db.execute(select(LedgerAccount, FinanceBook.public_id).outerjoin(
+            FinanceBook, FinanceBook.id == LedgerAccount.book_id).where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.id.in_(ids))):
+        result[account.id] = sch.ActivityAccountRead(id=account.public_id, number=account.number, name=account.name,
+                                                     book_id=book_public_id)
+    return result
+
+
+def _activity_read(row: ActivityType, *, with_rate: bool, accounts: dict | None = None) -> sch.ActivityRead:
+    account = (accounts or {}).get(row.income_account_id) if with_rate and row.income_account_id is not None else None
     return sch.ActivityRead(id=row.public_id, name=row.name, billable_default=row.billable_default,
-                            rate_rappen=row.rate_rappen if with_rate else None, sort_index=row.sort_index,
+                            rate_rappen=row.rate_rappen if with_rate else None, income_account=account,
+                            has_income_account=with_rate and row.income_account_id is not None, sort_index=row.sort_index,
                             archived_at=row.archived_at, lock_version=row.lock_version)
+
+
+def _account_write_access(user: CurrentUser, changes: dict) -> None:
+    """Ertragskonto wählen verlangt zusätzlich das Leserecht Finanzen (Kontenplan); Satz und Name bleiben bei
+    «Zeiterfassung einrichten»."""
+    if "income_account_id" in changes:
+        require_permission(user, P.FINANCES_READ)
 
 
 def _activity_or_404(db: Session, user: CurrentUser, activity_id: uuid.UUID) -> ActivityType:
@@ -137,12 +168,16 @@ def list_activities(include_archived: bool = Query(default=False), db: Session =
     """Tätigkeiten; den Grundsatz sehen nur «Alle Zeiten ansehen» und die Einrichtung."""
     _read_access(user)
     with_rate = _sees_base_rates(user)
-    return [_activity_read(row, with_rate=with_rate) for row in svc.list_activities(db, user.current_tenant_id, include_archived=include_archived)]
+    rows = svc.list_activities(db, user.current_tenant_id, include_archived=include_archived)
+    # Konto (Nummer, Name, Buch) nur mit Leserecht Finanzen - sonst nur «Konto hinterlegt» ohne Einzelheiten
+    accounts = _accounts(db, user.current_tenant_id, rows) if with_rate and user.can(P.FINANCES_READ) else {}
+    return [_activity_read(row, with_rate=with_rate, accounts=accounts) for row in rows]
 
 
 @router.post("/time/activities", response_model=sch.ActivityRead, status_code=201)
 def create_activity(payload: sch.ActivityCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _manage_access(user)
+    _account_write_access(user, payload.changes())
     try:
         row = svc.create_activity(db, user, payload.changes())
     except svc.TimeError as exc:
@@ -150,18 +185,19 @@ def create_activity(payload: sch.ActivityCreate, db: Session = Depends(get_db), 
         raise _error(exc) from exc
     _commit(db, "Activity could not be saved")
     db.refresh(row)
-    return _activity_read(row, with_rate=True)
+    return _activity_read(row, with_rate=True, accounts=_accounts(db, user.current_tenant_id, [row]) if user.can(P.FINANCES_READ) else {})
 
 
 @router.put("/time/activities/{activity_id}", response_model=sch.ActivityRead)
 def update_activity(activity_id: uuid.UUID, payload: sch.ActivityUpdate, db: Session = Depends(get_db),
                     user: CurrentUser = Depends(get_current_user)):
     _manage_access(user)
+    _account_write_access(user, payload.changes())
     row = _activity_or_404(db, user, activity_id)
     _atomic(db, lambda: svc.update_activity(db, user, row, values=payload.changes(), lock_version=payload.lock_version))
     _commit(db, "Activity could not be saved")
     db.refresh(row)
-    return _activity_read(row, with_rate=True)
+    return _activity_read(row, with_rate=True, accounts=_accounts(db, user.current_tenant_id, [row]) if user.can(P.FINANCES_READ) else {})
 
 
 @router.post("/time/activities/{activity_id}/archive", response_model=sch.ActivityRead)

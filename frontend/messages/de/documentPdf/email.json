@@ -92,7 +92,8 @@
       "setup": "Einrichtung",
       "nonprofit": "Nonprofit",
       "events": "Termine",
-      "confidential": "Vertraulich"
+      "confidential": "Vertraulich",
+      "time": "Zeiterfassung"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -122,7 +123,8 @@
       "adminActionAlert": "Sensible Plattform-Aktion",
       "eventsDeclined": "Neue Abmeldungen",
       "eventsRescheduled": "Termin verschoben",
-      "confidential": "Neue Mitteilung"
+      "confidential": "Neue Mitteilung",
+      "timeWeek": "Woche noch nicht eingereicht"
     },
     "weekday": {
       "0": "Montag",

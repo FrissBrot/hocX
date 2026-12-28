@@ -20,7 +20,7 @@ from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
 from app.services import tenant_locale
 from app.notifications import is_deferred
-from app.notifications import account, claude, cloud_import, delivery_status, email_transport, events, exports, fines, integrations, mail_logo, meetings, platform, setup, submissions, todos
+from app.notifications import account, claude, cloud_import, delivery_status, email_transport, events, exports, fines, integrations, mail_logo, meetings, platform, setup, submissions, time_reminders, todos
 from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS, base_group
 from app.services import notification_classification
 from app.notifications.render import Brand, render, render_confidential
@@ -84,6 +84,8 @@ ITEM_LOADERS = {
     "meeting.invitation": meetings.items_for,
     "meeting.protocol": meetings.items_for,
     "submission.received": submissions.received_items_for,
+    # Zeiterfassung (1.19): Woche nicht eingereicht
+    "time.week_open": time_reminders.items_for,
 }
 
 

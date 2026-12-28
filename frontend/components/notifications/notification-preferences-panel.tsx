@@ -24,6 +24,7 @@ const GROUP_OF: Record<string, GroupKey> = {
   events: "tasks",
   event_reminders: "tasks",
   meeting_mail: "tasks",
+  time_reminders: "tasks",
   submission_changes: "submissions",
   submission_arrivals: "submissions",
   exports: "submissions",
