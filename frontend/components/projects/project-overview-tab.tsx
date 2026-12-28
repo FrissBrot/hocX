@@ -7,16 +7,27 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatTile } from "@/components/ui/stat-tile";
+import { swissTodayIso } from "@/lib/submissions/outstanding";
 import { formatDate } from "@/lib/utils/format";
 
 import { TrafficLightBadge } from "./project-labels";
 import { itemHref } from "./project-links";
-import type { ProjectOverview, ProjectRead, ProjectTab, ProjectTrafficReason } from "./types";
+import type { ProjectLinkedItem, ProjectOverview, ProjectRead, ProjectTab, ProjectTrafficReason } from "./types";
 
 /** Minuten als Stunden mit höchstens zwei Nachkommastellen («73.5»). */
 export function hoursLabel(minutes: number): string {
   return String(Math.round((minutes / 60) * 100) / 100);
 }
+
+/** Stand eines Meilensteins: erledigt, überfällig (offen und Fälligkeit vorbei), fällig (mit Datum) oder offen. */
+export function milestoneState(item: Pick<ProjectLinkedItem, "status" | "date">, today: string): "done" | "cancelled" | "overdue" | "due" | "open" {
+  if (item.status === "done") return "done";
+  if (item.status === "cancelled") return "cancelled";
+  if (item.date && item.date < today) return "overdue";
+  return item.date ? "due" : "open";
+}
+
+const MILESTONE_VARIANT = { done: "success", cancelled: "neutral", overdue: "danger", due: "info", open: "neutral" } as const;
 
 /**
  * Projektakte, Reiter «Übersicht» (Brief 65): Ampel mit Gründen (je ein Link in den passenden Reiter),
@@ -40,6 +51,7 @@ export function ProjectOverviewTab({
   const reasonText = (reason: ProjectTrafficReason) =>
     t(`light.reason.${reason.code}`, { count: reason.count ?? 0, percent: reason.percent ?? 0, days: reason.days ?? 0 });
   const nextEvent = overview.next_events[0] ?? null;
+  const today = swissTodayIso();
 
   return (
     <div className="project-overview">
@@ -95,6 +107,25 @@ export function ProjectOverviewTab({
           </StatTile>
         ) : null}
       </div>
+
+      {overview.milestones?.length ? (
+        <section className="panel project-card" aria-labelledby="project-milestones-title">
+          <h2 className="project-section-title" id="project-milestones-title">{t("overview.milestones")}</h2>
+          <ol className="project-milestones">
+            {overview.milestones.map((item) => {
+              const state = milestoneState(item, today);
+              return (
+                <li key={item.id} className={`project-milestone project-milestone-${state}`}>
+                  <span className="project-milestone-dot" aria-hidden="true" />
+                  <Link href={itemHref(item) as Route}>{item.title}</Link>
+                  {item.date ? <span className="muted num">{formatDate(item.date)}</span> : null}
+                  <Badge variant={MILESTONE_VARIANT[state]}>{t(`overview.milestoneState.${state}`)}</Badge>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null}
 
       {visibleTotal === 0 && !overview.truncated ? (
         <EmptyState

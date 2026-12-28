@@ -49,7 +49,15 @@ async function showOwnPhotos(page: Page, stem: string) {
 
 /** Vorschau-Knopf einer Kachel, die vollständig im Viewport liegt (möglichst mittig). */
 async function visibleTile(page: Page): Promise<{ preview: Locator; name: string }> {
-  const name = await page.evaluate(() => {
+  // Die Zeitleiste ist virtualisiert: nach einem Scrollen bzw. Schliessen der Ansicht rendern die Zeilen
+  // im Viewport erst im nächsten Frame - bis dahin gibt es keine vollständig sichtbare Kachel (CI #791).
+  let name = "";
+  await expect.poll(async () => (name = await centeredTileName(page)), { timeout: 15_000 }).not.toBe("");
+  return { preview: tileFor(page, name), name };
+}
+
+async function centeredTileName(page: Page): Promise<string> {
+  return page.evaluate(() => {
     const height = window.innerHeight;
     const tiles = [...document.querySelectorAll<HTMLElement>(".photo-tile")].filter((tile) => {
       const rect = tile.querySelector(".photo-tile-preview")!.getBoundingClientRect();
@@ -59,8 +67,6 @@ async function visibleTile(page: Page): Promise<{ preview: Locator; name: string
     const label = tiles[0]?.querySelector(".photo-tile-select")?.getAttribute("aria-label") ?? "";
     return label.replace(/ auswählen$/, "");
   });
-  expect(name).not.toBe("");
-  return { preview: tileFor(page, name), name };
 }
 
 function tileFor(page: Page, name: string): Locator {

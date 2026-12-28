@@ -57,7 +57,7 @@ MAX_NUMBER = 999_999_999
 MAX_BUDGET_MINUTES = 100_000_000
 MAX_BUDGET_RAPPEN = 99_999_999_999_999
 MAX_TAGS = 20
-MAX_LENGTH = {"title": 200, "location": 200, "description": 4000, "reason": 1000, "type_name": 100, "tag": 40}
+MAX_LENGTH = {"title": 200, "location": 200, "description": 4000, "reason": 1000, "type_name": 100, "tag": 40, "note": 4000}
 
 
 class ProjectError(ValueError):
@@ -612,7 +612,7 @@ def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, rea
     eingefroren: Felder und Verknüpfungen erst nach dem Wiederöffnen änderbar."""
     ensure_can_edit(user, project)
     # Sperre vor dem Zählen offener Zeit: gleichzeitiges Erfassen (time_service sperrt das Projekt FOR SHARE) wartet
-    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2450)
+    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2470)
     from app.documents.locking import lock_row
 
     project = lock_row(db, project)
@@ -816,6 +816,9 @@ def set_link(db: Session, user: CurrentUser, project: Project, kind: str, item_i
         if current != project.id:
             return False
         row.project_id = None
+    if kind == "todo":
+        # Meilenstein gilt nur im Projekt: Lösen oder Umhängen nimmt die Markierung weg
+        row.is_milestone = False
     db.flush()
     _audit(db, "linked" if linked else "unlinked", user, project,
            {"kind": kind, "item_id": str(item_public_id(kind, row)), **({"moved_from": current} if linked and current else {})})
@@ -832,6 +835,26 @@ class LinkedItem:
     status: str | None = None
     classification: int | None = None
     writable: bool = False
+    # Pendenz als Meilenstein markiert (1.19, Migration 2470)
+    milestone: bool = False
+
+
+def set_milestone(db: Session, user: CurrentUser, project: Project, todo_id: uuid.UUID, value: bool) -> bool:
+    """Pendenz des Projekts als Meilenstein markieren bzw. die Markierung entfernen (Briefs 65/66). Wie Verknüpfen:
+    Projekt offen, Schreibrecht an der Pendenz, Pendenz gehört zu diesem Projekt; unbekannte, fremde und nicht
+    beschreibbare Pendenzen ergeben dieselbe 404. Gibt zurück, ob sich etwas geändert hat."""
+    _require_editable(project)
+    row = _load_item(db, user.current_tenant_id, "todo", todo_id)
+    if row is None or row.project_id != project.id or not _Readers(db, user).can_write("todo", row):
+        raise ProjectError("link_item_not_found", field="item_id", status=404)
+    if _todo_of_closed_protocol(db, row):
+        raise ProjectError("link_item_frozen", status=409)
+    if bool(row.is_milestone) == value:
+        return False
+    row.is_milestone = value
+    db.flush()
+    _audit(db, "milestone_set" if value else "milestone_cleared", user, project, {"kind": "todo", "item_id": str(row.public_id)})
+    return True
 
 
 def _item_status(db: Session, kind: str, row: Any, todo_codes: dict[int, str]) -> str | None:
@@ -883,7 +906,7 @@ def list_links(db: Session, user: CurrentUser, project: Project, kind: str) -> t
             items.append(LinkedItem(kind=kind, id=item_public_id(kind, row), title=str(getattr(row, spec.title_attr) or ""),
                                     date=getattr(row, spec.date_attr) if spec.date_attr else None,
                                     status=_item_status(db, kind, row, todo_codes), classification=level,
-                                    writable=editable))
+                                    writable=editable, milestone=kind == "todo" and bool(row.is_milestone)))
         if truncated or len(rows) < page:
             break
         offset += page
@@ -946,4 +969,17 @@ def person_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any
         rows.append({"number": project.number, "title": project.title, "role": role, "status": project.status,
                      "start_date": project.start_date, "end_date": project.end_date})
     return rows
+
+
+def note_person_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any]]:
+    """Für die Auskunft einer Person: Notizen, die sie in Projektakten geschrieben hat (Migration 2470)."""
+    from app.models.project_entities import ProjectNote
+
+    rows = db.execute(
+        select(ProjectNote.created_at, ProjectNote.body, Project.number, Project.title)
+        .join(Project, (Project.id == ProjectNote.project_id) & (Project.tenant_id == ProjectNote.tenant_id))
+        .where(ProjectNote.tenant_id == tenant_id, ProjectNote.author_user_id == user_id)
+        .order_by(ProjectNote.created_at, ProjectNote.id)
+    ).all()
+    return [{"created_at": row.created_at, "project": f"PR-{row.number} · {row.title}", "text": row.body} for row in rows]
 

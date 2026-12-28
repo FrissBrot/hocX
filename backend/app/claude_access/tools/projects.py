@@ -198,14 +198,15 @@ def _cost_center(db, principal: ToolContext, masker, project_id: int) -> list[di
     permission=P.PROJECTS_READ, input_model=ProjectGetInput, features=("projects",),
     description=(
         "Ein Projekt (project_id aus projects_list) mit Art, Status, Zeitraum, Leitung (Platzhalter), Beschreibung und "
-        "den verknüpften Terminen, Protokollen, Pendenzen (offen/erledigt) und Dateien, soweit die Person sie sieht; "
+        "den verknüpften Terminen, Protokollen, Pendenzen (offen/erledigt, Meilensteine markiert) und Dateien, soweit die Person sie sieht; "
         "Anzahlen in zahlen. Mit Leserecht Finanzen und eingeschalteten Finanzzahlen zusätzlich die Kostenstelle "
         "(Budget, Ist, Ergebnis, Rest je Buch) - Beträge als [Betrag n], von hocX gerechnet."
     ),
     assistant_description=(
         "Alles zu einem Projekt (project_id aus projects_list): verknüpfte Termine, Protokolle, Pendenzen mit Status, "
-        "Dateien; Anzahlen in zahlen (pendenzen_offen, pendenzen_erledigt, termine_kommend …). Für «was ist beim Projekt "
-        "X noch offen», «welche Termine hat das Lager», «Budget vom Lager» (Block kostenstelle, Beträge als [Betrag n] "
+        "Dateien; Pendenzen mit meilenstein=true sind Meilensteine; Anzahlen in zahlen (pendenzen_offen, pendenzen_erledigt, "
+        "meilensteine_offen, meilensteine_ueberfaellig, termine_kommend …). Für «was ist beim Projekt "
+        "X noch offen», «welche Meilensteine hat das Projekt», «welche Termine hat das Lager», «Budget vom Lager» (Block kostenstelle, Beträge als [Betrag n] "
         "unverändert übernehmen; fehlt er, sind Finanzzahlen für diese Person nicht freigegeben)."
     ),
 )
@@ -233,6 +234,10 @@ def project_get(db, principal: ToolContext, args: ProjectGetInput) -> Output:
             open_items = [entry for entry in shown if entry.status in _OPEN_TODO]
             numbers["pendenzen_offen"] = len(open_items)
             numbers["pendenzen_erledigt"] = sum(1 for entry in shown if entry.status == "done")
+            # Meilensteine (1.19): offene und erledigte; überfällig rechnet hocX (Fälligkeit vor heute, noch offen)
+            numbers["meilensteine"] = sum(1 for entry in shown if entry.milestone)
+            numbers["meilensteine_offen"] = sum(1 for entry in open_items if entry.milestone)
+            numbers["meilensteine_ueberfaellig"] = sum(1 for entry in open_items if entry.milestone and entry.day is not None and entry.day < today)
             # Offene zuerst (die Frage ist meist «was ist noch offen»)
             shown = open_items + [entry for entry in shown if entry.status not in _OPEN_TODO]
         elif area == "events":
@@ -249,6 +254,7 @@ def project_get(db, principal: ToolContext, args: ProjectGetInput) -> Output:
         linked[key] = [
             {"id": str(entry.public_id), "titel": masked(masker, entry.title), "datum": entry.day.isoformat() if entry.day else None,
              **({"status": _TODO_TEXT.get(entry.status or "", entry.status)} if area == "todos" else {}),
+             **({"meilenstein": True} if area == "todos" and entry.milestone else {}),
              **({"abgesagt": True} if area == "events" and entry.status == "abgesagt" else {})}
             for entry in shown[:limit]
         ]

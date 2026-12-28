@@ -156,6 +156,8 @@ class Linked:
     title: str
     day: date | None
     status: str | None = None
+    # Pendenz als Meilenstein markiert (1.19, Migration 2470)
+    milestone: bool = False
 
 
 @dataclass
@@ -198,11 +200,11 @@ def linked(db: Session, principal: ToolContext, project_id: int, area: str) -> L
                           .where(Protocol.public_id.in_(ids)).order_by(Protocol.protocol_date.desc().nulls_last(), Protocol.id.desc()))
         items = [Linked(area, row.public_id, row.title or row.protocol_number or "", row.protocol_date) for row in rows]
     elif area == "todos":
-        rows = db.execute(select(ProtocolTodo.public_id, ProtocolTodo.task, ProtocolTodo.due_date, TodoStatus.code)
+        rows = db.execute(select(ProtocolTodo.public_id, ProtocolTodo.task, ProtocolTodo.due_date, TodoStatus.code, ProtocolTodo.is_milestone)
                           .outerjoin(TodoStatus, TodoStatus.id == ProtocolTodo.todo_status_id)
                           .where(ProtocolTodo.public_id.in_(ids))
                           .order_by(ProtocolTodo.due_date.asc().nulls_last(), ProtocolTodo.id))
-        items = [Linked(area, row.public_id, row.task or "", row.due_date, row.code) for row in rows]
+        items = [Linked(area, row.public_id, row.task or "", row.due_date, row.code, bool(row.is_milestone)) for row in rows]
     else:
         rows = db.execute(select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at)
                           .where(StoredFile.public_id.in_(ids)).order_by(StoredFile.created_at.desc(), StoredFile.id.desc()))

@@ -500,7 +500,7 @@ def list_project_links(
 
 def _linked(item: projects.LinkedItem) -> sch.LinkedItemRead:
     return sch.LinkedItemRead(kind=item.kind, id=item.id, title=item.title, date=item.date, status=item.status,
-                              classification=item.classification, writable=item.writable)
+                              classification=item.classification, writable=item.writable, milestone=item.milestone)
 
 
 # ── Projektakte (P2/P4) ──────────────────────────────────────────────────
@@ -520,6 +520,7 @@ def project_overview(project_id: uuid.UUID, db: Session = Depends(get_db), user:
             sch.TrafficReasonRead(code=r.code, level=r.level, tab=r.tab, count=r.count, percent=r.percent, days=r.days)
             for r in result.light.reasons
         ]),
+        milestones=[_linked(item) for item in result.milestones],
     )
 
 
@@ -598,4 +599,72 @@ def unlink_project_item(
     user: CurrentUser = Depends(get_current_user),
 ):
     _set_link(db, user, project_id, kind, item_id, linked=False)
+    return Response(status_code=204)
+
+
+# ── Meilensteine und Notizen (Briefs 65/66, Migration 2470) ────────────
+
+
+@router.put("/projects/{project_id}/milestones/{todo_id}", status_code=204)
+def set_project_milestone(
+    project_id: uuid.UUID, todo_id: uuid.UUID, payload: sch.ProjectMilestoneUpdate, db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Pendenz des Projekts als Meilenstein markieren/entfernen: Schreibrecht an der Pendenz, Projekt offen (wie
+    Verknüpfen; projects.manage nicht nötig)."""
+    _link_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        projects.set_milestone(db, user, project, todo_id, payload.is_milestone)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Milestone could not be saved")
+    return Response(status_code=204)
+
+
+def _note(entry: akte.NoteEntry) -> sch.ProjectNoteRead:
+    return sch.ProjectNoteRead(id=entry.id, body=entry.body, author_name=entry.author_name, created_at=entry.created_at,
+                               can_delete=entry.can_delete)
+
+
+@router.get("/projects/{project_id}/notes", response_model=sch.ProjectNotesRead)
+def list_project_notes(project_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Notizen der Akte (Reiter «Verlauf»): sieht, wer das Projekt sieht."""
+    _read_access(user)
+    project = _project_or_404(db, user, project_id)
+    return sch.ProjectNotesRead(items=[_note(entry) for entry in akte.notes(db, user, project)],
+                                can_add=user.has_feature(F.PROJECTS, write=True) and akte.may_add_note(user, project))
+
+
+@router.post("/projects/{project_id}/notes", response_model=sch.ProjectNoteRead, status_code=201)
+def add_project_note(
+    project_id: uuid.UUID, payload: sch.ProjectNoteCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Notiz hinzufügen: wer das Projekt bearbeiten darf (projects.manage oder Leitung/Stellvertretung), Projekt offen."""
+    _edit_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        note = akte.add_note(db, user, project, payload.body)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Note could not be saved")
+    entry = next(item for item in akte.notes(db, user, project) if item.id == note.public_id)
+    return _note(entry)
+
+
+@router.delete("/projects/{project_id}/notes/{note_id}", status_code=204)
+def delete_project_note(
+    project_id: uuid.UUID, note_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Eigene Notiz löschen (oder jede mit projects.manage), Projekt offen."""
+    _edit_access(user)
+    project = _project_or_404(db, user, project_id)
+    try:
+        akte.delete_note(db, user, project, note_id)
+    except projects.ProjectError as exc:
+        # Geprüft vor jedem Schreiben: nichts zurückzurollen
+        raise _error(exc) from exc
+    _commit(db, "Note could not be deleted")
     return Response(status_code=204)

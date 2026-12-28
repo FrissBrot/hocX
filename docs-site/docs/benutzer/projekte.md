@@ -69,11 +69,27 @@ Einträge des Projekts. Mit **Bestehende zuordnen** wählst du Einträge aus, di
 ein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im
 Zeilen-Menü löst **Vom Projekt lösen** die Zuordnung, der Eintrag selbst bleibt bestehen.
 
+### Meilensteine {#meilensteine}
+
+Im Reiter **Pendenzen** markierst du eine Pendenz im Zeilen-Menü mit **Als Meilenstein markieren**
+(mit Bearbeitungsrecht an der Pendenz und solange das Projekt offen ist); **Meilenstein entfernen**
+nimmt die Markierung weg. Gibt es Meilensteine, teilt sich die Liste in **Meilensteine** und
+**Übrige**. Die **Übersicht** zeigt die Meilensteine nach Fälligkeit mit dem Stand **Erledigt**,
+**Überfällig**, **Fällig** oder **Offen**. Wird eine Pendenz vom Projekt gelöst, verliert sie die
+Markierung.
+
 ### Verlauf {#verlauf}
 
 Der **Verlauf** zeigt, wer wann was am Projekt geändert hat: angelegt, geändert (mit den Feldnamen),
-Status, abgeschlossen, wiedereröffnet sowie zugeordnete und gelöste Einträge – letztere nur, wenn du
-den Eintrag sehen darfst.
+Status, abgeschlossen, wiedereröffnet, gesetzte und entfernte Meilensteine sowie zugeordnete und
+gelöste Einträge – letztere nur, wenn du den Eintrag sehen darfst.
+
+Dazu kommen **Notizen**: Wer das Projekt bearbeiten darf (Projekte verwalten, Leitung oder
+Stellvertretung), hält oben unter **Notiz** fest, was besprochen wurde, und speichert mit
+**Notiz hinzufügen**. Notizen sieht, wer das Projekt sieht. Die eigene Notiz löschst du im Menü der
+Zeile mit **Notiz löschen** (mit «Projekte verwalten» jede). Im abgeschlossenen Projekt bleiben
+Notizen nur lesbar. Mit **Alles**, **Notizen** und **Änderungen** filterst du die Zeitleiste.
+Notizen gehen nicht an den Assistenten.
 
 ### Finanzen {#finanzen}
 

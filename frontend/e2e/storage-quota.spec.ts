@@ -1,13 +1,15 @@
 import { test, expect, request as playwrightRequest } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
-
-// Eigener Passkey dieser Spec (auth.ts, platformAdminSpecPasskeys): ein geteilter Signaturzähler
-// über parallele Worker sperrt den Passkey als möglichen Klon.
-const passkeyFile = platformAdminSpecPasskeyFile("storage-quota");
-import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
+import { authFiles } from "./auth";
 import { uniquePng } from "./unique-fixture";
+
+// Fester, nicht buchbarer Plan, bei jedem Lauf per PUT neu gesetzt und danach stehen gelassen (wie
+// nonprofit.spec.ts). Früher je Lauf ein neuer Plan, im finally per Passkey-Bestätigung gelöscht: die
+// Step-up-Starts des Plattform-Admins sind je Shard auf 30 je 10 min begrenzt (admin_mfa_service),
+// und am Ende von e2e-shard 4 war das Budget aufgebraucht - das Aufräumen wartete dann 6 × 20 s
+// und lief in das Test-Timeout (#782, #787), obwohl die Prüfung selbst grün war.
+const QUOTA_PLAN_CODE = "e2e_quota";
 
 // Storage-quota enforcement (audit fix, 2026-09-17): Tenant.storage_quota_bytes has been
 // computed and *displayed* everywhere (the Speicher page, "Kontingent überschritten") for a
@@ -26,7 +28,7 @@ test("rejects a gallery upload once the tenant's plan storage quota is exceeded"
   const adminApi = await playwrightRequest.newContext({
     baseURL: process.env.PLAYWRIGHT_BASE_URL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: adminOrigin },
   });
-  const planCode = `e2e_quota_${Date.now()}`;
+  const planCode = QUOTA_PLAN_CODE;
   let tenantId: string | undefined;
   let originalSubscription: Record<string, unknown> | undefined;
   try {
@@ -90,18 +92,6 @@ test("rejects a gallery upload once the tenant's plan storage quota is exceeded"
     // spec (and the shared demo tenant itself) that uploads anything here afterward.
     if (tenantId && originalSubscription) {
       await adminApi.patch(`/api/admin/tenants/${tenantId}/subscription`, { data: originalSubscription }).catch(() => {});
-    }
-    // Plan löschen braucht seit der Admin-Abschottung eine Passkey-Bestätigung (Zweck
-    // catalog-change, backend app/core/admin_step_up.py) - wie in auth.setup.ts mit dem
-    // Software-Passkey des Plattform-Admins (Zähler danach speichern).
-    const adminPasskey = await SoftPasskey.load(passkeyFile);
-    if (adminPasskey) {
-      const path = `/api/admin/plans/${planCode}`;
-      const removed = await stepUpHeaders(adminApi, adminPasskey, adminOrigin, "catalog-change", "DELETE", path)
-        .then((headers) => adminApi.delete(path, { headers }))
-        .catch(() => null);
-      await adminPasskey.save(passkeyFile);
-      expect.soft(removed?.status(), "Temporärer Plan wurde nicht gelöscht").toBe(204);
     }
     await writerApi.dispose();
     await adminApi.dispose();

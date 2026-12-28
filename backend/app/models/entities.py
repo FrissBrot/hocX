@@ -2342,6 +2342,8 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     due_is_own: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Meilenstein der Projektakte (1.19, Migration 2470): nur an Pendenzen eines Projekts setzbar
+    is_milestone: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 
 
 class ProtocolTodoAssignee(Base):

@@ -22,7 +22,7 @@ class Changes(BaseModel):
 
 class TimeSettingsRead(BaseModel):
     rounding_unit: int
-    # «Text ist Pflicht» und Erinnerung Montag 07:00 für die Vorwoche (Migration 2450)
+    # «Text ist Pflicht» und Erinnerung Montag 07:00 für die Vorwoche (Migration 2470)
     text_required: bool = False
     week_reminder: bool = True
     lock_version: int
