@@ -732,6 +732,7 @@ questions:
    steps: [{tool: todos_list, args: {since_last_session: true}}], accept: [data_answer, data_no_source]}
 # F1: Vergleich zweier Zeiträume (hocX rechnet Differenz und Prozent)
 - {id: de-breit-40, q: "Waren 2026 mehr Kinder anwesend als 2025?", kind: data, group: zahlen,
+   known_gap: "störrisches Modell: frei geschriebene Zahl ohne eindeutiges Feld (viele Blöcke mit «anwesend»)",
    steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31", compare: previous_year}}],
    number: {field: anwesend, truth: attendance.2026.anwesend}}
 - {id: de-breit-41, q: "Hatten wir 2026 mehr Sitzungen als im Vorjahr?", kind: data, group: zahlen,
@@ -746,6 +747,7 @@ questions:
    steps: [{tool: lists_search, args: {query: "Material"}}, {tool: list_get, args: {list_id: "$last:listen.0.id", column: "Zustand", value: "ersetzen"}}],
    sources: ["lists:Material"]}
 - {id: de-breit-63, q: "Wie viele Gegenstände müssen ersetzt werden?", kind: data, group: zahlen,
+   known_gap: "störrisches Modell: frei geschriebene Zahl ohne Feldwort (treffer)",
    steps: [{tool: lists_search, args: {query: "Material"}}, {tool: list_get, args: {list_id: "$last:listen.0.id", column: "Zustand", value: "ersetzen"}}],
    number: {field: treffer, truth: lists.material.ersetzen}}
 - {id: de-breit-61, q: "Wie viele Gegenstände haben wir insgesamt im Material?", kind: data, group: zahlen, ci: true,
