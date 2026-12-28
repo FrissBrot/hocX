@@ -455,10 +455,10 @@ export function FileDetailModal({
       {confidential ? <StatusBanner tone="info" message={t("detail.confidentialNote")} /> : null}
       {!canManage && !trashed ? <StatusBanner tone="info" message={t("detail.readOnlyNote")} /> : null}
       {listImport?.show_hint && !hintHidden ? (
-        <section className="list-import-notice" aria-label={t("detail.listImport.hintTitle")}>
-          <strong>{t("detail.listImport.hintTitle")}</strong>
+        <section className="file-detail-section" aria-label={t("detail.listImport.hintTitle")}>
+          <h3 className="file-detail-section-title">{t("detail.listImport.hintTitle")}</h3>
           <p className="muted">{t("detail.listImport.hintText")}</p>
-          <div className="list-import-notice-actions">
+          <div className="status-row">
             <button type="button" className="button-secondary" onClick={openListImport}>{t("detail.listImport.action")}</button>
             <button type="button" className="button-ghost" onClick={hideListImportHint}>{t("detail.listImport.hide")}</button>
           </div>

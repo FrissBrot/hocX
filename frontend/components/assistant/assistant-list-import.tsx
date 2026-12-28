@@ -204,10 +204,10 @@ export function StoredFilePicker({ open, onClose, onPick }: { open: boolean; onC
         <SearchInput value={query} onChange={setQuery} placeholder={t("search")} aria-label={t("search")} />
         {failed ? <p className="muted">{t("failed")}</p> : null}
         {items && !items.length ? <p className="muted">{t("empty")}</p> : null}
-        <ul className="assistant-file-picker">
+        <ul className="assistant-examples">
           {(items ?? []).map((file) => (
             <li key={file.id}>
-              <button type="button" className="assistant-file-picker-item" onClick={() => onPick({ id: file.id, name: file.original_name })}>
+              <button type="button" className="assistant-example" onClick={() => onPick({ id: file.id, name: file.original_name })}>
                 <span>{file.original_name}</span>
                 <span className="muted assistant-small">{formatDate(file.created_at)}</span>
               </button>
