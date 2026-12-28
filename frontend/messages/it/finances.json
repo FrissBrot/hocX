@@ -1754,7 +1754,13 @@
       "timesheetFile": "Rapporto-ore",
       "cancelledReleased": "Stornata: le prestazioni tornano fatturabili.",
       "creditedStays": "Accreditata: le prestazioni restano fatturate."
-    }
+    },
+    "invoiceProject": "Progetto",
+    "noProject": "Nessun progetto",
+    "projectHint": "Assegna la fattura a un progetto aperto. Dopo l’emissione l’assegnazione resta fissa.",
+    "projectHidden": "Progetto non visibile",
+    "projectHiddenHint": "La fattura appartiene a un progetto che non vedi; può cambiarlo chi vede il progetto.",
+    "projectFixedHint": "Le bozze create dalla fatturazione restano legate al loro progetto."
   },
   "myInvoices": {
     "title": "Le mie fatture",

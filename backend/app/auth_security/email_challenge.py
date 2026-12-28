@@ -174,7 +174,8 @@ def verify(db: Session, *, ticket: str, code: str) -> tuple[AppUser, dict]:
         if data["attempts"] >= MAX_ATTEMPTS:
             client.delete(f"{FLOW_PREFIX}{ticket}")
         else:
-            client.set(f"{FLOW_PREFIX}{ticket}", json.dumps(data), ex=ttl)
+            # xx: ein inzwischen verbrauchtes Ticket (gleichzeitig richtiger Code) nicht wieder anlegen
+            client.set(f"{FLOW_PREFIX}{ticket}", json.dumps(data), ex=ttl, xx=True)
         events.record(event_type="login.challenge", outcome="failure", user_id=user.id, tenant_id=user.tenant_id, details={"method": "email"})
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "email_code_invalid", "message": "Der Code ist nicht gültig"})
     if client.getdel(f"{FLOW_PREFIX}{ticket}") is None:

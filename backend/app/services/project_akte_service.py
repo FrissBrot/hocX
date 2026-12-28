@@ -58,6 +58,15 @@ def may_see_billing(user: CurrentUser) -> bool:
     return user.has_feature(F.PROJECT_BILLING, write=False) and (user.can(P.BILLING_MANAGE) or user.can(P.FINANCES_READ))
 
 
+def may_see_project_finances(user: CurrentUser) -> bool:
+    """Recht auf die Nachkalkulation des Projekts = Reiter «Finanzen» (Kostenstelle mit Leserecht Finanzen und
+    Buchhaltung) oder Verrechnung lesen. Kostenziel (``budget_rappen``) und Verrechnungsart (``billing_mode``) zeigen
+    Projekt-Detail und Verlauf nur damit; ohne bleiben sie leer bzw. ungenannt (einheitlich, Fund BB 1.19)."""
+    if may_see_billing(user):
+        return True
+    return user.can(P.FINANCES_READ) and user.has_feature(F.ACCOUNTING, write=False)
+
+
 @dataclass
 class Reason:
     code: str
@@ -314,8 +323,11 @@ def history(db: Session, user: CurrentUser, project: Project) -> list[HistoryEnt
         select(AppUser).where(AppUser.tenant_id == project.tenant_id, AppUser.id.in_(actor_ids or {0})))}
     readers = projects._Readers(db, user)
     visible_fields = set(_FIELD_NAMES)
-    if not may_see_billing(user):
-        visible_fields -= {"budget_minutes", "budget_rappen", "billing_mode"}
+    # Wie das Projekt-Detail: Kostenziel/Verrechnungsart nur mit Nachkalkulation, Stundenbudget nur mit Stunden-Sicht
+    if not may_see_project_finances(user):
+        visible_fields -= {"budget_rappen", "billing_mode"}
+    if not may_see_hours(db, user, project):
+        visible_fields.discard("budget_minutes")
     if not (user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False)):
         visible_fields.discard("partner_id")
     entries: list[HistoryEntry] = []

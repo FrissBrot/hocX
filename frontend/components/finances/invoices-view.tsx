@@ -42,12 +42,15 @@ export function InvoicesView({
   currency,
   canWrite,
   openFineCount,
+  showProjects = false,
 }: {
   books: FinanceBook[];
   initialList: InvoiceListResponse;
   currency: string;
   canWrite: boolean;
   openFineCount: number | null;
+  /** Feld «Projekt» im Rechnungs-Editor (projects.read + Feature projects, 1.19 Brief 67) */
+  showProjects?: boolean;
 }) {
   const t = useTranslations("finances");
   const locale = useLocale();
@@ -145,6 +148,7 @@ export function InvoicesView({
           currency={currency}
           invoice={view.invoice}
           canWrite={canWrite}
+          showProjects={showProjects}
           onCancel={() => {
             setView({ kind: "list" });
             void reload();

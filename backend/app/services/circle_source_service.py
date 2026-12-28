@@ -664,6 +664,7 @@ def circle_managers(db: Session, tenant_id: int) -> list[int]:
         .outerjoin(TenantRolePermission, TenantRolePermission.role_id == TenantRole.id)
         .where(
             UserRole.tenant_id == tenant_id, Participant.is_active.is_(True), Participant.login_enabled.is_(True),
+            or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),  # befristete Zuweisung (1.18)
             or_(Participant.left_at.is_(None), Participant.left_at >= today()),
         )
     ).all()
@@ -1074,6 +1075,7 @@ def list_editor_count(db: Session, tenant_id: int) -> int:
         .join(Participant, (Participant.id == UserRole.user_id) & (Participant.tenant_id == UserRole.tenant_id))
         .outerjoin(TenantRolePermission, TenantRolePermission.role_id == TenantRole.id)
         .where(UserRole.tenant_id == tenant_id, Participant.is_active.is_(True), Participant.login_enabled.is_(True),
+               or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),  # befristete Zuweisung (1.18)
                or_(Participant.left_at.is_(None), Participant.left_at >= today()))
     ).all()
     keys: dict[int, list[str]] = {}

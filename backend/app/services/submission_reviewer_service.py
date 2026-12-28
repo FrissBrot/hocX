@@ -134,7 +134,7 @@ def candidates(db: Session, tenant_id: int) -> list[AppUser]:
     (submissions.read über eine Rolle - gespeichert inkl. Implikationen, also auch review/manage).
     Sonst liessen sich Prüfer zuweisen, die nichts sehen, und die Liste zählte alle Logins auf
     (Security-Review Phase 4)."""
-    from sqlalchemy import or_
+    from sqlalchemy import func, or_
 
     from app.core.permissions import ADMIN_ROLE_KEY
     from app.models import TenantRole, TenantRolePermission, UserRole
@@ -145,6 +145,8 @@ def candidates(db: Session, tenant_id: int) -> list[AppUser]:
         .join(TenantRole, TenantRole.id == UserRole.role_id)
         .where(
             UserRole.tenant_id == tenant_id,
+            # befristete Zuweisung (1.18): abgelaufen = kein Recht mehr
+            or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),
             or_(
                 TenantRole.system_key == ADMIN_ROLE_KEY,
                 TenantRole.id.in_(select(TenantRolePermission.role_id).where(TenantRolePermission.permission_key == "submissions.read")),

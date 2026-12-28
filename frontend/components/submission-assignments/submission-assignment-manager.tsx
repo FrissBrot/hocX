@@ -62,6 +62,8 @@ type Props = {
   canManage?: boolean;
   /** submissions.review: Elemente schliessen und wieder öffnen */
   canReview?: boolean;
+  /** Feld «Projekt» beim Bearbeiten (projects.read + Feature projects, 1.19 Brief 67) */
+  showProject?: boolean;
 };
 
 /** ``?assignment=<id>`` der aktuellen Adresse (Detailseite, auch nach Zurück/Vorwärts im Browser). */
@@ -73,7 +75,7 @@ function assignmentFromLocation(): string | null {
  * Abgaben (Design «hocX Abgaben neu», 1.15): Übersicht mit Karten in den Reitern «Laufend» und
  * «Abgeschlossen», die Detailseite je Abgabe unter ``?assignment=<id>`` auf derselben Route.
  */
-export function SubmissionAssignmentManager({ initialAssignments, initialLinks, availableLists, availableEvents, availableParticipants, availableCycleConfigs, listsHidden = false, participantsHidden = false, tenantName = null, initialSelectedId = null, initialEdit = false, availableReviewers = [], canManage = true, canReview = true }: Props) {
+export function SubmissionAssignmentManager({ initialAssignments, initialLinks, availableLists, availableEvents, availableParticipants, availableCycleConfigs, listsHidden = false, participantsHidden = false, tenantName = null, initialSelectedId = null, initialEdit = false, availableReviewers = [], canManage = true, canReview = true, showProject = false }: Props) {
   const t = useTranslations("submissionAssignments");
   // Vorschläge für die Pendenzen-Tags einer Abgabe (Migration 0202)
   const { tagConfig: todoTagConfig } = useTagConfig();
@@ -450,6 +452,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
       <SubmissionAssignmentFormModal
         open={modalOpen}
         editing={editingId !== null}
+        projectItemId={showProject ? editingId : null}
         tenantName={tenantName}
         form={form}
         setForm={setForm}

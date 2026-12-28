@@ -1155,10 +1155,13 @@ def _admission_precheck_sync(scope) -> PublicError | None:
             token = request.headers.get(CAPTCHA_SESSION_HEADER, "")
             if not verify_captcha_session_token(token, link_token, assignment_slug, element_ref, client_ip=_client_ip(request)):
                 try:
-                    repository.insert_upload_log(
-                        db, assignment_id=assignment["id"], element_ref=element_ref, status="captcha_failed",
-                        error_message="Bot-Verifikation fehlgeschlagen oder Sicherheitscheck abgelaufen",
-                    )
+                    # Nur für tatsächlich offene Elemente protokollieren: ohne Captcha-Lösung und vor jeder
+                    # Grenze liesse sich der Verlauf sonst mit beliebigen element_ref (bis URL-Länge) füllen.
+                    if element_resolver.resolve_single_element(db, assignment, element_ref) is not None:
+                        repository.insert_upload_log(
+                            db, assignment_id=assignment["id"], element_ref=element_ref, status="captcha_failed",
+                            error_message="Bot-Verifikation fehlgeschlagen oder Sicherheitscheck abgelaufen",
+                        )
                 except Exception as exc:
                     # Best effort wie _log() in _upload_impl
                     _history_logger.warning("Upload-Verlauf: Captcha-Ablehnung nicht gespeichert (%s)", type(exc).__name__)

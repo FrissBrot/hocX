@@ -93,12 +93,15 @@ class _Ctx:
     """Stellvertreter für den Dokument-Kontext: löst die Beispiel-IDs auf."""
 
     language = "de"
+    db = None  # Termin-Stufe (lists._shown_event): ohne Protokoll gilt «intern» ohne DB-Abfrage
+    protocol = None
 
     def entity_by_ref(self, model, ref):
         if model.__name__ == "Participant" and ref in NAMES:
             return SimpleNamespace(id=ref, display_name=NAMES[ref])
         if model.__name__ == "Event" and ref in EVENTS:
-            return SimpleNamespace(id=ref, title=EVENTS[ref], event_date=date(2026, 12, 14), event_end_date=None)
+            return SimpleNamespace(id=ref, title=EVENTS[ref], event_date=date(2026, 12, 14), event_end_date=None,
+                                   classification=None, classification_min=None)
         return None
 
 

@@ -61,7 +61,7 @@ export default async function SubmissionAssignmentsPage({ searchParams }: { sear
     <AppShell initialSession={session}>
       <ResponsiveView
         mobile={<MobileSubmissions {...shared} />}
-        desktop={<SubmissionAssignmentManager {...shared} initialSelectedId={initialAssignmentId ?? null} initialEdit={edit === "1"} />}
+        desktop={<SubmissionAssignmentManager {...shared} initialSelectedId={initialAssignmentId ?? null} initialEdit={edit === "1"} showProject={can(session, "projects.read") && featureAccess(session, "projects") !== "none"} />}
       />
     </AppShell>
   );

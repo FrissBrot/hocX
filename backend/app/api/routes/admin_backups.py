@@ -152,13 +152,14 @@ def request_backup_probe(target_id: int = Query(1, ge=1, le=9), admin: CurrentAd
 
 @router.get("/backups/sets", response_model=list[BackupSetRead])
 def backup_sets(include_pruned: bool = False, limit: int = Query(200, ge=1, le=1000), target_id: int | None = Query(None, ge=1, le=9),
-                db: Session = Depends(get_db)) -> list[BackupSetRead]:
+                admin: CurrentAdmin = Depends(get_current_admin), db: Session = Depends(get_db)) -> list[BackupSetRead]:
     query = select(BackupSet)
     if target_id is not None:
         query = query.where(BackupSet.target_id == target_id)
     if not include_pruned:
         query = query.where(BackupSet.state.in_(("completed", "partial")))
-    return svc.set_reads(db, list(db.scalars(query.order_by(BackupSet.snapshot_at.desc()).limit(limit))))
+    result = svc.set_reads(db, list(db.scalars(query.order_by(BackupSet.snapshot_at.desc()).limit(limit))))
+    return [svc.redact_set(item) for item in result] if _support(admin) else result
 
 
 @router.get("/backups/sets/{set_id}/tenants", response_model=list[BackupTenantRead])
@@ -184,7 +185,8 @@ def _set_protection(db: Session, admin: CurrentAdmin, set_id: uuid.UUID, payload
            archive=backup_set.archive_name, step_up=allow_reduce, **change)
     if allow_reduce:
         admin_action_alert.alert(db, "security_settings_changed", actor=admin, area="backup_protection")
-    return svc.set_read_with_job(db, backup_set)
+    result = svc.set_read_with_job(db, backup_set)
+    return svc.redact_set(result) if _support(admin) else result
 
 
 @router.put("/backups/sets/{set_id}/protection", response_model=BackupSetRead)

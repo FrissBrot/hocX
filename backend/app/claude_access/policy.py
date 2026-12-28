@@ -403,6 +403,7 @@ def classification_allowed(db: Session, principal: ToolContext, area: str, ids: 
     Pendenzen erben die Stufe ihres Protokolls, Abgaben die des Auftrags; Dateien und Fotos tragen
     ihre eigene. Unbekannter Bereich: nichts (fail closed)."""
     from sqlalchemy import literal, or_
+    from sqlalchemy.orm import aliased
 
     from app.models import Event, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, StoredFile, SubmissionAssignment
 
@@ -436,8 +437,12 @@ def classification_allowed(db: Session, principal: ToolContext, area: str, ids: 
         )
         # Freie Pendenzen sind fest «intern» (F8); aus Protokollen erben sie dessen Stufe
         free_ok = ProtocolTodo.protocol_element_block_id.is_(None) & literal(clearance.can_see(INTERNAL_LEVEL, tenant_id=tenant_id))
+        # Pendenzen aus Abgaben erben zusätzlich die Stufe des Auftrags (todo_levels)
+        assignment = aliased(SubmissionAssignment)
+        submission_ok = or_(ProtocolTodo.submission_assignment_id.is_(None), select(assignment.id).where(
+            assignment.id == ProtocolTodo.submission_assignment_id, clearance.allows(assignment)).exists())
         return set(db.scalars(select(ProtocolTodo.public_id).where(
-            ProtocolTodo.public_id.in_(unique), ProtocolTodo.tenant_id == tenant_id, or_(free_ok, protocol_ok),
+            ProtocolTodo.public_id.in_(unique), ProtocolTodo.tenant_id == tenant_id, or_(free_ok, protocol_ok), submission_ok,
         )))
     if area == "submissions":
         assignments = set(db.scalars(select(SubmissionAssignment.public_id).where(

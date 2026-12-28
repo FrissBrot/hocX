@@ -637,6 +637,8 @@
     "hiddenHint": "Tu ne vois pas ce projet ; qui le voit peut le modifier.",
     "lockedHint": "La modification exige le droit de modifier et un projet ouvert.",
     "saved": "Projet enregistré",
-    "failed": "Le projet n’a pas pu être enregistré."
+    "failed": "Le projet n’a pas pu être enregistré.",
+    "chip": "Projet : {name}",
+    "protocolHint": "Un procès-verbal appartient à un seul projet au plus. Le choix est enregistré immédiatement."
   }
 }

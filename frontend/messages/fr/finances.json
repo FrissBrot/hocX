@@ -1754,7 +1754,13 @@
       "timesheetFile": "Releve-des-heures",
       "cancelledReleased": "Annulée : les prestations redeviennent facturables.",
       "creditedStays": "Créditée : les prestations restent facturées."
-    }
+    },
+    "invoiceProject": "Projet",
+    "noProject": "Aucun projet",
+    "projectHint": "Attribue la facture à un projet ouvert. Après l’émission, l’attribution est figée.",
+    "projectHidden": "Projet non visible",
+    "projectHiddenHint": "La facture appartient à un projet que tu ne vois pas ; seule une personne qui le voit peut le modifier.",
+    "projectFixedHint": "Les brouillons issus de la facturation restent liés à leur projet."
   },
   "myInvoices": {
     "title": "Mes factures",
