@@ -76,7 +76,7 @@ function initialDraft(project: ProjectRead | null, types: ProjectTypeRead[], own
       deputy_id: project.deputy?.id ?? null,
       partner: project.partner,
       classification: project.classification,
-      billing_mode: project.billing_mode,
+      billing_mode: project.billing_mode ?? "none",
       budget_hours: hoursInput(project.budget_minutes),
       budget_chf: chfInput(project.budget_rappen),
     };
@@ -121,6 +121,10 @@ export function ProjectDialog({
   const activeTypes = types.filter((type) => !type.archived_at || type.id === draft.type_id);
   const selectedType = types.find((type) => type.id === draft.type_id) ?? null;
   const eventLike = access.eventView || selectedType?.term === "event";
+  // Kostenziel nur mit Recht auf die Nachkalkulation (Reiter Finanzen oder Verrechnung), Stundenbudget nur mit
+  // Stunden-Sicht - beim Bearbeiten sagt es das Backend; ohne Sicht geht das Feld nicht mit (bleibt unverändert)
+  const showChf = creating ? access.accounting || access.billingRead : Boolean(project?.finances_visible);
+  const showHours = creating ? access.time : Boolean(project?.hours_visible) && access.time;
   const budgetMinutes = parseBudgetHours(draft.budget_hours);
   const budgetRappen = parseBudgetChf(draft.budget_chf);
   const endBeforeStart = Boolean(draft.start_date && draft.end_date && draft.end_date < draft.start_date);
@@ -153,16 +157,16 @@ export function ProjectDialog({
       description: draft.description.trim() || null,
       tags: draft.tags,
       classification: draft.classification,
-      budget_minutes: budgetMinutes ?? null,
-      budget_rappen: budgetRappen ?? null,
     };
+    if (showHours) body.budget_minutes = budgetMinutes ?? null;
+    if (showChf) body.budget_rappen = budgetRappen ?? null;
     if (manage) {
       body.type_id = draft.type_id;
       body.leader_id = draft.leader_id;
       body.deputy_id = draft.deputy_id;
     }
     if (access.partners && !access.eventView) body.partner_id = draft.partner?.id ?? null;
-    if (access.billingRead) body.billing_mode = draft.billing_mode;
+    if (access.billingRead && showChf) body.billing_mode = draft.billing_mode;
     try {
       const saved = creating
         ? await browserApiFetch<ProjectRead>("/api/projects", { method: "POST", body: JSON.stringify(body) })
@@ -352,9 +356,10 @@ export function ProjectDialog({
           </section>
         ) : null}
 
+        {showChf || showHours ? (
         <section className="project-dialog-section">
           <h3 className="project-dialog-heading">{t("dialog.sectionBudget")}</h3>
-          {access.billingRead && !eventLike ? (
+          {access.billingRead && showChf && !eventLike ? (
             <label className="field-stack">
               <span className="field-label">{t("dialog.billingMode")}</span>
               <Select value={draft.billing_mode} onChange={(event) => patch({ billing_mode: event.target.value as ProjectBillingMode })}>
@@ -364,7 +369,7 @@ export function ProjectDialog({
             </label>
           ) : null}
           <div className="two-col">
-            {access.time ? (
+            {showHours ? (
               <label className="field-stack">
                 <span className="field-label">{t("dialog.budgetHours")}</span>
                 <input
@@ -377,6 +382,7 @@ export function ProjectDialog({
                 {budgetMinutes === undefined ? <span className="field-error" id="project-dialog-hours-error">{t("dialog.invalidNumber")}</span> : null}
               </label>
             ) : null}
+            {showChf ? (
             <label className="field-stack">
               <span className="field-label">{t("dialog.budgetChf")}</span>
               <input
@@ -390,8 +396,10 @@ export function ProjectDialog({
                 ? <span className="field-error" id="project-dialog-chf-error">{t("dialog.invalidAmount")}</span>
                 : <span className="field-help" id="project-dialog-chf-help">{t("dialog.budgetChfHelp")}</span>}
             </label>
+            ) : null}
           </div>
         </section>
+        ) : null}
 
         <div className="modal-actions">
           {creating ? <span className="muted project-dialog-note">{t("dialog.numberHint")}</span> : null}

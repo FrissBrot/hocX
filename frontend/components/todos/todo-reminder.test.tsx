@@ -69,4 +69,11 @@ describe("TodoReminderControl", () => {
     expect(trigger).toBeDisabled();
     expect(screen.getByText(/von dir erinnert · .*wieder möglich/)).toBeInTheDocument();
   });
+
+  it("zeigt den Tag der letzten Erinnerung als Schweizer Kalendertag (00:30 Uhr ist nicht der Vortag)", async () => {
+    // 23:30 UTC am 10.12. = 00:30 Uhr am 11.12. in der Schweiz
+    api.mockResolvedValue({ ...fresh, last_reminded_at: "2026-12-10T23:30:00+00:00", last_reminded_by: "Timo Weber", last_reminded_names: ["Lukas Weber"] });
+    mount();
+    expect(await screen.findByText("Zuletzt erinnert am 11.12.2026")).toBeInTheDocument();
+  });
 });

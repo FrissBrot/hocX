@@ -308,6 +308,12 @@
         "anchor_mismatch": "Kopf-Hash weicht vom Backup-Anker ab",
         "anchor_missing": "Siegel aus dem Backup-Anker fehlt"
       }
+    },
+    "time": {
+      "weekSubject": "{tenant}: Deine Zeit der letzten Woche ist noch nicht eingereicht",
+      "weekBodyOne": "Von deiner Zeit vom {start} bis {end} ist noch {count} Eintrag nicht eingereicht. Prüfe ihn und reiche die Woche ein, damit {tenant} sie freigeben kann.",
+      "weekBodyOther": "Von deiner Zeit vom {start} bis {end} sind noch {count} Einträge nicht eingereicht. Prüfe sie und reiche die Woche ein, damit {tenant} sie freigeben kann.",
+      "weekButton": "Meine Zeit öffnen"
     }
   }
 }

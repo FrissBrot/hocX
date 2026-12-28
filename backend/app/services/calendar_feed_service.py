@@ -530,7 +530,15 @@ def visible_todos(db: Session, user: CurrentUser, todo_scope: str) -> list[TodoL
     else:
         todos = _todo_service.list_todos_for_tenant(db, tenant_id, limit=_TODO_LIMIT, todo_scope=scope)
     hidden = _protocols_above_feed(db, user, {todo.protocol_id for todo in todos if todo.protocol_id is not None})
-    return [todo for todo in todos if todo.completion_mode != "individual" and todo.protocol_id not in hidden]
+    # Pendenzen ohne Protokoll erben die Stufe ihres Abgabe-Auftrags (todo_levels): ebenfalls harte Grenze
+    from app.services.notification_classification import todo_levels
+
+    max_level = feed_clearance(user).max_level
+    levels = todo_levels(db, tenant_id, [todo.id for todo in todos if todo.protocol_id is None], column="public_id")
+    return [
+        todo for todo in todos
+        if todo.completion_mode != "individual" and todo.protocol_id not in hidden and levels.get(str(todo.id), 0) <= max_level
+    ]
 
 
 def confidential_summary(user: CurrentUser) -> str:

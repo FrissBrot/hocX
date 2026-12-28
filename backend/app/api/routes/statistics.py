@@ -306,7 +306,7 @@ def _compute_statistics_overview(
             select(CycleConfig).where(CycleConfig.tenant_id == tenant_id)
         ).all()
     }
-    event_cycles_rows = fetch_group_tagged_cycles(db, tenant_id)
+    event_cycles_rows = fetch_group_tagged_cycles(db, tenant_id, protocol_scope=protocol_scope)
     cycles: list[CycleInfo] = []
     seen_cycles: set[tuple[int, int]] = set()
     for ec in event_cycles_rows:
@@ -323,7 +323,7 @@ def _compute_statistics_overview(
                 ))
 
     # ── Groups stats (event.tag matching an entry of a group-source list) ──
-    group_rows = fetch_group_session_rows(db, tenant_id, bounds)
+    group_rows = fetch_group_session_rows(db, tenant_id, bounds, protocol_scope=protocol_scope)
     groups_source_configured = db.scalar(
         select(ListDefinition.id).where(ListDefinition.tenant_id == tenant_id, ListDefinition.is_group_source.is_(True)).limit(1)
     ) is not None

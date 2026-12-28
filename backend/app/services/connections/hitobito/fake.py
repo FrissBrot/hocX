@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from urllib.parse import urlencode
 
+from app.core.swiss_date import swiss_today
 from app.services.cloud_import.fake_http import FakeRequest, FakeResponse, FakeTransport
 
 # Nur für Tests/E2E: zufällig wirkender, fester Wert (kein Geheimnis, gilt nur gegen den Fake)
@@ -133,7 +134,7 @@ def _error(status: int) -> FakeResponse:
 class FakeHitobito:
     host: str = "db.jubla.ch"
     token: str = FAKE_TOKEN
-    today: date = field(default_factory=date.today)
+    today: date = field(default_factory=swiss_today)
     groups: list[FakeGroup] = field(default_factory=list)
     people: dict[int, FakePerson] = field(default_factory=dict)
     roles: list[FakeRole] = field(default_factory=list)
@@ -379,7 +380,7 @@ def jubla_schar(*, today: date | None = None, second_flock: bool = False) -> Fak
     """Schar «Jungwacht Muster» (Plan 13.6 d): Leitungsteam, zwei Kindergruppen mit je fünf Kindern
     (darunter zwei Geschwister mit gleicher E-Mail), einfache Gruppe, Ehemaligenverein, Coach,
     Versandadresse, Externe, zwei Ehemalige und eine Austritt-Rolle."""
-    fake = FakeHitobito(today=today or date.today())
+    fake = FakeHitobito(today=today or swiss_today())
     fake.groups = [
         FakeGroup(100, "Jungwacht Muster", "Group::Flock", None, 100),
         FakeGroup(101, "Asterix", "Group::ChildGroup", 100, 100),

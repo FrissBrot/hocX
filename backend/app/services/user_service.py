@@ -83,6 +83,12 @@ def _reject_ambiguous_create(payload: UserCreate) -> None:
     if payload.role_ids is not None and payload.system_role is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_ROLES_AMBIGUOUS)
 
+def _newly_returned_account(user: AppUser, values: dict) -> bool:
+    from app.services.participant_service import _newly_returned
+
+    return _newly_returned(user, values)
+
+
 class UserService:
     """A user belongs to exactly one tenant (app_user.tenant_id) and has one or more of that
     tenant's roles (user_role, see role_service). The tenant entry points (list_users/get_user/
@@ -342,6 +348,9 @@ class UserService:
                 # Erteilen/Verlängern eines befristeten Rechts verlangt ebenfalls den 2. Faktor (Paket 7)
                 or bool(expirations_internal)
                 or (was_login_enabled and login_email_changes(user.email, values))
+                # Konto wieder aktivieren bzw. Wiedereintritt: das Konto kann sich danach wieder anmelden
+                or (payload.is_active is True and not user.is_active)
+                or _newly_returned_account(user, values)
             ):
                 # Passwort setzen, Login und Rollen ändern = Konto- bzw. Rechtevergabe: frische
                 # Anmeldung nötig (SEC-AUTH-010). Gilt für /users und /participants. Ebenso die

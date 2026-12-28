@@ -22,4 +22,12 @@ describe("findLinks", () => {
   it("lässt gewöhnlichen Text in Ruhe", () => {
     expect(findLinks("Passwort: jw$ach3ln-1958, Version 1.2.3, javascript:alert(1)")).toEqual([]);
   });
+
+  it("bleibt bei sehr langen Texten linear (kein Hängen bei «a.a.a.…»)", () => {
+    for (const text of ["a.".repeat(100_000), "http://a" + ")".repeat(200_000), "x@" + "a.".repeat(100_000)]) {
+      const started = performance.now();
+      findLinks(text);
+      expect(performance.now() - started).toBeLessThan(2000);
+    }
+  });
 });

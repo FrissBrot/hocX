@@ -298,6 +298,10 @@
       "title": "{count, plural, one {Nuova consegna per «{title}»} other {Nuove consegne per «{title}»}}",
       "confidential": "Nuove consegne (confidenziale)",
       "sub": "Vedile sotto «Consegne»."
+    },
+    "time_week_open": {
+      "title": "{open, plural, one {Settimana del {week} non ancora inviata: # registrazione aperta} other {Settimana del {week} non ancora inviata: # registrazioni aperte}}",
+      "sub": "Controlla le registrazioni in «Tempo» e invia la settimana."
     }
   }
 }

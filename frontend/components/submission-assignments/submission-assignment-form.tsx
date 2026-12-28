@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { browserApiFetch } from "@/lib/api/client";
 
+import { ProjectLinkField } from "@/components/projects/project-link-field";
 import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
 import { HelpPopover } from "@/components/ui/help-popover";
@@ -35,6 +36,7 @@ import {
   SubmissionSortOrder,
   SubmissionSourceType,
 } from "@/types/api";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 /** Element einer Einzelabgabe im Formular (Migration 0198). `id` = gespeichertes Element, sonst neu. */
 export type ManualElementForm = {
@@ -378,7 +380,7 @@ function addDays(iso: string, days: number): string {
 }
 
 /** Nächster (sonst letzter) Termin mit dem gewählten Tag als Beispiel fürs Zeitfenster. */
-export function pickExampleEvent(events: (ExampleEvent & { tag: string | null })[], tag: string, today = new Date().toISOString().slice(0, 10)): ExampleEvent | null {
+export function pickExampleEvent(events: (ExampleEvent & { tag: string | null })[], tag: string, today = swissDateToday()): ExampleEvent | null {
   const tagged = events
     .filter((event) => event.tag === tag)
     .sort((a, b) => a.event_date.localeCompare(b.event_date));
@@ -387,7 +389,7 @@ export function pickExampleEvent(events: (ExampleEvent & { tag: string | null })
 
 /** Zeitfenster an einem konkreten Termin erklärt (wie Backend: Ende ab dem letzten Tag des Termins). */
 export function windowExample(form: FormState, event: ExampleEvent | null, t: TFunc): string {
-  const eventDate = event?.event_date ?? new Date().toISOString().slice(0, 10);
+  const eventDate = event?.event_date ?? swissDateToday();
   const lastDay = event?.event_end_date ?? eventDate;
   const start = form.offset_days_before === "" ? null : formatDate(addDays(eventDate, -Number(form.offset_days_before)));
   const end = form.offset_days_after === "" ? null : formatDate(addDays(lastDay, Number(form.offset_days_after)));
@@ -678,7 +680,7 @@ export function footerSummary(form: FormState, listName: string | null, t: TFunc
 
 /** Beispiel ohne Vorsatz «Beispiel:» für die Zeile unter dem Zeitfenster. */
 function windowExampleBody(form: FormState, event: ExampleEvent | null, t: TFunc): string {
-  const eventDate = event?.event_date ?? new Date().toISOString().slice(0, 10);
+  const eventDate = event?.event_date ?? swissDateToday();
   const lastDay = event?.event_end_date ?? eventDate;
   const start = form.offset_days_before === "" ? null : formatDate(addDays(eventDate, -Number(form.offset_days_before)));
   const end = form.offset_days_after === "" ? null : formatDate(addDays(lastDay, Number(form.offset_days_after)));
@@ -824,6 +826,8 @@ type Props = {
   /** Bearbeiten: diesen Abschnitt beim Öffnen aufklappen, hinscrollen und fokussieren
    * (z. B. «Zeitfenster bearbeiten» aus dem Hinweis der Abgabenliste). */
   initialSection?: SectionKey | null;
+  /** Feld «Projekt» (1.19, Brief 67): ID der bearbeiteten Abgabe, nur mit Projekt-Recht und Feature; sonst null */
+  projectItemId?: string | null;
 };
 
 export function SubmissionAssignmentFormModal({
@@ -848,6 +852,7 @@ export function SubmissionAssignmentFormModal({
   onClose,
   onManageLinks,
   initialSection = null,
+  projectItemId = null,
 }: Props) {
   const t = useTranslations("submissionAssignments");
   const locale = useLocale();
@@ -1162,6 +1167,9 @@ export function SubmissionAssignmentFormModal({
                 )}
               </FieldRow>
             ) : null}
+
+            {/* Feld «Projekt» (1.19, Brief 67): nur beim Bearbeiten; speichert sofort über die Verknüpfung */}
+            {editing && projectItemId ? <ProjectLinkField kind="submission" itemId={projectItemId} /> : null}
           </>
         );
 
@@ -1283,7 +1291,7 @@ export function SubmissionAssignmentFormModal({
                   </div>
                   <div className="subm-window-event">
                     <span className="subm-window-caption">{t("fields.event")}</span>
-                    <span className="subm-window-event-date">{formatShortWeekdayDate(exampleEvent?.event_date ?? new Date().toISOString().slice(0, 10), locale)}</span>
+                    <span className="subm-window-event-date">{formatShortWeekdayDate(exampleEvent?.event_date ?? swissDateToday(), locale)}</span>
                   </div>
                   <div className="subm-window-side subm-window-side-end">
                     <span className="subm-window-caption">{t("fields.closes")}</span>
@@ -1354,7 +1362,7 @@ export function SubmissionAssignmentFormModal({
                 aria-labelledby={ids("deadline")}
                 value={form.deadline ? "with" : "open"}
                 // Vorschlag: in zwei Wochen; lässt sich daneben ändern
-                onChange={(mode) => setForm((c) => ({ ...c, deadline: mode === "with" ? c.deadline || addDays(new Date().toISOString().slice(0, 10), 14) : "" }))}
+                onChange={(mode) => setForm((c) => ({ ...c, deadline: mode === "with" ? c.deadline || addDays(swissDateToday(), 14) : "" }))}
                 options={[
                   { value: "with", label: t("wizard.withDeadline") },
                   { value: "open", label: t("wizard.openUntilClosed") },

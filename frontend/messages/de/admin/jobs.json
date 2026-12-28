@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Erinnerungen an Sitzungen",
         "description": "Alle 30 Minuten, wirkt ab 07:00: legt Erinnerungen für Termine an, die in den von der Organisation gewählten Tagen stattfinden (je Termin und Zeitpunkt einmal)."
+      },
+      "time_week_reminders": {
+        "title": "Erinnerung Zeiterfassung",
+        "description": "Alle 30 Minuten, wirkt montags ab 07:00: erinnert Personen an nicht eingereichte Einträge der Vorwoche (je Person und Woche einmal, wenn die Organisation die Erinnerung nicht ausgeschaltet hat)."
       }
     },
     "kpis": {

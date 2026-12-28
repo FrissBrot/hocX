@@ -120,7 +120,8 @@ def render(db: Session, invoice: Invoice, *, show_persons: bool = True, show_tex
 
 def filename(invoice: Invoice, lang: str) -> str:
     title = _TEXTS.get(lang, _TEXTS["de"])["title"].replace(" ", "-")
-    return f"{title}-{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
+    number = " ".join((invoice.number or "").split()) or "Rechnung"  # Präfix ist freier Text (keine Umbrüche im Anhang)
+    return f"{title}-{number.replace('/', '-')}.pdf"
 
 
 def build_report_data(entries, projects: dict, activities: dict, *, lang: str, organisation: str, project_label: str | None,

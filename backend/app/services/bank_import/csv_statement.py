@@ -382,7 +382,7 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
             row.balance_rappen = parse_amount(_cell(raw, headers, mapping.get("balance")), options.decimal)
         except ValueError:
             row.errors.append("balance_invalid")
-        row.text = _cell(raw, headers, mapping.get("text"))[:500]
+        row.text = _cell(raw, headers, mapping.get("text"))[:140]  # Verwendungszweck wie camt (ck_bank_statement_line_remittance_len)
         row.reference = re.sub(r"\s+", "", _cell(raw, headers, mapping.get("reference")))[:35]
         row.counterparty = _cell(raw, headers, mapping.get("counterparty"))[:140]
         row.counterparty_iban = re.sub(r"\s+", "", _cell(raw, headers, mapping.get("counterparty_iban"))).upper()[:34]

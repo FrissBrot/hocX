@@ -40,6 +40,10 @@ class TimeSettings(Base):
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     rounding_unit: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("15"), default=15)
+    # «Text ist Pflicht» (Migration 2450, Brief 76 «Erfassung»): durchgesetzt in time_service
+    text_required: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Erinnerung Montag 07:00 für die Vorwoche (Job time_week_reminders, Entscheid E9 vom 28.12.2026)
+    week_reminder: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
@@ -47,7 +51,12 @@ class TimeSettings(Base):
 
 class ActivityType(Base):
     __tablename__ = "activity_type"
-    __table_args__ = (UniqueConstraint("tenant_id", "id", name="uq_activity_type_tenant_id"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_activity_type_tenant_id"),
+        # Ertragskonto je Tätigkeit (Migration 2460): mandantenscharf, ON DELETE SET NULL nur der Konto-Spalte
+        ForeignKeyConstraint(["tenant_id", "income_account_id"], ["ledger_account.tenant_id", "ledger_account.id"],
+                             name="fk_activity_type_income_account"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()"))
@@ -56,6 +65,8 @@ class ActivityType(Base):
     billable_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     # Grundsatz in Rappen je Stunde (gilt, solange keine Satz-Zeile greift)
     rate_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    # Ertragskonto der Rechnungszeilen dieser Tätigkeit (NULL = Konto der Verrechnung, Migration 2460)
+    income_account_id: Mapped[int | None] = mapped_column(BigInteger)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)

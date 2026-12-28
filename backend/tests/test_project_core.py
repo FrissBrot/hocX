@@ -134,7 +134,9 @@ def test_project_types_crud(db, org):
 
 def test_create_numbers_and_defaults(db, org):
     tenant, actor = org
-    user = _user(tenant.id, MANAGE, user_id=actor.id)
+    # Kostenziel und Stundenbudget sieht/ändert nur, wer die Nachkalkulation liest (Fund BB 1.19)
+    user = _user(tenant.id, MANAGE | {P.FINANCES_READ.value}, user_id=actor.id,
+                 features=FEATURES | {"accounting", "time_tracking", "project_billing"})
     first = _create(db, user, leader_id=actor.public_id, tags=["Lager", "lager", " Sommer "], budget_minutes=600, budget_rappen=150000)
     second = _create(db, user, title="Herbstanlass")
     assert (first.number, second.number) == (1, 2)
@@ -157,7 +159,7 @@ def test_validation_errors(db, org):
         ({"title": "Lager‮"}, "project_invalid_characters"),
         ({"start_date": date(2026, 7, 10), "end_date": date(2026, 7, 1)}, "project_end_before_start"),
         ({"tags": [f"t{i}" for i in range(21)]}, "project_too_many_tags"),
-        ({"budget_rappen": 10 ** 15}, "project_out_of_range"),
+        ({"budget_minutes": 10 ** 9}, "project_out_of_range"),
         ({"classification": 2}, "project_classification_invalid"),  # über der eigenen Clearance (intern)
         ({"leader_id": uuid.uuid4()}, "project_person_not_found"),
         ({"type_id": uuid.uuid4()}, "project_type_not_found"),

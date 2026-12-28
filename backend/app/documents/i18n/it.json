@@ -883,6 +883,7 @@
       "submission": "Consegna",
       "submissionWithdrawn": "Consegna ritirata",
       "test": "L'invio funziona",
+      "time": "Registrazione del tempo",
       "todos": "Attività"
     },
     "logChain": {
@@ -1117,6 +1118,12 @@
       "body": "Questa e-mail di prova conferma che l'invio di e-mail da hocX funziona.",
       "subject": "hocX: e-mail di prova"
     },
+    "time": {
+      "weekBodyOne": "{count} registrazione del tuo tempo dal {start} al {end} non è ancora stata inviata. Controllala e invia la settimana, così {tenant} può approvarla.",
+      "weekBodyOther": "{count} registrazioni del tuo tempo dal {start} al {end} non sono ancora state inviate. Controllale e invia la settimana, così {tenant} può approvarla.",
+      "weekButton": "Apri il mio tempo",
+      "weekSubject": "{tenant}: il tuo tempo della settimana scorsa non è ancora stato inviato"
+    },
     "title": {
       "adminActionAlert": "Azione sensibile sulla piattaforma",
       "cloudImportDone": "Importazione di file completata",
@@ -1145,6 +1152,7 @@
       "submissionWithdrawn": "Consegna ritirata",
       "subprocessorsChanged": "Modifica dei fornitori incaricati",
       "test": "E-mail di prova",
+      "timeWeek": "Settimana non ancora inviata",
       "todosNew": "Nuove attività per te"
     },
     "todo": {

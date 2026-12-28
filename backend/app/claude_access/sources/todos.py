@@ -94,6 +94,21 @@ def _tag_clause(tag: str):
     return ProtocolTodo.tags.op("@>")(cast(literal(json.dumps([tag]), type_=String), JSONB))
 
 
+def submission_within(principal: ToolContext):
+    """Pendenz ohne Abgabe oder aus einem Abgabe-Auftrag höchstens auf der Stufe der Verbindung. Pendenzen erben die
+    Stufe ihres Auftrags (``notification_classification.todo_levels``): «<Abgabe>: <Anlass>» eines vertraulichen
+    Auftrags geht ohne Freigabe nicht hinaus (K4) - auch nicht als freie, sonst fest «interne» Pendenz."""
+    from sqlalchemy.orm import aliased
+
+    from app.models.entities import SubmissionAssignment
+
+    # Eigener Alias: die Grundabfrage der Pendenzenliste verbindet den Auftrag schon (sonst korreliert der Unterabruf ganz)
+    assignment = aliased(SubmissionAssignment)
+    return or_(ProtocolTodo.submission_assignment_id.is_(None), select(assignment.id).where(
+        assignment.id == ProtocolTodo.submission_assignment_id, principal.clearance.allows(assignment),
+    ).exists())
+
+
 def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
     """Select der sichtbaren Pendenzen (mit den Spalten der App-Liste) oder None."""
     from app.claude_access.sources.photos import protocol_scope_for_user
@@ -118,6 +133,8 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
         # (todo_stats) sehen so genau, was die Nachprüfung in emit durchliesse
         or_(ProtocolTodo.protocol_element_block_id.is_not(None),
             literal(principal.clearance.can_see(INTERNAL_LEVEL, tenant_id=principal.tenant_id))),
+        # ... Pendenzen aus Abgaben erben zusätzlich die Stufe ihres Auftrags (wie todo_levels)
+        submission_within(principal),
         # Sammelpendenz: je Person eine Zeile (Kind), die Eltern-Pendenz ohne Person entfällt
         counts_as_work(ProtocolTodo),
     )

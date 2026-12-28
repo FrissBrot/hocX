@@ -630,6 +630,56 @@ def freeze_for_protocol(db: Session, protocol: Protocol) -> None:
     db.flush()
 
 
+def scrub_contact_values(db: Session, tenant_id: int, user_id: int, columns: set[str]) -> int:
+    """Löschbegehren/Austritt: Werte der Spalten ``columns`` («address», «phone», «birthdate»,
+    «nickname») einer Person aus den Momentaufnahmen der Personen-Blöcke noch nicht abgeschlossener
+    Protokolle entfernen (auch aus «Rückgängig»). Abgeschlossene Protokolle bleiben unberührt (Stand
+    beim Abschluss). Committet nicht. Gibt die Zahl geänderter Blöcke zurück."""
+    person = db.get(Participant, user_id)
+    if person is None or person.tenant_id != tenant_id or not columns:
+        return 0
+    ref = str(person.public_id)
+
+    def scrub(snapshot: Any) -> tuple[Any, bool]:
+        if not isinstance(snapshot, dict):
+            return snapshot, False
+        changed = False
+        entries = []
+        for entry in snapshot.get("entries") or []:
+            values = entry.get("values") if isinstance(entry, dict) else None
+            if isinstance(values, dict) and entry.get("ref") == ref and any(key in values for key in columns):
+                entry = {**entry, "values": {key: value for key, value in values.items() if key not in columns}}
+                changed = True
+            entries.append(entry)
+        result = {**snapshot, "entries": entries} if changed else dict(snapshot)
+        previous, previous_changed = scrub(snapshot.get("previous"))
+        if previous_changed:
+            result["previous"] = previous
+        return result, changed or previous_changed
+
+    count = 0
+    blocks = db.scalars(
+        select(ProtocolElementBlock)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
+        .where(
+            Protocol.tenant_id == tenant_id, Protocol.status != "abgeschlossen",
+            ProtocolElementBlock.configuration_snapshot_json[FLAG].as_boolean().is_(True),
+        )
+        .with_for_update(of=ProtocolElementBlock)
+    ).all()
+    for block in blocks:
+        config = dict(block.configuration_snapshot_json or {})
+        snapshot, changed = scrub(config.get("list_snapshot"))
+        if changed:
+            config["list_snapshot"] = snapshot
+            block.configuration_snapshot_json = config
+            db.add(block)
+            count += 1
+    db.flush()
+    return count
+
+
 # ── Klassifizierung ──────────────────────────────────────────────────────────────────────────
 
 

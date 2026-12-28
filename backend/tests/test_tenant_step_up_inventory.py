@@ -87,6 +87,10 @@ NO_STEP_UP = {
     "participants.revoke_participant_invite": _INVITE,
     "participants.cancel_participant_email_change": _INVITE,
     "participants.ignore_participant_hitobito_email": "verwirft einen Adressvorschlag (ändert nichts)",
+    # access.manage nur als Verzweigung (E10): ohne das Recht überspringt der Import die Mitteilungsadresse;
+    # wie PATCH /participants ohne frische Bestätigung (die verlangt nur die Login-Adresse)
+    "participants.preview_participant_update": "Vorschau (schreibt nichts); access.manage nur für die Anzeige der Mitteilungsadresse",
+    "participants.update_participants_from_import": "participants.manage; access.manage nur als Verzweigung für die Mitteilungsadresse (wie PATCH, E10)",
     "retention.refresh_retention_proposals": "berechnet nur Vorschläge neu, setzt nichts um",
     "search_synonyms.put_search_synonyms": _SETTINGS,
     "setup.put_setup_mode": _SETTINGS,
