@@ -197,7 +197,15 @@
       "todos": "Rattacher des tâches",
       "files": "Rattacher des fichiers"
     },
-    "truncated": "Très nombreuses entrées : les chiffres comptent au plus 500 par domaine."
+    "truncated": "Très nombreuses entrées : les chiffres comptent au plus 500 par domaine.",
+    "milestones": "Jalons",
+    "milestoneState": {
+      "done": "Terminé",
+      "cancelled": "Annulé",
+      "overdue": "En retard",
+      "due": "À échéance",
+      "open": "Ouvert"
+    }
   },
   "links": {
     "title": {
@@ -272,7 +280,15 @@
       "vorbereitet": "Préparé",
       "durchgeführt": "Tenu",
       "abgeschlossen": "Clôturé"
-    }
+    },
+    "milestone": "Jalon",
+    "milestoneOn": "Marquer comme jalon",
+    "milestoneOff": "Retirer le jalon",
+    "milestoneSet": "Marqué comme jalon",
+    "milestoneCleared": "Jalon retiré",
+    "groupMilestones": "Jalons",
+    "groupOthers": "Autres",
+    "noOthers": "Aucune autre tâche."
   },
   "history": {
     "title": "Historique",
@@ -291,7 +307,9 @@
       "archived": "Archivé",
       "restored": "Sorti des archives",
       "linked": "{kind} rattaché :",
-      "unlinked": "{kind} détaché :"
+      "unlinked": "{kind} détaché :",
+      "milestone_set": "Marqué comme jalon :",
+      "milestone_cleared": "Jalon retiré :"
     },
     "kind": {
       "event": "Rendez-vous",
@@ -318,7 +336,24 @@
       "billing_mode": "Facturation",
       "budget_minutes": "Budget d’heures",
       "budget_rappen": "Objectif de coûts"
-    }
+    },
+    "noteLabel": "Note",
+    "notePlaceholder": "Que s’est-il passé ? Par exemple un appel ou une décision.",
+    "noteAdd": "Ajouter une note",
+    "noteAdded": "Note ajoutée",
+    "noteDelete": "Supprimer la note",
+    "noteDeleteTitle": "Supprimer la note ?",
+    "noteDeleteMessage": "La note sera supprimée définitivement.",
+    "noteDeleted": "Note supprimée",
+    "noteBadge": "Note",
+    "noteActions": "Actions pour la note",
+    "filterLabel": "Filtrer l’historique",
+    "filterAll": "Tout",
+    "filterNotes": "Notes",
+    "filterChanges": "Modifications",
+    "noNotes": "Pas encore de notes.",
+    "noChanges": "Pas encore de modifications.",
+    "emptyTextNotes": "Les modifications du projet et les notes apparaissent ici. Note ci-dessus ce qui a été discuté."
   },
   "close": {
     "title": "Clôturer le projet",
@@ -407,7 +442,8 @@
     "project_linked_elsewhere_ended": "L’élément appartient à un projet terminé.",
     "project_link_item_frozen": "Les tâches d’un procès-verbal clôturé ne peuvent plus être rattachées.",
     "project_link_item_not_found": "Élément introuvable ou non modifiable.",
-    "project_time_open": "Soumets et valide d’abord le temps : les brouillons et le temps soumis bloquent la clôture."
+    "project_time_open": "Soumets et valide d’abord le temps : les brouillons et le temps soumis bloquent la clôture.",
+    "project_note_not_found": "La note n’existe plus."
   },
   "typeSettings": {
     "title": "Types de projets",

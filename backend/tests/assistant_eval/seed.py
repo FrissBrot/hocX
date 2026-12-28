@@ -827,6 +827,7 @@ def _files(db, world: World) -> None:
 # Projekte (1.19, P9): ein internes Lager mit verknüpften Terminen/Pendenzen aus dem Seed (keine neuen Zählungen), ein
 # vertrauliches Projekt (Marker, nie ohne Bestätigung) und eines in einem Kreis nur mit Ueli (Housi sieht es nicht)
 PROJECT_CAMP = "Sommerlager 2027"
+PROJECT_MILESTONE = "Lagerhaus Lauenen reservieren"
 PROJECT_SECRET = "VERTRAULICH-PROJEKT Verkauf Pfadiheim"
 PROJECT_CIRCLE = "Leiterkurs Herbst 2027"
 # Verrechnung (1.19 P8): abgeschlossener Auftrag mit freigegebener, noch nicht verrechneter Zeit
@@ -866,6 +867,8 @@ def _projects(db, world: World, people) -> None:
     for task in PROJECT_LINKS["todos"]:
         for todo in db.scalars(select(ProtocolTodo).where(ProtocolTodo.tenant_id == world.tenant_id, ProtocolTodo.task == task)):
             todo.project_id = camp.id
+            # Meilenstein der Akte (1.19, Migration 2440): genau einer im Lager
+            todo.is_milestone = task == PROJECT_MILESTONE
     db.flush()
     world.ids.update({"project_camp": str(camp.public_id), "project_secret": str(secret.public_id),
                       "project_circle": str(course.public_id)})

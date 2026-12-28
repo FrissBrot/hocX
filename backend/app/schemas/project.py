@@ -171,6 +171,8 @@ class LinkedItemRead(BaseModel):
     status: str | None = None
     classification: int | None = None
     writable: bool = False
+    # Pendenz als Meilenstein markiert (1.19, Migration 2440)
+    milestone: bool = False
 
 
 class LinkedItemsResponse(BaseModel):
@@ -207,6 +209,8 @@ class ProjectOverviewRead(BaseModel):
     minutes_recorded: int | None
     budget_minutes: int | None
     traffic_light: TrafficLightRead
+    # Meilenstein-Zeitstrahl (nur sichtbare Pendenzen mit Markierung, nach Fälligkeit)
+    milestones: list[LinkedItemRead] = []
 
 
 class ProjectCloseCheckRead(BaseModel):
@@ -239,6 +243,30 @@ class ProjectHistoryEntryRead(BaseModel):
     item_title: str | None
     status_from: str | None
     status_to: str | None
+
+
+class ProjectNoteRead(BaseModel):
+    id: uuid.UUID
+    body: str
+    author_name: str | None
+    created_at: datetime
+    can_delete: bool
+
+
+class ProjectNotesRead(BaseModel):
+    items: list[ProjectNoteRead]
+    # Darf die Person Notizen hinzufügen (Bearbeitungsrecht, Projekt offen)? Nur Benutzerführung
+    can_add: bool
+
+
+class ProjectNoteCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    body: str = Field(max_length=4000)
+
+
+class ProjectMilestoneUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    is_milestone: bool
 
 
 class AdoptionBudgetRead(BaseModel):

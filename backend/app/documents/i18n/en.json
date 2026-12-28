@@ -436,6 +436,7 @@
       "payer_links": "Payer assignments",
       "person": "Person",
       "place_changes": "Place changes",
+      "project_notes": "Project notes",
       "projects": "Projects",
       "protocol_changes": "Protocol changes",
       "protocol_writers": "Recorded as a writer on these protocols",

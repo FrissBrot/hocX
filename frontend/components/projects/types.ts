@@ -102,6 +102,8 @@ export type ProjectLinkedItem = {
   status: string | null;
   classification: number | null;
   writable: boolean;
+  /** Pendenz als Meilenstein markiert (1.19, Migration 2440) */
+  milestone?: boolean;
 };
 
 export type ProjectLinkedItems = { items: ProjectLinkedItem[]; truncated: boolean };
@@ -127,6 +129,8 @@ export type ProjectOverview = {
   minutes_recorded: number | null;
   budget_minutes: number | null;
   traffic_light: ProjectTrafficLight;
+  /** Meilenstein-Zeitstrahl: sichtbare Pendenzen mit Markierung, nach Fälligkeit */
+  milestones?: ProjectLinkedItem[];
 };
 
 export type ProjectCloseCheck = {
@@ -144,7 +148,8 @@ export type ProjectLinkCandidate = { id: string; title: string; date: string | n
 
 export type ProjectHistoryEntry = {
   at: string;
-  action: "created" | "updated" | "status_changed" | "closed" | "cancelled" | "reopened" | "archived" | "restored" | "linked" | "unlinked";
+  action: "created" | "updated" | "status_changed" | "closed" | "cancelled" | "reopened" | "archived" | "restored" | "linked" | "unlinked"
+    | "milestone_set" | "milestone_cleared";
   actor_name: string | null;
   fields: string[];
   kind: ProjectLinkKind | null;
@@ -153,6 +158,10 @@ export type ProjectHistoryEntry = {
   status_from: string | null;
   status_to: string | null;
 };
+
+/** Notiz der Projektakte (Reiter «Verlauf», 1.19 Migration 2440) */
+export type ProjectNote = { id: string; body: string; author_name: string | null; created_at: string; can_delete: boolean };
+export type ProjectNotes = { items: ProjectNote[]; can_add: boolean };
 
 /** Zusammenstellung der Rechte für die Oberfläche (Benutzerführung; das Backend prüft jede Abfrage). */
 export type ProjectAccess = {

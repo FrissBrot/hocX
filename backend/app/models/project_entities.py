@@ -134,3 +134,27 @@ class Project(Base, ClassificationMixin):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class ProjectNote(Base):
+    """Notiz der Projektakte (1.19, Migration 2440, Brief 66 «Verlauf»): Text, Verfasser, Zeitpunkt. Sicht wie das
+    Projekt; nicht für den Assistenten (freier Text wie Kundennotizen, Bau-Prüfung 2.6)."""
+
+    __tablename__ = "project_note"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "project_id"], ["project.tenant_id", "project.id"], name="fk_project_note_project",
+                             ondelete="CASCADE"),
+        ForeignKeyConstraint(["tenant_id", "author_user_id"], ["app_user.tenant_id", "app_user.id"], name="fk_project_note_author"),
+        CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="ck_project_note_body"),
+        Index("idx_project_note_project", "project_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    project_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    author_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

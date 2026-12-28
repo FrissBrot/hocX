@@ -24,7 +24,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models import AppUser, ProtocolTodo, Template
-from app.models.project_entities import ENDED_STATUSES, Project
+from app.models.project_entities import ENDED_STATUSES, Project, ProjectNote
 from app.services import project_service as projects
 from app.services.event_service import swiss_today
 
@@ -35,6 +35,8 @@ HOURS_WARN_PERCENT = 85
 END_SOON_DAYS = 7
 NEXT_TODOS = 5
 NEXT_EVENTS = 3
+MILESTONES = 20
+NOTE_LIMIT = 200
 CANDIDATE_LIMIT = 30
 HISTORY_LIMIT = 200
 
@@ -123,6 +125,8 @@ class Overview:
     minutes_recorded: int | None
     budget_minutes: int | None
     light: TrafficLight
+    # Meilensteine (Pendenzen mit Markierung, 1.19 Migration 2440): nur sichtbare, nach Fälligkeit
+    milestones: list[projects.LinkedItem] = field(default_factory=list)
 
 
 def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
@@ -155,7 +159,9 @@ def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
                           budget_minutes=project.budget_minutes if minutes is not None else None, has_data=has_data)
     return Overview(counts=counts, truncated=truncated, todos_open=len(open_todos), todos_overdue=len(overdue),
                     next_todos=next_todos, next_events=next_events, minutes_recorded=minutes,
-                    budget_minutes=project.budget_minutes if minutes is not None else None, light=light)
+                    budget_minutes=project.budget_minutes if minutes is not None else None, light=light,
+                    milestones=sorted((item for item in todos if item.milestone),
+                                      key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:MILESTONES])
 
 
 # ── Prüfliste «Abschliessen» ─────────────────────────────────────────────
@@ -299,7 +305,7 @@ class HistoryEntry:
 
 
 _HISTORY_ACTIONS = ("created", "updated", "status_changed", "closed", "cancelled", "reopened", "archived", "restored",
-                    "linked", "unlinked")
+                    "linked", "unlinked", "milestone_set", "milestone_cleared")
 # Projektfelder, deren Namen der Verlauf nennt (Werte nie: Audit hält nur Feldnamen)
 _FIELD_NAMES = frozenset({"title", "project_type_id", "start_date", "end_date", "leader_user_id", "deputy_user_id",
                           "partner_id", "location", "description", "tags", "circle_id", "classification", "billing_mode",
@@ -339,7 +345,7 @@ def history(db: Session, user: CurrentUser, project: Project) -> list[HistoryEnt
             entry.fields = sorted(name for name in details.get("fields", []) if name in visible_fields)
         elif action == "status_changed":
             entry.status_from, entry.status_to = details.get("from"), details.get("to")
-        elif action in ("linked", "unlinked"):
+        elif action in ("linked", "unlinked", "milestone_set", "milestone_cleared"):
             kind = details.get("kind")
             try:
                 item_id = uuid.UUID(str(details.get("item_id")))
@@ -354,6 +360,67 @@ def history(db: Session, user: CurrentUser, project: Project) -> list[HistoryEnt
             entry.item_title = str(getattr(item, projects.LINK_KINDS[kind].title_attr) or "")
         entries.append(entry)
     return entries
+
+
+# ── Notizen (Reiter «Verlauf», Brief 66, Migration 2440) ─────────────────
+
+
+@dataclass
+class NoteEntry:
+    id: uuid.UUID
+    body: str
+    author_name: str | None
+    created_at: datetime
+    can_delete: bool
+
+
+def may_add_note(user: CurrentUser, project: Project) -> bool:
+    """Notiz hinzufügen: wer das Projekt bearbeiten darf (projects.manage oder Leitung/Stellvertretung), nur offen."""
+    return projects.can_edit(user, project) and project.archived_at is None and project.status not in ENDED_STATUSES
+
+
+def _may_delete_note(user: CurrentUser, project: Project, note: ProjectNote) -> bool:
+    """Löschen: eigene Notiz (mit Bearbeitungsrecht) oder «Projekte verwalten»; nur im offenen Projekt."""
+    if not may_add_note(user, project):
+        return False
+    return user.can(P.PROJECTS_MANAGE) or (note.author_user_id is not None and note.author_user_id == user.user_id)
+
+
+def notes(db: Session, user: CurrentUser, project: Project) -> list[NoteEntry]:
+    """Notizen der Akte, neueste zuerst. Sicht wie das Projekt (die Route hat sie schon geprüft)."""
+    rows = list(db.scalars(
+        select(ProjectNote).where(ProjectNote.tenant_id == project.tenant_id, ProjectNote.project_id == project.id)
+        .order_by(ProjectNote.created_at.desc(), ProjectNote.id.desc()).limit(NOTE_LIMIT)))
+    author_ids = {row.author_user_id for row in rows if row.author_user_id is not None}
+    names = {row.id: row.display_name for row in db.scalars(
+        select(AppUser).where(AppUser.tenant_id == project.tenant_id, AppUser.id.in_(author_ids or {0})))}
+    return [NoteEntry(id=row.public_id, body=row.body, author_name=names.get(row.author_user_id), created_at=row.created_at,
+                      can_delete=_may_delete_note(user, project, row)) for row in rows]
+
+
+def add_note(db: Session, user: CurrentUser, project: Project, body: str | None) -> ProjectNote:
+    projects.ensure_can_edit(user, project)
+    projects._require_editable(project)
+    text_body = projects.clean_text("body", body, limit_key="note", required=True, multiline=True)
+    note = ProjectNote(tenant_id=project.tenant_id, project_id=project.id, body=text_body, author_user_id=user.user_id)
+    db.add(note)
+    db.flush()
+    # Audit nur mit IDs, nie mit dem Text
+    projects._audit(db, "note_added", user, project, {"note_id": str(note.public_id)})
+    return note
+
+
+def delete_note(db: Session, user: CurrentUser, project: Project, note_id: uuid.UUID) -> None:
+    note = db.scalar(select(ProjectNote).where(ProjectNote.tenant_id == project.tenant_id, ProjectNote.project_id == project.id,
+                                               ProjectNote.public_id == note_id))
+    if note is None:
+        raise projects.ProjectError("note_not_found", status=404)
+    projects._require_editable(project)
+    if not _may_delete_note(user, project, note):
+        raise projects.ProjectError("forbidden", status=403)
+    db.delete(note)
+    db.flush()
+    projects._audit(db, "note_deleted", user, project, {"note_id": str(note_id)})
 
 
 # ── Übernahme «Anlässe aus bestehenden Lagerbudgets» (Brief 70, Entscheid 6) ──
