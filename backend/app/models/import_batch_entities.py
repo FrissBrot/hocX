@@ -4,7 +4,7 @@ Ein Eintrag je Importvorgang (Termine, seit 1.20 auch Mitglieder): wer, wann, He
 Termine tragen ``event.import_batch_id``, angelegte Personen ``app_user.import_batch_id``. «Rückgängig» (30 Tage)
 und Auflistung: ``services/event_import_batch_service.py`` bzw. ``services/member_import_batch_service.py``.
 ``ImportBatchChange`` hält je aktualisiertem Feld einer Person den alten und neuen Wert - nur für «Rückgängig»,
-gelöscht danach bzw. nach Ablauf der Frist (Migration 3000_member_import_batch).
+gelöscht danach bzw. nach Ablauf der Frist (Migration 3010_member_import_batch).
 """
 from __future__ import annotations
 

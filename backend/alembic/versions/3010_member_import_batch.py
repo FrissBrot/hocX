@@ -1,7 +1,7 @@
 """Mitglieder-Import: Stapel und Rückgängig (1.20 I8)
 
-Revision ID: 3000_member_import_batch
-Revises: 2410_billing_function_grants
+Revision ID: 3010_member_import_batch
+Revises: 3000_domain_event_outbox
 Create Date: 2026-12-28
 
 Konzept ``release-1.19/assistent-import-KONZEPT.md`` (I8), Entscheid E5 vom 28.12.2026: Mitglieder über den
@@ -22,8 +22,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "3000_member_import_batch"
-down_revision = "2410_billing_function_grants"
+revision = "3010_member_import_batch"
+down_revision = "3000_domain_event_outbox"
 branch_labels = None
 depends_on = None
 
