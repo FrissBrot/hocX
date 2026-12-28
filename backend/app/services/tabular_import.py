@@ -488,7 +488,8 @@ def run_xlsx_child(data: bytes, *, timeout: float = XLSX_TIMEOUT_SECONDS, sheet:
     if not _parse_slots.acquire(timeout=SLOT_WAIT_SECONDS):
         raise TabularBusy()
     try:
-        return _run_child(data, timeout=timeout, sheet=sheet)
+        # Ohne Blattwahl wie bisher aufrufen (Tests ersetzen _run_child mit der alten Signatur)
+        return _run_child(data, timeout=timeout) if sheet == -1 else _run_child(data, timeout=timeout, sheet=sheet)
     finally:
         _parse_slots.release()
 
