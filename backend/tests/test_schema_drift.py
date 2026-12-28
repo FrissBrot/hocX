@@ -55,6 +55,9 @@ _KNOWN_UNMAPPED_TABLES = {
     "log_seal",
     "log_chain_state",
     "log_chain_tombstone",
+    # Register-Betrieb 1.20 (3020): nur per SQL (services/log_offsite_service.py, recovery_time_service.py)
+    "log_offsite_state",
+    "backup_recovery_drill",
     # Abschluss-Check (1690, 1.18): nur per SQL (services/close_check/store.py)
     "protocol_check_decision",
     "close_check_rule_stat",

@@ -12,7 +12,7 @@ fail() { echo "FEHLER: $*" >&2; exit 1; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 for fn in check_data_keys check_role_url_passwords check_secret_storage_permissions backend_image_has_data_keys \
-  apply_legacy_secrets_overlay legacy_image_keys_compatible run_post_migration_secret_steps run_data_rekey \
+  apply_legacy_secrets_overlay legacy_image_keys_compatible run_post_migration_secret_steps run_data_rekey run_storage_rekey \
   write_secret_file services_using_changed_secrets recreate_services_with_changed_secrets check_dbsc_settings; do
   awk -v start="$fn() {" '$0 == start {f=1} f {print} f && $0 == "}" {exit}' scripts/deploy.sh >> "$work/functions.sh"
   grep -q "^$fn() {" "$work/functions.sh" || fail "Funktion $fn fehlt in deploy.sh"
@@ -149,7 +149,7 @@ ENVIRONMENT=test
 calls=()
 check_status=0
 run_migrate() { calls+=("$*"); if [[ "$*" == *"--check"* ]]; then return "$check_status"; fi; return 0; }
-LEGACY_SECRETS_OVERLAY=0; DATA_ENCRYPTION_KEY_PREVIOUS=""
+LEGACY_SECRETS_OVERLAY=0; DATA_ENCRYPTION_KEY_PREVIOUS=""; STORAGE_CREDENTIALS_KEY_PREVIOUS=""
 run_post_migration_secret_steps > /dev/null || fail "Schritte nach der Migration scheitern"
 test "${calls[*]}" = "python -m app.db_role_passwords sync python -m app.secret_rotation_cli rekey-data --check" \
   || fail "Abgleich/Prüfung: ${calls[*]}"
@@ -160,6 +160,10 @@ check_status=0
 calls=(); run_data_rekey > /dev/null; test "${#calls[@]}" = 0 || fail "Umschlüsselung ohne Rotation"
 calls=(); DATA_ENCRYPTION_KEY_PREVIOUS="$(fernet)"; run_data_rekey > /dev/null
 test "${calls[*]}" = "python -m app.secret_rotation_cli rekey-data" || fail "Umschlüsselung fehlt: ${calls[*]}"
+# F-05 (1.20): Speicherprofile nur bei gesetztem STORAGE_CREDENTIALS_KEY_PREVIOUS
+calls=(); DATA_ENCRYPTION_KEY_PREVIOUS=""; STORAGE_CREDENTIALS_KEY_PREVIOUS="alt-$(openssl rand -hex 20)"; run_data_rekey > /dev/null
+test "${calls[*]}" = "python -m app.secret_rotation_cli rekey-storage" || fail "Speicherprofile nicht umgeschlüsselt: ${calls[*]}"
+STORAGE_CREDENTIALS_KEY_PREVIOUS=""
 calls=(); LEGACY_SECRETS_OVERLAY=1
 run_post_migration_secret_steps > /dev/null; run_data_rekey > /dev/null
 test "${#calls[@]}" = 0 || fail "altes Image: Schritte nicht übersprungen"
