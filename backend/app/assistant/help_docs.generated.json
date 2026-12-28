@@ -511,7 +511,7 @@
    "anchor": "das-kann-ich",
    "page_title": "KI-Assistent",
    "heading": "Das kann ich",
-   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos, Abgaben, Projekte, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».",
+   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos, Abgaben, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».",
    "part": 0
   },
   {
@@ -619,7 +619,7 @@
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
    "heading": "Projekte",
-   "text": "Seit 1.19 kennt der Assistent die Projekte eurer Organisation (Lager, Anlässe, Aufträge) – wenn ihr die\nFunktion Projekte habt und du das Recht «Projekte ansehen» hast. Er sieht genau die Projekte, die du in hocX\nsiehst: ein Projekt mit Kreis nur, wenn du im Kreis bist, es leitest oder Projekte verwaltest. So beantwortet er\nFragen wie «Welche Projekte laufen gerade?», «Welche Projekte leite ich?», «Was ist beim Sommerlager noch\noffen?» oder «Welche Termine hat das Jubiläum?»: je Projekt Nummer, Titel, Art, Status, Zeitraum, Ort, Leitung\nund Stellvertretung, dazu die verknüpften Termine, Protokolle, Pendenzen (offen und erledigt) und Dateien –\njeweils nur, was du im jeweiligen Bereich ebenfalls sehen darfst und eure Organisation für Datenfragen\nfreigegeben hat. Den Kunden nennt er nur mit dem Recht «Geschäftspartner sehen». Zeiterfassung liest er nie.\nMit Fragen zu Finanzzahlen, Leserecht für Finanzen und Buchhaltung beantwortet er auch «Wie steht das\nBudget vom Lager?»: je Buch für das aktuelle Geschäftsjahr Budget und Ist von Ertrag und Aufwand, Ergebnis,\nRest zum Aufwandbudget und das Kostenziel des Projekts – gerechnet wie die Kostenstelle des Projekts in hocX, jeder Betrag\nnur ",
+   "text": "Seit 1.19 kennt der Assistent die Projekte eurer Organisation (Lager, Anlässe, Aufträge) – wenn ihr die\nFunktion Projekte habt und du das Recht «Projekte ansehen» hast. Er sieht genau die Projekte, die du in hocX\nsiehst: ein Projekt mit Kreis nur, wenn du im Kreis bist, es leitest oder Projekte verwaltest. So beantwortet er\nFragen wie «Welche Projekte laufen gerade?», «Welche Projekte leite ich?», «Was ist beim Sommerlager noch\noffen?» oder «Welche Termine hat das Jubiläum?»: je Projekt Nummer, Titel, Art, Status, Zeitraum, Ort, Leitung\nund Stellvertretung, dazu die verknüpften Termine, Protokolle, Pendenzen (offen und erledigt) und Dateien –\njeweils nur, was du im jeweiligen Bereich ebenfalls sehen darfst und eure Organisation für Datenfragen\nfreigegeben hat. Den Kunden nennt er nur mit dem Recht «Geschäftspartner sehen». Die Zeiterfassung anderer Personen liest er nie, deine eigene Zeit nur wie unter Meine Zeit beschrieben.\nMit Fragen zu Finanzzahlen, Leserecht für Finanzen und Buchhaltung beantwortet er auch «Wie steht das\nBudget vom Lager?»: je Buch für das aktuelle Geschäftsjahr Budget und Ist von Ertrag und Aufwand, Ergebnis,\nRest zum Aufwandbudget und das Kostenziel des Proj",
    "part": 0
   },
   {
@@ -628,11 +628,29 @@
    "anchor": "projekte-daten",
    "page_title": "KI-Assistent",
    "heading": "Projekte",
-   "text": "als Platzhalter an den KI-Anbieter.\nTitel interner Projekte gehen im Klartext an den KI-Anbieter (Namen von Personen und Firmen darin ersetzt\nhocX wie überall). Vertrauliche Projekte kommen nur nach Bestätigung je Frage dazu (siehe\nVertrauliche Inhalte), und ihr Titel geht auch dann nur als Platzhalter wie «[Projekt 1]» hinaus –\nin deiner Frage ebenso, sofern du das Projekt in hocX siehst. Beschreibung, Ort und Schlagwörter eines bestätigten vertraulichen\nProjekts gehen wie andere vertrauliche Inhalte pseudonymisiert mit. Steht der Titel eines vertraulichen Projekts,\ndas du nicht siehst, in einem anderen internen Text (z. B. einer Pendenz), erkennt hocX ihn dort nicht.",
+   "text": "ekts – gerechnet wie die Kostenstelle des Projekts in hocX, jeder Betrag\nnur als Platzhalter an den KI-Anbieter.\nTitel interner Projekte gehen im Klartext an den KI-Anbieter (Namen von Personen und Firmen darin ersetzt\nhocX wie überall). Vertrauliche Projekte kommen nur nach Bestätigung je Frage dazu (siehe\nVertrauliche Inhalte), und ihr Titel geht auch dann nur als Platzhalter wie «[Projekt 1]» hinaus –\nin deiner Frage ebenso, sofern du das Projekt in hocX siehst. Beschreibung, Ort und Schlagwörter eines bestätigten vertraulichen\nProjekts gehen wie andere vertrauliche Inhalte pseudonymisiert mit. Steht der Titel eines vertraulichen Projekts,\ndas du nicht siehst, in einem anderen internen Text (z. B. einer Pendenz), erkennt hocX ihn dort nicht.",
    "part": 1
   },
   {
-   "id": "assistent#termine-daten#24",
+   "id": "assistent#meine-zeit#24",
+   "page": "benutzer/assistent/",
+   "anchor": "meine-zeit",
+   "page_title": "KI-Assistent",
+   "heading": "Meine Zeit",
+   "text": "Mit der Funktion Zeiterfassung und dem Recht «Zeit erfassen» beantwortet der Assistent Fragen zu deiner eigenen\nZeit, zum Beispiel «Wie viele Stunden habe ich diese Woche erfasst?», «Was ist von mir noch nicht eingereicht?»,\n«Welche Einträge wurden zurückgewiesen – und warum?» oder «Wie viele Stunden habe ich im März auf dem Sommerlager\nerfasst?». Er nennt die Stunden insgesamt, je Status (nicht eingereicht, eingereicht, freigegeben, zurückgewiesen,\nverrechnet) und je Projekt sowie die jüngsten Einträge. Gerechnet wird wie in der Auswertung der Zeiterfassung (gerundete\nStunden; Zurückgewiesene zählen nicht zur Summe) und von hocX, nicht vom KI-Anbieter.\n- Nur deine eigenen Einträge. Die Zeit anderer Personen liest der Assistent nie – auch nicht, wenn du ein Projekt\n leitest, Zeit freigibst oder «Alle Zeiten ansehen» darfst. Dazu zählen auch Einträge, die jemand anderes für dich\n erfasst hat; nicht dazu zählen Einträge, die du als Projektleitung für eine Person ohne Login erfasst hast.\n- Keine Sätze und Beträge, keine Beschreibungstexte der Einträge. Die Begründung einer Zurückweisung stammt von\n der freigebenden Person; Namen darin gehen nur als Platzhalter hinaus.\n- Projekttitel g",
+   "part": 0
+  },
+  {
+   "id": "assistent#meine-zeit#25",
+   "page": "benutzer/assistent/",
+   "anchor": "meine-zeit",
+   "page_title": "KI-Assistent",
+   "heading": "Meine Zeit",
+   "text": "ehen wie bei den Projekten im Klartext an den KI-Anbieter; Zeit auf einem vertraulichen Projekt\n zeigt der Assistent nur nach Bestätigung je Frage und dann als Platzhalter «[Projekt 1]». Ohne Bestätigung nennt er nur,\n wie viele Einträge und Stunden er nicht anzeigt.\n- Ohne die Funktion Zeiterfassung oder ohne das Recht «Zeit erfassen» ist dieser Bereich für dich nicht verfügbar.",
+   "part": 1
+  },
+  {
+   "id": "assistent#termine-daten#26",
    "page": "benutzer/assistent/",
    "anchor": "termine-daten",
    "page_title": "KI-Assistent",
@@ -641,7 +659,7 @@
    "part": 0
   },
   {
-   "id": "assistent#meine-aufgaben#25",
+   "id": "assistent#meine-aufgaben#27",
    "page": "benutzer/assistent/",
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
@@ -650,7 +668,7 @@
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#26",
+   "id": "assistent#vertraulich#28",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -659,7 +677,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#27",
+   "id": "assistent#import#29",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -668,7 +686,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#28",
+   "id": "assistent#import#30",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -677,7 +695,7 @@
    "part": 1
   },
   {
-   "id": "assistent#import-ki#29",
+   "id": "assistent#import-ki#31",
    "page": "benutzer/assistent/",
    "anchor": "import-ki",
    "page_title": "KI-Assistent",
@@ -686,7 +704,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import-ki#30",
+   "id": "assistent#import-ki#32",
    "page": "benutzer/assistent/",
    "anchor": "import-ki",
    "page_title": "KI-Assistent",
@@ -695,7 +713,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#31",
+   "id": "assistent#einschalten#33",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -704,7 +722,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#32",
+   "id": "assistent#einschalten#34",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -713,7 +731,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#33",
+   "id": "assistent#kontingent#35",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -722,7 +740,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#34",
+   "id": "assistent#pakete#36",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -731,7 +749,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#35",
+   "id": "assistent#pakete#37",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -740,7 +758,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#36",
+   "id": "assistent#monatsgrenze#38",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -749,7 +767,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#37",
+   "id": "assistent#datenschutz#39",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -758,7 +776,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#38",
+   "id": "assistent#datenschutz#40",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -767,7 +785,7 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#39",
+   "id": "assistent#datenschutz#41",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -776,7 +794,7 @@
    "part": 2
   },
   {
-   "id": "assistent#datenschutz#40",
+   "id": "assistent#datenschutz#42",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",

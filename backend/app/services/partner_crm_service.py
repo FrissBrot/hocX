@@ -2,7 +2,7 @@
 Vorschläge «Aus bisherigen Rechnungen übernehmen».
 
 - **Ansprechpersonen** (``partner_contact``) gibt es nur an Firmen: Dritte ohne Konto, nur Name, Funktion,
-  E-Mail, Telefon, Hauptkontakt, Notiz. Höchstens ein aktiver Hauptkontakt (Teil-Unique in 2410; wer einen
+  E-Mail, Telefon, Hauptkontakt, Notiz. Höchstens ein aktiver Hauptkontakt (Teil-Unique in 2430; wer einen
   neuen setzt, löst den alten). Anonymisieren leert alle Personendaten unwiderruflich.
 - **Notizen** (``partner_note``) sind interner Verlauf: nie an Assistent oder Connector (keine Rechte für
   externe Rollen), nie im Audit-Text.

@@ -1,7 +1,7 @@
 """Kundenakte (1.19 P5): Ansprechpersonen, Verlauf-Notizen, verworfene Vorschläge aus Rechnungen
 
-Revision ID: 2420_partner_crm
-Revises: 2410_billing_function_grants
+Revision ID: 2430_partner_crm
+Revises: 2420_assistant_my_time
 Create Date: 2026-12-27
 
 * ``partner_contact`` - Ansprechpersonen eines Geschäftspartners (Dritte ohne Konto): Name, Funktion,
@@ -22,8 +22,8 @@ Alle drei ``tenant_id NOT NULL`` mit RLS ``tenant_isolation`` und mandantengebun
 
 from alembic import op
 
-revision = "2420_partner_crm"
-down_revision = "2410_billing_function_grants"
+revision = "2430_partner_crm"
+down_revision = "2420_assistant_my_time"
 branch_labels = None
 depends_on = None
 
