@@ -32,6 +32,7 @@ from app.notifications.render import render_event
 from app.schemas.event import EventUpdate
 from app.schemas.files import ClassificationChange
 from app.services import calendar_feed_service, event_visibility
+from app.services.access_service import AccessService
 from app.services.event_visibility import EventReadScope, event_feed_scope, event_read_scope
 from tests.factories import make_app_user, make_current_user, make_event, make_tenant
 
@@ -414,3 +415,30 @@ def test_statistics_count_attendance_of_confidential_events_only_with_clearance(
     assert [date_ for date_, _block in counted(admin)] == [secret.event_date]
     # Ohne MFA-Nachweis der Sitzung höchstens «intern»
     assert counted(dataclasses.replace(admin, mfa_verified=False)) == []
+
+
+def test_statistics_groups_skip_confidential_events_without_clearance(db):
+    """Gruppen-Statistik: Termine über der Clearance fehlen auch in Zählungen und Zyklenliste."""
+    from app.api.routes import statistics as statistics_routes
+    from tests.factories import make_list_definition, make_list_entry
+
+    tenant, internal, secret = _org(db)
+    groups = make_list_definition(db, tenant.id, name="Gruppen", first_title="Name", second_title=None, is_group_source=True)
+    make_list_entry(db, groups.id, first_value={"text_value": "Leitung"})
+    make_list_entry(db, groups.id, first_value={"text_value": "Adler"})
+    secret.tag = "Leitung"
+    secret.participant_count = 4
+    internal.tag = "Adler"
+    internal.participant_count = 6
+    db.flush()
+    writer = make_current_user(tenant.id, "writer")
+    result = statistics_routes._compute_statistics_overview(
+        db, writer, None, 0, year=secret.event_date.year, protocol_scope=AccessService().protocol_read_scope(db, writer),
+    )
+    names = {stat.group_name for stat in result.groups_stats}
+    assert "Adler" in names and "Leitung" not in names
+    admin = dataclasses.replace(make_current_user(tenant.id, "admin"), mfa_verified=True)
+    full = statistics_routes._compute_statistics_overview(
+        db, admin, None, 0, year=secret.event_date.year, protocol_scope=AccessService().protocol_read_scope(db, admin),
+    )
+    assert {"Adler", "Leitung"} <= {stat.group_name for stat in full.groups_stats}
