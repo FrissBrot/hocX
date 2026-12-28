@@ -205,5 +205,45 @@ class SecurityClaimsTests(unittest.TestCase):
         self.assertIn("nicht aktuell", err)
 
 
+class LiveAssistantAccessClaimsTest(unittest.TestCase):
+    """Bug-Bounty 1.19: Aussagen «KI-Assistent ohne Zugriff» müssen zum Code passen (Regel «Sicherheitsseite
+    wahr halten»). Projekte (2200, Werkzeuge projects_list/project_get) und Geschäftspartner samt Zahler-Zuordnung
+    (2180, Werkzeug finance_partners) liest der Assistent seit 1.19 - die Seite darf das nicht verneinen."""
+
+    def claims(self):
+        found = {}
+
+        def walk(node):
+            if isinstance(node, dict):
+                if "id" in node and "text" in node:
+                    found[node["id"]] = node
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+
+        walk(json.loads((REPO / module.SOURCE).read_text(encoding="utf-8")))
+        return found
+
+    def test_assistant_access_is_not_denied_where_the_assistant_reads(self):
+        tools = (REPO / "backend/app/claude_access/tools/projects.py").read_text(encoding="utf-8")
+        sources = (REPO / "backend/app/claude_access/sources/finance.py").read_text(encoding="utf-8")
+        self.assertIn('channels=("assistant",)', tools)
+        self.assertIn("v_assistant_business_partner", sources)
+        self.assertIn("v_assistant_partner_payer_link", sources)
+        claims = self.claims()
+        denials = {
+            "MT-D-PROJECTS": ("KI-Assistent, Abgabebox und Foto-Dienst haben keinen Zugriff",),
+            "MT-D-BUSINESS-PARTNERS": ("KI-Assistent und Abgabebox haben keinen Zugriff",),
+            "MT-D-PAYER-LINKS": ("geht an keine KI",),
+        }
+        for claim_id, phrases in denials.items():
+            text_de = claims[claim_id]["text"]["de"]
+            for phrase in phrases:
+                self.assertNotIn(phrase, text_de, claim_id)
+            self.assertIn("KI-Assistent", text_de, claim_id)
+
+
 if __name__ == "__main__":
     unittest.main()

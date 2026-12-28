@@ -842,6 +842,54 @@
       }
     },
     {
+      "id": "projects.milestone",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.links.milestoneOn",
+      "permission": "meetings.edit",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "meilensteine"
+      },
+      "hint": {
+        "de": "Zeilen-Menü einer Pendenz im Reiter «Pendenzen»: als Meilenstein markieren oder die Markierung entfernen.",
+        "en": "Row menu of a task in the “Tasks” tab: mark it as milestone or remove the mark.",
+        "fr": "Menu de ligne d’une tâche dans l’onglet « Tâches » : la marquer comme jalon ou retirer la marque.",
+        "it": "Menu di riga di un’attività nella scheda «Attività»: segnarla come traguardo o togliere il segno."
+      },
+      "keywords": {
+        "de": "meilenstein pendenz projekt zeitstrahl",
+        "en": "milestone task project timeline",
+        "fr": "jalon tâche projet chronologie",
+        "it": "traguardo attività progetto cronologia"
+      }
+    },
+    {
+      "id": "projects.note_add",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.history.noteAdd",
+      "permission": "projects.read",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "verlauf"
+      },
+      "hint": {
+        "de": "Reiter «Verlauf» der Projektakte: Notiz zum Projekt festhalten, zum Beispiel ein Telefonat oder einen Entscheid.",
+        "en": "“History” tab of the project file: record a note, for example a phone call or a decision.",
+        "fr": "Onglet « Historique » du dossier de projet : consigner une note, par exemple un appel ou une décision.",
+        "it": "Scheda «Cronologia» del fascicolo di progetto: registrare una nota, per esempio una telefonata o una decisione."
+      },
+      "keywords": {
+        "de": "notiz verlauf projekt festhalten",
+        "en": "note history project record",
+        "fr": "note historique projet",
+        "it": "nota cronologia progetto"
+      }
+    },
+    {
       "id": "projects.more",
       "kind": "action",
       "route": "/projects",
