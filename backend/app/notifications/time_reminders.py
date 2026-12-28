@@ -89,7 +89,8 @@ def scan(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         with tenant_scope(db, tenant_id):
             counts["notifications"] += _scan_tenant(db, tenant_id, week_start, week_end)
             counts["tenants"] += 1
-    db.commit()
+        # Je Mandant festschreiben: kurze Transaktionen, ein Fehler später verliert nichts (idempotent über dedupe)
+        db.commit()
     return counts
 
 
@@ -119,6 +120,10 @@ def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[
     if person is None:
         return {}
     if not settings_for(db, person.tenant_id).week_reminder:
+        return {}
+    # Abo-Funktion zwischen Anlage und Versand gekündigt: keine Erinnerung mehr (Security-Review N2)
+    if db.scalar(select(TenantFeature.access).where(TenantFeature.tenant_id == person.tenant_id,
+                                                    TenantFeature.feature_code == FEATURE)) != "full":
         return {}
     items: dict[int, dict] = {}
     for notification in notifications:

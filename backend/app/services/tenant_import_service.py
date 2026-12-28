@@ -1219,8 +1219,16 @@ class TenantImportService:
                               valid_from=coerce_value(ActivityRate.__table__.c["valid_from"], row.get("valid_from")),
                               rate_rappen=row["rate_rappen"], created_by=person(row.get("created_by"))), "activity_rate")
         columns = TimeEntry.__table__.c
+        from app.models.project_entities import Project
+
+        closed_projects = set(self.db.scalars(select(Project.id).where(
+            Project.tenant_id == new_tenant_id, Project.status == "closed"))) if projects else set()
         for row in self._t("time_entry"):
             project_id = projects.get(row.get("project_id"))
+            if project_id in closed_projects and row.get("status") in ("draft", "submitted", "rejected"):
+                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2440, entstand nur vor dem Fix)
+                self.warnings.append("time_entry: offener Eintrag an abgeschlossenem Projekt übersprungen.")
+                continue
             activity_id = activity_map.get(row.get("activity_type_id"))
             minutes, unit, rounded = row.get("minutes"), row.get("rounding_unit"), row.get("rounded_minutes")
             status = row.get("status")

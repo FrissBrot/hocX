@@ -309,3 +309,34 @@ def test_job_is_registered_with_own_lock():
 
     assert "time_week_reminders" in {job.name for job in JOB_DEFINITIONS}
     assert BACKGROUND_LOCK_IDS["time_week_reminders"] == 202602440
+
+
+def test_clone_skips_legacy_open_time_on_closed_project(db, org):
+    """Altbestand vor dem Fix (offener Entwurf an abgeschlossenem Projekt): der Klon lässt ihn aus statt abzubrechen."""
+    from app.models import Tenant
+    from app.services import tenant_clone_service as clone
+
+    carla, anna = _carla(org), _anna(org)
+    draft = _entry(db, carla, org, description="Altbestand")
+    done = _entry(db, carla, org, description="Fertig")
+    routes.submit_entries(sch.BatchRequest(entry_ids=[done.id]), db=db, user=carla)
+    routes.approve_entries(sch.BatchRequest(entry_ids=[done.id]), db=db, user=anna) if _row(db, done.id).status == "submitted" else None
+    project = _project_row(db, org)
+    db.execute(text("ALTER TABLE project DISABLE TRIGGER trg_project_close_time_check"))
+    db.execute(text("UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p"), {"p": project.id})
+    db.execute(text("ALTER TABLE project ENABLE TRIGGER trg_project_close_time_check"))
+    target = Tenant(name="Zeit Klon Altbestand")
+    db.add(target)
+    db.flush()
+    target_project = project_routes.Project(tenant_id=target.id, title="Kopie", status="closed", closed_at=project.closed_at,
+                                            project_type_id=db.scalar(text("SELECT id FROM project_type WHERE tenant_id = :t LIMIT 1"),
+                                                                      {"t": target.id}))
+    db.add(target_project)
+    db.flush()
+    token = clone._PROJECT_MAP.set({project.id: target_project.id})
+    try:
+        clone.TenantCloneService()._clone_time(db, org["tenant"].id, target.id, participant_map={})
+    finally:
+        clone._PROJECT_MAP.reset(token)
+    statuses = sorted(db.scalars(select(TimeEntry.status).where(TimeEntry.tenant_id == target.id)))
+    assert statuses == ["approved"] and _row(db, draft.id).status == "draft"
