@@ -1,5 +1,7 @@
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 
+import { locales } from "../i18n/locale-config.generated";
+import { loadNamespace } from "../i18n/load-messages";
 import { authFiles } from "./auth";
 import { withTenantStepUp } from "./step-up";
 
@@ -16,6 +18,26 @@ const suffix = `${Date.now()}`;
 const projectTitle = `E2E Umbau ${suffix}`;
 const activityName = `Montage ${suffix}`;
 const FEATURES = ["projects", "time_tracking"];
+
+// Die Demo-Konten können eine andere UI-Sprache gewählt haben (andere Specs stellen sie um): Texte deshalb
+// aus dem Katalog in allen Sprachen, wo möglich über data-help-id.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const catalogs = locales.map((locale) => loadNamespace(`messages/${locale}`, "time") as any);
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function pick(path: string): string[] {
+  return catalogs.map((catalog) => path.split(".").reduce((node, key) => node?.[key], catalog) as string);
+}
+/** Text aus dem Katalog «time» in jeder Sprache, exakt. */
+function any(path: string): RegExp {
+  return new RegExp(`^(${pick(path).map(escape).join("|")})$`);
+}
+/** Teil eines Textes (Anfang bis zum ersten Platzhalter) in jeder Sprache. */
+function anyStart(path: string): RegExp {
+  return new RegExp(`(${pick(path).map((text) => escape(text.split("{")[0].trim())).join("|")})`);
+}
+const helpId = (page: Page, id: string) => page.locator(`[data-help-id="${id}"]`);
 
 async function json(api: APIRequestContext, method: "post" | "put", path: string, data: unknown) {
   const response = await api[method](path, { data });
@@ -74,31 +96,31 @@ test.describe("Zeiterfassung", () => {
   test("Wochenblatt: Zeile erfassen, per Tastatur einreichen, Freigabe sichtbar (1440)", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/time");
-    await expect(page.getByRole("heading", { name: "Meine Zeit", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: any("pageTitle"), level: 1 })).toBeVisible();
     await expect(page.locator('.nav-link[href="/time"]')).toBeVisible();
     await shots(page, testInfo, "zeit-woche-vorher-1440");
 
-    await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
-    const dialog = page.getByRole("dialog", { name: "Zeit erfassen" });
-    await dialog.getByRole("button", { name: "Projekt", exact: true }).click();
+    await helpId(page, "time.week.add_row").click();
+    const dialog = page.getByRole("dialog", { name: any("entry.createTitle") });
+    await dialog.getByRole("button", { name: any("entry.project") }).click();
     await page.getByRole("option", { name: new RegExp(projectTitle) }).click();
     await dialog.getByRole("button", { name: activityName }).click();
-    await dialog.getByLabel(/^Dauer/).fill("1:30");
-    await dialog.getByLabel("Text").fill("Wand gestellt");
-    await expect(dialog.getByText("Dauer: 1.50 h (1:30)")).toBeVisible();
+    await dialog.getByRole("textbox", { name: anyStart("entry.duration") }).first().fill("1:30");
+    await dialog.getByRole("textbox", { name: any("entry.description") }).fill("Wand gestellt");
+    await expect(dialog.getByText(/1\.50 h \(1:30\)/)).toBeVisible();
     await shots(page, testInfo, "zeit-dialog-1440");
-    await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+    await dialog.locator('[data-help-id="time.entry.save"]').click();
     await expect(dialog).toBeHidden();
 
-    const cell = (status: string) => page.getByRole("button", { name: new RegExp(`${projectTitle} ${activityName}.*1\\.50 h, ${status}`) });
-    await expect(cell("Entwurf")).toHaveText("1.50");
+    const cell = (status: string) => page.getByRole("button", { name: new RegExp(`${projectTitle} ${activityName}.*1\\.50 h, (${pick(`status.${status}`).map(escape).join("|")})`) });
+    await expect(cell("draft")).toHaveText("1.50");
     await shots(page, testInfo, "zeit-woche-1440");
 
     // Einreichen per Tastatur
-    const submit = page.getByRole("button", { name: /^Woche einreichen \(\d+ Eint/ });
+    const submit = helpId(page, "time.week.submit");
     await submit.focus();
     await page.keyboard.press("Enter");
-    await expect(cell("Eingereicht")).toBeVisible();
+    await expect(cell("submitted")).toBeVisible();
 
     // Leitung (Admin) gibt frei - die eigene Zeit könnte sie nicht freigeben (Vier-Augen)
     const entries = await (await admin.get(`/api/time/entries?project_id=${projectId}&status=submitted`)).json();
@@ -106,8 +128,8 @@ test.describe("Zeiterfassung", () => {
     expect(entries.items[0].can_decide).toBe(true);
     await json(admin, "post", "/api/time/entries/approve", { entry_ids: [entries.items[0].id] });
     await page.reload();
-    await cell("Freigegeben").click();
-    await expect(page.getByText(/Freigegeben – der Eintrag ist unveränderlich/)).toBeVisible();
+    await cell("approved").click();
+    await expect(page.getByText(any("entry.readOnly.approved"))).toBeVisible();
     await page.keyboard.press("Escape");
   });
 
@@ -115,14 +137,14 @@ test.describe("Zeiterfassung", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/time");
     await expect(page.locator(".time-week-strip")).toBeVisible();
-    await page.getByRole("button", { name: "Zeit erfassen" }).click();
-    const sheet = page.getByRole("dialog", { name: "Zeit erfassen" });
-    await sheet.getByRole("button", { name: "Projekt", exact: true }).click();
+    await page.locator(".mobile-fab").click();
+    const sheet = page.getByRole("dialog", { name: any("entry.createTitle") });
+    await sheet.getByRole("button", { name: any("entry.project") }).click();
     await page.getByRole("option", { name: new RegExp(projectTitle) }).click();
     await sheet.getByRole("button", { name: activityName }).click();
     await sheet.getByRole("button", { name: "0:30" }).click();
     await shots(page, testInfo, "zeit-blatt-390");
-    await sheet.getByRole("button", { name: "Speichern", exact: true }).click();
+    await sheet.locator('[data-help-id="time.entry.save"]').click();
     await expect(sheet).toBeHidden();
     await expect(page.locator(".time-card-draft").filter({ hasText: projectTitle })).toContainText("0.50 h");
     await shots(page, testInfo, "zeit-tag-390");
