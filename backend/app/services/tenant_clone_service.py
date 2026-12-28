@@ -996,9 +996,16 @@ class TenantCloneService:
         db.flush()
         if full:
             people = participant_map or {}
+            from app.models.project_entities import Project
+
+            closed = set(db.scalars(select(Project.id).where(Project.tenant_id == source_tenant_id, Project.status == "closed")))
             for row in db.scalars(select(TimeEntry).where(TimeEntry.tenant_id == source_tenant_id).order_by(TimeEntry.id)).all():
                 project_id = projects.get(row.project_id)
                 if project_id is None:
+                    continue
+                if row.project_id in closed and row.status in ("draft", "submitted", "rejected"):
+                    # Offene Zeit an einem abgeschlossenen Projekt (nur vor dem Fix 2440 möglich) nimmt die Datenbank
+                    # nicht an: nicht klonen, statt den ganzen Klon abzubrechen
                     continue
                 billed = row.status == "billed"
                 db.add(_copy_row(row, {

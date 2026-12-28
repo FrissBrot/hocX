@@ -124,7 +124,7 @@ def test_db_rejects_open_time_on_closed_project(db, org):
     project = _project_row(db, org)
     draft = _row(db, _entry(db, carla, org, description="Entwurf").id)
     # Abschliessen mit offener Zeit verhindert die Datenbank auch ohne den Dienst
-    _db_rejects(db, text("UPDATE project SET status = 'closed' WHERE id = :p"), {"p": project.id}, "project_time_open")
+    _db_rejects(db, text("UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p"), {"p": project.id}, "project_time_open")
     routes.delete_entry(draft.public_id, db=db, user=carla)
     current = project_routes.get_project(org["project"].id, db=db, user=anna)
     project_routes.close_project(org["project"].id, project_sch.ProjectClose(reason=None, lock_version=current.lock_version), db=db, user=anna)
@@ -190,6 +190,11 @@ def week(db, org):
     """Carla hat in der Vorwoche zwei Entwürfe und einen eingereichten Eintrag; Beat einen eingereichten."""
     _enable_feature(db, org)
     _require_approval(db, org)
+    # Carla ist im Fixture «Leser» (ohne «Zeit erfassen»): für die Erinnerung braucht sie das Recht in ihrer Rolle
+    db.execute(text("INSERT INTO user_role (tenant_id, user_id, role_id) SELECT :t, :u, r.id FROM tenant_role r "
+                    "WHERE r.tenant_id = :t AND r.system_key = 'writer' ON CONFLICT DO NOTHING"),
+               {"t": org["tenant"].id, "u": org["carla"].id})
+    db.flush()
     monday = _monday()
     start, end = reminders.week_of(monday)
     carla = _carla(org)
@@ -303,4 +308,35 @@ def test_job_is_registered_with_own_lock():
     from app.core.lock_ids import BACKGROUND_LOCK_IDS
 
     assert "time_week_reminders" in {job.name for job in JOB_DEFINITIONS}
-    assert BACKGROUND_LOCK_IDS["time_week_reminders"] == 202602430
+    assert BACKGROUND_LOCK_IDS["time_week_reminders"] == 202602440
+
+
+def test_clone_skips_legacy_open_time_on_closed_project(db, org):
+    """Altbestand vor dem Fix (offener Entwurf an abgeschlossenem Projekt): der Klon lässt ihn aus statt abzubrechen."""
+    from app.models import Tenant
+    from app.services import tenant_clone_service as clone
+
+    carla, anna = _carla(org), _anna(org)
+    draft = _entry(db, carla, org, description="Altbestand")
+    done = _entry(db, carla, org, description="Fertig")
+    routes.submit_entries(sch.BatchRequest(entry_ids=[done.id]), db=db, user=carla)
+    routes.approve_entries(sch.BatchRequest(entry_ids=[done.id]), db=db, user=anna) if _row(db, done.id).status == "submitted" else None
+    project = _project_row(db, org)
+    db.execute(text("ALTER TABLE project DISABLE TRIGGER trg_project_close_time_check"))
+    db.execute(text("UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p"), {"p": project.id})
+    db.execute(text("ALTER TABLE project ENABLE TRIGGER trg_project_close_time_check"))
+    target = Tenant(name="Zeit Klon Altbestand")
+    db.add(target)
+    db.flush()
+    target_project = project_routes.Project(tenant_id=target.id, title="Kopie", status="closed", closed_at=datetime.now(UTC),
+                                            project_type_id=db.scalar(text("SELECT id FROM project_type WHERE tenant_id = :t LIMIT 1"),
+                                                                      {"t": target.id}))
+    db.add(target_project)
+    db.flush()
+    token = clone._PROJECT_MAP.set({project.id: target_project.id})
+    try:
+        clone.TenantCloneService()._clone_time(db, org["tenant"].id, target.id, participant_map={})
+    finally:
+        clone._PROJECT_MAP.reset(token)
+    statuses = sorted(db.scalars(select(TimeEntry.status).where(TimeEntry.tenant_id == target.id)))
+    assert statuses == ["approved"] and _row(db, draft.id).status == "draft"

@@ -1,7 +1,7 @@
 """Zeit: Text ist Pflicht, Wochen-Erinnerung, keine offene Zeit an abgeschlossenen Projekten
 
-Revision ID: 2430_time_capture_rules
-Revises: 2420_assistant_my_time
+Revision ID: 2440_time_capture_rules
+Revises: 2430_swiss_date_defaults
 Create Date: 2026-12-28
 
 Reste der Zeiterfassung aus 1.19 (Nutzer-Entscheid 28.12.2026, Brief 76 «Erfassung», 1.20-Entwurf E9):
@@ -20,7 +20,8 @@ Reste der Zeiterfassung aus 1.19 (Nutzer-Entscheid 28.12.2026, Brief 76 «Erfass
   - ``hocx_time_entry_project_open`` (``time_entry`` BEFORE INSERT / UPDATE OF project_id): ein Eintrag im Entwurf,
     eingereicht oder zurückgewiesen entsteht bzw. landet nie an einem abgeschlossenen Projekt. Die Zeile des Projekts
     wird dafür ``FOR SHARE`` gelesen: ein gleichzeitiges Abschliessen wartet bzw. wird gesehen. Abgebrochene Projekte
-    dürfen offene Zeit behalten (Dienst: Abbrechen ohne Prüfung); Klon und Import übernehmen sie unverändert. Neue Zeit
+    dürfen offene Zeit behalten (Dienst: Abbrechen ohne Prüfung); Klon und Import übernehmen sie unverändert. Offene
+    Zeit an abgeschlossenen Projekten (Altbestand vor dem Fix) lassen Klon und Import aus (Import mit Warnung). Neue Zeit
     an abgebrochenen, pausierten oder archivierten Projekten verhindert der Dienst.
   - ``hocx_project_close_time_check`` (``project`` BEFORE UPDATE OF status): «abgeschlossen» nur ohne offene Zeit
     (Abbrechen bleibt mit offener Zeit möglich, wie im Dienst). Die Zeile ist beim BEFORE-Trigger schon gesperrt.
@@ -35,8 +36,8 @@ möglich) bleibt unverändert; die Trigger verhindern nur neue Fälle. Neue Funk
 
 from alembic import op
 
-revision = "2430_time_capture_rules"
-down_revision = "2420_assistant_my_time"
+revision = "2440_time_capture_rules"
+down_revision = "2430_swiss_date_defaults"
 branch_labels = None
 depends_on = None
 

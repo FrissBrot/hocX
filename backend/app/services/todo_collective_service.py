@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session
 from app.models import Event, Participant, ProtocolTodo, ProtocolTodoAssignee, TodoFine, TodoStatus
 from app.notifications import todos as todo_notifications
 from app.services import todo_fine_service
+from app.core.swiss_date import swiss_today
 
 INDIVIDUAL = "individual"
 SHARED = "shared"
@@ -337,7 +338,7 @@ def set_own_due(db: Session, child: ProtocolTodo, due_date: date | None) -> Prot
     """Eigene Frist setzen (``due_date``) oder zurück auf die gemeinsame Frist (``None``). Ohne
     Commit; Prüfungen in ``ensure_own_due_allowed`` (vorher aufrufen). Liefert die Eltern-Pendenz."""
     parent = ensure_own_due_allowed(db, child)
-    if due_date is not None and abs((due_date - date.today()).days) > OWN_DUE_MAX_DAYS:
+    if due_date is not None and abs((due_date - swiss_today()).days) > OWN_DUE_MAX_DAYS:
         raise CollectiveError("todo_own_due_invalid", "Diese Frist liegt zu weit weg.")
     if due_date is None:
         child.due_date, child.due_event_id, child.due_marker = parent.due_date, parent.due_event_id, parent.due_marker

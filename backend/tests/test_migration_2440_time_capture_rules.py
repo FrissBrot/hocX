@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2430_time_capture_rules.
+"""Deploy-naher Migrationstest für 2440_time_capture_rules.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Mandant als Altdaten, dann ``alembic upgrade head`` in einer Transaktion; danach Rückbau und erneut Upgrade. Die
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2430_time_capture_rules"
+REVISION = "2440_time_capture_rules"
 ROLE = "hocx_assistant"
 VIEW = "v_assistant_time_settings"
 COLUMNS = SeedColumns()
@@ -59,9 +59,9 @@ def _assert_upgraded(engine, ids: dict) -> None:
             insert = ("INSERT INTO time_entry (tenant_id, person_name, project_id, activity_type_id, work_date, minutes, rounding_unit, "
                       "rounded_minutes, status) VALUES (:t, 'Alt', :p, :a, DATE '2026-12-01', 30, 15, 30, 'draft') RETURNING id")
             entry_id = conn.execute(text(insert), entry).scalar_one()
-            _rejects(conn, "UPDATE project SET status = 'closed' WHERE id = :p", {"p": project}, "project_time_open")
+            _rejects(conn, "UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p", {"p": project}, "project_time_open")
             conn.execute(text("DELETE FROM time_entry WHERE id = :e"), {"e": entry_id})
-            conn.execute(text("UPDATE project SET status = 'closed' WHERE id = :p"), {"p": project})
+            conn.execute(text("UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p"), {"p": project})
             _rejects(conn, insert, entry, "time_project_ended")
             for trigger in ("trg_time_entry_project_open", "trg_project_close_time_check"):
                 assert conn.execute(text("SELECT count(*) FROM pg_trigger WHERE tgname = :n AND NOT tgisinternal"), {"n": trigger}).scalar() == 1
@@ -76,7 +76,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2430") as (url, engine):
+    with deploy_db("m2440") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
