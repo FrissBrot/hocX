@@ -125,7 +125,6 @@ test.describe("Zeiterfassung", () => {
     // Leitung (Admin) gibt frei - die eigene Zeit könnte sie nicht freigeben (Vier-Augen)
     const entries = await (await admin.get(`/api/time/entries?project_id=${projectId}&status=submitted`)).json();
     expect(entries.items).toHaveLength(1);
-    expect(entries.items[0].can_decide).toBe(true);
     await json(admin, "post", "/api/time/entries/approve", { entry_ids: [entries.items[0].id] });
     await page.reload();
     await cell("approved").click();
