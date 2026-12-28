@@ -129,7 +129,11 @@ test.describe("Geschäftspartner", () => {
     await dialog.getByRole("textbox", { name: "Vorname" }).fill("Lea");
     await dialog.getByRole("textbox", { name: "Nachname" }).fill(`Muster ${suffix}`);
     await dialog.getByRole("textbox", { name: "Funktion" }).fill("Bauleitung");
-    await dialog.getByRole("switch", { name: /Hauptkontakt/ }).click();
+    // Schalter per Tastatur (das sichtbare Label liegt über dem Eingabefeld)
+    const primary = dialog.getByRole("switch", { name: /Hauptkontakt/ });
+    await primary.focus();
+    await page.keyboard.press("Space");
+    await expect(primary).toBeChecked();
     await dialog.getByTestId("partner-contact-submit").click();
     const row = contacts.getByTestId("partner-contact").filter({ hasText: `Lea Muster ${suffix}` });
     await expect(row).toContainText("Bauleitung");
