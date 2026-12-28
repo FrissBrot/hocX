@@ -146,7 +146,7 @@ export const AREA_NAMESPACES = {
   submissionAssignments: ["files", "sharedLinks", "submissionAssignments"],
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "eventReminders", "finances", "protocols", "submissionAssignments", "templates"],
-  tenantSettings: ["claudeAccess", "cycles", "documents", "eventReminders", "files", "finances", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "users"],
+  tenantSettings: ["claudeAccess", "cycles", "documents", "eventReminders", "files", "finances", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "time", "users"],
   todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],

@@ -6221,6 +6221,42 @@
    "part": 0
   },
   {
+   "id": "zeiterfassung#zeit-aus-terminen#6",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "zeit-aus-terminen",
+   "page_title": "Zeiterfassung",
+   "heading": "Zeit aus Terminen übernehmen",
+   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Hast du am Tag schon\nZeit auf das Projekt erfasst, erscheint der Termin nicht mehr.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#freigaben#7",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "freigaben",
+   "page_title": "Zeiterfassung",
+   "heading": "Freigaben",
+   "text": "Unter Zeit › Freigaben prüft die Projektleitung (Recht Zeit freigeben) die eingereichte Zeit ihrer\nProjekte, gruppiert je Person und Woche. Oben stehen die Kennzahlen Eingereicht, Freigegeben im laufenden Monat\nund – bei gewähltem Projekt – das Stundenbudget.\n- Freigeben gibt einen Eintrag frei, Alle freigeben alle freigebbaren einer Gruppe; mit den Häkchen lassen\n sich mehrere auf einmal freigeben oder zurückweisen.\n- Zurückweisen verlangt einen Grund; er geht an die Person, die den Eintrag korrigiert und erneut einreicht.\n- Markierungen weisen auf Auffälligkeiten hin: Mehr als 10 h an einem Tag, Eintrag am Sonntag, Ohne Text.\n- Korrigieren ändert einen freigegebenen Eintrag (Dauer, Text, verrechenbar) mit Begründung; er bleibt\n freigegeben. «Verrechenbar» lässt sich vor der Freigabe nur von der Person selbst ändern.\n- Die eigene und selbst erfasste Zeit erscheint nie als freigebbar (Vier-Augen-Prinzip).",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#auswertung#8",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "auswertung",
+   "page_title": "Zeiterfassung",
+   "heading": "Auswertung und Stundennachweis",
+   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche mit Werte als Tabelle. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem\n Passwort herunter.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#einstellungen#9",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "einstellungen",
+   "page_title": "Zeiterfassung",
+   "heading": "Einstellungen › Zeit",
+   "text": "Unter Einstellungen › Zeit (Recht Zeiterfassung einrichten):\n- Tätigkeiten mit Standard «verrechenbar» und Satz je Stunde. Eine verwendete Tätigkeit lässt sich nur\n archivieren. Über Abweichende Sätze gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer\n Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.\n- Rundung: Viertelstunde oder 6 Minuten, je Eintrag kaufmännisch. Die Umstellung gilt für neu erfasste\n und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.\n- Monatssperre: Monat sperren friert einen Monat ein (offene Einträge erst nach Rückfrage), Entsperren\n hebt die Sperre auf. Verrechnen bleibt im gesperrten Monat möglich.\nSätze je Person und interne Kostensätze gibt es nicht.",
+   "part": 0
+  },
+  {
    "id": "zyklen##0",
    "page": "benutzer/zyklen/",
    "anchor": null,

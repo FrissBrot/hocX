@@ -132,6 +132,16 @@ export const HELP_TARGETS = {
   "time.entry.save": { kind: "action", route: "/time" },
   "time.week.submit": { kind: "action", route: "/time" },
   "time.week.add_row": { kind: "action", route: "/time" },
+  "time.approvals": { kind: "page", route: "/time/approvals" },
+  "time.approvals.approve_all": { kind: "action", route: "/time/approvals" },
+  "time.approvals.correct": { kind: "action", route: "/time/approvals" },
+  "time.reports": { kind: "page", route: "/time/reports" },
+  "time.reports.csv": { kind: "action", route: "/time/reports" },
+  "time.reports.timesheet": { kind: "action", route: "/time/reports" },
+  "time.suggestions.open": { kind: "action", route: "/time" },
+  "settings.time": { kind: "setting", route: "/tenant-settings/time" },
+  "time.settings.new_activity": { kind: "action", route: "/tenant-settings/time" },
+  "time.settings.lock_month": { kind: "action", route: "/tenant-settings/time" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

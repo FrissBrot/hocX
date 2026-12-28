@@ -154,4 +154,45 @@ test.describe("Zeiterfassung", () => {
     await expect(page.getByRole("cell", { name: activityName }).first()).toBeVisible();
     await shots(page, testInfo, "zeit-projekt-1440");
   });
+
+  test("Freigaben: zurückweisen mit Grund, freigeben; Einstellungen › Zeit (1440)", async ({ browser }, testInfo) => {
+    const day = localDay(-1);
+    const ids: string[] = [];
+    for (const minutes of [60, 45]) {
+      ids.push((await json(writer, "post", "/api/time/entries", { project_id: projectId, activity_id: activityId, work_date: day, minutes, description: `E2E ${suffix} ${minutes}` })).id);
+    }
+    await json(writer, "post", "/api/time/entries/submit", { entry_ids: ids });
+
+    const context = await browser.newContext({ storageState: authFiles.admin, viewport: { width: 1440, height: 1000 } });
+    const page = await context.newPage();
+    await page.goto(`/time/approvals?project=${projectId}`);
+    await expect(page.getByRole("heading", { name: any("approvals.title"), level: 1 })).toBeVisible();
+    await expect(helpId(page, "time.approvals.approve_all")).toContainText("2");
+    await shots(page, testInfo, "zeit-freigaben-1440");
+
+    await page.locator(".time-approval-row").filter({ hasText: `E2E ${suffix} 45` }).getByRole("button", { name: any("approvals.reject") }).click();
+    const reason = page.getByRole("dialog").filter({ has: page.getByRole("textbox") });
+    await reason.getByRole("textbox").fill("Bitte Tätigkeit präzisieren");
+    await reason.getByRole("button", { name: any("approvals.reject") }).click();
+    await expect(page.locator(".time-approval-row")).toHaveCount(1);
+    await helpId(page, "time.approvals.approve_all").click();
+    await expect(page.getByRole("heading", { name: any("approvals.allDoneTitle") })).toBeVisible();
+
+    const rejected = await (await writer.get(`/api/time/entries/${ids[1]}`)).json();
+    expect(rejected.status).toBe("rejected");
+    expect(rejected.reject_reason).toBe("Bitte Tätigkeit präzisieren");
+
+    await page.goto("/time/reports");
+    await expect(page.getByRole("heading", { name: any("reports.title"), level: 1 })).toBeVisible();
+    await expect(helpId(page, "time.reports.timesheet")).toBeVisible();
+    await shots(page, testInfo, "zeit-auswertung-1440");
+
+    await page.goto("/tenant-settings/time");
+    await expect(page.getByRole("heading", { name: any("settings.activities") })).toBeVisible();
+    await expect(page.getByRole("button", { name: activityName, exact: true })).toBeVisible();
+    await expect(page.getByRole("radio", { name: any("settings.quarter") })).toBeChecked();
+    await shots(page, testInfo, "zeit-einstellungen-1440");
+    await context.close();
+  });
 });
+

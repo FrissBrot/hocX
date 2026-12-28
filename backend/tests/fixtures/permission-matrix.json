@@ -6966,6 +6966,23 @@
         "president"
       ]
     },
+    "GET /api/time/suggestions": {
+      "handler": "time_tracking.time_suggestions",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "POST /api/time/timesheet.pdf": {
+      "handler": "time_tracking.timesheet_report_pdf",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ],
+      "serves_files": true
+    },
     "GET /api/todo-assign-groups": {
       "handler": "todo_assign_groups.list_todo_assign_groups",
       "allowed": [

@@ -199,6 +199,10 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(managesSettings && featureAccess(session, "finance") !== "none"
           ? [{ href: "/tenant-settings/finance", labelKey: "financeSettings", icon: "finances" as const, area: { titleKey: "groups.cash", hrefs: ["/finances", "/fines"] } }]
           : []),
+        // Zeit (1.19 P7): Tätigkeiten, Sätze, Rundung, Monatssperre - «Zeiterfassung einrichten» und Feature
+        ...(can(session, "time.manage") && featureAccess(session, "time_tracking") !== "none"
+          ? [{ href: "/tenant-settings/time", labelKey: "timeSettings", icon: "timeSettings" as const, area: { titleKey: "myTime", hrefs: ["/time"] } }]
+          : []),
         ...(can(session, "access.manage")
           ? [{ href: "/users", labelKey: "users", icon: "users" as const, area: { titleKey: "participants", hrefs: ["/participants"] } }]
           : []),

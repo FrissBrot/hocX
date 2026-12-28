@@ -41,3 +41,12 @@
 #grid(columns: (1fr, auto), [#text(weight: "bold")[#T.total]], [#text(weight: "bold")[#data.total_hours]])
 #v(3mm)
 #text(size: 8pt)[#data.rounding_note]
+
+// Unterschriftszeilen (nur Stundennachweis aus der Zeiterfassung, wenn gewählt)
+#if "signatures" in data [
+  #v(14mm)
+  #grid(columns: (1fr, 1fr), column-gutter: 12mm,
+    [#line(length: 100%, stroke: 0.5pt) #v(1mm) #text(size: 8pt)[#data.signatures.left · #data.signatures.place]],
+    [#line(length: 100%, stroke: 0.5pt) #v(1mm) #text(size: 8pt)[#data.signatures.right · #data.signatures.place]])
+]
+
