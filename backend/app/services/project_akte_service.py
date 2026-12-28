@@ -166,7 +166,7 @@ class CloseCheck:
 
     @property
     def blocked(self) -> bool:
-        """Zeit im Entwurf oder eingereicht (nicht freigegeben) sperrt den Abschluss (``project_service.close`` prüft
+        """Zeit im Entwurf, eingereicht oder zurückgewiesen (nicht freigegeben) sperrt den Abschluss (``project_service.close`` prüft
         dasselbe): danach ist die Zeit eingefroren."""
         return self.time_open or bool(self.time_draft) or bool(self.time_submitted)
 
@@ -184,13 +184,15 @@ def close_check(db: Session, user: CurrentUser, project: Project) -> CloseCheck:
         rows = dict(db.execute(
             select(TimeEntry.status, func.count()).where(
                 TimeEntry.tenant_id == project.tenant_id, TimeEntry.project_id == project.id,
-                TimeEntry.status.in_(("draft", "submitted")),
+                TimeEntry.status.in_(projects.OPEN_TIME_STATUSES),
             ).group_by(TimeEntry.status)
         ).all())
-        time_open = bool(rows.get("draft") or rows.get("submitted"))
-        # Anzahlen nur mit Sicht auf die Zeit des Projekts (Entwürfe anderer sieht sonst nur die Person selbst)
+        time_open = any(rows.get(status) for status in projects.OPEN_TIME_STATUSES)
+        # Anzahlen nur mit Sicht auf die Zeit des Projekts (Entwürfe anderer sieht sonst nur die Person selbst).
+        # Zurückgewiesenes zählt bei den Entwürfen: es geht an die Person zurück und wird dort geändert.
         if may_see_hours(db, user, project):
-            time_draft, time_submitted = int(rows.get("draft", 0)), int(rows.get("submitted", 0))
+            time_draft = int(rows.get("draft", 0)) + int(rows.get("rejected", 0))
+            time_submitted = int(rows.get("submitted", 0))
     unbilled_minutes = unbilled_rappen = None
     if may_see_billing(user):
         from app.services import project_billing_service
