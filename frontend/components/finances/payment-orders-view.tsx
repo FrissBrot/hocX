@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import { KasseHeader } from "@/components/finances/kasse-header";
-import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { financeErrorMessage, needsNotExecutedConfirm } from "@/components/finances/finance-errors";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
@@ -108,7 +108,15 @@ export function PaymentOrdersView({
     const ok = await confirm({ message: t("paymentOrders.deleteOrderConfirm"), confirmLabel: t("paymentOrders.deleteLabel"), tone: "danger" });
     if (!ok) return;
     try {
-      await browserApiFetch(`/api/finance/payment-orders/${id}`, { method: "DELETE" });
+      try {
+        await browserApiFetch(`/api/finance/payment-orders/${id}`, { method: "DELETE" });
+      } catch (error) {
+        if (!needsNotExecutedConfirm(error)) throw error;
+        // Heruntergeladen mit Lieferanten-/Rückzahlungszeilen: nur löschen, wenn die Datei nicht ausgeführt wurde
+        const sure = await confirm({ message: t("paymentOrders.confirmNotExecuted"), confirmLabel: t("paymentOrders.deleteLabel"), tone: "danger" });
+        if (!sure) return;
+        await browserApiFetch(`/api/finance/payment-orders/${id}?confirm_not_executed=true`, { method: "DELETE" });
+      }
       showToast(t("paymentOrders.deleted"), "success");
       await reload();
     } catch (error) {
@@ -284,7 +292,16 @@ function OrderEditor({
     const ok = await confirm({ message: t("paymentOrders.deleteLineConfirm"), confirmLabel: t("paymentOrders.deleteLabel"), tone: "danger" });
     if (!ok) return;
     try {
-      const next = await browserApiFetch<PaymentOrderRead>(`/api/finance/payment-orders/${order.id}/lines/${lineId}`, { method: "DELETE" });
+      const url = `/api/finance/payment-orders/${order.id}/lines/${lineId}`;
+      let next: PaymentOrderRead;
+      try {
+        next = await browserApiFetch<PaymentOrderRead>(url, { method: "DELETE" });
+      } catch (error) {
+        if (!needsNotExecutedConfirm(error)) throw error;
+        const sure = await confirm({ message: t("paymentOrders.confirmNotExecuted"), confirmLabel: t("paymentOrders.deleteLabel"), tone: "danger" });
+        if (!sure) return;
+        next = await browserApiFetch<PaymentOrderRead>(`${url}?confirm_not_executed=true`, { method: "DELETE" });
+      }
       onChange(next);
     } catch (error) {
       showToast(financeErrorMessage(error, t, "paymentOrders.deleteFailed"), "error");

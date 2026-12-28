@@ -17,7 +17,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
-import { formatDate, formatMoney } from "@/lib/utils/format";
+import { formatDate, formatMoney, formatTimestampDate } from "@/lib/utils/format";
 import type { FinanceBook } from "@/types/api";
 import type { ArchiveBatch } from "@/types/finance-archive";
 
@@ -94,7 +94,7 @@ export function ArchiveView({ books, initialBatches, canManage, currency }: Prop
               </td>
               <td>{batch.source_filename}</td>
               <td className="num">
-                {formatDate(batch.imported_at)}
+                {formatTimestampDate(batch.imported_at)}
                 {batch.imported_by_name ? <span className="muted"> · {batch.imported_by_name}</span> : null}
               </td>
               <td className="num num-end">{batch.rows}</td>

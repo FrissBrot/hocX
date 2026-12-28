@@ -558,8 +558,12 @@ def timesheet_report_pdf(payload: sch.TimesheetRequest, db: Session = Depends(ge
     project_label = f"{project.number} · {project.title}" if project is not None and project.id in visible else None
     customer = None
     if project is not None and project.id in visible and project.partner_id and user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False):
+        from app.services import business_partner_service
+
         partner = db.get(BusinessPartner, project.partner_id)
-        customer = partner.display_name if partner is not None and partner.tenant_id == user.current_tenant_id else None
+        if partner is not None and partner.tenant_id == user.current_tenant_id:
+            members = business_partner_service.member_names(db, user.current_tenant_id, {partner.member_user_id} if partner.member_user_id else set())
+            customer = business_partner_service.display_name(partner, members.get(partner.member_user_id)) or None
     people = {row.person_name for row in entries}
     person_label = next(iter(people)) if (flt.person_id or payload.mine) and len(people) == 1 else None
     tenant = db.get(Tenant, user.current_tenant_id)

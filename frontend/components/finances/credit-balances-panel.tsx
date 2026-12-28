@@ -11,7 +11,7 @@ import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatTimestampDate } from "@/lib/utils/format";
 import type { CreditBalance, CreditBalanceList, PaymentOrderListItem, PaymentOrderListResponse } from "@/types/api";
 
 type Dialog = { kind: "apply" | "refund"; credit: CreditBalance } | null;
@@ -113,7 +113,7 @@ export function CreditBalancesPanel({ bk, money, canWrite }: {
             <td>{c.payer_name || "–"}</td>
             <td>{c.source_invoice_number ?? "–"}</td>
             <td className="num num-end">{money(c.amount_rappen)}</td>
-            <td className="num">{formatDate(c.created_at)}</td>
+            <td className="num">{formatTimestampDate(c.created_at)}</td>
             <td>
               <Badge variant={c.status === "open" ? "info" : "warning"}>{t(`credits.status.${c.status}`)}</Badge>
               {c.status === "open" && c.suggested_invoices.length > 0 ? (

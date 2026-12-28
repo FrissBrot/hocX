@@ -184,3 +184,4 @@ questions:
 - {"id": "cat-179", "q": "was muss ich noch alles abgeben", "kind": "data", "group": "katalog-abgaben", "area": "other", "known_gap": "katalog teilweise: M,F", "expected": "teilweise", "measure": "N11"}
 - {"id": "cat-180", "q": "was muss ich diese woche alles erledigen und abgeben", "kind": "data", "group": "katalog-übergreifend", "area": "other", "known_gap": "katalog teilweise: R,F", "expected": "teilweise", "measure": "N11,P1"}
 - {"id": "cat-181", "q": "welche einträge in der liste sponsoring sind mir zugeteilt", "kind": "data", "group": "katalog-listen", "area": "lists", "known_gap": "katalog nein: F", "expected": "nein", "measure": "N11,F3"}
+- {"id": "cat-182", "q": "wie viele stunden habe ich diese woche erfasst", "kind": "data", "group": "katalog-projekte", "area": "other", "known_gap": "katalog ja: - (1.19 time_mine, nur eigene Zeit)", "expected": "ja", "measure": "N5"}
