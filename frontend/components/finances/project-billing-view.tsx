@@ -26,6 +26,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 import type {
   FinanceBook,
   FinanceProjectOption,
@@ -55,7 +56,7 @@ function durationText(minutes: number, t: (key: string, values?: Record<string, 
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 function accountLabel(account: LedgerAccountNode): string {

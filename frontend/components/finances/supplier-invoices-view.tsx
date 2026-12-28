@@ -32,6 +32,7 @@ import { withBook } from "@/lib/finances/book";
 import { loadPostingAccounts } from "@/lib/finances/posting-accounts";
 import { parseAmountToRappen } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 import type {
   FinanceAccount,
   InputVatReport,
@@ -94,7 +95,7 @@ function nextDayIso(iso: string): string {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 export function SupplierStatusBadge({ status, inOrder, approved, fourEyes }: {
