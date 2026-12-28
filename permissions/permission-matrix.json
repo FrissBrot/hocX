@@ -4592,6 +4592,24 @@
         "writer"
       ]
     },
+    "GET /api/projects/adoption-candidates": {
+      "handler": "projects.project_adoption_candidates",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/projects/item-project": {
+      "handler": "projects.project_of_item",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "DELETE /api/projects/{project_id}": {
       "handler": "projects.delete_project",
       "allowed": [
@@ -4714,6 +4732,36 @@
         "reader"
       ]
     },
+    "GET /api/projects/{project_id}/close-check": {
+      "handler": "projects.project_close_check",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/projects/{project_id}/history": {
+      "handler": "projects.project_history",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/projects/{project_id}/link-candidates": {
+      "handler": "projects.project_link_candidates",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/projects/{project_id}/links": {
       "handler": "projects.list_project_links",
       "allowed": [
@@ -4736,6 +4784,16 @@
     },
     "DELETE /api/projects/{project_id}/links/{kind}/{item_id}": {
       "handler": "projects.unlink_project_item",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/projects/{project_id}/overview": {
+      "handler": "projects.project_overview",
       "allowed": [
         "admin",
         "president",
