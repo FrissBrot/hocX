@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime
 import re
 from dataclasses import dataclass
+from app.core.swiss_date import swiss_today
 
 # Obergrenze gegen OCR-Rauschen: über 1 Mio CHF ist für einen Vereinsbeleg praktisch nie echt und
 # meist eine falsch gelesene Zahl - dann lieber kein Vorschlag.
@@ -155,7 +156,7 @@ def _collect_dates(text: str, *, today: datetime.date) -> list[tuple[datetime.da
 def extract_date(text: str, *, today: datetime.date | None = None) -> str | None:
     """CH-Datumsformate (dd.mm.yyyy, dd.mm.yy, yyyy-mm-dd, "12. Jan 2026"). Bevorzugt ein Datum neben
     einem Datums-Wort, sonst das jüngste plausible (nicht in der Zukunft). ISO-String oder ``None``."""
-    today = today or datetime.date.today()
+    today = today or swiss_today()
     dates = _collect_dates(text, today=today)
     if not dates:
         return None

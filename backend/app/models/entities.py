@@ -4239,7 +4239,8 @@ class TodoFineRule(Base, TimestampMixin, UpdatedAtMixin):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
-    applies_from: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
+    applies_from: Mapped[date] = mapped_column(
+        Date, nullable=False, server_default=text("(now() AT TIME ZONE 'Europe/Zurich')::date"))
     interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
     split_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'each'"), default="each")
     account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="SET NULL"))

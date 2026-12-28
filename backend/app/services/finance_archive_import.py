@@ -34,6 +34,7 @@ from decimal import Decimal, InvalidOperation
 
 from app.services.bank_import import csv_statement
 from app.services.bank_import.csv_statement import CsvStatementError
+from app.core.swiss_date import swiss_today
 
 FIELDS = ("date", "text", "amount", "income", "expense", "category", "balance", "receipt")
 DATE_FORMATS = csv_statement.DATE_FORMATS
@@ -213,7 +214,7 @@ def parse_date(value: str, fmt: str, *, xlsx: bool = False, today: date | None =
         match = _YY_RE.match(text)
         if match:
             day, month, yy = (int(part) for part in match.groups())
-            current = (today or date.today()).year % 100
+            current = (today or swiss_today()).year % 100
             year = 2000 + yy if yy <= current else 1900 + yy
             try:
                 result = date(year, month, day)
@@ -452,7 +453,7 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
                 row.warnings.append("amount_implausible")
             if not row.category and "category" in mapping:
                 row.warnings.append("category_missing")
-            if row.entry_date is not None and row.entry_date > (today or date.today()):
+            if row.entry_date is not None and row.entry_date > (today or swiss_today()):
                 row.warnings.append("date_future")  # Tippfehler im Jahr (2091 statt 2019) ergäbe sonst ein Phantomjahr
         rows.append(row)
     _flag_expense_signs(rows)
