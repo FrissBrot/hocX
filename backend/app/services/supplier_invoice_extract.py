@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 from app.services import qr_bill
 from app.services.finance_receipt_extract import _collect_dates, extract_amount_rappen, extract_date, extract_vendor
+from app.core.swiss_date import swiss_today
 
 
 @dataclass(frozen=True)
@@ -151,7 +152,7 @@ def _due_date(text: str, invoice_date: str | None, today: datetime.date) -> str 
 
 
 def extract(text: str, *, today: datetime.date | None = None) -> SupplierSuggestion:
-    today = today or datetime.date.today()
+    today = today or swiss_today()
     if not text or not text.strip():
         return SupplierSuggestion()
     qr = parse_qr_payload(text)

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 import typst
 from sqlalchemy.orm import Session
@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.documents.renderer import FONTS_DIR, PACKAGES_DIR, PDF_STANDARD, TYPST_DIR
 from app.models.entities import Invoice
 from app.services import invoice_service, qr_bill
+from app.core.swiss_date import swiss_today
 
 _TEMPLATE = TYPST_DIR / "qr_bill.typ"
 
@@ -218,7 +219,7 @@ def _build_data(db: Session, invoice: Invoice) -> dict:
             row["rate"] = f"{_rate_display(int(line.vat_rate_bp))} %" if line.vat_rate_bp is not None else _VAT_TEXTS.get(lang, _VAT_TEXTS["de"])["no_rate"]
         lines.append(row)
 
-    issue = invoice.issue_date or date.today()
+    issue = invoice.issue_date or swiss_today()
     due = invoice.due_date or issue
     dates_line = f"{texts['invoice_date']}: {issue.strftime('%d.%m.%Y')} · {texts['due']}: {due.strftime('%d.%m.%Y')}"
     if invoice.service_date is not None:
