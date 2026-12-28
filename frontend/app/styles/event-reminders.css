@@ -52,3 +52,21 @@
   flex-shrink: 0;
   border-radius: 50%;
 }
+
+/* Handy: jede Terminart als Karte, die Spaltenköpfe stehen als Beschriftung vor dem Wert */
+@media (max-width: 640px) {
+  .event-tag-table thead { display: none; }
+  .event-tag-table,
+  .event-tag-table tbody,
+  .event-tag-table tr,
+  .event-tag-table td { display: block; width: 100%; }
+  .event-tag-table tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+  .event-tag-table td { border: 0; padding: var(--space-1) var(--space-3); text-align: left; }
+  .event-tag-table td[data-label]:not(.event-tag-name)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+  }
+}

@@ -22,7 +22,7 @@ for (const width of [1440, 390] as const) {
     await expect(section.getByText("Die Sitzungsvorlage seines Protokolls, sonst die Terminart (diese Seite)")).toBeVisible();
     await expect(section.getByText(TAG, { exact: true })).toBeVisible();
     await section.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath(`event-tags-${width}-list.png`) });
+    await section.screenshot({ path: testInfo.outputPath(`event-tags-${width}-list.png`) });
 
     await section.getByRole("button", { name: `Terminart «${TAG}» bearbeiten` }).click();
     const dialog = page.getByRole("dialog", { name: `Terminart «${TAG}»` });
@@ -30,7 +30,7 @@ for (const width of [1440, 390] as const) {
     await expect(dialog.getByText(/Ohne eigene Zeitpunkte gilt die Vorgabe der Organisation/)).toBeVisible();
 
     await dialog.getByRole("button", { name: "#8B5CF6" }).click();
-    await dialog.getByRole("switch", { name: "Anwesenheit erfassen" }).click();
+    await dialog.getByText("Anwesenheit erfassen", { exact: true }).click();
     await dialog.getByLabel("Erinnerungen dieser Terminart").selectOption("own");
     await dialog.getByLabel("Zeitpunkt hinzufügen").selectOption("7");
     await page.screenshot({ path: testInfo.outputPath(`event-tags-${width}-dialog.png`) });
@@ -39,12 +39,16 @@ for (const width of [1440, 390] as const) {
 
     await page.reload();
     const row = page.locator("#event-tags tr", { hasText: TAG });
-    await expect(row.getByText("7, 2 Tage vorher", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByText("7 Tage vorher, 2 Tage vorher")).toBeVisible({ timeout: 30_000 });
     await expect(row.getByText("Erfassen")).toBeVisible();
 
     // Zurück zur Vorgabe der Organisation
-    await row.getByRole("button", { name: `Terminart «${TAG}» bearbeiten` }).click();
     const again = page.getByRole("dialog", { name: `Terminart «${TAG}»` });
+    // nach dem Neuladen kann der erste Klick vor der Hydration verpuffen
+    await expect(async () => {
+      if (!(await again.isVisible())) await row.getByRole("button", { name: `Terminart «${TAG}» bearbeiten` }).click();
+      await expect(again).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await again.getByLabel("Erinnerungen dieser Terminart").selectOption("org");
     await again.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page.getByText("Gespeichert").first()).toBeVisible();
