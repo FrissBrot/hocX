@@ -4457,16 +4457,25 @@
    "part": 0
   },
   {
-   "id": "projekte#verlauf#6",
+   "id": "projekte#meilensteine#6",
+   "page": "benutzer/projekte/",
+   "anchor": "meilensteine",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Meilensteine",
+   "text": "Im Reiter Pendenzen markierst du eine Pendenz im Zeilen-Menü mit Als Meilenstein markieren\n(mit Bearbeitungsrecht an der Pendenz und solange das Projekt offen ist); Meilenstein entfernen\nnimmt die Markierung weg. Gibt es Meilensteine, teilt sich die Liste in Meilensteine und\nÜbrige. Die Übersicht zeigt die Meilensteine nach Fälligkeit mit dem Stand Erledigt,\nÜberfällig, Fällig oder Offen. Wird eine Pendenz vom Projekt gelöst, verliert sie die\nMarkierung.",
+   "part": 0
+  },
+  {
+   "id": "projekte#verlauf#7",
    "page": "benutzer/projekte/",
    "anchor": "verlauf",
    "page_title": "Projekte und Anlässe",
    "heading": "Verlauf",
-   "text": "Der Verlauf zeigt, wer wann was am Projekt geändert hat: angelegt, geändert (mit den Feldnamen),\nStatus, abgeschlossen, wiedereröffnet sowie zugeordnete und gelöste Einträge – letztere nur, wenn du\nden Eintrag sehen darfst.",
+   "text": "Der Verlauf zeigt, wer wann was am Projekt geändert hat: angelegt, geändert (mit den Feldnamen),\nStatus, abgeschlossen, wiedereröffnet, gesetzte und entfernte Meilensteine sowie zugeordnete und\ngelöste Einträge – letztere nur, wenn du den Eintrag sehen darfst.\nDazu kommen Notizen: Wer das Projekt bearbeiten darf (Projekte verwalten, Leitung oder\nStellvertretung), hält oben unter Notiz fest, was besprochen wurde, und speichert mit\nNotiz hinzufügen. Notizen sieht, wer das Projekt sieht. Die eigene Notiz löschst du im Menü der\nZeile mit Notiz löschen (mit «Projekte verwalten» jede). Im abgeschlossenen Projekt bleiben\nNotizen nur lesbar. Mit Alles, Notizen und Änderungen filterst du die Zeitleiste.\nNotizen gehen nicht an den Assistenten.",
    "part": 0
   },
   {
-   "id": "projekte#finanzen#7",
+   "id": "projekte#finanzen#8",
    "page": "benutzer/projekte/",
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
@@ -4475,7 +4484,7 @@
    "part": 0
   },
   {
-   "id": "projekte#zeit#8",
+   "id": "projekte#zeit#9",
    "page": "benutzer/projekte/",
    "anchor": "zeit",
    "page_title": "Projekte und Anlässe",
@@ -4484,7 +4493,7 @@
    "part": 0
   },
   {
-   "id": "projekte#abschliessen#9",
+   "id": "projekte#abschliessen#10",
    "page": "benutzer/projekte/",
    "anchor": "abschliessen",
    "page_title": "Projekte und Anlässe",
@@ -4493,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "projekte#uebernahme#10",
+   "id": "projekte#uebernahme#11",
    "page": "benutzer/projekte/",
    "anchor": "uebernahme",
    "page_title": "Projekte und Anlässe",
@@ -4502,7 +4511,7 @@
    "part": 0
   },
   {
-   "id": "projekte#projektarten#11",
+   "id": "projekte#projektarten#12",
    "page": "benutzer/projekte/",
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
@@ -4511,7 +4520,7 @@
    "part": 0
   },
   {
-   "id": "projekte#feld-projekt#12",
+   "id": "projekte#feld-projekt#13",
    "page": "benutzer/projekte/",
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",

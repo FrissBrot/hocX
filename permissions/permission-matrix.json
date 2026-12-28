@@ -4807,6 +4807,46 @@
         "reader"
       ]
     },
+    "PUT /api/projects/{project_id}/milestones/{todo_id}": {
+      "handler": "projects.set_project_milestone",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/projects/{project_id}/notes": {
+      "handler": "projects.list_project_notes",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/projects/{project_id}/notes": {
+      "handler": "projects.add_project_note",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/notes/{note_id}": {
+      "handler": "projects.delete_project_note",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/projects/{project_id}/overview": {
       "handler": "projects.project_overview",
       "allowed": [

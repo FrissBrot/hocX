@@ -37,6 +37,8 @@ export const HELP_TARGETS = {
   "projects.new": { kind: "action", route: "/projects" },
   "projects.edit": { kind: "action", route: "/projects" },
   "projects.assign": { kind: "action", route: "/projects" },
+  "projects.milestone": { kind: "action", route: "/projects" },
+  "projects.note_add": { kind: "action", route: "/projects" },
   "projects.more": { kind: "action", route: "/projects" },
   "projects.track_time": { kind: "action", route: "/projects" },
   "projects.adopt": { kind: "action", route: "/projects" },
