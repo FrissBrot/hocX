@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -49,6 +49,7 @@ def settings_managers_by_tenant(db: Session) -> dict[int, list[int]]:
         .where(
             Participant.is_active.is_(True),
             Participant.login_enabled.is_(True),
+            or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),  # befristete Zuweisung (1.18)
             or_(Participant.left_at.is_(None), Participant.left_at >= datetime.now(_ZONE).date()),
         )
     ).all()

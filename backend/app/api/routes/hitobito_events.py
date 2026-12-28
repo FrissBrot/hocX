@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.services.event_labels import label_shown_everywhere
+from app.services.event_visibility import event_read_scope
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
@@ -278,9 +279,14 @@ def decide_hitobito_event(
         if payload.event_id is None:
             raise _fail("event_required")
         event = public_id_service.get_by_public_id(db, Event, payload.event_id, tenant_id=tenant_id)
-        if event is None:
+        # K6: ein Termin über der Clearance der Person ist für sie unbekannt (Schreiben nie weiter als Lesen)
+        if event is None or not event_read_scope(user).can_read(event):
             raise HTTPException(status_code=404, detail="Termin nicht gefunden")
         event_id = event.id
+    elif payload.action == "remap" and link.event_id is not None:
+        linked = db.get(Event, link.event_id)
+        if linked is not None and not event_read_scope(user).can_read(linked):  # K6: wie unbekannt
+            raise HTTPException(status_code=404, detail="Termin nicht gefunden")
     field_map = payload.field_map.model_dump() if payload.field_map is not None else None
     role_map = {key: value.model_dump() for key, value in payload.role_map.items()} if payload.role_map is not None else None
     try:
@@ -322,7 +328,7 @@ def reopen_hitobito_event(
 def _event_link(db: Session, user: CurrentUser, event_id: uuid.UUID):
     tenant_id = _tenant(user, write_events=True)
     event = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=tenant_id)
-    if event is None:
+    if event is None or not event_read_scope(user).can_read(event):  # K6: wie unbekannt
         raise HTTPException(status_code=404, detail="Event not found")
     link = hitobito_events.link_for_event(db, tenant_id, event.id, lock=True)
     if link is None:
