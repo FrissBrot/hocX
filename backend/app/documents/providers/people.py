@@ -200,6 +200,13 @@ def _members(ctx: BuildContext, *, active_only: bool, template_ref: Any = None) 
         )
     if template_ref is not None:
         template = ctx.require_entity(Template, template_ref)
+        # Wie GET /templates/{id}/participants: eingeschränkte Leser kennen nur ihre Vorlagen; eine
+        # fremde Vorlage antwortet wie eine unbekannte (404-Fassung)
+        if ctx.user is not None:
+            from app.services.access_service import AccessService
+
+            if not AccessService().can_read_template(ctx.db, ctx.user, template.id):
+                raise DocumentNotFoundError(Template.__name__)
         statement = statement.join(TemplateParticipant, TemplateParticipant.participant_id == Participant.id).where(TemplateParticipant.template_id == template.id)
     return sorted(ctx.db.scalars(statement), key=lambda participant: sort_key(participant.display_name))
 
