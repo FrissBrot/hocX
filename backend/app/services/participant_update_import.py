@@ -66,6 +66,8 @@ class _Existing:
     login_enabled: bool
     contact: PersonContact | None = None
     managed: set[str] = field(default_factory=set)
+    # Für die Auswahl unter mehreren passenden Personen (Mitglieder über den Assistenten, 1.20 I8)
+    public_id: Any = None
 
 
 def _load_existing(db: Session, tenant_id: int) -> list[_Existing]:
@@ -79,7 +81,7 @@ def _load_existing(db: Session, tenant_id: int) -> list[_Existing]:
     return [
         _Existing(
             id=p.id, display_name=p.display_name, first_name=p.first_name, last_name=p.last_name, nickname=p.nickname,
-            email=p.email, joined_at=p.joined_at, login_enabled=p.login_enabled, contact=contacts.get(p.id),
+            email=p.email, joined_at=p.joined_at, login_enabled=p.login_enabled, contact=contacts.get(p.id), public_id=p.public_id,
         )
         for p in rows
     ]
@@ -133,54 +135,70 @@ def _contact_current(contact: PersonContact | None, field_name: str) -> Any:
     return getattr(contact, field_name) if contact is not None else None
 
 
-def _plan_update_row(
-    index: int, cells: list[str], table: TabularData, columns: dict[str, list[str]], by_email, by_name,
-    *, may_contact: bool,
-) -> tuple[ParticipantUpdatePreviewRow | None, _Existing | None, dict[str, Any], dict[str, Any]]:
-    """Wertet eine Zeile aus. Rückgabe: (Vorschauzeile oder None bei leer, Zielperson, Basisfelder,
-    Kontaktfelder) - die Felder-Dicts enthalten nur anwendbare Änderungen."""
-    from app.services.participant_service import _parse_joined_at
+@dataclass
+class RowValues:
+    """Gelesene Zellen einer Zeile (``None`` = Zelle leer oder Spalte nicht zugeordnet)."""
 
-    if not any(cell.strip() for cell in cells):
-        return None, None, {}, {}
-    row_number = table.row_number(index)
-    by_header = {header: (cells[i].strip() if i < len(cells) else "") for i, header in enumerate(table.headers)}
+    row_number: int
+    by_header: dict[str, str]
+    columns: dict[str, list[str]]
+    display_name: str
+    explicit_display: str | None
+    first_name: str | None
+    last_name: str | None
+    email: str | None
+    nickname: str | None
+    joined_raw: str | None
 
-    def value(field_name: str) -> str | None:
-        for header in columns.get(field_name, ()):
-            text = by_header.get(header, "")
+    def value(self, field_name: str) -> str | None:
+        for header in self.columns.get(field_name, ()):
+            text = self.by_header.get(header, "")
             if text:
                 return text
         return None
 
-    first_name = value("first_name")
-    last_name = value("last_name")
-    email = value("email")
-    nickname = value("nickname")
-    joined_raw = value("joined_at")
-    explicit_display = value("display_name")
-    display_name = explicit_display or " ".join(part for part in (first_name, last_name) if part) or nickname or ""
-    row = ParticipantUpdatePreviewRow(row_number=row_number, status="new", display_name=display_name, email=email)
-    if any("\x00" in (text or "") for text in by_header.values()):
-        return row.model_copy(update={"status": "error", "error_code": "invalidCharacters"}), None, {}, {}
-    if not display_name:
-        return row.model_copy(update={"status": "error", "error_code": "nameMissing"}), None, {}, {}
 
-    kind, person = _match(display_name, email, by_email, by_name)
-    if kind == "unclear":
-        return row.model_copy(update={"status": "unclear"}), None, {}, {}
-    if kind == "new":
-        return row.model_copy(update={"status": "new"}), None, {}, {}
+def row_values(index: int, cells: list[str], table: TabularData, columns: dict[str, list[str]]) -> RowValues | None:
+    """Zellen einer Datenzeile nach Zielfeld; None bei leerer Zeile. Anzeigename: ausdrücklicher «Name», sonst
+    Vor- und Nachname, sonst Übername."""
+    if not any(cell.strip() for cell in cells):
+        return None
+    by_header = {header: (cells[i].strip() if i < len(cells) else "") for i, header in enumerate(table.headers)}
+    values = RowValues(table.row_number(index), by_header, columns, "", None, None, None, None, None, None)
+    values.first_name = values.value("first_name")
+    values.last_name = values.value("last_name")
+    values.email = values.value("email")
+    values.nickname = values.value("nickname")
+    values.joined_raw = values.value("joined_at")
+    values.explicit_display = values.value("display_name")
+    values.display_name = (values.explicit_display or " ".join(part for part in (values.first_name, values.last_name) if part)
+                           or values.nickname or "")
+    return values
 
-    # Felder vergleichen (nur gefüllte Zellen; leere ändern nichts, Entscheid 10)
-    changes: list[ParticipantUpdateFieldChange] = []
-    skipped_managed: list[str] = []
-    base_values: dict[str, Any] = {}
-    contact_values: dict[str, Any] = {}
+
+@dataclass
+class PlannedChanges:
+    error_code: str | None = None
+    changes: list[ParticipantUpdateFieldChange] = field(default_factory=list)
+    skipped_managed: list[str] = field(default_factory=list)
+    base_values: dict[str, Any] = field(default_factory=dict)
+    contact_values: dict[str, Any] = field(default_factory=dict)
+
+
+def plan_changes(person: _Existing, values: RowValues, *, may_contact: bool) -> PlannedChanges:
+    """Vergleicht eine Zeile mit einer bestehenden Person (nur gefüllte Zellen; leere ändern nichts, Entscheid 10).
+    Von hitobito geführte Felder und die Login-Adresse werden übersprungen, Kontaktfelder ohne Recht ignoriert."""
+    from app.services.participant_service import _parse_joined_at
+
+    planned = PlannedChanges()
+    changes, skipped_managed = planned.changes, planned.skipped_managed
+    base_values, contact_values = planned.base_values, planned.contact_values
 
     def register(field_name: str, old: Any, new: Any) -> None:
         changes.append(ParticipantUpdateFieldChange(field=field_name, old=_text(old), new=_text(new)))
 
+    first_name, last_name, email = values.first_name, values.last_name, values.email
+    explicit_display, joined_raw = values.explicit_display, values.joined_raw
     # Basisfelder
     for field_name, raw in (("first_name", first_name), ("last_name", last_name)):
         if raw is None:
@@ -207,7 +225,7 @@ def _plan_update_row(
         try:
             joined = _parse_joined_at(joined_raw)
         except ValueError:
-            return row.model_copy(update={"status": "error", "error_code": "joinedAtInvalid"}), None, {}, {}
+            return PlannedChanges(error_code="joinedAtInvalid")
         if "joined_at" in person.managed:
             skipped_managed.append("joined_at")
         elif joined != person.joined_at:
@@ -224,7 +242,7 @@ def _plan_update_row(
             register("email", person.email, email.strip())
     # Kontaktfelder (Übername frei; Adresse/Telefon/Geburtsdatum nur mit Recht)
     for field_name in ("nickname", *CONTACT_FIELDS):
-        raw = value(field_name)
+        raw = values.value(field_name)
         if raw is None:
             continue
         if field_name != "nickname" and not may_contact:
@@ -233,18 +251,58 @@ def _plan_update_row(
             skipped_managed.append(field_name)
             continue
         try:
-            normalized = person_contact_service.normalize({field_name: raw})[field_name]
+            normalized = person_contact_service.normalize({field_name: contact_input(field_name, raw)})[field_name]
         except person_contact_service.ContactValueError:
-            return row.model_copy(update={"status": "error", "error_code": "valueInvalid"}), None, {}, {}
+            return PlannedChanges(error_code="valueInvalid")
         current = person.nickname if field_name == "nickname" else _contact_current(person.contact, field_name)
         if normalized != current:
             contact_values[field_name] = normalized
             register(field_name, current, normalized)
+    return planned
 
-    status = "updated" if changes else "unchanged"
+
+def contact_input(field_name: str, raw: str) -> str:
+    """Geburtsdatum auch als «14.03.2011» (wie Eintritt); die übrigen Felder unverändert."""
+    if field_name != "birthdate":
+        return raw
+    from app.services.participant_service import _parse_joined_at
+
+    try:
+        parsed = _parse_joined_at(raw)
+    except ValueError:
+        return raw
+    return parsed.isoformat() if parsed else raw
+
+
+def _plan_update_row(
+    index: int, cells: list[str], table: TabularData, columns: dict[str, list[str]], by_email, by_name,
+    *, may_contact: bool,
+) -> tuple[ParticipantUpdatePreviewRow | None, _Existing | None, dict[str, Any], dict[str, Any]]:
+    """Wertet eine Zeile aus. Rückgabe: (Vorschauzeile oder None bei leer, Zielperson, Basisfelder,
+    Kontaktfelder) - die Felder-Dicts enthalten nur anwendbare Änderungen."""
+    values = row_values(index, cells, table, columns)
+    if values is None:
+        return None, None, {}, {}
+    display_name, email = values.display_name, values.email
+    row = ParticipantUpdatePreviewRow(row_number=values.row_number, status="new", display_name=display_name, email=email)
+    if any("\x00" in (text or "") for text in values.by_header.values()):
+        return row.model_copy(update={"status": "error", "error_code": "invalidCharacters"}), None, {}, {}
+    if not display_name:
+        return row.model_copy(update={"status": "error", "error_code": "nameMissing"}), None, {}, {}
+
+    kind, person = _match(display_name, email, by_email, by_name)
+    if kind == "unclear":
+        return row.model_copy(update={"status": "unclear"}), None, {}, {}
+    if kind == "new":
+        return row.model_copy(update={"status": "new"}), None, {}, {}
+
+    planned = plan_changes(person, values, may_contact=may_contact)
+    if planned.error_code:
+        return row.model_copy(update={"status": "error", "error_code": planned.error_code}), None, {}, {}
+    status = "updated" if planned.changes else "unchanged"
     return (
-        row.model_copy(update={"status": status, "changes": changes, "skipped_managed": skipped_managed}),
-        person, base_values, contact_values,
+        row.model_copy(update={"status": status, "changes": planned.changes, "skipped_managed": planned.skipped_managed}),
+        person, planned.base_values, planned.contact_values,
     )
 
 

@@ -285,12 +285,12 @@ def import_ai_offer_reason(db: Session, user: CurrentUser, settings: Platform | 
     return None
 
 
-def import_ai_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
+def import_ai_reason(db: Session, user: CurrentUser, settings: Platform | None = None, *, target: str = "events") -> str | None:
     """Warum die Person gerade keine KI-Deutung für einen Import bekommt (None = möglich). Nötig: Import über den
     Assistenten möglich (``import_reason``), Plattform/Abo/Pilot (``import_ai_offer_reason``), Schalter der
     Organisation. Kein eigenes Recht (E4). Kontingent prüft ``import_ai.quota_reason`` (braucht die Zählung)."""
     settings = settings or platform(db)
-    reason = import_reason(db, user, settings)
+    reason = import_reason(db, user, settings, target=target)
     if reason is not None:
         return reason
     reason = import_ai_offer_reason(db, user, settings)
@@ -302,9 +302,15 @@ def import_ai_reason(db: Session, user: CurrentUser, settings: Platform | None =
     return None
 
 
-def import_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
+# Ziele der Importe über den Assistenten und das Recht, das die Person dafür braucht (E4: kein neues Recht).
+# Mitglieder (1.20 I8, E5): «Personen verwalten»; Kontaktfelder zusätzlich nur mit Kontaktdaten-Recht + MFA.
+IMPORT_TARGET_PERMISSIONS = {"events": P.MEETINGS_EDIT, "members": P.PARTICIPANTS_MANAGE}
+
+
+def import_reason(db: Session, user: CurrentUser, settings: Platform | None = None, *, target: str | None = "events") -> str | None:
     """Warum die Person dem Assistenten gerade keine Datei/Liste zum Import geben kann (None = kann).
-    Nötig (E4): Assistent nutzbar (inkl. «Assistent benutzen»), Schalter der Organisation, «Termine bearbeiten»."""
+    Nötig (E4): Assistent nutzbar (inkl. «Assistent benutzen»), Schalter der Organisation, Recht des Ziels
+    (``IMPORT_TARGET_PERMISSIONS``). ``target=None``: irgendein Ziel."""
     settings = settings or platform(db)
     reason = availability_reason(db, user, settings)
     if reason is not None:
@@ -312,9 +318,20 @@ def import_reason(db: Session, user: CurrentUser, settings: Platform | None = No
     row = tenant_row(db, user.current_tenant_id)
     if row is None or not row.import_enabled:
         return "import_disabled"
-    if not user.can(P.MEETINGS_EDIT):
+    if target is None:
+        return None if any(user.can(permission) for permission in IMPORT_TARGET_PERMISSIONS.values()) else "permission_missing"
+    permission = IMPORT_TARGET_PERMISSIONS.get(target)
+    if permission is None or not user.can(permission):
         return "permission_missing"
     return None
+
+
+def import_targets(db: Session, user: CurrentUser, settings: Platform | None = None) -> list[str]:
+    """Ziele, die die Person gerade über den Assistenten importieren kann."""
+    settings = settings or platform(db)
+    if import_reason(db, user, settings, target=None) is not None:
+        return []
+    return [target for target, permission in IMPORT_TARGET_PERMISSIONS.items() if user.can(permission)]
 
 
 HISTORY_DAYS = (0, 7, 30)

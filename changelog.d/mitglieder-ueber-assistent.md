@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Mitglieder über den Assistenten (1.20).** Eine Mitgliederliste (Excel oder CSV, nie Foto oder PDF) im Assistenten anhängen und das Ziel «Mitglieder» wählen: hocX liest die Tabelle selbst, ohne KI, und gleicht jede Zeile mit den bestehenden Personen ab – neu, aktualisieren (Felder alt → neu), unverändert, unklar (z. B. Geschwister mit derselben E-Mail), ähnlich (fast gleicher Name) oder doppelt in der Datei. Bei «unklar» und «ähnlich» wählt man selbst eine Person oder «Neu anlegen». Übernommen wird erst nach einer Rückfrage, mit dem Recht «Personen verwalten»; Adresse, Telefon und Geburtsdatum nur mit dem Recht «Kontaktdaten» und zweitem Faktor; Werte aus MiData, jubla.db oder cevi.db bleiben unverändert. Jeder Import lässt sich 30 Tage rückgängig machen (Knopf «Importe» in der Mitgliederliste). Mit «Bei Bedarf mit KI deuten» sieht der Anbieter höchstens Spaltentitel und die Form der Werte, nie Inhalte.

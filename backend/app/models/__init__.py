@@ -456,9 +456,9 @@ from app.models.billing_entities import BillingItem, ProjectCharge  # noqa: E402
 __all__ += ["BillingItem", "ProjectCharge"]
 
 
-from app.models.import_batch_entities import ImportBatch  # noqa: E402 - Import-Stapel, Migration 2090_event_import_batch
+from app.models.import_batch_entities import ImportBatch, ImportBatchChange  # noqa: E402 - Import-Stapel, Migration 2090_event_import_batch
 
-__all__ += ["ImportBatch"]
+__all__ += ["ImportBatch", "ImportBatchChange"]
 
 
 from app.models.meeting_dispatch_entities import MeetingDispatch, MeetingDispatchRecipient  # noqa: E402 - Versand Einladung/Protokoll, Migration 2270

@@ -907,6 +907,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
           initialQuestion={assistantQuestion}
           historyDays={assistantStatus.history_days ?? 0}
           importAvailable={Boolean(assistantStatus.import_available)}
+          importTargets={assistantStatus.import_targets ?? []}
           onNavigate={navigateFromAssistant}
         />
       ) : null}

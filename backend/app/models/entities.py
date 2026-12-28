@@ -530,6 +530,8 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
         CheckConstraint("nickname IS NULL OR char_length(nickname) BETWEEN 1 AND 60", name="ck_app_user_nickname"),
         UniqueConstraint("tenant_id", "id", name="uq_app_user_tenant_id"),
         Index("idx_app_user_email", "email"),
+        # Mitglieder-Import (1.20 I8, Migration 3000): mandantengleich, beim Löschen des Stapels NULL
+        ForeignKeyConstraint(["tenant_id", "import_batch_id"], ["import_batch.tenant_id", "import_batch.id"], name="fk_app_user_import_batch"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -576,6 +578,8 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     fine_tariff_group_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("fine_tariff_group.id", ondelete="SET NULL"))
     # Personen ohne Login bekommen E-Mails nur, wenn ein Admin das einschaltet (Migration 0170).
     notify_without_login: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Über einen Mitglieder-Import angelegt (1.20 I8): Stapel für «Rückgängig» (30 Tage)
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger)
     # Leak-Prüfung beim Login (Migration 0219, app/auth_security/breach.py): nur Zeitpunkte, nie
     # Hash/SHA-1/Präfix. password_breached_at gesetzt = Login nur mit zweitem Faktor/E-Mail-Code.
     password_breached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

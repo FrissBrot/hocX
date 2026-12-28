@@ -1,0 +1,135 @@
+{
+  "proposal": {
+    "title": "Proposition d’import : membres",
+    "withAi": "Interprété avec l’IA",
+    "local": "Interprété sans IA",
+    "tiles": {
+      "recognized": "lignes",
+      "new": "nouveaux",
+      "update": "à mettre à jour",
+      "check": "à vérifier"
+    },
+    "assumptions": "Hypothèses",
+    "column": "Colonne ‹{header}› = {field}",
+    "columnAi": "Colonne ‹{header}› = {field} (IA)",
+    "contactIgnored": "{count, plural, one {# colonne de contact non reprise} other {# colonnes de contact non reprises}} sans le droit «coordonnées» et un second facteur",
+    "errors": "{count, plural, one {# ligne avec erreur} other {# lignes avec erreurs}} – sera ignorée",
+    "none": "Je ne reconnais aucune personne. Le tableau a-t-il une ligne d’en-tête avec des noms ?",
+    "nothingCreated": "Rien n’a encore été créé ni modifié.",
+    "used": "Repris.",
+    "discarded": "Écarté.",
+    "discard": "Écarter",
+    "open": "Ouvrir l’aperçu"
+  },
+  "fields": {
+    "display_name": "Nom affiché",
+    "first_name": "Prénom",
+    "last_name": "Nom de famille",
+    "nickname": "Surnom",
+    "email": "E-mail",
+    "joined_at": "Entrée",
+    "birthdate": "Date de naissance",
+    "phone_mobile": "Téléphone",
+    "street": "Rue",
+    "zip": "NPA",
+    "town": "Localité",
+    "address_extra": "Complément d’adresse",
+    "country": "Pays"
+  },
+  "status": {
+    "new": "nouveau",
+    "update": "mettre à jour",
+    "unchanged": "inchangé",
+    "unclear": "pas clair",
+    "similar": "semblable",
+    "file_duplicate": "en double dans le fichier",
+    "error": "erreur"
+  },
+  "actions": {
+    "create": "Créer",
+    "update": "Mettre à jour",
+    "skip": "Ignorer"
+  },
+  "preview": {
+    "title": "Aperçu : membres",
+    "empty": "(vide)",
+    "noName": "Sans nom",
+    "row": "Ligne {row}",
+    "matched": "correspond à {name}",
+    "duplicateOf": "Figure déjà à la ligne {row}.",
+    "unclearHint": "Plusieurs personnes correspondent, ou l’e-mail et le nom ne concordent pas. hocX ne devine pas – choisis toi-même.",
+    "similarHint": "Une personne au nom très semblable existe déjà. Est-ce la même ?",
+    "decision": "Que faut-il faire ?",
+    "matchWith": "Associer à {name} {detail}",
+    "managed": "Géré via {source} : {fields} restent inchangés.",
+    "columns": "Colonnes ({count} attribuées)",
+    "notMapped": "Ne pas reprendre",
+    "contactIgnored": "hocX ne reprend l’adresse, le téléphone et la date de naissance qu’avec le droit «coordonnées» et une connexion avec un second facteur.",
+    "showUnchanged": "Afficher les inchangés ({count})",
+    "summary": "{create} nouveaux, {update} à mettre à jour, {skip} ignorés",
+    "back": "Retour",
+    "importing": "Reprise en cours …",
+    "import": "{count, plural, one {Reprendre # personne} other {Reprendre # personnes}}"
+  },
+  "errors": {
+    "nameMissing": "Nom manquant.",
+    "joinedAtInvalid": "L’entrée n’est pas une date valide.",
+    "valueInvalid": "Une valeur n’est pas valide (p. ex. téléphone, NPA ou date de naissance).",
+    "valueTooLong": "Une valeur est trop longue.",
+    "emailInvalid": "L’adresse e-mail n’est pas valide.",
+    "invalidCharacters": "La ligne contient des caractères non valides.",
+    "tableOnly": "hocX ne reprend les membres que depuis des tableaux (Excel ou CSV), jamais depuis des photos ou des PDF.",
+    "failed": "La liste des membres n’a pas pu être lue."
+  },
+  "confirm": {
+    "title": "Reprendre les membres ?",
+    "message": "Créer {create} personnes, en mettre à jour {update}. {skip} lignes seront ignorées ({errors} avec erreurs). Annulable pendant 30 jours.",
+    "action": "Reprendre"
+  },
+  "result": {
+    "title": "{created} créées, {updated} mises à jour",
+    "skipped": "{count, plural, one {# ligne ignorée} other {# lignes ignorées}}",
+    "undone": "Annulé : {deleted} supprimées, {restored} rétablies{kept, plural, =0 {} other {, # restent}}.",
+    "showAll": "Afficher les personnes",
+    "undo": "Annuler"
+  },
+  "undo": {
+    "title": "Annuler l’import des membres ?",
+    "action": "Annuler",
+    "deletes": "{count, plural, =0 {Aucune nouvelle personne ne sera supprimée.} one {# nouvelle personne sera supprimée.} other {# nouvelles personnes seront supprimées.}}",
+    "restores": "{count, plural, =0 {} one {# personne retrouve les anciennes valeurs.} other {# personnes retrouvent les anciennes valeurs.}}",
+    "kept": "{count, plural, one {# entrée reste :} other {# entrées restent :}}",
+    "reason": {
+      "changed": "modifié depuis",
+      "linked": "liée",
+      "login": "a un accès",
+      "managed": "gérée via MiData, jubla.db ou cevi.db",
+      "rights": "droit «coordonnées» manquant"
+    }
+  },
+  "batches": {
+    "button": "Imports",
+    "title": "Imports de membres",
+    "intro": "Les imports via l’assistant sont annulables pendant 30 jours. Seules les personnes nouvellement créées, inchangées et non liées depuis, sont supprimées ; les champs modifiés retrouvent leur ancienne valeur.",
+    "empty": "Aucun import de membres pour l’instant.",
+    "loadFailed": "Les imports n’ont pas pu être chargés.",
+    "date": "Date",
+    "by": "Par",
+    "counts": "Résultat",
+    "countsValue": "{created} nouvelles, {updated} mises à jour",
+    "statusLabel": "Statut",
+    "status": {
+      "active": "annulable jusqu’au {date}",
+      "undone": "annulé",
+      "expired": "expiré"
+    },
+    "undo": "Annuler",
+    "undone": "Annulé : {deleted} supprimées, {restored} rétablies.",
+    "undoFailed": "L’annulation a échoué."
+  },
+  "dock": {
+    "localNote": "hocX lit le tableau ici, sans IA et sans ton contingent. Rien n’est créé ni modifié avant ta confirmation.",
+    "message": "{name} (membres)",
+    "reading": "Lecture de la liste des membres …"
+  }
+}
