@@ -116,14 +116,15 @@ test.describe("Projekte 1.19", () => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
       await page.goto(`/projects/${project.id}`);
       await page.getByRole("tab", { name: /Pendenzen/ }).click();
-      await expect(page.getByRole("link", { name: `E2E Lagerhaus ${suffix}` })).toBeVisible();
+      const todosTab = page.locator(".project-links");
+      await expect(todosTab.getByRole("link", { name: `E2E Lagerhaus ${suffix}` })).toBeVisible();
       if (width === 1440) {
-        await page.getByRole("button", { name: `Aktionen für E2E Lagerhaus ${suffix}` }).click();
+        await todosTab.getByRole("button", { name: `Aktionen für E2E Lagerhaus ${suffix}` }).click();
         await page.getByRole("menuitem", { name: "Als Meilenstein markieren" }).click();
       }
-      await expect(page.getByRole("heading", { level: 3, name: "Meilensteine" })).toBeVisible();
+      await expect(todosTab.getByRole("heading", { level: 3, name: "Meilensteine" })).toBeVisible();
       await page.getByRole("tab", { name: /Übersicht/ }).click();
-      await expect(page.getByRole("heading", { name: "Meilensteine" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Meilensteine" }).getByRole("link", { name: `E2E Lagerhaus ${suffix}` })).toBeVisible();
 
       // Verlauf: Notiz hinzufügen (Tastatur: Feld füllen, Knopf mit Enter)
       await page.getByRole("tab", { name: /Verlauf/ }).click();
