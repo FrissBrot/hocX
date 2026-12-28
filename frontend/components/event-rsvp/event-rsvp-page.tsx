@@ -73,7 +73,7 @@ function forgetLink() {
   }
 }
 
-type State = { kind: "loading" } | { kind: "invalid" } | { kind: "error" } | { kind: "ready"; view: EventRsvpView };
+type State = { kind: "loading" } | { kind: "invalid" } | { kind: "error" } | { kind: "limited" } | { kind: "ready"; view: EventRsvpView };
 
 /**
  * «An- oder abmelden» (1.19 D1): persönlicher Link aus Erinnerung bzw. Einladung, ohne Login und ohne
@@ -118,7 +118,7 @@ export function EventRsvpPage() {
         if (apiErrorCode(error) === "link_invalid") {
           forgetLink();
           setState({ kind: "invalid" });
-        } else if (apiErrorCode(error) === "rate_limited") showToast(t("rateLimited"), "error");
+        } else if (apiErrorCode(error) === "rate_limited") setState({ kind: "limited" });
         else setState({ kind: "error" });
       });
     return () => { cancelled = true; };
@@ -176,6 +176,7 @@ export function EventRsvpPage() {
             </div>
           ) : null}
           {state.kind === "error" ? <p className="login-status" role="alert">{t("failed")}</p> : null}
+          {state.kind === "limited" ? <p className="login-status" role="alert">{t("rateLimited")}</p> : null}
         </section>
       </main>
     );

@@ -12,7 +12,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { SearchInput } from "@/components/ui/search-input";
 import { archiveRefLabel, foldText, isFlagged } from "@/lib/finances/archive";
 import { withBook } from "@/lib/finances/book";
-import { formatDate, formatMoney } from "@/lib/utils/format";
+import { formatDate, formatMoney, formatTimestampDate } from "@/lib/utils/format";
 import type { FinanceBook } from "@/types/api";
 import type { ArchiveBatchDetail, ArchiveEntry } from "@/types/finance-archive";
 
@@ -49,7 +49,7 @@ export function ArchiveYearView({ books, detail }: { books: FinanceBook[]; detai
           <Badge variant="warning">{t("archive.badge")}</Badge>
         </div>
         <p className="muted">
-          {t("archive.yearSource", { file: batch.source_filename, date: formatDate(batch.imported_at) })} {t("archive.notLedger")}
+          {t("archive.yearSource", { file: batch.source_filename, date: formatTimestampDate(batch.imported_at) })} {t("archive.notLedger")}
         </p>
         <Link className="finance-link-button" href={withBook("/finances/archive", bookQ) as Route}>{t("archive.back")}</Link>
       </section>

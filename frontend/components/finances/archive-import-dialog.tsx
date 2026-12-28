@@ -14,7 +14,7 @@ import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { archiveAccountLabel, isFlagged, suggestArchiveAccount } from "@/lib/finances/archive";
 import { withBook } from "@/lib/finances/book";
-import { formatDate, formatMoney } from "@/lib/utils/format";
+import { formatDate, formatMoney, formatTimestampDate } from "@/lib/utils/format";
 import type { ArchiveImportResult, ArchivePreview, ArchiveRow, ArchiveYearPreview } from "@/types/finance-archive";
 
 type Field = "date" | "text" | "amount" | "income" | "expense" | "category" | "balance" | "receipt";
@@ -100,7 +100,7 @@ export function ArchiveImportDialog({ open, bookId, currency, onClose, onImporte
       const ok = await confirm({
         title: t("archive.replaceTitle"),
         message: replacing.map((item) => t("archive.replaceMessage", {
-          year: item.label, date: formatDate(item.existing_imported_at ?? ""), rows: item.existing_rows ?? 0,
+          year: item.label, date: formatTimestampDate(item.existing_imported_at), rows: item.existing_rows ?? 0,
         })).join(" "),
         confirmLabel: t("archive.replaceConfirm"),
         tone: "danger",
@@ -233,7 +233,7 @@ export function ArchiveImportDialog({ open, bookId, currency, onClose, onImporte
           ))}
           {result.years.filter((item) => item.existing_imported_at).map((item) => (
             <StatusBanner key={`r-${item.start}`} tone="warning" message={t("archive.replaceMessage", {
-              year: item.label, date: formatDate(item.existing_imported_at ?? ""), rows: item.existing_rows ?? 0,
+              year: item.label, date: formatTimestampDate(item.existing_imported_at), rows: item.existing_rows ?? 0,
             })} />
           ))}
           {result.years.some((item) => item.has_live_bookings) ? <StatusBanner tone="info" message={t("archive.liveYears")} /> : null}

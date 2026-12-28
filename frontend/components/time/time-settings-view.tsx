@@ -134,7 +134,8 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
     await run(() => browserApiFetch(`/api/time/locks/${month}`, { method: "DELETE" }), t("settings.unlocked"));
   }
 
-  if (loading || failed) return <LoadState failed={failed} onRetry={reload} />;
+  // Ladeanzeige nur beim ersten Laden: nach dem Speichern bleiben Seite, Bildlauf und offene Dialoge stehen
+  if ((loading && !settings) || failed) return <LoadState failed={failed} onRetry={reload} />;
   const unit = settings?.rounding_unit ?? 15;
   const lockMap = new Map(locks.map((lock) => [lock.month.slice(0, 10), lock]));
   const today = localToday();

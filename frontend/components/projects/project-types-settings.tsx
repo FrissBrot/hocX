@@ -58,6 +58,7 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
   const [types, setTypes] = useState<ProjectTypeRead[]>(() => [...initialTypes].sort((a, b) => a.sort_index - b.sort_index));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const replace = (row: ProjectTypeRead) => setTypes((current) => {
@@ -115,6 +116,17 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
   }
 
   async function move(from: number, to: number) {
+    // Ein Verschieben nach dem anderen: schnelle Klicks würden sonst mit veralteter Version speichern (409)
+    if (reordering) return;
+    setReordering(true);
+    try {
+      await reorder(from, to);
+    } finally {
+      setReordering(false);
+    }
+  }
+
+  async function reorder(from: number, to: number) {
     const next = [...types];
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item);
@@ -167,7 +179,7 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
           ];
           return (
             <tr key={row.id}>
-              <td>{canManage ? <ReorderButtons itemKey={row.id} name={projectTypeName(row, t)} index={index} count={types.length} onMove={move} /> : null}</td>
+              <td>{canManage ? <ReorderButtons itemKey={row.id} name={projectTypeName(row, t)} index={index} count={types.length} onMove={move} disabled={reordering} /> : null}</td>
               <td>
                 {canManage ? (
                   <button type="button" className="table-row-link" onClick={() => setDraft(draftOf(row))}>{projectTypeName(row, t)}</button>
@@ -188,25 +200,30 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
         <Modal open size="m" title={draft.id ? t("typeSettings.editTitle", { name: draft.name || projectTypeName(draft, t) }) : t("typeSettings.new")} onClose={() => setDraft(null)}>
           <form className="project-dialog" onSubmit={(event) => { event.preventDefault(); void save(); }}>
             {error ? <StatusBanner tone="error" message={error} /> : null}
-            <label className="field-stack">
-              <span className="field-label">{t("typeSettings.name")}</span>
-              <input
-                value={draft.name}
-                maxLength={100}
-                required={!draft.system_key}
-                placeholder={draft.system_key ? projectTypeName({ name: null, system_key: draft.system_key }, t) : undefined}
-                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                autoFocus
-              />
-              {draft.system_key ? <span className="field-help">{t("typeSettings.nameSystemHelp")}</span> : null}
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("typeSettings.term")}</span>
-              <Select value={draft.term} onChange={(event) => setDraft({ ...draft, term: event.target.value as ProjectTerm })}>
-                {TERMS.map((term) => <option key={term} value={term}>{t(`terms.${term}`)}</option>)}
-              </Select>
-              <span className="field-help">{t("typeSettings.termHelp", { term: t(`terms.${draft.term}`) })}</span>
-            </label>
+            <div className="field-stack">
+              <label className="field-stack">
+                <span className="field-label">{t("typeSettings.name")}</span>
+                <input
+                  value={draft.name}
+                  maxLength={100}
+                  required={!draft.system_key}
+                  placeholder={draft.system_key ? projectTypeName({ name: null, system_key: draft.system_key }, t) : undefined}
+                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                  aria-describedby={draft.system_key ? "project-type-name-help" : undefined}
+                  autoFocus
+                />
+              </label>
+              {draft.system_key ? <span className="field-help" id="project-type-name-help">{t("typeSettings.nameSystemHelp")}</span> : null}
+            </div>
+            <div className="field-stack">
+              <label className="field-stack">
+                <span className="field-label">{t("typeSettings.term")}</span>
+                <Select value={draft.term} onChange={(event) => setDraft({ ...draft, term: event.target.value as ProjectTerm })} aria-describedby="project-type-term-help">
+                  {TERMS.map((term) => <option key={term} value={term}>{t(`terms.${term}`)}</option>)}
+                </Select>
+              </label>
+              <span className="field-help" id="project-type-term-help">{t("typeSettings.termHelp", { term: t(`terms.${draft.term}`) })}</span>
+            </div>
             <fieldset className="project-types-tabs">
               <legend className="field-label">{t("typeSettings.tabs")}</legend>
               {PROJECT_TABS.map((tab) => (
