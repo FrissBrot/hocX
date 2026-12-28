@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Event, ListDefinition, ListEntry, Participant
 from app.repositories.list_repository import ListRepository
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.schemas.list_import import (
     ListImportCandidate,
     ListImportCell,
@@ -200,7 +201,8 @@ class ListImportService:
                 row.id: import_matching.event_label(row.event_date, row.event_end_date, row.title)
                 for row in db.execute(
                     select(Event.id, Event.title, Event.event_date, Event.event_end_date)
-                    .where(Event.tenant_id == scope.tenant_id, Event.id.in_(wanted_events))
+                    # K6: Beispielzeilen nennen nur Termine bis «intern» (wie EventResolver beim Import)
+                    .where(Event.tenant_id == scope.tenant_id, Event.id.in_(wanted_events), effective_level_expr(Event) <= INTERNAL_LEVEL)
                 )
             }
         placeholders = self.placeholders(strings, definition)
