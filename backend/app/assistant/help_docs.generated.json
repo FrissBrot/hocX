@@ -5420,7 +5420,16 @@
    "part": 0
   },
   {
-   "id": "termine#zyklen#8",
+   "id": "termine#terminart-vorgaben#8",
+   "page": "benutzer/termine/",
+   "anchor": "terminart-vorgaben",
+   "page_title": "Termine",
+   "heading": "Vorgaben je Terminart",
+   "text": "Unter Einstellungen › Termine › Vorgaben je Terminart (Recht «Einstellungen verwalten») stehen alle\nTerminarten, also alle Tags deiner Termine, mit Anzahl der Termine. Mit Bearbeiten legst du je Terminart fest:\n- Darstellung: Farbe und Wichtig (wichtige Terminarten stehen in Auswahllisten zuerst).\n- Anwesenheit: Anwesenheit erfassen, Einladungskreis und Abmeldefrist für neue Termine\n dieser Art ohne Protokoll. Termine mit Protokoll nehmen die Vorgaben ihrer Sitzungsvorlage.\n- Erinnerung: Vorgabe der Organisation verwenden oder Eigene Zeitpunkte (bis zu drei, mit\n eigenem «An wen»). Darunter steht, was ohne eigene Zeitpunkte gilt.\nWas für einen Termin gilt, entscheidet diese Reihenfolge: der Termin selbst, dann die Sitzungsvorlage\nseines Protokolls bzw. die Terminart, dann die Vorgabe der Organisation. Der Assistent nennt bei einem\nTermin, woher die Erinnerungszeitpunkte kommen («eigene Zeitpunkte der Terminart»).",
+   "part": 0
+  },
+  {
+   "id": "termine#zyklen#9",
    "page": "benutzer/termine/",
    "anchor": "zyklen",
    "page_title": "Termine",
@@ -5429,7 +5438,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#9",
+   "id": "termine#csv-import#10",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -5438,7 +5447,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#10",
+   "id": "termine#csv-import#11",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -5447,7 +5456,7 @@
    "part": 1
   },
   {
-   "id": "termine#csv-import#11",
+   "id": "termine#csv-import#12",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -5456,7 +5465,7 @@
    "part": 2
   },
   {
-   "id": "termine#csv-import#12",
+   "id": "termine#csv-import#13",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -5465,7 +5474,7 @@
    "part": 3
   },
   {
-   "id": "termine#freie-liste#13",
+   "id": "termine#freie-liste#14",
    "page": "benutzer/termine/",
    "anchor": "freie-liste",
    "page_title": "Termine",
@@ -5474,7 +5483,7 @@
    "part": 0
   },
   {
-   "id": "termine#freie-liste#14",
+   "id": "termine#freie-liste#15",
    "page": "benutzer/termine/",
    "anchor": "freie-liste",
    "page_title": "Termine",
@@ -5483,7 +5492,7 @@
    "part": 1
   },
   {
-   "id": "termine#freie-liste#15",
+   "id": "termine#freie-liste#16",
    "page": "benutzer/termine/",
    "anchor": "freie-liste",
    "page_title": "Termine",
@@ -5492,7 +5501,7 @@
    "part": 2
   },
   {
-   "id": "termine#import-rueckgaengig#16",
+   "id": "termine#import-rueckgaengig#17",
    "page": "benutzer/termine/",
    "anchor": "import-rueckgaengig",
    "page_title": "Termine",
@@ -5501,7 +5510,7 @@
    "part": 0
   },
   {
-   "id": "termine#ansicht#17",
+   "id": "termine#ansicht#18",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -5510,7 +5519,7 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#18",
+   "id": "termine#rollen-und-zusatzfelder#19",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
@@ -5519,7 +5528,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#19",
+   "id": "termine#anwesenheit#20",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -5528,7 +5537,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#20",
+   "id": "termine#anwesenheit#21",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -5537,7 +5546,7 @@
    "part": 1
   },
   {
-   "id": "termine#anwesenheit#21",
+   "id": "termine#anwesenheit#22",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -5546,7 +5555,7 @@
    "part": 2
   },
   {
-   "id": "termine#anwesenheit#22",
+   "id": "termine#anwesenheit#23",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -5555,7 +5564,7 @@
    "part": 3
   },
   {
-   "id": "termine#abmelden#23",
+   "id": "termine#abmelden#24",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -5564,7 +5573,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#24",
+   "id": "termine#abmelden#25",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -5573,7 +5582,7 @@
    "part": 1
   },
   {
-   "id": "termine#erinnerungen#25",
+   "id": "termine#erinnerungen#26",
    "page": "benutzer/termine/",
    "anchor": "erinnerungen",
    "page_title": "Termine",
@@ -5582,7 +5591,7 @@
    "part": 0
   },
   {
-   "id": "termine#erinnerungen#26",
+   "id": "termine#erinnerungen#27",
    "page": "benutzer/termine/",
    "anchor": "erinnerungen",
    "page_title": "Termine",
@@ -5591,7 +5600,7 @@
    "part": 1
   },
   {
-   "id": "termine#einladung-senden#27",
+   "id": "termine#einladung-senden#28",
    "page": "benutzer/termine/",
    "anchor": "einladung-senden",
    "page_title": "Termine",
@@ -5600,7 +5609,7 @@
    "part": 0
   },
   {
-   "id": "termine#per-link#28",
+   "id": "termine#per-link#29",
    "page": "benutzer/termine/",
    "anchor": "per-link",
    "page_title": "Termine",
@@ -5609,7 +5618,7 @@
    "part": 0
   },
   {
-   "id": "termine#per-link#29",
+   "id": "termine#per-link#30",
    "page": "benutzer/termine/",
    "anchor": "per-link",
    "page_title": "Termine",
@@ -5618,7 +5627,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#30",
+   "id": "termine#ferien-feiertage#31",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -5627,7 +5636,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#31",
+   "id": "termine#mobil#32",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

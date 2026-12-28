@@ -15,6 +15,7 @@ export const HELP_TARGETS = {
   "events.import_free": { kind: "action", route: "/events" },
   "events.attendance.rsvp": { kind: "action", route: "/" },
   "settings.event_reminders": { kind: "action", route: "/tenant-settings/events" },
+  "settings.event_tag_defaults": { kind: "action", route: "/tenant-settings/events" },
   "events.reminder": { kind: "action", route: "/events" },
   "events.attendance.rsvp_link": { kind: "action", route: "/events" },
   "events.dispatch": { kind: "action", route: "/events" },

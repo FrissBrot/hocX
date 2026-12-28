@@ -455,6 +455,42 @@
    }
   },
   {
+   "id": "settings.event_tag_defaults",
+   "kind": "action",
+   "route": "/tenant-settings/events",
+   "permission": "settings.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Vorgaben je Terminart",
+    "en": "Defaults per event type",
+    "fr": "Valeurs par défaut par type de rendez-vous",
+    "it": "Valori predefiniti per tipo di appuntamento"
+   },
+   "hint": {
+    "de": "Unter Einstellungen › Termine › Vorgaben je Terminart pro Tag (Terminart) Farbe, «Wichtig», Anwesenheit (Einladungskreis, Abmeldefrist) und eigene Erinnerungszeitpunkte festlegen. Es gilt: Termin vor Sitzungsvorlage bzw. Terminart vor Organisation.",
+    "en": "Under Settings › Events › Defaults per event type, set colour, «Important», attendance (invitation circle, cancellation deadline) and own reminder times per tag (event type). Order of precedence: event, then meeting template or event type, then organisation.",
+    "fr": "Sous Paramètres › Rendez-vous › Valeurs par défaut par type, définir par étiquette (type) couleur, «Important», présence (cercle d'invitation, délai de désinscription) et moments de rappel propres. Ordre : rendez-vous, puis modèle de séance ou type, puis organisation.",
+    "it": "In Impostazioni › Appuntamenti › Valori predefiniti per tipo, definire per etichetta (tipo) colore, «Importante», presenza (cerchia di invito, termine di disdetta) e momenti di promemoria propri. Ordine: appuntamento, poi modello di seduta o tipo, poi organizzazione."
+   },
+   "keywords": {
+    "de": "terminart tag vorgaben farbe wichtig anwesenheit einladungskreis abmeldefrist erinnerung übersteuern",
+    "en": "event type tag defaults colour important attendance invitation circle deadline reminder override",
+    "fr": "type rendez-vous étiquette valeurs défaut couleur important présence cercle délai rappel",
+    "it": "tipo appuntamento etichetta predefiniti colore importante presenza cerchia termine promemoria"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": "terminart-vorgaben",
+    "title": "Termine"
+   }
+  },
+  {
    "id": "events.reminder",
    "kind": "action",
    "route": "/events",

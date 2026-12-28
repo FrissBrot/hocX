@@ -114,6 +114,21 @@ hat höchstens einen Tag.
   Anzahl der betroffenen Termine und Abgaben. Gibt es den neuen Namen schon, werden beide
   Tags **dauerhaft zusammengeführt** – auch darauf weist die Rückfrage hin.
 
+### Vorgaben je Terminart {#terminart-vorgaben}
+
+Unter Einstellungen › Termine › **Vorgaben je Terminart** (Recht «Einstellungen verwalten») stehen alle
+Terminarten, also alle Tags deiner Termine, mit Anzahl der Termine. Mit **Bearbeiten** legst du je Terminart fest:
+
+- **Darstellung:** Farbe und **Wichtig** (wichtige Terminarten stehen in Auswahllisten zuerst).
+- **Anwesenheit:** **Anwesenheit erfassen**, **Einladungskreis** und **Abmeldefrist** für neue Termine
+  dieser Art ohne Protokoll. Termine mit Protokoll nehmen die Vorgaben ihrer Sitzungsvorlage.
+- **Erinnerung:** **Vorgabe der Organisation verwenden** oder **Eigene Zeitpunkte** (bis zu drei, mit
+  eigenem «An wen»). Darunter steht, was ohne eigene Zeitpunkte gilt.
+
+Was für einen Termin gilt, entscheidet diese Reihenfolge: der Termin selbst, dann die Sitzungsvorlage
+seines Protokolls bzw. die Terminart, dann die Vorgabe der Organisation. Der Assistent nennt bei einem
+Termin, woher die Erinnerungszeitpunkte kommen («eigene Zeitpunkte der Terminart»).
+
 ## Zyklen {#zyklen}
 
 Ein Termin gehört standardmässig zu dem [Zyklus](zyklen.md), in den sein Datum fällt (bei
