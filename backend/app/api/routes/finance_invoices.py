@@ -696,6 +696,12 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
         None if payload.clear_project or not project_set
         else _project_id(db, user, payload.project_id, current_id=invoice.project_id)
     )
+    if project_set and invoice.project_id is not None and project_internal_id != invoice.project_id:
+        # Ein Projekt, das die Person nicht sieht, löst oder ersetzt sie nicht (Security-Review PR #777): sie sähe
+        # nicht, was sie ändert. Dieselbe Antwort wie bei einem unbekannten Projekt.
+        current_public = public_id_service.resolve_public_id(db, Project, invoice.project_id)
+        if current_public is None or finance_project_service.visible_project(db, user, current_public) is None:
+            raise HTTPException(status_code=404, detail="Project not found")
     try:
         invoice_service.update_draft(
             db, invoice, actor_user_id=user.user_id, message=payload.message,

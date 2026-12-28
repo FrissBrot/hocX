@@ -137,9 +137,15 @@ class ProjectRead(BaseModel):
     tags: list[str]
     circle_id: uuid.UUID | None
     classification: int
-    billing_mode: BillingMode
+    # Nur mit Recht auf die Nachkalkulation (project_akte_service.may_see_project_finances), sonst None
+    billing_mode: BillingMode | None
+    # Nur mit Stunden-Sicht (project_akte_service.may_see_hours), sonst None
     budget_minutes: int | None
+    # Nur mit Recht auf die Nachkalkulation, sonst None
     budget_rappen: int | None
+    # Sieht/ändert die Person Kostenziel und Verrechnungsart bzw. das Stundenbudget? Nur Benutzerführung
+    finances_visible: bool = False
+    hours_visible: bool = False
     closed_at: datetime | None
     closed_reason: str | None
     reopened_at: datetime | None

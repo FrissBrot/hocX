@@ -999,3 +999,42 @@ def test_rejected_time_blocks_project_close(db, org):
         project_routes.close_project(org["project"].id, project_sch.ProjectClose(reason=None, lock_version=project.lock_version),
                                      db=db, user=anna)
     assert blocked.value.status_code == 409 and blocked.value.detail["code"] == "project_time_open"
+
+
+def test_cancelled_project_time_cannot_be_decided(db, org):
+    """Bug-Bounty 1.19: Abbrechen lässt eingereichte Zeit zu (anders als Abschliessen). Danach ist sie eingefroren wie
+    bei einem abgeschlossenen Projekt - weder freigeben noch zurückweisen, erst nach dem Wiederöffnen."""
+    _require_approval(db, org)
+    carla, anna = _carla(org), _anna(org)
+    entry = _entry(db, carla, org, minutes=60)
+    routes.submit_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=carla)
+    project = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.cancel_project(org["project"].id, project_sch.ProjectClose(reason="Kunde springt ab", lock_version=project.lock_version),
+                                  db=db, user=anna)
+    for call in (
+        lambda: routes.approve_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=anna),
+        lambda: routes.reject_entries(sch.RejectRequest(entry_ids=[entry.id], reason="Projekt abgebrochen"), db=db, user=anna),
+    ):
+        with pytest.raises(HTTPException) as frozen:
+            call()
+        assert frozen.value.status_code == 409 and frozen.value.detail["code"] == "time_project_not_open"
+    assert _row(db, entry.id).status == "submitted"
+    project = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.reopen_project(org["project"].id, project_sch.ProjectReopen(reason="Doch weiter", lock_version=project.lock_version),
+                                  db=db, user=anna)
+    assert routes.approve_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=anna).count == 1
+
+
+def test_approved_time_of_ended_project_cannot_be_corrected(db, org):
+    """Security-Review PR #777: Korrektur hängt freigegebene Zeit eines beendeten Projekts nicht in ein offenes um."""
+    carla, anna = _carla(org), _anna(org)
+    entry = _entry(db, carla, org, minutes=30)
+    routes.submit_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=carla)
+    row = _row(db, entry.id)
+    assert row.status == "approved"
+    project = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.cancel_project(org["project"].id, project_sch.ProjectClose(reason="Abgesagt", lock_version=project.lock_version),
+                                  db=db, user=anna)
+    with pytest.raises(HTTPException) as frozen:
+        routes.correct_entry(entry.id, sch.EntryCorrect(minutes=15, reason="Korrektur", lock_version=row.lock_version), db=db, user=anna)
+    assert frozen.value.status_code == 409 and frozen.value.detail["code"] == "time_project_not_open"

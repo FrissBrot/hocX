@@ -962,6 +962,54 @@
       }
     },
     {
+      "id": "protocols.project",
+      "kind": "action",
+      "route": "/protocols",
+      "title_key": "common.projectField.label",
+      "permission": "projects.read",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "feld-projekt"
+      },
+      "hint": {
+        "de": "Chip «Projekt» im Protokoll-Kopf: ordnet das Protokoll einem offenen Projekt zu.",
+        "en": "“Project” chip in the minute header: assigns the minute to an open project.",
+        "fr": "Puce « Projet » dans l’en-tête du procès-verbal : attribue le procès-verbal à un projet ouvert.",
+        "it": "Chip «Progetto» nell’intestazione del verbale: assegna il verbale a un progetto aperto."
+      },
+      "keywords": {
+        "de": "projekt zuordnen protokoll anlass",
+        "en": "project assign minute event",
+        "fr": "projet attribuer procès-verbal",
+        "it": "progetto assegnare verbale"
+      }
+    },
+    {
+      "id": "finances.invoices.project",
+      "kind": "action",
+      "route": "/finances/invoices",
+      "title_key": "finances.invoices.invoiceProject",
+      "permission": "finances.manage",
+      "feature": "invoicing",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "feld-projekt"
+      },
+      "hint": {
+        "de": "Projekt einer Rechnung im Entwurf: ordnet die Rechnung einem offenen Projekt zu.",
+        "en": "Project of a draft invoice: assigns the invoice to an open project.",
+        "fr": "Projet d’une facture en brouillon : attribue la facture à un projet ouvert.",
+        "it": "Progetto di una fattura in bozza: assegna la fattura a un progetto aperto."
+      },
+      "keywords": {
+        "de": "projekt rechnung kostenstelle zuordnen",
+        "en": "project invoice cost centre assign",
+        "fr": "projet facture centre de coûts",
+        "it": "progetto fattura centro di costo"
+      }
+    },
+    {
       "id": "finances.project_billing",
       "kind": "page",
       "route": "/finances/project-billing",

@@ -1754,7 +1754,13 @@
       "timesheetFile": "Timesheet",
       "cancelledReleased": "Cancelled: the items are available for billing again.",
       "creditedStays": "Credited: the items remain billed."
-    }
+    },
+    "invoiceProject": "Project",
+    "noProject": "No project",
+    "projectHint": "Assigns the invoice to an open project. Once issued, the assignment is fixed.",
+    "projectHidden": "Project not visible",
+    "projectHiddenHint": "The invoice belongs to a project you cannot see; someone who can see it can change it.",
+    "projectFixedHint": "Drafts created from billing stay with their project."
   },
   "myInvoices": {
     "title": "My invoices",

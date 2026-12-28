@@ -1417,6 +1417,78 @@
    }
   },
   {
+   "id": "protocols.project",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "projects.read",
+   "feature": "projects",
+   "permission_label": {
+    "de": "Projekte ansehen",
+    "en": "View projects",
+    "fr": "Voir les projets",
+    "it": "Vedere i progetti"
+   },
+   "title": {
+    "de": "Projekt",
+    "en": "Project",
+    "fr": "Projet",
+    "it": "Progetto"
+   },
+   "hint": {
+    "de": "Chip «Projekt» im Protokoll-Kopf: ordnet das Protokoll einem offenen Projekt zu.",
+    "en": "“Project” chip in the minute header: assigns the minute to an open project.",
+    "fr": "Puce « Projet » dans l’en-tête du procès-verbal : attribue le procès-verbal à un projet ouvert.",
+    "it": "Chip «Progetto» nell’intestazione del verbale: assegna il verbale a un progetto aperto."
+   },
+   "keywords": {
+    "de": "projekt zuordnen protokoll anlass",
+    "en": "project assign minute event",
+    "fr": "projet attribuer procès-verbal",
+    "it": "progetto assegnare verbale"
+   },
+   "docs": {
+    "page": "benutzer/projekte/",
+    "anchor": "feld-projekt",
+    "title": "Projekte und Anlässe"
+   }
+  },
+  {
+   "id": "finances.invoices.project",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Projekt",
+    "en": "Project",
+    "fr": "Projet",
+    "it": "Progetto"
+   },
+   "hint": {
+    "de": "Projekt einer Rechnung im Entwurf: ordnet die Rechnung einem offenen Projekt zu.",
+    "en": "Project of a draft invoice: assigns the invoice to an open project.",
+    "fr": "Projet d’une facture en brouillon : attribue la facture à un projet ouvert.",
+    "it": "Progetto di una fattura in bozza: assegna la fattura a un progetto aperto."
+   },
+   "keywords": {
+    "de": "projekt rechnung kostenstelle zuordnen",
+    "en": "project invoice cost centre assign",
+    "fr": "projet facture centre de coûts",
+    "it": "progetto fattura centro di costo"
+   },
+   "docs": {
+    "page": "benutzer/projekte/",
+    "anchor": "feld-projekt",
+    "title": "Projekte und Anlässe"
+   }
+  },
+  {
    "id": "finances.project_billing",
    "kind": "page",
    "route": "/finances/project-billing",

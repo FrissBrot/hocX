@@ -1754,7 +1754,13 @@
       "timesheetFile": "Stundennachweis",
       "cancelledReleased": "Storniert: Die Leistungen sind wieder zur Verrechnung frei.",
       "creditedStays": "Gutgeschrieben: Die Leistungen bleiben verrechnet."
-    }
+    },
+    "invoiceProject": "Projekt",
+    "noProject": "Kein Projekt",
+    "projectHint": "Ordnet die Rechnung einem offenen Projekt zu. Nach dem Ausstellen bleibt die Zuordnung fest.",
+    "projectHidden": "Projekt nicht sichtbar",
+    "projectHiddenHint": "Die Rechnung gehört zu einem Projekt, das du nicht siehst; ändern kann es, wer das Projekt sieht.",
+    "projectFixedHint": "Entwürfe aus der Verrechnung bleiben bei ihrem Projekt."
   },
   "myInvoices": {
     "title": "Meine Rechnungen",
