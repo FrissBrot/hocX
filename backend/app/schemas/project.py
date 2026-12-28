@@ -110,6 +110,7 @@ class ProjectListItem(BaseModel):
     leader: PersonRef | None
     partner: PartnerRef | None
     archived: bool
+    location: str | None = None
 
 
 class ProjectListResponse(BaseModel):
@@ -159,11 +160,107 @@ class LinkedItemRead(BaseModel):
     id: uuid.UUID
     title: str
     date: date | None
+    # Projektakte (P2/P4): Pendenz-Status (open/in_progress/done/cancelled), Protokoll-/Vorlagenstatus, Termin
+    # «cancelled»; wirksame Stufe; ob die Person das Objekt vom Projekt lösen darf
+    status: str | None = None
+    classification: int | None = None
+    writable: bool = False
 
 
 class LinkedItemsResponse(BaseModel):
     items: list[LinkedItemRead]
     truncated: bool
+
+
+# ── Projektakte: Übersicht, Prüfliste, Verlauf, Auswahl ───────────────
+
+
+class TrafficReasonRead(BaseModel):
+    code: Literal["todos_overdue", "hours_over", "hours_high", "end_passed", "end_soon"]
+    level: Literal["warning", "danger"]
+    tab: str
+    count: int | None = None
+    percent: int | None = None
+    days: int | None = None
+
+
+class TrafficLightRead(BaseModel):
+    level: Literal["green", "yellow", "red", "grey"]
+    reasons: list[TrafficReasonRead]
+
+
+class ProjectOverviewRead(BaseModel):
+    """Zahlen der Projektakte - nur aus Sichtbarem (Entscheid 7). ``counts[kind]`` = ``None``: kein Leserecht der Art."""
+
+    counts: dict[str, int | None]
+    truncated: bool
+    todos_open: int
+    todos_overdue: int
+    next_todos: list[LinkedItemRead]
+    next_events: list[LinkedItemRead]
+    minutes_recorded: int | None
+    budget_minutes: int | None
+    traffic_light: TrafficLightRead
+
+
+class ProjectCloseCheckRead(BaseModel):
+    """Prüfliste vor dem Abschliessen; ``None`` = für diese Person/dieses Abo nicht verfügbar (Zeile fehlt)."""
+
+    todos_open: int
+    time_draft: int | None
+    time_submitted: int | None
+    unbilled_minutes: int | None
+    unbilled_rappen: int | None
+    invoices_open: int | None
+    supplier_invoices_open: int | None
+    blocked: bool
+
+
+class LinkCandidateRead(BaseModel):
+    id: uuid.UUID
+    title: str
+    date: date | None
+    linked_elsewhere: bool
+
+
+class ProjectHistoryEntryRead(BaseModel):
+    at: datetime
+    action: str
+    actor_name: str | None
+    fields: list[str]
+    kind: LinkKindName | None
+    item_id: uuid.UUID | None
+    item_title: str | None
+    status_from: str | None
+    status_to: str | None
+
+
+class AdoptionBudgetRead(BaseModel):
+    book: str
+    fiscal_year: str
+    year_closed: bool
+
+
+class AdoptionCandidateRead(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    event_date: date
+    event_end_date: date | None
+    budgets: list[AdoptionBudgetRead]
+    booking_count: int
+
+
+class ItemProjectRef(BaseModel):
+    id: uuid.UUID
+    number: int
+    title: str
+    status: ProjectStatus
+
+
+class ItemProjectRead(BaseModel):
+    project: ItemProjectRef | None
+    hidden: bool
+    can_change: bool
 
 
 # ── Projektarten ─────────────────────────────────────────────────────────

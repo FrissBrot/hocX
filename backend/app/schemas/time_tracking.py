@@ -156,6 +156,10 @@ class EntryRead(BaseModel):
     # (Auswertung, time_math Rundungsstelle 2), damit Summen mit Auswertung und Rechnung übereinstimmen.
     rate_rappen: int | None = None
     lock_version: int
+    # Nur Benutzerführung (time_service.abilities); die Schreibwege prüfen selbst
+    can_edit: bool = False
+    can_decide: bool = False
+    can_correct: bool = False
 
 
 class EntryListResponse(BaseModel):
@@ -207,3 +211,35 @@ class ExportRequest(BaseModel):
     project_id: uuid.UUID | None = None
     person_id: uuid.UUID | None = None
     status: list[TimeStatus] = Field(default_factory=list, max_length=5)
+
+
+class SuggestionRead(BaseModel):
+    """Vorschlag «Zeit aus Termin übernehmen» (Brief 74) - nichts wird automatisch erfasst."""
+
+    event_id: uuid.UUID
+    title: str
+    work_date: date
+    start_time: time | None = None
+    end_time: time | None = None
+    minutes: int | None = None
+    project: ProjectRef
+
+
+class TimesheetRequest(BaseModel):
+    """Stundennachweis-PDF aus der Zeiterfassung (Brief 77): je Projekt oder je Person, Zeitraum, mit/ohne Text,
+    Personen und Unterschriftszeilen. Standard: nur freigegebene und verrechnete Zeit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date_from: date
+    date_to: date
+    project_id: uuid.UUID | None = None
+    person_id: uuid.UUID | None = None
+    mine: bool = False
+    status: list[TimeStatus] = Field(default_factory=lambda: ["approved", "billed"], min_length=1, max_length=5)
+    with_texts: bool = True
+    with_persons: bool = True
+    with_signatures: bool = False
+    # Personendaten verlassen den Server nur verschlüsselt (SECURITY-RULES 4.4): AES-ZIP mit diesem Passwort
+    password: str = Field(min_length=12, max_length=200)
+

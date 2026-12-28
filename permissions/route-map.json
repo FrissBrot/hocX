@@ -6832,6 +6832,26 @@
         "partners.read"
       ]
     },
+    "GET /api/projects/adoption-candidates": {
+      "handler": "projects.project_adoption_candidates",
+      "requires": [
+        "finances.read",
+        "projects.manage"
+      ],
+      "features": [
+        "accounting (lesen)",
+        "projects"
+      ]
+    },
+    "GET /api/projects/item-project": {
+      "handler": "projects.project_of_item",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ]
+    },
     "DELETE /api/projects/{project_id}": {
       "handler": "projects.delete_project",
       "requires": [
@@ -6997,6 +7017,33 @@
         "projects.manage"
       ]
     },
+    "GET /api/projects/{project_id}/close-check": {
+      "handler": "projects.project_close_check",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "GET /api/projects/{project_id}/history": {
+      "handler": "projects.project_history",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ]
+    },
+    "GET /api/projects/{project_id}/link-candidates": {
+      "handler": "projects.project_link_candidates",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
     "GET /api/projects/{project_id}/links": {
       "handler": "projects.list_project_links",
       "requires": [
@@ -7022,6 +7069,15 @@
       ],
       "features": [
         "projects"
+      ]
+    },
+    "GET /api/projects/{project_id}/overview": {
+      "handler": "projects.project_overview",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
       ]
     },
     "POST /api/projects/{project_id}/reopen": {
@@ -9503,6 +9559,36 @@
       "features": [
         "time_tracking"
       ]
+    },
+    "GET /api/time/suggestions": {
+      "handler": "time_tracking.time_suggestions",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking"
+      ]
+    },
+    "POST /api/time/timesheet.pdf": {
+      "handler": "time_tracking.timesheet_report_pdf",
+      "requires_any": [
+        [
+          "time.approve",
+          "time.manage",
+          "time.read_all",
+          "time.track"
+        ]
+      ],
+      "features": [
+        "time_tracking (lesen)"
+      ],
+      "branches": [
+        "partners.read"
+      ],
+      "serves_files": true
     },
     "GET /api/todo-assign-groups": {
       "handler": "todo_assign_groups.list_todo_assign_groups",

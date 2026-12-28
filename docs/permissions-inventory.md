@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1393 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 972
+- Routen gesamt: 1401 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 980
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 55
+- Routen, die Dateiinhalt ausliefern: 56
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -96,6 +96,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/thumbnail` | submission_assignments.get_submission_file_thumbnail | submissions.read |
 | `GET /api/tenant-data-exports/{export_id}/download` | tenant_data_export.download_tenant_data_export | data.export |
 | `POST /api/time/export` | time_tracking.export_entries | time.approve oder time.read_all · Feature time_tracking (lesen) |
+| `POST /api/time/timesheet.pdf` | time_tracking.timesheet_report_pdf | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 
 ## Eigenes Sicherheitsmodell (begründete Ausnahmen)
 
@@ -941,6 +942,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/project-types/{type_id}/restore` | projects.manage · Feature projects |
 | `GET /api/projects` | projects.read · Feature projects (lesen) |
 | `POST /api/projects` | projects.manage · Feature projects |
+| `GET /api/projects/adoption-candidates` | finances.read, projects.manage · Feature accounting (lesen), projects |
+| `GET /api/projects/item-project` | projects.read · Feature projects (lesen) |
 | `DELETE /api/projects/{project_id}` | projects.manage · Feature projects |
 | `GET /api/projects/{project_id}` | projects.read · Feature projects (lesen) |
 | `PUT /api/projects/{project_id}` | projects.read · Feature projects |
@@ -955,9 +958,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
 | `PUT /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
 | `POST /api/projects/{project_id}/close` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/close-check` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/history` | projects.read · Feature projects (lesen) |
+| `GET /api/projects/{project_id}/link-candidates` | projects.read · Feature projects |
 | `GET /api/projects/{project_id}/links` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/links` | projects.read · Feature projects |
 | `DELETE /api/projects/{project_id}/links/{kind}/{item_id}` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/overview` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/reopen` | projects.read · Feature projects |
 | `POST /api/projects/{project_id}/restore` | projects.manage · Feature projects |
 | `PUT /api/projects/{project_id}/status` | projects.read · Feature projects |
@@ -1292,6 +1299,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/time/report` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `GET /api/time/settings` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `PUT /api/time/settings` | time.manage · Feature time_tracking |
+| `GET /api/time/suggestions` | time.approve oder time.track · Feature time_tracking |
+| `POST /api/time/timesheet.pdf` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `GET /api/todo-assign-groups` | meetings.edit, participants.read |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |

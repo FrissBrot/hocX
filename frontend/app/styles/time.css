@@ -1,0 +1,571 @@
+/* Zeiterfassung (1.19 P7): «Meine Zeit» (Wochenblatt, Tagesrapport), Dialog «Zeit erfassen», Reiter «Zeit» der
+   Projektakte, Freigaben, Auswertung, Einstellungen › Zeit. Die Komponenten importieren die Datei selbst, damit
+   sie auch eingebettet (Projektakte) gilt. Nur Tokens aus design/tokens.css. */
+
+.time-page,
+.time-project-panel {
+  gap: var(--space-4);
+}
+
+.time-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.time-week-label {
+  font-weight: 600;
+  min-width: 15rem;
+  text-align: center;
+}
+
+.time-week-sum {
+  font-weight: 600;
+}
+
+.time-person-select .field-label {
+  margin: 0;
+}
+
+.time-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.time-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+/* Wochenblatt */
+.time-sheet-shell {
+  overflow-x: auto;
+}
+
+.time-sheet th.time-today {
+  color: var(--accent-strong);
+}
+
+.time-row-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  font-weight: 500;
+  min-width: 14rem;
+}
+
+.time-row-activity {
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.time-row-closed .time-row-project {
+  color: var(--muted);
+}
+
+.time-cell-td {
+  padding: var(--space-1);
+}
+
+.time-cell {
+  width: 100%;
+  min-width: 3.5rem;
+  min-height: var(--control-height-compact);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding: 0 var(--space-2);
+  cursor: pointer;
+}
+
+.time-cell:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.time-cell:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.time-cell-draft {
+  border-style: solid;
+  background: var(--panel-solid);
+}
+
+.time-cell-submitted {
+  border-style: solid;
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+
+.time-cell-approved {
+  border-style: solid;
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.time-cell-rejected {
+  border: 1px solid var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.time-cell-billed {
+  border-style: solid;
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+.time-cell-multi {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.time-sum {
+  font-weight: 600;
+}
+
+.time-total {
+  color: var(--accent-strong);
+}
+
+.time-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.time-legend-item {
+  border-width: 1px;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-2);
+}
+
+.time-cell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.time-cell-list-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.time-cell-list-item:hover {
+  border-color: var(--accent);
+}
+
+/* Dialog «Zeit erfassen» */
+.time-entry-form {
+  gap: var(--space-4);
+}
+
+.time-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.time-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.time-quick-button {
+  min-width: 3.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-span {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.time-result {
+  font-weight: 600;
+}
+
+.time-dialog-actions .time-dialog-delete {
+  margin-right: auto;
+}
+
+.time-status-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 2px;
+}
+
+.time-text-cell {
+  max-width: 24rem;
+  white-space: pre-line;
+}
+
+/* Tagesrapport (Handy) */
+.time-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.time-strip-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.time-strip-day-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.time-strip-day:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.time-strip-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 8px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.time-strip-bar > span {
+  display: block;
+  width: 100%;
+  background: var(--accent);
+}
+
+.time-day-sum {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin: 0;
+}
+
+.time-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.time-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: left;
+  min-height: var(--touch-target);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.time-card-rejected {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.time-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.time-card-text {
+  white-space: pre-line;
+}
+
+.time-card-reason {
+  color: var(--danger-fg);
+  font-size: var(--text-sm);
+}
+
+.time-card-fix {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.time-mobile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: 72px;
+}
+
+/* Vorschlag aus Termin (Brief 74) */
+.time-suggestion-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.time-suggestion-banner > :first-child {
+  flex: 1;
+}
+
+.time-suggestion-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--info);
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+}
+
+.time-suggestion-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.time-suggestion-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.time-suggestion-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+/* Auswertung (Brief 77) */
+.time-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 160px;
+  padding-top: var(--space-2);
+}
+
+.time-chart-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.time-chart-bar {
+  display: block;
+  width: 100%;
+  max-width: 32px;
+  min-height: 1px;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: var(--chart-1);
+}
+
+.time-chart-label {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.time-chart-table summary {
+  cursor: pointer;
+  margin-top: var(--space-3);
+}
+
+/* Freigaben (Brief 75) */
+.time-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.time-filter-field {
+  min-width: 14rem;
+}
+
+.time-selection-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.time-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.time-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.time-group-title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin: 0;
+}
+
+.time-approval-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.time-approval-row {
+  display: grid;
+  grid-template-columns: 1.5rem 6.5rem minmax(0, 1fr) 5rem auto;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.time-approval-check {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.time-approval-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.time-approval-what {
+  font-weight: 500;
+}
+
+.time-approval-hours {
+  text-align: right;
+  font-weight: 600;
+}
+
+.time-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .time-approval-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  }
+
+  .time-approval-date {
+    grid-column: 2;
+  }
+
+  .time-approval-main {
+    grid-column: 2 / span 2;
+  }
+
+  .time-approval-hours {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .time-approval-actions {
+    grid-column: 1 / -1;
+  }
+
+  .time-approval-actions > * {
+    flex: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .time-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .time-suggestion-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .time-span {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .time-week-label {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .time-quick-button {
+    flex: 1 0 22%;
+  }
+}

@@ -703,6 +703,25 @@ def _approve(db: Session, entry: TimeEntry, project: Project, actor_id: int | No
     entry.reject_reason = None
 
 
+@dataclass(frozen=True)
+class EntryAbilities:
+    """Was die aufrufende Person mit einem Eintrag tun darf - nur zur Benutzerführung (die Schreibwege prüfen
+    dieselben Regeln selbst): ändern/löschen/einreichen, freigeben/zurückweisen, korrigieren."""
+
+    can_edit: bool
+    can_decide: bool
+    can_correct: bool
+
+
+def abilities(access: EntryAccess, entry: TimeEntry, project: Project | None) -> EntryAbilities:
+    deciding = access.leads(project) and (SELF_APPROVAL_ALLOWED or not _is_self(access, entry))
+    return EntryAbilities(
+        can_edit=entry.status in EDITABLE_STATUSES and _may_edit(access, entry, project),
+        can_decide=entry.status == "submitted" and deciding,
+        can_correct=entry.status == "approved" and deciding,
+    )
+
+
 def submit(db: Session, user: CurrentUser, ids: list[uuid.UUID]) -> dict[str, int]:
     """Einreichen (alles oder nichts). Projektart ohne «Freigabe nötig»: gilt direkt als freigegeben."""
     access = access_for(db, user)
@@ -1046,3 +1065,84 @@ def person_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any
             "billable": row.billable, "status": row.status, "description": row.description or "",
         })
     return rows
+
+
+# ── Vorschläge aus Terminen (1.19 P7, Brief 74) ──────────────────────────
+
+SUGGESTION_MAX_DAYS = 31
+
+
+@dataclass
+class Suggestion:
+    event: Any
+    project: Project
+    minutes: int | None
+
+
+def suggestions(db: Session, user: CurrentUser, date_from: date, date_to: date) -> list[Suggestion]:
+    """Termine eines Projekts im Zeitraum, an denen die Person beteiligt war (Leitung, Organisation, Teilnehmende
+    oder eingeladen ohne Absage), die sie sehen darf und deren Projekt sie bebuchen kann - als Vorschlag, nie als
+    Eintrag. Schon erfasst gilt ein Termin, wenn die Person am Tag schon Zeit auf das Projekt hat. Dauer aus
+    Beginn/Ende (eintägig), sonst leer."""
+    from app.models.entities import Event, EventAttendance
+    from app.services.event_visibility import event_read_scope
+
+    if date_to < date_from or (date_to - date_from).days > SUGGESTION_MAX_DAYS:
+        raise TimeError("out_of_range", field="date_to")
+    access = access_for(db, user)
+    # Termine sieht nur, wer die Terminliste sehen darf (wie GET /events, Security-Review P7)
+    if not access.can_track or user.user_id is None or not user.can(P.MEETINGS_READ):
+        return []
+    tenant_id = user.current_tenant_id
+    uid = int(user.user_id)
+    invited = select(EventAttendance.event_id).where(
+        EventAttendance.tenant_id == tenant_id, EventAttendance.participant_id == uid,
+        or_(EventAttendance.rsvp.is_(None), EventAttendance.rsvp != "declined"),
+        or_(EventAttendance.status.is_(None), EventAttendance.status.in_(("present", "late"))),
+    )
+    involved = or_(
+        Event.participant_ids.contains([uid]), Event.organizer_ids.contains([uid]), Event.leadership_ids.contains([uid]),
+        Event.id.in_(invited),
+    )
+    events = list(db.scalars(select(Event).where(
+        event_read_scope(user).clause(), Event.project_id.is_not(None), Event.is_cancelled.is_(False),
+        Event.is_session_marker.is_(False), Event.event_date >= date_from, Event.event_date <= min(date_to, today()), involved,
+    ).order_by(Event.event_date, Event.start_time, Event.id).limit(200)))
+    if not events:
+        return []
+    projects = _projects(db, tenant_id, {int(row.project_id) for row in events})
+    types = {row.id: row for row in db.scalars(select(ProjectType).where(
+        ProjectType.tenant_id == tenant_id, ProjectType.id.in_({p.project_type_id for p in projects.values()})))}
+    recorded = set(db.execute(select(TimeEntry.project_id, TimeEntry.work_date).where(
+        TimeEntry.tenant_id == tenant_id, TimeEntry.person_user_id == uid,
+        TimeEntry.work_date >= date_from, TimeEntry.work_date <= date_to)).all())
+    result = []
+    for event in events:
+        project = projects.get(int(event.project_id))
+        if project is None or not access.scope.allows(project) or project.archived_at is not None:
+            continue
+        if project.status not in TRACKABLE_PROJECT_STATUSES or not getattr(types.get(project.project_type_id), "time_enabled", False):
+            continue
+        if (project.id, event.event_date) in recorded:
+            continue
+        minutes = None
+        if event.start_time and event.end_time and (event.event_end_date is None or event.event_end_date == event.event_date):
+            span = (event.end_time.hour * 60 + event.end_time.minute) - (event.start_time.hour * 60 + event.start_time.minute)
+            minutes = span if 1 <= span <= time_math.MAX_ENTRY_MINUTES else None
+        result.append(Suggestion(event=event, project=project, minutes=minutes))
+    return result
+
+
+# ── Stundennachweis aus der Zeiterfassung (1.19 P7, Brief 77) ────────────
+
+
+def timesheet_entries(db: Session, user: CurrentUser, flt: EntryFilter) -> tuple[list[TimeEntry], dict[int, Project], dict[int, ActivityType], EntryAccess]:
+    """Sichtbare Einträge für den Stundennachweis (dieselbe Sicht wie Liste und Auswertung), höchstens
+    EXPORT_MAX_ROWS."""
+    access = access_for(db, user)
+    entries = list(db.scalars(_filtered(access, flt).order_by(TimeEntry.work_date, TimeEntry.id).limit(EXPORT_MAX_ROWS + 1)))
+    if len(entries) > EXPORT_MAX_ROWS:
+        raise TimeError("too_many_rows", status=409, params={"max": EXPORT_MAX_ROWS})
+    tenant_id = user.current_tenant_id
+    return (entries, _projects(db, tenant_id, {row.project_id for row in entries}),
+            _activities(db, tenant_id, {row.activity_type_id for row in entries}), access)

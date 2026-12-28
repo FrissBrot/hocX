@@ -12,6 +12,8 @@ export type NavIconKey =
   | "participants"
   | "partners"
   | "events"
+  | "projects"
+  | "projectTypes"
   | "submissions"
   | "files"
   | "photos"
@@ -37,7 +39,10 @@ export type NavIconKey =
   | "spark"
   | "assistant"
   | "history"
-  | "lock";
+  | "lock"
+  // Zeiterfassung (1.19 P7): Meine Zeit (Uhr mit Haken), Einstellungen › Zeit (Uhr mit Reglern)
+  | "time"
+  | "timeSettings";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -131,6 +136,23 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
       <path d="M8.5 7.5V5.5a1.5 1.5 0 011.5-1.5h4a1.5 1.5 0 011.5 1.5v2" />
       <path d="M3.5 12.5h17" />
       <path d="M10.5 12.5v1.5h3v-1.5" />
+    </Icon>
+  ),
+  // Projekte (1.19): Mappe mit Reitern
+  projects: (props) => (
+    <Icon {...props}>
+      <path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z" />
+      <path d="M8 13h8" />
+      <path d="M8 16h5" />
+    </Icon>
+  ),
+  // Projektarten (1.19): Mappe mit Zahnrad-Punkt
+  projectTypes: (props) => (
+    <Icon {...props}>
+      <path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v3" />
+      <path d="M3.5 7.5v9a2 2 0 002 2h6" />
+      <circle cx="17" cy="17" r="2.5" />
+      <path d="M17 13v1.5M17 19.5V21M13 17h1.5M19.5 17H21" />
     </Icon>
   ),
   events: (props) => (
@@ -314,6 +336,22 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
       <rect x="5" y="10.5" width="14" height="10" rx="2" />
       <path d="M8 10.5V8a4 4 0 018 0v2.5" />
       <path d="M12 14.5v2.5" />
+    </Icon>
+  ),
+  time: (props) => (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 1.8" />
+      <path d="M15.5 18.5l1.6 1.6 3.2-3.4" />
+    </Icon>
+  ),
+  timeSettings: (props) => (
+    <Icon {...props}>
+      <path d="M19.8 10.5A8 8 0 1010.5 19.8" />
+      <path d="M11.5 7.5V11.5l2.5 1.5" />
+      <path d="M15 16h6M15 19.5h6" />
+      <circle cx="17.5" cy="16" r="1.2" />
+      <circle cx="19" cy="19.5" r="1.2" />
     </Icon>
   ),
 };

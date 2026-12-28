@@ -627,5 +627,16 @@
     "back": "Retour",
     "invalidTarget": "Ce lien n'est pas valide. Rouvre le fichier dans hocX.",
     "exportButton": "Télécharger chiffré"
+  },
+  "projectField": {
+    "label": "Projet",
+    "none": "Aucun projet",
+    "search": "Rechercher un projet",
+    "noMatches": "Aucun projet ouvert trouvé",
+    "hidden": "Appartient à un autre projet",
+    "hiddenHint": "Tu ne vois pas ce projet ; qui le voit peut le modifier.",
+    "lockedHint": "La modification exige le droit de modifier et un projet ouvert.",
+    "saved": "Projet enregistré",
+    "failed": "Le projet n’a pas pu être enregistré."
   }
 }

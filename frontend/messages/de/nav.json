@@ -10,7 +10,8 @@
     "settings": "Einstellungen",
     "organisation": "Organisation",
     "settingsAreas": "Bereiche",
-    "setup": "Einrichtung"
+    "setup": "Einrichtung",
+    "projects": "Projekte"
   },
   "protocols": "Protokolle",
   "events": "Termine",
@@ -30,6 +31,9 @@
   "tenantSettings": "Einstellungen",
   "statistics": "Statistiken",
   "financeAccounts": "Konten",
+  "projects": "Projekte",
+  "projectsEvents": "Anlässe",
+  "projectTypes": "Projektarten",
   "fines": "Bussen",
   "todoFines": "Pendenzen-Bussen",
   "protocolTemplates": "Protokollvorlagen",
@@ -78,6 +82,8 @@
     "backToArea": "Zurück zu {area}"
   },
   "myTasks": "Meine Aufgaben",
+  "myTime": "Meine Zeit",
+  "timeSettings": "Zeit",
   "calendar": "Kalender",
   "sessionTemplates": "Sitzungsvorlagen",
   "memberList": "Mitgliederliste",

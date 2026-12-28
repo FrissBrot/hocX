@@ -2,6 +2,7 @@ import { SessionInfo } from "@/types/api";
 import { can, featureAccess, rolesLabel } from "@/lib/permissions";
 import { finesEnabled } from "@/lib/fines-access";
 import { NavIconKey } from "@/components/ui/nav-icons";
+import { isEventView } from "@/components/projects/access";
 
 // labelKey/titleKey sind next-intl-Schluessel im "nav"-Namespace (frontend/messages/<locale>/nav.json),
 // keine fertigen Texte - uebersetzt wird erst beim Rendern (app-shell.tsx), weil buildNav selbst
@@ -84,6 +85,10 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       links: [
         { href: "/", labelKey: "dashboard", icon: "dashboard", match: ["/statistics"], exact: true },
         { href: "/my-tasks", labelKey: "myTasks", icon: "todos" },
+        // Meine Zeit (1.19 P7): nur mit gebuchter Zeiterfassung und einem Zeit-Recht; Freigaben/Auswertung als Reiter
+        ...(featureAccess(session, "time_tracking") !== "none" && (can(session, "time.track") || can(session, "time.approve") || can(session, "time.read_all"))
+          ? [{ href: "/time", labelKey: "myTime", icon: "time" as const }]
+          : []),
         // «Meine Termine» (1.16) ist in die Übersicht integriert (Design 1.18: An-/Abmeldung als
         // Aufgabe in «Meine Pendenzen», Status in «Termine & Fristen») - kein eigenes Menü mehr.
       ],
@@ -104,6 +109,13 @@ export function buildNav(session: NavSession | null): NavGroup[] {
         // Lesezugang für Prüfer und Leser (Phase 4); die Liste filtert das Backend nach Reichweite
         ...(can(session, "submissions.read") ? [{ href: "/submission-assignments", labelKey: "submissions", icon: "submissions" as const }] : []),
       ],
+    },
+    {
+      // Projekte (1.19 P2): eigene Gruppe; im Verein ohne Zeiterfassung/Verrechnung heisst die Liste «Anlässe»
+      titleKey: "groups.projects",
+      links: can(session, "projects.read")
+        ? [{ href: "/projects", labelKey: isEventView(session) ? "projectsEvents" : "projects", icon: "projects" as const, exclude: ["/projects/settings"] }]
+        : [],
     },
     {
       titleKey: "groups.cash",
@@ -162,6 +174,10 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
               area: { titleKey: "groups.sessions", hrefs: ["/protocols", "/agenda"] },
             }]
           : []),
+        // Projektarten (1.19 P2): projects.manage mit gebuchtem Feature (Seite /projects/settings)
+        ...(can(session, "projects.manage")
+          ? [{ href: "/projects/settings", labelKey: "projectTypes", icon: "projectTypes" as const, area: { titleKey: "groups.projects", hrefs: ["/projects"] } }]
+          : []),
         // Termine (1.12): Spezialfelder der Termine, vorher im Organisationsprofil. Zahnrad im
         // Kalender führt hierher (vorher zu den Sitzungsvorlagen, die mit Terminen nichts regeln).
         ...(managesSettings
@@ -184,6 +200,10 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         // dann den Hinweis und keinen Speichern-Knopf).
         ...(managesSettings && featureAccess(session, "finance") !== "none"
           ? [{ href: "/tenant-settings/finance", labelKey: "financeSettings", icon: "finances" as const, area: { titleKey: "groups.cash", hrefs: ["/finances", "/fines"] } }]
+          : []),
+        // Zeit (1.19 P7): Tätigkeiten, Sätze, Rundung, Monatssperre - «Zeiterfassung einrichten» und Feature
+        ...(can(session, "time.manage") && featureAccess(session, "time_tracking") !== "none"
+          ? [{ href: "/tenant-settings/time", labelKey: "timeSettings", icon: "timeSettings" as const, area: { titleKey: "myTime", hrefs: ["/time"] } }]
           : []),
         ...(can(session, "access.manage")
           ? [{ href: "/users", labelKey: "users", icon: "users" as const, area: { titleKey: "participants", hrefs: ["/participants"] } }]
