@@ -272,6 +272,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Erinnerungen an Sitzungen/Termine (1.19 D2, notifications/event_reminders.py): ab 07:00 Ortszeit
     # je Termin, Abstand und Zeitpunkt einmal. 202602250 nach der Migrationsnummer.
     "event_reminders": 202602250,
+    # Ereignis-Outbox (1.20 K12, app/events/dispatch.py). 202603000 nach der Migrationsnummer.
+    "domain_event_dispatch": 202603000,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

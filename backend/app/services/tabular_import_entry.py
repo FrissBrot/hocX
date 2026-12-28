@@ -13,7 +13,12 @@ zu Landlock (nur TCP) und den rlimits. Das BPF-Programm baut der Elternprozess
 (``app/parser/seccomp.py::program_text``) und gibt es als letztes Argument mit; hier steht nur der
 generische Einbau, keine zweite Kopie der Denylist.
 
-    python -I -B tabular_import_entry.py <max_bytes> <max_rows> <max_columns> <max_sheets> <max_cell_chars> <max_total_chars> [seccomp_program]
+    python -I -B tabular_import_entry.py <max_bytes> <max_rows> <max_columns> <max_sheets> <max_cell_chars> <max_total_chars> <sheet> [seccomp_program]
+
+``sheet``: Nummer des gewünschten Tabellenblatts (0-basiert) oder -1 = erstes Blatt mit Daten. Seit 1.20 (T2,
+Konzept Dokument-Editor §14.3.2) gibt der Prozess zusätzlich Namen und Grösse aller Blätter und **Zähler** je
+Spalte des gelesenen Blatts zurück - Formelzellen, Formeln ohne gespeichertes Ergebnis, verbundene Bereiche,
+Prozent- und Währungsformat -, nie Inhalte (Formeln selbst, Kommentare oder Formate verlassen den Prozess nicht).
 """
 
 from __future__ import annotations
@@ -91,7 +96,150 @@ def _cell(value, max_chars: int) -> str:
     return text[:max_chars]
 
 
-def read_xlsx(data: bytes, *, max_rows: int, max_columns: int, max_sheets: int, max_cell_chars: int, max_total_chars: int, seccomp_program: str = "") -> dict:
+# Verbundene Zellen stehen im Blatt-XML nach den Daten (``<mergeCell ref="A1:B3"/>``); gezählt wird gestreamt.
+MAX_MERGES_COUNTED = 10_000
+_MERGE_REF = None  # re.Pattern, beim ersten Gebrauch gebaut (Modulimporte bleiben klein)
+
+
+def _column_index(letters: str) -> int:
+    index = 0
+    for char in letters:
+        index = index * 26 + (ord(char) - 64)
+    return index - 1
+
+
+def _merged_ranges(sheet) -> list[tuple[int, int, int, int]]:
+    """(erste Zeile, letzte Zeile, erste Spalte, letzte Spalte), 0-basiert, aus dem Blatt-XML (read_only kennt keine
+    ``merged_cells``). Gestreamt in Blöcken; höchstens ``MAX_MERGES_COUNTED`` Bereiche."""
+    import re
+
+    global _MERGE_REF
+    if _MERGE_REF is None:
+        _MERGE_REF = re.compile(rb'<(?:\w+:)?mergeCell\b[^>]*\bref="([A-Z]{1,3})(\d{1,7}):([A-Z]{1,3})(\d{1,7})"')
+    try:
+        source = sheet._get_source()
+    except Exception:  # noqa: BLE001 - ohne Quelle keine Zählung (Hinweis entfällt)
+        return []
+    ranges: list[tuple[int, int, int, int]] = []
+    tail = b""
+    try:
+        while len(ranges) < MAX_MERGES_COUNTED:
+            chunk = source.read(1 << 20)
+            if not chunk:
+                break
+            buffer = tail + chunk
+            last_end = 0
+            for match in _MERGE_REF.finditer(buffer):
+                first_col, first_row, last_col, last_row = match.groups()
+                ranges.append((int(first_row) - 1, int(last_row) - 1, _column_index(first_col.decode()), _column_index(last_col.decode())))
+                last_end = match.end()
+                if len(ranges) >= MAX_MERGES_COUNTED:
+                    break
+            # Ein Tag kann über die Blockgrenze gehen: Rest hinter dem letzten Treffer (höchstens 200 Byte) mitnehmen
+            tail = buffer[max(last_end, len(buffer) - 200):]
+    finally:
+        try:
+            source.close()
+        except Exception:  # noqa: BLE001
+            pass
+    return ranges
+
+
+def _sheet_info(sheet, max_chars: int) -> dict:
+    """Name und Grösse eines Blatts aus der Dimensionsangabe (ohne die Daten zu lesen; kann fehlen)."""
+    try:
+        rows, columns = sheet.max_row, sheet.max_column
+    except Exception:  # noqa: BLE001 - Dimensionsangabe ist freiwillig
+        rows = columns = None
+    return {"name": str(sheet.title or "")[:max_chars], "rows": rows if isinstance(rows, int) else None,
+            "columns": columns if isinstance(columns, int) else None}
+
+
+_PERCENT = "%"
+_CURRENCY_MARKS = ("[$", "chf", "fr.", "eur", "€", "$", "£", "usd")
+
+
+def _format_kind(number_format) -> str | None:
+    text = str(number_format or "").casefold()
+    if not text or text == "general":
+        return None
+    # Text in Anführungszeichen (\"Stk.\") zählt nicht als Prozent/Währung
+    bare = text
+    while '"' in bare:
+        start = bare.index('"')
+        end = bare.find('"', start + 1)
+        bare = bare[:start] + bare[end + 1:] if end > start else bare[:start]
+    if _PERCENT in bare:
+        return "percent"
+    if any(mark in text for mark in _CURRENCY_MARKS):
+        return "currency"
+    return None
+
+
+def _formula_positions(data: bytes, index: int, *, max_rows: int, max_columns: int) -> set[tuple[int, int]]:
+    """Zellen mit Formel (Zeile, Spalte) des Blatts ``index`` - zweites Laden ohne ``data_only``; nur Positionen."""
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
+    try:
+        sheet = workbook.worksheets[index]
+        found: set[tuple[int, int]] = set()
+        for row_index, row in enumerate(sheet.iter_rows(max_col=max_columns)):
+            if row_index >= min(max_rows, MAX_SCANNED_ROWS):
+                break
+            for column_index, cell in enumerate(row):
+                if getattr(cell, "data_type", None) == "f":
+                    found.add((row_index, column_index))
+        return found
+    finally:
+        workbook.close()
+
+
+def _read_sheet(sheet, *, max_rows: int, max_columns: int, max_cell_chars: int, max_total_chars: int,
+                formulas: set[tuple[int, int]] | None) -> tuple[list[list[str]], dict]:
+    rows: list[list[str]] = []
+    pending_empty = 0
+    total_chars = 0
+    counters: dict[str, dict[int, int]] = {"percent": {}, "currency": {}, "formulas": {}, "formulas_empty": {}}
+    for scanned, row in enumerate(sheet.iter_rows(max_col=max_columns)):
+        if scanned >= MAX_SCANNED_ROWS:
+            break
+        cells = []
+        for column_index, cell in enumerate(row[:max_columns]):
+            value = getattr(cell, "value", None)
+            cells.append(_cell(value, max_cell_chars))
+            if formulas is not None and (scanned, column_index) in formulas:
+                key = "formulas" if value is not None else "formulas_empty"
+                counters[key][column_index] = counters[key].get(column_index, 0) + 1
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                kind = _format_kind(getattr(cell, "number_format", None))
+                if kind:
+                    counters[kind][column_index] = counters[kind].get(column_index, 0) + 1
+        while cells and not cells[-1].strip():
+            cells.pop()
+        if not cells:
+            if rows:
+                pending_empty += 1
+            else:
+                # Leere Zeilen vor der Kopfzeile zählen für die Zeilennummer mit.
+                rows.append([])
+            continue
+        if pending_empty:
+            rows.extend([] for _ in range(pending_empty))
+            pending_empty = 0
+        total_chars += sum(len(cell) for cell in cells)
+        if total_chars > max_total_chars:
+            raise LimitExceeded("too_large")
+        rows.append(cells)
+        if len(rows) > max_rows:
+            raise LimitExceeded("too_many_rows")
+    return rows, counters
+
+
+def read_xlsx(data: bytes, *, max_rows: int, max_columns: int, max_sheets: int, max_cell_chars: int, max_total_chars: int,
+              seccomp_program: str = "", sheet_index: int = -1) -> dict:
+    """Ein Blatt lesen (``sheet_index``, -1 = erstes mit Daten) und dazu die Liste aller Blätter (Name, Grösse) sowie
+    Zähler je Spalte des gelesenen Blatts (``meta``). Ausgabe nur Text der Zellwerte und Zahlen."""
     from openpyxl import load_workbook
 
     # Nach dem Laden der Bibliothek (öffnet ihre C-Erweiterungen) und vor dem ersten Byte der nicht
@@ -102,46 +250,51 @@ def read_xlsx(data: bytes, *, max_rows: int, max_columns: int, max_sheets: int, 
         sheets = workbook.worksheets
         if len(sheets) > max_sheets:
             raise LimitExceeded("too_many_sheets")
-        for sheet in sheets:
-            rows: list[list[str]] = []
-            pending_empty = 0
-            total_chars = 0
-            for scanned, row in enumerate(sheet.iter_rows(values_only=True)):
-                if scanned >= MAX_SCANNED_ROWS:
-                    break
-                cells = [_cell(value, max_cell_chars) for value in row[:max_columns]]
-                while cells and not cells[-1].strip():
-                    cells.pop()
-                if not cells:
-                    if rows:
-                        pending_empty += 1
-                    else:
-                        # Leere Zeilen vor der Kopfzeile zählen für die Zeilennummer mit.
-                        rows.append([])
-                    continue
-                if pending_empty:
-                    rows.extend([] for _ in range(pending_empty))
-                    pending_empty = 0
-                total_chars += sum(len(cell) for cell in cells)
-                if total_chars > max_total_chars:
-                    raise LimitExceeded("too_large")
-                rows.append(cells)
-                if len(rows) > max_rows:
-                    raise LimitExceeded("too_many_rows")
-            if any(rows):
-                return {"rows": rows}
-        return {"rows": []}
+        infos = [_sheet_info(sheet, 100) for sheet in sheets]
+        if sheet_index >= len(sheets):
+            raise LimitExceeded("no_such_sheet")
+        candidates = [sheet_index] if sheet_index >= 0 else list(range(len(sheets)))
+        for index in candidates:
+            rows, _counters = _read_sheet(sheets[index], max_rows=max_rows, max_columns=max_columns, max_cell_chars=max_cell_chars,
+                                          max_total_chars=max_total_chars, formulas=None)
+            if any(rows) or sheet_index >= 0:
+                break
+        else:
+            return {"rows": [], "sheets": infos, "sheet_index": 0, "meta": {}}
+        chosen = index
+        if not any(rows):
+            return {"rows": [], "sheets": infos, "sheet_index": chosen, "meta": {}}
+        merged = _merged_ranges(sheets[chosen])
     finally:
         workbook.close()
+    # Zähler nur für das gewählte Blatt: Formelpositionen (zweites Laden ohne data_only), dann die Werte erneut mit Format
+    formulas = _formula_positions(data, chosen, max_rows=max_rows, max_columns=max_columns)
+    workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True, keep_links=False)
+    try:
+        rows, counters = _read_sheet(workbook.worksheets[chosen], max_rows=max_rows, max_columns=max_columns,
+                                     max_cell_chars=max_cell_chars, max_total_chars=max_total_chars, formulas=formulas)
+    finally:
+        workbook.close()
+    merged_columns: dict[int, int] = {}
+    vertical = 0
+    for first_row, last_row, first_col, last_col in merged:
+        if last_row > first_row:
+            vertical += 1
+        for column in range(first_col, min(last_col, max_columns - 1) + 1):
+            merged_columns[column] = merged_columns.get(column, 0) + 1
+    meta = {key: {str(column): count for column, count in values.items()} for key, values in counters.items() if values}
+    if merged:
+        meta["merged"] = {"ranges": len(merged), "vertical": vertical, "columns": {str(column): count for column, count in merged_columns.items()}}
+    return {"rows": rows, "sheets": infos, "sheet_index": chosen, "meta": meta}
 
 
 def main(argv: list[str]) -> int:
     # Das seccomp-Programm (letztes Argument) ist optional: leer bzw. fehlend = ohne diese Schicht.
-    if len(argv) not in (7, 8):
-        print("usage: tabular_import_entry.py <max_bytes> <max_rows> <max_columns> <max_sheets> <max_cell_chars> <max_total_chars> [seccomp_program]", file=sys.stderr)
+    if len(argv) not in (8, 9):
+        print("usage: tabular_import_entry.py <max_bytes> <max_rows> <max_columns> <max_sheets> <max_cell_chars> <max_total_chars> <sheet> [seccomp_program]", file=sys.stderr)
         return 2
-    max_bytes, max_rows, max_columns, max_sheets, max_cell_chars, max_total_chars = (int(value) for value in argv[1:7])
-    seccomp_program = argv[7] if len(argv) == 8 else ""
+    max_bytes, max_rows, max_columns, max_sheets, max_cell_chars, max_total_chars, sheet_index = (int(value) for value in argv[1:8])
+    seccomp_program = argv[8] if len(argv) == 9 else ""
     data = sys.stdin.buffer.read(max_bytes + 1)
     if len(data) > max_bytes:
         print("LimitExceeded: too_large", file=sys.stderr)
@@ -155,6 +308,7 @@ def main(argv: list[str]) -> int:
             max_cell_chars=max_cell_chars,
             max_total_chars=max_total_chars,
             seccomp_program=seccomp_program,
+            sheet_index=sheet_index,
         )
     except LimitExceeded as exc:
         print(f"LimitExceeded: {exc.code}", file=sys.stderr)

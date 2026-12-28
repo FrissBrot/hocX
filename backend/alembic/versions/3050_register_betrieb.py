@@ -1,6 +1,6 @@
 """Register-Betrieb 1.20: Offsite-Kopie der Siegel (TM-06) und Notfallübungen (H-01)
 
-Revision ID: 3020_register_betrieb
+Revision ID: 3050_register_betrieb
 Revises: 2410_billing_function_grants
 Create Date: 2026-12-28
 
@@ -23,8 +23,8 @@ Keine Datenänderung an bestehenden Tabellen (darum ohne Deploy-Test).
 import sqlalchemy as sa  # noqa: F401
 from alembic import op
 
-revision = "3020_register_betrieb"
-down_revision = "2410_billing_function_grants"
+revision = "3050_register_betrieb"
+down_revision = "3020_list_import_batch"
 branch_labels = None
 depends_on = None
 

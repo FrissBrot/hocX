@@ -310,7 +310,7 @@
       "switchHelp": "hocX legge il file e propone voci. Nulla viene creato prima della conferma della persona, con i suoi diritti.",
       "points": {
         "0": "hocX legge Excel, CSV, testo, foto e PDF sul proprio server, senza IA. Nulla va al fornitore, il contingente non viene usato.",
-        "1": "Solo chi può modificare gli eventi vede l'importazione nell'assistente; al massimo 10 file all'ora per persona.",
+        "1": "Eventi solo con «modificare eventi», membri (solo tabelle) solo con «gestire persone», indirizzo, telefono e data di nascita inoltre solo con «dati di contatto» e un secondo fattore; al massimo 10 file all’ora per persona.",
         "2": "Ogni importazione è registrata e si può annullare per 30 giorni."
       },
       "targets": "Destinazioni",
@@ -325,7 +325,7 @@
         "switchHelp": "Solo se hocX non riesce a interpretare un file da sé e la persona lo conferma per questo file.",
         "points": {
           "0": "Viene inviato: titoli delle colonne e forma dei valori; testo dalle immagini e testo incollato pseudonimizzati.",
-          "1": "Non viene mai inviato: immagini, liste con dati personali, dati finanziari.",
+          "1": "Non esce mai: immagini, contenuti degli elenchi di membri (al massimo titoli delle colonne e forma dei valori), testo con dati personali, dati finanziari.",
           "2": "Elaborato da {provider} (Svizzera). L'IA non può creare né modificare nulla.",
           "3": "{count, plural, =0 {Non conta nel contingente.} one {Ogni interpretazione con l'IA conta come una domanda sui dati (# domanda); l'interpretazione locale non conta.} other {Ogni interpretazione con l'IA conta come una domanda sui dati (# domande); l'interpretazione locale non conta.}}"
         },
@@ -336,7 +336,7 @@
           "feature_not_booked": "L'assistente non è compreso nell'abbonamento."
         },
         "confirmTitle": "Attivare l'interpretazione con l'IA?",
-        "confirmMessage": "Se hocX non riesce a interpretare un file da sé, dopo la conferma della persona vengono inviati a {provider} (Svizzera) i titoli delle colonne e la forma dei valori oppure un testo pseudonimizzato. Immagini, liste con dati personali e dati finanziari non vengono mai inviati.",
+        "confirmMessage": "Se hocX non riesce a interpretare un file da solo, dopo la conferma della persona i titoli delle colonne e la forma dei valori oppure il testo pseudonimizzato vanno a {provider} (Svizzera). Immagini, contenuti degli elenchi di membri, testo con dati personali e dati finanziari non escono mai.",
         "confirmAction": "Attiva"
       }
     }
@@ -524,7 +524,8 @@
         "personal_data": "La lista contiene dati personali. hocX la interpreta solo localmente, senza IA.",
         "too_large": "Il file è troppo grande per l'interpretazione con l'IA. hocX lo interpreta solo localmente.",
         "quota": "Il contingente non basta per un'interpretazione con l'IA. hocX interpreta solo localmente.",
-        "rate_limited": "Per quest'ora non sono più possibili interpretazioni con l'IA. hocX interpreta solo localmente."
+        "rate_limited": "Per quest'ora non sono più possibili interpretazioni con l'IA. hocX interpreta solo localmente.",
+        "confidential": "Il file è confidenziale. hocX lo interpreta solo localmente, senza IA."
       },
       "errors": {
         "unavailable": "L'interpretazione con l'IA al momento non è raggiungibile. Assegna tu le colonne aperte nell'anteprima.",
@@ -532,11 +533,67 @@
         "bad_response": "L'interpretazione con l'IA non era utilizzabile ed è stata scartata. Non è stato addebitato nulla.",
         "no_result": "L'IA non ha trovato nulla di riscontrabile nel file. Non è stato addebitato nulla."
       }
-    }
+    },
+    "attachStored": "Tabella da «File»",
+    "textModeChipList": "Lista come testo",
+    "localNoteList": "hocX legge la tabella qui, senza IA e senza il tuo contingente. Viene creato qualcosa solo quando riprendi la lista nella finestra di dialogo."
   },
   "sourceMark": {
     "found": "Passaggio evidenziato. Esc rimuove l’evidenziazione.",
     "section": "Sezione del passaggio evidenziata. Esc rimuove l’evidenziazione.",
     "missing": "Il passaggio non è visibile in questa pagina."
+  },
+  "listImport": {
+    "title": "Proposta di importazione: lista",
+    "local": "Interpretato senza IA",
+    "withAi": "Interpretato con IA",
+    "tiles": {
+      "entries": "Voci",
+      "columns": "Colonne"
+    },
+    "none": "Non riconosco colonne. La tabella ha un'intestazione?",
+    "alreadyImported": "Già ripresa in «{name}» il {date}.",
+    "confidential": "Il file è confidenziale: lo sarà anche la lista.",
+    "nothingCreated": "Ancora nulla creato.",
+    "used": "Ripreso.",
+    "discarded": "Scartato.",
+    "discard": "Scarta",
+    "open": "Apri anteprima",
+    "textChip": "Lista come testo",
+    "textMessage": "Lista (testo)",
+    "placeholderText": "Incolla una tabella – p. es. copiata da Excel, una riga per voce; {shortcut} crea la proposta",
+    "result": {
+      "title": "{count, plural, one {Lista creata con # voce} other {Lista creata con # voci}}",
+      "appended": "{count, plural, one {# voce aggiunta} other {# voci aggiunte}}",
+      "undone": "Annullato: {count} eliminate{kept, plural, =0 {} other {, # restano}}.",
+      "open": "Apri lista",
+      "undo": "Annulla"
+    },
+    "picker": {
+      "title": "Tabella da «File»",
+      "description": "File Excel e CSV che puoi leggere. hocX li legge con i tuoi diritti; il file resta invariato.",
+      "search": "Cerca file",
+      "failed": "Non è stato possibile caricare i file.",
+      "empty": "Nessuna tabella corrispondente trovata."
+    },
+    "types": {
+      "text": "Testo libero",
+      "participant": "Un partecipante",
+      "participants": "Più partecipanti",
+      "event": "Un evento",
+      "number": "Numero",
+      "date": "Data",
+      "choice": "Scelta",
+      "boolean": "Sì/No"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Annulla importazione",
+        "deletes": "{count, plural, =0 {Nessuna voce può essere eliminata.} one {# voce verrà eliminata.} other {# voci verranno eliminate.}}",
+        "kept": "{count, plural, one {# voce resta perché da allora è stata modificata o collegata:} other {# voci restano perché da allora sono state modificate o collegate:}}",
+        "updated": "{count, plural, one {# voce aggiornata resta com'è ora.} other {# voci aggiornate restano come sono ora.}}",
+        "action": "{count, plural, one {Elimina # voce} other {Elimina # voci}}"
+      }
+    }
   }
 }

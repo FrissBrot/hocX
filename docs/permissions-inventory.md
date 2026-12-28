@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1399 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 978
+- Routen gesamt: 1410 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 989
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 56
@@ -276,6 +276,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/assistant/history/{conversation_id}` | assistant.use |
 | `POST /api/assistant/import/analyze-file` | assistant.use, meetings.edit |
 | `POST /api/assistant/import/analyze-text` | assistant.use, meetings.edit |
+| `POST /api/assistant/import/list/analyze` | assistant.use, meetings.edit |
+| `POST /api/assistant/import/members/analyze` | assistant.use, participants.manage |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `GET /api/assistant/tenant` | settings.manage |
 | `PUT /api/assistant/tenant` | settings.manage · Feature assistant |
@@ -844,6 +846,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
 | `PATCH /api/list-entries/{list_entry_id}` | meetings.edit |
+| `POST /api/list-import-batches/{batch_id}/undo` | meetings.edit · je nach Fall: reading_circles.manage |
+| `GET /api/list-import-batches/{batch_id}/undo-preview` | meetings.edit |
 | `GET /api/lists` | meetings.edit |
 | `POST /api/lists` | meetings.edit |
 | `POST /api/lists/from-file` | meetings.edit · je nach Fall: participants.manage |
@@ -861,15 +865,22 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage, reading_circles.manage |
+| `GET /api/lists/{list_definition_id}/import-batches` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/import-format` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/errors` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
+| `GET /api/lists/{list_definition_id}/source-files` | meetings.read |
 | `POST /api/lists/{list_id}/assignments/history` | meetings.edit |
 | `GET /api/lists/{list_id}/entries/{entry_id}/assignments` | meetings.edit |
 | `POST /api/lists/{list_id}/entries/{entry_id}/succession` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
+| `GET /api/member-imports` | participants.manage |
+| `POST /api/member-imports` | participants.manage |
+| `POST /api/member-imports/preview` | participants.manage |
+| `POST /api/member-imports/{batch_id}/undo` | participants.manage |
+| `GET /api/member-imports/{batch_id}/undo-preview` | participants.manage |
 | `GET /api/my/events` | eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16) |
 | `POST /api/my/events/{event_id}/rsvp` | eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16) |
 | `GET /api/nonprofit` | settings.manage |

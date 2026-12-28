@@ -1490,6 +1490,30 @@
       }
     },
     {
+      "id": "participants.member_imports",
+      "kind": "action",
+      "route": "/participants",
+      "title_key": "memberImport.batches.title",
+      "permission": "participants.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/mitglieder/",
+        "anchor": "import-assistent"
+      },
+      "hint": {
+        "de": "Mitglieder-Importe über den Assistenten: Liste der Importe und «Rückgängig» innerhalb von 30 Tagen.",
+        "en": "Member imports via the assistant: list of imports and «Undo» within 30 days.",
+        "fr": "Imports de membres via l'assistant : liste des imports et «Annuler» pendant 30 jours.",
+        "it": "Importazioni di membri tramite l'assistente: elenco delle importazioni e «Annulla» entro 30 giorni."
+      },
+      "keywords": {
+        "de": "mitglieder import assistent rückgängig stapel excel personen übernehmen",
+        "en": "members import assistant undo batch excel people",
+        "fr": "membres import assistant annuler lot excel personnes",
+        "it": "membri importazione assistente annulla lotto excel persone"
+      }
+    },
+    {
       "id": "files",
       "kind": "page",
       "route": "/files",
@@ -1631,6 +1655,30 @@
         "en": "classification confidential internal level list",
         "fr": "classification confidentiel interne niveau liste",
         "it": "classificazione confidenziale interno livello lista"
+      }
+    },
+    {
+      "id": "files.list_import",
+      "kind": "action",
+      "route": "/files",
+      "title_key": "files.detail.listImport.action",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "aus-dateien"
+      },
+      "hint": {
+        "de": "Excel- oder CSV-Datei aus «Dateien» als hocX-Liste übernehmen (Datei-Detail › In hocX übernehmen): Blatt und Kopfzeile wählen, Vorschau, die Datei bleibt unverändert.",
+        "en": "Take over an Excel or CSV file from «Files» as a hocX list (file detail › Take over into hocX): choose sheet and header, preview, the file stays unchanged.",
+        "fr": "Reprendre un fichier Excel ou CSV de «Fichiers» comme liste hocX (détail du fichier › Reprendre dans hocX) : choisir la feuille et l'en-tête, aperçu, le fichier reste inchangé.",
+        "it": "Riprendere un file Excel o CSV da «File» come lista hocX (dettaglio del file › Riprendi in hocX): scegliere foglio e intestazione, anteprima, il file resta invariato."
+      },
+      "keywords": {
+        "de": "excel tabelle übernehmen liste aus datei dateien xls ods csv blatt",
+        "en": "excel spreadsheet take over list from file files xls ods csv sheet",
+        "fr": "excel tableau reprendre liste depuis fichier fichiers xls ods csv feuille",
+        "it": "excel tabella riprendere lista da file xls ods csv foglio"
       }
     },
     {
@@ -2005,16 +2053,16 @@
         "anchor": "import"
       },
       "hint": {
-        "de": "Schalter «Dateien über den Assistenten importieren»: Datei, Foto oder Text im Assistenten → Terminvorschlag, ohne KI gedeutet.",
-        "en": "Switch «Import files via the assistant»: file, photo or text in the assistant → event proposal, interpreted without AI.",
-        "fr": "Interrupteur «Importer des fichiers via l'assistant» : fichier, photo ou texte dans l'assistant → proposition d'événements, interprétée sans IA.",
-        "it": "Interruttore «Importare file tramite l'assistente»: file, foto o testo nell'assistente → proposta di eventi, interpretata senza IA."
+        "de": "Schalter «Dateien über den Assistenten importieren»: Datei, Foto oder Text im Assistenten → Terminvorschlag; Mitgliederlisten (nur Tabellen) → Vorschlag mit Dubletten-Vorschau, ohne KI gedeutet.",
+        "en": "Switch «Import files via the assistant»: file, photo or text in the assistant → event proposal; member lists (tables only) → proposal with duplicate preview, interpreted without AI.",
+        "fr": "Interrupteur «Importer des fichiers via l'assistant» : fichier, photo ou texte dans l'assistant → proposition d'événements ; listes de membres (tableaux seulement) → proposition avec aperçu des doublons, interprétée sans IA.",
+        "it": "Interruttore «Importare file tramite l'assistente»: file, foto o testo nell'assistente → proposta di eventi; elenchi di membri (solo tabelle) → proposta con anteprima dei doppioni, interpretata senza IA."
       },
       "keywords": {
-        "de": "assistent import datei foto termine übernehmen einschalten",
-        "en": "assistant import file photo events switch on",
-        "fr": "assistant import fichier photo événements activer",
-        "it": "assistente importazione file foto eventi attivare"
+        "de": "assistent import datei foto termine mitglieder übernehmen einschalten",
+        "en": "assistant import file photo events members switch on",
+        "fr": "assistant import fichier photo événements membres activer",
+        "it": "assistente importazione file foto eventi membri attivare"
       }
     },
     {

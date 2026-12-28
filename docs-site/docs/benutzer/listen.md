@@ -53,6 +53,45 @@ Spaltennamen. Das Recht dazu ist dasselbe wie für *Leere Liste*.
 Die Rollen *Bezeichnung* und *Verantwortliche* setzt hocX wie beim Anlegen automatisch; beides
 lässt sich danach unter *Bearbeiten* ändern.
 
+### Aus «Dateien» übernehmen {#aus-dateien}
+
+Eine Excel- oder CSV-Datei, die schon unter [Dateien](dateien.md) liegt, muss nicht neu hochgeladen werden:
+im Datei-Detail führt *In hocX übernehmen* zu *Neue Liste aus Datei* mit dieser Datei. hocX liest sie mit
+deinen Rechten (wie beim Öffnen), in derselben abgeschotteten Umgebung und ohne KI. Auch ältere Formate
+(.xls, .ods) gehen: hocX wandelt sie beim Hochladen in eine Tabelle um; bei älteren Dateien erscheint
+einmal *wird umgewandelt …*, die Vorschau folgt dann von selbst.
+
+- **Die Datei bleibt, wie sie ist.** Sie bekommt den Tag *In hocX übernommen* und unter
+  *Verknüpfungen* die Liste. Die Liste zeigt neben ihrem Namen *Übernommen aus …*. Nach der Übernahme
+  gilt die Liste; die Datei ist eine Momentaufnahme, nichts wird zurück in die Datei geschrieben.
+- **Tabellenblatt** und **Kopfzeile ist Zeile**: Hat die Datei mehrere Blätter, wählst du eines (je
+  Übernahme ein Blatt). Titel oder Stand-Angaben über der Tabelle überspringt hocX und schlägt die
+  Kopfzeile vor; mit *Vorschlag Zeile … verwenden* kommst du zum Vorschlag zurück.
+- **Das wird nicht übernommen**: hocX nennt Formeln (übernommen wird der berechnete Wert; Formeln ohne
+  gespeichertes Ergebnis bleiben leer), verbundene Zellen (der Wert steht nur in der ersten Zeile),
+  Prozent- und Währungsformate (als Zahl). Formatierung, Farben, Kommentare und Diagramme bleiben in der
+  Datei.
+- **Ziel:** Sieht die Tabelle wie eine Terminliste aus (Datum und Titel), schlägt hocX *Als Termine
+  übernehmen* vor (der [Termin-Import](termine.md) mit derselben Datei). Bei Vorname/Nachname verweist
+  hocX auf den Import unter *Mitglieder*, bei Buchhaltungsdaten auf *Finanzen*.
+- **Schon übernommen:** Wurde die Datei schon in eine Liste übernommen, steht das oben mit *Einträge
+  ergänzen* (der [Import](#import) in diese Liste) – oder du legst darunter eine weitere Liste an.
+- **Einstufung:** Eine Liste aus einer vertraulichen Datei wird selbst vertraulich. In eine tiefer
+  eingestufte Liste lassen sich Einträge aus einer vertraulichen Datei nicht ergänzen; *Fehlerzeilen*
+  gibt es für vertrauliche Dateien nicht als Download.
+
+Unter *Dateien* erscheint an einer Tabelle, die noch nicht übernommen ist, der Hinweis *Als
+hocX-Liste übernehmen?*; *Nicht mehr anzeigen* stellt ihn für dich ab.
+
+### Importe rückgängig machen {#import-rueckgaengig}
+
+Jeder Import in eine Liste (neue Liste aus Datei, *Importieren*, über den Assistenten) wird als Import
+festgehalten. Im Aktionsmenü der Liste zeigt *Importe* die letzten Importe mit Herkunft (bei einer Datei
+aus *Dateien* mit ihrem Namen). Innerhalb von 30 Tagen macht *Rückgängig* einen Import rückgängig:
+gelöscht werden nur angelegte Einträge, die seither nicht geändert und nicht verknüpft wurden (z. B. als
+Verantwortliche in einem Protokoll). Über die Schlüsselspalte aktualisierte Einträge und neu angelegte
+Personen bleiben; die Rückfrage nennt beides vorher.
+
 ## Datentypen {#datentypen}
 
 Jede Spalte hat einen Datentyp. Das Menü zeigt sie in zwei Gruppen:

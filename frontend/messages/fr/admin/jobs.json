@@ -477,6 +477,10 @@
         "title": "Rappels de séances",
         "description": "Toutes les 30 minutes, dès 07:00 : crée les rappels pour les rendez-vous qui ont lieu dans le nombre de jours choisi par l’organisation (une fois par rendez-vous et moment)."
       },
+      "domain_event_dispatch": {
+        "title": "Traitement des événements",
+        "description": "Toutes les 30 secondes : traite les événements laissés par les modifications (par ex. pour les notifications), avec nouvelle tentative en cas d’erreur. Supprime les événements traités après 90 jours."
+      },
       "log_offsite_export": {
         "title": "Copier les sceaux à l’extérieur",
         "description": "Copie les nouveaux sceaux de la chaîne de hachage, signés, vers la cible externe définie dans .env et compare chaque jour la copie avec la base de données. Sans cible, aucun effet."

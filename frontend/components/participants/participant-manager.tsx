@@ -37,6 +37,11 @@ const ParticipantTableView = dynamic(
   () => import("@/components/participants/participant-table-view").then((module) => module.ParticipantTableView),
   { ssr: false }
 );
+// Mitglieder-Importe über den Assistenten (1.20 I8): Stapel und «Rückgängig», lädt beim Öffnen
+const MemberImportBatchesModal = dynamic(
+  () => import("@/components/participants/member-import-batches-modal").then((module) => module.MemberImportBatchesModal),
+  { ssr: false }
+);
 const ParticipantUpdateImportDialog = dynamic(
   () => import("@/components/participants/participant-update-import-dialog").then((module) => module.ParticipantUpdateImportDialog),
   { ssr: false }
@@ -146,6 +151,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
   const tCommon = useTranslations("common");
+  const tMemberImport = useTranslations("memberImport.batches");
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
@@ -171,6 +177,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   const [importOpen, setImportOpen] = useState(false);
   const [importResult, setImportResult] = useState<ParticipantImportResult | null>(null);
   const [updateImportOpen, setUpdateImportOpen] = useState(false);
+  const [importBatchesOpen, setImportBatchesOpen] = useState(false);
   // Server-Tabelle (P8): Spaltenwahl, Filter, Gruppieren, Stichtag, Export
   const [view, setView] = useState<"list" | "table">("list");
   const [canContactDetails, setCanContactDetails] = useState(false);
@@ -458,6 +465,9 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
             <ActionIcon name="upload" />
             {t("updateImport.button")}
           </button>
+          <button type="button" className="button-ghost participant-header-button" onClick={() => setImportBatchesOpen(true)} data-help-id="participants.member_imports">
+            {tMemberImport("button")}
+          </button>
           <button type="button" className="button-primary participant-header-button" onClick={openCreate}>
             <ActionIcon name="add" />
             {t("newParticipant")}
@@ -687,6 +697,9 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
         />
       ) : null}
 
+      {importBatchesOpen ? (
+        <MemberImportBatchesModal open onClose={() => setImportBatchesOpen(false)} onUndone={() => void reloadAll()} />
+      ) : null}
       {/* Import result modal */}
       <Modal
         open={importResult !== null}

@@ -477,6 +477,10 @@
         "title": "Meeting reminders",
         "description": "Every 30 minutes, effective from 07:00: creates reminders for events taking place in the number of days the organisation chose (once per event and time)."
       },
+      "domain_event_dispatch": {
+        "title": "Event processing",
+        "description": "Every 30 seconds: processes the events left by changes (for example for notifications), retrying on errors. Removes processed events after 90 days."
+      },
       "log_offsite_export": {
         "title": "Copy seals off-site",
         "description": "Copies new seals of the hash chain, signed, to the off-site target from .env and compares the copy with the database daily. Without a target it does nothing."

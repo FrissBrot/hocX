@@ -9,7 +9,7 @@ gemessenen Dauern:
   Dauer und Umfang des Sicherungspunkts;
 - zuletzt abgeschlossene **vollständige Wiederherstellung** bzw. **Mandant als Kopie** aus dem Portal
   (``backup_restore_job``);
-- zuletzt gemessene **Notfallübung** (``backup_recovery_drill``, Migration 3020): erfasst von
+- zuletzt gemessene **Notfallübung** (``backup_recovery_drill``, Migration 3050): erfasst von
   ``deploy.sh --restore-from-backup`` (Beginn bis Dienste laufen) oder von Hand über
   ``python -m app.backup.cli record-drill``;
 - eine **Hochrechnung** für den Neuaufbau aus dem Durchsatz des letzten vollständigen Restore-Tests

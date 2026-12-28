@@ -342,7 +342,11 @@
       "list_import_spec_invalid": "Les colonnes ne correspondent pas au fichier. Veuillez choisir à nouveau le fichier.",
       "list_import_no_columns": "Reprenez au moins une colonne.",
       "list_import_too_many_columns": "Une liste a au plus {max} colonnes.",
-      "list_import_name_missing": "Donnez un nom à la liste."
+      "list_import_name_missing": "Donnez un nom à la liste.",
+      "list_import_source_invalid": "Choisis exactement une source : un fichier de ton appareil ou de «Fichiers».",
+      "list_import_source_level": "Ce fichier est classé plus haut qu'une liste ne peut l'être. Il reste un fichier.",
+      "list_import_classification_blocked": "Le fichier est confidentiel, la liste ne l'est pas. Classe d'abord la liste «confidentiel» ou crée une nouvelle liste.",
+      "list_import_errors_confidential": "Les lignes en erreur d'un fichier confidentiel ne sont pas disponibles en téléchargement."
     },
     "invalid": {
       "notNumber": "Pas un nombre – reste vide",
@@ -359,7 +363,9 @@
       "xlsx": "Excel",
       "failed": "Les lignes en erreur n’ont pas pu être créées",
       "name": "lignes-erreur"
-    }
+    },
+    "batches": "Imports",
+    "undo": "Annuler"
   },
   "typeGroups": {
     "content": "Contenu",

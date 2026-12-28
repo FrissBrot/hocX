@@ -361,6 +361,13 @@ async def notification_dispatch_loop() -> None:
     await run_advisory_locked_loop(name="notification_dispatch", interval_seconds=60, task=dispatch.run)
 
 
+async def domain_event_dispatch_loop() -> None:
+    """Verarbeitet die Ereignis-Outbox (1.20 K12, app/events/dispatch.py): Lease, Fencing, Wiederholung, Aufräumen."""
+    from app.events import dispatch as event_dispatch
+
+    await run_advisory_locked_loop(name="domain_event_dispatch", interval_seconds=30, task=event_dispatch.run)
+
+
 async def finance_invoice_dispatch_loop() -> None:
     """Versendet ausstehende QR-Rechnungen per E-Mail mit PDF-Anhang (app/notifications/invoice_dispatch.py)."""
     from app.notifications import invoice_dispatch
@@ -919,6 +926,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     tenant_data_export_loop,
     finance_archive_export_loop,
     notification_dispatch_loop,
+    domain_event_dispatch_loop,
     finance_invoice_dispatch_loop,
     finance_dues_issue_loop,
     finance_reminders_loop,
