@@ -2895,9 +2895,17 @@ class TenantImportService:
             id_map[row["id"]] = new_row.id
             if new_row.completion_mode == "individual" and new_row.parent_id is None:
                 collective_parents[row["id"]] = new_row.id
+        # Ein manipuliertes Archiv kann dasselbe Paar (Termin, frühere Pendenz) doppelt tragen: nur das erste
+        # setzen (uq_protocol_todo_takeover), die übrigen bleiben ohne Verweis
+        seen_pairs: set[tuple] = set()
         for row in self._t("protocol_todo"):
             source = row.get("takeover_source_todo_id")
+            pair = (event_map.get(row.get("takeover_event_id")), id_map.get(source)) if source else None
+            if pair is not None and not row.get("parent_id") and pair in seen_pairs:
+                continue
             if source and row.get("id") in id_map and id_map.get(source) is not None:
+                if pair is not None and not row.get("parent_id"):
+                    seen_pairs.add(pair)
                 self.db.execute(
                     update(ProtocolTodo).where(ProtocolTodo.id == id_map[row["id"]]).values(takeover_source_todo_id=id_map[source])
                 )
