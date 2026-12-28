@@ -308,6 +308,12 @@
         "anchor_mismatch": "Le hachage de tête diffère de l'ancre de la sauvegarde",
         "anchor_missing": "Le sceau de l'ancre de la sauvegarde manque"
       }
+    },
+    "time": {
+      "weekSubject": "{tenant} : ton temps de la semaine dernière n’est pas encore soumis",
+      "weekBodyOne": "{count} saisie de ton temps du {start} au {end} n’est pas encore soumise. Vérifie-la et soumets la semaine pour que {tenant} puisse la valider.",
+      "weekBodyOther": "{count} saisies de ton temps du {start} au {end} ne sont pas encore soumises. Vérifie-les et soumets la semaine pour que {tenant} puisse la valider.",
+      "weekButton": "Ouvrir mon temps"
     }
   }
 }

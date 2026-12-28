@@ -239,5 +239,5 @@ def billing_row(db: Session, principal: ToolContext, project_id: int):
     ``project_billing_service.summary``)."""
     return db.execute(text(
         "SELECT budget_minutes, minutes_recorded, minutes_waiting, minutes_open, minutes_not_billable, minutes_zero, "
-        "minutes_in_draft, minutes_billed, open_time_rappen, charges_open, charges_open_rappen, in_draft_rappen, billed_rappen "
-        "FROM public.v_assistant_project_billing WHERE project_id = :project"), {"project": project_id}).first()
+        "minutes_in_draft, minutes_billed, open_time_rappen, charges_open, charges_open_rappen, in_draft_rappen, billed_rappen, "
+        "billed_retained_rappen FROM public.v_assistant_project_billing WHERE project_id = :project"), {"project": project_id}).first()

@@ -99,6 +99,10 @@
         "submission_arrivals": {
           "label": "New submissions",
           "hint": "When new submissions arrive for a submission you review or manage – right away or collected at 18:00, depending on the submission. Only the number, never file names."
+        },
+        "time_reminders": {
+          "label": "Time tracking reminder",
+          "hint": "On Monday at 07:00 if entries of your time from the previous week have not been submitted or were rejected. Your organisation can switch the reminder off."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",

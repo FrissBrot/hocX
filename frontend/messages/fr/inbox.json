@@ -298,6 +298,10 @@
       "title": "{count, plural, one {Nouveau dépôt pour « {title} »} other {Nouveaux dépôts pour « {title} »}}",
       "confidential": "Nouveaux dépôts (confidentiel)",
       "sub": "À voir sous « Dépôts »."
+    },
+    "time_week_open": {
+      "title": "{open, plural, one {Semaine du {week} pas encore soumise : # saisie ouverte} other {Semaine du {week} pas encore soumise : # saisies ouvertes}}",
+      "sub": "Vérifie les saisies sous « Temps » et soumets la semaine."
     }
   }
 }

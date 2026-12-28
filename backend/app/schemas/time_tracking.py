@@ -22,13 +22,20 @@ class Changes(BaseModel):
 
 class TimeSettingsRead(BaseModel):
     rounding_unit: int
+    # «Text ist Pflicht» und Erinnerung Montag 07:00 für die Vorwoche (Migration 2450)
+    text_required: bool = False
+    week_reminder: bool = True
     lock_version: int
 
 
 class TimeSettingsUpdate(BaseModel):
+    """Nur übergebene Felder ändern sich (mindestens eines)."""
+
     model_config = ConfigDict(extra="forbid")
 
-    rounding_unit: Literal[15, 6]
+    rounding_unit: Literal[15, 6] | None = None
+    text_required: bool | None = None
+    week_reminder: bool | None = None
     lock_version: int = Field(ge=0)
 
 
@@ -37,6 +44,8 @@ class ActivityFields(Changes):
     billable_default: bool | None = None
     rate_rappen: int | None = Field(default=None, ge=0, le=_MAX_RATE)
     sort_index: int | None = Field(default=None, ge=0, le=10000)
+    # Ertragskonto der Rechnungszeilen (None = Konto der Verrechnung); ändern nur mit Leserecht Finanzen
+    income_account_id: uuid.UUID | None = None
 
 
 class ActivityCreate(ActivityFields):
@@ -47,11 +56,22 @@ class ActivityUpdate(ActivityFields):
     lock_version: int = Field(ge=1)
 
 
+class ActivityAccountRead(BaseModel):
+    id: uuid.UUID
+    number: str | None
+    name: str | None
+    book_id: uuid.UUID | None = None
+
+
 class ActivityRead(BaseModel):
     id: uuid.UUID
     name: str
     billable_default: bool
     rate_rappen: int | None = None
+    # Nur für Einrichtung und «Alle Zeiten ansehen» (wie der Grundsatz); None = Konto der Verrechnung
+    income_account: ActivityAccountRead | None = None
+    # Konto hinterlegt (ohne Einzelheiten, für «Zeiterfassung einrichten» ohne Leserecht Finanzen)
+    has_income_account: bool = False
     sort_index: int
     archived_at: datetime | None = None
     lock_version: int

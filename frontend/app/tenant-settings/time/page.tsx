@@ -18,8 +18,10 @@ export default async function TimeSettingsPage() {
   const [tNav, t] = await Promise.all([getTranslations("nav"), getTranslations("time")]);
   const currency = session.current_tenant?.finance_currency ?? "CHF";
   const seesPartners = can(session, "partners.read") && featureAccess(session, "business_partners") !== "none";
+  // Ertragskonto je Tätigkeit: Kontenplan lesen (Leserecht Finanzen, Buchhaltung)
+  const seesAccounts = can(session, "finances.read") && featureAccess(session, "accounting") !== "none";
   const content = access === "full"
-    ? <TimeSettingsView currency={currency} seesPartners={seesPartners} />
+    ? <TimeSettingsView currency={currency} seesPartners={seesPartners} seesAccounts={seesAccounts} />
     : <FeatureNotice feature="time_tracking" access={access} />;
   return (
     <AppShell initialSession={session}>

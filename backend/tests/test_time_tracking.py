@@ -26,7 +26,7 @@ from app.core.permissions import SYSTEM_ROLE_PERMISSIONS, P
 from app.core.tenant_scope import bind_tenant_scope
 from app.models import Circle
 from app.models.project_entities import Project, ProjectType
-from app.models.time_entities import ActivityType, TimeEntry
+from app.models.time_entities import ActivityType, TimeEntry, TimeSettings
 from app.schemas import project as project_sch
 from app.schemas import time_tracking as sch
 from app.services import time_math, time_service as svc
@@ -782,6 +782,8 @@ def test_export_import_and_clone_carry_time(db, org):
     routes.create_rate(org["activity"].id, sch.RateCreate(valid_from=date(2026, 1, 1), rate_rappen=9000, project_id=org["project"].id),
                        db=db, user=manager)
     routes.lock_month(sch.LockRequest(month=date(2026, 1, 1)), db=db, user=manager)
+    # «Text ist Pflicht»/Wochen-Erinnerung (Migration 2430) reisen mit Export, Import und Klon
+    routes.update_time_settings(sch.TimeSettingsUpdate(lock_version=0, text_required=True, week_reminder=False), db=db, user=manager)
     assert FORMAT_VERSION >= 20
     service = TenantExportService()
     service._user_cache = type("Cache", (), {"reference_for": staticmethod(lambda user_id: f"u{user_id}" if user_id else None)})()
@@ -818,6 +820,8 @@ def test_export_import_and_clone_carry_time(db, org):
     assert db.scalar(select(TimePeriodLock).where(TimePeriodLock.tenant_id == target.id)) is not None
     assert len(db.scalars(select(ActivityRate).where(ActivityRate.tenant_id == target.id)).all()) == 1
     assert any("time_entry" in warning for warning in importer.warnings)  # Zeile mit falscher Rundung
+    imported_settings = db.get(TimeSettings, target.id)
+    assert (imported_settings.text_required, imported_settings.week_reminder) == (True, False)
     # Struktur-Klon: nur Konfiguration
     new_tenant = Tenant(name="Zeit Klon")
     db.add(new_tenant)
@@ -828,6 +832,8 @@ def test_export_import_and_clone_carry_time(db, org):
     finally:
         clone._PROJECT_MAP.reset(token)
     assert db.scalar(select(ActivityType.name).where(ActivityType.tenant_id == new_tenant.id)) == "Beratung"
+    cloned_settings = db.get(TimeSettings, new_tenant.id)
+    assert (cloned_settings.text_required, cloned_settings.week_reminder) == (True, False)
     assert db.scalars(select(TimeEntry).where(TimeEntry.tenant_id == new_tenant.id)).all() == []
     assert db.scalars(select(ActivityRate).where(ActivityRate.tenant_id == new_tenant.id)).all() == []
 
