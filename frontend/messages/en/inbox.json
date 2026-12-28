@@ -315,6 +315,10 @@
     "approval_decided": {
       "title": "{status, select, approved {Your expense was approved} rejected {Your expense was rejected} changes_requested {Question about your expense} other {Your request was handled}}",
       "sub": "CHF {amount} · details in «My requests»"
+    },
+    "expense_paid": {
+      "title": "Your expense was paid out",
+      "sub": "CHF {amount} · details in «My requests»"
     }
   }
 }

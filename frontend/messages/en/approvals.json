@@ -71,6 +71,13 @@
     "stale": "The request was changed.",
     "reason_required": "Please give a reason.",
     "not_found": "The request no longer exists.",
-    "generic": "That did not work."
-  }
+    "generic": "That did not work.",
+    "accounts_missing": "First choose an expense account per item and save.",
+    "invoice": "Booking is not possible (check fiscal year, account or person)."
+  },
+  "newExpense": "Submit expense",
+  "draftsLabel": "Drafts",
+  "draft": "Draft",
+  "deleteDraft": "Delete draft",
+  "deleteDraftConfirm": "Delete this draft including its receipts?"
 }

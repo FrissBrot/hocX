@@ -384,6 +384,7 @@ _RESOLVERS.update({
     "approval.reminder": _approval_subject,
     "approval.decided": _approval_subject,
     "approval.supplier_invoice": _supplier_invoice_subject,
+    "expense.paid": _approval_subject,
 })
 
 

@@ -98,7 +98,7 @@ export function inboxHref(item: InboxItem): string | null {
       return item.kind === "event.declined" ? `/events?event=${ref}` : "/";
     case "approval":
       // Anfrage mit Entscheid (1.20 K12): Entscheid in «Meine Aufgaben», eigene Anfrage unter «Meine Anfragen»
-      return item.kind === "approval.decided" ? `/my-tasks?view=mine&request=${ref}` : `/my-tasks?request=${ref}`;
+      return item.kind === "approval.decided" || item.kind === "expense.paid" ? `/my-tasks?view=mine&request=${ref}` : `/my-tasks?request=${ref}`;
     case "supplier_invoice":
       return "/finances/supplier-invoices";
     case "circle":

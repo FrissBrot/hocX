@@ -450,7 +450,8 @@
       "approval_requested": "Freigabe: neue Anfrage",
       "approval_reminder": "Freigabe: Erinnerung",
       "approval_supplier_invoice": "Freigabe: Lieferantenrechnung",
-      "approval_decided": "Freigabe: entschieden"
+      "approval_decided": "Freigabe: entschieden",
+      "expense_paid": "Auslage ausbezahlt"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

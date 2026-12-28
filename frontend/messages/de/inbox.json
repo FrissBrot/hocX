@@ -315,6 +315,10 @@
     "approval_decided": {
       "title": "{status, select, approved {Deine Auslage wurde freigegeben} rejected {Deine Auslage wurde zurückgewiesen} changes_requested {Rückfrage zu deiner Auslage} other {Deine Anfrage wurde bearbeitet}}",
       "sub": "CHF {amount} · Details in «Meine Anfragen»"
+    },
+    "expense_paid": {
+      "title": "Deine Auslage wurde ausbezahlt",
+      "sub": "CHF {amount} · Details in «Meine Anfragen»"
     }
   }
 }

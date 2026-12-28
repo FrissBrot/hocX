@@ -80,6 +80,7 @@ UNCLASSIFIED_KINDS: dict[str, str] = {
     "hitobito.": "Neue Anlässe aus hitobito: nur Anzahl und Name der Verbindung (keine Titel)",
     "circle.": "Lesekreis geändert: Name des Kreises und Zahlen (Kreise sind nicht klassifiziert)",
     "publication.": "Veröffentlichungen zurückgezogen: nur die Anzahl, keine Namen von Dateien oder Alben",
+    "expense.": "Auslage ausbezahlt: nur Art und Betrag an die einreichende Person - nie Texte, Belege oder Kontoangaben",
     "approval.": "Anfrage mit Entscheid bzw. Lieferantenrechnung zur Freigabe: nur Art, Betrag, Nummer und Datum - nie Freitext, Belege oder Kontoangaben (Finanzen sind nicht klassifiziert)",
 }
 

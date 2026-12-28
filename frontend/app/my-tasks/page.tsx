@@ -9,7 +9,7 @@ import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { ParticipantSummary, TodoBlock, TodoListItem } from "@/types/api";
 import { can } from "@/lib/permissions";
 
-const APPROVAL_DECIDE_PERMISSIONS = ["finances.manage", "time.approve"] as const;
+const APPROVAL_DECIDE_PERMISSIONS = ["finances.manage", "time.approve", "expenses.decide"] as const;
 
 /** «Meine Aufgaben»: die eigenen Pendenzen (auch Abgaben), Fälliges zuerst. Die ganze Liste des
  * Mandanten steht unter Aufgaben › Pendenzen (/todos); mobil zeigt der Pendenzen-Tab dasselbe. */
@@ -27,7 +27,7 @@ export default async function MyTasksPage() {
   return (
     <AppShell initialSession={session}>
       <Suspense fallback={null}>
-        <ApprovalsSection canDecide={canDecide} />
+        <ApprovalsSection canDecide={canDecide} canSubmitExpenses={can(session, "expenses.submit")} canChooseProject={can(session, "projects.read")} />
       </Suspense>
       <ResponsiveView
         mobile={<MobileTodos allTodos={null} myTodos={myTodos ?? []} canEdit={canEdit} participants={participants ?? []} />}

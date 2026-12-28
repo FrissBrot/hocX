@@ -44,6 +44,8 @@ ACTIONS = frozenset({
     "finance.credit_keep",
     # «MWST abgerechnet bis» früher setzen oder aufheben (2230): lockert die Sperre abgerechneter MWST-Perioden
     "finance.vat_settled_lower",
+    # Auslage freigeben (1.20 K13, Entscheid E6 a): bucht Aufwand und eine Verbindlichkeit an die Person
+    "finance.expense_approve",
 })
 
 

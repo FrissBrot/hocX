@@ -42,5 +42,7 @@ EVENT_TYPES: dict[str, EventType] = {
         # Lieferantenrechnung mit Vier-Augen erfasst bzw. freigegeben (E5 a: anzeigen und benachrichtigen)
         EventType("supplier_invoice.approval_requested", "supplier_invoice"),
         EventType("supplier_invoice.approved", "supplier_invoice"),
+        # Auslage ausbezahlt (FU4): die Lieferantenrechnung der Auslage ist ganz bezahlt
+        EventType("expense_claim.paid", "expense_claim"),
     )
 }

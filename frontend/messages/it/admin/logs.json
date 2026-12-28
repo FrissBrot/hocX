@@ -450,7 +450,8 @@
       "approval_requested": "Approvazione: nuova richiesta",
       "approval_reminder": "Approvazione: promemoria",
       "approval_supplier_invoice": "Approvazione: fattura fornitore",
-      "approval_decided": "Approvazione: decisa"
+      "approval_decided": "Approvazione: decisa",
+      "expense_paid": "Spesa rimborsata"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

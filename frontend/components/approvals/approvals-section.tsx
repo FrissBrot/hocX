@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ExpenseDialog } from "@/components/approvals/expense-dialog";
 import { ApprovalSubjectView } from "@/components/approvals/subject-views";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -17,9 +18,12 @@ import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SidePanel } from "@/components/ui/side-panel";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError } from "@/lib/api/client";
 import { decideApproval, fetchApproval, fetchMine, fetchToDecide, requestChanges, withdrawApproval } from "@/lib/approvals/api";
+import { deleteExpense, fetchExpense, fetchMyExpenses } from "@/lib/expenses/api";
+import type { Expense, ExpenseSummary } from "@/lib/expenses/types";
 import { WAITING_WARN_DAYS, type Approval, type ApprovalStatus, type ApprovalTask } from "@/lib/approvals/types";
 import { formatDate, formatDateTime, formatRappen } from "@/lib/utils/format";
 
@@ -46,7 +50,12 @@ function errorCode(error: unknown): string | null {
  * E5 a); Anfragen öffnen den Seitenbereich mit Gegenstand, Verlauf und Entscheid. Eigene Anfragen sind nie
  * «zu entscheiden» (Vier-Augen, Backend). Der zweite Faktor bei Geld kommt vom Server (403 step_up_required).
  */
-export function ApprovalsSection({ canDecide }: { canDecide: boolean }) {
+export function ApprovalsSection({ canDecide, canSubmitExpenses = false, canChooseProject = false }: {
+  canDecide: boolean;
+  /** «Auslagen einreichen» (1.20 K13) und Abo-Funktion Finanzen */
+  canSubmitExpenses?: boolean;
+  canChooseProject?: boolean;
+}) {
   const t = useTranslations("approvals");
   const locale = useLocale();
   const router = useRouter();
@@ -56,6 +65,9 @@ export function ApprovalsSection({ canDecide }: { canDecide: boolean }) {
   const [mine, setMine] = useState<Approval[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(params.get("request"));
+  const [drafts, setDrafts] = useState<ExpenseSummary[]>([]);
+  const [editing, setEditing] = useState<Expense | "new" | null>(null);
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -63,10 +75,14 @@ export function ApprovalsSection({ canDecide }: { canDecide: boolean }) {
       const [decideResult, mineResult] = await Promise.all([canDecide ? fetchToDecide() : Promise.resolve({ items: [], total: 0 }), fetchMine()]);
       setTasks(decideResult.items);
       setMine(mineResult.items);
+      if (canSubmitExpenses) {
+        const own = await fetchMyExpenses();
+        setDrafts(own.items.filter((item) => item.status === "draft"));
+      }
     } catch {
       setFailed(true);
     }
-  }, [canDecide]);
+  }, [canDecide, canSubmitExpenses]);
 
   useEffect(() => {
     void load();
@@ -81,7 +97,25 @@ export function ApprovalsSection({ canDecide }: { canDecide: boolean }) {
   }
 
   const openCount = mine?.filter((item) => item.status === "open" || item.status === "changes_requested").length ?? 0;
-  if (!canDecide && mine !== null && mine.length === 0 && !openId) return null;
+  if (!canDecide && !canSubmitExpenses && mine !== null && mine.length === 0 && !openId) return null;
+
+  async function openDraft(id: string) {
+    try {
+      setEditing(await fetchExpense(id));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  async function dropDraft(id: string) {
+    if (!(await confirm({ message: t("deleteDraftConfirm"), tone: "danger", confirmLabel: t("deleteDraft") }))) return;
+    try {
+      await deleteExpense(id);
+      await load();
+    } catch {
+      setFailed(true);
+    }
+  }
 
   return (
     <section className="panel approvals-section" aria-labelledby="approvals-title" data-help-id="approvals.section">
@@ -90,6 +124,9 @@ export function ApprovalsSection({ canDecide }: { canDecide: boolean }) {
           <h2 id="approvals-title" className="section-title">{t("title")}</h2>
           <p className="muted">{t("intro")}</p>
         </div>
+        {canSubmitExpenses && (
+          <button type="button" className="button-primary" data-help-id="expenses.new" onClick={() => setEditing("new")}>{t("newExpense")}</button>
+        )}
         {canDecide && (
           <SegmentedControl<View>
             aria-label={t("viewLabel")}
@@ -107,7 +144,27 @@ export function ApprovalsSection({ canDecide }: { canDecide: boolean }) {
       ) : view === "decide" ? (
         <DecideTable tasks={tasks} locale={locale} onOpen={open} />
       ) : (
-        <MineList items={mine} locale={locale} onOpen={open} />
+        <>
+          {drafts.length > 0 && (
+            <ul className="approvals-mine-list" aria-label={t("draftsLabel")}>
+              {drafts.map((draft) => (
+                <li key={draft.id} className="approvals-draft">
+                  <button type="button" className="approvals-mine-card" onClick={() => openDraft(draft.id)}>
+                    <span className="approvals-mine-head"><Badge variant="neutral">{t("draft")}</Badge><span>{t("kind.expense_claim")}</span></span>
+                    <strong>{draft.title}</strong>
+                    <span className="muted">{formatRappen(draft.total_rappen, locale)}</span>
+                  </button>
+                  <button type="button" className="button-danger" onClick={() => dropDraft(draft.id)}>{t("deleteDraft")}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <MineList items={mine} locale={locale} onOpen={open} />
+        </>
+      )}
+      {editing && (
+        <ExpenseDialog expense={editing === "new" ? null : editing} canChooseProject={canChooseProject} onClose={() => setEditing(null)}
+          onSaved={load} />
       )}
       {openId && <ApprovalPanel id={openId} onClose={() => open(null)} onChanged={load} />}
     </section>
@@ -213,7 +270,8 @@ function ApprovalPanel({ id, onClose, onChanged }: { id: string; onClose: () => 
         setStale(true);
         await load();
       } else {
-        showToast(t.has(`errors.${code}`) ? t(`errors.${code}`) : error instanceof Error ? error.message : t("errors.generic"), "error");
+        const key = code?.startsWith("invoice_") || code?.startsWith("partner_") ? "invoice" : code;
+        showToast(t.has(`errors.${key}`) ? t(`errors.${key}`) : error instanceof Error ? error.message : t("errors.generic"), "error");
       }
     } finally {
       setBusy(false);

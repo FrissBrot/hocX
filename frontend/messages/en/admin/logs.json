@@ -450,7 +450,8 @@
       "approval_requested": "Approval: new request",
       "approval_reminder": "Approval: reminder",
       "approval_supplier_invoice": "Approval: supplier invoice",
-      "approval_decided": "Approval: decided"
+      "approval_decided": "Approval: decided",
+      "expense_paid": "Expense paid out"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

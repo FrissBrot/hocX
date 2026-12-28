@@ -65,6 +65,8 @@ class ApprovalKind:
     current_hash: Callable[[Session, ApprovalRequest], str] | None = None
     # (db, request, status, actor) -> Fachwirkung beim Entscheid (approved/rejected/changes_requested/withdrawn)
     on_decided: Callable[[Session, ApprovalRequest, str, int | None], None] | None = None
+    # (db, request, status) -> Fachprüfung vor jeder Änderung (z. B. Aufwandkonten gewählt); wirft ApprovalError
+    check_decision: Callable[[Session, ApprovalRequest, str], None] | None = None
     # (db, request) -> öffentliche ID des Gegenstands für die Oberfläche (Detail im Fachmodul)
     subject_ref: Callable[[Session, ApprovalRequest], str | None] | None = None
 
@@ -240,6 +242,8 @@ def decide(
     request = lock(db, request)
     spec = _check_decision(db, user, request, expected_revision)
     text_reason = _clean(reason, limit=REASON_MAX, required=not approve, field="reason")
+    if spec.check_decision is not None:
+        spec.check_decision(db, request, "approved" if approve else "rejected")
     now = _now()
     request.status = "approved" if approve else "rejected"
     request.reason = text_reason
@@ -393,3 +397,7 @@ def mark_reminded(db: Session, request: ApprovalRequest, *, now: datetime) -> No
     request.reminder_count += 1
     db.flush()
     _entry(db, request, "reminded", None)
+
+
+# Arten der Fachmodule registrieren (am Ende, damit sie dieses Modul fertig vorfinden)
+from app.services import expense_service  # noqa: E402,F401 - Auslagen (1.20 K13)

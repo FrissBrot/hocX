@@ -227,6 +227,8 @@ KINDS: dict[str, Kind] = {
     "approval.reminder": Kind("approval.reminder", "approvals", "approval.requested"),
     "approval.supplier_invoice": Kind("approval.supplier_invoice", "approvals", "approval.requested", timedelta(minutes=2)),
     "approval.decided": Kind("approval.decided", "approvals", "approval.decided", timedelta(minutes=1)),
+    # Auslage ausbezahlt (1.20 K13): an die anfragende Person, in der Mail «entschieden»
+    "expense.paid": Kind("expense.paid", "approvals", "approval.decided", timedelta(minutes=1)),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

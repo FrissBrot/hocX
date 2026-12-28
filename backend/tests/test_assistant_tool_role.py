@@ -154,7 +154,9 @@ _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_ass
                   # 1.19 (Migration 2300): Mahnwesen
                   "v_assistant_finance_dunning",
                   # 1.19 B0 (Migration finance_archive): Finanz-Archiv je Jahr und Kategorie
-                  "v_assistant_finance_archive")
+                  "v_assistant_finance_archive",
+                  # 1.20 K13 (Migration 3020): Auslagen ohne Texte, Belege, IBAN
+                  "v_assistant_expense_claim")
 # Die neuen Buchhaltungstabellen (1.18) sind für externe Rollen gesperrt. NICHT dabei: ``finance_account``
 # (Kontoname/Währung) - das liest der Connector seit 1.9 für Bussen-/Finanzblöcke beim Protokoll-Rendering
 # (0371), und der Assistent erbte es 1620; die Werkzeug-Phase nutzt es dort aber nicht.
@@ -163,7 +165,8 @@ _FINANCE_BASE_TABLES = ("invoice", "invoice_payment", "ledger_line", "ledger_ent
                         "bank_statement_line", "bank_statement_import",
                         "supplier_invoice", "supplier_invoice_line", "supplier_invoice_payment",
                         "business_partner", "business_partner_role", "partner_payer_link",
-                        "finance_archive_batch", "finance_archive_entry")
+                        "finance_archive_batch", "finance_archive_entry",
+                        "expense_claim", "expense_claim_line", "expense_claim_file", "approval_request", "approval_request_entry")
 
 
 @pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_app und von dort per SET ROLE auf hocx_assistant")

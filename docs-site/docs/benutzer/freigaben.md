@@ -40,3 +40,35 @@ Wer entscheiden darf, erhält eine Mitteilung in der Glocke und per E-Mail (Kate
 7 Tagen nicht entschieden, erinnert hocX daran, danach jede Woche. Anfragen verfallen nie von selbst. Über deinen
 eigenen Entscheid wirst du ebenfalls benachrichtigt. Mitteilungen enthalten nur Art und Betrag, nie Belege oder
 Kontoangaben.
+
+## Auslagen {#auslagen}
+
+Hast du für die Organisation etwas mit eigenem Geld bezahlt, reichst du die **Auslage** in **Meine Aufgaben** mit
+**Auslage einreichen** ein:
+
+1. **Zweck** angeben, optional das **Projekt oder den Anlass**.
+2. Je **Position** Datum, «Was» und **Betrag CHF** erfassen und mit **Beleg hinzufügen** ein Foto oder PDF der
+   Quittung anhängen. Jede Position braucht einen Beleg; Belege gehen durch die Virenprüfung.
+3. Unter **Auszahlung an** die **IBAN** angeben (leer lassen, wenn bar ausbezahlt wird).
+4. **Einreichen** – oder **Als Entwurf speichern** und später weitermachen.
+
+Dafür braucht es das Recht **Auslagen einreichen** (alle Standardrollen). Die Auslage erscheint unter
+**Meine Anfragen**. Stellt die Kasse eine Rückfrage, öffnest du die Auslage, wählst **Bearbeiten und neu einreichen**
+und reichst eine **neue Fassung** ein. Den Betrag ändert nur die einreichende Person, nie die Kasse.
+
+**Freigeben** darf, wer das Recht **Auslagen freigeben** hat (Standard: Kasse) – nie die einreichende Person. Vor dem
+Freigeben wählt die Kasse je Position das **Aufwandkonto** und speichert mit **Aufwandkonten speichern**. Beim
+Freigeben fragt hocX nach dem zweiten Faktor. hocX bucht die Auslage dann wie eine Lieferantenrechnung an die Person:
+mit doppelter Buchhaltung «Aufwand an Kreditoren», im Kassenbuch als offener Posten. Die Belege hängen auch an dieser
+Rechnung.
+
+## Auszahlen {#auszahlen}
+
+Ist eine Auslage freigegeben, zahlt die Kasse (Recht **Finanzen verwalten**) sie unter **Auszahlen** aus:
+
+- **Bar oder von Hand**: Geldkonto und **Bezahlt am** wählen, dann **Als ausbezahlt buchen**.
+- **Zahlungsauftrag**: die Auslage in einen Zahlungsauftrag im Entwurf übernehmen (**In den Zahlungsauftrag
+  übernehmen**). Dafür braucht es die IBAN und die Adresse der Person. Ausbezahlt ist sie, sobald die Zahlung verbucht
+  ist (Kontoauszug oder von Hand).
+
+Die einreichende Person wird benachrichtigt, wenn ihre Auslage ausbezahlt ist.

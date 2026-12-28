@@ -71,6 +71,13 @@
     "stale": "La demande a été modifiée.",
     "reason_required": "Merci d’indiquer une justification.",
     "not_found": "La demande n’existe plus.",
-    "generic": "Cela n’a pas fonctionné."
-  }
+    "generic": "Cela n’a pas fonctionné.",
+    "accounts_missing": "Choisis d’abord un compte de charges par position et enregistre.",
+    "invoice": "La comptabilisation n’est pas possible (vérifier l’exercice, le compte ou la personne)."
+  },
+  "newExpense": "Déposer des frais",
+  "draftsLabel": "Brouillons",
+  "draft": "Brouillon",
+  "deleteDraft": "Supprimer le brouillon",
+  "deleteDraftConfirm": "Supprimer ce brouillon avec ses justificatifs ?"
 }

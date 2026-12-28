@@ -338,6 +338,16 @@
         "label": "Verrechnung verwalten",
         "description": "Positionen von Hand an Projekten erfassen, freigegebene Zeit und Positionen auswählen und daraus einen Rechnungsentwurf erstellen. Ausstellen bleibt bei «Finanzen verwalten»."
       }
+    },
+    "expenses": {
+      "submit": {
+        "label": "Auslagen einreichen",
+        "description": "Eigene Ausgaben mit Belegen zur Rückerstattung einreichen und den Stand verfolgen."
+      },
+      "decide": {
+        "label": "Auslagen freigeben",
+        "description": "Eingereichte Auslagen anderer prüfen, Aufwandkonto wählen, freigeben, zurückweisen oder zurückfragen und auszahlen (nie die eigenen; Freigeben verlangt den zweiten Faktor)."
+      }
     }
   },
   "permissionsHelp": "Eine Rolle bündelt Berechtigungen; ein Konto bekommt alle Berechtigungen seiner Rollen. «MFA» heisst: wer sie hat, meldet sich mit zweitem Faktor an. «Modul nicht gebucht»: wirkt erst mit dem Abo-Modul. Ausgegraut: hast du selbst nicht oder ergibt sich aus einer anderen Berechtigung.",

@@ -71,6 +71,13 @@
     "stale": "Die Anfrage wurde geändert.",
     "reason_required": "Bitte gib eine Begründung an.",
     "not_found": "Die Anfrage gibt es nicht mehr.",
-    "generic": "Das hat nicht geklappt."
-  }
+    "generic": "Das hat nicht geklappt.",
+    "accounts_missing": "Wähle zuerst je Position ein Aufwandkonto und speichere.",
+    "invoice": "Die Buchung ist nicht möglich (Geschäftsjahr, Konto oder Person prüfen)."
+  },
+  "newExpense": "Auslage einreichen",
+  "draftsLabel": "Entwürfe",
+  "draft": "Entwurf",
+  "deleteDraft": "Entwurf löschen",
+  "deleteDraftConfirm": "Diesen Entwurf samt Belegen löschen?"
 }

@@ -837,7 +837,19 @@ def add_payment(
     db.flush()
     _set_paid(invoice, int(invoice.paid_rappen) + amount_rappen, actor_user_id)
     db.flush()
+    if invoice.status == "paid":
+        _expense_paid(db, invoice, actor_user_id)
     return payment, tx_ids
+
+
+def _expense_paid(db: Session, invoice: SupplierInvoice, actor_user_id: int | None) -> None:
+    """Rechnung einer Auslage (1.20 K13) ganz bezahlt - bar, von Hand oder über den Kontoauszug: die Person erfährt es."""
+    from app.events import emit
+    from app.models.expense_entities import ExpenseClaim
+
+    claim = db.scalar(select(ExpenseClaim).where(ExpenseClaim.supplier_invoice_id == invoice.id, ExpenseClaim.tenant_id == invoice.tenant_id))
+    if claim is not None:
+        emit(db, event_type="expense_claim.paid", tenant_id=invoice.tenant_id, resource_id=str(claim.public_id), actor_user_id=actor_user_id)
 
 
 def _rate_groups(db: Session, invoice: SupplierInvoice) -> list[dict]:

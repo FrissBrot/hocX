@@ -315,6 +315,10 @@
     "approval_decided": {
       "title": "{status, select, approved {Tes frais ont été validés} rejected {Tes frais ont été refusés} changes_requested {Question sur tes frais} other {Ta demande a été traitée}}",
       "sub": "CHF {amount} · détails dans « Mes demandes »"
+    },
+    "expense_paid": {
+      "title": "Tes frais ont été remboursés",
+      "sub": "CHF {amount} · détails dans « Mes demandes »"
     }
   }
 }

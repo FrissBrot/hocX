@@ -239,7 +239,8 @@
       "payer_links": "Zahler-Zuordnungen",
       "time_entries": "Zeiteinträge",
       "supplier_invoices": "Lieferantenrechnungen",
-      "finance_archive_imports": "Finanz-Archiv – eigene Importe"
+      "finance_archive_imports": "Finanz-Archiv – eigene Importe",
+      "expense_claims": "Auslagen – eigene Einreichungen"
     },
     "col": {
       "first_name": "Vorname",
@@ -402,7 +403,10 @@
       "raw_value": "Rohwert",
       "balance": "Saldo",
       "receipt_number": "Beleg-Nr.",
-      "warnings": "Auffälligkeiten"
+      "warnings": "Auffälligkeiten",
+      "lines": "Positionen",
+      "decision_reason": "Begründung des Entscheids",
+      "decided_at": "Entschieden am"
     },
     "file": {
       "workbook": "Auskunft",

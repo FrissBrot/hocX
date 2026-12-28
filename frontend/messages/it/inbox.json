@@ -315,6 +315,10 @@
     "approval_decided": {
       "title": "{status, select, approved {La tua spesa è stata approvata} rejected {La tua spesa è stata respinta} changes_requested {Domanda sulla tua spesa} other {La tua richiesta è stata trattata}}",
       "sub": "CHF {amount} · dettagli in «Le mie richieste»"
+    },
+    "expense_paid": {
+      "title": "La tua spesa è stata rimborsata",
+      "sub": "CHF {amount} · dettagli in «Le mie richieste»"
     }
   }
 }

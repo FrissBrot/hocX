@@ -450,7 +450,8 @@
       "approval_requested": "Validation : nouvelle demande",
       "approval_reminder": "Validation : rappel",
       "approval_supplier_invoice": "Validation : facture fournisseur",
-      "approval_decided": "Validation : décidée"
+      "approval_decided": "Validation : décidée",
+      "expense_paid": "Frais remboursés"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

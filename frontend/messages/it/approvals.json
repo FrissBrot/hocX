@@ -71,6 +71,13 @@
     "stale": "La richiesta è stata modificata.",
     "reason_required": "Indica una motivazione.",
     "not_found": "La richiesta non esiste più.",
-    "generic": "Non ha funzionato."
-  }
+    "generic": "Non ha funzionato.",
+    "accounts_missing": "Scegli prima un conto di costo per posizione e salva.",
+    "invoice": "La registrazione non è possibile (verifica esercizio, conto o persona)."
+  },
+  "newExpense": "Inoltra spesa",
+  "draftsLabel": "Bozze",
+  "draft": "Bozza",
+  "deleteDraft": "Elimina bozza",
+  "deleteDraftConfirm": "Eliminare questa bozza con i giustificativi?"
 }

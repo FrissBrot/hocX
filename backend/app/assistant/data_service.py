@@ -106,7 +106,8 @@ CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/even
                               "finance_consolidated": "/finances/reports",
                               "finance_payables": "/finances/supplier-invoices",
                               "finance_supplier_invoices": "/finances/supplier-invoices",
-                              "finance_archive": "/finances/archive"}
+                              "finance_archive": "/finances/archive",
+                              "finance_expenses": "/my-tasks"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
 _NUMBER_PLACEHOLDER = re.compile(r"\{\s*(z\d{1,3})\.([a-z0-9_.]{1,80})\s*\}")
 # Satzende: nicht nach einer Zahl mit Punkt («21. März», «1. Traktandum» bleiben ein Satz)
@@ -157,7 +158,9 @@ DATA_SYSTEM = (
     "bis wann die MWST abgerechnet ist -> finance_vat; wie viele Lieferantenrechnungen offen/überfällig/diese Woche fällig sind und was wir Lieferanten "
     "insgesamt schulden (Anzahl, Summe) -> finance_payables; welche einzelnen Lieferantenrechnungen (welche fällig/"
     "überfällig, Skonto, bezahlt, zur Freigabe) -> finance_supplier_invoices; welchen Lieferanten wir etwas schulden "
-    "(je Lieferant) -> finance_partners mit role=supplier und only_open=true; wer für "
+    "(je Lieferant) -> finance_partners mit role=supplier und only_open=true; Auslagen (Rückerstattungen): wie viele auf "
+    "Freigabe warten, was freigegeben/ausbezahlt ist, Auslagen eines Projekts, ob die eigene Auslage durch ist -> "
+    "finance_expenses (mine=true für die eigenen); wer für "
     "ein Mitglied zahlt (Eltern als Zahler), für wen ein Partner zahlt, was ein Kunde/Debitor uns schuldet -> "
     "finance_partners (alle nur wenn angeboten); wann eine Person ein- oder ausgetreten ist, ob sie noch Mitglied ist, in welcher "
     "Gruppe/Stufe/Funktion -> person_get ZUERST (Protokolle höchstens ergänzend); ob eine Person etwas sehen oder "
@@ -175,7 +178,7 @@ DATA_SYSTEM = (
     "date_from/date_to des Sitzungsdatums als Platzhalter {{z1.anwesenheit.anwesend}}, sonst lass die Anwesenheit weg. "
     "Nicht die ganze Teilnehmerliste abschreiben.\n"
     "3. Zahlen rechnet hocX. Bei jeder Frage nach einer Anzahl, Summe oder Quote rufe ein Zähl-Werkzeug auf (todo_stats, "
-    "attendance_stats, stats_overview, finance_numbers, finance_consolidated, finance_archive, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get, project_billing; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
+    "attendance_stats, stats_overview, finance_numbers, finance_consolidated, finance_archive, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, finance_expenses, projects_list, project_get, project_billing; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
     "{{Kennung.Feld}} aus dessen Block «zahlen», z. B. {{z1.ueberfaellig}} oder {{z2.anwesenheit.anwesend}}. Schreibe nie "
     "eine Zahl selbst und zähle nie Zeilen; hocX entfernt freie Zahlen. number_card: Kennung dieses Blocks (z. B. z1), "
     "sonst leer. Geldbeträge der finance_-Werkzeuge, der Kostenstelle von project_get und von project_billing (Ergebnis, Ertrag, Aufwand, Budget, Summen, Saldo) kommen bereits als "
