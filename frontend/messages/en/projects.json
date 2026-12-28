@@ -380,11 +380,6 @@
     "billingTitle": "Services and billing",
     "noCostRates": "Without internal cost rates: the post-calculation shows hours, revenue and booked costs, not wage costs."
   },
-  "time": {
-    "title": "Time on this project",
-    "text": "See the recorded hours on the time page, filtered to this project.",
-    "open": "Open time"
-  },
   "errors": {
     "saveFailed": "Saving failed.",
     "project_required": "Please fill in all required fields.",

@@ -380,11 +380,6 @@
     "billingTitle": "Prestations et facturation",
     "noCostRates": "Sans taux de coûts internes : le post-calcul montre heures, recettes et coûts comptabilisés, pas les coûts salariaux."
   },
-  "time": {
-    "title": "Temps de ce projet",
-    "text": "Les heures saisies sont sur la page Temps, filtrées sur ce projet.",
-    "open": "Ouvrir le temps"
-  },
   "errors": {
     "saveFailed": "L’enregistrement a échoué.",
     "project_required": "Merci de remplir tous les champs obligatoires.",

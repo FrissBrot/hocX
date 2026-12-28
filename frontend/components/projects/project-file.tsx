@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ProjectTimePanel } from "@/components/time/project-time-panel";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
@@ -18,6 +19,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
+import type { SessionInfo } from "@/types/api";
 
 import { ProjectCloseDialog } from "./project-close-dialog";
 import { ProjectDialog } from "./project-dialog";
@@ -26,7 +28,6 @@ import { ProjectHistoryTab } from "./project-history-tab";
 import { ProjectStatusBadge, TrafficLightBadge, projectNumber, projectTypeName } from "./project-labels";
 import { ProjectLinksTab } from "./project-links";
 import { ProjectOverviewTab } from "./project-overview-tab";
-import { ProjectTimeTab } from "./project-time-tab";
 import {
   TAB_KIND,
   type ProjectAccess,
@@ -51,12 +52,14 @@ export function ProjectFile({
   types,
   people,
   currency,
+  session,
 }: {
   initialProject: ProjectRead;
   access: ProjectAccess;
   types: ProjectTypeRead[];
   people: ProjectPersonRef[];
   currency: string;
+  session: SessionInfo;
 }) {
   const t = useTranslations("projects");
   const router = useRouter();
@@ -184,7 +187,7 @@ export function ProjectFile({
           ? <ProjectOverviewTab project={project} overview={overview} tabs={tabs} onOpenTab={openTab} />
           : <LoadState failed={overviewFailed} onRetry={loadOverview} />;
       case "time":
-        return <ProjectTimeTab projectId={project.id} />;
+        return <ProjectTimePanel projectId={project.id} session={session} />;
       case "finances":
         return <ProjectFinanceTab project={project} access={access} currency={currency} />;
       case "history":

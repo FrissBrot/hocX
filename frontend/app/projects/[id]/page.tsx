@@ -33,6 +33,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         types={basics.types}
         people={basics.people}
         currency={session.current_tenant?.finance_currency ?? "CHF"}
+        session={session}
       />
     </AppShell>
   );
