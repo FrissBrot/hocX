@@ -553,6 +553,7 @@ jobs:
         tests/test_public_share_zip_cache.py
         tests/test_rls_unscoped_monitor.py
         tests/test_photo_worker_privileges.py
+        tests/test_domain_event_outbox.py
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

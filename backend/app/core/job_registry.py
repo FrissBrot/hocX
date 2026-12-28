@@ -96,6 +96,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("hitobito_events_sync", "maintenance", 15, service="job-worker", manual=True),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
+    # Ereignis-Outbox (1.20 K12, app/events/dispatch.py): alle 30 s, Lease 5 min, Wiederholung 1/5/30/120 min.
+    _loop("domain_event_dispatch", "maintenance", 0.5, max_silence_seconds=30 * 60, service="job-worker", manual=True),
     _loop("finance_invoice_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker"),
     _loop("finance_dues_issue", "maintenance", 0.25, max_silence_seconds=30 * 60, service="job-worker"),
     # Rechnungs-Erinnerungen (1.18 F6): tickt alle 30 min, legt aber erst ab 06:00 Ortszeit an (idempotent).
