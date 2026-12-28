@@ -419,6 +419,8 @@
     "attendanceGroup": "Attendance fines"
   },
   "errors": {
+    "date_before_issue": "The date is before the invoice date.",
+    "date_in_future": "The date is in the future.",
     "fine_transaction": "This entry belongs to a collected fine. Reopen the fine under “Fines” instead of changing the entry.",
     "todo_fine_transaction": "This entry belongs to a collected task fine. Reopen the fine under “Fines” instead of changing the entry.",
     "protocol_finalized": "This entry belongs to a finalized protocol and can no longer be changed. Record a correcting entry instead.",
@@ -2679,6 +2681,7 @@
     "deleteFailed": "Could not delete",
     "deleted": "Deleted",
     "deleteLineConfirm": "Remove this payment?",
+    "confirmNotExecuted": "This order has already been downloaded. Deleting it releases the supplier invoices or credit balances for payment again. Only delete it if the file was definitely not executed at the bank - otherwise they will be paid twice.",
     "lineSaved": "Payment saved",
     "helpTopic": "Payment orders and pain.001",
     "help": "Compile outgoing payments and download them as a pain.001 file (ISO 20022) to upload in your e-banking. hocX sends nothing directly to the bank.",

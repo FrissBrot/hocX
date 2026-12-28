@@ -635,7 +635,7 @@ export function InvoiceDetail({
           </label>
           <label className="field-stack">
             <span className="field-label">{t("invoices.creditDate")}</span>
-            <DateInput value={creditDate} onChange={setCreditDate} max={todayIso()} />
+            <DateInput value={creditDate} onChange={setCreditDate} min={invoice.issue_date ?? undefined} max={todayIso()} />
           </label>
           <label className="field-stack">
             <span className="field-label">{t("invoices.reason")}</span>

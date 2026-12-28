@@ -191,3 +191,38 @@ def _internal_role_id(db, public_id) -> int:
     from sqlalchemy import select
 
     return db.scalar(select(TenantRole.id).where(TenantRole.public_id == public_id))
+
+
+def test_unchanged_expired_assignment_does_not_block_other_expiry_changes(db):
+    """Die Personenseite sendet beim Speichern die Ablaufdaten aller Rollen. Eine bereits
+    abgelaufene, unveränderte Befristung darf das Speichern einer anderen Rolle nicht mit
+    «Ablaufdatum muss in der Zukunft liegen» blockieren."""
+    tenant, admin, member = _setup(db, "Expiry Unchanged Org")
+    actor = _actor(db, admin)
+    role_a = _revisor_role(db, actor)
+    role_b = role_routes.create_role(RoleCreate(name="Prüfer", permissions=["finances.read"]), db=db, user=actor)
+    role_routes.set_user_roles(
+        member.public_id,
+        UserRolesUpdate(role_ids=[role_a.id, role_b.id], expirations={role_a.id: datetime.now(UTC) + timedelta(days=30)}),
+        db=db, user=actor,
+    )
+    db.commit()
+    past = (datetime.now(UTC) - timedelta(days=3)).replace(microsecond=0)
+    db.execute(
+        UserRole.__table__.update()
+        .where(UserRole.user_id == member.id, UserRole.role_id == _internal_role_id(db, role_a.id))
+        .values(expires_at=past)
+    )
+    db.commit()
+
+    role_routes.set_user_roles(
+        member.public_id,
+        UserRolesUpdate(role_ids=[role_a.id, role_b.id], expirations={role_a.id: past, role_b.id: datetime.now(UTC) + timedelta(days=10)}),
+        db=db, user=actor,
+    )
+    db.commit()
+    stored = db.scalar(
+        UserRole.__table__.select().with_only_columns(UserRole.expires_at)
+        .where(UserRole.user_id == member.id, UserRole.role_id == _internal_role_id(db, role_b.id))
+    )
+    assert stored is not None
