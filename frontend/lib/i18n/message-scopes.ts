@@ -114,6 +114,8 @@ export const AREA_NAMESPACES = {
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
   people: ["classification", "cycles", "readingCircles", "roles", "sharedLinks", "users"],
   photos: ["files", "photos", "protocols", "sharedLinks", "uploads"],
+  // Projekte (1.19 P2/P4): Liste und Projektakte; Reiter «Finanzen» bettet die Nachkalkulation (finances) ein
+  projects: ["documentStudio", "files", "finances", "projects"],
   protocols: [
     "agenda",
     "documentStudio",

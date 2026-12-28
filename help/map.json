@@ -746,6 +746,222 @@
       }
     },
     {
+      "id": "projects",
+      "kind": "page",
+      "route": "/projects",
+      "title_key": "nav.projects",
+      "permission": "projects.read",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "projektliste"
+      },
+      "hint": {
+        "de": "Alle Projekte bzw. Anlässe, die du sehen darfst, mit Status, Art, Leitung und Zeitraum; Filter und Suche.",
+        "en": "All projects or events you may see, with status, type, lead and period; filters and search.",
+        "fr": "Tous les projets ou manifestations que tu peux voir, avec statut, type, responsable et période ; filtres et recherche.",
+        "it": "Tutti i progetti o manifestazioni che puoi vedere, con stato, tipo, responsabile e periodo; filtri e ricerca."
+      },
+      "keywords": {
+        "de": "projekt projekte anlass anlässe lager auftrag projektliste",
+        "en": "project projects event camp order list",
+        "fr": "projet projets manifestation camp mandat liste",
+        "it": "progetto progetti manifestazione campo incarico elenco"
+      }
+    },
+    {
+      "id": "projects.new",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.list.new",
+      "permission": "projects.manage",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "anlegen"
+      },
+      "hint": {
+        "de": "Ein Projekt mit Art, Zeitraum, Leitung, Stufe und Budget anlegen; die Nummer vergibt hocX.",
+        "en": "Create a project with type, period, lead, level and budget; hocX assigns the number.",
+        "fr": "Créer un projet avec type, période, responsable, niveau et budget ; hocX attribue le numéro.",
+        "it": "Creare un progetto con tipo, periodo, responsabile, livello e budget; hocX assegna il numero."
+      },
+      "keywords": {
+        "de": "neues projekt neuer anlass anlegen lager",
+        "en": "new project new event create camp",
+        "fr": "nouveau projet nouvelle manifestation créer",
+        "it": "nuovo progetto nuova manifestazione creare"
+      }
+    },
+    {
+      "id": "projects.edit",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.file.edit",
+      "permission": "projects.read",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "anlegen"
+      },
+      "hint": {
+        "de": "Felder eines Projekts ändern; die Leitung bearbeitet ihr eigenes Projekt auch ohne «Projekte verwalten».",
+        "en": "Change a project's fields; the lead edits their own project even without «Manage projects».",
+        "fr": "Modifier les champs d’un projet ; le responsable modifie son projet même sans «Gérer les projets».",
+        "it": "Modificare i campi di un progetto; il responsabile modifica il proprio progetto anche senza «Gestire progetti»."
+      },
+      "keywords": {
+        "de": "projekt bearbeiten ändern leitung",
+        "en": "edit project change lead",
+        "fr": "modifier projet responsable",
+        "it": "modificare progetto responsabile"
+      }
+    },
+    {
+      "id": "projects.assign",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.links.assign",
+      "permission": "projects.read",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "reiter"
+      },
+      "hint": {
+        "de": "Bestehende Termine, Pendenzen, Protokolle, Dateien, Alben oder Abgaben dem Projekt zuordnen (nur, was du bearbeiten darfst).",
+        "en": "Link existing events, tasks, minutes, files, albums or submissions to the project (only what you may edit).",
+        "fr": "Rattacher au projet des rendez-vous, tâches, procès-verbaux, fichiers, albums ou remises existants (seulement ce que tu peux modifier).",
+        "it": "Collegare al progetto appuntamenti, compiti, verbali, file, album o consegne esistenti (solo ciò che puoi modificare)."
+      },
+      "keywords": {
+        "de": "zuordnen verknüpfen projekt termin pendenz datei",
+        "en": "link assign project event task file",
+        "fr": "rattacher lier projet rendez-vous tâche fichier",
+        "it": "collegare assegnare progetto appuntamento compito file"
+      }
+    },
+    {
+      "id": "projects.more",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.file.more",
+      "permission": "projects.read",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "abschliessen"
+      },
+      "hint": {
+        "de": "Status setzen, abschliessen (mit Prüfliste), abbrechen, wiederöffnen mit Begründung, archivieren oder löschen.",
+        "en": "Set status, close (with checklist), cancel, reopen with a reason, archive or delete.",
+        "fr": "Changer le statut, clôturer (avec liste de contrôle), annuler, rouvrir avec motif, archiver ou supprimer.",
+        "it": "Impostare lo stato, concludere (con lista di controllo), annullare, riaprire con motivazione, archiviare o eliminare."
+      },
+      "keywords": {
+        "de": "abschliessen wiederöffnen abbrechen archivieren projekt status prüfliste",
+        "en": "close reopen cancel archive project status checklist",
+        "fr": "clôturer rouvrir annuler archiver projet statut",
+        "it": "concludere riaprire annullare archiviare progetto stato"
+      }
+    },
+    {
+      "id": "projects.track_time",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.file.trackTime",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "zeit"
+      },
+      "hint": {
+        "de": "Zur Zeiterfassung mit diesem Projekt.",
+        "en": "Go to time tracking for this project.",
+        "fr": "Vers la saisie du temps pour ce projet.",
+        "it": "Alla registrazione del tempo per questo progetto."
+      },
+      "keywords": {
+        "de": "zeit erfassen stunden projekt",
+        "en": "track time hours project",
+        "fr": "saisir temps heures projet",
+        "it": "registrare tempo ore progetto"
+      }
+    },
+    {
+      "id": "projects.adopt",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.list.adopt",
+      "permission": "projects.manage",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "uebernahme"
+      },
+      "hint": {
+        "de": "Termine mit Projekt- oder Lagerbudget zum Anhaken in Anlässe übernehmen; Budgets und Buchungen bleiben unverändert.",
+        "en": "Turn appointments with a project or camp budget into events by ticking them; budgets and bookings stay unchanged.",
+        "fr": "Transformer des rendez-vous avec budget en manifestations en les cochant ; budgets et écritures restent inchangés.",
+        "it": "Trasformare appuntamenti con budget in manifestazioni spuntandoli; budget e registrazioni restano invariati."
+      },
+      "keywords": {
+        "de": "übernehmen lagerbudget projektbudget anlass termin",
+        "en": "take over camp budget event appointment",
+        "fr": "reprendre budget camp manifestation",
+        "it": "riprendere budget campo manifestazione"
+      }
+    },
+    {
+      "id": "projects.types",
+      "kind": "page",
+      "route": "/projects/settings",
+      "title_key": "nav.projectTypes",
+      "permission": "projects.manage",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "projektarten"
+      },
+      "hint": {
+        "de": "Projektarten mit Begriff, sichtbaren Reitern und Zeiterfassung einstellen.",
+        "en": "Set up project types with term, visible tabs and time tracking.",
+        "fr": "Configurer les types de projets avec terme, onglets visibles et saisie du temps.",
+        "it": "Configurare i tipi di progetto con termine, schede visibili e registrazione del tempo."
+      },
+      "keywords": {
+        "de": "projektart projektarten begriff reiter lager anlass auftrag mandat",
+        "en": "project type term tabs camp event order mandate",
+        "fr": "type de projet terme onglets",
+        "it": "tipo di progetto termine schede"
+      }
+    },
+    {
+      "id": "projects.types.new",
+      "kind": "action",
+      "route": "/projects/settings",
+      "title_key": "projects.typeSettings.new",
+      "permission": "projects.manage",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "projektarten"
+      },
+      "hint": {
+        "de": "Eine eigene Projektart anlegen.",
+        "en": "Create your own project type.",
+        "fr": "Créer un type de projet.",
+        "it": "Creare un tipo di progetto."
+      },
+      "keywords": {
+        "de": "neue projektart",
+        "en": "new project type",
+        "fr": "nouveau type de projet",
+        "it": "nuovo tipo di progetto"
+      }
+    },
+    {
       "id": "finances.project_billing",
       "kind": "page",
       "route": "/finances/project-billing",

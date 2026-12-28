@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1391 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 970
+- Routen gesamt: 1397 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 976
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 55
@@ -939,6 +939,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/project-types/{type_id}/restore` | projects.manage · Feature projects |
 | `GET /api/projects` | projects.read · Feature projects (lesen) |
 | `POST /api/projects` | projects.manage · Feature projects |
+| `GET /api/projects/adoption-candidates` | finances.read, projects.manage · Feature accounting (lesen), projects |
+| `GET /api/projects/item-project` | projects.read · Feature projects (lesen) |
 | `DELETE /api/projects/{project_id}` | projects.manage · Feature projects |
 | `GET /api/projects/{project_id}` | projects.read · Feature projects (lesen) |
 | `PUT /api/projects/{project_id}` | projects.read · Feature projects |
@@ -953,9 +955,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
 | `PUT /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
 | `POST /api/projects/{project_id}/close` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/close-check` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/history` | projects.read · Feature projects (lesen) |
+| `GET /api/projects/{project_id}/link-candidates` | projects.read · Feature projects |
 | `GET /api/projects/{project_id}/links` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/links` | projects.read · Feature projects |
 | `DELETE /api/projects/{project_id}/links/{kind}/{item_id}` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/overview` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/reopen` | projects.read · Feature projects |
 | `POST /api/projects/{project_id}/restore` | projects.manage · Feature projects |
 | `PUT /api/projects/{project_id}/status` | projects.read · Feature projects |

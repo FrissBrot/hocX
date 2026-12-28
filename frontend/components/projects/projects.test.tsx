@@ -1,0 +1,127 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { parseBudgetChf, parseBudgetHours, ProjectDialog } from "./project-dialog";
+import { ProjectCloseDialog } from "./project-close-dialog";
+import { itemHref } from "./project-links";
+import { ProjectOverviewTab } from "./project-overview-tab";
+import { isPastProject, ProjectsView } from "./projects-view";
+import type { ProjectAccess, ProjectOverview, ProjectRead, ProjectTypeRead } from "./types";
+
+const fetchMock = vi.fn();
+vi.mock("@/lib/api/client", () => ({
+  ApiError: class extends Error {},
+  browserApiFetch: (...args: unknown[]) => fetchMock(...args),
+}));
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+
+const ACCESS: ProjectAccess = {
+  manage: true, meetingsRead: true, meetingsEdit: true, financesRead: false, accounting: false, billingRead: false, billingManage: false,
+  partners: false, time: false, timeTrack: false, participantsRead: true, eventView: false,
+};
+
+const TYPES: ProjectTypeRead[] = [
+  { id: "t-camp", system_key: "camp", name: null, term: "event", tabs: [], time_enabled: false, approval_required: false, project_required_for_time: false, default_circle_id: null, sort_index: 0, archived_at: null, lock_version: 1 },
+  { id: "t-gen", system_key: "general", name: null, term: "project", tabs: [], time_enabled: false, approval_required: false, project_required_for_time: false, default_circle_id: null, sort_index: 1, archived_at: null, lock_version: 1 },
+];
+
+const PROJECT: ProjectRead = {
+  id: "p-1", number: 14, title: "Sommerlager 2027", type: { id: "t-camp", system_key: "camp", name: null, term: "event" }, status: "active",
+  start_date: "2027-07-10", end_date: "2027-07-20", leader: { id: "u-1", display_name: "Timo Weber" }, deputy: null, partner: null,
+  partner_hidden: false, location: "Zeltplatz", description: null, tags: [], circle_id: null, classification: 1, billing_mode: "none",
+  budget_minutes: null, budget_rappen: null, closed_at: null, closed_reason: null, reopened_at: null, reopened_reason: null, archived_at: null,
+  lock_version: 3, created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z", can_edit: true, can_manage: true,
+};
+
+beforeEach(() => {
+  fetchMock.mockReset();
+});
+
+describe("Hilfsfunktionen", () => {
+  it("liest Stunden und Franken", () => {
+    expect(parseBudgetHours("80")).toBe(4800);
+    expect(parseBudgetHours("7,5")).toBe(450);
+    expect(parseBudgetHours("")).toBeNull();
+    expect(parseBudgetHours("abc")).toBeUndefined();
+    expect(parseBudgetChf("12'000.00")).toBe(1_200_000);
+    expect(parseBudgetChf("0")).toBe(0);
+    expect(parseBudgetChf("x")).toBeUndefined();
+  });
+
+  it("ordnet vergangene Anlässe nach Ende bzw. Start ein", () => {
+    expect(isPastProject({ start_date: "2026-01-01", end_date: "2026-01-03" }, "2026-06-01")).toBe(true);
+    expect(isPastProject({ start_date: "2026-05-30", end_date: "2026-06-02" }, "2026-06-01")).toBe(false);
+    expect(isPastProject({ start_date: null, end_date: null }, "2026-06-01")).toBe(false);
+  });
+
+  it("führt in den Bereich des Objekts", () => {
+    expect(itemHref({ kind: "event", id: "e1" })).toBe("/events?event=e1");
+    expect(itemHref({ kind: "todo", id: "t1" })).toBe("/todos?todo=t1");
+    expect(itemHref({ kind: "file", id: "f1" })).toBe("/files?open=f1");
+  });
+});
+
+describe("Projektliste", () => {
+  it("lädt mit Standardfilter «offen» und zeigt Nummer, Titel und Status", async () => {
+    fetchMock.mockResolvedValue({ items: [{ ...PROJECT, archived: false }], total: 1 });
+    render(<ProjectsView access={ACCESS} types={TYPES} people={[]} ownUserId="u-1" />);
+    expect(await screen.findAllByText("Sommerlager 2027")).not.toHaveLength(0);
+    expect(fetchMock.mock.calls[0][0]).toContain("status=open");
+    expect(screen.getAllByText("PR-14").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("switch", { name: "Nur meine" }));
+    await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toContain("leader_id=u-1"));
+  });
+
+  it("zeigt im Verein «Anlässe» mit Gruppen und Leerzustand mit zwei Einstiegen", async () => {
+    fetchMock.mockResolvedValue({ items: [], total: 0 });
+    render(<ProjectsView access={{ ...ACCESS, eventView: true }} types={TYPES} people={[]} ownUserId={null} />);
+    expect(await screen.findByText("Noch keine Anlässe")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Anlässe" })).toBeInTheDocument();
+  });
+});
+
+describe("Projekt-Dialog", () => {
+  it("sperrt «Ende vor Start» und legt mit der gewählten Art an", async () => {
+    fetchMock.mockResolvedValue({ ...PROJECT, id: "p-new" });
+    const onSaved = vi.fn();
+    render(<ProjectDialog access={ACCESS} types={TYPES} people={[]} project={null} onClose={vi.fn()} onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole("radio", { name: /Lager/ }));
+    fireEvent.change(screen.getByLabelText("Titel"), { target: { value: "Herbstlager" } });
+    const submit = screen.getByRole("button", { name: "Anlass anlegen" });
+    expect(submit).not.toBeDisabled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/projects");
+    expect(JSON.parse(init.body)).toMatchObject({ title: "Herbstlager", type_id: "t-camp" });
+  });
+});
+
+describe("Übersicht", () => {
+  it("zeigt Ampel mit Wort und Gründen als Link in den Reiter", () => {
+    const overview: ProjectOverview = {
+      counts: { todo: 4, event: 1, file: 0 }, truncated: false, todos_open: 3, todos_overdue: 2,
+      next_todos: [], next_events: [{ kind: "event", id: "e1", title: "Vorweekend", date: "2027-06-01", status: null, classification: 1, writable: true }],
+      minutes_recorded: null, budget_minutes: null,
+      traffic_light: { level: "yellow", reasons: [{ code: "todos_overdue", level: "warning", tab: "todos", count: 2, percent: null, days: null }] },
+    };
+    const onOpenTab = vi.fn();
+    render(<ProjectOverviewTab project={PROJECT} overview={overview} tabs={["overview", "todos", "events", "history"]} onOpenTab={onOpenTab} />);
+    expect(screen.getByText("Achtung")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "2 Pendenzen überfällig" }));
+    expect(onOpenTab).toHaveBeenCalledWith("todos");
+    expect(screen.getByRole("link", { name: "Vorweekend" })).toHaveAttribute("href", "/events?event=e1");
+  });
+});
+
+describe("Abschliessen", () => {
+  it("sperrt den Abschluss bei Zeit im Entwurf und nennt den Grund", async () => {
+    fetchMock.mockResolvedValue({ todos_open: 2, time_draft: 3, time_submitted: 0, unbilled_minutes: null, unbilled_rappen: null, invoices_open: null, supplier_invoices_open: null, blocked: true });
+    render(<ProjectCloseDialog project={PROJECT} currency="CHF" onClose={vi.fn()} onClosed={vi.fn()} onOpenTab={vi.fn()} />);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("3 Zeiteinträge noch im Entwurf")).toBeInTheDocument();
+    expect(within(dialog).getByText(/2 Pendenzen offen/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Projekt abschliessen" })).toBeDisabled();
+  });
+});
