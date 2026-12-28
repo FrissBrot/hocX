@@ -523,7 +523,12 @@ class ListImportService:
     ) -> ListImportResult:
         if options.create_missing_people and not scope.can_create_people:
             raise TabularImportError("list_import_create_forbidden", "Personen anlegen ist nicht erlaubt.")
-        # Liste sperren: kein gleichzeitiges Löschen/Spaltenändern während des Imports
+        # Erst die Einträge, dann die Liste sperren (wie beim Speichern eines Eintrags: Eintrag, dann
+        # content_version der Liste) - umgekehrt Deadlock mit einer gleichzeitigen Zellenänderung, und
+        # deren Wert würde mit dem alten Stand überschrieben. Danach kein Löschen/Spaltenändern mehr.
+        db.execute(
+            select(ListEntry.id).where(ListEntry.list_definition_id == definition.id).order_by(ListEntry.id).with_for_update()
+        ).all()
         db.execute(select(ListDefinition.id).where(ListDefinition.id == definition.id).with_for_update())
         mapping = _column_map(definition, table.headers, column_map)
         if not mapping:
