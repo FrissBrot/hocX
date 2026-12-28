@@ -6438,12 +6438,18 @@
       "handler": "participants.preview_participant_update",
       "requires": [
         "participants.manage"
+      ],
+      "branches": [
+        "access.manage"
       ]
     },
     "POST /api/participants/import/update": {
       "handler": "participants.update_participants_from_import",
       "requires": [
         "participants.manage"
+      ],
+      "branches": [
+        "access.manage"
       ]
     },
     "GET /api/participants/invites": {
@@ -7102,6 +7108,9 @@
       "handler": "protocol_elements.patch_protocol_element_block",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "finances.read"
       ]
     },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/attendance/{participant_id}": {
@@ -9267,6 +9276,7 @@
         "time_tracking (lesen)"
       ],
       "branches": [
+        "finances.read",
         "time.manage",
         "time.read_all"
       ]
@@ -9276,8 +9286,14 @@
       "requires": [
         "time.manage"
       ],
+      "requires_if": [
+        "finances.read"
+      ],
       "features": [
         "time_tracking"
+      ],
+      "branches": [
+        "finances.read"
       ]
     },
     "DELETE /api/time/activities/{activity_id}": {
@@ -9294,8 +9310,14 @@
       "requires": [
         "time.manage"
       ],
+      "requires_if": [
+        "finances.read"
+      ],
       "features": [
         "time_tracking"
+      ],
+      "branches": [
+        "finances.read"
       ]
     },
     "POST /api/time/activities/{activity_id}/archive": {

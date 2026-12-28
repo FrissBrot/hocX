@@ -1453,6 +1453,78 @@
    }
   },
   {
+   "id": "protocols.project",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "projects.read",
+   "feature": "projects",
+   "permission_label": {
+    "de": "Projekte ansehen",
+    "en": "View projects",
+    "fr": "Voir les projets",
+    "it": "Vedere i progetti"
+   },
+   "title": {
+    "de": "Projekt",
+    "en": "Project",
+    "fr": "Projet",
+    "it": "Progetto"
+   },
+   "hint": {
+    "de": "Chip «Projekt» im Protokoll-Kopf: ordnet das Protokoll einem offenen Projekt zu.",
+    "en": "“Project” chip in the minute header: assigns the minute to an open project.",
+    "fr": "Puce « Projet » dans l’en-tête du procès-verbal : attribue le procès-verbal à un projet ouvert.",
+    "it": "Chip «Progetto» nell’intestazione del verbale: assegna il verbale a un progetto aperto."
+   },
+   "keywords": {
+    "de": "projekt zuordnen protokoll anlass",
+    "en": "project assign minute event",
+    "fr": "projet attribuer procès-verbal",
+    "it": "progetto assegnare verbale"
+   },
+   "docs": {
+    "page": "benutzer/projekte/",
+    "anchor": "feld-projekt",
+    "title": "Projekte und Anlässe"
+   }
+  },
+  {
+   "id": "finances.invoices.project",
+   "kind": "action",
+   "route": "/finances/invoices",
+   "permission": "finances.manage",
+   "feature": "invoicing",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Projekt",
+    "en": "Project",
+    "fr": "Projet",
+    "it": "Progetto"
+   },
+   "hint": {
+    "de": "Projekt einer Rechnung im Entwurf: ordnet die Rechnung einem offenen Projekt zu.",
+    "en": "Project of a draft invoice: assigns the invoice to an open project.",
+    "fr": "Projet d’une facture en brouillon : attribue la facture à un projet ouvert.",
+    "it": "Progetto di una fattura in bozza: assegna la fattura a un progetto aperto."
+   },
+   "keywords": {
+    "de": "projekt rechnung kostenstelle zuordnen",
+    "en": "project invoice cost centre assign",
+    "fr": "projet facture centre de coûts",
+    "it": "progetto fattura centro di costo"
+   },
+   "docs": {
+    "page": "benutzer/projekte/",
+    "anchor": "feld-projekt",
+    "title": "Projekte und Anlässe"
+   }
+  },
+  {
    "id": "finances.project_billing",
    "kind": "page",
    "route": "/finances/project-billing",
@@ -5030,6 +5102,42 @@
     "en": "lock month month end",
     "fr": "verrouiller mois clôture",
     "it": "bloccare mese chiusura"
+   },
+   "docs": {
+    "page": "benutzer/zeiterfassung/",
+    "anchor": "einstellungen",
+    "title": "Zeiterfassung"
+   }
+  },
+  {
+   "id": "time.settings.capture",
+   "kind": "action",
+   "route": "/tenant-settings/time",
+   "permission": "time.manage",
+   "feature": "time_tracking",
+   "permission_label": {
+    "de": "Zeiterfassung einrichten",
+    "en": "Set up time tracking",
+    "fr": "Configurer la saisie du temps",
+    "it": "Configurare la registrazione del tempo"
+   },
+   "title": {
+    "de": "Erfassung",
+    "en": "Recording",
+    "fr": "Saisie",
+    "it": "Registrazione"
+   },
+   "hint": {
+    "de": "«Text ist Pflicht» verlangt zu jedem Eintrag einen Text; die Erinnerung geht montags um 07:00 an alle, deren Woche noch nicht eingereicht ist.",
+    "en": "“Text required” asks for a text on every entry; the reminder goes out on Mondays at 07:00 to everyone whose week has not been submitted.",
+    "fr": "« Texte obligatoire » exige un texte pour chaque saisie ; le rappel part le lundi à 07:00 à toutes les personnes dont la semaine n’est pas soumise.",
+    "it": "«Testo obbligatorio» richiede un testo per ogni registrazione; il promemoria parte il lunedì alle 07:00 a chi non ha ancora inviato la settimana."
+   },
+   "keywords": {
+    "de": "text pflicht beschreibung erinnerung woche einreichen montag",
+    "en": "text required description reminder week submit monday",
+    "fr": "texte obligatoire description rappel semaine soumettre lundi",
+    "it": "testo obbligatorio descrizione promemoria settimana inviare lunedì"
    },
    "docs": {
     "page": "benutzer/zeiterfassung/",

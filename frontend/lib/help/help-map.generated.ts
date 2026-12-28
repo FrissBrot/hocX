@@ -43,6 +43,8 @@ export const HELP_TARGETS = {
   "projects.adopt": { kind: "action", route: "/projects" },
   "projects.types": { kind: "page", route: "/projects/settings" },
   "projects.types.new": { kind: "action", route: "/projects/settings" },
+  "protocols.project": { kind: "action", route: "/protocols" },
+  "finances.invoices.project": { kind: "action", route: "/finances/invoices" },
   "finances.project_billing": { kind: "page", route: "/finances/project-billing" },
   "finances.project_billing.bill": { kind: "action", route: "/finances/project-billing" },
   "finances.project_billing.add_charge": { kind: "action", route: "/finances/project-billing" },
@@ -143,6 +145,7 @@ export const HELP_TARGETS = {
   "settings.time": { kind: "setting", route: "/tenant-settings/time" },
   "time.settings.new_activity": { kind: "action", route: "/tenant-settings/time" },
   "time.settings.lock_month": { kind: "action", route: "/tenant-settings/time" },
+  "time.settings.capture": { kind: "action", route: "/tenant-settings/time" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;
