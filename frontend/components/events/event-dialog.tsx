@@ -16,6 +16,7 @@ import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge, classificationKey } from "@/components/ui/classification-badge";
 import { DateInput } from "@/components/ui/date-input";
+import { ProjectLinkField } from "@/components/projects/project-link-field";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal } from "@/components/ui/modal";
 import { LazyRichTextEditor as RichTextEditor } from "@/components/ui/rich-text-editor-lazy";
@@ -677,6 +678,13 @@ export function EventDialog({
               onBlur={flush}
             />
           </label>
+
+          {/* Feld «Projekt» (1.19 P2, Brief 67): nur bei bestehenden Terminen; ohne Projekt-Recht/Feature leer */}
+          {event?.id ? (
+            <div className="event-dialog-fact">
+              <ProjectLinkField kind="event" itemId={event.id} readOnly={readOnly} />
+            </div>
+          ) : null}
 
           <div className="event-dialog-fact">
             <span className="field-label">

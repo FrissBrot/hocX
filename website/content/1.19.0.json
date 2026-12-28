@@ -164,6 +164,20 @@
     },
     {
       "title": {
+        "de": "Projekte und Anlässe",
+        "en": "Projects and events",
+        "fr": "Projets et manifestations",
+        "it": "Progetti e manifestazioni"
+      },
+      "text": {
+        "de": "Neue Seite Projekte – in Organisationen ohne Zeiterfassung «Anlässe»: Liste oder Karten und eine Projektakte mit Ampel, Pendenzen, Terminen, Protokollen, Dateien, Zeit, Finanzen und Verlauf. Termine und Pendenzen zeigen ihr Projekt im Dialog. Abschliessen prüft Offenes, Wiederöffnen verlangt eine Begründung. Termine mit Lagerbudget lassen sich auf Wunsch übernehmen, Budgets bleiben unverändert.",
+        "en": "New Projects page – “Events” in organisations without time tracking: list or cards and a project file with status light, tasks, dates, minutes, files, time, finances and history. Dates and tasks show their project in the dialog. Closing checks open items, reopening asks for a reason. Dates with a camp budget can be taken over on request; budgets stay unchanged.",
+        "fr": "Nouvelle page Projets – « Manifestations » sans saisie du temps : liste ou cartes et un dossier avec feu, tâches, rendez-vous, procès-verbaux, fichiers, temps, finances et historique. Rendez-vous et tâches affichent leur projet. La clôture vérifie ce qui reste ouvert, la réouverture demande un motif. Les rendez-vous avec budget de camp se reprennent sur demande ; budgets inchangés.",
+        "it": "Nuova pagina Progetti – «Manifestazioni» senza rilevazione del tempo: elenco o schede e un fascicolo con semaforo, compiti, appuntamenti, verbali, file, tempo, finanze e cronologia. Appuntamenti e compiti mostrano il loro progetto. La chiusura verifica ciò che è aperto, la riapertura chiede un motivo. Gli appuntamenti con budget del campo si riprendono su richiesta; budget invariati."
+      }
+    },
+    {
+      "title": {
         "de": "Projekte verrechnen",
         "en": "Bill projects",
         "fr": "Facturer les projets",

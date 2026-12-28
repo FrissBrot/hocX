@@ -11,6 +11,8 @@ export type NavIconKey =
   | "lists"
   | "participants"
   | "events"
+  | "projects"
+  | "projectTypes"
   | "submissions"
   | "files"
   | "photos"
@@ -125,6 +127,23 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
       <path d="M3.3 19.8c0-3.4 2.6-6.1 5.7-6.1s5.7 2.7 5.7 6.1" />
       <path d="M15.8 9a2.9 2.9 0 010 5.7" />
       <path d="M14.8 14.1c2.6 0.5 4.6 2.7 4.6 5.7" />
+    </Icon>
+  ),
+  // Projekte (1.19): Mappe mit Reitern
+  projects: (props) => (
+    <Icon {...props}>
+      <path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z" />
+      <path d="M8 13h8" />
+      <path d="M8 16h5" />
+    </Icon>
+  ),
+  // Projektarten (1.19): Mappe mit Zahnrad-Punkt
+  projectTypes: (props) => (
+    <Icon {...props}>
+      <path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v3" />
+      <path d="M3.5 7.5v9a2 2 0 002 2h6" />
+      <circle cx="17" cy="17" r="2.5" />
+      <path d="M17 13v1.5M17 19.5V21M13 17h1.5M19.5 17H21" />
     </Icon>
   ),
   events: (props) => (

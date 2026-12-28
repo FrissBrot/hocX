@@ -627,5 +627,16 @@
     "back": "Back",
     "invalidTarget": "This link is invalid. Open the file again in hocX.",
     "exportButton": "Download encrypted"
+  },
+  "projectField": {
+    "label": "Project",
+    "none": "No project",
+    "search": "Search project",
+    "noMatches": "No open projects found",
+    "hidden": "Belongs to another project",
+    "hiddenHint": "You cannot see this project; someone who can see it can change it.",
+    "lockedHint": "Changing requires edit rights and an open project.",
+    "saved": "Project saved",
+    "failed": "Project could not be saved."
   }
 }

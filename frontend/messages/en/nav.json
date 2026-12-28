@@ -10,7 +10,8 @@
     "settings": "Settings",
     "organisation": "Organization",
     "settingsAreas": "Areas",
-    "setup": "Setup"
+    "setup": "Setup",
+    "projects": "Projects"
   },
   "protocols": "Protocols",
   "events": "Events",
@@ -29,6 +30,9 @@
   "tenantSettings": "Settings",
   "statistics": "Statistics",
   "financeAccounts": "Accounts",
+  "projects": "Projects",
+  "projectsEvents": "Events",
+  "projectTypes": "Project types",
   "fines": "Fines",
   "todoFines": "Task fines",
   "protocolTemplates": "Protocol templates",
