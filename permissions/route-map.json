@@ -3286,6 +3286,153 @@
         "sharing.public"
       ]
     },
+    "POST /api/expenses": {
+      "handler": "expenses.create_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "GET /api/expenses/mine": {
+      "handler": "expenses.list_my_expenses",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/expenses/{claim_id}": {
+      "handler": "expenses.delete_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/expenses/{claim_id}": {
+      "handler": "expenses.get_expense",
+      "requires_any": [
+        [
+          "expenses.decide",
+          "expenses.submit",
+          "finances.manage"
+        ]
+      ],
+      "features": [
+        "finance (lesen)"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "PUT /api/expenses/{claim_id}": {
+      "handler": "expenses.update_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "PUT /api/expenses/{claim_id}/accounts": {
+      "handler": "expenses.set_expense_accounts",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/files": {
+      "handler": "expenses.upload_expense_files",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "DELETE /api/expenses/{claim_id}/files/{file_id}": {
+      "handler": "expenses.delete_expense_file",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/expenses/{claim_id}/files/{file_id}/content": {
+      "handler": "expenses.get_expense_file",
+      "requires_any": [
+        [
+          "expenses.decide",
+          "expenses.submit",
+          "finances.manage"
+        ]
+      ],
+      "features": [
+        "finance (lesen)"
+      ],
+      "serves_files": true
+    },
+    "POST /api/expenses/{claim_id}/pay": {
+      "handler": "expenses.pay_expense",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.read"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/payment-order": {
+      "handler": "expenses.order_expense",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.read"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/submit": {
+      "handler": "expenses.submit_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "requires_any": [

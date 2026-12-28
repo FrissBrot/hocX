@@ -1,7 +1,7 @@
 """Auslagen (1.20 K13 FU4)
 
-Revision ID: 3020_expense_claim
-Revises: 3010_approval_request
+Revision ID: 3030_expense_claim
+Revises: 3020_approval_request
 Create Date: 2026-12-28
 
 Erster Nutzer von «Anfrage mit Entscheid» (Bau-Prüfung ``release-1.20/fundament-BAU-PRUEFUNG.md`` §4, Entscheide Nutzer
@@ -32,8 +32,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "3020_expense_claim"
-down_revision = "3010_approval_request"
+revision = "3030_expense_claim"
+down_revision = "3020_approval_request"
 branch_labels = None
 depends_on = None
 

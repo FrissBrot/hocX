@@ -1640,6 +1640,118 @@
         "writer"
       ]
     },
+    "POST /api/expenses": {
+      "handler": "expenses.create_expense",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/expenses/mine": {
+      "handler": "expenses.list_my_expenses",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "DELETE /api/expenses/{claim_id}": {
+      "handler": "expenses.delete_expense",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/expenses/{claim_id}": {
+      "handler": "expenses.get_expense",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PUT /api/expenses/{claim_id}": {
+      "handler": "expenses.update_expense",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PUT /api/expenses/{claim_id}/accounts": {
+      "handler": "expenses.set_expense_accounts",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/files": {
+      "handler": "expenses.upload_expense_files",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "DELETE /api/expenses/{claim_id}/files/{file_id}": {
+      "handler": "expenses.delete_expense_file",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/expenses/{claim_id}/files/{file_id}/content": {
+      "handler": "expenses.get_expense_file",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "POST /api/expenses/{claim_id}/pay": {
+      "handler": "expenses.pay_expense",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/payment-order": {
+      "handler": "expenses.order_expense",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/submit": {
+      "handler": "expenses.submit_expense",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "allowed": [

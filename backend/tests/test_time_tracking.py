@@ -845,7 +845,7 @@ def test_time_math_constants_match_migration():
     # Präsident/Kassier: billing.manage aus 2390_project_billing
     later_for_role = {"kassier": {"participants.read", "participants.contact_details", "projects.read", "billing.manage"},
                       "reader": {"projects.read"}, "president": {"billing.manage"}}
-    # 3020_expense_claim (1.20 K13): Auslagen
+    # 3030_expense_claim (1.20 K13): Auslagen
     for role_, keys_ in {"president": {"expenses.submit"}, "writer": {"expenses.submit"}, "kassier": {"expenses.submit", "expenses.decide"},
                          "reader": {"expenses.submit"}}.items():
         later_for_role[role_] = later_for_role.get(role_, set()) | keys_

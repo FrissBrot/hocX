@@ -95,6 +95,78 @@
    }
   },
   {
+   "id": "expenses.new",
+   "kind": "action",
+   "route": "/my-tasks",
+   "permission": "expenses.submit",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Auslagen einreichen",
+    "en": "Submit expenses",
+    "fr": "Déposer des frais",
+    "it": "Inoltrare spese"
+   },
+   "title": {
+    "de": "Auslage einreichen",
+    "en": "Submit expense",
+    "fr": "Déposer des frais",
+    "it": "Inoltra spesa"
+   },
+   "hint": {
+    "de": "Eigene Ausgaben mit Beleg zur Rückerstattung einreichen; die Kasse gibt frei und zahlt aus.",
+    "en": "Submit your own expenses with a receipt for reimbursement; the treasurer approves and pays out.",
+    "fr": "Déposer ses propres frais avec justificatif ; la caisse valide et rembourse.",
+    "it": "Inoltrare le proprie spese con giustificativo; la cassa approva e rimborsa."
+   },
+   "keywords": {
+    "de": "auslage auslagen spesen rückerstattung quittung beleg einreichen",
+    "en": "expense expenses reimbursement receipt submit",
+    "fr": "frais remboursement justificatif quittance déposer",
+    "it": "spesa spese rimborso giustificativo scontrino inoltrare"
+   },
+   "docs": {
+    "page": "benutzer/freigaben/",
+    "anchor": "auslagen",
+    "title": "Freigaben"
+   }
+  },
+  {
+   "id": "expenses.payout",
+   "kind": "action",
+   "route": "/my-tasks",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Auszahlen",
+    "en": "Pay out",
+    "fr": "Rembourser",
+    "it": "Rimborsa"
+   },
+   "hint": {
+    "de": "Freigegebene Auslage bar bzw. von Hand ausbezahlt buchen oder in einen Zahlungsauftrag übernehmen.",
+    "en": "Book an approved expense as paid out (cash or manual) or add it to a payment order.",
+    "fr": "Comptabiliser des frais validés comme remboursés ou les reprendre dans un ordre de paiement.",
+    "it": "Registrare una spesa approvata come rimborsata o riprenderla in un ordine di pagamento."
+   },
+   "keywords": {
+    "de": "auslage auszahlen bar zahlungsauftrag rückerstatten",
+    "en": "expense pay out cash payment order",
+    "fr": "frais rembourser espèces ordre de paiement",
+    "it": "spesa rimborsare contanti ordine di pagamento"
+   },
+   "docs": {
+    "page": "benutzer/freigaben/",
+    "anchor": "auszahlen",
+    "title": "Freigaben"
+   }
+  },
+  {
    "id": "protocols",
    "kind": "page",
    "route": "/protocols",

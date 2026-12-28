@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1411 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 987
+- Routen gesamt: 1423 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 999
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 146
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 56
+- Routen, die Dateiinhalt ausliefern: 57
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -60,6 +60,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/events/import-template` | events.download_event_import_template | meetings.edit |
+| `GET /api/expenses/{claim_id}/files/{file_id}/content` | expenses.get_expense_file | expenses.decide oder expenses.submit oder finances.manage · Feature finance (lesen) |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `POST /api/finance/events/{event_id}/receipts-export` | finance_receipts.export_event_receipts | finances.read |
 | `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
@@ -533,6 +534,18 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/events/{event_id}/origin` | meetings.read |
 | `DELETE /api/events/{event_id}/publication` | meetings.edit |
 | `POST /api/events/{event_id}/publication` | meetings.edit, sharing.public |
+| `POST /api/expenses` | expenses.submit · Feature finance |
+| `GET /api/expenses/mine` | expenses.submit · Feature finance |
+| `DELETE /api/expenses/{claim_id}` | expenses.submit · Feature finance |
+| `GET /api/expenses/{claim_id}` | expenses.decide oder expenses.submit oder finances.manage · Feature finance (lesen) |
+| `PUT /api/expenses/{claim_id}` | expenses.submit · Feature finance |
+| `PUT /api/expenses/{claim_id}/accounts` | expenses.decide · Feature finance |
+| `POST /api/expenses/{claim_id}/files` | expenses.submit · Feature finance |
+| `DELETE /api/expenses/{claim_id}/files/{file_id}` | expenses.submit · Feature finance |
+| `GET /api/expenses/{claim_id}/files/{file_id}/content` | expenses.decide oder expenses.submit oder finances.manage · Feature finance (lesen) |
+| `POST /api/expenses/{claim_id}/pay` | finances.manage · Feature finance |
+| `POST /api/expenses/{claim_id}/payment-order` | finances.manage · Feature finance |
+| `POST /api/expenses/{claim_id}/submit` | expenses.submit · Feature finance |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
 | `GET /api/files/album-pending-releases` | photos.read |
 | `GET /api/files/album-share-requests` | photos.read |
