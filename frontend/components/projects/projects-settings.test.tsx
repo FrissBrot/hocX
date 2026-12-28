@@ -60,6 +60,30 @@ describe("Projektarten", () => {
   });
 });
 
+describe("Projektarten: Bedienung", () => {
+  const EVENT: ProjectTypeRead = { ...CAMP, id: "t-event", system_key: "event", sort_index: 10 };
+
+  it("Hilfetext gehört nicht in den zugänglichen Namen des Namensfelds, sondern in aria-describedby", () => {
+    render(<ProjectTypesSettings initialTypes={[CAMP]} timeBooked={false} canManage />);
+    fireEvent.click(screen.getByRole("button", { name: "Lager" }));
+    const dialog = screen.getByRole("dialog");
+    const name = within(dialog).getByRole("textbox", { name: "Name" });
+    expect(name).toHaveAccessibleDescription(/Standardbezeichnung|leer/i);
+    expect(within(dialog).getByLabelText("Begriff")).toBeInTheDocument();
+  });
+
+  it("verschiebt nur eine Art zugleich (schnelle Klicks speichern nicht mit veralteter Version)", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    fetchMock.mockImplementation(() => new Promise((resolve) => { release = resolve; }));
+    render(<ProjectTypesSettings initialTypes={[CAMP, EVENT]} timeBooked={false} canManage />);
+    const down = screen.getByRole("button", { name: /«Lager» nach unten/ });
+    fireEvent.click(down);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    for (const button of screen.getAllByRole("button", { name: /nach (oben|unten) verschieben/ })) expect(button).toBeDisabled();
+    release({ ...CAMP, sort_index: 10, lock_version: 2 });
+  });
+});
+
 describe("Feld «Projekt»", () => {
   it("zeigt das Projekt und löst es auf «Kein Projekt»", async () => {
     fetchMock.mockImplementation((url?: string) => String(url).startsWith("/api/projects/item-project")

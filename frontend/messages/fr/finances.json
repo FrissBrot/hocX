@@ -2935,6 +2935,7 @@
     "vatDeclaredBadge": "selon justificatif",
     "discountLabel": "Escompte (%)",
     "discountHelp": "Conditions d’escompte du fournisseur, p. ex. 2 % en cas de paiement sous 10 jours.",
+    "discountInvalid": "Indiquez l’escompte en pourcent, de 0,01 à 20, p. ex. 2 ou 2,5.",
     "discountUntilLabel": "Escompte jusqu’au",
     "discountTerms": "{pct} % jusqu’au {date}",
     "discountTaken": "Escompte",

@@ -2935,6 +2935,7 @@
     "vatDeclaredBadge": "secondo giustificativo",
     "discountLabel": "Sconto (%)",
     "discountHelp": "Condizioni di sconto del fornitore, p. es. 2 % con pagamento entro 10 giorni.",
+    "discountInvalid": "Indica lo sconto in percentuale da 0,01 a 20, p. es. 2 o 2,5.",
     "discountUntilLabel": "Sconto fino al",
     "discountTerms": "{pct} % fino al {date}",
     "discountTaken": "Sconto",

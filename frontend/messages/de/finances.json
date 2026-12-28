@@ -2935,6 +2935,7 @@
     "vatDeclaredBadge": "laut Beleg",
     "discountLabel": "Skonto (%)",
     "discountHelp": "Skonto-Bedingung des Lieferanten, z. B. 2 % bei Zahlung innert 10 Tagen.",
+    "discountInvalid": "Skonto in Prozent von 0,01 bis 20 angeben, z. B. 2 oder 2,5.",
     "discountUntilLabel": "Skonto bis",
     "discountTerms": "{pct} % bis {date}",
     "discountTaken": "Skonto",

@@ -54,8 +54,12 @@ def config_of(tenant: Tenant | None) -> dict:
 
 
 def clean_days(days: list[int]) -> list[int]:
-    """Ein bis drei Zeitpunkte zwischen 1 und 30 Tagen, absteigend (ValueError sonst)."""
-    clean = sorted({int(day) for day in days}, reverse=True)
+    """Ein bis drei Zeitpunkte zwischen 1 und 30 Tagen, absteigend (ValueError sonst). Nur ganze Zahlen: die
+    Terminart liefert ein freies JSON (``tag_config``) - None/Listen/Wahrheitswerte/Brüche wären sonst ein
+    TypeError (500) bzw. still «1 Tag»."""
+    if not isinstance(days, list) or any(type(day) is not int for day in days):
+        raise ValueError("Ein bis drei Zeitpunkte zwischen 1 und 30 Tagen")
+    clean = sorted(set(days), reverse=True)
     if not clean or len(clean) > MAX_TIMES or any(day < 1 or day > MAX_DAYS for day in clean):
         raise ValueError("Ein bis drei Zeitpunkte zwischen 1 und 30 Tagen")
     return clean
