@@ -19,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.error_log import record_system_error
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
@@ -52,6 +53,16 @@ def _error(exc: svc.ApprovalError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.code, "field": exc.field})
 
 
+def _db_error(db: Session, user: CurrentUser, exc: SQLAlchemyError) -> HTTPException:
+    """Erwartete Ablehnung der Datenbank (Trigger HX031: Zustand hat sich geändert) als 409; alles andere - auch HX032
+    (Vier-Augen-Verstoss im Code) - ins Fehlerprotokoll und 500."""
+    diag = getattr(getattr(exc, "orig", None), "diag", None)
+    if getattr(diag, "message_hint", None) == "HX031":
+        return HTTPException(status_code=409, detail={"code": "conflict", "message": "conflict"})
+    record_system_error(db, exc=exc, tenant_id=user.current_tenant_id, actor_user_id=user.user_id)
+    return HTTPException(status_code=500, detail={"code": "internal", "message": "internal"})
+
+
 def _read(db: Session, user: CurrentUser, request: ApprovalRequest, *, with_history: bool) -> sch.ApprovalRead:
     spec = svc.KINDS.get(request.kind)
     entries = svc.history(db, request) if with_history else []
@@ -61,10 +72,10 @@ def _read(db: Session, user: CurrentUser, request: ApprovalRequest, *, with_hist
         subject_ref=spec.subject_ref(db, request) if spec is not None and spec.subject_ref is not None else None,
         revision=request.revision, status=request.status, title=request.title, amount_rappen=request.amount_rappen,
         currency=request.currency, requester_name=names.get(request.requested_by or 0) or request.requester_label,
-        is_mine=request.requested_by == user.user_id, reason=request.reason,
+        is_mine=user.user_id in (request.requested_by, request.requester_user_id), reason=request.reason,
         decided_by_name=names.get(request.decided_by or 0), decided_at=request.decided_at, submitted_at=request.submitted_at,
         created_at=request.created_at, can_decide=request.status == "open" and svc.can_decide(user, request),
-        can_withdraw=request.requested_by == user.user_id and request.status in ("open", "changes_requested"),
+        can_withdraw=user.user_id in (request.requested_by, request.requester_user_id) and request.status in ("open", "changes_requested"),
         step_up=bool(spec and spec.step_up_action),
         history=[sch.ApprovalEntryRead(action=e.action, revision=e.revision, actor_name=names.get(e.actor_user_id or 0), reason=e.reason,
                                        created_at=e.created_at) for e in entries],
@@ -73,7 +84,7 @@ def _read(db: Session, user: CurrentUser, request: ApprovalRequest, *, with_hist
 
 def _visible_or_404(db: Session, user: CurrentUser, approval_id: uuid.UUID) -> ApprovalRequest:
     request = svc.get(db, user.current_tenant_id, approval_id)
-    if request is None or not (request.requested_by == user.user_id or svc.can_decide(user, request)):
+    if request is None or not (user.user_id in (request.requested_by, request.requester_user_id) or svc.can_decide(user, request)):
         raise HTTPException(status_code=404, detail="Approval not found")
     return request
 
@@ -189,7 +200,7 @@ def decide_approval(
         raise _error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=409, detail={"code": "conflict", "message": "conflict"}) from exc
+        raise _db_error(db, user, exc) from exc
     db.refresh(request)
     return _read(db, user, request, with_history=True)
 
@@ -210,7 +221,7 @@ def request_approval_changes(
         raise _error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=409, detail={"code": "conflict", "message": "conflict"}) from exc
+        raise _db_error(db, user, exc) from exc
     db.refresh(request)
     return _read(db, user, request, with_history=True)
 
@@ -231,6 +242,6 @@ def withdraw_approval(approval_id: uuid.UUID, db: Session = Depends(get_db), use
         raise _error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=409, detail={"code": "conflict", "message": "conflict"}) from exc
+        raise _db_error(db, user, exc) from exc
     db.refresh(request)
     return _read(db, user, request, with_history=True)

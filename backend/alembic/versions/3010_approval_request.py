@@ -38,17 +38,27 @@ CREATE OR REPLACE FUNCTION public.hocx_approval_request_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
     v_ok boolean;
+    -- Spalten, die sich ohne neue Fassung ändern dürfen (Erinnerung, Zähler, Personen-Verweis fällt weg)
+    v_volatile text[] := ARRAY['reminded_at', 'reminder_count', 'updated_at', 'lock_version', 'requested_by'];
+    -- zusätzlich beim Entscheid bzw. bei der Rückfrage
+    v_decision text[] := ARRAY['status', 'reason', 'decided_by', 'decided_at'];
+    -- zusätzlich bei einer neuen Fassung
+    v_content text[] := ARRAY['revision', 'subject_hash', 'title', 'amount_rappen', 'currency', 'submitted_at', 'submitted_by',
+                              'status', 'reason'];
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        IF NEW.status <> 'open' OR NEW.revision <> 1 OR NEW.decided_by IS NOT NULL OR NEW.decided_at IS NOT NULL THEN
-            RAISE EXCEPTION 'Anfrage beginnt offen in Fassung 1' USING ERRCODE = 'P0001', HINT = 'HX031';
+        IF NEW.status <> 'open' OR NEW.revision <> 1 OR NEW.decided_by IS NOT NULL OR NEW.decided_at IS NOT NULL
+           OR NEW.requester_user_id IS DISTINCT FROM NEW.requested_by OR NEW.submitted_by IS DISTINCT FROM NEW.requested_by THEN
+            RAISE EXCEPTION 'Anfrage beginnt offen in Fassung 1 durch die anfragende Person' USING ERRCODE = 'P0001', HINT = 'HX031';
         END IF;
         RETURN NEW;
     END IF;
-    -- Gegenstand und Herkunft bleiben fest; Personen-Verweise fallen nur weg (ON DELETE SET NULL)
+    -- Gegenstand und Herkunft bleiben fest; die Kopie requester_user_id (ohne Fremdschlüssel) bleibt auch nach dem
+    -- Löschen des Kontos und trägt die Vier-Augen-Prüfung
     IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id OR NEW.public_id IS DISTINCT FROM OLD.public_id
        OR NEW.kind IS DISTINCT FROM OLD.kind OR NEW.subject_type IS DISTINCT FROM OLD.subject_type
        OR NEW.subject_id IS DISTINCT FROM OLD.subject_id OR NEW.created_at IS DISTINCT FROM OLD.created_at
+       OR NEW.requester_user_id IS DISTINCT FROM OLD.requester_user_id OR NEW.requester_label IS DISTINCT FROM OLD.requester_label
        OR (NEW.requested_by IS DISTINCT FROM OLD.requested_by AND NEW.requested_by IS NOT NULL) THEN
         RAISE EXCEPTION 'Gegenstand und Antragsteller einer Anfrage sind fest' USING ERRCODE = 'P0001', HINT = 'HX031';
     END IF;
@@ -60,22 +70,33 @@ BEGIN
         END IF;
         RAISE EXCEPTION 'Entschiedene Anfragen sind unveränderlich' USING ERRCODE = 'P0001', HINT = 'HX031';
     END IF;
-    v_ok := (OLD.status = NEW.status AND NEW.status = 'open' AND NEW.revision IN (OLD.revision, OLD.revision + 1))
-         OR (OLD.status = 'open' AND NEW.status IN ('approved', 'rejected', 'changes_requested', 'withdrawn')
-             AND NEW.revision = OLD.revision)
-         OR (OLD.status = 'changes_requested' AND NEW.status = 'open' AND NEW.revision = OLD.revision + 1)
-         OR (OLD.status = 'changes_requested' AND NEW.status = 'withdrawn' AND NEW.revision = OLD.revision)
-         OR (OLD.status = 'changes_requested' AND NEW.status = 'changes_requested' AND NEW.revision = OLD.revision);
+    IF NEW.status = OLD.status AND NEW.revision = OLD.revision THEN
+        -- gleiche Fassung, gleicher Status: Inhalt und Hash fest (TOCTOU), nur Erinnerung/Zähler
+        v_ok := (to_jsonb(NEW) - v_volatile) = (to_jsonb(OLD) - v_volatile);
+    ELSIF OLD.status = 'open' AND NEW.status IN ('approved', 'rejected', 'changes_requested', 'withdrawn')
+          AND NEW.revision = OLD.revision THEN
+        v_ok := (to_jsonb(NEW) - v_volatile - v_decision) = (to_jsonb(OLD) - v_volatile - v_decision);
+    ELSIF OLD.status = 'changes_requested' AND NEW.status = 'withdrawn' AND NEW.revision = OLD.revision THEN
+        v_ok := (to_jsonb(NEW) - v_volatile - v_decision) = (to_jsonb(OLD) - v_volatile - v_decision);
+    ELSIF OLD.status IN ('open', 'changes_requested') AND NEW.status = 'open' AND NEW.revision = OLD.revision + 1 THEN
+        -- neue Fassung: nur durch die anfragende Person (Vier-Augen: Inhalt und Freigabe nie aus derselben Hand)
+        v_ok := (to_jsonb(NEW) - v_volatile - v_content) = (to_jsonb(OLD) - v_volatile - v_content)
+                AND NEW.submitted_by IS NOT DISTINCT FROM NEW.requester_user_id;
+    ELSE
+        v_ok := false;
+    END IF;
     IF NOT v_ok THEN
-        RAISE EXCEPTION 'Ungültiger Statuswechsel der Anfrage' USING ERRCODE = 'P0001', HINT = 'HX031';
+        RAISE EXCEPTION 'Ungültige Änderung der Anfrage' USING ERRCODE = 'P0001', HINT = 'HX031';
     END IF;
     IF NEW.status IN ('approved', 'rejected') THEN
         IF NEW.decided_by IS NULL OR NEW.decided_at IS NULL THEN
             RAISE EXCEPTION 'Entscheid ohne entscheidende Person' USING ERRCODE = 'P0001', HINT = 'HX031';
         END IF;
-        IF NEW.decided_by = NEW.requested_by THEN
+        IF NEW.decided_by = NEW.requester_user_id OR NEW.decided_by = NEW.submitted_by THEN
             RAISE EXCEPTION 'Vier-Augen: die anfragende Person entscheidet nicht selbst' USING ERRCODE = 'P0001', HINT = 'HX032';
         END IF;
+    ELSIF NEW.decided_by IS NOT NULL OR NEW.decided_at IS NOT NULL THEN
+        RAISE EXCEPTION 'Entscheid nur bei freigegeben oder zurückgewiesen' USING ERRCODE = 'P0001', HINT = 'HX031';
     END IF;
     RETURN NEW;
 END
@@ -121,6 +142,8 @@ def upgrade() -> None:
             amount_rappen bigint,
             currency text NOT NULL DEFAULT 'CHF',
             requested_by bigint REFERENCES app_user(id) ON DELETE SET NULL,
+            requester_user_id bigint,
+            submitted_by bigint,
             requester_label text,
             status text NOT NULL DEFAULT 'open',
             reason text,
@@ -143,7 +166,9 @@ def upgrade() -> None:
                 AND (reason IS NULL OR char_length(reason) <= 2000)),
             CONSTRAINT ck_approval_request_amount CHECK (amount_rappen IS NULL OR amount_rappen BETWEEN 0 AND 10000000000000),
             CONSTRAINT ck_approval_request_currency CHECK (currency ~ '^[A-Z]{{3}}$'),
-            CONSTRAINT ck_approval_request_reminders CHECK (reminder_count >= 0)
+            CONSTRAINT ck_approval_request_reminders CHECK (reminder_count >= 0),
+            CONSTRAINT ck_approval_request_requester CHECK (requester_user_id IS NOT NULL OR requester_label IS NOT NULL),
+            CONSTRAINT ck_approval_request_decision CHECK ((status IN ('approved', 'rejected')) = (decided_at IS NOT NULL))
         )
     """)  # sql-ok: feste Werte aus dieser Migration
     op.execute("CREATE INDEX idx_approval_request_open ON public.approval_request (tenant_id, kind, submitted_at) "

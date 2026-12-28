@@ -155,6 +155,35 @@ def items_for(db: Session, notifications: list[Notification], recipient_id: int,
     return items
 
 
+# ── Glocke beim Lesen (inbox.presented) ──────────────────────────────────────────────────────
+
+
+def mask_for_reader(db: Session, items: list, shown: dict[int, tuple[str, dict]]) -> dict[int, tuple[str, dict]]:
+    """«Zu entscheiden»-Einträge ohne Betrag/Nummer, wenn die Person das Recht zum Entscheiden inzwischen verloren hat
+    (Security-Review FU2, Fund 5). Schreibt nichts (GET)."""
+    from app.services import approval_service
+
+    cache: dict[tuple[int, str], set[int]] = {}
+
+    def holds(tenant_id: int, permission) -> set[int]:
+        key = (tenant_id, str(permission))
+        if key not in cache:
+            cache[key] = set(approval_service.holders(db, tenant_id, permission))
+        return cache[key]
+
+    for item in items:
+        if item.kind == "approval.supplier_invoice":
+            permission = P.FINANCES_MANAGE
+        elif item.kind in REQUEST_KINDS:
+            spec = approval_service.KINDS.get(str((item.params or {}).get("type") or ""))
+            permission = spec.decide_permission if spec is not None else None
+        else:
+            continue
+        if permission is None or item.user_id not in holds(item.tenant_id, permission):
+            shown[item.id] = ("", {"type": (item.params or {}).get("type", "")})
+    return shown
+
+
 # ── Erinnerung (Loop approval_reminders) ─────────────────────────────────────────────────────
 
 
@@ -168,16 +197,29 @@ def scan_reminders(db: Session, *, now: datetime | None = None) -> dict[str, int
     local = now.astimezone(SWISS_TZ)
     if not REMINDER_FROM_HOUR <= local.hour < REMINDER_UNTIL_HOUR:
         return counts
-    for request in approval_service.due_reminders(db, now=now):
-        with tenant_scope(db, request.tenant_id):
-            recipients = approval_service.deciders(db, request)
-            approval_service.mark_reminded(db, request, now=now)
-            counts["requests"] += 1
-            if recipients:
-                counts["notifications"] += publish(
-                    db, kind="approval.reminder", tenant_id=request.tenant_id, recipient_ids=recipients, subject_id=request.id,
-                    payload={"revision": request.revision, "count": request.reminder_count},
-                    dedupe=f"{request.id}:{request.revision}:{request.reminder_count}",
-                )
-    db.commit()
+    ids = [(row.id, row.tenant_id) for row in approval_service.due_reminders(db, now=now)]
+    db.commit()  # Kandidaten ohne Sperre; jede Anfrage einzeln (ein Fehler hält die übrigen Mandanten nicht auf)
+    for request_id, tenant_id in ids:
+        try:
+            with tenant_scope(db, tenant_id):
+                request = approval_service.lock_due(db, request_id, now=now)
+                if request is None:
+                    db.commit()
+                    continue
+                recipients = approval_service.deciders(db, request)
+                approval_service.mark_reminded(db, request, now=now)
+                counts["requests"] += 1
+                if recipients:
+                    counts["notifications"] += publish(
+                        db, kind="approval.reminder", tenant_id=request.tenant_id, recipient_ids=recipients, subject_id=request.id,
+                        payload={"revision": request.revision, "count": request.reminder_count},
+                        dedupe=f"{request.id}:{request.revision}:{request.reminder_count}",
+                    )
+                db.commit()
+        except Exception as exc:  # noqa: BLE001 - diese Anfrage beim nächsten Lauf erneut, die übrigen laufen weiter
+            db.rollback()
+            from app.core.error_log import record_system_error
+
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
+            counts["errors"] = counts.get("errors", 0) + 1
     return counts

@@ -612,9 +612,10 @@ def presented(db: Session, items: list[InboxItem]) -> dict[int, tuple[str, dict]
     """Titel und Parameter je Eintrag für die Antwort: Stufe des Objekts beim Lesen geprüft
     (K7, ``classification.mask_for_read``) - eine ältere Kopie mit Inhalt geht nie hinaus. Ohne
     Schreiben (GET)."""
+    from app.notifications import approvals
     from app.services import notification_classification as classification
 
-    return classification.mask_for_read(db, items)
+    return approvals.mask_for_reader(db, items, classification.mask_for_read(db, items))
 
 
 def get_item(db: Session, user, public_id: uuid.UUID) -> InboxItem | None:
@@ -667,6 +668,12 @@ _STILL_CURRENT = {
     "hitobito_events": """EXISTS (SELECT 1 FROM hitobito_event_link l WHERE l.connection_id::text = i.subject_ref AND l.tenant_id = i.tenant_id
                                  AND l.state = 'pending')""",
     "charge": """EXISTS (SELECT 1 FROM tenant_charge c WHERE c.id::text = i.subject_ref AND c.tenant_id = i.tenant_id AND c.status = 'open')""",
+    # Anfragen mit Entscheid (1.20 K12): «zu entscheiden» nur, solange offen; Entscheid-Meldungen bleiben
+    "approval": """(i.kind NOT IN ('approval.requested', 'approval.reminder')
+                    OR EXISTS (SELECT 1 FROM approval_request r WHERE r.public_id::text = i.subject_ref AND r.tenant_id = i.tenant_id
+                               AND r.status = 'open'))""",
+    "supplier_invoice": """EXISTS (SELECT 1 FROM supplier_invoice s WHERE s.public_id::text = i.subject_ref AND s.tenant_id = i.tenant_id
+                                  AND s.status IN ('open', 'partially_paid') AND s.approved_at IS NULL)""",
 }
 
 

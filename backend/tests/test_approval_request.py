@@ -178,13 +178,15 @@ def test_notifications_through_outbox(db, org, kind):
 
 def test_reminder_after_seven_days_then_weekly(db, org, kind):
     request = _open(db, org, kind)
-    db.execute(text("UPDATE approval_request SET submitted_at = now() - interval '8 days' WHERE id = :i"), {"i": request.id})
-    noon = datetime(2027, 3, 10, 11, 0, tzinfo=UTC)  # 12:00 Ortszeit
-    db.execute(text("UPDATE approval_request SET submitted_at = :t WHERE id = :i"), {"t": noon - timedelta(days=8), "i": request.id})
+    db.flush()
+    db.refresh(request)
+    day = (request.submitted_at + timedelta(days=8)).date()
+    noon = datetime(day.year, day.month, day.day, 11, 0, tzinfo=UTC)  # 12:00 bzw. 13:00 Ortszeit
+    assert approval_notifications.scan_reminders(db, now=noon - timedelta(days=2))["requests"] == 0  # erst nach 7 Tagen
     assert approval_notifications.scan_reminders(db, now=noon)["requests"] == 1
     assert approval_notifications.scan_reminders(db, now=noon + timedelta(hours=1))["requests"] == 0
     assert approval_notifications.scan_reminders(db, now=noon + timedelta(days=7, hours=1))["requests"] == 1
-    night = datetime(2027, 3, 30, 1, 0, tzinfo=UTC)
+    night = datetime(day.year, day.month, day.day, 1, 0, tzinfo=UTC) + timedelta(days=30)
     assert approval_notifications.scan_reminders(db, now=night)["requests"] == 0
     reminders = db.scalars(select(Notification).where(Notification.subject_id == request.id, Notification.kind == "approval.reminder")).all()
     assert len(reminders) == 2 and {n.recipient_id for n in reminders} == {org["kassier"].id}
@@ -262,3 +264,33 @@ def test_foreign_tenant_request_is_invisible(db, org, kind):
         routes.get_approval(request.public_id, db=db, user=stranger)
     assert exc.value.status_code == 404
     assert routes.list_to_decide(db=db, user=stranger).items == []
+
+
+def test_only_requester_resubmits_and_hash_is_fixed_per_revision(db, org, kind):
+    request = _open(db, org, kind)
+    svc.request_changes(db, org["u_kassier"], request, reason="Bitte Beleg ergänzen", expected_revision=1)
+    with pytest.raises(svc.ApprovalError) as exc:
+        svc.resubmit(db, request, actor_user_id=org["kassier"].id, subject_hash_value=kind["hash"], title="von der Kasse", amount_rappen=1)
+    assert _code(exc) == "not_requester"
+    svc.resubmit(db, request, actor_user_id=org["requester"].id, subject_hash_value=kind["hash"], title="korrigiert", amount_rappen=8430)
+    db.flush()
+    savepoint = db.begin_nested()
+    with pytest.raises(DBAPIError, match="Ungültige Änderung"):
+        db.execute(update(ApprovalRequest).where(ApprovalRequest.id == request.id).values(amount_rappen=1, subject_hash="b" * 64))
+    savepoint.rollback()
+
+
+def test_deleted_requester_still_cannot_decide(db, org, kind):
+    request = _open(db, org, kind)
+    db.flush()
+    savepoint = db.begin_nested()
+    db.execute(update(ApprovalRequest).where(ApprovalRequest.id == request.id).values(requested_by=None))
+    with pytest.raises(DBAPIError, match="Vier-Augen"):
+        db.execute(update(ApprovalRequest).where(ApprovalRequest.id == request.id).values(
+            status="approved", decided_by=org["requester"].id, decided_at=datetime.now(UTC)))
+    savepoint.rollback()
+
+
+def test_register_requires_current_hash():
+    with pytest.raises(ValueError):
+        svc.register(svc.ApprovalKind("ohne_hash", "x", P.FINANCES_MANAGE))

@@ -36,8 +36,8 @@ def _assert_upgraded(engine, ids: dict) -> None:
         for table in ("approval_request", "approval_request_entry"):
             assert conn.execute(text("SELECT relrowsecurity FROM pg_class WHERE relname = :n"), {"n": table}).scalar_one() is True
     with engine.begin() as conn:
-        r = conn.execute(text("INSERT INTO approval_request (tenant_id, kind, subject_type, subject_id, subject_hash, title, requested_by) "
-                              "VALUES (:t, 'probe', 'probe', 1, :h, 'Probe', :u) RETURNING id"), {**ids, "h": h}).scalar_one()
+        r = conn.execute(text("INSERT INTO approval_request (tenant_id, kind, subject_type, subject_id, subject_hash, title, requested_by, "
+                              "requester_user_id, submitted_by) VALUES (:t, 'probe', 'probe', 1, :h, 'Probe', :u, :u, :u) RETURNING id"), {**ids, "h": h}).scalar_one()
         conn.execute(text("INSERT INTO approval_request_entry (tenant_id, request_id, action, revision, actor_user_id) "
                           "VALUES (:t, :r, 'submitted', 1, :u)"), {**ids, "r": r})
     with engine.connect() as conn:

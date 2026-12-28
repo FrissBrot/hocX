@@ -59,7 +59,9 @@ class ApprovalKind:
     feature: str | None = None
     # Finanzaktion für die zusätzliche Bestätigung beim Zustimmen (finance_confirm.ACTIONS); None = keine
     step_up_action: str | None = None
-    # (db, request) -> Hash des aktuellen Gegenstands; None = der gespeicherte Hash gilt
+    # (db, request) -> Hash des aktuellen Gegenstands, Pflicht. Liest den Gegenstand mit FOR UPDATE: so kann keine
+    # parallele Änderung zwischen Prüfung und Commit durchrutschen (Security-Review FU2, Fund 3). Schreibpfade des
+    # Fachmoduls sperren ihrerseits zuerst den Gegenstand, dann die Anfrage (gleiche Reihenfolge).
     current_hash: Callable[[Session, ApprovalRequest], str] | None = None
     # (db, request, status, actor) -> Fachwirkung beim Entscheid (approved/rejected/changes_requested/withdrawn)
     on_decided: Callable[[Session, ApprovalRequest, str, int | None], None] | None = None
@@ -71,6 +73,8 @@ KINDS: dict[str, ApprovalKind] = {}
 
 
 def register(kind: ApprovalKind) -> ApprovalKind:
+    if kind.current_hash is None:
+        raise ValueError(f"Anfrage-Art ohne current_hash: {kind.key}")
     existing = KINDS.get(kind.key)
     if existing is not None and existing != kind:
         raise ValueError(f"Anfrage-Art doppelt registriert: {kind.key}")
@@ -123,15 +127,18 @@ def open_request(
     db: Session, *, kind: str, tenant_id: int, subject_id: int, subject_hash_value: str, title: str,
     amount_rappen: int | None, currency: str = "CHF", requested_by: int | None, requester_label: str | None = None,
 ) -> ApprovalRequest:
-    """Neue Anfrage (Fassung 1) für einen Gegenstand, der noch keine hat."""
+    """Neue Anfrage (Fassung 1) für einen Gegenstand, der noch keine hat. Ohne Konto (Abgabebox-Link) trägt
+    ``requester_label`` den Namen; dann entscheidet jede berechtigte Person."""
     spec = KINDS.get(kind)
     if spec is None:
         raise ValueError(f"Unbekannte Anfrage-Art: {kind}")
+    if requested_by is None and not (requester_label or "").strip():
+        raise ValueError("Anfrage ohne anfragende Person")
     request = ApprovalRequest(
         tenant_id=tenant_id, kind=kind, subject_type=spec.subject_type, subject_id=subject_id, revision=1,
         subject_hash=subject_hash_value, title=_clean(title, limit=TITLE_MAX, required=True, field="title"),
-        amount_rappen=amount_rappen, currency=currency, requested_by=requested_by,
-        requester_label=_clean(requester_label, limit=120, required=False, field="requester_label"), status="open",
+        amount_rappen=amount_rappen, currency=currency, requested_by=requested_by, requester_user_id=requested_by,
+        submitted_by=requested_by, requester_label=_clean(requester_label, limit=120, required=False, field="requester_label"), status="open",
     )
     db.add(request)
     db.flush()
@@ -162,6 +169,10 @@ def resubmit(
     request = lock(db, request)
     if request.status not in ("open", "changes_requested"):
         raise ApprovalError("not_open")
+    if actor_user_id is None or actor_user_id != request.requester_user_id:
+        # nur die anfragende Person reicht neu ein - sonst kämen Inhalt und Freigabe aus derselben Hand
+        raise ApprovalError("not_requester", status=403)
+    request.submitted_by = actor_user_id
     request.revision += 1
     request.status = "open"
     request.subject_hash = subject_hash_value
@@ -180,6 +191,11 @@ def resubmit(
     return request
 
 
+def _own(user_id: int | None, request: ApprovalRequest) -> bool:
+    """Selbst angefragt oder die aktuelle Fassung eingereicht (auch nach dem Löschen des Kontos über die Kopie)."""
+    return user_id is not None and user_id in {request.requested_by, request.requester_user_id, request.submitted_by}
+
+
 def _feature_ok(user: CurrentUser, spec: ApprovalKind) -> bool:
     return spec.feature is None or spec.feature in user.current_tenant_features
 
@@ -194,7 +210,7 @@ def can_decide(user: CurrentUser, request: ApprovalRequest) -> bool:
     spec = KINDS.get(request.kind)
     return (
         spec is not None and request.tenant_id == user.current_tenant_id and user.can(spec.decide_permission)
-        and _feature_ok(user, spec) and request.requested_by != user.user_id
+        and _feature_ok(user, spec) and not _own(user.user_id, request)
     )
 
 
@@ -202,7 +218,7 @@ def _check_decision(db: Session, user: CurrentUser, request: ApprovalRequest, ex
     spec = kind_of(request)
     if request.tenant_id != user.current_tenant_id:
         raise ApprovalError("not_found", status=404)
-    if request.requested_by == user.user_id:
+    if _own(user.user_id, request):
         raise ApprovalError("self_decision")
     if not user.can(spec.decide_permission) or not _feature_ok(user, spec):
         raise ApprovalError("not_allowed", status=403)
@@ -309,7 +325,7 @@ def deciders(db: Session, request: ApprovalRequest) -> list[int]:
     spec = KINDS.get(request.kind)
     if spec is None or request.status != "open" or not _tenant_has_feature(db, request.tenant_id, spec.feature):
         return []
-    return [user_id for user_id in holders(db, request.tenant_id, spec.decide_permission) if user_id != request.requested_by]
+    return [user_id for user_id in holders(db, request.tenant_id, spec.decide_permission) if not _own(user_id, request)]
 
 
 # ── Lesen ────────────────────────────────────────────────────────────────────────────────────
@@ -334,7 +350,7 @@ def to_decide(db: Session, user: CurrentUser, *, limit: int = 200) -> list[Appro
     return list(db.scalars(
         select(ApprovalRequest).where(
             ApprovalRequest.tenant_id == user.current_tenant_id, ApprovalRequest.kind.in_(allowed), ApprovalRequest.status == "open",
-            ApprovalRequest.requested_by.is_distinct_from(user.user_id),
+            ApprovalRequest.requester_user_id.is_distinct_from(user.user_id), ApprovalRequest.submitted_by.is_distinct_from(user.user_id),
         ).order_by(ApprovalRequest.submitted_at, ApprovalRequest.id).limit(limit)
     ).all())
 
@@ -353,14 +369,23 @@ def mine(db: Session, user: CurrentUser, *, limit: int = 100) -> list[ApprovalRe
 # ── Erinnerung (Loop approval_reminders) ─────────────────────────────────────────────────────
 
 
+def _due(now: datetime):
+    return (ApprovalRequest.status == "open", ApprovalRequest.submitted_at <= now - REMIND_AFTER,
+            (ApprovalRequest.reminded_at.is_(None)) | (ApprovalRequest.reminded_at <= now - REMIND_EVERY))
+
+
 def due_reminders(db: Session, *, now: datetime, limit: int = 500) -> list[ApprovalRequest]:
-    """Offene Anfragen, die seit 7 Tagen warten bzw. deren letzte Erinnerung 7 Tage her ist (alle Mandanten, Systemkontext)."""
+    """Offene Anfragen, die seit 7 Tagen warten bzw. deren letzte Erinnerung 7 Tage her ist (alle Mandanten, Systemkontext,
+    ohne Sperre - ``lock_due`` sperrt dann jede einzeln)."""
     return list(db.scalars(
-        select(ApprovalRequest).where(
-            ApprovalRequest.status == "open", ApprovalRequest.submitted_at <= now - REMIND_AFTER,
-            (ApprovalRequest.reminded_at.is_(None)) | (ApprovalRequest.reminded_at <= now - REMIND_EVERY),
-        ).order_by(ApprovalRequest.submitted_at, ApprovalRequest.id).limit(limit).with_for_update(skip_locked=True)
+        select(ApprovalRequest).where(*_due(now)).order_by(ApprovalRequest.submitted_at, ApprovalRequest.id).limit(limit)
     ).all())
+
+
+def lock_due(db: Session, request_id: int, *, now: datetime) -> ApprovalRequest | None:
+    """Eine fällige Anfrage sperren (übersprungen, wenn gerade jemand entscheidet) und erneut prüfen."""
+    return db.scalar(select(ApprovalRequest).where(ApprovalRequest.id == request_id, *_due(now))
+                     .with_for_update(skip_locked=True).execution_options(populate_existing=True))
 
 
 def mark_reminded(db: Session, request: ApprovalRequest, *, now: datetime) -> None:
