@@ -1,7 +1,7 @@
 """Listen-Import: Stapel, Quelldatei, Rückgängig (1.20 T1/T6)
 
 Revision ID: 3020_list_import_batch
-Revises: 2410_billing_function_grants
+Revises: 3000_domain_event_outbox
 Create Date: 2026-12-28
 
 Konzept Dokument-Editor §14.3 (T1 Übernahme aus abgelegter Datei, T4 .xls/.ods, T6 Rückgängig für Listen-Einträge),
@@ -27,7 +27,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "3020_list_import_batch"
-down_revision = "2410_billing_function_grants"
+down_revision = "3000_domain_event_outbox"
 branch_labels = None
 depends_on = None
 
