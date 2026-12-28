@@ -1,0 +1,342 @@
+"""Projektakte (1.19 P2/P4): Übersicht mit Ampel, Prüfliste «Abschliessen», Verlauf und Auswahl «Bestehende
+zuordnen» - nur lesend, auf den Bausteinen des Projekt-Kerns (``project_service``).
+
+**Entscheid 7:** Alles hier zählt und zeigt nur, was die Person ohnehin sehen darf (``list_links`` mit der
+Leseregel jeder Art). Verborgene Inhalte zählen nicht mit und werden nicht angedeutet. Zahlen rechnet hocX:
+die Ampel, Stundenstände und Prüfliste entstehen hier, die Oberfläche zeigt sie nur an.
+
+Stunden nur, wer die Zeit des Projekts sehen darf (Leitung/Freigebende, «Alle Zeiten ansehen») oder die
+Nachkalkulation liest (``billing.manage``/``finances.read`` mit Feature ``project_billing``). Beträge in der
+Prüfliste nur mit diesem Leserecht der Nachkalkulation; Rechnungen nur mit ``finances.read``.
+"""
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import func, or_, select, text
+from sqlalchemy.orm import Session
+
+from app.core.features_generated import F
+from app.core.permissions import P
+from app.core.security import CurrentUser
+from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.models import AppUser, ProtocolTodo, Template
+from app.models.project_entities import ENDED_STATUSES, Project
+from app.services import project_service as projects
+from app.services.event_service import swiss_today
+
+OPEN_TODO_STATUSES = frozenset({"open", "in_progress"})
+CLOSED_TODO_STATUSES = frozenset({"done", "cancelled"})
+# Ampel: Stundenbudget ab 85 % «Achtung», über 100 % «Kritisch»; Ende in höchstens 7 Tagen mit offenen Pendenzen
+HOURS_WARN_PERCENT = 85
+END_SOON_DAYS = 7
+NEXT_TODOS = 5
+NEXT_EVENTS = 3
+CANDIDATE_LIMIT = 30
+HISTORY_LIMIT = 200
+
+
+def _is_open_todo(status: str | None) -> bool:
+    return status not in CLOSED_TODO_STATUSES
+
+
+def may_see_hours(db: Session, user: CurrentUser, project: Project) -> bool:
+    """Stunden des Projekts: Zeiterfassung gebucht und Zeit-Sicht oder Leserecht der Nachkalkulation."""
+    from app.services import time_service
+
+    if not user.has_feature(F.TIME_TRACKING, write=False):
+        return False
+    if user.has_feature(F.PROJECT_BILLING, write=False) and (user.can(P.BILLING_MANAGE) or user.can(P.FINANCES_READ)):
+        return True
+    return time_service.access_for(db, user).sees_amounts(project)
+
+
+def may_see_billing(user: CurrentUser) -> bool:
+    return user.has_feature(F.PROJECT_BILLING, write=False) and (user.can(P.BILLING_MANAGE) or user.can(P.FINANCES_READ))
+
+
+@dataclass
+class Reason:
+    code: str
+    level: str  # "warning" | "danger"
+    tab: str
+    count: int | None = None
+    percent: int | None = None
+    days: int | None = None
+
+
+@dataclass
+class TrafficLight:
+    level: str  # "green" | "yellow" | "red" | "grey"
+    reasons: list[Reason] = field(default_factory=list)
+
+
+def traffic_light(*, status: str, today: date, end_date: date | None, todos_open: int, todos_overdue: int,
+                  minutes_recorded: int | None, budget_minutes: int | None, has_data: bool) -> TrafficLight:
+    """Ampel aus sichtbaren Zahlen (reine Funktion, getestet). Beendete Projekte und Projekte ohne Angaben: grau."""
+    if status in ENDED_STATUSES or not has_data:
+        return TrafficLight(level="grey")
+    reasons: list[Reason] = []
+    if todos_overdue > 0:
+        reasons.append(Reason(code="todos_overdue", level="warning", tab="todos", count=todos_overdue))
+    if minutes_recorded is not None and budget_minutes:
+        percent = (minutes_recorded * 100) // budget_minutes
+        if minutes_recorded > budget_minutes:
+            reasons.append(Reason(code="hours_over", level="danger", tab="time", percent=percent))
+        elif percent >= HOURS_WARN_PERCENT:
+            reasons.append(Reason(code="hours_high", level="warning", tab="time", percent=percent))
+    if end_date is not None:
+        days = (end_date - today).days
+        if days < 0:
+            reasons.append(Reason(code="end_passed", level="danger", tab="overview", days=-days))
+        elif days <= END_SOON_DAYS and todos_open > 0:
+            reasons.append(Reason(code="end_soon", level="warning", tab="todos", days=days))
+    if any(reason.level == "danger" for reason in reasons):
+        level = "red"
+    elif reasons:
+        level = "yellow"
+    else:
+        level = "green"
+    return TrafficLight(level=level, reasons=reasons)
+
+
+@dataclass
+class Overview:
+    counts: dict[str, int | None]
+    truncated: bool
+    todos_open: int
+    todos_overdue: int
+    next_todos: list[projects.LinkedItem]
+    next_events: list[projects.LinkedItem]
+    minutes_recorded: int | None
+    budget_minutes: int | None
+    light: TrafficLight
+
+
+def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
+    today = swiss_today()
+    counts: dict[str, int | None] = {}
+    lists: dict[str, list[projects.LinkedItem]] = {}
+    truncated = False
+    for kind, spec in projects.LINK_KINDS.items():
+        if not user.can(spec.read_permission) or (spec.feature and not user.has_feature(spec.feature, write=False)):
+            # Ohne Leserecht der Art: kein Reiter, keine Zahl (nicht 0 - das deutete an, es gäbe nichts)
+            counts[kind] = None
+            continue
+        items, cut = projects.list_links(db, user, project, kind)
+        truncated = truncated or cut
+        counts[kind] = len(items)
+        lists[kind] = items
+    todos = lists.get("todo", [])
+    open_todos = [item for item in todos if _is_open_todo(item.status)]
+    overdue = [item for item in open_todos if item.date is not None and item.date < today]
+    next_todos = sorted(open_todos, key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:NEXT_TODOS]
+    next_events = [item for item in lists.get("event", []) if item.date is not None and item.date >= today][:NEXT_EVENTS]
+    minutes = None
+    if may_see_hours(db, user, project):
+        from app.services import project_billing_service
+
+        minutes = project_billing_service.summary(db, project).minutes_recorded
+    has_data = bool(todos or lists.get("event") or project.end_date or (minutes and project.budget_minutes))
+    light = traffic_light(status=project.status, today=today, end_date=project.end_date, todos_open=len(open_todos),
+                          todos_overdue=len(overdue), minutes_recorded=minutes,
+                          budget_minutes=project.budget_minutes if minutes is not None else None, has_data=has_data)
+    return Overview(counts=counts, truncated=truncated, todos_open=len(open_todos), todos_overdue=len(overdue),
+                    next_todos=next_todos, next_events=next_events, minutes_recorded=minutes,
+                    budget_minutes=project.budget_minutes if minutes is not None else None, light=light)
+
+
+# ── Prüfliste «Abschliessen» ─────────────────────────────────────────────
+
+
+@dataclass
+class CloseCheck:
+    todos_open: int
+    time_draft: int | None
+    time_submitted: int | None
+    unbilled_minutes: int | None
+    unbilled_rappen: int | None
+    invoices_open: int | None
+    supplier_invoices_open: int | None
+    # Zeit im Entwurf oder eingereicht (auch ohne Sicht auf die Anzahlen)
+    time_open: bool = False
+
+    @property
+    def blocked(self) -> bool:
+        """Zeit im Entwurf oder eingereicht (nicht freigegeben) sperrt den Abschluss (``project_service.close`` prüft
+        dasselbe): danach ist die Zeit eingefroren."""
+        return self.time_open or bool(self.time_draft) or bool(self.time_submitted)
+
+
+def close_check(db: Session, user: CurrentUser, project: Project) -> CloseCheck:
+    from app.models.entities import Invoice
+    from app.models.supplier_invoice_entities import OPEN_STATUSES as SUPPLIER_OPEN, SupplierInvoice, SupplierInvoiceLine
+    from app.models.time_entities import TimeEntry
+
+    todos, _ = projects.list_links(db, user, project, "todo")
+    todos_open = sum(1 for item in todos if _is_open_todo(item.status))
+    time_draft = time_submitted = None
+    time_open = False
+    if user.has_feature(F.TIME_TRACKING, write=False):
+        rows = dict(db.execute(
+            select(TimeEntry.status, func.count()).where(
+                TimeEntry.tenant_id == project.tenant_id, TimeEntry.project_id == project.id,
+                TimeEntry.status.in_(("draft", "submitted")),
+            ).group_by(TimeEntry.status)
+        ).all())
+        time_open = bool(rows.get("draft") or rows.get("submitted"))
+        # Anzahlen nur mit Sicht auf die Zeit des Projekts (Entwürfe anderer sieht sonst nur die Person selbst)
+        if may_see_hours(db, user, project):
+            time_draft, time_submitted = int(rows.get("draft", 0)), int(rows.get("submitted", 0))
+    unbilled_minutes = unbilled_rappen = None
+    if may_see_billing(user):
+        from app.services import project_billing_service
+
+        result = project_billing_service.summary(db, project)
+        unbilled_minutes = result.minutes_open if user.has_feature(F.TIME_TRACKING, write=False) else None
+        unbilled_rappen = result.open_time_rappen + result.charges_open_rappen
+    invoices_open = supplier_open = None
+    if user.can(P.FINANCES_READ):
+        if user.has_feature(F.INVOICING, write=False):
+            invoices_open = int(db.scalar(select(func.count()).select_from(Invoice).where(
+                Invoice.tenant_id == project.tenant_id, Invoice.project_id == project.id,
+                Invoice.status.in_(("issued", "partially_paid")))) or 0)
+        if user.has_feature(F.FINANCE, write=False) and user.has_feature(F.BUSINESS_PARTNERS, write=False):
+            # Das Projekt steht an den Zeilen der Lieferantenrechnung
+            supplier_open = int(db.scalar(select(func.count(func.distinct(SupplierInvoice.id))).select_from(SupplierInvoice).join(
+                SupplierInvoiceLine, SupplierInvoiceLine.invoice_id == SupplierInvoice.id).where(
+                SupplierInvoice.tenant_id == project.tenant_id, SupplierInvoiceLine.project_id == project.id,
+                SupplierInvoice.status.in_(SUPPLIER_OPEN))) or 0)
+    return CloseCheck(todos_open=todos_open, time_draft=time_draft, time_submitted=time_submitted, time_open=time_open,
+                      unbilled_minutes=unbilled_minutes, unbilled_rappen=unbilled_rappen,
+                      invoices_open=invoices_open, supplier_invoices_open=supplier_open)
+
+
+# ── Bestehende zuordnen ──────────────────────────────────────────────────
+
+
+@dataclass
+class Candidate:
+    id: uuid.UUID
+    title: str
+    date: date | None
+    linked_elsewhere: bool
+
+
+def link_candidates(db: Session, user: CurrentUser, project: Project, kind: str, query: str | None) -> list[Candidate]:
+    """Objekte einer Art, die die Person mit diesem Projekt verknüpfen dürfte (Schreib- und Leserecht am Objekt),
+    noch nicht an diesem Projekt; neueste zuerst. Ob ein Objekt an einem anderen Projekt hängt, sieht nur, wer es
+    schreiben darf (wie die 409 beim Verknüpfen)."""
+    spec = projects.LINK_KINDS.get(kind)
+    if spec is None:
+        raise projects.ProjectError("link_kind_invalid", field="kind")
+    if not user.can(spec.write_permission) or (spec.feature and not user.has_feature(spec.feature, write=True)):
+        return []
+    model = spec.model
+    title_column = getattr(model, spec.title_attr)
+    statement = select(model).where(model.tenant_id == project.tenant_id,
+                                    or_(model.project_id.is_(None), model.project_id != project.id))
+    if spec.extra is not None:
+        statement = statement.where(spec.extra())
+    if model is ProtocolTodo:
+        # Kinder einer Sammelpendenz folgen der Eltern-Pendenz
+        statement = statement.where(ProtocolTodo.parent_id.is_(None))
+    if model is Template:
+        statement = statement.where(Template.status == "active")
+    cleaned = (query or "").strip()
+    if cleaned:
+        statement = statement.where(title_column.ilike(contains_pattern(cleaned[:100]), escape=LIKE_ESCAPE))
+    order = getattr(model, spec.date_attr).desc().nulls_last() if spec.date_attr else title_column
+    statement = statement.order_by(order, model.id.desc() if spec.date_attr else model.id)
+    readers = projects._Readers(db, user)
+    found: list[Candidate] = []
+    offset, page = 0, 100
+    # Höchstens 10 Seiten prüfen: eine Suche soll schnell antworten, nicht den ganzen Bestand durchgehen
+    for _ in range(10):
+        rows = list(db.scalars(statement.limit(page).offset(offset)))
+        for row in rows:
+            if not readers.can_write(kind, row):
+                continue
+            found.append(Candidate(id=projects.item_public_id(kind, row), title=str(getattr(row, spec.title_attr) or ""),
+                                   date=getattr(row, spec.date_attr) if spec.date_attr else None,
+                                   linked_elsewhere=row.project_id is not None))
+            if len(found) == CANDIDATE_LIMIT:
+                return found
+        if len(rows) < page:
+            break
+        offset += page
+    return found
+
+
+# ── Verlauf ──────────────────────────────────────────────────────────────
+
+
+@dataclass
+class HistoryEntry:
+    at: datetime
+    action: str
+    actor_name: str | None
+    fields: list[str] = field(default_factory=list)
+    kind: str | None = None
+    item_id: uuid.UUID | None = None
+    item_title: str | None = None
+    status_from: str | None = None
+    status_to: str | None = None
+
+
+_HISTORY_ACTIONS = ("created", "updated", "status_changed", "closed", "cancelled", "reopened", "archived", "restored",
+                    "linked", "unlinked")
+# Projektfelder, deren Namen der Verlauf nennt (Werte nie: Audit hält nur Feldnamen)
+_FIELD_NAMES = frozenset({"title", "project_type_id", "start_date", "end_date", "leader_user_id", "deputy_user_id",
+                          "partner_id", "location", "description", "tags", "circle_id", "classification", "billing_mode",
+                          "budget_minutes", "budget_rappen"})
+
+
+def history(db: Session, user: CurrentUser, project: Project) -> list[HistoryEntry]:
+    """Änderungen am Projekt aus dem Audit (wer, was, wann), neueste zuerst. Verknüpfungen nur mit Objekten, die die
+    Person sieht - sonst fällt die Zeile weg (nicht angedeutet, Entscheid 7)."""
+    rows = db.execute(
+        text("""
+            SELECT created_at, action, actor_user_id, details_json FROM audit_log
+            WHERE tenant_id = :tenant AND entity_type = :entity AND entity_id = :id AND action = ANY(:actions)
+            ORDER BY created_at DESC, id DESC LIMIT :limit
+        """),
+        {"tenant": project.tenant_id, "entity": projects.ENTITY, "id": project.id,
+         "actions": [f"project.{name}" for name in _HISTORY_ACTIONS], "limit": HISTORY_LIMIT},
+    ).all()
+    actor_ids = {row.actor_user_id for row in rows if row.actor_user_id is not None}
+    names = {user_row.id: user_row.display_name for user_row in db.scalars(
+        select(AppUser).where(AppUser.tenant_id == project.tenant_id, AppUser.id.in_(actor_ids or {0})))}
+    readers = projects._Readers(db, user)
+    visible_fields = set(_FIELD_NAMES)
+    if not may_see_billing(user):
+        visible_fields -= {"budget_minutes", "budget_rappen", "billing_mode"}
+    if not (user.can(P.PARTNERS_READ) and user.has_feature(F.BUSINESS_PARTNERS, write=False)):
+        visible_fields.discard("partner_id")
+    entries: list[HistoryEntry] = []
+    for row in rows:
+        action = row.action.removeprefix("project.")
+        details: dict[str, Any] = row.details_json or {}
+        entry = HistoryEntry(at=row.created_at, action=action, actor_name=names.get(row.actor_user_id))
+        if action == "updated":
+            entry.fields = sorted(name for name in details.get("fields", []) if name in visible_fields)
+        elif action == "status_changed":
+            entry.status_from, entry.status_to = details.get("from"), details.get("to")
+        elif action in ("linked", "unlinked"):
+            kind = details.get("kind")
+            try:
+                item_id = uuid.UUID(str(details.get("item_id")))
+            except ValueError:
+                continue
+            if kind not in projects.LINK_KINDS:
+                continue
+            item = projects._load_item(db, project.tenant_id, kind, item_id)
+            if item is None or not readers.can_read(kind, item):
+                continue
+            entry.kind, entry.item_id = kind, item_id
+            entry.item_title = str(getattr(item, projects.LINK_KINDS[kind].title_attr) or "")
+        entries.append(entry)
+    return entries

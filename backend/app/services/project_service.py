@@ -594,6 +594,14 @@ def set_status(db: Session, user: CurrentUser, project: Project, status: str, *,
     _audit(db, "status_changed", user, project, {"from": previous, "to": status})
 
 
+def _has_open_time(db: Session, project: Project) -> bool:
+    from app.models.time_entities import TimeEntry
+
+    return bool(db.scalar(select(func.count()).select_from(TimeEntry).where(
+        TimeEntry.tenant_id == project.tenant_id, TimeEntry.project_id == project.id,
+        TimeEntry.status.in_(("draft", "submitted")))))
+
+
 def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, reason: str | None, lock_version: int | None) -> None:
     """Abschliessen (Begründung freiwillig) oder abbrechen (Begründung Pflicht). Danach ist das Projekt
     eingefroren: Felder und Verknüpfungen erst nach dem Wiederöffnen änderbar."""
@@ -601,6 +609,9 @@ def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, rea
     _require_editable(project)
     _check_version(project, lock_version)
     text_reason = clean_text("reason", reason, multiline=True, required=cancel)
+    if not cancel and _has_open_time(db, project):
+        # Nach dem Abschluss ist die Zeit eingefroren: Entwürfe und eingereichte Zeit zuerst freigeben (Brief 69)
+        raise ProjectError("time_open", status=409)
     previous = project.status
     project.status = "cancelled" if cancel else "closed"
     project.closed_at = datetime.now(UTC)
@@ -807,6 +818,20 @@ class LinkedItem:
     id: uuid.UUID
     title: str
     date: date | None
+    # Projektakte (P2/P4): Status (Pendenz: Code, Protokoll/Vorlage: Status), wirksame Stufe, darf die Person lösen
+    status: str | None = None
+    classification: int | None = None
+    writable: bool = False
+
+
+def _item_status(db: Session, kind: str, row: Any, todo_codes: dict[int, str]) -> str | None:
+    if kind == "todo":
+        return todo_codes.get(row.todo_status_id)
+    if kind == "event":
+        return "cancelled" if row.is_cancelled else None
+    if kind in ("protocol", "template"):
+        return row.status
+    return None
 
 
 def list_links(db: Session, user: CurrentUser, project: Project, kind: str) -> tuple[list[LinkedItem], bool]:
@@ -818,6 +843,12 @@ def list_links(db: Session, user: CurrentUser, project: Project, kind: str) -> t
     readers = _Readers(db, user)
     if not user.can(spec.read_permission) or (spec.feature and not user.has_feature(spec.feature, write=False)):
         return [], False
+    from app.models.entities import TodoStatus
+
+    todo_codes = dict(db.execute(select(TodoStatus.id, TodoStatus.code)).all()) if kind == "todo" else {}
+    # «Lösbar» = Schreibrecht der Art (die Leseprüfung je Zeile ist schon bestanden; keine zweite Prüfung je Zeile)
+    may_write_kind = user.can(spec.write_permission) and (not spec.feature or user.has_feature(spec.feature, write=True))
+    editable = may_write_kind and project.archived_at is None and project.status not in ENDED_STATUSES
     statement = select(spec.model).where(spec.model.tenant_id == project.tenant_id, spec.model.project_id == project.id)
     if spec.extra is not None:
         statement = statement.where(spec.extra())
@@ -837,8 +868,12 @@ def list_links(db: Session, user: CurrentUser, project: Project, kind: str) -> t
             if len(items) == LINK_LIST_LIMIT:
                 truncated = True
                 break
+            level = (content_access.effective_level(row.classification, getattr(row, "classification_min", None))
+                     if hasattr(row, "classification") else None)
             items.append(LinkedItem(kind=kind, id=item_public_id(kind, row), title=str(getattr(row, spec.title_attr) or ""),
-                                    date=getattr(row, spec.date_attr) if spec.date_attr else None))
+                                    date=getattr(row, spec.date_attr) if spec.date_attr else None,
+                                    status=_item_status(db, kind, row, todo_codes), classification=level,
+                                    writable=editable))
         if truncated or len(rows) < page:
             break
         offset += page

@@ -2,6 +2,7 @@ import { SessionInfo } from "@/types/api";
 import { can, featureAccess, rolesLabel } from "@/lib/permissions";
 import { finesEnabled } from "@/lib/fines-access";
 import { NavIconKey } from "@/components/ui/nav-icons";
+import { isEventView } from "@/components/projects/access";
 
 // labelKey/titleKey sind next-intl-Schluessel im "nav"-Namespace (frontend/messages/<locale>/nav.json),
 // keine fertigen Texte - uebersetzt wird erst beim Rendern (app-shell.tsx), weil buildNav selbst
@@ -104,6 +105,13 @@ export function buildNav(session: NavSession | null): NavGroup[] {
         // Lesezugang für Prüfer und Leser (Phase 4); die Liste filtert das Backend nach Reichweite
         ...(can(session, "submissions.read") ? [{ href: "/submission-assignments", labelKey: "submissions", icon: "submissions" as const }] : []),
       ],
+    },
+    {
+      // Projekte (1.19 P2): eigene Gruppe; im Verein ohne Zeiterfassung/Verrechnung heisst die Liste «Anlässe»
+      titleKey: "groups.projects",
+      links: can(session, "projects.read")
+        ? [{ href: "/projects", labelKey: isEventView(session) ? "projectsEvents" : "projects", icon: "projects" as const }]
+        : [],
     },
     {
       titleKey: "groups.cash",

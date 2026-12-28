@@ -10,7 +10,8 @@
     "settings": "Impostazioni",
     "organisation": "Organizzazione",
     "settingsAreas": "Ambiti",
-    "setup": "Configurazione"
+    "setup": "Configurazione",
+    "projects": "Progetti"
   },
   "protocols": "Verbali",
   "events": "Eventi",
@@ -29,6 +30,8 @@
   "tenantSettings": "Impostazioni",
   "statistics": "Statistiche",
   "financeAccounts": "Conti",
+  "projects": "Progetti",
+  "projectsEvents": "Manifestazioni",
   "fines": "Multe",
   "todoFines": "Multe compiti",
   "protocolTemplates": "Modelli di verbale",
