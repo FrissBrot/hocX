@@ -328,7 +328,7 @@ def test_clone_skips_legacy_open_time_on_closed_project(db, org):
     target = Tenant(name="Zeit Klon Altbestand")
     db.add(target)
     db.flush()
-    target_project = project_routes.Project(tenant_id=target.id, title="Kopie", status="closed", closed_at=project.closed_at,
+    target_project = project_routes.Project(tenant_id=target.id, title="Kopie", status="closed", closed_at=datetime.now(UTC),
                                             project_type_id=db.scalar(text("SELECT id FROM project_type WHERE tenant_id = :t LIMIT 1"),
                                                                       {"t": target.id}))
     db.add(target_project)
