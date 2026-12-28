@@ -189,7 +189,7 @@ test.describe("Zeiterfassung", () => {
 
     await page.goto("/tenant-settings/time");
     await expect(page.getByRole("heading", { name: any("settings.activities") })).toBeVisible();
-    await expect(page.getByRole("button", { name: activityName })).toBeVisible();
+    await expect(page.getByRole("button", { name: activityName, exact: true })).toBeVisible();
     await expect(page.getByRole("radio", { name: any("settings.quarter") })).toBeChecked();
     await shots(page, testInfo, "zeit-einstellungen-1440");
     await context.close();
