@@ -1288,6 +1288,12 @@ def open_total_rappen(db: Session, invoice: Invoice) -> int:
             + fees_net_rappen(db, invoice.id) - fees_paid_rappen(db, invoice.id))
 
 
+def principal_open_rappen(db: Session, invoice: Invoice) -> int:
+    """Offener Rechnungsanteil ohne Gebühren (Total − Zahlungen − Minderungen). ≤ 0: nur noch Gebühren offen - dann
+    belastet eine Mahnung keine weitere Gebühr (``charge_reminder_fee``, Vorschau ``reminder_pdf.prospective_fee``)."""
+    return int(invoice.total_rappen) - _settled_rappen(db, invoice.id)
+
+
 def open_from_columns(invoice: Invoice) -> int:
     """Offener Betrag aus den gepflegten Spalten (Listen; der Prüflauf rechnet die Spalten aus den Rohdaten nach)."""
     return (int(invoice.total_rappen) - int(invoice.paid_rappen)
@@ -1388,7 +1394,7 @@ def charge_reminder_fee(db: Session, invoice: Invoice, reminder, *, actor_user_i
         raise InvoiceError("Gebühr der Mahnstufe ungültig.", code="fee_invalid") from exc
     if fee <= 0:
         return None
-    if int(invoice.total_rappen) - _settled_rappen(db, invoice.id) <= 0:
+    if principal_open_rappen(db, invoice) <= 0:
         return None  # nur noch Gebühren offen: keine Gebühr auf die Gebühr (Prüf-Agent m1)
     if db.scalar(select(InvoiceFee.id).where(InvoiceFee.reminder_id == reminder.id, InvoiceFee.kind == "charge")) is not None:
         return None
