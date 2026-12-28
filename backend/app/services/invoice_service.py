@@ -1588,6 +1588,8 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
     from app.services import fiscal_year_service
 
     when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, cancel_date or swiss_today())
+    if invoice.issue_date is not None and when < invoice.issue_date:
+        when = invoice.issue_date  # vorausdatierte Rechnung: Storno nie vor der Ausstellung (MWST-Periode, Geschäftsjahr)
     book = _book(db, invoice.tenant_id, invoice.book_id)
     plain_issue = (invoice.ledger_entry_id is not None and invoice.opening_entry_id is None and not has_fees
                    and not any(row.ledger_entry_id for row in payments_of(db, invoice.id)))

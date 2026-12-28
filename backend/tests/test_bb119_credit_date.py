@@ -63,3 +63,25 @@ def test_cashbook_credit_not_in_closed_year(db):
     with pytest.raises(invoice_service.InvoiceError) as exc:
         _credit(db, inv, admin, prior + timedelta(days=2))
     assert exc.value.code == "fiscal_year_closed"
+
+
+@pytest.mark.parametrize("method", ["double", "cashbook"])
+def test_cancel_of_future_dated_invoice_not_before_issue(db, method):
+    """Rechnung mit Rechnungsdatum in 8 Tagen, heute storniert: Stornodatum (MWST-Auswertung, Gegenbuchung) nie vor der
+    Ausstellung - sonst stünde die Minderung in einer früheren Periode als die Rechnung."""
+    from app.models.entities import LedgerEntry
+
+    _tenant, _bank, book, admin = setup_book(db, f"BB Storno vorausdatiert {method}", method=method)
+    issue = TODAY + timedelta(days=8)
+    inv = invoice_service.create_draft(
+        db, tenant_id=book.tenant_id, book_id=book.id, actor_user_id=admin.user_id, recipient_user_public_id=None,
+        third_party={"name": "Pia Muster", "postal_code": "9400", "town": "Rorschach", "country": "CH"},
+        currency="CHF", message=None, event_public_id=None,
+        line_inputs=[{"description": "Beitrag", "quantity": 1, "unit_rappen": 4995, "income_account_id": income_pid(db, book.id)}],
+    )
+    invoice_service.issue_invoice(db, inv, actor_user_id=admin.user_id, issue_date=issue)
+    db.flush()
+    invoice_service.cancel_invoice(db, inv, actor_user_id=admin.user_id, reason="doppelt")
+    assert inv.cancelled_on >= inv.issue_date == issue
+    if inv.cancel_entry_id is not None:
+        assert db.get(LedgerEntry, inv.cancel_entry_id).entry_date >= issue
