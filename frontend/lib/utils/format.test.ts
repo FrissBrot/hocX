@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatCaptureDateTime,
   formatLongDateRange,
   formatDate,
   formatFileSize,
@@ -119,6 +120,17 @@ describe("formatLongDateRange (Aufnahmedaten der Teilen-Seite)", () => {
     expect(formatLongDateRange("2024-07-12T23:30:00Z", "2024-07-12T23:45:00Z", "de")).toBe("12. Juli 2024");
     expect(formatLongDateRange("2024-07-10T09:00:00Z", "2024-07-12T23:30:00Z", "de")).toBe("10.–12. Juli 2024");
     expect(formatLongDateRange("2024-12-31T23:30:00Z", null, "de")).toBe("31. Dezember 2024");
+    // ohne Zonenangabe (naive Spalte) ebenfalls als UTC, unabhängig von der Zeitzone des Rechners
+    expect(formatLongDateRange("2024-07-12T23:30:00", null, "de")).toBe("12. Juli 2024");
+  });
+});
+
+describe("formatCaptureDateTime (Kamerazeit)", () => {
+  it("zeigt die Kamerazeit unverschoben, mit und ohne Zonenangabe", () => {
+    expect(formatCaptureDateTime("2026-07-12T16:27:00", null, "de")).toBe("12.07.2026, 16:27");
+    expect(formatCaptureDateTime("2026-07-12T16:27:00Z", null, "de")).toBe("12.07.2026, 16:27");
+    expect(formatCaptureDateTime("2026-07-12T16:27:00+00:00", "+02:00", "de")).toBe("12.07.2026, 16:27 (+02:00)");
+    expect(formatCaptureDateTime("2026-12-31T23:30:00.5", null, "de")).toBe("31.12.2026, 23:30");
   });
 });
 

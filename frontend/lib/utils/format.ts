@@ -136,6 +136,15 @@ export function formatDateTime(input: string | null | undefined, locale?: string
   }).format(parsed);
 }
 
+// Aufnahmezeiten sind schwebende Kamerazeit, als UTC gespeichert (die API liefert «+00:00»). Ein Wert
+// ohne Zonenangabe («2026-07-12T16:27:00») las `new Date` als Ortszeit des Rechners, die Anzeige in UTC
+// war dann um dessen Versatz verschoben (Test der Foto-Ansicht rot auf Rechnern ausserhalb UTC).
+// Ohne Zone daher ebenfalls als UTC lesen.
+function parseFloatingUtc(input: string): Date {
+  const naive = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(input);
+  return new Date(naive ? `${input}Z` : input);
+}
+
 // Aufnahmezeit aus EXIF: das Backend speichert die lokale Kamerazeit "schwebend" als UTC
 // (siehe StoredFile.exif_taken_at) - deshalb in UTC formatieren, sonst verschöbe die
 // App-Zeitzone die Uhrzeit. Ein bekannter Offset wird angehängt ("14.07.2023, 10:30 (+02:00)").
@@ -143,7 +152,7 @@ export function formatCaptureDateTime(input: string | null | undefined, offset?:
   if (!input) {
     return "";
   }
-  const parsed = new Date(input);
+  const parsed = parseFloatingUtc(input);
   if (Number.isNaN(parsed.getTime())) {
     return formatDate(input);
   }
@@ -198,8 +207,8 @@ export function formatTime(input: string | null | undefined, locale?: string) {
 // Aufnahmezeitraum auf der öffentlichen Freigabeseite. formatRange fasst gleiche Monate/Jahre
 // sprachgerecht zusammen.
 export function formatLongDateRange(start: string | null | undefined, end: string | null | undefined, locale?: string) {
-  const from = start ? new Date(start) : null;
-  const to = end ? new Date(end) : null;
+  const from = start ? parseFloatingUtc(start) : null;
+  const to = end ? parseFloatingUtc(end) : null;
   // Aufnahmezeiten sind schwebende Kamerazeit, als UTC gespeichert (wie formatCaptureDateTime):
   // in UTC formatieren, sonst rutscht ein Abendfoto in der App-Zeitzone auf den nächsten Tag.
   const formatter = new Intl.DateTimeFormat(toIntlLocale(locale), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
