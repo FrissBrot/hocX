@@ -10,7 +10,8 @@
     "settings": "Paramètres",
     "organisation": "Organisation",
     "settingsAreas": "Domaines",
-    "setup": "Configuration"
+    "setup": "Configuration",
+    "projects": "Projets"
   },
   "protocols": "Procès-verbaux",
   "events": "Événements",
@@ -30,6 +31,9 @@
   "tenantSettings": "Paramètres",
   "statistics": "Statistiques",
   "financeAccounts": "Comptes",
+  "projects": "Projets",
+  "projectsEvents": "Manifestations",
+  "projectTypes": "Types de projets",
   "fines": "Amendes",
   "todoFines": "Amendes tâches",
   "protocolTemplates": "Modèles de procès-verbal",
@@ -78,6 +82,8 @@
     "backToArea": "Retour à {area}"
   },
   "myTasks": "Mes tâches",
+  "myTime": "Mon temps",
+  "timeSettings": "Temps",
   "calendar": "Calendrier",
   "sessionTemplates": "Modèles de séance",
   "memberList": "Liste des membres",

@@ -24,19 +24,23 @@ _TEXTS = {
     "de": {"title": "Stundennachweis", "subtitle": "Beilage zur Rechnung {number}", "invoice": "Rechnung", "project": "Projekt",
            "recipient": "Empfänger", "period": "Zeitraum", "date": "Datum", "person": "Person", "text": "Tätigkeit / Text",
            "hours": "Stunden", "line_total": "Total {activity}", "total": "Total Stunden", "draft": "Entwurf",
-           "rounding": "Gerundet je Eintrag auf {unit} Minuten. Die Stunden je Tätigkeit entsprechen der Menge auf der Rechnung."},
+           "rounding": "Gerundet je Eintrag auf {unit} Minuten. Die Stunden je Tätigkeit entsprechen der Menge auf der Rechnung.",
+           "report": "Zeiterfassung", "organisation": "Organisation", "person_meta": "Person", "customer": "Kunde", "sign_contractor": "Auftragnehmer", "sign_client": "Auftraggeber", "sign_place": "Ort, Datum, Unterschrift", "report_rounding": "Gerundet je Eintrag auf {unit} Minuten (kaufmännisch). Enthalten: {statuses}.", "status_approved": "freigegeben", "status_billed": "verrechnet", "status_submitted": "eingereicht", "status_draft": "Entwurf", "status_rejected": "zurückgewiesen"},
     "en": {"title": "Timesheet", "subtitle": "Enclosure to invoice {number}", "invoice": "Invoice", "project": "Project",
            "recipient": "Recipient", "period": "Period", "date": "Date", "person": "Person", "text": "Activity / text",
            "hours": "Hours", "line_total": "Total {activity}", "total": "Total hours", "draft": "Draft",
-           "rounding": "Rounded per entry to {unit} minutes. The hours per activity equal the quantity on the invoice."},
+           "rounding": "Rounded per entry to {unit} minutes. The hours per activity equal the quantity on the invoice.",
+           "report": "Time tracking", "organisation": "Organisation", "person_meta": "Person", "customer": "Customer", "sign_contractor": "Contractor", "sign_client": "Client", "sign_place": "Place, date, signature", "report_rounding": "Rounded per entry to {unit} minutes (half up). Included: {statuses}.", "status_approved": "approved", "status_billed": "billed", "status_submitted": "submitted", "status_draft": "draft", "status_rejected": "rejected"},
     "fr": {"title": "Relevé des heures", "subtitle": "Annexe à la facture {number}", "invoice": "Facture", "project": "Projet",
            "recipient": "Destinataire", "period": "Période", "date": "Date", "person": "Personne", "text": "Activité / texte",
            "hours": "Heures", "line_total": "Total {activity}", "total": "Total des heures", "draft": "Brouillon",
-           "rounding": "Arrondi par saisie à {unit} minutes. Les heures par activité correspondent à la quantité sur la facture."},
+           "rounding": "Arrondi par saisie à {unit} minutes. Les heures par activité correspondent à la quantité sur la facture.",
+           "report": "Saisie du temps", "organisation": "Organisation", "person_meta": "Personne", "customer": "Client", "sign_contractor": "Mandataire", "sign_client": "Mandant", "sign_place": "Lieu, date, signature", "report_rounding": "Arrondi par saisie à {unit} minutes (arrondi commercial). Inclus : {statuses}.", "status_approved": "validé", "status_billed": "facturé", "status_submitted": "soumis", "status_draft": "brouillon", "status_rejected": "refusé"},
     "it": {"title": "Rapporto ore", "subtitle": "Allegato alla fattura {number}", "invoice": "Fattura", "project": "Progetto",
            "recipient": "Destinatario", "period": "Periodo", "date": "Data", "person": "Persona", "text": "Attività / testo",
            "hours": "Ore", "line_total": "Totale {activity}", "total": "Totale ore", "draft": "Bozza",
-           "rounding": "Arrotondato per registrazione a {unit} minuti. Le ore per attività corrispondono alla quantità in fattura."},
+           "rounding": "Arrotondato per registrazione a {unit} minuti. Le ore per attività corrispondono alla quantità in fattura.",
+           "report": "Registrazione del tempo", "organisation": "Organizzazione", "person_meta": "Persona", "customer": "Cliente", "sign_contractor": "Mandatario", "sign_client": "Mandante", "sign_place": "Luogo, data, firma", "report_rounding": "Arrotondato per registrazione a {unit} minuti (commerciale). Inclusi: {statuses}.", "status_approved": "approvato", "status_billed": "fatturato", "status_submitted": "inviato", "status_draft": "bozza", "status_rejected": "respinto"},
 }
 
 
@@ -117,3 +121,54 @@ def render(db: Session, invoice: Invoice, *, show_persons: bool = True, show_tex
 def filename(invoice: Invoice, lang: str) -> str:
     title = _TEXTS.get(lang, _TEXTS["de"])["title"].replace(" ", "-")
     return f"{title}-{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
+
+
+def build_report_data(entries, projects: dict, activities: dict, *, lang: str, organisation: str, project_label: str | None,
+                      customer: str | None, person_label: str | None, date_from, date_to, statuses: tuple[str, ...],
+                      visible_project_ids: set[int], show_persons: bool, show_texts: bool, signatures: bool) -> dict:
+    """Stundennachweis aus der Zeiterfassung (1.19 P7, Brief 77): je Tätigkeit die Einträge mit Datum, Person
+    (abschaltbar), Projekt/Text und gerundeten Stunden; Summe je Tätigkeit = Summe der gerundeten Minuten (wie
+    Auswertung und Rechnung). Projekttitel nur für sichtbare Projekte. Fremdtext nur als JSON (keine Injektion)."""
+    if not entries:
+        raise TimesheetError("keine Zeit")
+    texts = _TEXTS.get(lang, _TEXTS["de"])
+    groups: dict[int, dict] = {}
+    units = set()
+    total = 0
+    several_projects = len({row.project_id for row in entries}) > 1
+    for row in entries:
+        activity = activities.get(row.activity_type_id)
+        group = groups.setdefault(row.activity_type_id, {"title": activity.name if activity else "", "rows": [], "minutes": 0})
+        project = projects.get(row.project_id)
+        project_text = f"{project.number} {project.title}" if several_projects and project is not None and row.project_id in visible_project_ids else ""
+        text = " · ".join(x for x in (project_text, (row.description or "").strip() if show_texts else "") if x)
+        group["rows"].append({"date": row.work_date.strftime("%d.%m.%Y"), "person": row.person_name if show_persons else "", "text": text,
+                              "hours": hours_text(int(row.rounded_minutes))})
+        group["minutes"] += int(row.rounded_minutes)
+        units.add(int(row.rounding_unit))
+        total += int(row.rounded_minutes)
+    result_groups = [{"title": g["title"], "rows": g["rows"], "hours": hours_text(g["minutes"]),
+                      "total_label": texts["line_total"].format(activity=g["title"])}
+                     for g in sorted(groups.values(), key=lambda g: g["title"].lower())]
+    meta = [{"label": texts["organisation"], "value": organisation}]
+    if project_label:
+        meta.append({"label": texts["project"], "value": project_label})
+    if customer:
+        meta.append({"label": texts["customer"], "value": customer})
+    if person_label:
+        meta.append({"label": texts["person_meta"], "value": person_label})
+    first = date_from or min(row.work_date for row in entries)
+    last = date_to or max(row.work_date for row in entries)
+    meta.append({"label": texts["period"], "value": f"{first.strftime('%d.%m.%Y')} – {last.strftime('%d.%m.%Y')}"})
+    unit_text = " / ".join(str(u) for u in sorted(units)) or "15"
+    data = {
+        "texts": {"date": texts["date"], "person": texts["person"], "text": texts["text"], "hours": texts["hours"], "total": texts["total"]},
+        "title": texts["title"], "subtitle": texts["report"], "meta": meta, "persons": show_persons, "groups": result_groups,
+        "total_hours": hours_text(total),
+        "rounding_note": texts["report_rounding"].format(unit=unit_text, statuses=", ".join(texts[f"status_{s}"] for s in statuses)),
+        "footer": organisation,
+    }
+    if signatures:
+        data["signatures"] = {"left": texts["sign_contractor"], "right": texts["sign_client"], "place": texts["sign_place"]}
+    return data
+

@@ -26,6 +26,8 @@ export const platformAdminSpecPasskeys = [
   "isolated-dashboard-widgets", "isolated-kasse", "isolated-permission-display", "isolated-setup-wizard", "isolated-storage-usage",
   // 1.19 Geschäftspartner (eigener Mandant mit Features Geschäftspartner + Rechnungen)
   "isolated-partners",
+  // 1.19 P2/P4: Projekte (Feature projects nur im eigenen Mandanten)
+  "isolated-projects",
 ] as const;
 export type PlatformAdminSpecPasskey = (typeof platformAdminSpecPasskeys)[number];
 export function platformAdminSpecPasskeyFile(spec: PlatformAdminSpecPasskey): string {

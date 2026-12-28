@@ -36,6 +36,7 @@ from tests.factories import DEFAULT_TEST_FEATURES, make_app_user, make_current_u
 FEATURES = DEFAULT_TEST_FEATURES | {"projects", "time_tracking", "business_partners"}
 PROJ = {P.PROJECTS_READ.value, P.PROJECTS_MANAGE.value}
 TRACK = frozenset({P.PROJECTS_READ.value, P.TIME_TRACK.value})
+TRACK_EVENTS = TRACK | {P.MEETINGS_READ.value}
 LEAD = frozenset(PROJ | {P.TIME_TRACK.value, P.TIME_APPROVE.value})
 ALL = frozenset(PROJ | {P.TIME_TRACK.value, P.TIME_APPROVE.value, P.TIME_READ_ALL.value, P.TIME_MANAGE.value, P.PARTNERS_READ.value})
 MANAGE = frozenset({P.TIME_MANAGE.value, P.PROJECTS_READ.value})
@@ -415,6 +416,28 @@ def test_leader_cannot_approve_own_time(db, org):
         routes.approve_entries(sch.BatchRequest(entry_ids=[own.id]), db=db, user=_anna(org))
     assert self_approval.value.detail["code"] == "time_self_approval"
     assert svc.SELF_APPROVAL_ALLOWED is False
+
+
+def test_abilities_follow_the_write_rules(db, org):
+    """can_edit/can_decide/can_correct (Benutzerführung der Freigabe-Ansicht) entsprechen den Schreibwegen:
+    keine Selbstfreigabe, Leitung ändert fremde Entwürfe nicht, Korrektur nur nach Freigabe."""
+    _require_approval(db, org)
+    carla, anna = _carla(org), _anna(org)
+    foreign = _entry(db, carla, org)
+    own = _entry(db, anna, org)
+    first = {item.id: item for item in _list(db, anna).items}
+    assert (first[foreign.id].can_edit, first[foreign.id].can_decide) == (False, False)
+    assert first[own.id].can_edit is True
+    routes.submit_entries(sch.BatchRequest(entry_ids=[foreign.id]), db=db, user=carla)
+    routes.submit_entries(sch.BatchRequest(entry_ids=[own.id]), db=db, user=anna)
+    seen = {item.id: item for item in _list(db, anna).items}
+    assert seen[foreign.id].can_decide is True and seen[foreign.id].can_edit is False
+    assert seen[own.id].can_decide is False  # eigene Zeit: Vier-Augen
+    assert _list(db, carla).items[0].can_decide is False
+    routes.approve_entries(sch.BatchRequest(entry_ids=[foreign.id]), db=db, user=anna)
+    approved = routes.get_entry(foreign.id, db=db, user=anna)
+    assert (approved.can_correct, approved.can_decide, approved.can_edit) == (True, False, False)
+    assert routes.get_entry(foreign.id, db=db, user=carla).can_correct is False
 
 
 def test_batch_is_all_or_nothing(db, org):
@@ -824,3 +847,115 @@ def test_time_math_constants_match_migration():
                       "reader": {"projects.read"}, "president": {"billing.manage"}}
     for role, keys in module.SYSTEM_ROLES.items():
         assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later_for_role.get(role, set()), role
+
+
+# ── Oberfläche P7: Vorschläge aus Terminen, Stundennachweis ──────────────
+
+
+def _project_row(db, org) -> Project:
+    return db.scalar(select(Project).where(Project.public_id == org["project"].id))
+
+
+def test_suggestions_from_events_of_own_projects(db, org):
+    from tests.factories import make_event
+
+    carla = _carla(org, TRACK_EVENTS)
+    day = _yesterday()
+    project = _project_row(db, org)
+    mine = make_event(db, org["tenant"].id, title="Bausitzung", event_date=day)
+    mine.project_id, mine.start_time, mine.end_time, mine.participant_ids = project.id, time(9, 0), time(10, 30), [org["carla"].id]
+    open_end = make_event(db, org["tenant"].id, title="Begehung", event_date=day)
+    open_end.project_id, open_end.start_time, open_end.organizer_ids = project.id, time(14, 0), [org["carla"].id]
+    other = make_event(db, org["tenant"].id, title="Fremder Termin", event_date=day)
+    other.project_id, other.participant_ids = project.id, [org["anna"].id]
+    no_project = make_event(db, org["tenant"].id, title="Ohne Projekt", event_date=day)
+    no_project.participant_ids = [org["carla"].id]
+    cancelled = make_event(db, org["tenant"].id, title="Abgesagt", event_date=day, is_cancelled=True)
+    cancelled.project_id, cancelled.participant_ids = project.id, [org["carla"].id]
+    db.flush()
+
+    rows = routes.time_suggestions(date_from=day - timedelta(days=6), date_to=day, db=db, user=carla)
+    by_title = {row.title: row for row in rows}
+    assert set(by_title) == {"Bausitzung", "Begehung"}
+    assert by_title["Bausitzung"].minutes == 90 and by_title["Begehung"].minutes is None
+    assert by_title["Bausitzung"].project.id == org["project"].id
+    # Schon erfasst (Zeit am Tag auf dem Projekt): kein Vorschlag mehr
+    # Ohne Terminrecht keine Termintitel
+    assert routes.time_suggestions(date_from=day, date_to=day, db=db, user=_carla(org)) == []
+    _entry(db, carla, org, work_date=day)
+    assert routes.time_suggestions(date_from=day, date_to=day, db=db, user=carla) == []
+    # Zeitraum begrenzt, nur mit Erfassungsrecht
+    with pytest.raises(HTTPException) as too_long:
+        routes.time_suggestions(date_from=day - timedelta(days=40), date_to=day, db=db, user=carla)
+    assert too_long.value.status_code == 422
+    with pytest.raises(HTTPException) as no_right:
+        routes.time_suggestions(date_from=day, date_to=day, db=db, user=_carla(org, frozenset({P.PROJECTS_READ.value, P.TIME_READ_ALL.value})))
+    assert no_right.value.status_code == 403
+
+
+def test_timesheet_pdf_covers_visible_entries_only_and_is_audited(db, org, monkeypatch):
+    from app.documents import timesheet_pdf
+
+    captured = {}
+    import pyzipper
+
+    monkeypatch.setattr(timesheet_pdf, "compile_pdf", lambda data: captured.setdefault("data", data) and b"%PDF-1.7 test")
+    monkeypatch.setattr(routes, "enforce_rate_limit", lambda *a, **k: None)
+    secret = "geheim-genug-123"
+    _require_approval(db, org)
+    carla, anna = _carla(org), _anna(org)
+    first = _entry(db, carla, org, minutes=50, description="Montage Küche")
+    second = _entry(db, carla, org, minutes=20, description="Nachkontrolle")
+    draft = _entry(db, carla, org, minutes=30, description="Noch Entwurf")
+    routes.submit_entries(sch.BatchRequest(entry_ids=[first.id, second.id]), db=db, user=carla)
+    routes.approve_entries(sch.BatchRequest(entry_ids=[first.id, second.id]), db=db, user=anna)
+    day = _yesterday()
+    response = routes.timesheet_report_pdf(sch.TimesheetRequest(date_from=day, date_to=day, project_id=org["project"].id,
+                                                                with_signatures=True, password=secret), db=db, user=anna)
+    assert response.media_type == "application/zip"
+    with pyzipper.AESZipFile(io.BytesIO(response.body)) as archive:
+        archive.setpassword(secret.encode())
+        assert archive.read("Stundennachweis.pdf").startswith(b"%PDF")
+    data = captured["data"]
+    rows = [row for group in data["groups"] for row in group["rows"]]
+    # Nur freigegeben/verrechnet (Standard), gerundete Stunden: 50 → 45, 20 → 15 Minuten
+    assert sorted(row["hours"] for row in rows) == ["0.25", "0.75"] and data["total_hours"] == "1.00"
+    assert all("Entwurf" not in row["text"] for row in rows)
+    assert {row["person"] for row in rows} == {"Carla User"}
+    assert any(m["value"] == f"{org['project'].number} · Kundenauftrag Müller" for m in data["meta"])
+    assert data["signatures"]["left"] == "Auftragnehmer"
+    assert "Satz" not in str(data) and "CHF" not in str(data)
+    assert _audit(db, org["tenant"].id, "time_entry.timesheet_downloaded")[-1] == {"rows": 2, "persons": True, "texts": True, "encrypted": True}
+
+    # Ohne Personen und Text; eine fremde Person sieht nur eigene Zeit (hier keine) → 409
+    captured.clear()
+    routes.timesheet_report_pdf(sch.TimesheetRequest(date_from=day, date_to=day, project_id=org["project"].id, with_persons=False,
+                                                     with_texts=False, password=secret), db=db, user=anna)
+    assert {row["person"] for group in captured["data"]["groups"] for row in group["rows"]} == {""}
+    assert {row["text"] for group in captured["data"]["groups"] for row in group["rows"]} == {""}
+    with pytest.raises(HTTPException) as nothing:
+        routes.timesheet_report_pdf(sch.TimesheetRequest(date_from=day, date_to=day, project_id=org["project"].id, password=secret),
+                                    db=db, user=_beat(org, TRACK))
+    with pytest.raises(Exception):
+        sch.TimesheetRequest(date_from=day, date_to=day, password="kurz")
+    assert nothing.value.status_code == 409
+    assert draft.status == "draft"
+def test_app_role_can_write_time_entries_through_billing_triggers(db, org):
+    """Regression 1.19 P7: die zurückgestellten Verrechnungs-Trigger (2390) riefen Prüffunktionen auf, die die
+    Laufzeitrolle nicht ausführen durfte - jeder Zeiteintrag scheiterte beim Commit (2410 gibt EXECUTE)."""
+    project_id = db.scalar(select(Project.id).where(Project.public_id == org["project"].id))
+    activity_id = db.scalar(select(ActivityType.id).where(ActivityType.public_id == org["activity"].id))
+    with _as_app(db, org["tenant"].id):
+        db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+        entry_id = db.scalar(text(
+            "INSERT INTO time_entry (tenant_id, person_user_id, person_name, entered_by, project_id, activity_type_id, work_date, "
+            "minutes, rounding_unit, rounded_minutes) VALUES (:t, :u, 'Carla', :u, :p, :a, :d, 20, 15, 15) RETURNING id"),
+            {"t": org["tenant"].id, "u": org["carla"].id, "p": project_id, "a": activity_id, "d": _yesterday()})
+        db.execute(text("UPDATE time_entry SET minutes = 25, rounded_minutes = 30 WHERE id = :id"), {"id": entry_id})
+        db.execute(text("SET CONSTRAINTS ALL DEFERRED"))
+    assert _row_by_id(db, entry_id).minutes == 25
+
+
+def _row_by_id(db, entry_id: int) -> TimeEntry:
+    db.expire_all()
+    return db.get(TimeEntry, entry_id)

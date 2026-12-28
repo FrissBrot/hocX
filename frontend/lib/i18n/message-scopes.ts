@@ -115,6 +115,9 @@ export const AREA_NAMESPACES = {
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
   people: ["classification", "cycles", "readingCircles", "roles", "sharedLinks", "users"],
   photos: ["files", "photos", "protocols", "sharedLinks", "uploads"],
+  // Projekte (1.19 P2/P4): Liste und Projektakte; Reiter «Finanzen» bettet die Nachkalkulation (finances) ein
+  // time: Reiter «Zeit» der Projektakte bettet components/time/project-time-panel.tsx ein (1.19 P7)
+  projects: ["documentStudio", "files", "finances", "projects", "time"],
   protocols: [
     "agenda",
     "documentStudio",
@@ -144,12 +147,15 @@ export const AREA_NAMESPACES = {
   submissionAssignments: ["files", "sharedLinks", "submissionAssignments"],
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "eventReminders", "finances", "protocols", "submissionAssignments", "templates"],
-  tenantSettings: ["claudeAccess", "cycles", "documents", "eventReminders", "files", "finances", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "users"],
+  tenantSettings: ["claudeAccess", "cycles", "documents", "eventReminders", "files", "finances", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "time", "users"],
   todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
   myInvoices: ["finances"],
+  // Zeiterfassung (1.19 P7, app/time): «Meine Zeit», Freigaben, Auswertung. Der Reiter «Zeit» der Projektakte
+  // (components/time/project-time-panel.tsx) braucht «time» auch im Bereich der Projekte.
+  time: ["time"],
   website: ["website"],
   // Datenschutzerklärung, Nutzungsbedingungen und Unterauftragsbearbeiter (app/website/privacy,
   // app/website/terms, app/website/subprocessors)

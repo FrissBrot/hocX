@@ -36,6 +36,7 @@ const CLOSED_CODES = new Set(["done", "cancelled"]);
 import { TodoOwnFineHint, TodoOwnOnlyCount } from "./todo-own-parts";
 import { dueInfo, dueSubLabel } from "./todo-overview-utils";
 import { todayIso } from "@/components/mobile/mobile-utils";
+import { ProjectLinkField } from "@/components/projects/project-link-field";
 
 export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
   todo: TodoListItem;
@@ -347,6 +348,8 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
           {/* Protokoll-Pendenz, die eine Abgabe führt: Abgabe-Link zusätzlich zum Protokoll */}
           {!todo.task_package_name && todo.protocol_id && todo.submission_assignment_id && todo.reference_link && /^https?:\/\//i.test(todo.reference_link) && <a className="todo-edit-source" href={todo.reference_link} target="_blank" rel="noreferrer">{t("submissionBoxLink")} <span aria-hidden="true">↗</span></a>}
         </div>
+        {/* Feld «Projekt» (1.19 P2, Brief 67): Kinder einer Sammelpendenz folgen der Eltern-Pendenz */}
+        {!isChild ? <ProjectLinkField kind="todo" itemId={todo.id} readOnly={!canEdit} /> : null}
       </div>
       <aside className="todo-edit-sidebar">
         <div className="field-stack">

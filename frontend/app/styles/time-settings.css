@@ -1,0 +1,15 @@
+/* Einstellungen › Zeit (1.19 P7, Brief 76): nur die Klassen dieser Seite, damit das Einstellungs-CSS klein bleibt
+   (time.css lädt die Einstellungsseite bewusst nicht). Nur Tokens aus design/tokens.css. */
+
+.time-rate-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+@media (max-width: 640px) {
+  .time-rate-form {
+    grid-template-columns: 1fr;
+  }
+}

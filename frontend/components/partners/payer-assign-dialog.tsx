@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { DateInput } from "@/components/ui/date-input";
@@ -34,6 +34,7 @@ export function PayerAssignDialog({ member, partner, onClose, onSaved }: {
   const [validFrom, setValidFrom] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pickLabelId = useId();
 
   useEffect(() => {
     if (member) {
@@ -96,8 +97,8 @@ export function PayerAssignDialog({ member, partner, onClose, onSaved }: {
     >
       <form id="payer-assign-form" className="partner-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         {error ? <StatusBanner tone="error" message={error} /> : null}
-        <label className="field-stack">
-          <span className="field-label">{member ? t("payer.payerLabel") : t("payer.memberLabel")}</span>
+        <div className="field-stack">
+          <span className="field-label" id={pickLabelId}>{member ? t("payer.payerLabel") : t("payer.memberLabel")}</span>
           <SearchableSelect<Option, string>
             options={options ?? []}
             getId={(o) => o.id}
@@ -106,9 +107,10 @@ export function PayerAssignDialog({ member, partner, onClose, onSaved }: {
             onChange={(o) => setSelected(o?.id ?? null)}
             placeholder={options === null ? t("form.loading") : t("payer.choose")}
             emptyLabel={member ? t("payer.noDebtors") : t("payer.noMembers")}
+            triggerProps={{ "aria-labelledby": pickLabelId }}
           />
           {member ? <span className="field-help">{t("payer.payerHelp")}</span> : null}
-        </label>
+        </div>
         <label className="field-stack">
           <span className="field-label">{t("payer.validFrom")}</span>
           <DateInput value={validFrom} onChange={setValidFrom} />

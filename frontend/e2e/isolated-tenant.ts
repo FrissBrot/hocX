@@ -146,8 +146,8 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
   await fs.mkdir(path.dirname(accounts.admin!.authFile), { recursive: true });
 
   // Plattform-Admin-Aufruf mit Passkey-Bestätigung (Methode, Pfad und Body sind gebunden)
-  const confirmed = async (purpose: string, method: string, apiPath: string, body = "") => {
-    const headers = await stepUpHeaders(platform, passkey, origin, purpose, method, apiPath, body);
+  const confirmed = async (purpose: string, method: string, apiPath: string, body = "", maxWaitMs?: number) => {
+    const headers = await stepUpHeaders(platform, passkey, origin, purpose, method, apiPath, body, maxWaitMs);
     await passkey.save(passkeyFile);
     return headers;
   };
@@ -174,7 +174,9 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
   const dispose = async () => {
     try {
       const deletePath = `/api/admin/tenants/${tenantId}`;
-      const headers = await confirmed("tenant-delete", "DELETE", deletePath);
+      // Ohne Warten auf das Step-up-Budget: Abbau im Teardown darf das Fixture-Timeout nicht reissen
+      // (CI 1.19: Shard mit erschöpftem Budget scheiterte im Teardown, nicht im Test)
+      const headers = await confirmed("tenant-delete", "DELETE", deletePath, "", 0);
       await platform.delete(deletePath, { headers });
     } catch {
       // Aufräumen ist best effort: der Name ist eindeutig, die Organisation stört niemanden
