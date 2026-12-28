@@ -309,7 +309,7 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
 |---|---|---|---|---|
 | H119-01 | – | KI-Assistent: Vertraulichkeitsstufe abgeleiteter Einträge und Bereichsbindung bei Folgefragen | umgesetzt (1.19) | `backend/tests/test_assistant_submission_todo_level.py`, `backend/tests/test_assistant_short_memory.py` |
-| H119-02 | – | Lieferantenrechnungen: Vier-Augen-Prinzip stützt sich auf die Bearbeitenden bei der Rechnung | umgesetzt (1.19) | `backend/alembic/versions/2430_supplier_draft_editors.py`, `backend/tests/test_supplier_invoice_four_eyes_editors.py` |
+| H119-02 | – | Lieferantenrechnungen: Vier-Augen-Prinzip stützt sich auf die Bearbeitenden bei der Rechnung | umgesetzt (1.19) | `backend/alembic/versions/2440_supplier_draft_editors.py`, `backend/tests/test_supplier_invoice_four_eyes_editors.py` |
 
 ## Nachtlauf- und Review-Funde 1.17
 

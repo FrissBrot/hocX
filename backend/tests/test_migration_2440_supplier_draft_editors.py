@@ -1,9 +1,9 @@
-"""Deploy-naher Migrationstest für 2430_supplier_draft_editors.
+"""Deploy-naher Migrationstest für 2440_supplier_draft_editors.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
 Transaktion; danach Rückbau und erneut Upgrade. Der Backfill (Lieferantenrechnungen erst ab 2100) läuft als
-eigener Test vom Vorgänger 2420 aus.
+eigener Test vom Vorgänger 2430 aus.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2430_supplier_draft_editors"
+REVISION = "2440_supplier_draft_editors"
 
 
 def _seed(engine) -> dict:
@@ -40,13 +40,13 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 def _users(conn, t: int, n: int) -> list[int]:
     return [conn.execute(text("INSERT INTO app_user (tenant_id, email, display_name) VALUES (:t, :e, :d) RETURNING id"),
-                         {"t": t, "e": f"m2430-{t}-{i}@example.com", "d": f"Person {i}"}).scalar_one() for i in range(n)]
+                         {"t": t, "e": f"m2440-{t}-{i}@example.com", "d": f"Person {i}"}).scalar_one() for i in range(n)]
 
 
 def test_backfill_from_creator_and_audit():
     """Bestehende Entwürfe: angelegt (created_by) plus Bearbeitende aus dem Audit; Fremd-Mandant und andere Aktionen nicht."""
-    with deploy_db("m2430b") as (url, engine):
-        ok(alembic(url, "downgrade", "2420_assistant_my_time"))
+    with deploy_db("m2440b") as (url, engine):
+        ok(alembic(url, "downgrade", "2430_swiss_date_defaults"))
         with engine.begin() as conn:
             t = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('Bearbeitende Backfill', 'CHF') RETURNING id")).scalar_one()
             other = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('Fremd', 'CHF') RETURNING id")).scalar_one()
@@ -71,7 +71,7 @@ def test_backfill_from_creator_and_audit():
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2430") as (url, engine):
+    with deploy_db("m2440") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

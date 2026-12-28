@@ -1,6 +1,6 @@
 """Lieferantenrechnungen: Vier-Augen-Freigabe schliesst alle aus, die den Entwurf angelegt oder bearbeitet haben.
 
-Quelle ist die Spalte ``draft_editor_ids`` (2430) bei der Rechnung; das Audit-Protokoll ist nur Zusatz (es unterliegt
+Quelle ist die Spalte ``draft_editor_ids`` (2440) bei der Rechnung; das Audit-Protokoll ist nur Zusatz (es unterliegt
 der Aufbewahrung). Nach dem Erfassen ist die Liste eingefroren.
 """
 

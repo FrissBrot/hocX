@@ -1,7 +1,7 @@
 """Lieferantenrechnungen: Bearbeitende des Entwurfs (Vier-Augen)
 
-Revision ID: 2430_supplier_draft_editors
-Revises: 2420_assistant_my_time
+Revision ID: 2440_supplier_draft_editors
+Revises: 2430_swiss_date_defaults
 Create Date: 2026-12-28
 
 Neue Spalte ``supplier_invoice.draft_editor_ids`` (BIGINT[], NOT NULL, leer): wer den Entwurf angelegt oder bearbeitet
@@ -15,8 +15,8 @@ Aufbewahrung unterliegt; die Spalte hält sie bei der Rechnung selbst (Audit ble
 
 from alembic import op
 
-revision = "2430_supplier_draft_editors"
-down_revision = "2420_assistant_my_time"
+revision = "2440_supplier_draft_editors"
+down_revision = "2430_swiss_date_defaults"
 branch_labels = None
 depends_on = None
 
