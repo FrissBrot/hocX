@@ -128,6 +128,10 @@ export const HELP_TARGETS = {
   "finances.payment_orders": { kind: "page", route: "/finances/payment-orders" },
   "finances.payment_orders.download": { kind: "action", route: "/finances/payment-orders" },
   "settings.finance.method_back": { kind: "action", route: "/tenant-settings/finance" },
+  "time.my": { kind: "page", route: "/time" },
+  "time.entry.save": { kind: "action", route: "/time" },
+  "time.week.submit": { kind: "action", route: "/time" },
+  "time.week.add_row": { kind: "action", route: "/time" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;
