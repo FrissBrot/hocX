@@ -42,3 +42,31 @@ def test_clearing_left_at_needs_step_up(db):
     with pytest.raises(HTTPException) as exc:
         UserService().update_user(db, member.id, UserUpdate(left_at=None), actor)
     assert exc.value.detail["code"] == "step_up_required"
+
+
+def test_reactivating_via_participants_route_needs_step_up(db):
+    from app.api.routes import participants as participants_route
+    from app.schemas.participant import ParticipantUpdate
+
+    tenant = make_tenant(db)
+    member = make_app_user(db, email="react-part@example.com", tenant_id=tenant.id, role_code="reader")
+    member.is_active = False
+    db.flush()
+    actor = _stale_actor(db, tenant)
+    with pytest.raises(HTTPException) as exc:
+        participants_route.patch_participant(member.public_id, ParticipantUpdate(is_active=True), db=db, user=actor)
+    assert exc.value.detail["code"] == "step_up_required"
+
+
+def test_return_via_participants_route_needs_step_up(db):
+    from app.api.routes import participants as participants_route
+    from app.schemas.participant import ParticipantUpdate
+
+    tenant = make_tenant(db)
+    member = make_app_user(db, email="return-part@example.com", tenant_id=tenant.id, role_code="reader")
+    member.left_at = date.today() - timedelta(days=1)
+    db.flush()
+    actor = _stale_actor(db, tenant)
+    with pytest.raises(HTTPException) as exc:
+        participants_route.patch_participant(member.public_id, ParticipantUpdate(left_at=None), db=db, user=actor)
+    assert exc.value.detail["code"] == "step_up_required"

@@ -362,6 +362,11 @@ def patch_participant(
     if participant.login_enabled and (payload.model_fields_set & {"email", "is_active"} or changes_exit):
         require_permission(user, P.ACCESS_MANAGE)
         _ensure_can_manage_login(db, user, participant)
+        from app.services.participant_service import _newly_returned
+
+        if (payload.is_active is True and not participant.is_active) or _newly_returned(participant, payload.model_dump(include={"left_at"}, exclude_unset=True)):
+            # Konto wieder aktivieren bzw. Wiedereintritt: wie «Login erlauben» frische Anmeldung (wie /users)
+            require_recent_auth(user, kind=ADMIN, action="user.update_access")
         if login_email_changes(participant.email, payload.model_dump(include={"email"}, exclude_unset=True)):
             # Neue Login-Adresse = Konto-Übernahme über «Passwort vergessen» (wie /users, SEC-AUTH-010)
             require_recent_auth(user, kind=ADMIN, action="user.update_access")
