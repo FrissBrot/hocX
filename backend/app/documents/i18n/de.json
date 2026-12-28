@@ -884,6 +884,7 @@
       "submission": "Abgabe",
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "test": "Versand funktioniert",
+      "time": "Zeiterfassung",
       "todos": "Aufgaben"
     },
     "logChain": {
@@ -1118,6 +1119,12 @@
       "body": "Diese Test-E-Mail bestätigt, dass der E-Mail-Versand von hocX funktioniert.",
       "subject": "hocX: Test-E-Mail"
     },
+    "time": {
+      "weekBodyOne": "Von deiner Zeit vom {start} bis {end} ist noch {count} Eintrag nicht eingereicht. Prüfe ihn und reiche die Woche ein, damit {tenant} sie freigeben kann.",
+      "weekBodyOther": "Von deiner Zeit vom {start} bis {end} sind noch {count} Einträge nicht eingereicht. Prüfe sie und reiche die Woche ein, damit {tenant} sie freigeben kann.",
+      "weekButton": "Meine Zeit öffnen",
+      "weekSubject": "{tenant}: Deine Zeit der letzten Woche ist noch nicht eingereicht"
+    },
     "title": {
       "adminActionAlert": "Sensible Plattform-Aktion",
       "cloudImportDone": "Datei-Import abgeschlossen",
@@ -1146,6 +1153,7 @@
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "subprocessorsChanged": "Änderung bei den beigezogenen Dienstleistern",
       "test": "Test-E-Mail",
+      "timeWeek": "Woche noch nicht eingereicht",
       "todosNew": "Neue Aufgaben für dich"
     },
     "todo": {

@@ -171,7 +171,7 @@ class LinkedItemRead(BaseModel):
     status: str | None = None
     classification: int | None = None
     writable: bool = False
-    # Pendenz als Meilenstein markiert (1.19, Migration 2450)
+    # Pendenz als Meilenstein markiert (1.19, Migration 2470)
     milestone: bool = False
 
 

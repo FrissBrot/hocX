@@ -1,4 +1,4 @@
-"""Projektakte: Meilensteine und Notizen (1.19, Migration 2450, Briefs 65/66).
+"""Projektakte: Meilensteine und Notizen (1.19, Migration 2470, Briefs 65/66).
 
 Meilenstein = Markierung an einer Pendenz des Projekts (Schreibrecht an der Pendenz, Projekt offen); Lösen nimmt sie
 weg. Notizen: lesen wie das Projekt, schreiben mit Bearbeitungsrecht (projects.manage oder Leitung/Stellvertretung),

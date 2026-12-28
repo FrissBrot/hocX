@@ -1209,7 +1209,7 @@ class TenantImportService:
 
         for row in self._t("time_settings")[:1]:
             unit = row.get("rounding_unit") if row.get("rounding_unit") in time_math.ROUNDING_UNITS else time_math.DEFAULT_ROUNDING_UNIT
-            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2450; ältere Exporte: Vorgaben
+            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2470; ältere Exporte: Vorgaben
             save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit, text_required=row.get("text_required") is True,
                               week_reminder=row.get("week_reminder") is not False), "time_settings")
         projects = getattr(self, "_project_map", {})
@@ -1252,7 +1252,7 @@ class TenantImportService:
         for row in self._t("time_entry"):
             project_id = projects.get(row.get("project_id"))
             if project_id in closed_projects and row.get("status") in ("draft", "submitted", "rejected"):
-                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2450, entstand nur vor dem Fix)
+                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2470, entstand nur vor dem Fix)
                 self.warnings.append("time_entry: offener Eintrag an abgeschlossenem Projekt übersprungen.")
                 continue
             activity_id = activity_map.get(row.get("activity_type_id"))

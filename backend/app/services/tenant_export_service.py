@@ -396,7 +396,7 @@ class TenantExportService:
                 data[column] = self._user_cache.reference_for(getattr(row, column))
             rows.append(data)
         tables["project"] = rows
-        # Notizen der Akte (ab Format 23, Migration 2450): Verfasser als Verweis
+        # Notizen der Akte (ab Format 23, Migration 2470): Verfasser als Verweis
         from app.models.project_entities import ProjectNote
 
         notes = []

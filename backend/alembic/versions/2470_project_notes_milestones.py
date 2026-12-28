@@ -1,7 +1,7 @@
 """Projektakte: Notizen und Meilensteine (1.19)
 
-Revision ID: 2450_project_notes_milestones
-Revises: 2440_supplier_draft_editors
+Revision ID: 2470_project_notes_milestones
+Revises: 2460_activity_income_account
 Create Date: 2026-12-28
 
 Briefs 65/66 (Projektakte «Übersicht» mit Meilenstein-Zeitstrahl, Reiter «Pendenzen» mit Gruppe «Meilensteine»,
@@ -22,8 +22,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "2450_project_notes_milestones"
-down_revision = "2440_supplier_draft_editors"
+revision = "2470_project_notes_milestones"
+down_revision = "2460_activity_income_account"
 branch_labels = None
 depends_on = None
 

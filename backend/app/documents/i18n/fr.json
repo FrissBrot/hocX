@@ -884,6 +884,7 @@
       "submission": "Dépôt",
       "submissionWithdrawn": "Remise retirée",
       "test": "L'envoi fonctionne",
+      "time": "Saisie du temps",
       "todos": "Tâches"
     },
     "logChain": {
@@ -1118,6 +1119,12 @@
       "body": "Cet e-mail de test confirme que l'envoi d'e-mails de hocX fonctionne.",
       "subject": "hocX : e-mail de test"
     },
+    "time": {
+      "weekBodyOne": "{count} saisie de ton temps du {start} au {end} n’est pas encore soumise. Vérifie-la et soumets la semaine pour que {tenant} puisse la valider.",
+      "weekBodyOther": "{count} saisies de ton temps du {start} au {end} ne sont pas encore soumises. Vérifie-les et soumets la semaine pour que {tenant} puisse la valider.",
+      "weekButton": "Ouvrir mon temps",
+      "weekSubject": "{tenant} : ton temps de la semaine dernière n’est pas encore soumis"
+    },
     "title": {
       "adminActionAlert": "Action sensible sur la plateforme",
       "cloudImportDone": "Import de fichiers terminé",
@@ -1146,6 +1153,7 @@
       "submissionWithdrawn": "Remise retirée",
       "subprocessorsChanged": "Modification des prestataires mandatés",
       "test": "E-mail de test",
+      "timeWeek": "Semaine pas encore soumise",
       "todosNew": "Nouvelles tâches pour toi"
     },
     "todo": {

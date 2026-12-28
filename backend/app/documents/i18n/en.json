@@ -884,6 +884,7 @@
       "submission": "Submission",
       "submissionWithdrawn": "Submission withdrawn",
       "test": "Sending works",
+      "time": "Time tracking",
       "todos": "To-dos"
     },
     "logChain": {
@@ -1118,6 +1119,12 @@
       "body": "This test email confirms that email delivery from hocX works.",
       "subject": "hocX: Test email"
     },
+    "time": {
+      "weekBodyOne": "{count} entry of your time from {start} to {end} has not been submitted yet. Check it and submit the week so that {tenant} can approve it.",
+      "weekBodyOther": "{count} entries of your time from {start} to {end} have not been submitted yet. Check them and submit the week so that {tenant} can approve it.",
+      "weekButton": "Open my time",
+      "weekSubject": "{tenant}: Your time for last week has not been submitted"
+    },
     "title": {
       "adminActionAlert": "Sensitive platform action",
       "cloudImportDone": "File import finished",
@@ -1146,6 +1153,7 @@
       "submissionWithdrawn": "Submission withdrawn",
       "subprocessorsChanged": "Change to the engaged service providers",
       "test": "Test email",
+      "timeWeek": "Week not submitted yet",
       "todosNew": "New to-dos for you"
     },
     "todo": {

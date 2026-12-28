@@ -867,7 +867,7 @@ def _projects(db, world: World, people) -> None:
     for task in PROJECT_LINKS["todos"]:
         for todo in db.scalars(select(ProtocolTodo).where(ProtocolTodo.tenant_id == world.tenant_id, ProtocolTodo.task == task)):
             todo.project_id = camp.id
-            # Meilenstein der Akte (1.19, Migration 2450): genau einer im Lager
+            # Meilenstein der Akte (1.19, Migration 2470): genau einer im Lager
             todo.is_milestone = task == PROJECT_MILESTONE
     db.flush()
     world.ids.update({"project_camp": str(camp.public_id), "project_secret": str(secret.public_id),

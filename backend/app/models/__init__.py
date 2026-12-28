@@ -440,7 +440,7 @@ from app.models.partner_entities import BusinessPartner, BusinessPartnerExternal
 __all__ += ["BusinessPartner", "BusinessPartnerExternalLink", "BusinessPartnerRole", "PartnerPayerLink"]
 
 
-from app.models.project_entities import Project, ProjectNote, ProjectType  # noqa: E402 - Projekt-Kern 2000, Notizen 2450
+from app.models.project_entities import Project, ProjectNote, ProjectType  # noqa: E402 - Projekt-Kern 2000, Notizen 2470
 from app.models.supplier_invoice_entities import SupplierInvoice, SupplierInvoiceLine, SupplierInvoicePayment  # noqa: E402 - Lieferantenrechnungen, Migration 2100
 
 __all__ += ["Project", "ProjectNote", "ProjectType"]

@@ -287,7 +287,7 @@ def collect(
 
     data["projects"] = project_person_rows(db, tenant_id, pid)
 
-    # Eigene Notizen in Projektakten (1.19, Migration 2450): Zeitpunkt, Projekt, Text
+    # Eigene Notizen in Projektakten (1.19, Migration 2470): Zeitpunkt, Projekt, Text
     from app.services.project_service import note_person_rows
 
     data["project_notes"] = note_person_rows(db, tenant_id, pid)

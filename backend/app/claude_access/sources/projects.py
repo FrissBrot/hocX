@@ -156,7 +156,7 @@ class Linked:
     title: str
     day: date | None
     status: str | None = None
-    # Pendenz als Meilenstein markiert (1.19, Migration 2450)
+    # Pendenz als Meilenstein markiert (1.19, Migration 2470)
     milestone: bool = False
 
 

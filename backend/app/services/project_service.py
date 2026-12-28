@@ -612,7 +612,7 @@ def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, rea
     eingefroren: Felder und Verknüpfungen erst nach dem Wiederöffnen änderbar."""
     ensure_can_edit(user, project)
     # Sperre vor dem Zählen offener Zeit: gleichzeitiges Erfassen (time_service sperrt das Projekt FOR SHARE) wartet
-    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2450)
+    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2470)
     from app.documents.locking import lock_row
 
     project = lock_row(db, project)
@@ -835,7 +835,7 @@ class LinkedItem:
     status: str | None = None
     classification: int | None = None
     writable: bool = False
-    # Pendenz als Meilenstein markiert (1.19, Migration 2450)
+    # Pendenz als Meilenstein markiert (1.19, Migration 2470)
     milestone: bool = False
 
 
@@ -972,7 +972,7 @@ def person_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any
 
 
 def note_person_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any]]:
-    """Für die Auskunft einer Person: Notizen, die sie in Projektakten geschrieben hat (Migration 2450)."""
+    """Für die Auskunft einer Person: Notizen, die sie in Projektakten geschrieben hat (Migration 2470)."""
     from app.models.project_entities import ProjectNote
 
     rows = db.execute(

@@ -146,6 +146,7 @@ export const HELP_TARGETS = {
   "settings.time": { kind: "setting", route: "/tenant-settings/time" },
   "time.settings.new_activity": { kind: "action", route: "/tenant-settings/time" },
   "time.settings.lock_month": { kind: "action", route: "/tenant-settings/time" },
+  "time.settings.capture": { kind: "action", route: "/tenant-settings/time" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

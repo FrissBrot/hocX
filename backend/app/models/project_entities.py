@@ -137,7 +137,7 @@ class Project(Base, ClassificationMixin):
 
 
 class ProjectNote(Base):
-    """Notiz der Projektakte (1.19, Migration 2450, Brief 66 «Verlauf»): Text, Verfasser, Zeitpunkt. Sicht wie das
+    """Notiz der Projektakte (1.19, Migration 2470, Brief 66 «Verlauf»): Text, Verfasser, Zeitpunkt. Sicht wie das
     Projekt; nicht für den Assistenten (freier Text wie Kundennotizen, Bau-Prüfung 2.6)."""
 
     __tablename__ = "project_note"
