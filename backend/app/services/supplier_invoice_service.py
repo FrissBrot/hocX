@@ -1059,6 +1059,7 @@ def reverse_payment(
                                         actor_user_id=actor_user_id, description=f"Storno {original_entry.description}",
                                         reversal_of_entry_id=original_entry.id, reversal_reason=(clean or "Storno")[:200])
     split_json = None
+    account_used = payment.finance_account_id  # Geldkonto der Gegen-Zeile (Prüflauf: alle ihre Buchungen auf diesem Konto)
     if reopen:
         money_after = money_now - (int(payment.amount_rappen) if payment.kind == "payment" else 0)
         reduced_after = reduced_now_all - (int(payment.amount_rappen) if payment.kind != "payment" else 0)
@@ -1082,9 +1083,11 @@ def reverse_payment(
             extra_parts=[-o for o in orig_parts], extra_vat=-orig_vat,
         )
         new_ids += corr_ids
+        if corr_ids and account_used is None:
+            account_used = account_id  # Minderung ohne eigene Buchung: die Neuaufteilung liegt auf dem letzten Geldkonto
     reversal_payment = SupplierInvoicePayment(
         tenant_id=invoice.tenant_id, invoice_id=invoice.id, amount_rappen=-int(payment.amount_rappen), paid_on=reverse_on,
-        source=payment.source, kind=payment.kind, finance_account_id=payment.finance_account_id, transaction_ids=new_ids,
+        source=payment.source, kind=payment.kind, finance_account_id=account_used, transaction_ids=new_ids,
         booked_split=split_json, reversed_payment_id=payment.id, ledger_entry_id=entry_id,
         vat_breakdown=red_groups, reduction_split=red_split,
         note=clean, created_by=actor_user_id,

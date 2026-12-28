@@ -311,9 +311,11 @@ def build_export(db: Session, order: PaymentOrder, *, mark_exported: bool = True
     return filename, xml
 
 
-def has_supplier_lines(db: Session, order: PaymentOrder) -> bool:
-    """Enthält der Auftrag Zeilen aus Lieferantenrechnungen (1.19 GP6)?"""
+def has_releasing_lines(db: Session, order: PaymentOrder) -> bool:
+    """Zeilen, deren Löschen etwas wieder zur Zahlung freigibt: Lieferantenrechnungen (1.19 GP6) und Rückzahlungen eines
+    Guthabens (1.19 Ü3, das Guthaben wird wieder offen)."""
     return db.scalar(
         select(func.count()).select_from(PaymentOrderLine).where(
-            PaymentOrderLine.order_id == order.id, PaymentOrderLine.supplier_invoice_id.is_not(None))
+            PaymentOrderLine.order_id == order.id,
+            (PaymentOrderLine.supplier_invoice_id.is_not(None)) | (PaymentOrderLine.credit_balance_id.is_not(None)))
     ) > 0
