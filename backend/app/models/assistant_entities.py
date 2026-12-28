@@ -137,7 +137,7 @@ class AssistantQuestion(Base):
         ),
         CheckConstraint(
             "outcome IN ('answered', 'no_source', 'refused', 'greeting', 'data_later', 'error', 'data_off', 'data_unfinished', "
-            "'cancelled')",
+            "'cancelled', 'clarify')",
             name="ck_assistant_question_outcome",
         ),
         CheckConstraint("feedback IS NULL OR feedback IN (-1, 1)", name="ck_assistant_question_feedback"),
@@ -149,6 +149,7 @@ class AssistantQuestion(Base):
         CheckConstraint("stage IS NULL OR stage IN ('S', 'M', 'L', 'I')", name="ck_assistant_question_stage"),
         CheckConstraint("tool_calls BETWEEN 0 AND 100", name="ck_assistant_question_tool_calls"),
         CheckConstraint("placeholders IS NULL OR jsonb_typeof(placeholders) = 'object'", name="ck_assistant_question_placeholders"),
+        CheckConstraint("topic IS NULL OR topic ~ '^[a-z][a-z_]{0,31}$'", name="ck_assistant_question_topic"),
         Index("idx_assistant_question_tenant_at", "tenant_id", "at"),
         Index("idx_assistant_question_user", "user_id"),
         Index("idx_assistant_question_at", "at"),
@@ -176,6 +177,8 @@ class AssistantQuestion(Base):
     tool_calls: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     confidential: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     placeholders: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
+    # 1.20 (Q4, Entscheid A11 b): fester Themen-Code je Frage (Gruppe der Einordnung bzw. Pfad), nie Text der Frage
+    topic: Mapped[str | None] = mapped_column(Text)
 
 
 class AssistantUsageMonth(Base):

@@ -353,7 +353,10 @@
       "files": "Sucht in Dateien …",
       "lists": "Liest Listen …",
       "stats": "Zählt nach …",
-      "other": "Sucht in euren Daten …"
+      "other": "Sucht in euren Daten …",
+      "submissions": "Liest den Stand der Abgaben …",
+      "settings": "Liest dein Konto …",
+      "search": "Sucht in allen Bereichen …"
     },
     "toolCount": {
       "todos": "Liest Pendenzen ({count, number})",
@@ -362,7 +365,10 @@
       "files": "Sucht in Dateien ({count, number})",
       "lists": "Liest Listen ({count, number})",
       "stats": "Zählt nach ({count, number})",
-      "other": "Sucht in euren Daten ({count, number})"
+      "other": "Sucht in euren Daten ({count, number})",
+      "submissions": "Liest den Stand der Abgaben ({count, number})",
+      "settings": "Liest dein Konto ({count, number})",
+      "search": "Sucht in allen Bereichen ({count, number})"
     }
   },
   "areas": {
@@ -372,13 +378,20 @@
     "files": "Datei",
     "lists": "Liste",
     "stats": "Statistik",
-    "projects": "Projekt"
+    "projects": "Projekt",
+    "submission_status": "Abgabe",
+    "account": "Einstellungen"
   },
   "numbers": {
     "title": {
       "todo_stats": "Pendenzen in Zahlen",
       "attendance_stats": "Anwesenheit in Zahlen",
-      "stats_overview": "Übersicht in Zahlen"
+      "stats_overview": "Übersicht in Zahlen",
+      "event_stats": "Termine in Zahlen",
+      "attendance_by_person": "Anwesenheit je Person",
+      "my_obligations": "Meine Aufgaben in Zahlen",
+      "my_account": "Konto und Organisation",
+      "submissions_status": "Abgaben in Zahlen"
     },
     "stand": "Stand {date}",
     "percent": "{value} %",
@@ -404,7 +417,34 @@
     "total": "Total",
     "protokolle": "Protokolle",
     "quote_zugesagt_prozent": "Zusagequote",
-    "quote_anwesend_prozent": "Anwesenheitsquote"
+    "quote_anwesend_prozent": "Anwesenheitsquote",
+    "abgesagt": "Abgesagt",
+    "durchgefuehrt_oder_geplant": "Durchgeführt oder geplant",
+    "personen": "Personen",
+    "abgaben": "Abgaben",
+    "abgaben_offen": "Offene Abgaben",
+    "sammelpendenzen": "Sammelpendenzen",
+    "pendenzen": "Pendenzen",
+    "einladungen_offen": "Einladungen ohne Antwort",
+    "elemente": "Elemente",
+    "eingegangen": "Eingegangen",
+    "abgeschlossen": "Abgeschlossen",
+    "personen_offen": "Personen noch offen",
+    "kontingent_fragen_monat": "Fragen pro Monat",
+    "kontingent_fragen_verbleibend": "Fragen verbleibend",
+    "speicher_belegt_mb": "Speicher belegt (MB)",
+    "speicher_limit_mb": "Speicher verfügbar (MB)",
+    "personen_mit_login": "Personen mit Login",
+    "zugangslinks_aktiv": "Aktive Zugangslinks",
+    "ohne_zustaendige": "Ohne Zuständige",
+    "treffer": "Treffer",
+    "summe": "Summe",
+    "eintraege": "Einträge",
+    "compare": {
+      "vorher": "{label} vorher",
+      "differenz": "{label}: Differenz",
+      "veraenderung_prozent": "{label}: Veränderung"
+    }
   },
   "offer": {
     "title": "Mit vertraulichen Inhalten fragen?",
@@ -595,5 +635,71 @@
         "action": "{count, plural, one {# Eintrag löschen} other {# Einträge löschen}}"
       }
     }
-  }
+  },
+  "listCard": {
+    "title": {
+      "todos_list": "Pendenzen",
+      "events_list": "Termine",
+      "my_obligations": "Meine Aufgaben",
+      "submissions_status": "Abgaben",
+      "projects_list": "Projekte",
+      "search_all": "Treffer in allen Bereichen",
+      "files_search": "Dateien",
+      "file_text_search": "Dateien",
+      "protocols_list": "Protokolle",
+      "protocol_search": "Fundstellen in Protokollen"
+    },
+    "titleOther": "Liste",
+    "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "more": "{shown, number} von {total, number} angezeigt",
+    "openAll": "Alle in hocX anzeigen"
+  },
+  "myWeek": {
+    "title": "Meine Woche",
+    "range": "{from} bis {to}",
+    "empty": "Diese Woche steht für dich nichts an.",
+    "group": {
+      "todos": "Pendenzen",
+      "submissions": "Abgaben",
+      "invites": "Noch zu beantworten",
+      "events": "Deine Termine"
+    },
+    "submission": "{title} ({count, number})",
+    "overdue": "überfällig seit {date}",
+    "free": "Von hocX zusammengestellt, ohne KI-Anbieter. Zählt nicht als Frage.",
+    "load": "Meine Woche anzeigen"
+  },
+  "clarify": {
+    "label": "Meinst du …",
+    "text": "Ich bin nicht sicher, worum es geht. Wähle einen Bereich – das kostet nichts.",
+    "group": {
+      "todos": "Pendenzen",
+      "events": "Termine",
+      "protocols": "Protokolle",
+      "files": "Dateien",
+      "lists": "Listen",
+      "help": "Bedienung von hocX"
+    }
+  },
+  "followUps": {
+    "label": "Weiterfragen",
+    "code": {
+      "only_mine": "Nur meine",
+      "overdue": "Welche sind überfällig?",
+      "list_overdue": "Welche Pendenzen sind überfällig?",
+      "per_person": "Wer hat am meisten offene Pendenzen?",
+      "next_two_weeks": "Was läuft in den nächsten 2 Wochen?",
+      "only_mine_events": "An welchen Terminen bin ich dabei?",
+      "who_attends": "Wer hat zugesagt?",
+      "this_week": "Was muss ich diese Woche erledigen?",
+      "open_invites": "Wo muss ich mich noch an- oder abmelden?",
+      "compare_last_year": "Und im Vergleich zum Vorjahr?",
+      "who_missing": "Wer hat noch nicht abgegeben?",
+      "summarize_last": "Fasse die letzte Sitzung zusammen.",
+      "related_todos": "Welche Pendenzen gibt es dazu?",
+      "which_lists": "Welche Listen gibt es?",
+      "project_open": "Was ist im Projekt noch offen?"
+    }
+  },
+  "personOpen": "{name} öffnen"
 }

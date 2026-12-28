@@ -20,9 +20,11 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 
 # Themen mit Datenfragen (Reihenfolge der Anzeige). ``lists``/``stats`` hängen an Protokollen bzw. Terminen.
-DATA_TOPICS = ("todos", "protocols", "events", "files", "lists", "stats", "people", "projects", "finance", "access")
+# 1.20: «submissions» (Abgaben-Stand ohne Inhalte, N4) und «settings» (eigenes Konto/Organisation, N8) haben Werkzeuge
+DATA_TOPICS = ("todos", "protocols", "events", "files", "lists", "stats", "people", "projects", "finance", "access",
+               "submissions", "settings")
 # Themen ohne Werkzeug im Assistenten (fest): bewusst draussen oder noch nicht gebaut
-NO_TOOL_TOPICS = ("photos", "submissions", "finance_items", "settings")
+NO_TOOL_TOPICS = ("photos", "finance_items")
 # Gründe (feste Codes, übersetzt im Frontend: assistant.capabilities.reason.*)
 NOT_YET = "not_yet"
 ORG_OFF = "org_off"
@@ -92,6 +94,10 @@ def overview(db: Session, user: CurrentUser, platform=None, access=None) -> dict
             add(topic, "projects" in areas, NO_PERMISSION)
         elif topic == "access":
             add(topic, "access" in areas, ADMIN_ONLY)
+        elif topic == "submissions":
+            add(topic, "submission_status" in areas, NO_PERMISSION)
+        elif topic == "settings":
+            add(topic, "account" in areas, NO_PERMISSION)
         else:  # pragma: no cover - feste Liste
             add(topic, topic in areas or user.can(AREA_PERMISSION.get(topic, P.MEETINGS_READ)), NO_PERMISSION)
     unavailable += [{"topic": topic, "reason": NOT_YET} for topic in NO_TOOL_TOPICS]

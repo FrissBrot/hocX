@@ -52,7 +52,9 @@ def test_data_no_source_explains_where_it_searched(db, areas, fake_provider):  #
     assert result.kind == "data_no_source", result
     assert result.explain["searched"] == ["events"]
     reasons = {item["topic"]: item["reason"] for item in result.explain["unavailable"]}
-    assert reasons["photos"] == capabilities.NOT_YET and reasons["submissions"] == capabilities.NOT_YET
+    assert reasons["photos"] == capabilities.NOT_YET and reasons["finance_items"] == capabilities.NOT_YET
+    # 1.20 (N4): Abgaben-Stand hat ein Werkzeug - nie mehr «kann ich noch nicht» (ohne Leserecht «kein Recht»)
+    assert reasons.get("submissions") in (None, capabilities.NO_PERMISSION)
     assert result.suggestions == []
     assert result.charged == 0
 
