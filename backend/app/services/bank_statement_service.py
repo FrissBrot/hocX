@@ -705,6 +705,9 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
     booked = 0
     for line in lines:
         suggestion = line.suggestion or {}
+        on = line.value_date or line.booking_date
+        if on is not None and fiscal_year_service.closed_year_for(db, line.book_id, on) is not None:
+            continue  # Valuta im abgeschlossenen Jahr: nie automatisch, die Zeile bleibt Vorschlag (sonst scheitert der Import)
         if suggestion.get("confidence") == "exact" and suggestion.get("type") == "supplier_payment":
             # Lieferantenzahlung (1.19 GP6): nur der eindeutige Treffer, im Buch des Geldkontos, unter Zeilensperre neu geprüft
             from app.models.supplier_invoice_entities import SupplierInvoice

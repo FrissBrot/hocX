@@ -419,6 +419,8 @@
     "attendanceGroup": "Amendes de présence"
   },
   "errors": {
+    "date_before_issue": "La date est antérieure à la date de la facture.",
+    "date_in_future": "La date est dans le futur.",
     "fine_transaction": "Cette écriture appartient à une amende encaissée. Rouvrez l’amende sous « Amendes » au lieu de modifier l’écriture.",
     "todo_fine_transaction": "Cette écriture appartient à une amende de tâche encaissée. Rouvrez l’amende sous « Amendes » au lieu de modifier l’écriture.",
     "protocol_finalized": "Cette écriture appartient à un procès-verbal clôturé et ne peut plus être modifiée. Saisissez une contre-écriture pour corriger.",
@@ -2679,6 +2681,7 @@
     "deleteFailed": "Échec de la suppression",
     "deleted": "Supprimé",
     "deleteLineConfirm": "Retirer ce paiement ?",
+    "confirmNotExecuted": "Cet ordre a déjà été téléchargé. Le supprimer libère à nouveau les factures fournisseurs ou avoirs pour le paiement. Ne le supprimez que si le fichier n’a certainement pas été exécuté à la banque, sinon le paiement sera effectué deux fois.",
     "lineSaved": "Paiement enregistré",
     "helpTopic": "Ordres de paiement et pain.001",
     "help": "Composez des paiements sortants et téléchargez-les sous forme de fichier pain.001 (ISO 20022) à téléverser dans votre e-banking. hocX n'envoie rien directement à la banque.",

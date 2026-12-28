@@ -23,6 +23,7 @@ import { defaultColumn, defaultRow, moveItem, nextColumnId, nextRowId, type Bloc
 import { EventFilterEditor } from "./event-filter-editor";
 import { RowInspector, rowTypeLabel, type RowInspectorData } from "./row-inspector";
 import { Select } from "@/components/ui/select";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 type AutoSourceType = "participants" | "events" | "list";
 type Selection = { kind: "row"; id: string } | { kind: "column"; id: string };
@@ -134,7 +135,7 @@ export function RowDesigner({
         setPreview(data.participants.filter(isParticipantSelectable).map((participant) => ({ id: participant.id, title: participant.display_name })));
       } else if (autoSource === "events") {
         // Gleiche Regeln wie im Protokoll; die Vorschau bezieht Zeitraum/Zyklus aufs heutige Datum.
-        const today = new Date().toISOString().slice(0, 10);
+        const today = swissDateToday();
         const resolveCycle = (configId: string | null) => cycleConfigs.find((config) => config.id === configId) ?? null;
         setPreview(applyEventFilter(data.events, autoEventFilter, { protocolDate: today, resolveCycle }).map((event) => ({ id: event.id, title: event.title })));
       } else if (autoSource === "list") {

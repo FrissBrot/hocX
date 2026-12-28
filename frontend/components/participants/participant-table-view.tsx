@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/utils/format";
 import { columnLabel, filterKindFor } from "@/lib/participants/table-columns";
 import { ParticipantExportDialog } from "@/components/participants/participant-export-dialog";
 import type { ParticipantTable, TableColumnInfo, TableFilterSpec, TableRow } from "@/types/api";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 type FilterState = Record<string, { op?: "has" | "empty"; value?: string; from?: string; to?: string; contains?: string }>;
 
@@ -174,7 +175,7 @@ export function ParticipantTableView({ statusFilter }: { statusFilter: "all" | "
         </label>
         <label className="field-inline">
           <span className="field-label">{t("table.asOf")}</span>
-          <Select value={asOf === null ? "today" : "date"} onChange={(event) => setAsOf(event.target.value === "today" ? null : (asOf ?? new Date().toISOString().slice(0, 10)))}>
+          <Select value={asOf === null ? "today" : "date"} onChange={(event) => setAsOf(event.target.value === "today" ? null : (asOf ?? swissDateToday()))}>
             <option value="today">{t("table.asOfToday")}</option>
             <option value="date">{t("table.asOfDate")}</option>
           </Select>

@@ -79,8 +79,14 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
 # Jahres-/Datumsangaben oder Richtungswörter. «Summe Mitgliederbeiträge März», «Vortrag Dr. Müller», «Übertrag auf
 # Sparkonto» oder «Report Druckerei» sind echte Buchungen (Finanz-Review F3).
 _TAIL = r"(?: (?:per|aus|vom|am|au|du|al|des|der|vorjahr|vorjahres|vorperiode|neu|alt|einnahmen|ausgaben|jahr|kasse|" \
-        r"recettes|depenses|entrate|uscite|income|expenses|\d[\d ]*))*"
+        r"recettes|depenses|entrate|uscite|income|expenses|\d[\d ]*|" \
+        r"seite|page|pagina|chf|fr|eur|q[1-4]|" \
+        r"januar|februar|marz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember|" \
+        r"janvier|fevrier|mars|avril|juin|juillet|aout|septembre|octobre|novembre|decembre|" \
+        r"gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|dicembre|" \
+        r"january|february|march|may|june|july|october|december))*"
 _SUM_RE = re.compile(r"^(?:total|totale|totaux|summe|summen|zwischensumme|zwischentotal|gesamt|gesamttotal|somma|sum|"
+                     r"monatstotal|monatssumme|seitentotal|jahrestotal|quartalstotal|"
                      r"ergebnis|gewinn|verlust|mehreinnahmen|mehrausgaben|jahresergebnis|resultat|risultato)" + _TAIL + "$")
 _CARRY_RE = re.compile(r"^(?:saldovortrag|saldo vortrag|saldo vorjahr|saldo|vortrag|ubertrag|uebertrag|anfangssaldo|anfangsbestand|"
                        r"endsaldo|schlusssaldo|eroffnungssaldo|eroeffnungssaldo|eroffnungsbestand|kassenbestand|kassabestand|"
@@ -224,8 +230,8 @@ def parse_date(value: str, fmt: str, *, xlsx: bool = False, today: date | None =
     parsed = csv_statement.parse_date(text, fmt, min_year=MIN_YEAR)
     if parsed is None and fmt != "yyyy-mm-dd":
         parsed = csv_statement.parse_date(text, "yyyy-mm-dd", min_year=MIN_YEAR)
-    if parsed is None and fmt not in ("dd.mm.yyyy", "dd.mm.yy") and "." in text:
-        # Gemischte Excel-Spalte (ISO-Datumszellen und getippte «01.03.2019»): TT.MM.JJJJ ist eindeutig
+    if parsed is None and fmt != "dd.mm.yyyy" and "." in text:
+        # Gemischte Spalte (ISO-Datumszellen bzw. TT.MM.JJ und getippte «01.03.2019»): TT.MM.JJJJ ist eindeutig
         parsed = csv_statement.parse_date(text, "dd.mm.yyyy", min_year=MIN_YEAR)
     if parsed is None and xlsx:
         parsed = _excel_serial(text)
@@ -276,7 +282,8 @@ def _cell(row: list[str], headers: list[str], column: str | None) -> str:
 
 
 def _classify(row: ArchiveRow) -> None:
-    for value in (row.text, row.category):
+    # Auch die Datums- (nur wenn kein Datum lesbar) und die Belegspalte: «Total» steht in Kassenbüchern oft dort
+    for value in (row.text, row.category, row.date_raw if row.entry_date is None else "", row.receipt):
         folded = fold(value)
         if not folded:
             continue

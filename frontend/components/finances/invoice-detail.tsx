@@ -20,11 +20,13 @@ import { useToast } from "@/contexts/toast-context";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils/format";
 import type { FinanceAccount, InvoiceRead } from "@/types/api";
+import { isDueDatePassed } from "@/lib/invoices/overdue";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 type ActionModal = "none" | "pay" | "credit" | "cancel" | "block";
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 /**
@@ -92,7 +94,7 @@ export function InvoiceDetail({
   // Als Verlust ausgebucht (1.19): netto ausgebuchter Betrag (Rechnung + Gebühren), nicht «bezahlt»
   const writtenOff = invoice.payments.filter((p) => p.source === "write_off").reduce((sum, p) => sum + p.amount_rappen + (p.fee_rappen ?? 0), 0);
   const canWaive = (status === "issued" || status === "partially_paid") && feesOpen > 0;
-  const pastDue = invoice.due_date ? invoice.due_date < todayIso() : false;
+  const pastDue = isDueDatePassed(invoice.due_date);
   const overdue = !!invoice.due_date && openPositive && (status === "issued" || status === "partially_paid") && pastDue;
 
   useEffect(() => {
@@ -633,7 +635,7 @@ export function InvoiceDetail({
           </label>
           <label className="field-stack">
             <span className="field-label">{t("invoices.creditDate")}</span>
-            <DateInput value={creditDate} onChange={setCreditDate} max={todayIso()} />
+            <DateInput value={creditDate} onChange={setCreditDate} min={invoice.issue_date ?? undefined} max={todayIso()} />
           </label>
           <label className="field-stack">
             <span className="field-label">{t("invoices.reason")}</span>

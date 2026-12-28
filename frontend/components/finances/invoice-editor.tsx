@@ -30,6 +30,7 @@ import type {
   LedgerAccountChart,
   LedgerAccountNode,
 } from "@/types/api";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 // «partner» (1.19 GP3/P8): Rechnung an einen Geschäftspartner (z. B. Kunde des Projekts) - Empfänger fest, nur lesen
 type RecipientMode = "member" | "third_party" | "partner";
@@ -43,7 +44,7 @@ function toRappen(input: string): number | null {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 /** ISO-Datum um Tage verschieben (reine Anzeige, UTC-stabil). */
