@@ -172,7 +172,9 @@
     "too_long": "Le texte est trop long.",
     "too_many_rows": "Trop de saisies pour cette sélection (au plus {max}). Choisis une période plus courte.",
     "unknown_field": "Indication non valable.",
-    "description_required": "Saisis un texte – ton organisation exige un texte pour chaque saisie."
+    "description_required": "Saisis un texte – ton organisation exige un texte pour chaque saisie.",
+    "income_account_not_found": "Compte de produits introuvable.",
+    "income_account_invalid": "Ce compte n’est pas un compte de produits pour les lignes de facture."
   },
   "tabs": {
     "mine": "Mon temps",
@@ -293,7 +295,13 @@
     "textRequired": "Texte obligatoire",
     "textRequiredHelp": "Chaque saisie doit avoir un texte. S’applique dès le prochain enregistrement ou la prochaine soumission, aussi aux saisies existantes sans texte.",
     "weekReminder": "Rappel si la semaine n’est pas soumise",
-    "weekReminderHelp": "Le lundi à 07:00 pour la semaine précédente, aux personnes ayant des saisies en brouillon ou refusées. Chaque personne choisit comment elle est rappelée (dans hocX, par e-mail) dans ses notifications."
+    "weekReminderHelp": "Le lundi à 07:00 pour la semaine précédente, aux personnes ayant des saisies en brouillon ou refusées. Chaque personne choisit comment elle est rappelée (dans hocX, par e-mail) dans ses notifications.",
+    "colIncomeAccount": "Compte de produits",
+    "accountDefault": "Compte choisi à la facturation",
+    "incomeAccount": "Compte de produits",
+    "incomeAccountHelp": "La ligne de facture de cette activité est comptabilisée sur ce compte. Sans choix, le compte choisi lors de la facturation s’applique. Un compte ne vaut que pour son livre.",
+    "incomeAccountReadOnly": "Compte de produits : {account}",
+    "accountSet": "Compte propre défini"
   },
   "reports": {
     "title": "Évaluation",

@@ -172,7 +172,9 @@
     "too_long": "Der Text ist zu lang.",
     "too_many_rows": "Zu viele Einträge für diese Auswahl (höchstens {max}). Wähle einen kürzeren Zeitraum.",
     "unknown_field": "Ungültige Angabe.",
-    "description_required": "Bitte einen Text eingeben – deine Organisation verlangt zu jedem Eintrag einen Text."
+    "description_required": "Bitte einen Text eingeben – deine Organisation verlangt zu jedem Eintrag einen Text.",
+    "income_account_not_found": "Ertragskonto nicht gefunden.",
+    "income_account_invalid": "Dieses Konto ist kein Ertragskonto für Rechnungszeilen."
   },
   "tabs": {
     "mine": "Meine Zeit",
@@ -293,7 +295,13 @@
     "textRequired": "Text ist Pflicht",
     "textRequiredHelp": "Jeder Eintrag braucht einen Text. Gilt ab dem nächsten Speichern oder Einreichen, auch für bestehende Einträge ohne Text.",
     "weekReminder": "Erinnerung, wenn die Woche nicht eingereicht ist",
-    "weekReminderHelp": "Am Montag um 07:00 für die Vorwoche, an Personen mit Einträgen im Entwurf oder zurückgewiesen. Wie sie erinnert werden (in hocX, per E-Mail), wählt jede Person in ihren Benachrichtigungen."
+    "weekReminderHelp": "Am Montag um 07:00 für die Vorwoche, an Personen mit Einträgen im Entwurf oder zurückgewiesen. Wie sie erinnert werden (in hocX, per E-Mail), wählt jede Person in ihren Benachrichtigungen.",
+    "colIncomeAccount": "Ertragskonto",
+    "accountDefault": "Konto der Verrechnung",
+    "incomeAccount": "Ertragskonto",
+    "incomeAccountHelp": "Auf dieses Konto bucht die Rechnungszeile dieser Tätigkeit. Ohne Wahl gilt das Konto, das beim Verrechnen gewählt wird. Ein Konto gilt nur für sein Buch.",
+    "incomeAccountReadOnly": "Ertragskonto: {account}",
+    "accountSet": "Eigenes Konto hinterlegt"
   },
   "reports": {
     "title": "Auswertung",

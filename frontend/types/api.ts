@@ -6504,7 +6504,7 @@ export type ProjectBillingPreview = {
   preview_hash: string;
   recipient_name: string;
   recipient_has_address: boolean;
-  lines: { description: string; source: "time" | "charge" | null; quantity_hundredths: number; unit_rappen: number; amount_rappen: number; vat_code: string | null; vat_rate_bp: number | null; minutes: number | null; entries: number }[];
+  lines: { description: string; source: "time" | "charge" | null; quantity_hundredths: number; unit_rappen: number; amount_rappen: number; vat_code: string | null; vat_rate_bp: number | null; minutes: number | null; entries: number; income_account_id?: string | null; income_account_source?: "activity" | "billing" | null }[];
   net_rappen: number;
   vat_rappen: number | null;
   vat_breakdown: { rate_bp: number | null; net_rappen: number; vat_rappen: number }[] | null;
@@ -6530,6 +6530,9 @@ export type ProjectBillingSummary = {
   charges_open_rappen: number;
   in_draft_rappen: number;
   billed_rappen: number;
+  /** Davon aus Rechnungen, die nach der Aufbewahrungsfrist gelöscht sind (Betrag aus der Verrechnung) */
+  billed_retained_rappen?: number;
+  retained_lines?: number;
   activities: {
     activity_id: string;
     activity_name: string;

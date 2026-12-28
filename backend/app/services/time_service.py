@@ -200,6 +200,9 @@ def _apply_activity(row: ActivityType, values: dict[str, Any]) -> list[str]:
             clean[key] = bool(raw)
         elif key == "rate_rappen":
             clean[key] = _rate("rate_rappen", raw)
+        elif key == "income_account_id":
+            # schon aufgelöst und geprüft (_resolve_account): interne ID oder None (= Konto der Verrechnung)
+            clean[key] = raw
         elif key == "sort_index":
             value = 0 if raw is None else raw
             if type(value) is not int or not 0 <= value <= 10000:
@@ -211,6 +214,37 @@ def _apply_activity(row: ActivityType, values: dict[str, Any]) -> list[str]:
     for key in changed:
         setattr(row, key, clean[key])
     return changed
+
+
+def _fixed_account_keys() -> tuple[str, ...]:
+    """Feste Ertragskonten, die nie eine Position buchen (= invoice_service._resolve_income_account)."""
+    from app.services.invoice_service import FEE_ACCOUNT_TEMPLATE_KEY
+    from app.services.invoice_vat_service import ROUNDING_ACCOUNT_TEMPLATE_KEY
+
+    return (ROUNDING_ACCOUNT_TEMPLATE_KEY, FEE_ACCOUNT_TEMPLATE_KEY)
+
+
+def _resolve_account(db: Session, tenant_id: int, values: dict[str, Any], *, current: int | None = None) -> dict[str, Any]:
+    """``income_account_id`` (öffentliche ID oder None) → interne ID. Nur Ertrags-/Durchlaufkonten des Mandanten,
+    keine Gruppe, nicht archiviert, nicht «Rundungsdifferenzen»/«Mahngebühren» - dieselben Regeln wie eine
+    Rechnungsposition (die Datenbank prüft es zusätzlich, Migration 2440). Fremd/unbekannt: dieselbe 404."""
+    if "income_account_id" not in values:
+        return values
+    raw = values["income_account_id"]
+    if raw is None:
+        return values
+    from app.models.entities import LedgerAccount
+
+    account = public_id_service.get_by_public_id(db, LedgerAccount, raw, tenant_id=tenant_id)
+    if account is None:
+        raise TimeError("income_account_not_found", field="income_account_id", status=404)
+    if current is not None and account.id == current:
+        # Unverändert (die Oberfläche sendet das Feld immer mit): ein inzwischen archiviertes Konto sperrt das Ändern
+        # von Name oder Satz nicht - die Verrechnung lehnt es weiterhin ab (Finanz-Review S4)
+        return {**values, "income_account_id": account.id}
+    if account.kind not in ("income", "clearing") or account.is_group or account.is_archived or account.template_key in _fixed_account_keys():
+        raise TimeError("income_account_invalid", field="income_account_id")
+    return {**values, "income_account_id": account.id}
 
 
 def _name_taken(db: Session, tenant_id: int, name: str, own_id: int | None) -> bool:
@@ -225,21 +259,22 @@ def create_activity(db: Session, user: CurrentUser, values: dict[str, Any]) -> A
     if "name" not in values:
         raise TimeError("required", field="name")
     row = ActivityType(tenant_id=user.current_tenant_id, created_by=user.user_id, updated_by=user.user_id, rate_rappen=0,
-                       billable_default=True, sort_index=0)
-    _apply_activity(row, values)
+                       billable_default=True, sort_index=0, income_account_id=None)
+    _apply_activity(row, _resolve_account(db, user.current_tenant_id, values))
     if _name_taken(db, row.tenant_id, row.name, None):
         raise TimeError("name_taken", field="name", status=409)
     db.add(row)
     db.flush()
     _audit(db, "activity_type.created", user, tenant_id=row.tenant_id, entity_type="activity_type", entity_id=row.id,
-           details={"rate_rappen": row.rate_rappen})
+           details={"rate_rappen": row.rate_rappen, "income_account_id": row.income_account_id})
     return row
 
 
 def update_activity(db: Session, user: CurrentUser, row: ActivityType, *, values: dict[str, Any], lock_version: int | None) -> list[str]:
     _check_version(row, lock_version)
     previous_rate = row.rate_rappen
-    changed = _apply_activity(row, values)
+    previous_account = row.income_account_id
+    changed = _apply_activity(row, _resolve_account(db, row.tenant_id, values, current=row.income_account_id))
     if "name" in changed and _name_taken(db, row.tenant_id, row.name, row.id):
         raise TimeError("name_taken", field="name", status=409)
     if changed:
@@ -250,6 +285,9 @@ def update_activity(db: Session, user: CurrentUser, row: ActivityType, *, values
         if "rate_rappen" in changed:
             details["rate_from"] = previous_rate
             details["rate_to"] = row.rate_rappen
+        if "income_account_id" in changed:
+            details["income_account_from"] = previous_account
+            details["income_account_to"] = row.income_account_id
         _audit(db, "activity_type.updated", user, tenant_id=row.tenant_id, entity_type="activity_type", entity_id=row.id, details=details)
     return changed
 

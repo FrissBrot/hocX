@@ -283,6 +283,8 @@ class Built:
     minutes_recorded: int = 0
     minutes_billed: int = 0
     extras: dict = field(default_factory=dict)
+    # Ertragskonto je Zeile (öffentliche ID) und Herkunft: «activity» (Konto der Tätigkeit) oder «billing» (gewählt)
+    line_accounts: list[tuple[uuid.UUID, str]] = field(default_factory=list)
 
 
 def _partner(db: Session, project: Project) -> BusinessPartner:
@@ -342,6 +344,25 @@ def _load(db: Session, project: Project, request: BillingRequest, *, lock: bool)
     return entries, charges
 
 
+def activity_accounts(db: Session, tenant_id: int, book_id: int, activities: dict[int, ActivityType]) -> dict[int, uuid.UUID]:
+    """Ertragskonto je Tätigkeit, das in diesem Buch gilt (Migration 2440). Ein Konto eines anderen Buchs gilt hier
+    nicht (Konten gehören zu einem Buch): die Zeile bucht dann auf das Konto der Verrechnung. Ein archiviertes oder
+    ungültiges Konto im selben Buch wird NICHT still ersetzt - der Entwurf prüft es (``income_account_invalid``)."""
+    from app.models.entities import LedgerAccount
+
+    ids = {row.income_account_id for row in activities.values() if row.income_account_id is not None}
+    if not ids:
+        return {}
+    accounts = {row.id: row for row in db.scalars(select(LedgerAccount).where(LedgerAccount.tenant_id == tenant_id,
+                                                                           LedgerAccount.id.in_(sorted(ids))))}
+    result: dict[int, uuid.UUID] = {}
+    for activity_id, activity in activities.items():
+        account = accounts.get(activity.income_account_id) if activity.income_account_id is not None else None
+        if account is not None and account.book_id == book_id:
+            result[activity_id] = account.public_id
+    return result
+
+
 def _activity_order(activities: dict[int, ActivityType]) -> list[int]:
     return [row.id for row in sorted(activities.values(), key=lambda row: (row.sort_index, row.name.lower(), row.id))]
 
@@ -368,23 +389,31 @@ def build(db: Session, project: Project, request: BillingRequest, *, lock: bool 
     except (ValueError, ArithmeticError) as exc:
         raise BillingError("amount_invalid") from exc
     charge_by_id = {c.id: c for c in charges}
+    own_accounts = activity_accounts(db, project.tenant_id, book_id, activities)
     keys: list[uuid.UUID] = []
     inputs: list[dict] = []
+    line_accounts: list[tuple[uuid.UUID, str]] = []
     specs: dict[uuid.UUID, tuple[str, int, int]] = {}
     for line in lines:
         # Schlüssel der Zeile: zufällig (gleiche Vorschau ergibt denselben Fingerabdruck ohne Schlüssel)
         key = uuid.uuid4()
         keys.append(key)
+        account = request.income_account_id
+        account_source = "billing"
         if line.source == "time":
             description = activities[line.activity].name
             vat_code = request.vat_code
+            if line.activity in own_accounts:
+                # Ertragskonto der Tätigkeit (Migration 2440); ohne eigenes Konto im Buch: Konto der Verrechnung
+                account, account_source = own_accounts[line.activity], "activity"
         else:
             charge = charge_by_id[line.items[0]]
             description = charge.description
             # «ohne MWST» an der Position ausdrücklich (Finanz-Review P8 M2); leer = Satz der Verrechnung
             vat_code = None if charge.vat_code == VAT_NONE else (charge.vat_code or request.vat_code)
-        inputs.append({"description": description[:DESCRIPTION_MAX], "income_account_id": request.income_account_id,
+        inputs.append({"description": description[:DESCRIPTION_MAX], "income_account_id": account,
                        "event_id": None, "vat_code": vat_code, "billing_key": key})
+        line_accounts.append((account, account_source))
         specs[key] = (line.source, line.quantity_hundredths, line.unit_rappen)
     # Leistungsdatum (Art. 115 MWSTG, Finanz-Review P8 M1): ohne Angabe das späteste Datum der Leistungen; liegt ein
     # Satzwechsel zwischen frühester und spätester Leistung, eine Verrechnung je Satzperiode verlangen
@@ -409,12 +438,15 @@ def build(db: Session, project: Project, request: BillingRequest, *, lock: bool 
         "charges": sorted((str(c.public_id), int(c.lock_version), int(c.quantity_hundredths), int(c.unit_rappen), c.vat_code, c.billable)
                           for c in charges),
         "names": sorted((a.id, a.name) for a in activities.values()),
+        # Konto je Tätigkeit: eine Änderung zwischen Vorschau und Entwurf macht die Vorschau ungültig
+        "activity_accounts": sorted((activity_id, str(account)) for activity_id, account in own_accounts.items()),
         "account": str(request.income_account_id), "vat": request.vat_code, "message": request.message,
         "issue": request.draft_issue_date, "service": request.service_date, "timesheet": request.timesheet_mode,
     })
     return Built(project=project, partner=partner, book_id=book_id, entries=entries, charges=charges, lines=lines,
                  line_keys=keys, line_inputs=inputs, specs=specs, activities=activities, preview_hash=fingerprint,
-                 minutes_recorded=sum(int(e.minutes) for e in entries), minutes_billed=sum(int(e.rounded_minutes) for e in entries))
+                 minutes_recorded=sum(int(e.minutes) for e in entries), minutes_billed=sum(int(e.rounded_minutes) for e in entries),
+                 line_accounts=line_accounts)
 
 
 def _create_invoice(db: Session, user: CurrentUser, built: Built, request: BillingRequest) -> Invoice:
@@ -670,6 +702,28 @@ class Summary:
     billed_rappen: int
     activities: list[ActivitySummary]
     invoices: list[Invoice]
+    # Anteil an billed_rappen aus Rechnungen, die die Aufbewahrung gelöscht hat (E13), und Anzahl solcher Zeilen
+    billed_retained_rappen: int = 0
+    retained_lines: int = 0
+
+
+def retained_lines(db: Session, project: Project) -> list[tuple[uuid.UUID, str, int, int]]:
+    """Rechnungszeilen gelöschter Rechnungen (Aufbewahrung, ``billing_item.invoice_id`` NULL, Leistung aktiv): je
+    Zeile (``line_key``) Quelle, Menge in Hundertsteln und Satz. Ein Entwurf wird nie so gelöscht (Leistungen werden
+    vorher freigegeben, Trigger HX006), ein Storno gibt frei (``released_at``) - beides zählt darum nicht."""
+    rows = db.execute(
+        select(BillingItem.line_key, BillingItem.source, BillingItem.unit_rappen, func.sum(BillingItem.quantity_hundredths))
+        .where(BillingItem.tenant_id == project.tenant_id, BillingItem.project_id == project.id, BillingItem.invoice_id.is_(None),
+               BillingItem.released_at.is_(None))
+        .group_by(BillingItem.line_key, BillingItem.source, BillingItem.unit_rappen)
+    ).all()
+    return [(key, source, int(quantity), int(unit)) for key, source, unit, quantity in rows]
+
+
+def retained_amount_rappen(lines: list[tuple[uuid.UUID, str, int, int]]) -> int:
+    """Betrag der Zeilen gelöschter Rechnungen: je Zeile Menge × Satz, kaufmännisch auf den Rappen - dieselbe Formel
+    wie die Rechnungszeile (``invoice_math.line_amount_rappen``, Invariante HX016), danach summiert."""
+    return sum(bm.invoice_math.line_amount_rappen(quantity, unit) for _key, _source, quantity, unit in lines)
 
 
 def summary(db: Session, project: Project) -> Summary:
@@ -714,7 +768,10 @@ def summary(db: Session, project: Project) -> Summary:
         .group_by(Invoice.status)
     ).all()
     in_draft = sum(int(amount) for status, amount in lines if status == "draft")
-    billed = sum(int(amount) for status, amount in lines if status not in ("draft", "cancelled"))
+    # E13: nach der Aufbewahrungs-Löschung fehlen die Rechnungszeilen - der Betrag kommt aus der Verrechnung
+    retained = retained_lines(db, project)
+    retained_rappen = retained_amount_rappen(retained)
+    billed = sum(int(amount) for status, amount in lines if status not in ("draft", "cancelled")) + retained_rappen
     invoices = list(db.scalars(select(Invoice).where(Invoice.tenant_id == project.tenant_id, Invoice.project_id == project.id)
                                .order_by(Invoice.issue_date.desc().nulls_first(), Invoice.id.desc()).limit(100)))
     ordered = sorted(per.values(), key=lambda g: (g.activity.sort_index, g.activity.name.lower(), g.activity.id))
@@ -725,7 +782,7 @@ def summary(db: Session, project: Project) -> Summary:
         minutes_billed=sum(g.minutes_billed for g in ordered), minutes_not_billable=sum(g.minutes_not_billable for g in ordered),
         zero_entries=zero, open_time_rappen=bm.open_amount_rappen(open_rows), charges_open=len(charges),
         charges_open_rappen=sum(int(c.amount_rappen) for c in charges), in_draft_rappen=in_draft, billed_rappen=billed,
-        activities=ordered, invoices=invoices,
+        activities=ordered, invoices=invoices, billed_retained_rappen=retained_rappen, retained_lines=len({key for key, *_ in retained}),
     )
 
 

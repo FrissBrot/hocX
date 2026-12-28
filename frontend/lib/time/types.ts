@@ -48,6 +48,10 @@ export type TimeActivity = {
   billable_default: boolean;
   /** Nur für Einrichtung und «Alle Zeiten ansehen» */
   rate_rappen: number | null;
+  /** Ertragskonto der Rechnungszeilen (nur Einrichtung/«Alle Zeiten»); null = Konto der Verrechnung */
+  income_account?: { id: string; number: string | null; name: string | null; book_id: string | null } | null;
+  /** Konto hinterlegt (auch ohne Leserecht Finanzen, dann ohne Einzelheiten) */
+  has_income_account?: boolean;
   sort_index: number;
   archived_at: string | null;
   lock_version: number;

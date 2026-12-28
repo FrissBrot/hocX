@@ -51,7 +51,12 @@ class TimeSettings(Base):
 
 class ActivityType(Base):
     __tablename__ = "activity_type"
-    __table_args__ = (UniqueConstraint("tenant_id", "id", name="uq_activity_type_tenant_id"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_activity_type_tenant_id"),
+        # Ertragskonto je Tätigkeit (Migration 2440): mandantenscharf, ON DELETE SET NULL nur der Konto-Spalte
+        ForeignKeyConstraint(["tenant_id", "income_account_id"], ["ledger_account.tenant_id", "ledger_account.id"],
+                             name="fk_activity_type_income_account"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()"))
@@ -60,6 +65,8 @@ class ActivityType(Base):
     billable_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     # Grundsatz in Rappen je Stunde (gilt, solange keine Satz-Zeile greift)
     rate_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)
+    # Ertragskonto der Rechnungszeilen dieser Tätigkeit (NULL = Konto der Verrechnung, Migration 2440)
+    income_account_id: Mapped[int | None] = mapped_column(BigInteger)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)

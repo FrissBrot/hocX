@@ -9255,6 +9255,7 @@
         "time_tracking (lesen)"
       ],
       "branches": [
+        "finances.read",
         "time.manage",
         "time.read_all"
       ]
@@ -9264,8 +9265,14 @@
       "requires": [
         "time.manage"
       ],
+      "requires_if": [
+        "finances.read"
+      ],
       "features": [
         "time_tracking"
+      ],
+      "branches": [
+        "finances.read"
       ]
     },
     "DELETE /api/time/activities/{activity_id}": {
@@ -9282,8 +9289,14 @@
       "requires": [
         "time.manage"
       ],
+      "requires_if": [
+        "finances.read"
+      ],
       "features": [
         "time_tracking"
+      ],
+      "branches": [
+        "finances.read"
       ]
     },
     "POST /api/time/activities/{activity_id}/archive": {

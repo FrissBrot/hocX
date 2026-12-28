@@ -2881,6 +2881,7 @@ class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
 
     __tablename__ = "ledger_account"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_ledger_account_tenant_id"),
         Index("idx_ledger_account_tenant", "tenant_id", "kind"),
         Index("idx_ledger_account_book", "book_id", "kind"),
         Index("uq_ledger_account_template", "book_id", "template_key", unique=True, postgresql_where=text("template_key IS NOT NULL")),

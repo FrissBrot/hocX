@@ -172,7 +172,9 @@
     "too_long": "Il testo è troppo lungo.",
     "too_many_rows": "Troppe registrazioni per questa selezione (al massimo {max}). Scegli un periodo più breve.",
     "unknown_field": "Indicazione non valida.",
-    "description_required": "Inserisci un testo: la tua organizzazione richiede un testo per ogni registrazione."
+    "description_required": "Inserisci un testo: la tua organizzazione richiede un testo per ogni registrazione.",
+    "income_account_not_found": "Conto ricavi non trovato.",
+    "income_account_invalid": "Questo conto non è un conto ricavi per righe di fattura."
   },
   "tabs": {
     "mine": "Il mio tempo",
@@ -293,7 +295,13 @@
     "textRequired": "Testo obbligatorio",
     "textRequiredHelp": "Ogni registrazione richiede un testo. Vale dal prossimo salvataggio o invio, anche per le registrazioni esistenti senza testo.",
     "weekReminder": "Promemoria se la settimana non è stata inviata",
-    "weekReminderHelp": "Il lunedì alle 07:00 per la settimana precedente, alle persone con registrazioni in bozza o respinte. Ogni persona sceglie come essere avvisata (in hocX, per e-mail) nelle proprie notifiche."
+    "weekReminderHelp": "Il lunedì alle 07:00 per la settimana precedente, alle persone con registrazioni in bozza o respinte. Ogni persona sceglie come essere avvisata (in hocX, per e-mail) nelle proprie notifiche.",
+    "colIncomeAccount": "Conto ricavi",
+    "accountDefault": "Conto scelto alla fatturazione",
+    "incomeAccount": "Conto ricavi",
+    "incomeAccountHelp": "La riga di fattura di questa attività viene registrata su questo conto. Senza scelta vale il conto scelto alla fatturazione. Un conto vale solo per il suo libro.",
+    "incomeAccountReadOnly": "Conto ricavi: {account}",
+    "accountSet": "Conto proprio impostato"
   },
   "reports": {
     "title": "Valutazione",
