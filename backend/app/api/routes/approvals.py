@@ -28,6 +28,7 @@ from app.models.project_entities import Project
 from app.models.supplier_invoice_entities import SupplierInvoice
 from app.models.time_entities import TimeEntry
 from app.schemas import approval as sch
+from app.services import approval_kinds  # noqa: F401 - Arten registrieren
 from app.services import approval_service as svc
 from app.services import finance_confirm
 from app.services.audit_service import AuditService
@@ -188,8 +189,11 @@ def decide_approval(
     request = _visible_or_404(db, user, approval_id)
     spec = svc.kind_of(request)
     require_permission(user, spec.decide_permission)
-    if payload.approve and spec.step_up_action:
-        finance_confirm.require_confirmation(user, spec.step_up_action)  # Entscheid E6 a: zweiter Faktor bei Geld
+    if payload.approve and spec.step_up_action == "finance.expense_approve":
+        # Entscheid E6 a: zweiter Faktor bei Geld (feste Kennung je Art, test_finance_step_up)
+        finance_confirm.require_confirmation(user, "finance.expense_approve")
+    elif payload.approve and spec.step_up_action:
+        raise HTTPException(status_code=500, detail={"code": "step_up_unknown", "message": "step_up_unknown"})
     try:
         request = svc.decide(db, user, request, approve=payload.approve, reason=payload.reason, expected_revision=payload.revision,
                              subject_version=payload.subject_version)

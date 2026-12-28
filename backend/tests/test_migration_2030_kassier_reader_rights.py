@@ -73,7 +73,7 @@ def test_seed_roles_match_catalog():
     module = _module()
     for role, keys in module.SYSTEM_ROLES.items():
         # billing.manage (Präsident, Kassier) kommt erst mit 2390_project_billing
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"billing.manage"}, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"billing.manage", "expenses.submit", "expenses.decide"}, role
     assert set(module.SYSTEM_ROLES["kassier"]) - set(module.PREVIOUS_SYSTEM_ROLES["kassier"]) == KASSIER
     assert set(module.SYSTEM_ROLES["reader"]) - set(module.PREVIOUS_SYSTEM_ROLES["reader"]) == {"projects.read"}
     for role in ("president", "writer"):

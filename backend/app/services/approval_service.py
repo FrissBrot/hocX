@@ -400,6 +400,3 @@ def mark_reminded(db: Session, request: ApprovalRequest, *, now: datetime) -> No
     db.flush()
     _entry(db, request, "reminded", None)
 
-
-# Arten der Fachmodule registrieren (am Ende, damit sie dieses Modul fertig vorfinden)
-from app.services import expense_service  # noqa: E402,F401 - Auslagen (1.20 K13)

@@ -104,19 +104,27 @@ def on_supplier_invoice_event(db: Session, event, key: str) -> None:
                           actor_user_id=event.actor_user_id, kinds=("approval.supplier_invoice",))
 
 
+def _claim_paid(db: Session, claim) -> bool:
+    """Auslage ausbezahlt = ihre Lieferantenrechnung ist bezahlt (ohne expense_service: Import-Graph der Glocke)."""
+    if claim.supplier_invoice_id is None:
+        return False
+    invoice = db.get(SupplierInvoice, claim.supplier_invoice_id)
+    return invoice is not None and invoice.tenant_id == claim.tenant_id and invoice.status == "paid"
+
+
 def on_expense_event(db: Session, event, key: str) -> None:
     """Auslage ausbezahlt: Meldung an die anfragende Person (Anfrage als Subjekt, Status «paid»)."""
     from app.models.expense_entities import ExpenseClaim
-    from app.services import expense_service
 
     try:
         public_id = uuid.UUID(str(event.resource_id))
     except ValueError:
         return
     claim = db.scalar(select(ExpenseClaim).where(ExpenseClaim.tenant_id == event.tenant_id, ExpenseClaim.public_id == public_id))
-    if claim is None or claim.requested_by is None or not expense_service.paid(db, claim):
+    if claim is None or claim.requested_by is None or not _claim_paid(db, claim):
         return
-    request = expense_service.request_of(db, claim)
+    request = db.scalar(select(ApprovalRequest).where(
+        ApprovalRequest.tenant_id == claim.tenant_id, ApprovalRequest.kind == "expense_claim", ApprovalRequest.subject_id == claim.id))
     if request is None:
         return
     publish(db, kind="expense.paid", tenant_id=claim.tenant_id, recipient_ids=[claim.requested_by], subject_id=request.id,
@@ -173,10 +181,9 @@ def items_for(db: Session, notifications: list[Notification], recipient_id: int,
             items[notification.id] = _request_item(request)
         elif notification.kind == "expense.paid":
             from app.models.expense_entities import ExpenseClaim
-            from app.services import expense_service
 
             claim = db.scalar(select(ExpenseClaim).where(ExpenseClaim.id == request.subject_id, ExpenseClaim.tenant_id == tenant_id))
-            if request.requested_by != recipient_id or claim is None or not expense_service.paid(db, claim):
+            if request.requested_by != recipient_id or claim is None or not _claim_paid(db, claim):
                 continue
             items[notification.id] = {**_request_item(request), "status": "paid"}
     return items

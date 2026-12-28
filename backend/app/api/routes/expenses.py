@@ -28,7 +28,7 @@ from app.models.entities import StoredFile
 from app.models.project_entities import Project
 from app.models.supplier_invoice_entities import SupplierInvoice
 from app.schemas import expense as sch
-from app.services import approval_service, business_partner_service, expense_service as svc
+from app.services import approval_service, business_partner_service, expense_service as svc, expense_uploads
 from app.services.audit_service import AuditService
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, _CONTROL_CHARS, stage_upload_to_disk
 
@@ -267,7 +267,7 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
         finally:
             path.unlink(missing_ok=True)
     try:
-        outcome = await svc.add_files(db, user, claim, line, staged)
+        outcome = await expense_uploads.add_files(db, user, claim, line, staged)
     except svc.ExpenseError as exc:
         db.rollback()
         raise _error(exc) from exc
