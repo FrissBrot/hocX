@@ -1060,6 +1060,10 @@ def get_gallery_upload_job(job_id: uuid.UUID, db: Session = Depends(get_db), use
             user.current_tenant_id,
             file_ids=[uuid.UUID(file_id) for file_id in job.imported_file_ids],
             limit=len(job.imported_file_ids),
+            # Nur, was die Person auch in der Übersicht sieht (Klassifizierung K5, Protokoll-Leserecht,
+            # Abgabe-Reichweite): eine Datei kann nach dem Upload hochgestuft worden sein
+            readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
+            protocol_scope=access_service.protocol_read_scope(db, user),
         )
         if job.imported_file_ids
         else []
