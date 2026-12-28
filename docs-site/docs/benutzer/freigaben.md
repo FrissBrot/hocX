@@ -52,12 +52,17 @@ Hast du für die Organisation etwas mit eigenem Geld bezahlt, reichst du die **A
 3. Unter **Auszahlung an** die **IBAN** angeben (leer lassen, wenn bar ausbezahlt wird).
 4. **Einreichen** – oder **Als Entwurf speichern** und später weitermachen.
 
+Alle Positionen einer Auslage müssen im selben Geschäftsjahr liegen (sonst je Jahr eine eigene Auslage), und
+derselbe Beleg lässt sich nur einmal einreichen. Ausbezahlt wird immer an die einreichende Person; Vorsteuer zieht
+hocX bei Auslagen nicht ab (der ganze Betrag ist Aufwand).
+
 Dafür braucht es das Recht **Auslagen einreichen** (alle Standardrollen). Die Auslage erscheint unter
 **Meine Anfragen**. Stellt die Kasse eine Rückfrage, öffnest du die Auslage, wählst **Bearbeiten und neu einreichen**
 und reichst eine **neue Fassung** ein. Den Betrag ändert nur die einreichende Person, nie die Kasse.
 
 **Freigeben** darf, wer das Recht **Auslagen freigeben** hat (Standard: Kasse) – nie die einreichende Person. Vor dem
-Freigeben wählt die Kasse je Position das **Aufwandkonto** und speichert mit **Aufwandkonten speichern**. Beim
+Freigeben wählt die Kasse bei mehreren Büchern das **Buch** und je Position das **Aufwandkonto** und speichert mit
+**Aufwandkonten speichern**. Beim
 Freigeben fragt hocX nach dem zweiten Faktor. hocX bucht die Auslage dann wie eine Lieferantenrechnung an die Person:
 mit doppelter Buchhaltung «Aufwand an Kreditoren», im Kassenbuch als offener Posten. Die Belege hängen auch an dieser
 Rechnung.
@@ -68,7 +73,8 @@ Ist eine Auslage freigegeben, zahlt die Kasse (Recht **Finanzen verwalten**) sie
 
 - **Bar oder von Hand**: Geldkonto und **Bezahlt am** wählen, dann **Als ausbezahlt buchen**.
 - **Zahlungsauftrag**: die Auslage in einen Zahlungsauftrag im Entwurf übernehmen (**In den Zahlungsauftrag
-  übernehmen**). Dafür braucht es die IBAN und die Adresse der Person. Ausbezahlt ist sie, sobald die Zahlung verbucht
+  übernehmen**). Dafür braucht es die IBAN und die Adresse der Person. Steht eine Auslage im Zahlungsauftrag, lässt
+  sie sich nicht zusätzlich bar auszahlen. Ausbezahlt ist sie, sobald die Zahlung verbucht
   ist (Kontoauszug oder von Hand).
 
 Die einreichende Person wird benachrichtigt, wenn ihre Auslage ausbezahlt ist.

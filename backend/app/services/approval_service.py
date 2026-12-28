@@ -65,8 +65,9 @@ class ApprovalKind:
     current_hash: Callable[[Session, ApprovalRequest], str] | None = None
     # (db, request, status, actor) -> Fachwirkung beim Entscheid (approved/rejected/changes_requested/withdrawn)
     on_decided: Callable[[Session, ApprovalRequest, str, int | None], None] | None = None
-    # (db, request, status) -> Fachprüfung vor jeder Änderung (z. B. Aufwandkonten gewählt); wirft ApprovalError
-    check_decision: Callable[[Session, ApprovalRequest, str], None] | None = None
+    # (db, request, status, subject_version) -> Fachprüfung vor jeder Änderung (z. B. Aufwandkonten gewählt und
+    # unverändert seit der Anzeige); wirft ApprovalError
+    check_decision: Callable[[Session, ApprovalRequest, str, int | None], None] | None = None
     # (db, request) -> öffentliche ID des Gegenstands für die Oberfläche (Detail im Fachmodul)
     subject_ref: Callable[[Session, ApprovalRequest], str | None] | None = None
 
@@ -236,6 +237,7 @@ def _check_decision(db: Session, user: CurrentUser, request: ApprovalRequest, ex
 
 def decide(
     db: Session, user: CurrentUser, request: ApprovalRequest, *, approve: bool, reason: str | None, expected_revision: int,
+    subject_version: int | None = None,
 ) -> ApprovalRequest:
     """Zustimmen oder zurückweisen (Begründung Pflicht). Die Fachwirkung (``on_decided``) läuft in derselben Transaktion.
     Den zweiten Faktor (``step_up_action``) prüft die Route vor dem Aufruf."""
@@ -243,7 +245,7 @@ def decide(
     spec = _check_decision(db, user, request, expected_revision)
     text_reason = _clean(reason, limit=REASON_MAX, required=not approve, field="reason")
     if spec.check_decision is not None:
-        spec.check_decision(db, request, "approved" if approve else "rejected")
+        spec.check_decision(db, request, "approved" if approve else "rejected", subject_version)
     now = _now()
     request.status = "approved" if approve else "rejected"
     request.reason = text_reason

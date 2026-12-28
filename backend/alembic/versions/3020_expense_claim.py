@@ -10,7 +10,7 @@ Bei der Freigabe entsteht eine **erfasste, freigegebene Lieferantenrechnung** an
 Buchungslogik: doppelt «Aufwand an Kreditoren», Kassenbuch offener Posten); bezahlt wird über den Zahlungsauftrag oder
 bar aus einer Kasse wie jede Lieferantenrechnung.
 
-* ``expense_claim`` - die Auslage: Buch, anfragende Person, Zweck, Projekt (optional), Auszahlung an (IBAN, Kontoinhaber),
+* ``expense_claim`` - die Auslage: Buch, anfragende Person, Zweck, Projekt (optional), Auszahlung an (IBAN),
   Summe, Status (``draft`` → ``submitted`` → ``approved`` | ``rejected`` | ``changes_requested`` → … | ``withdrawn``), nach
   der Freigabe die Lieferantenrechnung.
 * ``expense_claim_line`` - Positionen (Datum, Text, Betrag in Rappen > 0, Aufwandkonto erst durch die entscheidende
@@ -108,28 +108,43 @@ BEGIN
             END IF;
             RETURN NEW;
         END IF;
+        IF TG_OP = 'DELETE' THEN
+            -- nur nie eingereichte Entwürfe (bzw. die Kaskade beim Löschen der Organisation)
+            IF OLD.status <> 'draft' AND EXISTS (SELECT 1 FROM public.tenant WHERE id = OLD.tenant_id) THEN
+                RAISE EXCEPTION 'Nur Entwürfe lassen sich löschen' USING ERRCODE = 'P0001', HINT = 'HX033';
+            END IF;
+            RETURN OLD;
+        END IF;
         IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id OR NEW.public_id IS DISTINCT FROM OLD.public_id
-           OR NEW.book_id IS DISTINCT FROM OLD.book_id OR NEW.created_at IS DISTINCT FROM OLD.created_at
+           OR NEW.created_at IS DISTINCT FROM OLD.created_at
            OR (NEW.requested_by IS DISTINCT FROM OLD.requested_by AND NEW.requested_by IS NOT NULL) THEN
-            RAISE EXCEPTION 'Buch und anfragende Person einer Auslage sind fest' USING ERRCODE = 'P0001', HINT = 'HX033';
+            RAISE EXCEPTION 'Anfragende Person einer Auslage ist fest' USING ERRCODE = 'P0001', HINT = 'HX033';
+        END IF;
+        -- Buch: im Entwurf bzw. nach Rückfrage durch die Person, eingereicht durch die entscheidende Person
+        IF NEW.book_id IS DISTINCT FROM OLD.book_id AND NOT (OLD.status = NEW.status AND OLD.status IN ('draft', 'changes_requested', 'submitted')) THEN
+            RAISE EXCEPTION 'Das Buch einer entschiedenen Auslage ist fest' USING ERRCODE = 'P0001', HINT = 'HX033';
         END IF;
         IF OLD.status IN ('approved', 'rejected', 'withdrawn') THEN
-            IF (to_jsonb(NEW) - 'requested_by' - 'project_id' - 'supplier_invoice_id')
-               = (to_jsonb(OLD) - 'requested_by' - 'project_id' - 'supplier_invoice_id')
-               AND (NEW.project_id IS NOT DISTINCT FROM OLD.project_id OR NEW.project_id IS NULL)
-               AND (NEW.supplier_invoice_id IS NOT DISTINCT FROM OLD.supplier_invoice_id
-                    OR (OLD.status = 'approved' AND OLD.supplier_invoice_id IS NULL)) THEN
+            -- Endzustand: nur Wegfall von Personen-/Projekt-Verweisen
+            IF (to_jsonb(NEW) - 'requested_by' - 'project_id') = (to_jsonb(OLD) - 'requested_by' - 'project_id')
+               AND (NEW.project_id IS NOT DISTINCT FROM OLD.project_id OR NEW.project_id IS NULL) THEN
                 RETURN NEW;
             END IF;
             RAISE EXCEPTION 'Entschiedene Auslagen sind unveränderlich' USING ERRCODE = 'P0001', HINT = 'HX033';
         END IF;
-        IF OLD.status = 'submitted' AND NEW.status = 'submitted'
-           AND (NEW.title, NEW.project_id, NEW.payee_iban, NEW.payee_name, NEW.total_rappen, NEW.currency)
-               IS DISTINCT FROM (OLD.title, OLD.project_id, OLD.payee_iban, OLD.payee_name, OLD.total_rappen, OLD.currency) THEN
-            RAISE EXCEPTION 'Eingereichte Auslage: zuerst zurückziehen oder Rückfrage abwarten' USING ERRCODE = 'P0001', HINT = 'HX033';
+        IF NOT (OLD.status = NEW.status
+                OR (OLD.status = 'draft' AND NEW.status = 'submitted')
+                OR (OLD.status = 'submitted' AND NEW.status IN ('changes_requested', 'approved', 'rejected', 'withdrawn'))
+                OR (OLD.status = 'changes_requested' AND NEW.status IN ('submitted', 'withdrawn'))) THEN
+            RAISE EXCEPTION 'Ungültiger Statuswechsel der Auslage' USING ERRCODE = 'P0001', HINT = 'HX033';
         END IF;
-        IF NEW.supplier_invoice_id IS NOT NULL AND NEW.status <> 'approved' THEN
-            RAISE EXCEPTION 'Nur freigegebene Auslagen haben eine Lieferantenrechnung' USING ERRCODE = 'P0001', HINT = 'HX033';
+        IF (NEW.status = 'approved') <> (NEW.supplier_invoice_id IS NOT NULL) THEN
+            RAISE EXCEPTION 'Freigegebene Auslagen haben genau eine Lieferantenrechnung' USING ERRCODE = 'P0001', HINT = 'HX033';
+        END IF;
+        IF OLD.status = 'submitted' AND NEW.status = 'submitted'
+           AND (NEW.title, NEW.project_id, NEW.payee_iban, NEW.total_rappen, NEW.currency)
+               IS DISTINCT FROM (OLD.title, OLD.project_id, OLD.payee_iban, OLD.total_rappen, OLD.currency) THEN
+            RAISE EXCEPTION 'Eingereichte Auslage: zuerst zurückziehen oder Rückfrage abwarten' USING ERRCODE = 'P0001', HINT = 'HX033';
         END IF;
         RETURN NEW;
     END IF;
@@ -208,7 +223,6 @@ def upgrade() -> None:
             status text NOT NULL DEFAULT 'draft',
             title text NOT NULL,
             project_id bigint REFERENCES project(id) ON DELETE SET NULL,
-            payee_name text,
             payee_iban text,
             currency text NOT NULL DEFAULT 'CHF',
             total_rappen bigint NOT NULL DEFAULT 0,
@@ -220,7 +234,6 @@ def upgrade() -> None:
             lock_version integer NOT NULL DEFAULT 1,
             CONSTRAINT ck_expense_claim_status CHECK (status IN ({_in(STATUSES)})),
             CONSTRAINT ck_expense_claim_texts CHECK (char_length(title) BETWEEN 1 AND 200
-                AND (payee_name IS NULL OR char_length(payee_name) BETWEEN 1 AND 70)
                 AND (payee_iban IS NULL OR payee_iban ~ '^[A-Z]{{2}}[0-9]{{2}}[A-Z0-9]{{10,30}}$')),
             CONSTRAINT ck_expense_claim_total CHECK (total_rappen BETWEEN 0 AND 10000000000),
             CONSTRAINT ck_expense_claim_currency CHECK (currency ~ '^[A-Z]{{3}}$')
@@ -274,7 +287,7 @@ def upgrade() -> None:
         "ON public.expense_claim_file FOR EACH ROW EXECUTE FUNCTION public.hocx_refresh_file_context('stored_file_id', NULL)"
     )
     for table in _TABLES:
-        events = "INSERT OR UPDATE" if table == "expense_claim" else "INSERT OR UPDATE OR DELETE"
+        events = "INSERT OR UPDATE OR DELETE"
         op.execute(f"CREATE TRIGGER trg_{table}_guard BEFORE {events} ON public.{table} "
                    "FOR EACH ROW EXECUTE FUNCTION public.hocx_expense_claim_guard()")  # sql-ok: feste Tabellennamen
         op.execute(f"CREATE POLICY tenant_isolation ON public.{table} FOR ALL USING {BASE} WITH CHECK {BASE}")  # sql-ok: feste Policy

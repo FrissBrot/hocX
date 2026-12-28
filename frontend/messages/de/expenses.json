@@ -23,7 +23,6 @@
   "payoutTitle": "Auszahlung an",
   "ibanLabel": "IBAN",
   "ibanHelp": "Leer lassen, wenn bar ausbezahlt wird.",
-  "payeeLabel": "Kontoinhaber (falls nicht du)",
   "whoDecides": "Die Kasse prüft deine Auslage. Du kannst sie nie selbst freigeben.",
   "cancel": "Abbrechen",
   "saveDraft": "Als Entwurf speichern",
@@ -75,6 +74,12 @@
     "issue_iban_missing": "Ohne IBAN geht nur «Bar oder von Hand».",
     "issue_contact_details_required": "Für den Zahlungsauftrag brauchst du das Recht «Kontaktdaten ansehen».",
     "order_not_found": "Zahlungsauftrag nicht gefunden.",
-    "generic": "Das hat nicht geklappt."
-  }
+    "generic": "Das hat nicht geklappt.",
+    "receipt_duplicate": "Dieser Beleg wurde schon in einer anderen Auslage oder in der Kasse verwendet.",
+    "line_dates_span_years": "Alle Positionen müssen im selben Geschäftsjahr liegen. Bitte je Jahr eine eigene Auslage.",
+    "in_payment_order": "Die Auslage steht schon in einem Zahlungsauftrag.",
+    "book_not_found": "Buch nicht gefunden."
+  },
+  "bookLabel": "Buch",
+  "bookHelp": "Ein anderes Buch setzt die Aufwandkonten zurück."
 }

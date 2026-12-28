@@ -36,7 +36,7 @@ function errorText(error: unknown, t: ReturnType<typeof useTranslations>): strin
  * entscheidet, vor dem Freigeben), Auszahlung an (IBAN maskiert ohne Kontaktdaten-Recht), nach der Freigabe Auszahlen
  * bar/von Hand oder über einen Zahlungsauftrag (Kasse). Die anfragende Person bearbeitet nach einer Rückfrage.
  */
-export function ExpenseSubject({ approval }: { approval: Approval }) {
+export function ExpenseSubject({ approval, onSubjectVersion }: { approval: Approval; onSubjectVersion?: (version: number) => void }) {
   const t = useTranslations("expenses");
   const tf = useTranslations("finances");
   const locale = useLocale();
@@ -47,6 +47,7 @@ export function ExpenseSubject({ approval }: { approval: Approval }) {
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [books, setBooks] = useState<{ id: string; name: string; is_archived?: boolean }[]>([]);
 
   const load = useCallback(async () => {
     if (!approval.subject_ref) return;
@@ -65,6 +66,18 @@ export function ExpenseSubject({ approval }: { approval: Approval }) {
   }, [load, approval.revision, approval.status]);
 
   useEffect(() => {
+    // Freigeben gilt nur für den gezeigten Stand (Buch, Konten): die Fassung geht mit dem Entscheid mit
+    if (expense) onSubjectVersion?.(expense.lock_version);
+  }, [expense, onSubjectVersion]);
+
+  useEffect(() => {
+    if (!expense?.can_set_accounts) return;
+    browserApiFetch<{ id: string; name: string; is_archived?: boolean }[]>("/api/finance/books")
+      .then((list) => setBooks((list ?? []).filter((b) => !b.is_archived)))
+      .catch(() => setBooks([]));
+  }, [expense?.can_set_accounts]);
+
+  useEffect(() => {
     if (!expense?.can_set_accounts) return;
     loadPostingAccounts((url) => withBook(url, expense.book_id))
       .then((list) => setAccounts(list.filter((a) => !a.is_group && !a.is_archived && !a.is_money_account && a.kind === "expense")))
@@ -73,6 +86,20 @@ export function ExpenseSubject({ approval }: { approval: Approval }) {
 
   if (!approval.subject_ref) return null;
   if (expense === null) return <LoadState failed={failed} onRetry={load} />;
+
+  async function changeBook(bookId: string) {
+    if (!expense || bookId === expense.book_id) return;
+    setBusy(true);
+    try {
+      const next = await setExpenseAccounts(expense.id, [], bookId);
+      setExpense(next);
+      setChoice({});
+    } catch (error) {
+      showToast(errorText(error, t), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveAccounts() {
     if (!expense) return;
@@ -95,6 +122,14 @@ export function ExpenseSubject({ approval }: { approval: Approval }) {
     <section className="grid expense-subject" aria-labelledby="expense-subject-title">
       <h3 id="expense-subject-title" className="section-title">{t("subjectTitle")}</h3>
       {expense.project_title && <p className="muted">{t("projectValue", { project: expense.project_title })}</p>}
+      {expense.can_set_accounts && books.length > 1 && (
+        <div className="field-stack">
+          <span className="field-label" id="expense-book">{t("bookLabel")}</span>
+          <SearchableSelect options={books} getId={(b) => b.id} getLabel={(b) => b.name} value={expense.book_id}
+            onChange={(b) => b && changeBook(b.id)} triggerProps={{ "aria-labelledby": "expense-book" }} disabled={busy} />
+          <span className="field-help">{t("bookHelp")}</span>
+        </div>
+      )}
       <ul className="expense-lines-read">
         {expense.lines.map((line) => (
           <li key={line.id}>
@@ -129,7 +164,7 @@ export function ExpenseSubject({ approval }: { approval: Approval }) {
       )}
       <dl className="approvals-facts">
         <dt>{t("payoutTo")}</dt>
-        <dd>{expense.payee_iban ?? t("noIban")}{expense.payee_name ? ` · ${expense.payee_name}` : ""}</dd>
+        <dd>{expense.payee_iban ?? t("noIban")}</dd>
         {expense.supplier_invoice_number && (
           <>
             <dt>{t("invoiceNumber")}</dt>

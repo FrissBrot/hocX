@@ -143,7 +143,7 @@ def test_submit_needs_a_receipt_per_line_and_freezes_the_content(db):
     assert submitted.status == "submitted" and submitted.approval_status == "open" and not submitted.can_edit
     model = db.scalar(select(ExpenseClaim).where(ExpenseClaim.public_id == claim.id))
     with pytest.raises(svc.ExpenseError) as exc:
-        svc.update(db, org["u_leader"], model, svc.ClaimInput(title="nachträglich", project_id=None, payee_name=None, payee_iban=None,
+        svc.update(db, org["u_leader"], model, svc.ClaimInput(title="nachträglich", project_id=None, payee_iban=None,
                    lines=[svc.LineInput(id=None, spent_on=TODAY, description="mehr", amount_rappen=99_999)]), lock_version=None)
     assert exc.value.code == "not_editable"
     line = db.scalar(select(ExpenseClaimLine).where(ExpenseClaimLine.public_id == claim.lines[0].id))
@@ -307,3 +307,206 @@ def test_assistant_tool_counts_without_names(db):
     data = out.data
     assert data["zahlen"]["offen"] == 1 and data["offen_summe"] == "[Betrag 1]"
     assert "Einkauf" not in str(data) and IBAN not in str(data)
+
+
+# ── Finanz-Review FU4: unabhängig nachgerechnete Zusatzfälle ─────────────────────────────────
+
+from datetime import date  # noqa: E402
+
+from app.models import LedgerEntry  # noqa: E402
+from app.models.entities import FiscalYear, PersonContact  # noqa: E402
+from app.services import fiscal_year_service, payment_order_service  # noqa: E402
+from app.services import supplier_invoice_service as invoices  # noqa: E402
+
+
+def _second_key(db, org):
+    keys = set(db.scalars(select(LedgerAccount.template_key).where(LedgerAccount.book_id == org["book"].id)))
+    return next(k for k in ("camp_house", "food", "events_expense", "admin_expense", "other_expense") if k in keys)
+
+
+def _approve(db, org, claim, keys=None):
+    keys = keys or ("material", _second_key(db, org))
+    claim = _set_accounts(db, org, claim, keys=keys)
+    approval_service.decide(db, org["u_cashier"], _request(db, claim), approve=True, reason=None,
+                            expected_revision=claim.approval_revision or 1, subject_version=claim.lock_version)
+    _immediate(db)
+    model = db.scalar(select(ExpenseClaim).where(ExpenseClaim.public_id == claim.id))
+    return model, db.get(SupplierInvoice, model.supplier_invoice_id)
+
+
+def _pay(db, org, claim_id, on=TODAY):
+    return routes.pay_expense(claim_id, sch.ExpensePay(finance_account_id=db.get(FinanceAccount, org["bank"].id).public_id, paid_on=on),
+                              db=db, user=org["u_cashier"])
+
+
+def _cat(db, org, key):
+    account = _account(db, org["book"].id, key)
+    return int(db.scalar(select(func.coalesce(func.sum(func.round(FinanceTransaction.amount * 100)), 0))
+                         .where(FinanceTransaction.account_id == org["bank"].id, FinanceTransaction.category_id == account.id)) or 0)
+
+
+def _draft_dates(db, org, items, title="Jahreswechsel"):
+    payload = sch.ExpenseWrite(title=title, payee_iban=IBAN, lines=[
+        sch.ExpenseLineWrite(spent_on=d, description=t, amount_rappen=a) for d, a, t in items])
+    claim = routes.create_expense(payload, db=db, user=org["u_leader"])
+    for line in claim.lines:
+        asyncio.run(routes.upload_expense_files(claim.id, files=[_file(f"{title}-{line.position}.pdf")], line_id=line.id, db=db,
+                                                user=org["u_leader"]))
+    return routes.get_expense(claim.id, db=db, user=org["u_leader"])
+
+
+def test_cashbook_two_expense_accounts_split(db):
+    org = _org(db, "R1 Kassenbuch", method="cashbook")
+    claim = _submit(db, org, _draft(db, org))
+    second = _second_key(db, org)
+    _approve(db, org, claim)
+    _pay(db, org, claim.id)
+    _immediate(db)
+    assert _cat(db, org, "material") == -8_430 and _cat(db, org, second) == -1_570 and _cash(db, org["bank"].id) == -10_000
+
+
+def test_partial_bank_payment_then_rest(db):
+    for method in ("double", "cashbook"):
+        org = _org(db, f"R2 Teil {method}", method=method)
+        claim = _submit(db, org, _draft(db, org))
+        second = _second_key(db, org)
+        _model, invoice = _approve(db, org, claim)
+        invoices.add_payment(db, invoice, actor_user_id=org["cashier"].id, amount_rappen=3_001, paid_on=TODAY,
+                             finance_account=db.get(FinanceAccount, org["bank"].id), source="bank")
+        _immediate(db)
+        read = routes.get_expense(claim.id, db=db, user=org["u_cashier"])
+        assert not read.paid and read.open_rappen == 6_999
+        if method == "cashbook":
+            assert _cat(db, org, "material") == -2_530 and _cat(db, org, second) == -471  # fortlaufend aufgeteilt
+        _pay(db, org, claim.id)
+        _immediate(db)
+        assert _cash(db, org["bank"].id) == -10_000
+        if method == "double":
+            assert _ledger(db, org["book"].id)["payables"] == 0
+            _balanced(db, org["book"].id)
+        else:
+            assert _cat(db, org, "material") == -8_430 and _cat(db, org, second) == -1_570
+
+
+def test_reverse_payout_and_pay_again(db):
+    for method in ("double", "cashbook"):
+        org = _org(db, f"R3 Rückgängig {method}", method=method)
+        claim = _submit(db, org, _draft(db, org))
+        second = _second_key(db, org)
+        _model, invoice = _approve(db, org, claim)
+        _pay(db, org, claim.id)
+        _immediate(db)
+        invoices.reverse_payment(db, invoices.payments_of(db, invoice.id)[0], actor_user_id=org["cashier"].id, today=TODAY, note="falsch")
+        _immediate(db)
+        read = routes.get_expense(claim.id, db=db, user=org["u_cashier"])
+        assert not read.paid and read.open_rappen == 10_000 and read.can_pay and _cash(db, org["bank"].id) == 0
+        if method == "double":
+            assert _ledger(db, org["book"].id)["payables"] == -10_000
+            _balanced(db, org["book"].id)
+        else:
+            assert _cat(db, org, "material") == 0 and _cat(db, org, second) == 0
+        _pay(db, org, claim.id)
+        _immediate(db)
+        assert _cash(db, org["bank"].id) == -10_000
+
+
+def test_closed_year_books_on_first_open_day(db):
+    org = _org(db, "R4 Abschluss")
+    old = date(TODAY.year - 1, 12, 20)
+    claim = _submit(db, org, _draft_dates(db, org, [(old, 8_430, "Material"), (old, 1_570, "Batterien")]))
+    fiscal_year_service.ensure_years(db, org["tenant"].id, org["book"].id, upto=old, since=old)
+    db.flush()
+    year = db.scalar(select(FiscalYear).where(FiscalYear.book_id == org["book"].id, FiscalYear.start_date <= old, FiscalYear.end_date >= old))
+    fiscal_year_service.close_year(db, org["tenant"].id, org["book"].id, year.public_id, actor_user_id=org["cashier"].id, today=TODAY)
+    db.flush()
+    _model, invoice = _approve(db, org, claim)
+    entry = db.get(LedgerEntry, invoice.ledger_entry_id)
+    assert entry.entry_date > year.end_date and invoice.vat_date == entry.entry_date
+    _balanced(db, org["book"].id)
+
+
+def test_lines_across_fiscal_years_are_refused(db):
+    org = _org(db, "R5 Jahreswechsel")
+    claim = _draft_dates(db, org, [(date(TODAY.year - 1, 12, 20), 8_430, "alt"), (date(TODAY.year, 1, 3), 1_570, "neu")])
+    model = db.scalar(select(ExpenseClaim).where(ExpenseClaim.public_id == claim.id))
+    with pytest.raises(svc.ExpenseError) as exc:
+        svc.submit(db, org["u_leader"], model, lock_version=None)
+    assert exc.value.code == "line_dates_span_years"
+
+
+def test_four_eyes_book_needs_finance_right_of_decider(db):
+    org = _org(db, "R6 Vieraugen")
+    org["book"].supplier_four_eyes = True
+    db.flush()
+    _model, invoice = _approve(db, org, _submit(db, org, _draft(db, org)))
+    assert invoice.approved_by == org["cashier"].id and invoice.created_by == org["leader"].id  # Kasse: freigegeben
+    other = _org(db, "R6b Vieraugen")
+    other["book"].supplier_four_eyes = True
+    decider = make_app_user(db, email="nur-entscheiden@example.test", tenant_id=other["tenant"].id, role_code="reader")
+    other["u_cashier"] = make_current_user(other["tenant"].id, role="reader", user_id=decider.id, features=FEATURES, permissions=DECIDE)
+    db.flush()
+    _model, invoice = _approve(db, other, _submit(db, other, _draft(db, other)))
+    assert invoice.approved_at is None  # ohne «Finanzen verwalten» bleibt die Rechnung zur Freigabe
+
+
+def test_cancel_of_expense_invoice_is_refused(db):
+    org = _org(db, "R8 Storno Rechnung")
+    _model, invoice = _approve(db, org, _submit(db, org, _draft(db, org)))
+    with pytest.raises(invoices.SupplierInvoiceError) as exc:
+        invoices.cancel(db, invoice, actor_user_id=org["cashier"].id, reason="Doppelt", today=TODAY)
+    assert exc.value.code == "expense_invoice"
+    assert _ledger(db, org["book"].id)["payables"] == -10_000
+
+
+def test_same_receipt_cannot_be_reimbursed_twice(db):
+    org = _org(db, "R10 Dublette")
+    _submit(db, org, _draft(db, org))
+    again = _draft(db, org)  # gleiche Beleg-Inhalte (gleiche Dateinamen -> gleiche Bytes)
+    model = db.scalar(select(ExpenseClaim).where(ExpenseClaim.public_id == again.id))
+    with pytest.raises(svc.ExpenseError) as exc:
+        svc.submit(db, org["u_leader"], model, lock_version=None)
+    assert exc.value.code == "receipt_duplicate"
+
+
+def test_payment_order_line_then_no_cash_payout(db):
+    from app.schemas.payment_order import PaymentOrderCreate
+
+    from dataclasses import replace
+
+    org = _org(db, "R11 Zahlungsauftrag")
+    # Zahlungsauftrag mit Privatadresse: Kontaktdaten-Recht und zweiter Faktor (wie bei Lieferantenrechnungen)
+    org["u_cashier"] = replace(org["u_cashier"], permissions=org["u_cashier"].permissions | {P.PARTICIPANTS_CONTACT_DETAILS.value},
+                               mfa_verified=True)
+    db.add(PersonContact(user_id=org["leader"].id, tenant_id=org["tenant"].id, street="Bahnhofstrasse 1", zip="8000", town="Zürich"))
+    db.flush()
+    claim = _submit(db, org, _draft(db, org))
+    _model, invoice = _approve(db, org, claim)
+    order = payment_order_service.create_order(db, org["tenant"].id, org["book"].id, PaymentOrderCreate(
+        title="Auslagen", debtor_name="Organisation Muster", debtor_iban=IBAN, lines=[]), actor_user_id=org["cashier"].id)
+    ordered = routes.order_expense(claim.id, sch.ExpenseOrder(order_id=order.public_id), db=db, user=org["u_cashier"])
+    _immediate(db)
+    line = invoices.order_line_of(db, invoice.id)[0]
+    assert ordered.in_payment_order and line.amount_rappen == 10_000 and line.creditor_iban == IBAN
+    model = db.scalar(select(ExpenseClaim).where(ExpenseClaim.public_id == claim.id))
+    with pytest.raises(svc.ExpenseError) as exc:
+        svc.pay(db, org["u_cashier"], model, finance_account_id=db.get(FinanceAccount, org["bank"].id).public_id, paid_on=TODAY)
+    assert exc.value.code == "in_payment_order"
+    assert _cash(db, org["bank"].id) == 0 and _ledger(db, org["book"].id)["payables"] == -10_000
+
+
+def test_decider_moves_claim_to_other_book_and_stale_accounts(db):
+    from app.services import finance_book_service, ledger_service
+
+    org = _org(db, "R12 Mehr-Buch")
+    camp = finance_book_service.create_book(db, org["tenant"].id, name="Lagerkasse", method="cashbook", chart=None, currency="CHF",
+                                            actor_user_id=org["cashier"].id)
+    ledger_service.ensure_chart(db, camp.id)
+    db.flush()
+    claim = _set_accounts(db, org, _submit(db, org, _draft(db, org)))
+    moved = routes.set_expense_accounts(claim.id, sch.ExpenseAccountsWrite(book_id=camp.public_id), db=db, user=org["u_cashier"])
+    assert moved.book_id == camp.public_id and all(line.expense_account_id is None for line in moved.lines)
+    # Freigabe mit dem alten Stand (vor dem Buchwechsel) gilt nicht
+    with pytest.raises(approval_service.ApprovalError) as exc:
+        approval_service.decide(db, org["u_cashier"], _request(db, moved), approve=True, reason=None, expected_revision=1,
+                                subject_version=claim.lock_version)
+    assert exc.value.code == "stale"

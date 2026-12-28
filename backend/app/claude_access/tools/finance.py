@@ -519,7 +519,13 @@ def finance_expenses(db, principal: ToolContext, args: FinanceExpensesInput) -> 
     counts = dict.fromkeys(_EXPENSE_KEYS, 0)
     sums: dict[str, int] = dict.fromkeys(_EXPENSE_KEYS, 0)
     currency = "CHF"
-    for row in source.expense_claims(db, principal, book=args.book, project=args.project):
+    project = args.project
+    if project is not None:
+        from app.services import project_service
+
+        if project_service.get_visible(db, principal.user, project) is None:
+            project = uuid.UUID(int=0)  # unbekannt oder nicht sichtbar: keine Treffer statt fremder Summen
+    for row in source.expense_claims(db, principal, book=args.book, project=project):
         if args.mine and row.requested_by != principal.user.user_id:
             continue
         key = _expense_key(row)

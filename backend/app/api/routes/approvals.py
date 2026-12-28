@@ -191,7 +191,8 @@ def decide_approval(
     if payload.approve and spec.step_up_action:
         finance_confirm.require_confirmation(user, spec.step_up_action)  # Entscheid E6 a: zweiter Faktor bei Geld
     try:
-        request = svc.decide(db, user, request, approve=payload.approve, reason=payload.reason, expected_revision=payload.revision)
+        request = svc.decide(db, user, request, approve=payload.approve, reason=payload.reason, expected_revision=payload.revision,
+                             subject_version=payload.subject_version)
         audit.log(db, action=f"approval.{request.status}", actor=user, entity_type="approval_request", entity_id=request.id,
                   details={"kind": request.kind, "revision": request.revision}, commit=False)
         db.commit()

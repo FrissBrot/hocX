@@ -23,7 +23,6 @@
   "payoutTitle": "Rembourser à",
   "ibanLabel": "IBAN",
   "ibanHelp": "Laisser vide en cas de remboursement en espèces.",
-  "payeeLabel": "Titulaire du compte (si ce n’est pas toi)",
   "whoDecides": "La caisse examine tes frais. Tu ne peux jamais les valider toi-même.",
   "cancel": "Annuler",
   "saveDraft": "Enregistrer comme brouillon",
@@ -75,6 +74,12 @@
     "issue_iban_missing": "Sans IBAN, seul « Espèces ou manuel » est possible.",
     "issue_contact_details_required": "L’ordre de paiement nécessite le droit « Voir les coordonnées ».",
     "order_not_found": "Ordre de paiement introuvable.",
-    "generic": "Cela n’a pas fonctionné."
-  }
+    "generic": "Cela n’a pas fonctionné.",
+    "receipt_duplicate": "Ce justificatif a déjà été utilisé dans d’autres frais ou dans la caisse.",
+    "line_dates_span_years": "Toutes les positions doivent appartenir au même exercice. Merci de déposer des frais séparés par année.",
+    "in_payment_order": "Les frais figurent déjà dans un ordre de paiement.",
+    "book_not_found": "Livre introuvable."
+  },
+  "bookLabel": "Livre",
+  "bookHelp": "Un autre livre réinitialise les comptes de charges."
 }

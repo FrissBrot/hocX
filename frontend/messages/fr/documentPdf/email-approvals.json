@@ -22,7 +22,8 @@
       "status": {
         "approved": "validée",
         "rejected": "refusée",
-        "changes_requested": "question"
+        "changes_requested": "question",
+        "paid": "remboursés"
       }
     }
   }

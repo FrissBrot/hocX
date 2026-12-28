@@ -13,7 +13,9 @@ export function fetchApproval(id: string): Promise<Approval> {
   return browserApiFetch(`/api/approvals/${encodeURIComponent(id)}`);
 }
 
-export function decideApproval(id: string, body: { approve: boolean; revision: number; reason?: string | null }, stepUpDescription?: string): Promise<Approval> {
+export function decideApproval(
+  id: string, body: { approve: boolean; revision: number; reason?: string | null; subject_version?: number | null }, stepUpDescription?: string,
+): Promise<Approval> {
   return browserApiFetch(`/api/approvals/${encodeURIComponent(id)}/decide`, { method: "POST", body: JSON.stringify(body), stepUpDescription });
 }
 

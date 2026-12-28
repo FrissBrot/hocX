@@ -261,6 +261,8 @@
       "date": "Data",
       "days_late": "Giorni di ritardo",
       "debit": "Dare",
+      "decided_at": "Deciso il",
+      "decision_reason": "Motivazione della decisione",
       "delete_comment": "Motivo dell'eliminazione",
       "deny_reason": "Motivo",
       "description": "Descrizione",
@@ -299,6 +301,7 @@
       "leadership": "Direzione",
       "left_at": "Uscita",
       "level": "Livello",
+      "lines": "Posizioni",
       "linked_at": "Collegato dal",
       "list": "Lista",
       "location": "Luogo",
@@ -419,6 +422,7 @@
       "dpa_acceptances": "Contratto trattamento dati",
       "event_attendance": "Presenze agli appuntamenti",
       "events": "Appuntamenti",
+      "expense_claims": "Spese – proprie richieste",
       "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)",
       "files": "File caricati",
       "finance_archive_imports": "Archivio finanziario – propri import",
@@ -676,6 +680,7 @@
       "status": {
         "approved": "approvata",
         "changes_requested": "domanda",
+        "paid": "rimborsata",
         "rejected": "respinta"
       },
       "submittedOn": "inoltrata il {date}",

@@ -15,8 +15,10 @@ Bau-Prüfung ``release-1.20/fundament-BAU-PRUEFUNG.md`` §4, Entscheide Nutzer 2
 * **Auszahlen** (``finances.manage``): bar bzw. von Hand von einem Geldkonto (Zahlung der Lieferantenrechnung) oder als
   Zeile in einem Zahlungsauftrag (pain.001). «Ausbezahlt» ist die Lieferantenrechnung im Status «bezahlt».
 
-Der Hash einer Fassung umfasst Buch, Zweck, Projekt, Kontoinhaber, IBAN, Positionen und Beleg-Dateien - nicht die
-Aufwandkonten (die setzt die entscheidende Person).
+Der Hash einer Fassung umfasst Zweck, Projekt, IBAN, Positionen und Beleg-Dateien - nicht Buch und Aufwandkonten (die
+wählt die entscheidende Person; ihr Stand ist über ``lock_version`` an den Entscheid gebunden, Security-Review FU4).
+Nicht in 1.20: Vorsteuer (Positionen ohne Steuercode, vorsichtig: ganzer Betrag als Aufwand) und ein eigener
+Kontoinhaber (Empfänger ist immer die Person selbst).
 """
 from __future__ import annotations
 
@@ -43,7 +45,6 @@ MAX_LINES = 50
 MAX_FILES = 20
 TITLE_MAX = 200
 LINE_TEXT_MAX = 200
-PAYEE_MAX = 70
 MAX_LINE_RAPPEN = 1_000_000_000
 
 
@@ -68,7 +69,6 @@ class LineInput:
 class ClaimInput:
     title: str
     project_id: uuid.UUID | None
-    payee_name: str | None
     payee_iban: str | None
     lines: list[LineInput]
 
@@ -177,7 +177,6 @@ def _project_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None) -> 
 def _apply(db: Session, user: CurrentUser, claim: ExpenseClaim, data: ClaimInput) -> None:
     claim.title = _text(data.title, limit=TITLE_MAX, field="title", required=True)
     claim.project_id = _project_id(db, user, data.project_id)
-    claim.payee_name = _text(data.payee_name, limit=PAYEE_MAX, field="payee_name", required=False)
     claim.payee_iban = _iban(data.payee_iban)
     if not data.lines:
         raise ExpenseError("no_lines", field="lines")
@@ -298,10 +297,41 @@ def delete_file(db: Session, user: CurrentUser, claim: ExpenseClaim, file_public
 def subject_hash(db: Session, claim: ExpenseClaim) -> str:
     files = sorted(row.stored_file_id for row, _ in files_of(db, claim))
     return approval_service.subject_hash({
-        "book": claim.book_id, "title": claim.title, "project": claim.project_id, "payee_name": claim.payee_name,
-        "payee_iban": claim.payee_iban, "currency": claim.currency, "total": claim.total_rappen, "files": files,
+        "title": claim.title, "project": claim.project_id, "payee_iban": claim.payee_iban, "currency": claim.currency, "total": claim.total_rappen, "files": files,
         "lines": [[line.position, line.spent_on.isoformat(), line.description, int(line.amount_rappen)] for line in lines_of(db, claim)],
     })
+
+
+def _check_one_fiscal_year(db: Session, claim: ExpenseClaim, lines: list[ExpenseClaimLine]) -> None:
+    """Alle Positionen im selben Geschäftsjahr (Finanz-Review FU4, Befund 5): sonst fiele der Aufwand des alten Jahres
+    mit dem spätesten Datum ins neue (Periodenabgrenzung). Je Jahr eine eigene Auslage."""
+    from app.core.cycle_utils import get_cycle_year
+    from app.services import fiscal_year_service
+
+    reset = fiscal_year_service._reset_of(fiscal_year_service.primary_cycle(db, claim.tenant_id))
+    if len({get_cycle_year(line.spent_on, *reset) for line in lines}) > 1:
+        raise ExpenseError("line_dates_span_years", field="lines")
+
+
+def _check_duplicate_receipts(db: Session, claim: ExpenseClaim, files: list[tuple[ExpenseClaimFile, StoredFile]]) -> None:
+    """Derselbe Beleg (gleiche Prüfsumme) darf nicht zweimal erstattet werden (Finanz-Review FU4, Befund 2): nicht in
+    einer anderen, nicht zurückgewiesenen bzw. zurückgezogenen Auslage und nicht als Beleg der Kasse."""
+    sums = {stored.checksum_sha256 for _row, stored in files if stored.checksum_sha256}
+    if not sums:
+        return
+    other_claims = db.scalar(
+        select(func.count()).select_from(ExpenseClaimFile)
+        .join(StoredFile, StoredFile.id == ExpenseClaimFile.stored_file_id)
+        .join(ExpenseClaim, ExpenseClaim.id == ExpenseClaimFile.claim_id)
+        .where(ExpenseClaimFile.tenant_id == claim.tenant_id, StoredFile.tenant_id == claim.tenant_id, ExpenseClaim.id != claim.id,
+               ExpenseClaim.status.in_(("submitted", "changes_requested", "approved")), StoredFile.checksum_sha256.in_(sums))
+    )
+    in_finance = db.scalar(
+        select(func.count()).select_from(FinanceReceipt).join(StoredFile, StoredFile.id == FinanceReceipt.stored_file_id)
+        .where(FinanceReceipt.tenant_id == claim.tenant_id, StoredFile.tenant_id == claim.tenant_id, StoredFile.checksum_sha256.in_(sums))
+    )
+    if other_claims or in_finance:
+        raise ExpenseError("receipt_duplicate", status=409, field="files")
 
 
 def submit(db: Session, user: CurrentUser, claim: ExpenseClaim, *, lock_version: int | None) -> ApprovalRequest:
@@ -320,6 +350,8 @@ def submit(db: Session, user: CurrentUser, claim: ExpenseClaim, *, lock_version:
         raise ExpenseError("receipt_infected", field="files")
     if claim.total_rappen != sum(int(line.amount_rappen) for line in lines):
         raise ExpenseError("total_mismatch", status=409)  # nie: _apply hält die Summe nach
+    _check_one_fiscal_year(db, claim, lines)
+    _check_duplicate_receipts(db, claim, files)
     request = request_of(db, claim)
     if request is not None and request.status not in ("open", "changes_requested"):
         raise ExpenseError("not_editable", status=409)
@@ -351,20 +383,34 @@ def _expense_account(db: Session, claim: ExpenseClaim, public_id: uuid.UUID) -> 
         raise ExpenseError("expense_account_invalid", field="lines") from exc
 
 
-def set_accounts(db: Session, user: CurrentUser, claim: ExpenseClaim, accounts: dict[uuid.UUID, uuid.UUID]) -> None:
-    """Aufwandkonto je Position (nur wer entscheiden darf, nur solange eingereicht). Ändert Inhalt und Betrag nicht."""
+def set_accounts(
+    db: Session, user: CurrentUser, claim: ExpenseClaim, accounts: dict[uuid.UUID, uuid.UUID], *, book_id: uuid.UUID | None = None,
+) -> None:
+    """Buch (optional) und Aufwandkonto je Position (nur wer entscheiden darf, nur solange eingereicht). Ändert Inhalt
+    und Betrag nicht. Ein anderes Buch setzt alle Konten zurück (Konten gehören zum Buch)."""
     claim = _lock(db, claim)
     request = request_of(db, claim)
     if request is None or not approval_service.can_decide(user, request):
         raise ExpenseError("not_found", status=404)
     if claim.status != "submitted" or request.status != "open":
         raise ExpenseError("not_open", status=409)
+    if book_id is not None:
+        book = public_id_service.get_by_public_id(db, FinanceBook, book_id, tenant_id=claim.tenant_id)
+        if book is None or book.is_archived:
+            raise ExpenseError("book_not_found", field="book_id")
+        if book.id != claim.book_id:
+            claim.book_id = book.id
+            claim.currency = book.currency or claim.currency
+            for line in lines_of(db, claim):
+                line.expense_account_id = None
     lines = {line.public_id: line for line in lines_of(db, claim)}
     for line_id, account_id in accounts.items():
         line = lines.get(line_id)
         if line is None:
             raise ExpenseError("line_not_found", field="lines")
         line.expense_account_id = _expense_account(db, claim, account_id).id
+    claim.lock_version += 1
+    claim.updated_at = _now()
     db.flush()
 
 
@@ -429,8 +475,9 @@ def _book_invoice(db: Session, claim: ExpenseClaim, decider_id: int) -> Supplier
         raise approval_service.ApprovalError(f"invoice_{exc.code}", status=422) from exc
     if invoice.total_rappen != claim.total_rappen:
         raise approval_service.ApprovalError("total_mismatch", status=409)  # Nullfehler-Regel: nie still abweichen
-    if invoice.approved_at is None:
-        # Vier-Augen am Buch: die Freigabe der Auslage durch eine andere Person als die anfragende ist das zweite Augenpaar
+    if invoice.approved_at is None and decider_id in approval_service.holders(db, claim.tenant_id, P.FINANCES_MANAGE):
+        # Vier-Augen am Buch: die Freigabe der Auslage durch eine andere Person (mit «Finanzen verwalten») als die
+        # anfragende ist das zweite Augenpaar. Ohne dieses Recht bleibt die Rechnung «zur Freigabe» (Finanz-Review Befund 8).
         invoice.approved_at = _now()
         invoice.approved_by = decider_id
         db.flush()
@@ -445,10 +492,16 @@ def _book_invoice(db: Session, claim: ExpenseClaim, decider_id: int) -> Supplier
     return invoice
 
 
-def _check_decision(db: Session, request: ApprovalRequest, status: str) -> None:
-    """Vor dem Freigeben: jede Position hat ein Aufwandkonto (sonst bleibt alles unverändert)."""
+def _check_decision(db: Session, request: ApprovalRequest, status: str, subject_version: int | None = None) -> None:
+    """Vor dem Freigeben: Buch und Aufwandkonten sind die, die die entscheidende Person gesehen hat (``subject_version`` =
+    ``lock_version`` der Auslage, Security-Review FU4 Fund 6), und jede Position hat ein Aufwandkonto."""
     if status != "approved":
         return
+    claim = db.scalar(select(ExpenseClaim).where(ExpenseClaim.id == request.subject_id, ExpenseClaim.tenant_id == request.tenant_id))
+    if claim is None:
+        raise approval_service.ApprovalError("not_found", status=404)
+    if subject_version is not None and subject_version != claim.lock_version:
+        raise approval_service.ApprovalError("stale")
     missing = db.scalar(select(func.count()).select_from(ExpenseClaimLine).where(
         ExpenseClaimLine.claim_id == request.subject_id, ExpenseClaimLine.tenant_id == request.tenant_id,
         ExpenseClaimLine.expense_account_id.is_(None)))
@@ -506,6 +559,9 @@ def pay(db: Session, user: CurrentUser, claim: ExpenseClaim, *, finance_account_
     from app.services import supplier_invoice_service as invoices
 
     invoice = _approved_invoice(db, claim)
+    if invoices.order_line_of(db, invoice.id) is not None:
+        # schon im Zahlungsauftrag: sonst zahlte die Bank ein zweites Mal (Finanz-Review Befund 1)
+        raise ExpenseError("in_payment_order", status=409)
     account = public_id_service.get_by_public_id(db, FinanceAccount, finance_account_id, tenant_id=claim.tenant_id)
     if account is None:
         raise ExpenseError("finance_account_not_found", field="finance_account_id")

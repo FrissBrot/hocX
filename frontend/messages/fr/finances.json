@@ -2899,6 +2899,7 @@
       "not_cancellable": "Annulation uniquement pour des factures ouvertes sans paiement.",
       "in_payment_order": "La facture figure dans un ordre de paiement.",
       "four_eyes_self": "Principe des quatre yeux : une autre personne doit valider.",
+      "expense_invoice": "Cette facture appartient à des frais validés et ne peut pas être annulée.",
       "already_approved": "La facture est déjà validée.",
       "order_exported": "L’ordre de paiement a déjà été téléchargé.",
       "issue_not_open": "Une facture choisie n’est plus ouverte.",

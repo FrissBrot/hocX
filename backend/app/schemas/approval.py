@@ -69,6 +69,8 @@ class ApprovalDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     approve: bool
     revision: int = Field(ge=1)
+    # Stand der Fachdaten, den die entscheidende Person gesehen hat (z. B. lock_version der Auslage mit Konten)
+    subject_version: int | None = Field(default=None, ge=1)
     reason: str | None = Field(default=None, max_length=2000)
 
 

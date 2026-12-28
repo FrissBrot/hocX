@@ -22,7 +22,8 @@
       "status": {
         "approved": "approvata",
         "rejected": "respinta",
-        "changes_requested": "domanda"
+        "changes_requested": "domanda",
+        "paid": "rimborsata"
       }
     }
   }

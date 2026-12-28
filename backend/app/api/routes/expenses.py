@@ -79,9 +79,16 @@ def _read(db: Session, user: CurrentUser, claim: ExpenseClaim) -> sch.ExpenseRea
     project = db.get(Project, claim.project_id) if claim.project_id else None
     invoice = db.get(SupplierInvoice, claim.supplier_invoice_id) if claim.supplier_invoice_id else None
     owner = svc.is_owner(user, claim)
-    shows_iban = owner or business_partner_service.can_see_private(user)
     requester = db.get(AppUser, claim.requested_by) if claim.requested_by else None
     deciding = request is not None and request.status == "open" and approval_service.can_decide(user, request)
+    # IBAN voll für die Person selbst, mit Kontaktdaten-Recht und für wer über die Auszahlung entscheidet bzw. auszahlt
+    # (sie gibt die Zahlung frei und muss das Zielkonto sehen, Security-Review FU4 Fund 5); sonst maskiert
+    shows_iban = owner or business_partner_service.can_see_private(user) or deciding or user.can(P.FINANCES_MANAGE)
+    if project is not None:
+        from app.services import project_service
+
+        if not project_service.scope_for(db, user).allows(project):
+            project = None  # eingeschränktes Projekt: Titel nur, wer es auch in der App sieht (Fund 1)
     from app.services import supplier_invoice_service as invoices
 
     lines = svc.lines_of(db, claim)
@@ -98,7 +105,7 @@ def _read(db: Session, user: CurrentUser, claim: ExpenseClaim) -> sch.ExpenseRea
     return sch.ExpenseRead(
         id=claim.public_id, status=claim.status, title=claim.title, book_id=book.public_id if book else uuid.UUID(int=0),
         book_name=book.name if book else "", project_id=project.public_id if project else None,
-        project_title=project.title if project else None, payee_name=claim.payee_name,
+        project_title=project.title if project else None,
         payee_iban=claim.payee_iban if shows_iban else _mask_iban(claim.payee_iban), payee_iban_masked=bool(claim.payee_iban) and not shows_iban,
         currency=claim.currency, total_rappen=int(claim.total_rappen),
         requester_name=requester.display_name if requester and requester.tenant_id == claim.tenant_id else None, is_mine=owner,
@@ -125,7 +132,7 @@ def _read(db: Session, user: CurrentUser, claim: ExpenseClaim) -> sch.ExpenseRea
 
 def _input(payload: sch.ExpenseWrite) -> svc.ClaimInput:
     return svc.ClaimInput(
-        title=payload.title, project_id=payload.project_id, payee_name=payload.payee_name, payee_iban=payload.payee_iban,
+        title=payload.title, project_id=payload.project_id, payee_iban=payload.payee_iban,
         lines=[svc.LineInput(id=line.id, spent_on=line.spent_on, description=line.description, amount_rappen=line.amount_rappen)
                for line in payload.lines],
     )
@@ -241,6 +248,9 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
 ) -> sch.ExpenseFileUpload:
     _require_submit(user)
     claim = _claim_or_404(db, user, claim_id)
+    if not svc.is_owner(user, claim) or claim.status not in ("draft", "changes_requested"):
+        # vor Staging und Virenscan: nur die eigene, änderbare Auslage (unter Sperre in add_files erneut geprüft)
+        raise HTTPException(status_code=409, detail={"code": "not_editable", "message": "not_editable"})
     if not files or len(files) > 10:
         raise HTTPException(status_code=422, detail={"code": "file_count", "message": "file_count"})
     try:
@@ -261,6 +271,9 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
     except svc.ExpenseError as exc:
         db.rollback()
         raise _error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise _db_error(db, user, exc) from exc
     for row in outcome.created:
         audit.log(db, action="expense_claim.file_uploaded", actor=user, entity_type="expense_claim", entity_id=claim.id,
                   details={"file_id": str(row.public_id)})
@@ -330,7 +343,7 @@ def set_expense_accounts(
     require_feature(user, F.FINANCE)
     claim = _claim_or_404(db, user, claim_id)
     try:
-        svc.set_accounts(db, user, claim, {item.line_id: item.expense_account_id for item in payload.lines})
+        svc.set_accounts(db, user, claim, {item.line_id: item.expense_account_id for item in payload.lines}, book_id=payload.book_id)
         db.commit()
     except svc.ExpenseError as exc:
         db.rollback()

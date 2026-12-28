@@ -30,7 +30,6 @@ class ExpenseClaim(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"), default="draft")
     title: Mapped[str] = mapped_column(Text, nullable=False)
     project_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("project.id", ondelete="SET NULL"))
-    payee_name: Mapped[str | None] = mapped_column(Text)
     payee_iban: Mapped[str | None] = mapped_column(Text)
     currency: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CHF'"), default="CHF")
     total_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"), default=0)

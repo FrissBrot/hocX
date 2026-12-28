@@ -45,7 +45,6 @@ export function ExpenseDialog({ expense, canChooseProject, onClose, onSaved }: {
   const showToast = useToast();
   const [title, setTitle] = useState(expense?.title ?? "");
   const [iban, setIban] = useState(expense?.payee_iban_masked ? "" : expense?.payee_iban ?? "");
-  const [payee, setPayee] = useState(expense?.payee_name ?? "");
   const [project, setProject] = useState<string>(expense?.project_id ?? "");
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [lines, setLines] = useState<Line[]>(() =>
@@ -82,7 +81,7 @@ export function ExpenseDialog({ expense, canChooseProject, onClose, onSaved }: {
 
   function body(lockVersion: number | null): ExpenseWrite {
     return {
-      title: title.trim(), project_id: project || null, payee_name: payee.trim() || null, payee_iban: iban.trim() || null,
+      title: title.trim(), project_id: project || null, payee_iban: iban.trim() || null,
       lock_version: lockVersion,
       lines: lines.map((line) => ({ id: line.id, spent_on: line.spentOn, description: line.description.trim(), amount_rappen: parseAmountToRappen(line.amount) ?? 0 })),
     };
@@ -200,10 +199,6 @@ export function ExpenseDialog({ expense, canChooseProject, onClose, onSaved }: {
             <input value={iban} autoComplete="off" placeholder={expense?.payee_iban_masked ? expense.payee_iban ?? "" : ""}
               onChange={(event) => setIban(event.target.value)} />
             <span className="field-help">{t("ibanHelp")}</span>
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("payeeLabel")}</span>
-            <input value={payee} maxLength={70} onChange={(event) => setPayee(event.target.value)} />
           </label>
         </section>
         <p className="muted">{t("whoDecides")}</p>

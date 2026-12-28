@@ -261,6 +261,8 @@
       "date": "Date",
       "days_late": "Jours de retard",
       "debit": "Débit",
+      "decided_at": "Décidé le",
+      "decision_reason": "Justification de la décision",
       "delete_comment": "Motif de suppression",
       "deny_reason": "Motif",
       "description": "Description",
@@ -299,6 +301,7 @@
       "leadership": "Direction",
       "left_at": "Sortie",
       "level": "Niveau",
+      "lines": "Positions",
       "linked_at": "Lié depuis",
       "list": "Liste",
       "location": "Lieu",
@@ -419,6 +422,7 @@
       "dpa_acceptances": "Contrat de sous-traitance",
       "event_attendance": "Présences aux rendez-vous",
       "events": "Rendez-vous",
+      "expense_claims": "Frais – propres dépôts",
       "external_links": "Sources externes (MiData, jubla.db, cevi.db)",
       "files": "Fichiers téléversés",
       "finance_archive_imports": "Archive financière – propres imports",
@@ -676,6 +680,7 @@
       "status": {
         "approved": "validée",
         "changes_requested": "question",
+        "paid": "remboursés",
         "rejected": "refusée"
       },
       "submittedOn": "déposée le {date}",

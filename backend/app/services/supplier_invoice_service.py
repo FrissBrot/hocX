@@ -1129,6 +1129,11 @@ def cancel(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, reason:
 
     invoice = lock_row(db, invoice)
     _guard_double_era(db, invoice)
+    from app.models.expense_entities import ExpenseClaim
+
+    if db.scalar(select(ExpenseClaim.id).where(ExpenseClaim.supplier_invoice_id == invoice.id, ExpenseClaim.tenant_id == invoice.tenant_id)):
+        # Rechnung einer freigegebenen Auslage (1.20 K13): der Entscheid ist endgültig, sonst hinge die Auslage fest
+        raise SupplierInvoiceError("Die Rechnung gehört zu einer freigegebenen Auslage.", code="expense_invoice")
     if invoice.status != "open" or invoice.paid_rappen != 0:
         raise SupplierInvoiceError("Storno nur für offene Rechnungen ohne Zahlung.", code="not_cancellable")
     if order_line_of(db, invoice.id) is not None:

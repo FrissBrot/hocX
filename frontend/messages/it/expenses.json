@@ -23,7 +23,6 @@
   "payoutTitle": "Rimborso a",
   "ibanLabel": "IBAN",
   "ibanHelp": "Lascia vuoto se il rimborso è in contanti.",
-  "payeeLabel": "Titolare del conto (se non sei tu)",
   "whoDecides": "La cassa verifica la tua spesa. Non puoi mai approvarla tu stesso.",
   "cancel": "Annulla",
   "saveDraft": "Salva come bozza",
@@ -75,6 +74,12 @@
     "issue_iban_missing": "Senza IBAN è possibile solo «Contanti o manuale».",
     "issue_contact_details_required": "L’ordine di pagamento richiede il diritto «Vedere i dati di contatto».",
     "order_not_found": "Ordine di pagamento non trovato.",
-    "generic": "Non ha funzionato."
-  }
+    "generic": "Non ha funzionato.",
+    "receipt_duplicate": "Questo giustificativo è già stato usato in un’altra spesa o nella cassa.",
+    "line_dates_span_years": "Tutte le posizioni devono appartenere allo stesso esercizio. Inoltra una spesa per anno.",
+    "in_payment_order": "La spesa è già in un ordine di pagamento.",
+    "book_not_found": "Libro non trovato."
+  },
+  "bookLabel": "Libro",
+  "bookHelp": "Un altro libro azzera i conti di costo."
 }

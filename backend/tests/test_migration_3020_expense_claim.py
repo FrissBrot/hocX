@@ -49,8 +49,9 @@ def _assert_upgraded(engine, ids: dict) -> None:
     with engine.connect() as conn:
         with pytest.raises(Exception):
             conn.execute(text("UPDATE expense_claim_line SET amount_rappen = 1 WHERE claim_id = :c"), {"c": c})
-    with engine.begin() as conn:
-        conn.execute(text("DELETE FROM expense_claim WHERE id = :c"), {"c": c})
+    with engine.connect() as conn:
+        with pytest.raises(Exception):  # eingereichte Auslagen lassen sich nicht löschen
+            conn.execute(text("DELETE FROM expense_claim WHERE id = :c"), {"c": c})
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():

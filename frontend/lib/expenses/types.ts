@@ -13,7 +13,6 @@ export type Expense = {
   book_name: string;
   project_id: string | null;
   project_title: string | null;
-  payee_name: string | null;
   payee_iban: string | null;
   payee_iban_masked: boolean;
   currency: string;
@@ -42,4 +41,4 @@ export type Expense = {
 export type ExpenseSummary = { id: string; status: ExpenseStatus; title: string; total_rappen: number; currency: string; paid: boolean; updated_at: string };
 
 export type ExpenseLineWrite = { id?: string | null; spent_on: string; description: string; amount_rappen: number };
-export type ExpenseWrite = { title: string; project_id?: string | null; payee_name?: string | null; payee_iban?: string | null; lines: ExpenseLineWrite[]; lock_version?: number | null };
+export type ExpenseWrite = { title: string; project_id?: string | null; payee_iban?: string | null; lines: ExpenseLineWrite[]; lock_version?: number | null };

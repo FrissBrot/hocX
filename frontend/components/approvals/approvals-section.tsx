@@ -243,6 +243,7 @@ function ApprovalPanel({ id, onClose, onChanged }: { id: string; onClose: () => 
   const [failed, setFailed] = useState(false);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [subjectVersion, setSubjectVersion] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -280,7 +281,7 @@ function ApprovalPanel({ id, onClose, onChanged }: { id: string; onClose: () => 
 
   async function approve() {
     if (!item) return;
-    await run(() => decideApproval(item.id, { approve: true, revision: item.revision }, t("stepUp")), t("doneApproved"));
+    await run(() => decideApproval(item.id, { approve: true, revision: item.revision, subject_version: subjectVersion }, t("stepUp")), t("doneApproved"));
   }
 
   async function reject() {
@@ -345,7 +346,7 @@ function ApprovalPanel({ id, onClose, onChanged }: { id: string; onClose: () => 
               </>
             )}
           </dl>
-          <ApprovalSubjectView approval={item} />
+          <ApprovalSubjectView approval={item} onSubjectVersion={setSubjectVersion} />
           <section aria-labelledby="approval-history">
             <h3 id="approval-history" className="section-title">{t("history")}</h3>
             <ol className="approvals-history">

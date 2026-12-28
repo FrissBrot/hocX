@@ -7,11 +7,13 @@ import type { Approval } from "@/lib/approvals/types";
 
 /** Gegenstand einer Anfrage im Seitenbereich: jede Art zeigt ihre Fachdaten selbst (Fachmodul bleibt Eigentümer,
  * eigene Leseprüfung im Backend). Neue Arten tragen sich hier ein. */
-const VIEWS: Record<string, ComponentType<{ approval: Approval }>> = {
+type SubjectProps = { approval: Approval; onSubjectVersion?: (version: number) => void };
+
+const VIEWS: Record<string, ComponentType<SubjectProps>> = {
   expense_claim: ExpenseSubject,
 };
 
-export function ApprovalSubjectView({ approval }: { approval: Approval }) {
+export function ApprovalSubjectView({ approval, onSubjectVersion }: SubjectProps) {
   const View = VIEWS[approval.kind];
-  return View ? <View approval={approval} /> : null;
+  return View ? <View approval={approval} onSubjectVersion={onSubjectVersion} /> : null;
 }

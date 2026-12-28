@@ -19,7 +19,6 @@ class ExpenseWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=200)
     project_id: uuid.UUID | None = None
-    payee_name: str | None = Field(default=None, max_length=70)
     payee_iban: str | None = Field(default=None, max_length=42)
     lines: list[ExpenseLineWrite] = Field(min_length=1, max_length=50)
     lock_version: int | None = None
@@ -38,7 +37,9 @@ class ExpenseAccountChoice(BaseModel):
 
 class ExpenseAccountsWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    lines: list[ExpenseAccountChoice] = Field(min_length=1, max_length=50)
+    # anderes Buch (setzt die Konten zurück); ohne Angabe bleibt das Buch
+    book_id: uuid.UUID | None = None
+    lines: list[ExpenseAccountChoice] = Field(default_factory=list, max_length=50)
 
 
 class ExpensePay(BaseModel):
@@ -78,7 +79,6 @@ class ExpenseRead(BaseModel):
     book_name: str
     project_id: uuid.UUID | None = None
     project_title: str | None = None
-    payee_name: str | None = None
     # IBAN nur für die anfragende Person bzw. mit Kontaktdaten-Recht, sonst maskiert
     payee_iban: str | None = None
     payee_iban_masked: bool = False

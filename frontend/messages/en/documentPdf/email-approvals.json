@@ -22,7 +22,8 @@
       "status": {
         "approved": "approved",
         "rejected": "rejected",
-        "changes_requested": "question"
+        "changes_requested": "question",
+        "paid": "paid out"
       }
     }
   }

@@ -22,7 +22,8 @@
       "status": {
         "approved": "freigegeben",
         "rejected": "zurückgewiesen",
-        "changes_requested": "Rückfrage"
+        "changes_requested": "Rückfrage",
+        "paid": "ausbezahlt"
       }
     }
   }

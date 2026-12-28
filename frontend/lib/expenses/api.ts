@@ -12,8 +12,8 @@ export const deleteExpense = (id: string) => browserApiFetch<void>(`${base}/${id
 export const submitExpense = (id: string, lockVersion: number) =>
   browserApiFetch<Expense>(`${base}/${id_(id)}/submit`, { method: "POST", body: JSON.stringify({ lock_version: lockVersion }) });
 export const deleteExpenseFile = (id: string, fileId: string) => browserApiFetch<void>(`${base}/${id_(id)}/files/${id_(fileId)}`, { method: "DELETE" });
-export const setExpenseAccounts = (id: string, lines: { line_id: string; expense_account_id: string }[]) =>
-  browserApiFetch<Expense>(`${base}/${id_(id)}/accounts`, { method: "PUT", body: JSON.stringify({ lines }) });
+export const setExpenseAccounts = (id: string, lines: { line_id: string; expense_account_id: string }[], bookId?: string) =>
+  browserApiFetch<Expense>(`${base}/${id_(id)}/accounts`, { method: "PUT", body: JSON.stringify({ lines, book_id: bookId ?? null }) });
 export const payExpense = (id: string, body: { finance_account_id: string; paid_on: string }) =>
   browserApiFetch<Expense>(`${base}/${id_(id)}/pay`, { method: "POST", body: JSON.stringify(body) });
 export const orderExpense = (id: string, orderId: string) =>

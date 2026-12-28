@@ -261,6 +261,8 @@
       "date": "Date",
       "days_late": "Days late",
       "debit": "Debit",
+      "decided_at": "Decided on",
+      "decision_reason": "Reason for the decision",
       "delete_comment": "Deletion reason",
       "deny_reason": "Reason",
       "description": "Description",
@@ -299,6 +301,7 @@
       "leadership": "Leadership",
       "left_at": "Left",
       "level": "Level",
+      "lines": "Items",
       "linked_at": "Linked since",
       "list": "List",
       "location": "Location",
@@ -419,6 +422,7 @@
       "dpa_acceptances": "Data processing agreement",
       "event_attendance": "Attendance at events",
       "events": "Events",
+      "expense_claims": "Expenses – own submissions",
       "external_links": "External sources (MiData, jubla.db, cevi.db)",
       "files": "Uploaded files",
       "finance_archive_imports": "Finance archive – own imports",
@@ -676,6 +680,7 @@
       "status": {
         "approved": "approved",
         "changes_requested": "question",
+        "paid": "paid out",
         "rejected": "rejected"
       },
       "submittedOn": "submitted on {date}",

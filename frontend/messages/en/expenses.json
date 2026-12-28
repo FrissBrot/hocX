@@ -23,7 +23,6 @@
   "payoutTitle": "Pay out to",
   "ibanLabel": "IBAN",
   "ibanHelp": "Leave empty if paid out in cash.",
-  "payeeLabel": "Account holder (if not you)",
   "whoDecides": "The treasurer reviews your expense. You can never approve it yourself.",
   "cancel": "Cancel",
   "saveDraft": "Save as draft",
@@ -75,6 +74,12 @@
     "issue_iban_missing": "Without an IBAN only «Cash or manual» is possible.",
     "issue_contact_details_required": "The payment order requires the right «View contact details».",
     "order_not_found": "Payment order not found.",
-    "generic": "That did not work."
-  }
+    "generic": "That did not work.",
+    "receipt_duplicate": "This receipt has already been used in another expense or in the treasury.",
+    "line_dates_span_years": "All items must be in the same fiscal year. Please submit one expense per year.",
+    "in_payment_order": "The expense is already in a payment order.",
+    "book_not_found": "Book not found."
+  },
+  "bookLabel": "Book",
+  "bookHelp": "Another book resets the expense accounts."
 }
