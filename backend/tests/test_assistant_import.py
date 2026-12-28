@@ -75,8 +75,8 @@ def test_admin_switches_import_on_and_off_with_audit(db):
     admin.auth_time = datetime.now(UTC)
     assert routes.put_assistant_tenant_import(payload=routes.TenantImportUpdate(enabled=True), db=db, user=admin)["import"]["enabled"] is True
     status = routes.get_assistant_status(db=db, user=writer)
-    # Schreiberin darf Termine bearbeiten und Personen verwalten: beide Ziele (1.20 I8)
-    assert status["import_available"] is True and status["import_targets"] == ["events", "members"]
+    # Schreiberin darf Termine bearbeiten und Personen verwalten: alle drei Ziele (1.20 I7/I8)
+    assert status["import_available"] is True and status["import_targets"] == ["events", "lists", "members"]
     routes.put_assistant_tenant_import(payload=routes.TenantImportUpdate(enabled=False), db=db, user=admin)
     actions = db.execute(text("SELECT details_json FROM audit_log WHERE action = 'assistant.tenant_import_updated' AND tenant_id = :t ORDER BY id"),
                          {"t": tenant.id}).scalars().all()

@@ -1142,6 +1142,8 @@ class TenantCloneService:
             new_row = _copy_row(row, {
                 "list_definition_id": new_definition_id,
                 "values_json": {key: value for key, value in values.items() if value},
+                # Der Import-Stapel (1.20) gehört zur Quelle und wird nicht übernommen (wie bei Terminen)
+                "import_batch_id": None,
             })
             db.add(new_row)
             db.flush()

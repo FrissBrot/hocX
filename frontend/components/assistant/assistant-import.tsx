@@ -85,10 +85,12 @@ function formatSize(bytes: number): string {
 }
 
 /** Anhängen (Brief 103): Büroklammer mit «Datei oder Foto» und «Text als Terminliste»; Ablage und Einfügen macht das Dock. */
-export function ImportAttachButton({ onFile, onTextMode, disabled, allowText = true }: {
+export function ImportAttachButton({ onFile, onTextMode, disabled, allowText = true, onStored }: {
   onFile: (file: File) => void; onTextMode: () => void; disabled?: boolean;
   /** «Text als Terminliste» nur mit dem Ziel Termine (1.20: wer nur Mitglieder importieren darf, hängt nur Tabellen an). */
   allowText?: boolean;
+  /** 1.20 I7: Tabelle aus «Dateien» wählen (nur mit Ziel «Listen»). */
+  onStored?: () => void;
 }) {
   const t = useTranslations("assistant.import");
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -119,6 +121,7 @@ export function ImportAttachButton({ onFile, onTextMode, disabled, allowText = t
               { label: t("takePhoto"), onClick: () => cameraRef.current?.click() },
               { label: t("attachText"), onClick: onTextMode },
             ] : []),
+            ...(onStored ? [{ label: t("attachStored"), onClick: onStored }] : []),
           ]}
         />
       )}
@@ -126,14 +129,15 @@ export function ImportAttachButton({ onFile, onTextMode, disabled, allowText = t
   );
 }
 
-export type ImportTarget = "events" | "members";
+export type ImportTarget = "events" | "lists" | "members";
 
-/** Angehängte Datei bzw. Text-Modus über der Eingabe: Chip, Ziel (Termine, seit 1.20 Mitglieder), ruhige Zeile, was geschieht.
- * Mitglieder nur aus Tabellen (E5): bei Text oder Foto ist das Ziel gesperrt. */
+/** Angehängte Datei bzw. Text-Modus über der Eingabe: Chip, Ziel (Termine, seit 1.20 Listen und Mitglieder), ruhige Zeile,
+ * was geschieht. Mitglieder nur aus Tabellen (E5): bei Text oder Foto ist das Ziel gesperrt. Eine Tabelle aus «Dateien»
+ * (1.20 I7) geht nur in eine Liste. */
 export function ImportComposerExtras({
   input, onRemove, targets = ["events"], target = "events", onTarget,
 }: {
-  input: { kind: "file"; file: File } | { kind: "text" };
+  input: { kind: "file"; file: File } | { kind: "text" } | { kind: "stored"; id: string; name: string };
   onRemove: () => void;
   targets?: string[];
   target?: ImportTarget;
@@ -156,19 +160,21 @@ export function ImportComposerExtras({
   return (
     <div className="assistant-import-extras">
       <div className="assistant-import-chip">
-        <span className="assistant-import-chip-name">{input.kind === "file" ? input.file.name : t("textModeChip")}</span>
+        <span className="assistant-import-chip-name">
+          {input.kind === "file" ? input.file.name : input.kind === "stored" ? input.name : t(target === "lists" ? "textModeChipList" : "textModeChip")}
+        </span>
         {input.kind === "file" ? <span className="muted assistant-small num">{formatSize(input.file.size)}</span> : null}
         <button type="button" className="button-ghost button-icon assistant-import-remove" aria-label={t("remove")} title={t("remove")} onClick={onRemove}>
           <ActionIcon name="close" width={14} height={14} />
         </button>
       </div>
       <div className="assistant-import-targets" role="group" aria-label={t("targetsLabel")}>
-        {chip("events", targets.includes("events"))}
-        <span className="assistant-chip assistant-chip-disabled" aria-disabled="true">{t("targets.lists")} · {t("later")}</span>
+        {chip("events", targets.includes("events") && input.kind !== "stored")}
+        {targets.includes("lists") ? chip("lists", true) : null}
         {targets.includes("members") ? chip("members", membersPossible) : null}
       </div>
       {target === "members" ? <p className="assistant-note assistant-import-local">{tMembers("dock.localNote")}</p> : (
-        <p className="assistant-note assistant-import-local">{t("localNote")}</p>
+        <p className="assistant-note assistant-import-local">{t(target === "lists" ? "localNoteList" : "localNote")}</p>
       )}
     </div>
   );

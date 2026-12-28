@@ -7,7 +7,7 @@
 
 import { browserApiFetch } from "@/lib/api/client";
 
-export type UiPreferenceKey = "document_studio.panels" | "close_check.muted";
+export type UiPreferenceKey = "document_studio.panels" | "close_check.muted" | "files.list_import_hint";
 
 type Values = { values: Partial<Record<UiPreferenceKey, unknown>> };
 

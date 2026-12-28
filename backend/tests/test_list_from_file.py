@@ -316,5 +316,9 @@ def test_create_is_audited_without_content(db):
     details = db.scalar(
         text("SELECT details_json FROM audit_log WHERE tenant_id = :tenant AND action = 'list.created_from_file'"), {"tenant": tenant.id}
     )
-    assert details == {"format": "csv", "rows": 1, "columns": 1, "created": 1, "people_created": 0, "open": 0, "invalid": 0}
+    batch_id = details.pop("batch_id")
+    assert batch_id
+    # 1.20: Herkunft (Upload) und Stufe der neuen Liste, nie Inhalte
+    assert details == {"format": "csv", "rows": 1, "columns": 1, "created": 1, "people_created": 0, "open": 0, "invalid": 0,
+                       "classification": 1, "source": "file"}
     assert "Geheim" not in json.dumps(details)

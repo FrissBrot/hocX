@@ -24,5 +24,116 @@
     "done": "Lista «{name}» creata: {created} voci, {people} persone create",
     "failed": "Impossibile creare la lista",
     "previewFailed": "Impossibile creare l'anteprima"
+  },
+  "descriptionStored": "Riprende la tabella da «File» come nuova lista. Il file resta invariato e riceve l'etichetta «In hocX übernommen»; da quel momento vale la lista.",
+  "source": {
+    "recognized": "Tabella riconosciuta",
+    "version": "Versione {version}",
+    "converting": "conversione in corso …",
+    "convertingHelp": "hocX sta convertendo il vecchio file Excel o OpenDocument in una tabella. L'anteprima appare da sola tra un momento."
+  },
+  "classification": {
+    "inherited": "Il file è confidenziale: anche la nuova lista lo sarà."
+  },
+  "reading": {
+    "sheet": "Foglio",
+    "sheetOption": "{name} (ca. {rows} righe)",
+    "sheetUnnamed": "Foglio {number}",
+    "headerRow": "L'intestazione è la riga",
+    "useSuggestion": "Usa la riga {row} proposta"
+  },
+  "alreadyImported": {
+    "title": "Già ripresa",
+    "item": "Nella lista «{name}» il {date}",
+    "append": "Aggiungi voci",
+    "newList": "Qui sotto crei un'altra lista, nuova."
+  },
+  "target": {
+    "title": "Destinazione proposta",
+    "events": {
+      "title": "Sembra un elenco di eventi",
+      "text": "Ripreso come eventi appare nel calendario, con controllo dei doppioni e annullamento.",
+      "action": "Riprendi come eventi"
+    },
+    "participants": {
+      "title": "Sembra un elenco di persone",
+      "text": "Le persone le riprendi in «Membri» › Importa; lì hocX controlla doppioni e recapiti."
+    },
+    "finance": {
+      "title": "Sembrano dati contabili",
+      "text": "hocX non riprende registrazioni come lista: il piano dei conti e i vecchi libri cassa hanno importazioni proprie in «Finanze»."
+    },
+    "reasons": {
+      "date_title": "Data e titolo riconosciuti.",
+      "first_last_name": "Nome e cognome riconosciuti.",
+      "name_contact": "Nome e recapiti riconosciuti.",
+      "amount_account": "Importo e conto riconosciuti."
+    }
+  },
+  "notes": {
+    "title": "Cosa non viene ripreso",
+    "header_skipped": "{count, plural, one {# riga sopra l'intestazione (p. es. un titolo) viene saltata.} other {# righe sopra l'intestazione (p. es. un titolo) vengono saltate.}}",
+    "formulas": "{count, plural, one {# cella} other {# celle}} con formula ({columns}): viene ripreso il valore calcolato.",
+    "formulas_empty": "{count, plural, one {# formula} other {# formule}} senza risultato salvato ({columns}) restano vuote – il file probabilmente non è mai stato aperto e salvato in Excel.",
+    "percent": "Il formato percentuale ({columns}) viene ripreso come numero (50 % diventa 0.5).",
+    "currency": "Il formato valuta ({columns}) viene ripreso come semplice numero.",
+    "merged": "{count, plural, one {# area unita} other {# aree unite}}: il valore è solo nella prima cella.",
+    "merged_vertical": "{count, plural, one {# area unita} other {# aree unite}} ({columns}): il valore è solo nella prima riga, le altre restano vuote."
+  },
+  "batches": {
+    "title": "Importazioni in «{name}»",
+    "description": "Un'importazione si può annullare entro 30 giorni. Vengono eliminate solo le voci create che da allora non sono state modificate né collegate; le voci aggiornate restano.",
+    "loadFailed": "Non è stato possibile caricare le importazioni.",
+    "undoFailed": "Non è stato possibile annullare l'importazione.",
+    "undone": "{count, plural, one {# voce eliminata} other {# voci eliminate}}{kept, plural, =0 {} other {, # restano}}",
+    "status": {
+      "active": "Annullabile fino al {date}",
+      "undone": "Annullata ({count} eliminate)",
+      "expired": "Termine scaduto"
+    },
+    "alreadyUndone": "Questa importazione è già stata annullata.",
+    "expired": "Il termine di 30 giorni è scaduto. Le voci di questa importazione si possono eliminare solo una per una.",
+    "empty": "Ancora nessuna importazione in questa lista.",
+    "countCell": "{count}{updated, plural, =0 {} other { (# aggiornate)}}",
+    "undo": "Annulla",
+    "columns": {
+      "date": "Data",
+      "person": "Persona",
+      "source": "Origine",
+      "count": "Voci",
+      "status": "Stato",
+      "action": "Azione"
+    },
+    "source": {
+      "file": "File",
+      "text": "Testo incollato",
+      "assistant": "Assistente",
+      "image": "Immagine",
+      "stored_file": "Da «File»"
+    },
+    "reason": {
+      "changed": "modificata da allora",
+      "linked": "collegata"
+    },
+    "confirm": {
+      "title": "Annulla importazione",
+      "question": "Annullare l'importazione del {date}?",
+      "deletes": "{count, plural, =0 {Nessuna voce può essere eliminata.} one {# voce verrà eliminata.} other {# voci verranno eliminate.}}",
+      "kept": "{count, plural, one {# voce resta perché da allora è stata modificata o collegata:} other {# voci restano perché da allora sono state modificate o collegate:}}",
+      "updated": "{count, plural, one {# voce aggiornata resta com'è ora.} other {# voci aggiornate restano come sono ora.}}",
+      "unnamed": "Voce senza denominazione",
+      "back": "Indietro",
+      "action": "{count, plural, one {Elimina # voce} other {Elimina # voci}}"
+    }
+  },
+  "sourceFiles": {
+    "label": "Ripreso da",
+    "version": "versione {version}",
+    "date": "il {date}",
+    "more": "{count, plural, one {e # altro file} other {e # altri file}}"
+  },
+  "flow": {
+    "listMissing": "La lista non è più disponibile.",
+    "eventsFailed": "Non è stato possibile passare il file all'importazione di eventi."
   }
 }

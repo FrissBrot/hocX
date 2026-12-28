@@ -62,6 +62,8 @@ type Props<F extends string, P extends MappingPreview> = {
   onPreview?: (preview: P) => void;
   /** Zeile links neben den Aktionen (z. B. «19 von 23 gewählt · 4 werden ausgelassen»). */
   footerNote?: (preview: P) => ReactNode;
+  /** 1.20: Datei schon gewählt (z. B. aus «Dateien» oder dem Assistenten) - die Vorschau startet beim Öffnen. */
+  initialFile?: File | null;
 };
 
 export function ColumnMappingModal<F extends string, P extends MappingPreview>({
@@ -85,6 +87,7 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
   accept = TABULAR_IMPORT_ACCEPT,
   onPreview,
   footerNote,
+  initialFile = null,
 }: Props<F, P>) {
   const t = useTranslations("common.tabularImport");
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -105,7 +108,12 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
     setLoading(false);
     setCommitting(false);
     setError(null);
-  }, [open]);
+    if (initialFile) {
+      setFile(initialFile);
+      void requestPreview(initialFile, null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen
+  }, [open, initialFile]);
 
   // Neue Vorschau, wenn sich eine Option des Aufrufers ändert (nicht beim ersten Öffnen)
   const lastRefreshKey = useRef(refreshKey);

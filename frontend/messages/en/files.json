@@ -111,7 +111,15 @@
       "submission": "Submission",
       "reference": "Reference",
       "element": "Element",
-      "project": "Project"
+      "project": "Project",
+      "list": "List"
+    },
+    "listImport": {
+      "action": "Take over into hocX",
+      "importedOn": "Taken over on {date}",
+      "hintTitle": "Take over as a hocX list?",
+      "hintText": "This table can be taken over as a list. The file stays as it is.",
+      "hide": "Don't show again"
     }
   },
   "table": {

@@ -71,6 +71,7 @@ export const HELP_TARGETS = {
   "lists.from_file": { kind: "action", route: "/lists" },
   "lists.columns": { kind: "action", route: "/lists" },
   "lists.classification": { kind: "action", route: "/lists" },
+  "files.list_import": { kind: "action", route: "/files" },
   "templates": { kind: "setting", route: "/templates" },
   "task_packages": { kind: "setting", route: "/task-packages" },
   "users": { kind: "setting", route: "/users" },

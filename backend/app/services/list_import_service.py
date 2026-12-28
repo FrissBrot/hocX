@@ -519,8 +519,9 @@ class ListImportService:
 
     def run_import(
         self, db: Session, definition: ListDefinition, table: TabularData, *, scope: ImportScope,
-        column_map: dict[str, str] | None, options: ListImportOptions,
+        column_map: dict[str, str] | None, options: ListImportOptions, batch=None,
     ) -> ListImportResult:
+        """``batch`` (1.20, T6): Import-Stapel - neue Einträge tragen ihn (Rückgängig), Zähler stehen danach am Stapel."""
         if options.create_missing_people and not scope.can_create_people:
             raise TabularImportError("list_import_create_forbidden", "Personen anlegen ist nicht erlaubt.")
         # Liste sperren: kein gleichzeitiges Löschen/Spaltenändern während des Imports
@@ -557,9 +558,16 @@ class ListImportService:
                 continue
             if not values:
                 continue
-            db.add(ListEntry(list_definition_id=definition.id, sort_index=min(next_sort, 2_000_000_000), values_json=values))
+            db.add(ListEntry(
+                list_definition_id=definition.id, sort_index=min(next_sort, 2_000_000_000), values_json=values,
+                import_batch_id=batch.id if batch is not None else None,
+            ))
             next_sort += 10
             created += 1
+        if batch is not None:
+            from app.services import list_import_batch_service
+
+            list_import_batch_service.finish_batch(batch, created=created, updated=updated, skipped=skipped)
         db.flush()
         if created or updated:
             # Verknüpfte Protokollblöcke sehen die Änderung (wie jede Einzeländerung)
@@ -567,7 +575,7 @@ class ListImportService:
         db.commit()
         return ListImportResult(
             created=created, updated=updated, people_created=people_created, open_count=open_count, skipped=skipped, invalid=invalid,
-            options_created=options_created,
+            options_created=options_created, batch_id=batch.public_id if batch is not None else None,
         )
 
     @staticmethod

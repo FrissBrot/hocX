@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { EventImportCards, EventImportPreviewTable, ProposalNotices, useNarrowView } from "@/components/events/event-import-proposal";
@@ -39,11 +39,14 @@ export function EventFreeImportDialog({
   onClose,
   onImported,
   onUndo,
+  initialFile = null,
 }: {
   open: boolean;
   onClose: () => void;
   onImported: (result: EventImportResult) => void;
   onUndo?: (batchId: string) => void;
+  /** 1.20 (T3): Tabelle aus «Dateien», die hocX als Terminliste erkannt hat - Deutung startet beim Öffnen. */
+  initialFile?: File | null;
 }) {
   const t = useTranslations("events");
   const tImp = useTranslations("eventImport");
@@ -91,6 +94,13 @@ export function EventFreeImportDialog({
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!open || !initialFile) return;
+    setMode("file");
+    void analyze({ kind: "file", file: initialFile }, { year: null, series: {} });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen mit der übergebenen Datei
+  }, [open, initialFile]);
 
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];

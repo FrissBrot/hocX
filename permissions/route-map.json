@@ -1559,6 +1559,13 @@
         "meetings.edit"
       ]
     },
+    "POST /api/assistant/import/list/analyze": {
+      "handler": "assistant.assistant_import_list",
+      "requires": [
+        "assistant.use",
+        "meetings.edit"
+      ]
+    },
     "POST /api/assistant/import/members/analyze": {
       "handler": "member_import.analyze_member_import",
       "requires": [
@@ -6086,6 +6093,21 @@
         "meetings.edit"
       ]
     },
+    "POST /api/list-import-batches/{batch_id}/undo": {
+      "handler": "lists.undo_list_import",
+      "requires": [
+        "meetings.edit"
+      ],
+      "requires_if": [
+        "reading_circles.manage"
+      ]
+    },
+    "GET /api/list-import-batches/{batch_id}/undo-preview": {
+      "handler": "lists.preview_list_import_undo",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/lists": {
       "handler": "lists.list_definitions",
       "requires": [
@@ -6107,6 +6129,7 @@
         "participants.manage"
       ],
       "branches": [
+        "<P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE>",
         "participants.contacts",
         "participants.manage",
         "participants.read"
@@ -6210,9 +6233,16 @@
         "reading_circles.manage"
       ],
       "branches": [
+        "<P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE>",
         "participants.contacts",
         "participants.manage",
         "participants.read"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/import-batches": {
+      "handler": "lists.list_list_import_batches",
+      "requires": [
+        "meetings.edit"
       ]
     },
     "GET /api/lists/{list_definition_id}/import-format": {
@@ -6253,6 +6283,12 @@
         "participants.contacts",
         "participants.manage",
         "participants.read"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/source-files": {
+      "handler": "lists.list_source_files",
+      "requires": [
+        "meetings.read"
       ]
     },
     "POST /api/lists/{list_id}/assignments/history": {
