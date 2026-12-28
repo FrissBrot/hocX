@@ -43,6 +43,8 @@ const INVALID_CODES = new Set([
   "vat_period_settled", "vat_settled_future", "vat_settled_requires_vat", "vat_settled_invalid",
   // 1.19 P8: Leistungs-Zeilen aus der Verrechnung (nur über «Entfernen»), Projekt eines Verrechnungs-Entwurfs fest
   "billing_line_missing", "billing_project_fixed",
+  // 1.19 (Bug-Bounty): Gutschrift-Datum vor dem Rechnungsdatum bzw. in der Zukunft
+  "date_before_issue", "date_in_future",
 ]);
 /** Verrechnung (1.19 P8): Codes «billing_*» der Projekt-Verrechnung, unabhängig vom HTTP-Status übersetzt. */
 const BILLING_CODES = new Set([

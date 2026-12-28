@@ -419,6 +419,8 @@
     "attendanceGroup": "Multe di presenza"
   },
   "errors": {
+    "date_before_issue": "La data è anteriore alla data della fattura.",
+    "date_in_future": "La data è nel futuro.",
     "fine_transaction": "Questa registrazione appartiene a una multa incassata. Riapri la multa in «Multe» invece di modificare la registrazione.",
     "todo_fine_transaction": "Questa registrazione appartiene a una multa per attività incassata. Riapri la multa in «Multe» invece di modificare la registrazione.",
     "protocol_finalized": "Questa registrazione appartiene a un verbale concluso e non può più essere modificata. Per correggere registra una contropartita.",

@@ -1478,7 +1478,17 @@ def credit_invoice(
     if not (reason or "").strip():
         raise InvoiceError("Für eine Gutschrift ist ein Grund nötig.", code="reason_required")
     when = credit_date or swiss_today()
-    _require_vat_open(db, invoice, when)
+    _require_vat_open(db, invoice, when)  # abgerechnete MWST-Periode zuerst (klarste Meldung)
+    # Wie die Ausbuchung (M7): die Gutschrift mindert Ertrag und MWST an ihrem Datum - nie vor der Rechnung, nie in der
+    # Zukunft und nie in einem abgeschlossenen Jahr (auch im Kassenbuch, dort greift kein Hauptbuch-Trigger)
+    if when > swiss_today():
+        raise InvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
+    if invoice.issue_date is not None and when < invoice.issue_date:
+        raise InvoiceError("Das Datum liegt vor dem Rechnungsdatum.", code="date_before_issue")
+    from app.services import fiscal_year_service
+
+    if fiscal_year_service.closed_year_for(db, invoice.book_id, when) is not None:
+        raise InvoiceError("Das Geschäftsjahr dieses Datums ist abgeschlossen.", code="fiscal_year_closed")
     book = _book(db, invoice.tenant_id, invoice.book_id)
     if book.method == "double":
         _ensure_opened(db, invoice, actor_user_id, when)

@@ -419,6 +419,8 @@
     "attendanceGroup": "Amendes de présence"
   },
   "errors": {
+    "date_before_issue": "La date est antérieure à la date de la facture.",
+    "date_in_future": "La date est dans le futur.",
     "fine_transaction": "Cette écriture appartient à une amende encaissée. Rouvrez l’amende sous « Amendes » au lieu de modifier l’écriture.",
     "todo_fine_transaction": "Cette écriture appartient à une amende de tâche encaissée. Rouvrez l’amende sous « Amendes » au lieu de modifier l’écriture.",
     "protocol_finalized": "Cette écriture appartient à un procès-verbal clôturé et ne peut plus être modifiée. Saisissez une contre-écriture pour corriger.",

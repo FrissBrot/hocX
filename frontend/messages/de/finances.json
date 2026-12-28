@@ -419,6 +419,8 @@
     "attendanceGroup": "Anwesenheitsbussen"
   },
   "errors": {
+    "date_before_issue": "Das Datum liegt vor dem Rechnungsdatum.",
+    "date_in_future": "Das Datum liegt in der Zukunft.",
     "fine_transaction": "Diese Buchung gehört zu einer einkassierten Busse. Öffne die Busse unter «Bussen» wieder, statt die Buchung zu ändern.",
     "todo_fine_transaction": "Diese Buchung gehört zu einer einkassierten Pendenzen-Busse. Öffne die Busse unter «Bussen» wieder, statt die Buchung zu ändern.",
     "protocol_finalized": "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden. Erfasse für eine Korrektur eine Gegenbuchung.",
