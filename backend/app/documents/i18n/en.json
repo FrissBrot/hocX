@@ -660,6 +660,31 @@
       },
       "subject": "Security alert: {action} – {actor}"
     },
+    "approvals": {
+      "decidedIntro": "A decision was made on your request at {tenant}. You can see the reason in hocX.",
+      "decidedSubjectOne": "{tenant}: your request has been handled",
+      "decidedSubjectOther": "{tenant}: {count} requests have been handled",
+      "decidedTitle": "Your request has been handled",
+      "kicker": "Approvals",
+      "mineButton": "View my requests",
+      "openButton": "Decide in hocX",
+      "reminderSub": "Waiting for more than a week",
+      "requestedIntro": "Something at {tenant} is waiting for your decision.",
+      "requestedSubjectOne": "{tenant}: one request to decide",
+      "requestedSubjectOther": "{tenant}: {count} requests to decide",
+      "requestedTitle": "Awaiting your decision",
+      "status": {
+        "approved": "approved",
+        "changes_requested": "question",
+        "rejected": "rejected"
+      },
+      "submittedOn": "submitted on {date}",
+      "type": {
+        "expense_claim": "Expense"
+      },
+      "typeOther": "Request",
+      "typeSupplierInvoice": "Supplier invoice {number}"
+    },
     "arrivals": {
       "countOne": "1 new",
       "countOther": "{count} new",

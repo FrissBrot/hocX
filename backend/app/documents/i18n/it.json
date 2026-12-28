@@ -660,6 +660,31 @@
       },
       "subject": "Allarme di sicurezza: {action} – {actor}"
     },
+    "approvals": {
+      "decidedIntro": "Presso {tenant} è stata presa una decisione sulla tua richiesta. La motivazione è visibile in hocX.",
+      "decidedSubjectOne": "{tenant}: la tua richiesta è stata trattata",
+      "decidedSubjectOther": "{tenant}: {count} richieste sono state trattate",
+      "decidedTitle": "La tua richiesta è stata trattata",
+      "kicker": "Approvazioni",
+      "mineButton": "Vedi le mie richieste",
+      "openButton": "Decidi in hocX",
+      "reminderSub": "In attesa da più di una settimana",
+      "requestedIntro": "Presso {tenant} qualcosa attende la tua decisione.",
+      "requestedSubjectOne": "{tenant}: una richiesta da decidere",
+      "requestedSubjectOther": "{tenant}: {count} richieste da decidere",
+      "requestedTitle": "Da decidere",
+      "status": {
+        "approved": "approvata",
+        "changes_requested": "domanda",
+        "rejected": "respinta"
+      },
+      "submittedOn": "inoltrata il {date}",
+      "type": {
+        "expense_claim": "Spesa"
+      },
+      "typeOther": "Richiesta",
+      "typeSupplierInvoice": "Fattura fornitore {number}"
+    },
     "arrivals": {
       "countOne": "1 nuova",
       "countOther": "{count} nuove",

@@ -294,3 +294,17 @@ def test_deleted_requester_still_cannot_decide(db, org, kind):
 def test_register_requires_current_hash():
     with pytest.raises(ValueError):
         svc.register(svc.ApprovalKind("ohne_hash", "x", P.FINANCES_MANAGE))
+
+
+def test_mail_texts_exist_in_all_languages():
+    """Die Mail-Texte kommen aus documentPdf (sync-document-i18n): kein Schlüssel darf roh in der Mail stehen."""
+    from app.core.locale_config_generated import LOCALES
+    from app.notifications.render import render_approvals_decided, render_approvals_requested
+
+    item = {"type": "expense_claim", "amount_rappen": 8430, "currency": "CHF", "submitted_at": datetime(2027, 3, 1, tzinfo=UTC),
+            "status": "rejected", "reminder": True}
+    for lang in LOCALES:
+        for render in (render_approvals_requested, render_approvals_decided):
+            mail = render(lang=lang, items=[item], recipient_name="Timo", tenant_name="Organisation Muster", base_url="https://example.test",
+                          can_login=True)
+            assert "email.approvals" not in mail.subject and "email.approvals" not in mail.text, (lang, render.__name__)

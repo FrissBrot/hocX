@@ -660,6 +660,31 @@
       },
       "subject": "Alerte de sécurité : {action} – {actor}"
     },
+    "approvals": {
+      "decidedIntro": "Chez {tenant}, une décision a été prise sur ta demande. Tu vois la justification dans hocX.",
+      "decidedSubjectOne": "{tenant} : ta demande a été traitée",
+      "decidedSubjectOther": "{tenant} : {count} demandes ont été traitées",
+      "decidedTitle": "Ta demande a été traitée",
+      "kicker": "Validations",
+      "mineButton": "Voir mes demandes",
+      "openButton": "Décider dans hocX",
+      "reminderSub": "En attente depuis plus d’une semaine",
+      "requestedIntro": "Chez {tenant}, quelque chose attend ta décision.",
+      "requestedSubjectOne": "{tenant} : une demande à décider",
+      "requestedSubjectOther": "{tenant} : {count} demandes à décider",
+      "requestedTitle": "À décider",
+      "status": {
+        "approved": "validée",
+        "changes_requested": "question",
+        "rejected": "refusée"
+      },
+      "submittedOn": "déposée le {date}",
+      "type": {
+        "expense_claim": "Frais"
+      },
+      "typeOther": "Demande",
+      "typeSupplierInvoice": "Facture fournisseur {number}"
+    },
     "arrivals": {
       "countOne": "1 nouveau",
       "countOther": "{count} nouveaux",

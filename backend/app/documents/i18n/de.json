@@ -660,6 +660,31 @@
       },
       "subject": "Sicherheitsalarm: {action} – {actor}"
     },
+    "approvals": {
+      "decidedIntro": "Bei {tenant} wurde über deine Anfrage entschieden. Die Begründung siehst du in hocX.",
+      "decidedSubjectOne": "{tenant}: deine Anfrage wurde bearbeitet",
+      "decidedSubjectOther": "{tenant}: {count} Anfragen wurden bearbeitet",
+      "decidedTitle": "Deine Anfrage wurde bearbeitet",
+      "kicker": "Freigaben",
+      "mineButton": "Meine Anfragen ansehen",
+      "openButton": "In hocX entscheiden",
+      "reminderSub": "Wartet seit über einer Woche",
+      "requestedIntro": "Bei {tenant} wartet etwas auf deinen Entscheid.",
+      "requestedSubjectOne": "{tenant}: eine Anfrage zu entscheiden",
+      "requestedSubjectOther": "{tenant}: {count} Anfragen zu entscheiden",
+      "requestedTitle": "Zu entscheiden",
+      "status": {
+        "approved": "freigegeben",
+        "changes_requested": "Rückfrage",
+        "rejected": "zurückgewiesen"
+      },
+      "submittedOn": "eingereicht am {date}",
+      "type": {
+        "expense_claim": "Auslage"
+      },
+      "typeOther": "Anfrage",
+      "typeSupplierInvoice": "Lieferantenrechnung {number}"
+    },
     "arrivals": {
       "countOne": "1 neue",
       "countOther": "{count} neue",

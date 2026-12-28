@@ -1,0 +1,29 @@
+{
+  "email": {
+    "approvals": {
+      "kicker": "Approvals",
+      "requestedTitle": "Awaiting your decision",
+      "requestedIntro": "Something at {tenant} is waiting for your decision.",
+      "requestedSubjectOne": "{tenant}: one request to decide",
+      "requestedSubjectOther": "{tenant}: {count} requests to decide",
+      "reminderSub": "Waiting for more than a week",
+      "submittedOn": "submitted on {date}",
+      "openButton": "Decide in hocX",
+      "decidedTitle": "Your request has been handled",
+      "decidedIntro": "A decision was made on your request at {tenant}. You can see the reason in hocX.",
+      "decidedSubjectOne": "{tenant}: your request has been handled",
+      "decidedSubjectOther": "{tenant}: {count} requests have been handled",
+      "mineButton": "View my requests",
+      "typeSupplierInvoice": "Supplier invoice {number}",
+      "typeOther": "Request",
+      "type": {
+        "expense_claim": "Expense"
+      },
+      "status": {
+        "approved": "approved",
+        "rejected": "rejected",
+        "changes_requested": "question"
+      }
+    }
+  }
+}

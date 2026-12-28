@@ -1,0 +1,29 @@
+{
+  "email": {
+    "approvals": {
+      "kicker": "Validations",
+      "requestedTitle": "À décider",
+      "requestedIntro": "Chez {tenant}, quelque chose attend ta décision.",
+      "requestedSubjectOne": "{tenant} : une demande à décider",
+      "requestedSubjectOther": "{tenant} : {count} demandes à décider",
+      "reminderSub": "En attente depuis plus d’une semaine",
+      "submittedOn": "déposée le {date}",
+      "openButton": "Décider dans hocX",
+      "decidedTitle": "Ta demande a été traitée",
+      "decidedIntro": "Chez {tenant}, une décision a été prise sur ta demande. Tu vois la justification dans hocX.",
+      "decidedSubjectOne": "{tenant} : ta demande a été traitée",
+      "decidedSubjectOther": "{tenant} : {count} demandes ont été traitées",
+      "mineButton": "Voir mes demandes",
+      "typeSupplierInvoice": "Facture fournisseur {number}",
+      "typeOther": "Demande",
+      "type": {
+        "expense_claim": "Frais"
+      },
+      "status": {
+        "approved": "validée",
+        "rejected": "refusée",
+        "changes_requested": "question"
+      }
+    }
+  }
+}
