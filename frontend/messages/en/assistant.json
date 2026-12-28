@@ -575,6 +575,25 @@
       "search": "Search file",
       "failed": "The files could not be loaded.",
       "empty": "No matching table found."
+    },
+    "types": {
+      "text": "Free text",
+      "participant": "One participant",
+      "participants": "Multiple participants",
+      "event": "One event",
+      "number": "Number",
+      "date": "Date",
+      "choice": "Choice",
+      "boolean": "Yes/No"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Undo import",
+        "deletes": "{count, plural, =0 {No entry can be deleted.} one {# entry will be deleted.} other {# entries will be deleted.}}",
+        "kept": "{count, plural, one {# entry stays because it was changed or linked since:} other {# entries stay because they were changed or linked since:}}",
+        "updated": "{count, plural, one {# updated entry stays as it is now.} other {# updated entries stay as they are now.}}",
+        "action": "{count, plural, one {Delete # entry} other {Delete # entries}}"
+      }
     }
   }
 }

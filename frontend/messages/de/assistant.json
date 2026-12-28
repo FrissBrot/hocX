@@ -575,6 +575,25 @@
       "search": "Datei suchen",
       "failed": "Die Dateien konnten nicht geladen werden.",
       "empty": "Keine passende Tabelle gefunden."
+    },
+    "types": {
+      "text": "Freier Text",
+      "participant": "Ein Teilnehmer",
+      "participants": "Mehrere Teilnehmer",
+      "event": "Ein Termin",
+      "number": "Zahl",
+      "date": "Datum",
+      "choice": "Auswahl",
+      "boolean": "Ja/Nein"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Import rückgängig machen",
+        "deletes": "{count, plural, =0 {Kein Eintrag kann gelöscht werden.} one {# Eintrag wird gelöscht.} other {# Einträge werden gelöscht.}}",
+        "kept": "{count, plural, one {# Eintrag bleibt, weil er seither geändert oder verknüpft wurde:} other {# Einträge bleiben, weil sie seither geändert oder verknüpft wurden:}}",
+        "updated": "{count, plural, one {# aktualisierter Eintrag bleibt, wie er jetzt ist.} other {# aktualisierte Einträge bleiben, wie sie jetzt sind.}}",
+        "action": "{count, plural, one {# Eintrag löschen} other {# Einträge löschen}}"
+      }
     }
   }
 }

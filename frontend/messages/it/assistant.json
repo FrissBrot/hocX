@@ -575,6 +575,25 @@
       "search": "Cerca file",
       "failed": "Non è stato possibile caricare i file.",
       "empty": "Nessuna tabella corrispondente trovata."
+    },
+    "types": {
+      "text": "Testo libero",
+      "participant": "Un partecipante",
+      "participants": "Più partecipanti",
+      "event": "Un evento",
+      "number": "Numero",
+      "date": "Data",
+      "choice": "Scelta",
+      "boolean": "Sì/No"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Annulla importazione",
+        "deletes": "{count, plural, =0 {Nessuna voce può essere eliminata.} one {# voce verrà eliminata.} other {# voci verranno eliminate.}}",
+        "kept": "{count, plural, one {# voce resta perché da allora è stata modificata o collegata:} other {# voci restano perché da allora sono state modificate o collegate:}}",
+        "updated": "{count, plural, one {# voce aggiornata resta com'è ora.} other {# voci aggiornate restano come sono ora.}}",
+        "action": "{count, plural, one {Elimina # voce} other {Elimina # voci}}"
+      }
     }
   }
 }

@@ -85,7 +85,7 @@ export function ListImportProposalCard({
   aiBusy?: boolean;
 }) {
   const t = useTranslations("assistant.listImport");
-  const tTypes = useTranslations("lists.valueTypes");
+  const tTypes = useTranslations("assistant.listImport.types");
   const preview = item.analysis.preview;
   const included = preview.columns.filter((column) => column.include);
   const name = inputName(item.input, t);
@@ -157,7 +157,7 @@ export function ListImportResultCard({ item, onUndo, onClose }: { item: Extract<
 }
 
 export function useListImportUndo() {
-  const t = useTranslations("listsFromFile.batches");
+  const t = useTranslations("assistant.listImport.undo");
   const confirm = useConfirm();
   return async (batchId: string): Promise<ListImportUndoResult | null> => {
     const plan = await browserApiFetch<ListImportUndoPreview>(`/api/list-import-batches/${encodeURIComponent(batchId)}/undo-preview`);

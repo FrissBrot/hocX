@@ -575,6 +575,25 @@
       "search": "Rechercher un fichier",
       "failed": "Les fichiers n'ont pas pu être chargés.",
       "empty": "Aucun tableau correspondant trouvé."
+    },
+    "types": {
+      "text": "Texte libre",
+      "participant": "Un participant",
+      "participants": "Plusieurs participants",
+      "event": "Un événement",
+      "number": "Nombre",
+      "date": "Date",
+      "choice": "Choix",
+      "boolean": "Oui/Non"
+    },
+    "undo": {
+      "confirm": {
+        "title": "Annuler l'import",
+        "deletes": "{count, plural, =0 {Aucune entrée ne peut être supprimée.} one {# entrée sera supprimée.} other {# entrées seront supprimées.}}",
+        "kept": "{count, plural, one {# entrée reste, car elle a été modifiée ou liée depuis :} other {# entrées restent, car elles ont été modifiées ou liées depuis :}}",
+        "updated": "{count, plural, one {# entrée mise à jour reste telle quelle.} other {# entrées mises à jour restent telles quelles.}}",
+        "action": "{count, plural, one {Supprimer # entrée} other {Supprimer # entrées}}"
+      }
     }
   }
 }
