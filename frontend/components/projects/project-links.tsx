@@ -101,6 +101,16 @@ export function ProjectLinksTab({
     return rows;
   }, [data, query, kind]);
 
+  async function setMilestone(item: ProjectLinkedItem, value: boolean) {
+    try {
+      await browserApiFetch(`/api/projects/${projectId}/milestones/${item.id}`, { method: "PUT", body: JSON.stringify({ is_milestone: value }) });
+      showToast(value ? t("links.milestoneSet") : t("links.milestoneCleared"), "success");
+      reload();
+    } catch (error) {
+      showToast(apiErrorMessage(error, t, "errors", t("errors.saveFailed")), "error");
+    }
+  }
+
   async function unlink(item: ProjectLinkedItem) {
     const ok = await confirm({ title: t("links.unlinkTitle"), message: t("links.unlinkMessage", { title: item.title }), confirmLabel: t("links.unlink") });
     if (!ok) return;
@@ -129,6 +139,47 @@ export function ProjectLinksTab({
     return null;
   };
 
+  // Pendenzen (Brief 66): Gruppen «Meilensteine» und «Übrige», sobald es Meilensteine gibt
+  const milestones = kind === "todo" ? items.filter((item) => item.milestone) : [];
+  const others = kind === "todo" ? items.filter((item) => !item.milestone) : items;
+
+  const renderRow = (item: ProjectLinkedItem) => (
+            <tr key={item.id}>
+              <td>
+                <Link className="table-row-link" href={itemHref(item) as Route}>{item.title || t("links.untitled")}</Link>
+                {kind === "todo" && item.milestone ? <> <Badge variant="info">{t("links.milestone")}</Badge></> : null}
+              </td>
+              {kind === "file" || kind === "album" ? null : (
+                <td className="num">
+                  {item.date ? formatDate(item.date) : "–"}
+                  {kind === "event" && item.status === "cancelled" ? <> <Badge variant="neutral">{t("links.cancelled")}</Badge></> : null}
+                  {kind === "todo" && item.date && isOpenTodo(item) && item.date < swissTodayIso()
+                    ? <> <Badge variant="danger">{t("links.overdue")}</Badge></> : null}
+                </td>
+              )}
+              {kind === "todo" || kind === "protocol" ? <td>{statusBadge(item)}</td> : null}
+              {kind === "protocol" || kind === "file" || kind === "event" ? (
+                <td>{item.classification != null && item.classification >= 1 ? <ClassificationBadge level={item.classification} /> : null}</td>
+              ) : null}
+              <td>
+                {editable && item.writable ? (
+                  kind === "todo" ? (
+                    <ActionMenu
+                      ariaLabel={t("links.rowActions", { title: item.title })}
+                      data-help-id="projects.milestone"
+                      items={[
+                        { label: item.milestone ? t("links.milestoneOff") : t("links.milestoneOn"), onClick: () => void setMilestone(item, !item.milestone) },
+                        { label: t("links.unlink"), onClick: () => void unlink(item) },
+                      ]}
+                    />
+                  ) : (
+                    <ActionMenu ariaLabel={t("links.rowActions", { title: item.title })} items={[{ label: t("links.unlink"), onClick: () => void unlink(item) }]} />
+                  )
+                ) : null}
+              </td>
+            </tr>
+  );
+
   return (
     <section className="project-links" aria-labelledby={`project-links-${kind}`}>
       <div className="project-links-head">
@@ -154,30 +205,16 @@ export function ProjectLinksTab({
           actions={canAssign ? <button type="button" className="button-primary" onClick={() => setPicking(true)}>{t("links.assign")}</button> : undefined}
         />
       ) : (
-        <DataTable columns={columns} emptyMessage={t("links.noMatches")}>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td><Link className="table-row-link" href={itemHref(item) as Route}>{item.title || t("links.untitled")}</Link></td>
-              {kind === "file" || kind === "album" ? null : (
-                <td className="num">
-                  {item.date ? formatDate(item.date) : "–"}
-                  {kind === "event" && item.status === "cancelled" ? <> <Badge variant="neutral">{t("links.cancelled")}</Badge></> : null}
-                  {kind === "todo" && item.date && isOpenTodo(item) && item.date < swissTodayIso()
-                    ? <> <Badge variant="danger">{t("links.overdue")}</Badge></> : null}
-                </td>
-              )}
-              {kind === "todo" || kind === "protocol" ? <td>{statusBadge(item)}</td> : null}
-              {kind === "protocol" || kind === "file" || kind === "event" ? (
-                <td>{item.classification != null && item.classification >= 1 ? <ClassificationBadge level={item.classification} /> : null}</td>
-              ) : null}
-              <td>
-                {editable && item.writable ? (
-                  <ActionMenu ariaLabel={t("links.rowActions", { title: item.title })} items={[{ label: t("links.unlink"), onClick: () => void unlink(item) }]} />
-                ) : null}
-              </td>
-            </tr>
-          ))}
-        </DataTable>
+        kind === "todo" && milestones.length ? (
+          <>
+            <h3 className="project-links-group">{t("links.groupMilestones")}</h3>
+            <DataTable columns={columns} emptyMessage={t("links.noMatches")}>{milestones.map(renderRow)}</DataTable>
+            <h3 className="project-links-group">{t("links.groupOthers")}</h3>
+            <DataTable columns={columns} emptyMessage={t("links.noOthers")}>{others.map(renderRow)}</DataTable>
+          </>
+        ) : (
+          <DataTable columns={columns} emptyMessage={t("links.noMatches")}>{items.map(renderRow)}</DataTable>
+        )
       )}
       {data?.truncated ? <p className="field-help">{t("links.truncated")}</p> : null}
 

@@ -163,7 +163,7 @@ DATA_SYSTEM = (
     "Gruppe/Stufe/Funktion -> person_get ZUERST (Protokolle höchstens ergänzend); ob eine Person etwas sehen oder "
     "bearbeiten darf, was sie darf, welche Rollen sie hat -> person_access; wer einen Bereich sehen oder bearbeiten "
     "darf -> access_who (alle drei nur wenn angeboten); Projekte als Ganzes (welche Projekte laufen, "
-    "was beim Projekt X noch offen ist, Termine/Pendenzen/Protokolle/Dateien eines Projekts, Budget oder Kosten eines "
+    "was beim Projekt X noch offen ist, Meilensteine eines Projekts, Termine/Pendenzen/Protokolle/Dateien eines Projekts, Budget oder Kosten eines "
     "Projekts) -> projects_list, dann project_get (nur wenn angeboten); was im Projekt noch nicht verrechnet ist, Stunden "
     "Soll/Ist, Nachkalkulation, Beträge im Rechnungsentwurf -> projects_list, dann project_billing (nur wenn angeboten; "
     "die EIGENEN Stunden der fragenden Person (diese Woche/diesen Monat erfasst, noch nicht eingereicht, zurückgewiesen, "
@@ -522,6 +522,10 @@ _COUNT_QUESTION = re.compile(
 # Feld eines Zahlenblocks aus Wörtern des Satzes (wenn das Modell eine Zahl frei geschrieben hat);
 # Reihenfolge = Vorrang (spezifische Felder vor allgemeinen)
 _FIELD_WORDS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    # Meilensteine eines Projekts (project_get, 1.19): vor den allgemeinen Wörtern «überfällig»/«offen»
+    (("meilensteine_ueberfaellig",), ("überfällige meilenstein", "overdue milestone", "jalons en retard", "traguardi scadut")),
+    (("meilensteine_offen",), ("offene meilenstein", "open milestone", "jalons ouverts", "traguardi apert")),
+    (("meilensteine",), ("meilenstein", "milestone", "jalon", "traguard")),
     (("ueberfaellig",), ("überfällig", "ueberfaellig", "overdue", "scadut", "en retard")),
     (("in_arbeit",), ("in arbeit", "in progress", "en cours", "in corso")),
     (("ohne_faelligkeit",), ("ohne fälligkeit", "kein fälligkeit", "keine fälligkeit", "no due date", "sans échéance", "senza scadenza")),

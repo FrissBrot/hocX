@@ -239,7 +239,8 @@
       "payer_links": "Zahler-Zuordnungen",
       "time_entries": "Zeiteinträge",
       "supplier_invoices": "Lieferantenrechnungen",
-      "finance_archive_imports": "Finanz-Archiv – eigene Importe"
+      "finance_archive_imports": "Finanz-Archiv – eigene Importe",
+      "project_notes": "Projektnotizen"
     },
     "col": {
       "first_name": "Vorname",

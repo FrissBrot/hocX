@@ -287,6 +287,11 @@ def collect(
 
     data["projects"] = project_person_rows(db, tenant_id, pid)
 
+    # Eigene Notizen in Projektakten (1.19, Migration 2470): Zeitpunkt, Projekt, Text
+    from app.services.project_service import note_person_rows
+
+    data["project_notes"] = note_person_rows(db, tenant_id, pid)
+
     # Eigene Zeiteinträge (1.19 P6), ohne Satz/Betrag und ohne Zurückweisungs-/Korrekturbegründungen Dritter
     from app.services.time_service import person_rows as time_person_rows
 
@@ -793,6 +798,7 @@ _SECTIONS: dict[str, list[str]] = {
     "business_partner": ["number", "roles", "status", "iban", "note", "created_at"],
     "payer_links": ["direction", "other", "status", "source", "valid_from", "valid_to"],
     "projects": ["number", "title", "role", "status", "start_date", "end_date"],
+    "project_notes": ["created_at", "project", "text"],
     "time_entries": ["date", "project", "activity", "minutes", "rounded_minutes", "billable", "status", "description"],
     "invoices": ["number", "issue_date", "due_date", "total", "paid", "fees", "fees_paid", "currency", "status", "reference"],
     "invoice_payments": ["number", "paid_on", "amount", "currency", "source"],
