@@ -576,6 +576,16 @@
       "css_gzip_kb": 52,
       "css_raw_kb": 312
     },
+    "/partners": {
+      "js_gzip_kb": 306,
+      "css_gzip_kb": 47,
+      "css_raw_kb": 277
+    },
+    "/partners/[id]": {
+      "js_gzip_kb": 310,
+      "css_gzip_kb": 47,
+      "css_raw_kb": 277
+    },
     "/pdf-loading": {
       "js_gzip_kb": 215,
       "css_gzip_kb": 45,

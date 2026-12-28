@@ -1770,7 +1770,11 @@
     "empty": "Non hai fatture.",
     "downloadPdf": "Fattura QR (PDF)",
     "payerInvoice": "Fattura alla persona che paga",
-    "payerInvoiceHint": "Questa fattura è indirizzata alla persona che paga per te. Vedi solo se è aperta o pagata."
+    "payerInvoiceHint": "Questa fattura è indirizzata alla persona che paga per te. Vedi solo se è aperta o pagata.",
+    "emptyOwn": "Non hai fatture a tuo nome.",
+    "paidForTitle": "Pagato per te",
+    "paidForItem": "Fattura del {date}",
+    "paidForHint": "Questa fattura è stata inviata alla persona che paga per te. Per domande rivolgiti alla cassa."
   },
   "dues": {
     "lead": "Gestire i tipi di contributo ed emettere i contributi dei membri come fatture con una serie di fatturazione.",

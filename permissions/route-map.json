@@ -6595,6 +6595,9 @@
       ],
       "features": [
         "business_partners (lesen)"
+      ],
+      "branches": [
+        "finances.read"
       ]
     },
     "POST /api/partners": {
@@ -6604,6 +6607,16 @@
       ],
       "features": [
         "business_partners"
+      ]
+    },
+    "POST /api/partners/similar": {
+      "handler": "business_partners.similar_business_partners",
+      "requires": [
+        "partners.manage",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
       ]
     },
     "DELETE /api/partners/{partner_id}": {
@@ -6678,6 +6691,19 @@
       ],
       "features": [
         "business_partners"
+      ]
+    },
+    "GET /api/partners/{partner_id}/summary": {
+      "handler": "business_partners.get_business_partner_summary",
+      "requires": [
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ],
+      "branches": [
+        "finances.read",
+        "projects.read"
       ]
     },
     "GET /api/people-block-options": {

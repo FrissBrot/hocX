@@ -1,0 +1,316 @@
+/* Geschäftspartner (1.19 GP2-UI): Liste, Detailseite, Dialoge, Zahler-Karten.
+   Geladen im Layout von /partners und von den Partner-Komponenten, die auch auf der Personenseite
+   erscheinen (payer-links-card.tsx). Karten nutzen die pp-*-Klassen aus person.css. */
+
+.partner-link {
+  color: var(--accent-strong);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.partner-link:hover,
+.partner-link:focus-visible {
+  text-decoration: underline;
+}
+
+.partner-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.partner-kind {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+.partner-protected {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.partner-name-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.partner-member-link {
+  text-decoration: none;
+}
+
+/* Liste */
+.partners-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.partners-filter-fields > .search-input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.partners-filter-select {
+  min-width: 160px;
+}
+
+.partners-cards {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-card {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.partner-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.partner-card-name {
+  overflow-wrap: anywhere;
+}
+
+.partner-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.partners-fab {
+  display: none;
+}
+
+.partners-section-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.partners-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.partners-bulk > span {
+  margin-right: auto;
+}
+
+/* Dialoge */
+.partner-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.partner-form-section {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.partner-form-heading {
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.partner-form-street {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.partner-form-town {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.partner-role-option {
+  align-items: flex-start;
+  color: var(--text);
+}
+
+.partner-role-option > span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.partner-similar {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.partner-similar ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-similar li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.partner-similar > button {
+  justify-self: start;
+}
+
+/* Detailseite */
+.partner-back-link {
+  justify-self: start;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.partner-back-link:hover,
+.partner-back-link:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.partner-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.partner-hero-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.partner-address {
+  display: grid;
+}
+
+.partner-role-switches {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.partner-note {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.partner-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.partner-figure > .num {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.partner-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.partner-row:first-child {
+  border-top: 0;
+}
+
+.partner-row-main {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .partners-table {
+    display: none;
+  }
+
+  .partners-cards {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .partners-new {
+    display: none;
+  }
+
+  .partners-fab {
+    display: inline-flex;
+    position: sticky;
+    bottom: var(--space-4);
+    justify-self: end;
+    z-index: var(--z-sticky);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .partners-filter-row .filter-tabs {
+    overflow-x: auto;
+  }
+
+  .partners-filter-select {
+    flex: 1 1 140px;
+  }
+
+  .partner-form-street,
+  .partner-form-town {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

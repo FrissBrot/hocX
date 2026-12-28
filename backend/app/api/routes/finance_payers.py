@@ -119,14 +119,20 @@ def _commit(db: Session) -> None:
 def list_payer_links(
     member_id: Annotated[uuid.UUID | None, Query()] = None,
     partner_id: Annotated[uuid.UUID | None, Query()] = None,
+    status: Annotated[str | None, Query(pattern="^(suggested|confirmed|open)$")] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Zuordnungen eines Mitglieds (wer zahlt für es) oder eines Partners (für wen zahlt er)."""
+    """Zuordnungen eines Mitglieds (wer zahlt für es) oder eines Partners (für wen zahlt er). Ohne beides:
+    Sammelansicht «Zahler» (1.19 GP2-UI) aller vorgeschlagenen und/oder bestätigten Zuordnungen
+    (``status``: suggested, confirmed, open = beide; Standard open), höchstens ``SUMMARY_LIMIT``."""
     _read_access(user)
-    if (member_id is None) == (partner_id is None):
+    if member_id is not None and partner_id is not None:
         raise HTTPException(status_code=422, detail={"code": "payer_filter_required", "message": "Mitglied oder Partner angeben"})
     tenant_id = user.current_tenant_id
+    if member_id is None and partner_id is None:
+        statuses = ("suggested", "confirmed") if status in (None, "open") else (status,)
+        return sch.PayerLinkList(items=_reads(db, tenant_id, payers.links_by_status(db, tenant_id, statuses)))
     if member_id is not None:
         links = payers.links_for_member(db, tenant_id, _member_or_404(db, user, member_id).id)
     else:
