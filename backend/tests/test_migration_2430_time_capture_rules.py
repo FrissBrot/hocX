@@ -59,9 +59,9 @@ def _assert_upgraded(engine, ids: dict) -> None:
             insert = ("INSERT INTO time_entry (tenant_id, person_name, project_id, activity_type_id, work_date, minutes, rounding_unit, "
                       "rounded_minutes, status) VALUES (:t, 'Alt', :p, :a, DATE '2026-12-01', 30, 15, 30, 'draft') RETURNING id")
             entry_id = conn.execute(text(insert), entry).scalar_one()
-            _rejects(conn, "UPDATE project SET status = 'closed' WHERE id = :p", {"p": project}, "project_time_open")
+            _rejects(conn, "UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p", {"p": project}, "project_time_open")
             conn.execute(text("DELETE FROM time_entry WHERE id = :e"), {"e": entry_id})
-            conn.execute(text("UPDATE project SET status = 'closed' WHERE id = :p"), {"p": project})
+            conn.execute(text("UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p"), {"p": project})
             _rejects(conn, insert, entry, "time_project_ended")
             for trigger in ("trg_time_entry_project_open", "trg_project_close_time_check"):
                 assert conn.execute(text("SELECT count(*) FROM pg_trigger WHERE tgname = :n AND NOT tgisinternal"), {"n": trigger}).scalar() == 1

@@ -124,7 +124,7 @@ def test_db_rejects_open_time_on_closed_project(db, org):
     project = _project_row(db, org)
     draft = _row(db, _entry(db, carla, org, description="Entwurf").id)
     # Abschliessen mit offener Zeit verhindert die Datenbank auch ohne den Dienst
-    _db_rejects(db, text("UPDATE project SET status = 'closed' WHERE id = :p"), {"p": project.id}, "project_time_open")
+    _db_rejects(db, text("UPDATE project SET status = 'closed', closed_at = now() WHERE id = :p"), {"p": project.id}, "project_time_open")
     routes.delete_entry(draft.public_id, db=db, user=carla)
     current = project_routes.get_project(org["project"].id, db=db, user=anna)
     project_routes.close_project(org["project"].id, project_sch.ProjectClose(reason=None, lock_version=current.lock_version), db=db, user=anna)
@@ -190,6 +190,11 @@ def week(db, org):
     """Carla hat in der Vorwoche zwei Entwürfe und einen eingereichten Eintrag; Beat einen eingereichten."""
     _enable_feature(db, org)
     _require_approval(db, org)
+    # Carla ist im Fixture «Leser» (ohne «Zeit erfassen»): für die Erinnerung braucht sie das Recht in ihrer Rolle
+    db.execute(text("INSERT INTO user_role (tenant_id, user_id, role_id) SELECT :t, :u, r.id FROM tenant_role r "
+                    "WHERE r.tenant_id = :t AND r.system_key = 'writer' ON CONFLICT DO NOTHING"),
+               {"t": org["tenant"].id, "u": org["carla"].id})
+    db.flush()
     monday = _monday()
     start, end = reminders.week_of(monday)
     carla = _carla(org)
