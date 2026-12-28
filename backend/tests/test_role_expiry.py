@@ -226,3 +226,19 @@ def test_unchanged_expired_assignment_does_not_block_other_expiry_changes(db):
         .where(UserRole.user_id == member.id, UserRole.role_id == _internal_role_id(db, role_b.id))
     )
     assert stored is not None
+
+
+def test_expiry_at_datetime_limit_with_offset_is_400_not_overflow(db):
+    """Ablaufdatum am Rand des datetime-Bereichs mit Zeitzonenversatz: die Umrechnung nach UTC
+    läuft über (OverflowError) - erwartet wird eine 400, kein 500."""
+    from datetime import timezone
+
+    tenant, admin, member = _setup(db, "Expiry Overflow Org")
+    actor = _actor(db, admin)
+    role = _revisor_role(db, actor)
+    wanted = datetime(9999, 12, 31, 23, 59, 59, tzinfo=timezone(timedelta(hours=-5)))
+    with pytest.raises(HTTPException) as exc:
+        role_routes.set_user_roles(
+            member.public_id, UserRolesUpdate(role_ids=[role.id], expirations={role.id: wanted}), db=db, user=actor,
+        )
+    assert exc.value.status_code == 400
