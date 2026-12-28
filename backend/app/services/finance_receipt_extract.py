@@ -83,7 +83,7 @@ class ReceiptSuggestion:
 
 def _rappen_from_match(integer_part: str, decimals: str) -> int | None:
     digits = re.sub(r"[^\d]", "", integer_part)
-    if not digits:
+    if not digits or len(digits) > 12:  # > 12 Stellen ist nie ein Betrag (und int() hat ein Stellenlimit)
         return None
     cents = 0 if decimals in _DASH_CENTS else int(decimals)
     rappen = int(digits) * 100 + cents

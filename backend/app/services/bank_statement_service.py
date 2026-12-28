@@ -239,7 +239,7 @@ def import_parsed(
             amount_rappen=int(raw.get("amount_rappen") or 0),
             currency=(raw.get("currency") or "CHF")[:3],
             reference=(raw.get("reference") or None),
-            remittance=(raw.get("remittance") or None),
+            remittance=((raw.get("remittance") or "")[:140] or None),
             counterparty_name=(raw.get("counterparty_name") or None),
             counterparty_iban=(raw.get("counterparty_iban") or None),
             end_to_end_id=((raw.get("end_to_end_id") or "")[:35] or None),
