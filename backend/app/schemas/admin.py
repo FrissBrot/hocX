@@ -49,7 +49,8 @@ class PlatformAdminCreate(BaseModel):
     display_name: str
     password: str = Field(min_length=12, max_length=1024)
     is_active: bool = True
-    role: Literal["owner", "support"] = "owner"
+    # Default Deny (RBAC Phase 1, Befund B-3): ohne bewusste Wahl nur lesend, nie Vollzugriff
+    role: Literal["owner", "support"] = "support"
 
 
 class PlatformAdminUpdate(BaseModel):
