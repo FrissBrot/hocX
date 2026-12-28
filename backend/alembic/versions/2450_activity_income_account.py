@@ -1,7 +1,7 @@
 """Ertragskonto je Tätigkeit, Nachkalkulation nach Aufbewahrungs-Löschung
 
-Revision ID: 2440_activity_income_account
-Revises: 2430_time_capture_rules
+Revision ID: 2450_activity_income_account
+Revises: 2440_time_capture_rules
 Create Date: 2026-12-28
 
 Reste aus 1.19 (Nutzer-Entscheide 28.12.2026, 1.20-Entwurf E9 und E13), volle Qualitätsregel Finanzen:
@@ -30,8 +30,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "2440_activity_income_account"
-down_revision = "2430_time_capture_rules"
+revision = "2450_activity_income_account"
+down_revision = "2440_time_capture_rules"
 branch_labels = None
 depends_on = None
 

@@ -222,8 +222,9 @@ def test_summary_keeps_billed_amount_after_retention_delete_by_hand(db):
     before = svc.summary(db, project_row)
     assert (before.billed_rappen, before.billed_retained_rappen, before.retained_lines) == (26205, 0, 0)
     assert before.minutes_billed == 105
+    issued_id = issued.id
     _retention_delete(db, issued)
-    assert db.get(Invoice, issued.id) is None
+    assert db.scalar(select(Invoice.id).where(Invoice.id == issued_id)) is None
     items = list(db.scalars(select(BillingItem).where(BillingItem.tenant_id == org["tenant"].id)))
     assert items and all(item.invoice_id is None and item.released_at is None for item in items)
     after = svc.summary(db, project_row)

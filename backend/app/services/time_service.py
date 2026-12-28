@@ -227,7 +227,7 @@ def _fixed_account_keys() -> tuple[str, ...]:
 def _resolve_account(db: Session, tenant_id: int, values: dict[str, Any], *, current: int | None = None) -> dict[str, Any]:
     """``income_account_id`` (öffentliche ID oder None) → interne ID. Nur Ertrags-/Durchlaufkonten des Mandanten,
     keine Gruppe, nicht archiviert, nicht «Rundungsdifferenzen»/«Mahngebühren» - dieselben Regeln wie eine
-    Rechnungsposition (die Datenbank prüft es zusätzlich, Migration 2440). Fremd/unbekannt: dieselbe 404."""
+    Rechnungsposition (die Datenbank prüft es zusätzlich, Migration 2450). Fremd/unbekannt: dieselbe 404."""
     if "income_account_id" not in values:
         return values
     raw = values["income_account_id"]

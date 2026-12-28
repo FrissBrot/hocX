@@ -975,7 +975,7 @@ class TenantCloneService:
                                 text_required=settings_row.text_required, week_reminder=settings_row.week_reminder))
         activity_map: dict[int, int] = {}
         for row in db.scalars(select(ActivityType).where(ActivityType.tenant_id == source_tenant_id).order_by(ActivityType.id)).all():
-            # Kontenplan wird nicht geklont: Ertragskonto leer = Konto der Verrechnung (Migration 2440)
+            # Kontenplan wird nicht geklont: Ertragskonto leer = Konto der Verrechnung (Migration 2450)
             new_row = _copy_row(row, {"tenant_id": new_tenant_id, "lock_version": 1, "created_by": None, "updated_by": None,
                                       "income_account_id": None})
             db.add(new_row)

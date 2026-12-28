@@ -345,7 +345,7 @@ def _load(db: Session, project: Project, request: BillingRequest, *, lock: bool)
 
 
 def activity_accounts(db: Session, tenant_id: int, book_id: int, activities: dict[int, ActivityType]) -> dict[int, uuid.UUID]:
-    """Ertragskonto je Tätigkeit, das in diesem Buch gilt (Migration 2440). Ein Konto eines anderen Buchs gilt hier
+    """Ertragskonto je Tätigkeit, das in diesem Buch gilt (Migration 2450). Ein Konto eines anderen Buchs gilt hier
     nicht (Konten gehören zu einem Buch): die Zeile bucht dann auf das Konto der Verrechnung. Ein archiviertes oder
     ungültiges Konto im selben Buch wird NICHT still ersetzt - der Entwurf prüft es (``income_account_invalid``)."""
     from app.models.entities import LedgerAccount
@@ -404,7 +404,7 @@ def build(db: Session, project: Project, request: BillingRequest, *, lock: bool 
             description = activities[line.activity].name
             vat_code = request.vat_code
             if line.activity in own_accounts:
-                # Ertragskonto der Tätigkeit (Migration 2440); ohne eigenes Konto im Buch: Konto der Verrechnung
+                # Ertragskonto der Tätigkeit (Migration 2450); ohne eigenes Konto im Buch: Konto der Verrechnung
                 account, account_source = own_accounts[line.activity], "activity"
         else:
             charge = charge_by_id[line.items[0]]

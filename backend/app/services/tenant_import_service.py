@@ -549,7 +549,7 @@ class TenantImportService:
         document_template_maps = self._import_document_templates(new_tenant.id, template_map, document_style_map)
         self._import_document_exports(new_tenant.id, protocol_map, stored_file_map, document_template_maps, document_style_map)
         finance_transaction_map = self._import_finance_transactions(finance_account_map, protocol_map, new_tenant.id, event_map=event_map)
-        # Ertragskonto je Tätigkeit (Migration 2440): erst jetzt sind die Konten dieses Imports bekannt
+        # Ertragskonto je Tätigkeit (Migration 2450): erst jetzt sind die Konten dieses Imports bekannt
         self._import_activity_accounts()
         self._import_finance_receipts(new_tenant.id, finance_transaction_map, stored_file_map)
         self._import_attendance_fines(protocol_map, participant_map, finance_account_map, finance_transaction_map)
