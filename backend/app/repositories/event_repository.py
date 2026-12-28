@@ -9,6 +9,7 @@ from app.models import Event, EventCategory, Protocol
 from app.services import public_id_service
 from app.services.event_visibility import EventReadScope
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.core.swiss_date import swiss_today
 
 
 def visible_event_condition():
@@ -16,7 +17,7 @@ def visible_event_condition():
     sichtbar, damit Eingeladene sich abmelden können; vergangene ohne Protokoll bleiben ausgeblendet.
     Eine Regel für Terminliste, Kalender-Abo, Dokumente und Übersicht."""
     has_protocol = exists().where(Protocol.event_id == Event.id)
-    return or_(Event.is_session_marker.is_(False), has_protocol, Event.event_date >= func.current_date())
+    return or_(Event.is_session_marker.is_(False), has_protocol, Event.event_date >= swiss_today())
 
 
 class EventRepository:

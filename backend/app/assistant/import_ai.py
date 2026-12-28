@@ -184,10 +184,10 @@ def personal_data(text: str, *, today_year: int | None = None) -> bool:
     """Liste mit Personendaten (Form B ausgeschlossen, E1): AHV-Nummer, IBAN, Geburtsdatum-Stichwort, gehäufte
     Kontakte oder mehrere Daten mit Jahren weit vor heute (Geburtsdaten ohne Stichwort). Geprüft wird der bereinigte
     Text (ohne unsichtbare Zeichen). Dann deutet hocX nur lokal und sagt das."""
-    from datetime import date
+    from app.core.swiss_date import swiss_today
 
     text = _clean_lines(text)
-    year = today_year or date.today().year
+    year = today_year or swiss_today().year
     if sum(1 for match in _YEAR_DATE.finditer(text) if int(match.group(1)) < year - OLD_YEAR_GAP) >= 2:
         return True
     if _AHV.search(text) or _IBAN.search(text) or _BIRTH_WORD.search(text):
