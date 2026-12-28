@@ -22,13 +22,20 @@ class Changes(BaseModel):
 
 class TimeSettingsRead(BaseModel):
     rounding_unit: int
+    # «Text ist Pflicht» und Erinnerung Montag 07:00 für die Vorwoche (Migration 2430)
+    text_required: bool = False
+    week_reminder: bool = True
     lock_version: int
 
 
 class TimeSettingsUpdate(BaseModel):
+    """Nur übergebene Felder ändern sich (mindestens eines)."""
+
     model_config = ConfigDict(extra="forbid")
 
-    rounding_unit: Literal[15, 6]
+    rounding_unit: Literal[15, 6] | None = None
+    text_required: bool | None = None
+    week_reminder: bool | None = None
     lock_version: int = Field(ge=0)
 
 

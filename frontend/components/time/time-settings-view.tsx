@@ -111,6 +111,12 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
     await run(() => browserApiFetch("/api/time/settings", { method: "PUT", body: JSON.stringify({ rounding_unit: unit, lock_version: settings.lock_version }) }), t("settings.saved"));
   }
 
+  /** «Text ist Pflicht» bzw. Wochen-Erinnerung (Abschnitt «Erfassung»): nur das geänderte Feld. */
+  async function changeCapture(field: "text_required" | "week_reminder", value: boolean) {
+    if (!settings || settings[field] === value) return;
+    await run(() => browserApiFetch("/api/time/settings", { method: "PUT", body: JSON.stringify({ [field]: value, lock_version: settings.lock_version }) }), t("settings.saved"));
+  }
+
   async function lockMonth(month: string) {
     try {
       await browserApiFetch("/api/time/locks", { method: "POST", body: JSON.stringify({ month, include_open: false }) });
@@ -201,6 +207,23 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
         />
         <p className="muted">{t(unit === 6 ? "settings.example6" : "settings.example15")}</p>
         <p className="field-help">{t("settings.roundingRule")}</p>
+      </section>
+
+      <section className="section-card" aria-labelledby="time-capture" data-help-id="time.settings.capture">
+        <h2 id="time-capture" className="section-title">{t("settings.capture")}</h2>
+        <p className="muted">{t("settings.captureIntro")}</p>
+        <Switch
+          checked={settings?.text_required ?? false}
+          onChange={(value) => void changeCapture("text_required", value)}
+          label={t("settings.textRequired")}
+          help={t("settings.textRequiredHelp")}
+        />
+        <Switch
+          checked={settings?.week_reminder ?? true}
+          onChange={(value) => void changeCapture("week_reminder", value)}
+          label={t("settings.weekReminder")}
+          help={t("settings.weekReminderHelp")}
+        />
       </section>
 
       <section className="section-card" aria-labelledby="time-locks">

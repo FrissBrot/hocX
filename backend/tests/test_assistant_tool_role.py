@@ -149,6 +149,8 @@ _FINANCE_VIEWS = ("v_assistant_finance_year", "v_assistant_finance_open", "v_ass
                   "v_assistant_project_billing",
                   # 1.19 (Migration 2420): eigene Zeiterfassung
                   "v_assistant_time_entry",
+                  # 1.19 (Migration 2430): Regeln der Zeiterfassung (Rundung, Text ist Pflicht, Wochen-Erinnerung)
+                  "v_assistant_time_settings",
                   # 1.19 (Migration 2230): «MWST abgerechnet bis» je Buch
                   "v_assistant_finance_vat_settled",
                   # 1.19 (Migration 2280): Erfolgsrechnung je Buch und Monat (konsolidierte ER)

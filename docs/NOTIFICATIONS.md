@@ -63,6 +63,7 @@ weitere Kanäle. Code: `backend/app/notifications/`, Migrationen `0170_notificat
 | `event.invitation` (1.19, D3) | `meeting_mail` | `meeting.invitation#<Versand>` | – |
 | `protocol.sent` (1.19, D3) | `meeting_mail` | `meeting.protocol#<Versand>` | – |
 | `submission.received` (1.19, D4) | `submission_arrivals` (`submissions.read`) | `submission.received` | 10 Minuten bzw. 18:00 |
+| `time.week_open` (1.19, Zeit-Reste) | `time_reminders` (`time.track`) | `time.week_open` | – |
 
 **Versandzeitpunkt und Gruppe je Vorgang (1.19, Roadmap D0):** `publish(..., deliver_after=<Zeitpunkt>)`
 legt einen festen Versandzeitpunkt fest (nie früher als die Wartezeit der Art; z. B. die gesammelte
@@ -176,6 +177,10 @@ Eine Quelle: `publish` legt neben der Mail-Warteschlange den App-Eintrag an
   (ICS, Protokoll-PDF bis «intern», SECURITY-RULES 4.4), Endstatus vor dem Aufräumen der Warteschlange.
 - **Neue Abgaben** (`notifications/submissions.py::scan_arrivals`, im Job `submission_todo_sync`): je Datei
   einmal (`submission_upload_file.arrival_notified_at`), «täglich» per `deliver_after` 18:00.
+- **Woche nicht eingereicht** (`notifications/time_reminders.py`, Job `time_week_reminders`, Lock 202602430):
+  Organisation `time_settings.week_reminder` (Vorgabe an), montags ab 07:00 Ortszeit für die Vorwoche an Personen mit
+  Einträgen im Entwurf/zurückgewiesen (Projekt offen, Monat nicht gesperrt, Recht `time.track`), je Person und Woche
+  einmal (`dedupe` = Montag der Vorwoche); Lader `time_reminders.items_for` zählt beim Versand neu.
 
 ## Sicherheit und Datenschutz
 

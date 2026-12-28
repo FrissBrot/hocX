@@ -446,7 +446,8 @@
       "event_reminder": "Rendez-vous : rappel",
       "event_invitation": "Rendez-vous : invitation envoyée",
       "protocol_sent": "Procès-verbal envoyé",
-      "submission_received": "Nouveaux dépôts reçus"
+      "submission_received": "Nouveaux dépôts reçus",
+      "time_week_open": "Temps : semaine non soumise"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

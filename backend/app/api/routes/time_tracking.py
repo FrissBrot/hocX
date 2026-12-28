@@ -98,21 +98,27 @@ def _sees_base_rates(user: CurrentUser) -> bool:
 @router.get("/time/settings", response_model=sch.TimeSettingsRead)
 def get_time_settings(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _read_access(user)
-    row = svc.settings_for(db, user.current_tenant_id)
-    return sch.TimeSettingsRead(rounding_unit=row.rounding_unit, lock_version=row.lock_version)
+    return _settings_read(svc.settings_for(db, user.current_tenant_id))
+
+
+def _settings_read(row) -> sch.TimeSettingsRead:
+    return sch.TimeSettingsRead(rounding_unit=row.rounding_unit, text_required=bool(row.text_required),
+                                week_reminder=bool(row.week_reminder), lock_version=row.lock_version)
 
 
 @router.put("/time/settings", response_model=sch.TimeSettingsRead)
 def update_time_settings(payload: sch.TimeSettingsUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Rundungseinheit (15 oder 6 Minuten, Entscheid 2). Wirkt nur auf neu gespeicherte Einträge."""
+    """Rundungseinheit (15 oder 6 Minuten, Entscheid 2; wirkt nur auf neu gespeicherte Einträge), «Text ist Pflicht»
+    und Wochen-Erinnerung (Montag 07:00 für die Vorwoche). Nur übergebene Felder."""
     _manage_access(user)
     try:
-        row = svc.update_settings(db, user, rounding_unit=payload.rounding_unit, lock_version=payload.lock_version)
+        row = svc.update_settings(db, user, lock_version=payload.lock_version, rounding_unit=payload.rounding_unit,
+                                  text_required=payload.text_required, week_reminder=payload.week_reminder)
     except svc.TimeError as exc:
         # Geprüft vor jedem Schreiben: nichts zurückzurollen
         raise _error(exc) from exc
     _commit(db, "Settings could not be saved")
-    return sch.TimeSettingsRead(rounding_unit=row.rounding_unit, lock_version=row.lock_version)
+    return _settings_read(row)
 
 
 # ── Tätigkeiten und Sätze ────────────────────────────────────────────────

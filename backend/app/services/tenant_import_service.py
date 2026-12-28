@@ -1185,7 +1185,9 @@ class TenantImportService:
 
         for row in self._t("time_settings")[:1]:
             unit = row.get("rounding_unit") if row.get("rounding_unit") in time_math.ROUNDING_UNITS else time_math.DEFAULT_ROUNDING_UNIT
-            save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit), "time_settings")
+            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2430; ältere Exporte: Vorgaben
+            save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit, text_required=row.get("text_required") is True,
+                              week_reminder=row.get("week_reminder") is not False), "time_settings")
         projects = getattr(self, "_project_map", {})
         partners = getattr(self, "_partner_map", {})
         activity_map: dict[Any, int] = {}

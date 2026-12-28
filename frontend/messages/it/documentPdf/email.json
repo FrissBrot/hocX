@@ -92,7 +92,8 @@
       "setup": "Configurazione",
       "nonprofit": "Nonprofit",
       "events": "Appuntamenti",
-      "confidential": "Confidenziale"
+      "confidential": "Confidenziale",
+      "time": "Registrazione del tempo"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -122,7 +123,8 @@
       "adminActionAlert": "Azione sensibile sulla piattaforma",
       "eventsDeclined": "Nuove disdette",
       "eventsRescheduled": "Appuntamento spostato",
-      "confidential": "Nuova notifica"
+      "confidential": "Nuova notifica",
+      "timeWeek": "Settimana non ancora inviata"
     },
     "weekday": {
       "0": "lunedì",

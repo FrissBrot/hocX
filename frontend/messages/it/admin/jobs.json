@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Promemoria delle sedute",
         "description": "Ogni 30 minuti, attivo dalle 07:00: crea i promemoria per gli appuntamenti che si svolgono nei giorni scelti dall’organizzazione (una volta per appuntamento e momento)."
+      },
+      "time_week_reminders": {
+        "title": "Promemoria registrazione del tempo",
+        "description": "Ogni 30 minuti, attivo il lunedì dalle 07:00: ricorda alle persone le registrazioni non inviate della settimana precedente (una volta per persona e settimana, salvo se l’organizzazione ha disattivato il promemoria)."
       }
     },
     "kpis": {

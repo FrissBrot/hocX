@@ -62,7 +62,7 @@ export type TimeRate = {
   partner_id: string | null;
 };
 
-export type TimeSettings = { rounding_unit: 15 | 6; lock_version: number };
+export type TimeSettings = { rounding_unit: 15 | 6; text_required: boolean; week_reminder: boolean; lock_version: number };
 export type TimeLock = { month: string; locked_at: string };
 
 export type TimeReportGroup = {

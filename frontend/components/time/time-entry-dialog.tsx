@@ -114,7 +114,9 @@ export function TimeEntryDialog({ base, entry, preset, fixedProjectId, proxyPeop
   const pause = pauseText.trim() === "" ? 0 : Number(pauseText);
   const minutes = mode === "duration" ? parseDuration(durationText) : Number.isInteger(pause) && pause >= 0 ? spanMinutes(start, end, pause) : null;
   const unit = base.settings?.rounding_unit ?? 15;
-  const valid = Boolean(projectId && activityId && workDate && minutes);
+  // «Text ist Pflicht» (Einstellungen › Zeit): der Server prüft es selbst, hier nur Benutzerführung
+  const textRequired = Boolean(base.settings?.text_required);
+  const valid = Boolean(projectId && activityId && workDate && minutes) && (!textRequired || description.trim().length > 0);
   const proxyOptions: ProxyPerson[] = [{ id: "", name: t("entry.self") }, ...proxyPeople];
   const canProxy = entry === null && proxyPeople.length > 0;
 
@@ -370,8 +372,9 @@ export function TimeEntryDialog({ base, entry, preset, fixedProjectId, proxyPeop
         ) : null}
 
         <label className="field-stack">
-          <span className="field-label">{t("entry.description")}</span>
-          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={3} disabled={readOnly} />
+          <span className="field-label">{textRequired ? t("entry.descriptionRequired") : t("entry.description")}</span>
+          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={3} disabled={readOnly}
+            required={textRequired} aria-required={textRequired} />
         </label>
 
         <Switch

@@ -80,3 +80,21 @@ def entries(db: Session, principal: ToolContext, flt: Filter, *, offset: int, li
     where, params = _where(principal, flt)
     sql = f"SELECT {_COLUMNS} FROM public.v_assistant_time_entry e WHERE {where} AND NOT e.level_hidden ORDER BY e.work_date DESC, e.id DESC OFFSET :offset LIMIT :limit"  # sql-ok: feste Spalten/Bedingungen, Werte gebunden
     return list(db.execute(text(sql), {**params, "offset": offset, "limit": limit}))
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Regeln der Organisation für die Erfassung (Migration 2430): Rundung, «Text ist Pflicht», Wochen-Erinnerung."""
+
+    rounding_unit: int = 15
+    text_required: bool = False
+    week_reminder: bool = True
+
+
+def settings(db: Session, principal: ToolContext) -> Settings:
+    """Aus der Sicht ``v_assistant_time_settings`` (nur der eigene Mandant); ohne Zeile die Vorgaben der App."""
+    row = db.execute(text("SELECT s.rounding_unit, s.text_required, s.week_reminder FROM public.v_assistant_time_settings s "
+                          "WHERE s.tenant_id = :tenant"), {"tenant": principal.tenant_id}).first()
+    if row is None:
+        return Settings()
+    return Settings(rounding_unit=int(row.rounding_unit), text_required=bool(row.text_required), week_reminder=bool(row.week_reminder))

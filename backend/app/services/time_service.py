@@ -130,35 +130,50 @@ def _audit(db: Session, action: str, actor: CurrentUser | None, *, tenant_id: in
 
 
 def settings_for(db: Session, tenant_id: int) -> TimeSettings:
-    """Einstellungen (ohne Zeile: Standard 15 Minuten, nicht gespeichert)."""
+    """Einstellungen (ohne Zeile: Vorgaben - 15 Minuten, Text freiwillig, Wochen-Erinnerung an - nicht gespeichert)."""
     row = db.get(TimeSettings, tenant_id)
     if row is None or row.tenant_id != tenant_id:
-        return TimeSettings(tenant_id=tenant_id, rounding_unit=time_math.DEFAULT_ROUNDING_UNIT, lock_version=0)
+        return TimeSettings(tenant_id=tenant_id, rounding_unit=time_math.DEFAULT_ROUNDING_UNIT, text_required=False,
+                            week_reminder=True, lock_version=0)
     return row
 
 
-def update_settings(db: Session, user: CurrentUser, *, rounding_unit: int, lock_version: int | None) -> TimeSettings:
-    """Rundungseinheit ändern. Wirkt nur auf neu gespeicherte Einträge (Snapshot je Eintrag)."""
-    if rounding_unit not in time_math.ROUNDING_UNITS:
+SETTING_FIELDS = ("rounding_unit", "text_required", "week_reminder")
+
+
+def update_settings(db: Session, user: CurrentUser, *, lock_version: int | None, rounding_unit: int | None = None,
+                    text_required: bool | None = None, week_reminder: bool | None = None) -> TimeSettings:
+    """Rundungseinheit, «Text ist Pflicht» und Wochen-Erinnerung ändern (nur übergebene Felder). Die Rundung wirkt nur
+    auf neu gespeicherte Einträge (Snapshot je Eintrag); «Text ist Pflicht» ab dem nächsten Speichern/Einreichen."""
+    if rounding_unit is not None and rounding_unit not in time_math.ROUNDING_UNITS:
         raise TimeError("rounding_unit_invalid", field="rounding_unit")
+    values = {key: value for key, value in (("rounding_unit", rounding_unit), ("text_required", text_required),
+                                           ("week_reminder", week_reminder)) if value is not None}
+    if not values:
+        raise TimeError("required", field="rounding_unit")
     tenant_id = user.current_tenant_id
     row = db.get(TimeSettings, tenant_id)
     if row is None:
         if lock_version not in (None, 0):
             raise TimeError("conflict", status=409)
-        row = TimeSettings(tenant_id=tenant_id, rounding_unit=rounding_unit, lock_version=1, updated_by=user.user_id)
+        current = settings_for(db, tenant_id)
+        row = TimeSettings(tenant_id=tenant_id, rounding_unit=current.rounding_unit, text_required=current.text_required,
+                           week_reminder=current.week_reminder, lock_version=1, updated_by=user.user_id)
+        changed = [key for key, value in values.items() if getattr(row, key) != value]
+        for key in changed:
+            setattr(row, key, values[key])
         db.add(row)
-        changed = rounding_unit != time_math.DEFAULT_ROUNDING_UNIT
     else:
         _check_version(row, lock_version)
-        changed = row.rounding_unit != rounding_unit
+        changed = [key for key, value in values.items() if getattr(row, key) != value]
         if changed:
-            row.rounding_unit = rounding_unit
+            for key in changed:
+                setattr(row, key, values[key])
             row.lock_version = int(row.lock_version) + 1
             row.updated_by = user.user_id
     db.flush()
     if changed:
-        _audit(db, "time_settings.updated", user, tenant_id=tenant_id, details={"rounding_unit": rounding_unit})
+        _audit(db, "time_settings.updated", user, tenant_id=tenant_id, details={key: values[key] for key in sorted(changed)})
     return row
 
 
@@ -426,10 +441,30 @@ def _check_open_month(db: Session, tenant_id: int, *dates: date) -> None:
             raise TimeError("period_locked", field="work_date", status=409, params={"month": month_start(value).isoformat()})
 
 
+def _check_text(db: Session, tenant_id: int, description: str | None) -> None:
+    """«Text ist Pflicht» (Einstellung der Organisation): ohne Text kein Speichern, Korrigieren oder Einreichen."""
+    if not description and settings_for(db, tenant_id).text_required:
+        raise TimeError("description_required", field="description")
+
+
+def _lock_project(db: Session, project: Project) -> Project:
+    """Projektzeile bis zum Ende der Transaktion teilen-sperren (``FOR SHARE``) und frisch lesen: ein gleichzeitiges
+    Abschliessen (``project_service.close`` sperrt ``FOR UPDATE``) wartet auf diese Transaktion bzw. ist hier schon
+    zu sehen. Ohne Sperre lasen Zeit und Abschluss je den alten Stand, und ein Entwurf blieb am abgeschlossenen
+    Projekt zurück (Verdacht 28.12.2026; die Datenbank prüft es zusätzlich, Migration 2430)."""
+    db.flush()
+    row = db.execute(select(Project).where(Project.tenant_id == project.tenant_id, Project.id == project.id)
+                     .with_for_update(read=True).execution_options(populate_existing=True)).scalar_one_or_none()
+    if row is None:
+        raise TimeError("project_not_found", field="project_id", status=404)
+    return row
+
+
 def _trackable_project(db: Session, access: EntryAccess, user: CurrentUser, public_id: uuid.UUID) -> Project:
     project = project_service.get_visible(db, user, public_id, access.scope)
     if project is None:
         raise TimeError("project_not_found", field="project_id", status=404)
+    project = _lock_project(db, project)
     if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
         raise TimeError("project_not_open", field="project_id", status=409)
     project_type = db.get(ProjectType, project.project_type_id)
@@ -528,6 +563,7 @@ def _prepare(db: Session, user: CurrentUser, access: EntryAccess, values: dict[s
         # Dieselben Regeln wie beim Wählen: nicht mehr sichtbare Projekte (Kreis, Stufe) nehmen keine Änderung an
         if project is None or not access.scope.allows(project):
             raise TimeError("project_not_found", field="project_id", status=404)
+        project = _lock_project(db, project)
         if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
             raise TimeError("project_not_open", field="project_id", status=409)
         project_type = db.get(ProjectType, project.project_type_id)
@@ -558,6 +594,7 @@ def _prepare(db: Session, user: CurrentUser, access: EntryAccess, values: dict[s
         billable = entry.billable if entry is not None else activity.billable_default
     description = clean_text("description", values.get("description"), limit_key="description", multiline=True) \
         if "description" in values else (entry.description if entry else None)
+    _check_text(db, tenant_id, description)
     return _Draft(project, activity, work_date, minutes, start, end, pause, billable, description)
 
 
@@ -735,9 +772,11 @@ def submit(db: Session, user: CurrentUser, ids: list[uuid.UUID]) -> dict[str, in
             raise TimeError("not_allowed", status=403)
         if project is None or not access.scope.allows(project):
             raise TimeError("entry_not_found", field="entry_ids", status=404)
+        project = _lock_project(db, project)
         if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
             raise TimeError("project_not_open", field="entry_ids", status=409)
         _check_open_month(db, entry.tenant_id, entry.work_date)
+        _check_text(db, entry.tenant_id, entry.description)
         entry.submitted_at = now
         entry.submitted_by = user.user_id
         entry.reject_reason = None

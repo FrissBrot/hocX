@@ -71,6 +71,7 @@ UNCLASSIFIED_KINDS: dict[str, str] = {
     "platform.": "Mitteilungen des Betreibers (AVV, Rechnung, Nonprofit, Paket-Anfrage), kein Inhalt der Organisation",
     "claude.": "Claude-Verbindung der Person/Organisation: Name der Verbindung, Bereiche, Ablauf",
     "setup.": "Einrichtung des Kontos/der Organisation",
+    "time.": "Eigene Zeiterfassung: nur Woche und Anzahl nicht eingereichter Einträge, keine Projekte oder Texte",
     "export.": "Datenexport der Organisation: nur Dateiname, Download nur in der App (data.export + Bestätigung)",
     "cloud_import.": "Datei-Import: Anbieter und Status, keine Dateinamen",
     "integration.": "Externe Quelle pausiert: Name der Verbindung",

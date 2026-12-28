@@ -102,7 +102,8 @@
       "submitted": "Submitted – the project lead is reviewing the entry. Withdraw it first to change it.",
       "approved": "Approved – the entry can no longer be changed. Only the project lead can correct it, with a reason.",
       "billed": "Billed – the entry is on an invoice and locked."
-    }
+    },
+    "descriptionRequired": "Text (required)"
   },
   "project": {
     "title": "Time",
@@ -170,7 +171,8 @@
     "time_off_for_project": "Time tracking is not switched on for this project.",
     "too_long": "The text is too long.",
     "too_many_rows": "Too many entries for this selection (at most {max}). Choose a shorter period.",
-    "unknown_field": "Invalid input."
+    "unknown_field": "Invalid input.",
+    "description_required": "Please enter a text – your organisation requires a text for every entry."
   },
   "tabs": {
     "mine": "My time",
@@ -285,7 +287,13 @@
     "unlock": "Unlock",
     "unlockTitle": "Unlock {month}?",
     "unlockText": "Afterwards, entries in this month can be changed, submitted and approved again. This is recorded in the activity log.",
-    "unlocked": "Month unlocked."
+    "unlocked": "Month unlocked.",
+    "capture": "Recording",
+    "captureIntro": "Rules for everyone who records time.",
+    "textRequired": "Text is required",
+    "textRequiredHelp": "Every entry needs a text. Applies from the next save or submission, also to existing entries without text.",
+    "weekReminder": "Reminder when the week has not been submitted",
+    "weekReminderHelp": "On Monday at 07:00 for the previous week, to people with entries in draft or rejected. Each person chooses how they are reminded (in hocX, by email) in their notifications."
   },
   "reports": {
     "title": "Report",

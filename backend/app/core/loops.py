@@ -391,6 +391,14 @@ async def event_reminders_loop() -> None:
     await run_advisory_locked_loop(name="event_reminders", interval_seconds=30 * 60, task=event_reminders.scan)
 
 
+async def time_week_reminders_loop() -> None:
+    """Erinnerung «Woche nicht eingereicht» (1.19 Zeit): tickt alle 30 min, legt montags ab 07:00 Ortszeit für die
+    Vorwoche an (idempotent, notifications/time_reminders.py)."""
+    from app.notifications import time_reminders
+
+    await run_advisory_locked_loop(name="time_week_reminders", interval_seconds=30 * 60, task=time_reminders.scan)
+
+
 async def finance_reminders_loop() -> None:
     """Legt täglich ab 06:00 für überfällige Rechnungen je Stufe eine Zahlungserinnerung an; im
     Auto-Modus sofort über finance_invoice_dispatch versandfertig (services/invoice_reminder_service.py)."""
@@ -914,6 +922,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     finance_reminders_loop,
     todo_reminders_loop,
     event_reminders_loop,
+    time_week_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,
     list_assignment_sync_loop,

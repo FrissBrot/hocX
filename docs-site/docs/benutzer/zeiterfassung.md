@@ -116,5 +116,18 @@ Unter **Einstellungen › Zeit** (Recht **Zeiterfassung einrichten**):
   und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.
 - **Monatssperre**: **Monat sperren** friert einen Monat ein (offene Einträge erst nach Rückfrage), **Entsperren**
   hebt die Sperre auf. Verrechnen bleibt im gesperrten Monat möglich.
+- **Erfassung**:
+  - **Text ist Pflicht**: Jeder Eintrag braucht einen Text. Das gilt ab dem nächsten Speichern oder Einreichen, auch
+    für bestehende Einträge ohne Text. Im Erfassungsdialog heisst das Feld dann **Text (Pflicht)**.
+  - **Erinnerung, wenn die Woche nicht eingereicht ist** (Vorgabe: an): Am **Montag um 07:00** für die Vorwoche
+    erhalten alle eine Erinnerung, die dort noch Einträge im Entwurf oder zurückgewiesene Einträge haben, die sie
+    einreichen können (Projekt offen, Monat nicht gesperrt). Je Person und Woche gibt es höchstens eine
+    Erinnerung; ist die Woche bis zum Versand eingereicht, entfällt sie. Wer gar keine Zeit erfasst hat, wird nicht
+    erinnert. Ob die Erinnerung in hocX, per E-Mail oder gar nicht kommt, wählt jede Person unter
+    [Benachrichtigungen](benachrichtigungen.md) (**Erinnerung an die Zeiterfassung**).
 
 Sätze je Person und interne Kostensätze gibt es nicht.
+
+Ein Projekt lässt sich nur **abschliessen**, wenn keine Zeit mehr offen ist (Entwurf, eingereicht oder
+zurückgewiesen). Erfasst jemand genau in diesem Moment Zeit, wartet der Abschluss und meldet danach die offene Zeit;
+an einem abgeschlossenen Projekt lässt sich keine Zeit mehr erfassen.
