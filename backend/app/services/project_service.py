@@ -612,7 +612,7 @@ def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, rea
     eingefroren: Felder und Verknüpfungen erst nach dem Wiederöffnen änderbar."""
     ensure_can_edit(user, project)
     # Sperre vor dem Zählen offener Zeit: gleichzeitiges Erfassen (time_service sperrt das Projekt FOR SHARE) wartet
-    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2440)
+    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2450)
     from app.documents.locking import lock_row
 
     project = lock_row(db, project)

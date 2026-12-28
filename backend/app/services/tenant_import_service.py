@@ -549,7 +549,7 @@ class TenantImportService:
         document_template_maps = self._import_document_templates(new_tenant.id, template_map, document_style_map)
         self._import_document_exports(new_tenant.id, protocol_map, stored_file_map, document_template_maps, document_style_map)
         finance_transaction_map = self._import_finance_transactions(finance_account_map, protocol_map, new_tenant.id, event_map=event_map)
-        # Ertragskonto je Tätigkeit (Migration 2450): erst jetzt sind die Konten dieses Imports bekannt
+        # Ertragskonto je Tätigkeit (Migration 2460): erst jetzt sind die Konten dieses Imports bekannt
         self._import_activity_accounts()
         self._import_finance_receipts(new_tenant.id, finance_transaction_map, stored_file_map)
         self._import_attendance_fines(protocol_map, participant_map, finance_account_map, finance_transaction_map)
@@ -1187,7 +1187,7 @@ class TenantImportService:
 
         for row in self._t("time_settings")[:1]:
             unit = row.get("rounding_unit") if row.get("rounding_unit") in time_math.ROUNDING_UNITS else time_math.DEFAULT_ROUNDING_UNIT
-            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2440; ältere Exporte: Vorgaben
+            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2450; ältere Exporte: Vorgaben
             save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit, text_required=row.get("text_required") is True,
                               week_reminder=row.get("week_reminder") is not False), "time_settings")
         projects = getattr(self, "_project_map", {})
@@ -1230,7 +1230,7 @@ class TenantImportService:
         for row in self._t("time_entry"):
             project_id = projects.get(row.get("project_id"))
             if project_id in closed_projects and row.get("status") in ("draft", "submitted", "rejected"):
-                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2440, entstand nur vor dem Fix)
+                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2450, entstand nur vor dem Fix)
                 self.warnings.append("time_entry: offener Eintrag an abgeschlossenem Projekt übersprungen.")
                 continue
             activity_id = activity_map.get(row.get("activity_type_id"))

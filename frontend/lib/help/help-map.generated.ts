@@ -42,6 +42,8 @@ export const HELP_TARGETS = {
   "projects.adopt": { kind: "action", route: "/projects" },
   "projects.types": { kind: "page", route: "/projects/settings" },
   "projects.types.new": { kind: "action", route: "/projects/settings" },
+  "protocols.project": { kind: "action", route: "/protocols" },
+  "finances.invoices.project": { kind: "action", route: "/finances/invoices" },
   "finances.project_billing": { kind: "page", route: "/finances/project-billing" },
   "finances.project_billing.bill": { kind: "action", route: "/finances/project-billing" },
   "finances.project_billing.add_charge": { kind: "action", route: "/finances/project-billing" },

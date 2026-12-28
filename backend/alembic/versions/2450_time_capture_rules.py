@@ -1,7 +1,7 @@
 """Zeit: Text ist Pflicht, Wochen-Erinnerung, keine offene Zeit an abgeschlossenen Projekten
 
-Revision ID: 2440_time_capture_rules
-Revises: 2430_swiss_date_defaults
+Revision ID: 2450_time_capture_rules
+Revises: 2440_supplier_draft_editors
 Create Date: 2026-12-28
 
 Reste der Zeiterfassung aus 1.19 (Nutzer-Entscheid 28.12.2026, Brief 76 «Erfassung», 1.20-Entwurf E9):
@@ -36,8 +36,8 @@ möglich) bleibt unverändert; die Trigger verhindern nur neue Fälle. Neue Funk
 
 from alembic import op
 
-revision = "2440_time_capture_rules"
-down_revision = "2430_swiss_date_defaults"
+revision = "2450_time_capture_rules"
+down_revision = "2440_supplier_draft_editors"
 branch_labels = None
 depends_on = None
 

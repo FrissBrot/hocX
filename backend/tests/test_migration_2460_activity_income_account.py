@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2450_activity_income_account.
+"""Deploy-naher Migrationstest für 2460_activity_income_account.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2) mit
 Altdaten (Mandant, Buch, Kontenplan), dann ``alembic upgrade head`` in einer Transaktion; danach Rückbau und erneut
@@ -16,7 +16,7 @@ from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgra
 pytestmark = pytest.mark.serial
 
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2450_activity_income_account"
+REVISION = "2460_activity_income_account"
 VIEW = "v_assistant_project_billing"
 COLUMNS = SeedColumns()
 _ACCOUNTS = "SELECT * FROM ledger_account WHERE tenant_id = :t ORDER BY id"
@@ -62,7 +62,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2450") as (url, engine):
+    with deploy_db("m2460") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

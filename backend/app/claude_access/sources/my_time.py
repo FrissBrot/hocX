@@ -84,7 +84,7 @@ def entries(db: Session, principal: ToolContext, flt: Filter, *, offset: int, li
 
 @dataclass(frozen=True)
 class Settings:
-    """Regeln der Organisation für die Erfassung (Migration 2440): Rundung, «Text ist Pflicht», Wochen-Erinnerung."""
+    """Regeln der Organisation für die Erfassung (Migration 2450): Rundung, «Text ist Pflicht», Wochen-Erinnerung."""
 
     rounding_unit: int = 15
     text_required: bool = False

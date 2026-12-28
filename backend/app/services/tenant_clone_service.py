@@ -975,7 +975,7 @@ class TenantCloneService:
                                 text_required=settings_row.text_required, week_reminder=settings_row.week_reminder))
         activity_map: dict[int, int] = {}
         for row in db.scalars(select(ActivityType).where(ActivityType.tenant_id == source_tenant_id).order_by(ActivityType.id)).all():
-            # Kontenplan wird nicht geklont: Ertragskonto leer = Konto der Verrechnung (Migration 2450)
+            # Kontenplan wird nicht geklont: Ertragskonto leer = Konto der Verrechnung (Migration 2460)
             new_row = _copy_row(row, {"tenant_id": new_tenant_id, "lock_version": 1, "created_by": None, "updated_by": None,
                                       "income_account_id": None})
             db.add(new_row)
@@ -1004,7 +1004,7 @@ class TenantCloneService:
                 if project_id is None:
                     continue
                 if row.project_id in closed and row.status in ("draft", "submitted", "rejected"):
-                    # Offene Zeit an einem abgeschlossenen Projekt (nur vor dem Fix 2440 möglich) nimmt die Datenbank
+                    # Offene Zeit an einem abgeschlossenen Projekt (nur vor dem Fix 2450 möglich) nimmt die Datenbank
                     # nicht an: nicht klonen, statt den ganzen Klon abzubrechen
                     continue
                 billed = row.status == "billed"
