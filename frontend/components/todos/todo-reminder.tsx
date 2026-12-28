@@ -8,7 +8,7 @@ import { LoadState } from "@/components/ui/load-state";
 import { TodoAvatar } from "@/components/todos/todo-overview-parts";
 import { useTodoReminder } from "@/components/todos/todo-collective-members";
 import { browserApiFetch } from "@/lib/api/client";
-import { formatDate, formatTime } from "@/lib/utils/format";
+import { formatTimestampDate, formatDate, formatTime } from "@/lib/utils/format";
 import type { TodoReminderRecipient, TodoReminderStatus } from "@/types/api";
 
 // «Erinnern» im Pendenz-Popup (1.18, Design «Pendenz Erinnern»): Knopf neben dem Stand der Frist,
@@ -82,12 +82,12 @@ export function TodoReminderControl({ todoId, task, dueDate, overdue, statusText
     const time = formatTime(iso, locale);
     if (offset <= 0) return t("reminder.retryToday", { time });
     if (offset === 1) return t("reminder.retryTomorrow", { time });
-    return t("reminder.retryOn", { date: formatDate(iso), time });
+    return t("reminder.retryOn", { date: formatTimestampDate(iso), time });
   }
 
   function lastLine(): string | null {
     if (!status || !lastAt) return null;
-    const when = lastToday ? t("reminder.whenToday", { time: formatTime(lastAt, locale) }) : formatDate(lastAt);
+    const when = lastToday ? t("reminder.whenToday", { time: formatTime(lastAt, locale) }) : formatTimestampDate(lastAt);
     if (blocked && nextRetry) {
       const by = status.last_reminded_by_self ? t("reminder.byYou", { when }) : status.last_reminded_by ? t("reminder.byName", { when, name: status.last_reminded_by }) : when;
       return t("reminder.blockedLine", { by, retry: retryText(nextRetry) });
@@ -97,7 +97,7 @@ export function TodoReminderControl({ todoId, task, dueDate, overdue, statusText
         ? t("reminder.todayLine", { time: formatTime(lastAt, locale), names: status.last_reminded_names.join(", ") })
         : t("reminder.todayLineNoNames", { time: formatTime(lastAt, locale) });
     }
-    return t("reminder.lastLine", { date: formatDate(lastAt) });
+    return t("reminder.lastLine", { date: formatTimestampDate(lastAt) });
   }
 
   function openPopover() {

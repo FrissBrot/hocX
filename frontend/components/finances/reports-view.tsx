@@ -31,6 +31,7 @@ import type {
   ReportRow,
   ReportSection,
 } from "@/types/api";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 type Props = {
   books: FinanceBook[];
@@ -50,7 +51,7 @@ const VIRTUAL_LABEL: Record<string, string> = {
 };
 
 function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 /** Standard-Stichtag eines Geschäftsjahres: heute im laufenden Jahr, sonst der letzte Tag. */
