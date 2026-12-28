@@ -3024,6 +3024,102 @@
         "fr": "livre de caisse retour comptabilité double désactiver méthode",
         "it": "libro cassa ritorno partita doppia disattivare metodo"
       }
+    },
+    {
+      "id": "time.my",
+      "kind": "page",
+      "route": "/time",
+      "title_key": "nav.myTime",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "meine-zeit"
+      },
+      "hint": {
+        "de": "Eigene Arbeitszeit je Projekt und Tätigkeit im Wochenblatt erfassen und die Woche einreichen; am Handy als Tagesrapport.",
+        "en": "Record your working time per project and activity in the weekly timesheet and submit the week; on the phone as a daily report.",
+        "fr": "Saisir ton temps de travail par projet et activité dans la feuille de la semaine et soumettre la semaine ; sur le téléphone comme rapport du jour.",
+        "it": "Registrare il proprio tempo di lavoro per progetto e attività nel foglio settimanale e inviare la settimana; sul telefono come rapporto giornaliero."
+      },
+      "keywords": {
+        "de": "zeit zeiterfassung stunden arbeitszeit wochenblatt rapport tagesrapport stundenzettel erfassen",
+        "en": "time tracking hours working time timesheet daily report record",
+        "fr": "temps saisie heures temps de travail feuille de temps rapport",
+        "it": "tempo registrazione ore tempo di lavoro foglio ore rapporto"
+      }
+    },
+    {
+      "id": "time.entry.save",
+      "kind": "action",
+      "route": "/time",
+      "title_key": "time.entry.createTitle",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "zeit-erfassen"
+      },
+      "hint": {
+        "de": "Dauer oder von/bis mit Pause, Projekt, Tätigkeit, Text und «verrechenbar» speichern; gerundet wird je Eintrag fürs Verrechnen.",
+        "en": "Save duration or from/to with break, project, activity, text and “billable”; each entry is rounded for billing.",
+        "fr": "Enregistrer la durée ou de/à avec pause, projet, activité, texte et « facturable » ; chaque saisie est arrondie pour la facturation.",
+        "it": "Salvare durata o da/a con pausa, progetto, attività, testo e «fatturabile»; ogni registrazione è arrotondata per la fatturazione."
+      },
+      "keywords": {
+        "de": "zeit erfassen eintrag dauer stunden buchen",
+        "en": "record time entry duration hours",
+        "fr": "saisir temps durée heures",
+        "it": "registrare tempo durata ore"
+      }
+    },
+    {
+      "id": "time.week.submit",
+      "kind": "action",
+      "route": "/time",
+      "title_key": "time.week.submitTitle",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "meine-zeit"
+      },
+      "hint": {
+        "de": "Alle Entwürfe und zurückgewiesenen Einträge der Woche zur Freigabe an die Projektleitung einreichen.",
+        "en": "Submit all drafts and rejected entries of the week to the project lead for approval.",
+        "fr": "Soumettre à la direction du projet tous les brouillons et saisies refusées de la semaine.",
+        "it": "Inviare alla direzione del progetto tutte le bozze e le registrazioni respinte della settimana."
+      },
+      "keywords": {
+        "de": "woche einreichen freigabe abgeben",
+        "en": "submit week approval",
+        "fr": "soumettre semaine validation",
+        "it": "inviare settimana approvazione"
+      }
+    },
+    {
+      "id": "time.week.add_row",
+      "kind": "action",
+      "route": "/time",
+      "title_key": "time.week.addRow",
+      "permission": "time.track",
+      "feature": "time_tracking",
+      "docs": {
+        "page": "benutzer/zeiterfassung/",
+        "anchor": "meine-zeit"
+      },
+      "hint": {
+        "de": "Neue Zeile mit Projekt und Tätigkeit im Wochenblatt anlegen und die erste Zeit erfassen.",
+        "en": "Add a new row with project and activity to the timesheet and record the first time.",
+        "fr": "Ajouter une ligne avec projet et activité à la feuille de temps et saisir le premier temps.",
+        "it": "Aggiungere una riga con progetto e attività al foglio ore e registrare il primo tempo."
+      },
+      "keywords": {
+        "de": "zeile hinzufügen projekt tätigkeit",
+        "en": "add row project activity",
+        "fr": "ajouter ligne projet activité",
+        "it": "aggiungere riga progetto attività"
+      }
     }
   ]
 }

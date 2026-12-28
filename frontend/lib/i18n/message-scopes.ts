@@ -151,6 +151,9 @@ export const AREA_NAMESPACES = {
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
   myInvoices: ["finances"],
+  // Zeiterfassung (1.19 P7, app/time): «Meine Zeit», Freigaben, Auswertung. Der Reiter «Zeit» der Projektakte
+  // (components/time/project-time-panel.tsx) braucht «time» auch im Bereich der Projekte.
+  time: ["time"],
   website: ["website"],
   // Datenschutzerklärung, Nutzungsbedingungen und Unterauftragsbearbeiter (app/website/privacy,
   // app/website/terms, app/website/subprocessors)

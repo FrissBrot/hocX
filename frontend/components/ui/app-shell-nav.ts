@@ -85,6 +85,10 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       links: [
         { href: "/", labelKey: "dashboard", icon: "dashboard", match: ["/statistics"], exact: true },
         { href: "/my-tasks", labelKey: "myTasks", icon: "todos" },
+        // Meine Zeit (1.19 P7): nur mit gebuchter Zeiterfassung und einem Zeit-Recht; Freigaben/Auswertung als Reiter
+        ...(featureAccess(session, "time_tracking") !== "none" && (can(session, "time.track") || can(session, "time.approve") || can(session, "time.read_all"))
+          ? [{ href: "/time", labelKey: "myTime", icon: "time" as const }]
+          : []),
         // «Meine Termine» (1.16) ist in die Übersicht integriert (Design 1.18: An-/Abmeldung als
         // Aufgabe in «Meine Pendenzen», Status in «Termine & Fristen») - kein eigenes Menü mehr.
       ],
