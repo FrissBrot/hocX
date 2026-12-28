@@ -364,7 +364,9 @@
       "archive": "Persona di contatto archiviata.",
       "restore": "Persona di contatto ripristinata.",
       "anonymize": "Persona di contatto anonimizzata."
-    }
+    },
+    "exportTitle": "Informazioni su {name}",
+    "exportDescription": "I dati salvati su questa persona di contatto e il nome dell’azienda in uno ZIP protetto da password – senza note né altre persone di contatto."
   },
   "history": {
     "title": "Cronologia",

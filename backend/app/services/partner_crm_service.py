@@ -207,9 +207,8 @@ def notes_of(db: Session, partner: BusinessPartner) -> list[PartnerNote]:
     ))
 
 
-def add_note(db: Session, partner: BusinessPartner, body: str, *, actor: CurrentUser) -> PartnerNote:
-    if partner.anonymized_at is not None:
-        raise CrmError("anonymized", status=409)
+def clean_note_body(body: Any) -> str:
+    """Gleiche Prüfung für App und Organisations-Import (Länge, Steuer-/Bidi-Zeichen)."""
     text_value = str(body or "").strip()
     if not text_value:
         raise CrmError("note_required", field="body")
@@ -217,6 +216,13 @@ def add_note(db: Session, partner: BusinessPartner, body: str, *, actor: Current
         raise CrmError("too_long", field="body")
     if any(unicodedata.category(c) in ("Cf", "Co", "Cs") or (unicodedata.category(c) == "Cc" and c not in "\n\t") for c in text_value):
         raise CrmError("invalid_characters", field="body")
+    return text_value
+
+
+def add_note(db: Session, partner: BusinessPartner, body: str, *, actor: CurrentUser) -> PartnerNote:
+    if partner.anonymized_at is not None:
+        raise CrmError("anonymized", status=409)
+    text_value = clean_note_body(body)
     note = PartnerNote(tenant_id=partner.tenant_id, partner_id=partner.id, body=text_value, created_by=actor.user_id)
     db.add(note)
     db.flush()
@@ -229,6 +235,41 @@ def delete_note(db: Session, note: PartnerNote, *, actor: CurrentUser) -> None:
     _audit(db, "partner_note.deleted", actor, "partner_note", note.id, {"partner_id": note.partner_id})
     db.delete(note)
     db.flush()
+
+
+# ── Auskunft (DSG Art. 25, DSGVO Art. 15) ────────────────────────────────
+
+
+def contact_disclosure_row(contact: PartnerContact) -> dict[str, Any]:
+    return {
+        "first_name": contact.first_name, "last_name": contact.last_name, "function": contact.function,
+        "email": contact.email, "phone": contact.phone, "is_primary": contact.is_primary, "note": contact.note,
+        "created_at": contact.created_at, "archived_at": contact.archived_at, "anonymized_at": contact.anonymized_at,
+    }
+
+
+def _note_rows(db: Session, tenant_id: int, partner_ids) -> list[dict[str, Any]]:
+    return [
+        {"text": note.body, "created_at": note.created_at}
+        for note in db.scalars(
+            select(PartnerNote).where(PartnerNote.tenant_id == tenant_id, PartnerNote.partner_id.in_(partner_ids))
+            .order_by(PartnerNote.created_at, PartnerNote.id)
+        )
+    ]
+
+
+def disclosure_rows(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str, Any]]]:
+    """Für die Auskunft je Partner: Ansprechpersonen (auch archivierte) und alle Notizen (ohne Verfasser)."""
+    return {
+        "partner_contacts": [contact_disclosure_row(contact) for contact in contacts_of(db, partner)],
+        "partner_notes": _note_rows(db, partner.tenant_id, [partner.id]),
+    }
+
+
+def member_note_rows(db: Session, tenant_id: int, user_id: int) -> list[dict[str, Any]]:
+    """Für die Auskunft des Mitglieds: Notizen an seinem Mitglieds-Partner."""
+    own = select(BusinessPartner.id).where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.member_user_id == user_id)
+    return _note_rows(db, tenant_id, own)
 
 
 # ── Vorschläge aus bisherigen Rechnungen (E6 b) ──────────────────────────

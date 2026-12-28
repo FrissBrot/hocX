@@ -364,7 +364,9 @@
       "archive": "Contact person archived.",
       "restore": "Contact person restored.",
       "anonymize": "Contact person anonymised."
-    }
+    },
+    "exportTitle": "Data report for {name}",
+    "exportDescription": "The data stored about this contact person and the company name as a password-protected ZIP – without notes or other contact persons."
   },
   "history": {
     "title": "History",

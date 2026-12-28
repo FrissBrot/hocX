@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1404 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 983
+- Routen gesamt: 1413 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 992
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 55
+- Routen, die Dateiinhalt ausliefern: 57
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -73,6 +73,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
 | `POST /api/participants/export` | participants.export_participants | participants.export |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/personal-data` | partner_crm.export_contact_data | participants.export, partners.read · Feature business_partners (lesen) |
 | `POST /api/partners/{partner_id}/personal-data` | business_partners.export_business_partner_data | participants.export, partners.read · Feature business_partners (lesen) |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
@@ -96,6 +97,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/thumbnail` | submission_assignments.get_submission_file_thumbnail | submissions.read |
 | `GET /api/tenant-data-exports/{export_id}/download` | tenant_data_export.download_tenant_data_export | data.export |
 | `POST /api/time/export` | time_tracking.export_entries | time.approve oder time.read_all · Feature time_tracking (lesen) |
+| `POST /api/time/timesheet.pdf` | time_tracking.timesheet_report_pdf | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 
 ## Eigenes Sicherheitsmodell (begründete Ausnahmen)
 
@@ -929,6 +931,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/partners/{partner_id}/contacts/{contact_id}` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/contacts/{contact_id}/anonymize` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/contacts/{contact_id}/archive` | partners.manage · Feature business_partners |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/personal-data` | participants.export, partners.read · Feature business_partners (lesen) |
 | `GET /api/partners/{partner_id}/notes` | partners.read · Feature business_partners (lesen) |
 | `POST /api/partners/{partner_id}/notes` | partners.manage · Feature business_partners |
 | `DELETE /api/partners/{partner_id}/notes/{note_id}` | partners.manage · Feature business_partners |
@@ -952,6 +955,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/project-types/{type_id}/restore` | projects.manage · Feature projects |
 | `GET /api/projects` | projects.read · Feature projects (lesen) |
 | `POST /api/projects` | projects.manage · Feature projects |
+| `GET /api/projects/adoption-candidates` | finances.read, projects.manage · Feature accounting (lesen), projects |
+| `GET /api/projects/item-project` | projects.read · Feature projects (lesen) |
 | `DELETE /api/projects/{project_id}` | projects.manage · Feature projects |
 | `GET /api/projects/{project_id}` | projects.read · Feature projects (lesen) |
 | `PUT /api/projects/{project_id}` | projects.read · Feature projects |
@@ -966,9 +971,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
 | `PUT /api/projects/{project_id}/charges/{charge_id}` | billing.manage · Feature invoicing, project_billing |
 | `POST /api/projects/{project_id}/close` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/close-check` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/history` | projects.read · Feature projects (lesen) |
+| `GET /api/projects/{project_id}/link-candidates` | projects.read · Feature projects |
 | `GET /api/projects/{project_id}/links` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/links` | projects.read · Feature projects |
 | `DELETE /api/projects/{project_id}/links/{kind}/{item_id}` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/overview` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/reopen` | projects.read · Feature projects |
 | `POST /api/projects/{project_id}/restore` | projects.manage · Feature projects |
 | `PUT /api/projects/{project_id}/status` | projects.read · Feature projects |
@@ -1303,6 +1312,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/time/report` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `GET /api/time/settings` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `PUT /api/time/settings` | time.manage · Feature time_tracking |
+| `GET /api/time/suggestions` | time.approve oder time.track · Feature time_tracking |
+| `POST /api/time/timesheet.pdf` | time.approve oder time.manage oder time.read_all oder time.track · Feature time_tracking (lesen) |
 | `GET /api/todo-assign-groups` | meetings.edit, participants.read |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |

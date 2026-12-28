@@ -7,6 +7,7 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
+import { ProtectedExportModal } from "@/components/ui/protected-export-modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -41,8 +42,8 @@ function ContactIcon() {
 }
 
 /** Karte «Ansprechpersonen» der Kundenakte (Brief Nr. 71): Liste mit Funktion, E-Mail, Telefon, Badge
- * «Hauptkontakt», Dialog M zum Anlegen/Bearbeiten, Archivieren und Anonymisieren. Nur bei Firmen. */
-export function PartnerContactsCard({ partnerId, canWrite }: { partnerId: string; canWrite: boolean }) {
+ * «Hauptkontakt», Dialog M zum Anlegen/Bearbeiten, Archivieren, Anonymisieren und Datenauskunft. Nur bei Firmen. */
+export function PartnerContactsCard({ partnerId, canWrite, canExport }: { partnerId: string; canWrite: boolean; canExport: boolean }) {
   const t = useTranslations("partners");
   const errorText = usePartnerError();
   const showToast = useToast();
@@ -51,6 +52,7 @@ export function PartnerContactsCard({ partnerId, canWrite }: { partnerId: string
   const [failed, setFailed] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<PartnerContact | null | "new">(null);
+  const [exporting, setExporting] = useState<PartnerContact | null>(null);
   const path = `/api/partners/${encodeURIComponent(partnerId)}/contacts`;
 
   const load = useCallback(async () => {
@@ -100,15 +102,18 @@ export function PartnerContactsCard({ partnerId, canWrite }: { partnerId: string
                   {contact.phone ? <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="partner-link">{contact.phone}</a> : null}
                 </span>
               </span>
-              {canWrite && !contact.anonymized_at ? (
+              {(canWrite || canExport) && !contact.anonymized_at ? (
                 <ActionMenu
                   ariaLabel={t("actions.menuFor", { name: contactName(contact) })}
                   items={[
-                    { label: t("actions.edit"), onClick: () => setEditing(contact) },
-                    contact.archived_at
-                      ? { label: t("actions.restore"), onClick: () => void act(contact, "restore") }
-                      : { label: t("actions.archive"), onClick: () => void act(contact, "archive") },
-                    { label: t("contacts.anonymize"), onClick: () => void act(contact, "anonymize"), danger: true, separatorBefore: true },
+                    ...(canWrite ? [
+                      { label: t("actions.edit"), onClick: () => setEditing(contact) },
+                      contact.archived_at
+                        ? { label: t("actions.restore"), onClick: () => void act(contact, "restore") }
+                        : { label: t("actions.archive"), onClick: () => void act(contact, "archive") },
+                    ] : []),
+                    ...(canExport ? [{ label: t("actions.export"), onClick: () => setExporting(contact) }] : []),
+                    ...(canWrite ? [{ label: t("contacts.anonymize"), onClick: () => void act(contact, "anonymize"), danger: true, separatorBefore: true }] : []),
                   ]}
                 />
               ) : null}
@@ -118,6 +123,16 @@ export function PartnerContactsCard({ partnerId, canWrite }: { partnerId: string
       )}
       {hiddenCount > 0 ? (
         <Switch checked={showArchived} onChange={setShowArchived} label={t("contacts.showArchived", { count: hiddenCount })} />
+      ) : null}
+      {exporting ? (
+        <ProtectedExportModal
+          open
+          title={t("contacts.exportTitle", { name: contactName(exporting) })}
+          description={t("contacts.exportDescription")}
+          path={`${path}/${exporting.id}/personal-data`}
+          fallbackFilename="hocx-ansprechperson.zip"
+          onClose={() => setExporting(null)}
+        />
       ) : null}
       {editing !== null ? (
         <ContactDialog

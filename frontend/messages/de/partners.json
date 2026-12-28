@@ -364,7 +364,9 @@
       "archive": "Ansprechperson archiviert.",
       "restore": "Ansprechperson wiederhergestellt.",
       "anonymize": "Ansprechperson anonymisiert."
-    }
+    },
+    "exportTitle": "Auskunft über {name}",
+    "exportDescription": "Die zu dieser Ansprechperson gespeicherten Daten und der Name der Firma als passwortgeschütztes ZIP – ohne Notizen und andere Ansprechpersonen."
   },
   "history": {
     "title": "Verlauf",

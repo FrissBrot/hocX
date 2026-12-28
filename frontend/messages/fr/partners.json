@@ -364,7 +364,9 @@
       "archive": "Interlocuteur archivé.",
       "restore": "Interlocuteur restauré.",
       "anonymize": "Interlocuteur anonymisé."
-    }
+    },
+    "exportTitle": "Renseignements sur {name}",
+    "exportDescription": "Les données enregistrées sur cette personne de contact et le nom de l’entreprise dans un ZIP protégé par mot de passe – sans les notes ni les autres personnes de contact."
   },
   "history": {
     "title": "Historique",

@@ -4412,6 +4412,123 @@
    "part": 0
   },
   {
+   "id": "projekte##0",
+   "page": "benutzer/projekte/",
+   "anchor": null,
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projekte und Anlässe",
+   "text": "Ein Projekt sammelt alles, was zu einem Vorhaben gehört, an einem Ort: Termine, Pendenzen,\nProtokolle, Dateien, Fotoalben und Abgaben, dazu Stunden und Finanzen. In einer Organisation ohne Zeiterfassung und Verrechnung heisst die Seite\nAnlässe (zum Beispiel ein Sommerlager).\nDie Bezeichnung einer einzelnen Art (Lager, Anlass, Projekt allgemein,\nKundenauftrag, Internes Projekt) kommt aus der Projektart.\n Projekte ansehen braucht «Projekte ansehen» (Präsident, Schreiber, Kassier, Leser). Anlegen,\n Leitung bestimmen, archivieren und löschen braucht «Projekte verwalten». Wer ein Projekt leitet\n oder stellvertritt, bearbeitet das eigene Projekt auch ohne «Projekte verwalten» (nicht aber Art,\n Leitung, Stellvertretung und eine tiefere Stufe). Siehe Rollen & Berechtigungen.",
+   "part": 0
+  },
+  {
+   "id": "projekte#projektliste#1",
+   "page": "benutzer/projekte/",
+   "anchor": "projektliste",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projektliste",
+   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst. Standard ist der\nFilter Offen (geplant, aktiv, pausiert); daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
+   "part": 0
+  },
+  {
+   "id": "projekte#anlegen#2",
+   "page": "benutzer/projekte/",
+   "anchor": "anlegen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projekt anlegen",
+   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Unter Art die Projektart wählen.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung und Stufe (intern oder vertraulich)\n wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung «Nach Aufwand».\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten.",
+   "part": 0
+  },
+  {
+   "id": "projekte#projektakte#3",
+   "page": "benutzer/projekte/",
+   "anchor": "projektakte",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projektakte",
+   "text": "Ein Klick auf ein Projekt öffnet die Projektakte. Oben stehen Nummer, Titel, Art, Status,\nZeitraum, Leitung und Kunde. Darunter die Reiter Übersicht, Pendenzen, Termine,\nProtokolle, Dateien, Fotos, Abgaben, Zeit, Finanzen und Verlauf – welche\nerscheinen, hängt von der Projektart, vom Abo und von deinen Rechten ab. Ein Reiter, dessen Bereich\ndu nicht sehen darfst, fehlt.\nDie Akte zeigt nur, was du ohnehin sehen darfst. Ein vertrauliches Protokoll am Projekt bleibt\nvertraulich; was du nicht sehen darfst, zählt auch in den Zahlen nicht mit.",
+   "part": 0
+  },
+  {
+   "id": "projekte#ampel#4",
+   "page": "benutzer/projekte/",
+   "anchor": "ampel",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Übersicht und Ampel",
+   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen, Nächster Termin und (mit Zeiterfassung)\nStunden sowie Nächste Schritte, Nächste Termine und Team.",
+   "part": 0
+  },
+  {
+   "id": "projekte#reiter#5",
+   "page": "benutzer/projekte/",
+   "anchor": "reiter",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Reiter mit Einträgen",
+   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts. Mit Bestehende zuordnen wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
+   "part": 0
+  },
+  {
+   "id": "projekte#verlauf#6",
+   "page": "benutzer/projekte/",
+   "anchor": "verlauf",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Verlauf",
+   "text": "Der Verlauf zeigt, wer wann was am Projekt geändert hat: angelegt, geändert (mit den Feldnamen),\nStatus, abgeschlossen, wiedereröffnet sowie zugeordnete und gelöste Einträge – letztere nur, wenn du\nden Eintrag sehen darfst.",
+   "part": 0
+  },
+  {
+   "id": "projekte#finanzen#7",
+   "page": "benutzer/projekte/",
+   "anchor": "finanzen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Finanzen",
+   "text": "Mit Leserecht Finanzen zeigt der Reiter Finanzen Budget und Ist der Kostenstelle (mit\nBuchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und\ndie Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter Leistungen und Verrechnung –\ndieselbe Nachkalkulation wie unter Kasse › Projekte verrechnen,\nmit Positionen von Hand und Verrechnen. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
+   "part": 0
+  },
+  {
+   "id": "projekte#zeit#8",
+   "page": "benutzer/projekte/",
+   "anchor": "zeit",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Zeit",
+   "text": "Mit Zeiterfassung zeigt der Reiter Zeit die Stunden dieses Projekts: Kennzahlen, Summen je\nTätigkeit und alle Einträge, die du sehen darfst. Zeit erfassen legt einen Eintrag mit fest\ngesetztem Projekt an. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht nur die\neigene Zeit.",
+   "part": 0
+  },
+  {
+   "id": "projekte#abschliessen#9",
+   "page": "benutzer/projekte/",
+   "anchor": "abschliessen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Abschliessen, abbrechen, wiederöffnen",
+   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Abbrechen (Projekt) und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste: offene Pendenzen (dürfen offen\nbleiben), Zeit im Entwurf oder noch nicht freigegeben, noch nicht verrechnete Leistungen und offene\nRechnungen. Zeit, die noch nicht freigegeben ist, sperrt den Abschluss. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nWiederöffnen verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
+   "part": 0
+  },
+  {
+   "id": "projekte#uebernahme#10",
+   "page": "benutzer/projekte/",
+   "anchor": "uebernahme",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Anlässe aus bestehenden Terminen übernehmen",
+   "text": "Gibt es Termine mit einem Projekt- oder Lagerbudget, die noch zu keinem Anlass gehören, zeigt die\nListe den Knopf Aus bestehenden Terminen übernehmen (mit «Projekte verwalten», Leserecht Finanzen\nund Buchhaltung). Im Dialog hakst du die Termine an, passt je Zeile Titel des Anlasses und\nProjektart an und fasst mit Zu einem Anlass zusammenfassen mehrere Termine zusammen\n(zum Beispiel Vorweekend und Lager). Anlässe anlegen legt die Anlässe an und hängt die Termine\nan; mit Später schliesst du den Dialog, ohne etwas zu ändern. Nichts geschieht automatisch.\nBudgets und Buchungen bleiben unverändert. Buchungen auf diesen Terminen ohne Projekt zeigt der\nReiter Finanzen des Anlasses als Hinweis; hocX hängt sie nicht still um.",
+   "part": 0
+  },
+  {
+   "id": "projekte#projektarten#11",
+   "page": "benutzer/projekte/",
+   "anchor": "projektarten",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projektarten",
+   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.",
+   "part": 0
+  },
+  {
+   "id": "projekte#feld-projekt#12",
+   "page": "benutzer/projekte/",
+   "anchor": "feld-projekt",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Feld «Projekt» in Termin und Pendenz",
+   "text": "Im Termin-Dialog (bei bestehenden Terminen) und in der Pendenz steht das Feld Projekt. Die Suche\nfindet offene Projekte über Titel oder Nummer; Kein Projekt löst die Zuordnung. Ändern darf, wer\nden Termin bzw. die Pendenz bearbeiten darf, und nur bei einem offenen Projekt. Gehört der Eintrag zu\neinem Projekt, das du nicht siehst, steht dort «Gehört zu einem anderen Projekt». In der Buchungsmaske,\nbei Lieferantenrechnungen und in der Zeiterfassung gibt es das Feld schon (siehe\nFinanzen).",
+   "part": 0
+  },
+  {
    "id": "protokolle##0",
    "page": "benutzer/protokolle/",
    "anchor": null,
@@ -6146,6 +6263,96 @@
    "page_title": "Word-Import (entfernt)",
    "heading": "Was mit bisherigen Importen passiert ist",
    "text": "- Bereits importierte Protokolle sind normale Protokolle; ihr Inhalt bleibt unverändert.\n- Die Originaldatei eines importierten Protokolls hängt jetzt an diesem Protokoll: im Abschnitt\n «Word-Original» am Ende, als Link zum Öffnen. Sie sehen genau die Personen, die das Protokoll lesen\n dürfen (auch bei einem Lesekreis). Im PDF des Protokolls erscheint der Abschnitt nicht. Unter\n Dateien bekommt die Originaldatei eine PDF-Ansicht und ist in der Suche auffindbar,\n mit denselben Leserechten.\n- Noch nicht importierte Originale (aus der Warteschlange) liegen unter Dateien,\n mit dem Tag «Word-Import» und als vertraulich eingestuft. Wer sie breiter zeigen will, stuft sie\n über die Klassifizierung herab.\n- Alle Originale tragen den Tag «Word-Import». Der Claude-Zugriff und der KI-Assistent bekommen sie nie.\n- Gelernte Zuordnungen und Analysen des Assistenten sind gelöscht.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung##0",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": null,
+   "page_title": "Zeiterfassung",
+   "heading": "Zeiterfassung",
+   "text": "Mit der Zeiterfassung hältst du fest, wie viel Zeit du für ein Projekt gearbeitet hast – je Tag, Projekt und\nTätigkeit. Die Projektleitung gibt die eingereichte Zeit frei; verrechnet wird nur freigegebene Zeit. Es gibt\nkeine Stoppuhr und keinen Standort: du tippst die Dauer selbst ein.\nDie Zeiterfassung ist ein eigenes Abo-Feature («Zeiterfassung») und setzt Projekte voraus. Zeit lässt sich nur\nauf Projekte erfassen, deren Projektart die Zeiterfassung eingeschaltet hat und die geplant oder aktiv sind.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#rechte#1",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "rechte",
+   "page_title": "Zeiterfassung",
+   "heading": "Wer was darf",
+   "text": "- Eigene Zeit erfassen: die eigene Zeit erfassen, einreichen und zurückziehen.\n- Zeit freigeben: eingereichte Zeit in Projekten freigeben oder zurückweisen, die man leitet oder\n stellvertritt, und dort Zeit für Personen ohne Login erfassen. Die eigene Zeit und selbst erfasste Zeit gibt\n man nie selbst frei (Vier-Augen-Prinzip).\n- Alle Zeiten ansehen (mit zweitem Faktor): die Zeit aller sichtbaren Projekte.\n- Zeiterfassung einrichten (mit zweitem Faktor): Tätigkeiten, Sätze, Rundung und Monatssperre.\nJede Person sieht immer ihre eigene Zeit; fremde Zeit nur mit einem dieser Rechte.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#meine-zeit#2",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "meine-zeit",
+   "page_title": "Zeiterfassung",
+   "heading": "Meine Zeit",
+   "text": "Meine Zeit steht in der Seitenleiste unter Meine Aufgaben. Am Computer zeigt die Seite das\nWochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag, rechts die Summe der Zeile, unten\ndie Tagessumme. Mit den Pfeilen wechselst du die Woche, Heute springt zur aktuellen Woche.\n- Zeile hinzufügen öffnet den Dialog Zeit erfassen. Ein Klick in eine leere Zelle erfasst direkt für\n dieses Projekt, diese Tätigkeit und diesen Tag; eine gefüllte Zelle öffnet den Eintrag (bei mehreren Einträgen\n zuerst die Liste Einträge des Tages).\n- Zeilen der Vorwoche übernehmen setzt die Zeilen der letzten Woche ins Raster, ohne Zeit zu erfassen.\n- Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund\n steht im Hinweis der Zelle) und Verrechnet.\n- Woche einreichen reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne\n Freigabe gilt eingereichte Zeit sofort als freigegeben.\nWer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei Erfassen für die Person.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#zeit-erfassen#3",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "zeit-erfassen",
+   "page_title": "Zeiterfassung",
+   "heading": "Zeit erfassen",
+   "text": "Im Dialog Zeit erfassen wählst du Projekt (zuletzt benutzte zuerst), Tätigkeit und Datum.\nDie Dauer gibst du als Dauer (zum Beispiel 1.5, 1:30 oder 90m, dazu Schnelltasten) oder als Von/bis\nmit Pause ein. Dazu kommen ein Text und der Schalter Verrechenbar (Standard aus der Tätigkeit).\nSpeichern und weiter behält Projekt, Tätigkeit und Datum für den nächsten Eintrag.\nErfasst wird, was du tippst. Verrechnet wird je Eintrag gerundet – auf die Viertelstunde oder, je nach\nEinstellung der Organisation, auf 6 Minuten, kaufmännisch (ab der Hälfte aufwärts). Zeit für einen Tag in der\nZukunft lässt sich nicht erfassen.\n- Eingereichte Einträge sind gesperrt; mit Zurückziehen werden sie wieder ein Entwurf.\n- Freigegebene Einträge sind unveränderlich; korrigieren kann nur die Projektleitung mit Begründung. Der\n Name der Person bleibt auf dem Eintrag.\n- Verrechnete Einträge stehen auf einer Rechnung und sind gesperrt.\n- Zurückgewiesene Einträge zeigen den Grund. Änderst du sie, werden sie wieder ein Entwurf und lassen sich\n erneut einreichen.\n- In einem gesperrten Monat lassen sich Einträge nur noch ansehen.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#tagesrapport#4",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "tagesrapport",
+   "page_title": "Zeiterfassung",
+   "heading": "Tagesrapport am Handy",
+   "text": "Auf dem Handy zeigt Meine Zeit den Tagesrapport: oben die Tage der Woche mit ihrer Summe, darunter die\nEinträge des gewählten Tages als Karten. Der grosse Knopf Zeit erfassen öffnet das Blatt von unten.\nWie gestern übernimmt die Einträge des Vortags als Entwürfe. Ohne Netz steht der Hinweis Offline –\nSpeichern nicht möglich.; hocX speichert dann nichts im Hintergrund.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#zeit-im-projekt#5",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "zeit-im-projekt",
+   "page_title": "Zeiterfassung",
+   "heading": "Zeit im Projekt",
+   "text": "In der Projektakte zeigt der Reiter Zeit die Kennzahlen (Erfasst, Verrechenbar, Wartet auf Freigabe,\nFreigegeben), die Summen je Tätigkeit und alle Einträge, die du sehen darfst. Mit Zeit erfassen erfasst du\ndirekt auf dieses Projekt. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht dort nur die\neigene Zeit. Die Stunden sind je Eintrag gerundet, wie auf der Rechnung.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#zeit-aus-terminen#6",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "zeit-aus-terminen",
+   "page_title": "Zeiterfassung",
+   "heading": "Zeit aus Terminen übernehmen",
+   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Hast du am Tag schon\nZeit auf das Projekt erfasst, erscheint der Termin nicht mehr.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#freigaben#7",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "freigaben",
+   "page_title": "Zeiterfassung",
+   "heading": "Freigaben",
+   "text": "Unter Zeit › Freigaben prüft die Projektleitung (Recht Zeit freigeben) die eingereichte Zeit ihrer\nProjekte, gruppiert je Person und Woche. Oben stehen die Kennzahlen Eingereicht, Freigegeben im laufenden Monat\nund – bei gewähltem Projekt – das Stundenbudget.\n- Freigeben gibt einen Eintrag frei, Alle freigeben alle freigebbaren einer Gruppe; mit den Häkchen lassen\n sich mehrere auf einmal freigeben oder zurückweisen.\n- Zurückweisen verlangt einen Grund; er geht an die Person, die den Eintrag korrigiert und erneut einreicht.\n- Markierungen weisen auf Auffälligkeiten hin: Mehr als 10 h an einem Tag, Eintrag am Sonntag, Ohne Text.\n- Korrigieren ändert einen freigegebenen Eintrag (Dauer, Text, verrechenbar) mit Begründung; er bleibt\n freigegeben. «Verrechenbar» lässt sich vor der Freigabe nur von der Person selbst ändern.\n- Die eigene und selbst erfasste Zeit erscheint nie als freigebbar (Vier-Augen-Prinzip).",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#auswertung#8",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "auswertung",
+   "page_title": "Zeiterfassung",
+   "heading": "Auswertung und Stundennachweis",
+   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche mit Werte als Tabelle. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem\n Passwort herunter.",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#einstellungen#9",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "einstellungen",
+   "page_title": "Zeiterfassung",
+   "heading": "Einstellungen › Zeit",
+   "text": "Unter Einstellungen › Zeit (Recht Zeiterfassung einrichten):\n- Tätigkeiten mit Standard «verrechenbar» und Satz je Stunde. Eine verwendete Tätigkeit lässt sich nur\n archivieren. Über Abweichende Sätze gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer\n Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.\n- Rundung: Viertelstunde oder 6 Minuten, je Eintrag kaufmännisch. Die Umstellung gilt für neu erfasste\n und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.\n- Monatssperre: Monat sperren friert einen Monat ein (offene Einträge erst nach Rückfrage), Entsperren\n hebt die Sperre auf. Verrechnen bleibt im gesperrten Monat möglich.\nSätze je Person und interne Kostensätze gibt es nicht.",
    "part": 0
   },
   {

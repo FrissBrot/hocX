@@ -1,7 +1,7 @@
 """Kundenakte (1.19 P5): Ansprechpersonen, Verlauf-Notizen, verworfene Vorschläge aus Rechnungen
 
-Revision ID: 2410_partner_crm
-Revises: 2400_finance_method_back
+Revision ID: 2420_partner_crm
+Revises: 2410_billing_function_grants
 Create Date: 2026-12-27
 
 * ``partner_contact`` - Ansprechpersonen eines Geschäftspartners (Dritte ohne Konto): Name, Funktion,
@@ -11,14 +11,19 @@ Create Date: 2026-12-27
 * ``partner_suggestion_dismissal`` - «Nicht mehr vorschlagen» der Übernahme aus bisherigen Rechnungen
   (Entscheid E6 b); gespeichert wird nur ein Hash des gefalteten Namens + PLZ, kein Klartext.
 
+* ``hocx_partner_note_member_deleted`` (BEFORE DELETE auf ``app_user``): Notizen am Mitglieds-Partner einer
+  gelöschten Person werden mitgelöscht - auch wenn der Partner wegen Rechnungen nur anonymisiert wird
+  (Trigger ``hocx_business_partner_member_deleted``). Der Triggername beginnt mit ``trg_a``, damit er vor
+  jenem läuft (Postgres feuert gleichartige Trigger alphabetisch), solange ``member_user_id`` noch gesetzt ist.
+
 Alle drei ``tenant_id NOT NULL`` mit RLS ``tenant_isolation`` und mandantengebundenem Fremdschlüssel auf
 ``business_partner``. Keine Datenänderung an Bestehendem (kein Deploy-Datentest nötig).
 """
 
 from alembic import op
 
-revision = "2410_partner_crm"
-down_revision = "2400_finance_method_back"
+revision = "2420_partner_crm"
+down_revision = "2410_billing_function_grants"
 branch_labels = None
 depends_on = None
 
@@ -36,6 +41,23 @@ def _rls(table: str) -> None:
             f"DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{role}') THEN "
             f"REVOKE ALL ON public.{table} FROM {role}; END IF; END $$"
         )  # sql-ok: feste Rollen- und Tabellennamen
+
+
+NOTE_MEMBER_DELETED = """
+CREATE OR REPLACE FUNCTION public.hocx_partner_note_member_deleted() RETURNS trigger
+    LANGUAGE plpgsql SET search_path = public
+AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM tenant WHERE id = OLD.tenant_id) THEN
+        RETURN OLD;  -- Mandant wird gelöscht (Kaskade)
+    END IF;
+    DELETE FROM partner_note n
+     USING business_partner p
+     WHERE n.tenant_id = p.tenant_id AND n.partner_id = p.id AND p.tenant_id = OLD.tenant_id AND p.member_user_id = OLD.id;
+    RETURN OLD;
+END
+$$
+"""
 
 
 def upgrade() -> None:
@@ -122,9 +144,17 @@ def upgrade() -> None:
     )
     for table in TABLES:
         _rls(table)
+    op.execute(NOTE_MEMBER_DELETED)
+    op.execute(
+        "CREATE TRIGGER trg_a_partner_note_member_deleted BEFORE DELETE ON public.app_user "
+        "FOR EACH ROW EXECUTE FUNCTION public.hocx_partner_note_member_deleted()"
+    )
+    op.execute("REVOKE EXECUTE ON FUNCTION public.hocx_partner_note_member_deleted() FROM PUBLIC")
     op.execute("SET CONSTRAINTS ALL DEFERRED")
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS trg_a_partner_note_member_deleted ON public.app_user")
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_partner_note_member_deleted()")
     for table in reversed(TABLES):
         op.execute(f"DROP TABLE IF EXISTS public.{table}")  # sql-ok: feste Tabellen

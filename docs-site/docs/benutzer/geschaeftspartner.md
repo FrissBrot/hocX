@@ -103,10 +103,15 @@ Bei Firmen zeigt die Detailseite zusätzlich die Karte **Ansprechpersonen**. **A
 erfasst Vorname, Nachname, **Funktion**, E-Mail, **Telefon** und eine Notiz; mit **Hauptkontakt** wird eine
 Person hervorgehoben (höchstens eine je Firma). Ansprechpersonen sind Dritte ohne Konto. Über das
 Dreipunkt-Menü lassen sie sich bearbeiten, archivieren und – bei einem Löschbegehren – **anonymisieren**.
+Fragt eine Ansprechperson, was über sie gespeichert ist, erstellt **Auskunft exportieren** im selben Menü ein
+passwortgeschütztes ZIP nur mit ihren Angaben und dem Namen der Firma (gleiche Rechte wie die Auskunft über einen Partner).
+Die Auskunft über die Firma enthält zusätzlich alle Ansprechpersonen und Notizen.
 
 Die Karte **Verlauf** zeigt Notizen und, mit Finanzrecht, ausgestellte Rechnungen in zeitlicher Reihenfolge.
 **Notiz hinzufügen** hält fest, was besprochen wurde; eigene Notizen lassen sich wieder löschen. Notizen
-sind nur intern sichtbar und gehen nie an den KI-Assistenten.
+sind nur intern sichtbar und gehen nie an den KI-Assistenten. Ansprechpersonen und Notizen reisen im vollständigen
+Organisations-Export und beim Klonen mit; wird ein Partner anonymisiert, werden seine Ansprechpersonen anonymisiert
+und seine Notizen gelöscht.
 
 ## Aus bisherigen Rechnungen übernehmen {#aus-rechnungen}
 

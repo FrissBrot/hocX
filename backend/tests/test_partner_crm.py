@@ -164,3 +164,126 @@ def test_crm_tables_have_rls_and_no_external_role_access(db):
             exists = db.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": role})
             if exists:
                 assert not db.scalar(text("SELECT has_table_privilege(:r, :t, 'SELECT')"), {"r": role, "t": f"public.{table}"})
+
+
+# ── Auskunft, Organisations-Export/-Klon, Löschung (Pflichtlücken P5) ────
+
+
+def test_disclosure_contains_crm_and_contact_archive_only_own_data(db):
+    tenant, _bank, _book, _admin = _org(db, "CRM Auskunft")
+    firm = _org_partner(db, tenant.id)
+    kasse = _kasse(db, tenant.id)
+    lea = routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Lea", last_name="Muster", email="lea@holzbau.example"),
+                                db=db, user=kasse)
+    routes.create_contact(firm.public_id, sch.ContactWrite(last_name="Andere"), db=db, user=kasse)
+    routes.add_note(firm.public_id, sch.NoteWrite(body="Offerte besprochen"), db=db, user=kasse)
+    data = partners.disclosure(db, db.get(BusinessPartner, firm.id))
+    assert sorted(c["last_name"] for c in data["partner_contacts"]) == ["Andere", "Muster"]
+    assert [n["text"] for n in data["partner_notes"]] == ["Offerte besprochen"]
+    from app.services.data_export import partner as partner_export
+
+    contact = db.scalar(select(PartnerContact).where(PartnerContact.public_id == lea.id))
+    archive, filename, contact_data = partner_export.build_contact_archive(
+        db, db.get(BusinessPartner, firm.id), contact, password="ein-langes-testpasswort", language="de")
+    try:
+        assert filename.endswith(".zip") and archive.path.stat().st_size > 0
+        assert [c["last_name"] for c in contact_data["partner_contacts"]] == ["Muster"]
+        assert "partner_notes" not in contact_data
+    finally:
+        archive.path.unlink(missing_ok=True)
+    for lang in ("de", "en", "fr", "it"):
+        archive, _name, _data = partner_export.build_archive(db, db.get(BusinessPartner, firm.id), password="ein-langes-testpasswort", language=lang)
+        archive.path.unlink(missing_ok=True)
+
+
+def test_contact_disclosure_route_needs_export_right(db):
+    tenant, _bank, _book, _admin = _org(db, "CRM Auskunft Recht")
+    firm = _org_partner(db, tenant.id)
+    kasse = _kasse(db, tenant.id)
+    lea = routes.create_contact(firm.public_id, sch.ContactWrite(last_name="Muster"), db=db, user=kasse)
+    from app.schemas.data_export import ProtectedExportRequest
+
+    with pytest.raises(HTTPException) as denied:
+        routes.export_contact_data(firm.public_id, lea.id, ProtectedExportRequest(password="ein-langes-testpasswort"), db=db,
+                                   user=_reader(db, tenant.id))
+    assert denied.value.status_code == 403
+
+
+def test_member_delete_removes_notes_of_member_partner(db):
+    from tests.test_invoice_partner import _inv, _partner_draft
+
+    tenant, _bank, book, admin = _org(db, "CRM Mitglied weg")
+    member = make_app_user(db, email="crm-mitglied@example.com", tenant_id=tenant.id, role_code="reader")
+    member_partner = partners.create(db, tenant_id=tenant.id, kind="person", values={}, roles={"debtor"}, actor=None, member_user_id=member.id)
+    invoice_service.issue_invoice(db, _inv(db, _partner_draft(db, book, admin, member_partner, amounts=(100,))), actor_user_id=admin.user_id)
+    kasse = _kasse(db, tenant.id)
+    routes.add_note(member_partner.public_id, sch.NoteWrite(body="Wünscht Rechnung per Post"), db=db, user=kasse)
+    partner_id = member_partner.id
+    db.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+    db.execute(text("DELETE FROM app_user WHERE id = :u"), {"u": member.id})
+    db.expire_all()
+    kept = db.get(BusinessPartner, partner_id)
+    assert kept is not None and kept.anonymized_at is not None  # Rechnung hält den Partner, anonymisiert
+    assert db.scalar(select(func.count()).select_from(PartnerNote).where(PartnerNote.partner_id == partner_id)) == 0
+
+
+def test_export_import_and_clone_carry_crm(db):
+    from app.models import Tenant
+    from app.services.tenant_clone_service import TenantCloneService
+    from app.services.tenant_export_service import TenantExportService
+    from app.services.tenant_import_service import TenantImportService
+
+    tenant, _bank, _book, _admin = _org(db, "CRM Export")
+    firm = _org_partner(db, tenant.id)
+    kasse = _kasse(db, tenant.id)
+    routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Lea", last_name="Muster", function="Bauleitung", is_primary=True),
+                          db=db, user=kasse)
+    gone = routes.create_contact(firm.public_id, sch.ContactWrite(last_name="Weg"), db=db, user=kasse)
+    from app.services import partner_crm_service
+
+    partner_crm_service.anonymize_contact(db, db.scalar(select(PartnerContact).where(PartnerContact.public_id == gone.id)), actor=kasse)
+    routes.add_note(firm.public_id, sch.NoteWrite(body="Offerte besprochen"), db=db, user=kasse)
+
+    exporter = TenantExportService()
+
+    class _Cache:
+        def reference_for(self, user_id):
+            return f"u{user_id}" if user_id else None
+
+    exporter._user_cache = _Cache()
+    tables: dict = {}
+    exporter._export_partner_crm(db, tenant.id, tables)
+    by_name = {row["last_name"]: row for row in tables["partner_contact"]}
+    assert by_name["Muster"]["partner_number"] == firm.number and by_name["Muster"]["is_primary"]
+    assert by_name[None]["anonymized_at"] is not None
+    assert tables["partner_note"] == [{"partner_number": firm.number, "body": "Offerte besprochen",
+                                       "created_at": tables["partner_note"][0]["created_at"], "created_by": f"u{kasse.user_id}"}]
+
+    # Import in einen neuen Mandanten: Firma über die Nummer, ungültige Zeilen mit Warnung
+    target = Tenant(name="CRM Import")
+    db.add(target)
+    db.flush()
+    imported = partners.create(db, tenant_id=target.id, kind="organization", values={"name": "Holzbau Muster AG"}, roles={"customer"}, actor=None)
+    importer = TenantImportService.__new__(TenantImportService)
+    importer.db = db
+    importer.warnings = []
+    broken = [*tables["partner_contact"], {"partner_number": 999, "last_name": "Niemand"},
+              {"partner_number": imported.number, "last_name": "Bad‮Name"}]
+    importer._t = lambda name: {"partner_contact": broken, "partner_note": [*tables["partner_note"], {"partner_number": imported.number, "body": ""}]}.get(name, [])
+    importer._import_partner_crm(target.id, lambda reference: None)
+    contacts = db.scalars(select(PartnerContact).where(PartnerContact.tenant_id == target.id)).all()
+    assert sorted((c.last_name or "") for c in contacts) == ["", "Muster"]
+    assert [c.function for c in contacts if c.last_name == "Muster"] == ["Bauleitung"]
+    assert db.scalar(select(PartnerNote.body).where(PartnerNote.tenant_id == target.id)) == "Offerte besprochen"
+    assert len(importer.warnings) == 3
+
+    # Klon: an den geklonten Partner, Zeitpunkt der Notiz bleibt
+    clone = Tenant(name="CRM Klon")
+    db.add(clone)
+    db.flush()
+    TenantCloneService()._clone_business_partners(db, tenant.id, clone.id, participant_map={})
+    cloned_firm = db.scalar(select(BusinessPartner).where(BusinessPartner.tenant_id == clone.id))
+    assert db.scalar(select(func.count()).select_from(PartnerContact).where(PartnerContact.partner_id == cloned_firm.id)) == 2
+    original_note = db.scalar(select(PartnerNote).where(PartnerNote.partner_id == firm.id))
+    cloned_note = db.scalar(select(PartnerNote).where(PartnerNote.partner_id == cloned_firm.id))
+    assert cloned_note.body == original_note.body and cloned_note.created_at == original_note.created_at and cloned_note.created_by is None

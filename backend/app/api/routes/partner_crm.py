@@ -14,18 +14,22 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import FileResponse
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from starlette.background import BackgroundTask
 
 from app.auth_security.step_up import ADMIN, require_recent_auth
-from app.core.db import get_db
+from app.core.db import get_db, release_for_stream
 from app.core.features_generated import F
 from app.core.permissions import P
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models import AppUser
 from app.models.partner_entities import BusinessPartner, PartnerNote
 from app.schemas import partner_crm as sch
+from app.schemas.data_export import ProtectedExportRequest
 from app.services import business_partner_service as partners
 from app.services import partner_crm_service as crm
 from app.services import invoice_service, public_id_service
@@ -214,6 +218,39 @@ def anonymize_contact(partner_id: uuid.UUID, contact_id: uuid.UUID, db: Session 
     _commit(db)
     db.refresh(contact)
     return _contact_read(contact)
+
+
+@router.post("/partners/{partner_id}/contacts/{contact_id}/personal-data")
+def export_contact_data(
+    partner_id: uuid.UUID, contact_id: uuid.UUID, payload: ProtectedExportRequest, db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Datenauskunft für eine Ansprechperson (DSG Art. 25, DSGVO Art. 15) als passwortgeschütztes ZIP:
+    nur ihr Datensatz und Name/Nummer der Firma (gleiche Rechte wie die Auskunft je Partner)."""
+    _read(user)
+    require_permission(user, P.PARTICIPANTS_EXPORT)
+    require_recent_auth(user, kind=ADMIN, action="partner_contact.export")
+    enforce_rate_limit(f"partner-data-export:{user.user_id}", limit=30, period_seconds=3600)
+    partner = _partner(db, user, partner_id)
+    contact = _contact(db, partner, contact_id)
+    from app.services.data_export import partner as partner_export
+
+    try:
+        archive, filename, _data = partner_export.build_contact_archive(
+            db, partner, contact, password=payload.password, language=user.preferred_language,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    path = archive.path
+    try:
+        AuditService().log(db, action="partner_contact.data_exported", actor=user, entity_type="partner_contact",
+                           entity_id=contact.id, details={"partner_id": partner.id, "encrypted": True})
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    return release_for_stream(
+        db, FileResponse(path, filename=filename, media_type="application/zip", background=BackgroundTask(lambda: path.unlink(missing_ok=True))),
+    )
 
 
 # ── Notizen (Verlauf) ────────────────────────────────────────────────────

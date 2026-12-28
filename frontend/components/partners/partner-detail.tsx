@@ -271,7 +271,7 @@ export function PartnerDetail({ initialPartner, initialSummary, access }: Props)
           </PartnerCard>
 
           {partner.kind === "organization" && !partner.anonymized_at ? (
-            <PartnerContactsCard partnerId={partner.id} canWrite={canEdit} />
+            <PartnerContactsCard partnerId={partner.id} canWrite={canEdit} canExport={access.dataExport} />
           ) : null}
 
           {!partner.anonymized_at ? (

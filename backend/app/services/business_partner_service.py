@@ -702,6 +702,10 @@ def disclosure(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str
             ).mappings().all()
         ],
     }
+    # Kundenakte (1.19 P5): Ansprechpersonen und Verlauf-Notizen
+    from app.services import partner_crm_service
+
+    data.update(partner_crm_service.disclosure_rows(db, partner))
     return data
 
 
