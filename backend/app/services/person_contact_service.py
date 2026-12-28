@@ -27,7 +27,7 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -343,6 +343,17 @@ def update(
     return changed
 
 
+def _columns_of_field(field: str) -> set[str]:
+    """Spalte des Personen-Blocks, in der ein Kontaktfeld erscheint."""
+    if field == NICKNAME:
+        return {NICKNAME}
+    if field in ("phone_mobile", "phone_other"):
+        return {"phone"}
+    if field == "birthdate":
+        return {"birthdate"}
+    return {"address"}
+
+
 def erase_field(db: Session, *, tenant_id: int, user_id: int, field: str, actor: CurrentUser) -> int:
     """«Wert samt Verlauf entfernen» (Löschbegehren): Feld leeren und alle Verlaufszeilen dieses
     Felds löschen, ohne neue Verlaufszeile. Gibt die Anzahl gelöschter Verlaufszeilen zurück."""
@@ -361,12 +372,20 @@ def erase_field(db: Session, *, tenant_id: int, user_id: int, field: str, actor:
         PersonContactChange.tenant_id == tenant_id, PersonContactChange.user_id == user_id, PersonContactChange.field == field,
     ))
     removed = int(result.rowcount or 0)
+    _scrub_protocol_blocks(db, tenant_id, user_id, _columns_of_field(field))
     AuditService().log(
         db, action="participant.contact_erased", actor=actor, tenant_id=tenant_id, entity_type="participant", entity_id=user_id,
         details={"field": field, "history_removed": removed}, commit=False,
     )
     db.commit()
     return removed
+
+
+def _scrub_protocol_blocks(db: Session, tenant_id: int, user_id: int, columns: set[str]) -> None:
+    """Werte auch aus den Momentaufnahmen der Personen-Blöcke offener Protokolle entfernen."""
+    from app.services import people_block_service
+
+    people_block_service.scrub_contact_values(db, tenant_id, user_id, columns)
 
 
 def apply_contact_exit(db: Session, *, tenant_id: int, user_id: int) -> dict[str, int]:
@@ -403,6 +422,7 @@ def apply_contact_exit(db: Session, *, tenant_id: int, user_id: int) -> dict[str
             actor_id=None, source="retention", changed_at=now,
         ))
     db.flush()
+    _scrub_protocol_blocks(db, tenant_id, user_id, {"address", "phone", "birthdate"})
     AuditService().log(
         db, action="retention.contact_exit_applied", tenant_id=tenant_id, entity_type="participant", entity_id=user_id,
         details={"fields_cleared": len(cleared), "history_removed": removed}, commit=False,
@@ -414,8 +434,11 @@ def apply_contact_exit(db: Session, *, tenant_id: int, user_id: int) -> dict[str
 
 
 def purge_tenant(db: Session, tenant_id: int, months: int, *, now: datetime | None = None) -> int:
-    """Verlaufszeilen älter als ``months`` Monate (30 Tage je Monat) löschen; der Stand bleibt."""
-    cutoff = (now or datetime.now(UTC)) - timedelta(days=30 * months)
+    """Verlaufszeilen älter als ``months`` Kalendermonate löschen (12 Monate = ein Jahr, wie bei den
+    übrigen Aufbewahrungsfristen); der Stand bleibt."""
+    from app.services.nonprofit_service import add_months
+
+    cutoff = add_months(now or datetime.now(UTC), -months)
     total = 0
     while True:
         ids = list(db.scalars(

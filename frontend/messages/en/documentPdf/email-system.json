@@ -308,6 +308,12 @@
         "anchor_mismatch": "Head hash differs from the backup anchor",
         "anchor_missing": "Seal from the backup anchor is missing"
       }
+    },
+    "time": {
+      "weekSubject": "{tenant}: Your time for last week has not been submitted",
+      "weekBodyOne": "{count} entry of your time from {start} to {end} has not been submitted yet. Check it and submit the week so that {tenant} can approve it.",
+      "weekBodyOther": "{count} entries of your time from {start} to {end} have not been submitted yet. Check them and submit the week so that {tenant} can approve it.",
+      "weekButton": "Open my time"
     }
   }
 }

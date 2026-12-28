@@ -113,7 +113,7 @@ Zugriff fragst und das gesperrte Ziel zur Frage passt – nie bei Fragen über a
 Fragst du **«Was kannst du?»** (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne
 KI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,
 Termine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»
-(z. B. Fotos, Abgaben, Projekte, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht
+(z. B. Fotos, Abgaben, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht
 freigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».
 
 ### Beispielfragen {#beispiele}
@@ -258,7 +258,7 @@ Fragen wie «Welche Projekte laufen gerade?», «Welche Projekte leite ich?», �
 offen?» oder «Welche Termine hat das Jubiläum?»: je Projekt Nummer, Titel, Art, Status, Zeitraum, Ort, Leitung
 und Stellvertretung, dazu die verknüpften Termine, Protokolle, Pendenzen (offen und erledigt) und Dateien –
 jeweils nur, was du im jeweiligen Bereich ebenfalls sehen darfst und eure Organisation für Datenfragen
-freigegeben hat. Den Kunden nennt er nur mit dem Recht «Geschäftspartner sehen». Zeiterfassung liest er nie.
+freigegeben hat. Den Kunden nennt er nur mit dem Recht «Geschäftspartner sehen». Die Zeiterfassung anderer Personen liest er nie, deine eigene Zeit nur wie unter [Meine Zeit](#meine-zeit) beschrieben.
 
 Mit **Fragen zu Finanzzahlen**, Leserecht für Finanzen und Buchhaltung beantwortet er auch «Wie steht das
 Budget vom Lager?»: je Buch für das aktuelle Geschäftsjahr Budget und Ist von Ertrag und Aufwand, Ergebnis,
@@ -271,6 +271,25 @@ hocX wie überall). **Vertrauliche** Projekte kommen nur nach Bestätigung je Fr
 in deiner Frage ebenso, sofern du das Projekt in hocX siehst. Beschreibung, Ort und Schlagwörter eines bestätigten vertraulichen
 Projekts gehen wie andere vertrauliche Inhalte pseudonymisiert mit. Steht der Titel eines vertraulichen Projekts,
 das du nicht siehst, in einem anderen internen Text (z. B. einer Pendenz), erkennt hocX ihn dort nicht.
+
+### Meine Zeit {#meine-zeit}
+
+Mit der Funktion Zeiterfassung und dem Recht «Zeit erfassen» beantwortet der Assistent Fragen zu **deiner eigenen**
+Zeit, zum Beispiel «Wie viele Stunden habe ich diese Woche erfasst?», «Was ist von mir noch nicht eingereicht?»,
+«Welche Einträge wurden zurückgewiesen – und warum?» oder «Wie viele Stunden habe ich im März auf dem Sommerlager
+erfasst?». Er nennt die Stunden insgesamt, je Status (nicht eingereicht, eingereicht, freigegeben, zurückgewiesen,
+verrechnet) und je Projekt sowie die jüngsten Einträge. Gerechnet wird wie in der Auswertung der Zeiterfassung (gerundete
+Stunden; Zurückgewiesene zählen nicht zur Summe) und von hocX, nicht vom KI-Anbieter.
+
+- **Nur deine eigenen Einträge.** Die Zeit anderer Personen liest der Assistent nie – auch nicht, wenn du ein Projekt
+  leitest, Zeit freigibst oder «Alle Zeiten ansehen» darfst. Dazu zählen auch Einträge, die jemand anderes für dich
+  erfasst hat; nicht dazu zählen Einträge, die du als Projektleitung für eine Person ohne Login erfasst hast.
+- **Keine Sätze und Beträge,** keine Beschreibungstexte der Einträge. Die Begründung einer Zurückweisung stammt von
+  der freigebenden Person; Namen darin gehen nur als Platzhalter hinaus.
+- **Projekttitel** gehen wie bei den Projekten im Klartext an den KI-Anbieter; Zeit auf einem vertraulichen Projekt
+  zeigt der Assistent nur nach Bestätigung je Frage und dann als Platzhalter «[Projekt 1]». Ohne Bestätigung nennt er nur,
+  wie viele Einträge und Stunden er nicht anzeigt.
+- Ohne die Funktion Zeiterfassung oder ohne das Recht «Zeit erfassen» ist dieser Bereich für dich nicht verfügbar.
 
 ### Termine {#termine-daten}
 

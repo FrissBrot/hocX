@@ -611,9 +611,19 @@ _GROUP_TAGS_SUBQUERY = """
 """
 
 
-def fetch_group_tagged_cycles(db: Session, tenant_id: int, bounds: tuple[date, date] | None = None) -> list[Row]:
+def _event_level_sql(protocol_scope: ProtocolReadScope | None) -> tuple[str, dict]:
+    """Termine über der Clearance der Person fehlen auch in Zählungen (K6); None = alle."""
+    if protocol_scope is None or protocol_scope.max_level is None:
+        return "", {}
+    return " AND GREATEST(e.classification, e.classification_min) <= :event_max_level", {"event_max_level": protocol_scope.max_level}
+
+
+def fetch_group_tagged_cycles(
+    db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, protocol_scope: ProtocolReadScope | None = None,
+) -> list[Row]:
     """Distinct (cycle_config_id, cycle_year) pairs among events whose tag matches a
     group-source list entry - powers the cycle filter/list in the statistics UI."""
+    level_filter, level_params = _event_level_sql(protocol_scope)
     return db.execute(
         text(  # sql-ok: nur feste Teilabfragen/Ausdrücke aus diesem Modul, Werte gebunden
             f"""
@@ -626,19 +636,35 @@ def fetch_group_tagged_cycles(db: Session, tenant_id: int, bounds: tuple[date, d
               AND e.tag IN ({_GROUP_TAGS_SUBQUERY})
               AND e.event_category_id <> :holiday_category
               -- Abgesagte Termine sind keine durchgeführten Sitzungen
-              AND e.is_cancelled IS NOT TRUE
+              AND e.is_cancelled IS NOT TRUE{level_filter}
             ORDER BY ec.cycle_config_id, ec.cycle_year
         """),
         {
             "tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None,
-            "holiday_category": HOLIDAY_CATEGORY_ID,
+            "holiday_category": HOLIDAY_CATEGORY_ID, **level_params,
         },
     ).all()
 
 
-def fetch_group_session_rows(db: Session, tenant_id: int, bounds: tuple[date, date] | None = None) -> list[Row]:
+def fetch_group_session_rows(
+    db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, protocol_scope: ProtocolReadScope | None = None, *,
+    per_cycle: bool = False,
+) -> list[Row]:
     """Session-count / avg-participant-count stats per (event.tag, cycle_config_id,
-    cycle_year), restricted to event tags that match a group-source list entry."""
+    cycle_year), restricted to event tags that match a group-source list entry.
+
+    Jeder Termin hat je Zyklus des Mandanten eine Zeile in event_cycle. Wer die Zeilen danach
+    zusammenfasst (Übersicht, «alle Zyklen»), würde ihn mit zwei Zyklen doppelt zählen: ohne
+    ``per_cycle`` trägt deshalb jeder Termin nur einen (den ersten) Zyklus. ``per_cycle=True``
+    liefert ihn in jedem seiner Zyklen, für die Auswahl eines einzelnen Zyklus."""
+    cycle_join = (
+        "LEFT JOIN event_cycle ec ON ec.event_id = e.id" if per_cycle else
+        """LEFT JOIN LATERAL (
+                SELECT cycle_config_id, cycle_year FROM event_cycle
+                WHERE event_id = e.id ORDER BY cycle_config_id, cycle_year LIMIT 1
+            ) ec ON TRUE"""
+    )
+    level_filter, level_params = _event_level_sql(protocol_scope)
     return db.execute(
         text(  # sql-ok: nur feste Teilabfragen/Ausdrücke aus diesem Modul, Werte gebunden
             f"""
@@ -650,7 +676,7 @@ def fetch_group_session_rows(db: Session, tenant_id: int, bounds: tuple[date, da
                 COUNT(DISTINCT e.id) FILTER (WHERE e.participant_count > 0) AS session_count_with_participants,
                 COALESCE(AVG(e.participant_count) FILTER (WHERE e.participant_count > 0), 0) AS avg_participants
             FROM event e
-            LEFT JOIN event_cycle ec ON ec.event_id = e.id
+            {cycle_join}
             WHERE e.tenant_id = :tenant_id
               AND (CAST(:date_start AS date) IS NULL OR e.event_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR e.event_date <= :date_end)
@@ -659,13 +685,13 @@ def fetch_group_session_rows(db: Session, tenant_id: int, bounds: tuple[date, da
               -- Info-Termine «Ferien & Feiertage» zählen nie in der Statistik (services/event_categories.py)
               AND e.event_category_id <> :holiday_category
               -- Abgesagte Termine sind keine durchgeführten Sitzungen
-              AND e.is_cancelled IS NOT TRUE
+              AND e.is_cancelled IS NOT TRUE{level_filter}
             GROUP BY e.tag, ec.cycle_config_id, ec.cycle_year
             ORDER BY e.tag, ec.cycle_year
         """),
         {
             "tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None,
-            "holiday_category": HOLIDAY_CATEGORY_ID,
+            "holiday_category": HOLIDAY_CATEGORY_ID, **level_params,
         },
     ).all()
 

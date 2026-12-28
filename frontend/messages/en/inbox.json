@@ -298,6 +298,10 @@
       "title": "{count, plural, one {New submission for “{title}”} other {New submissions for “{title}”}}",
       "confidential": "New submissions (confidential)",
       "sub": "See them under “Submissions”."
+    },
+    "time_week_open": {
+      "title": "{open, plural, one {Week of {week} not submitted yet: # entry open} other {Week of {week} not submitted yet: # entries open}}",
+      "sub": "Check the entries under “Time” and submit the week."
     }
   }
 }

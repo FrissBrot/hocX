@@ -125,6 +125,9 @@ def _date(element, *names) -> str | None:
     return None
 
 
+_MAX_RAPPEN = 10**13  # 100 Mrd. CHF: weit über jedem echten Konto, deutlich unter BIGINT/Numeric(15,2)
+
+
 def _amount_rappen(element) -> tuple[int, str]:
     """<Amt Ccy="CHF">12.50</Amt> -> (1250, "CHF"). Sub-Rappen wird abgelehnt (ParseError)."""
     amt = _child(element, "Amt")
@@ -136,6 +139,8 @@ def _amount_rappen(element) -> tuple[int, str]:
     except (InvalidOperation, ValueError) as exc:
         raise ParseError("bad_amount") from exc
     rappen = value * 100
+    if not rappen.is_finite() or abs(rappen) > _MAX_RAPPEN:
+        raise ParseError("bad_amount")  # NaN/Infinity/Überlauf (BIGINT, Numeric(15,2) der Buchung)
     if rappen != rappen.to_integral_value():
         raise ParseError("sub_rappen")
     return int(rappen), currency
@@ -292,7 +297,7 @@ def parse(data: bytes, *, max_entries: int, seccomp_program: str = "") -> dict:
                     "booking_date": booking_date,
                     "value_date": value_date,
                     "reference": None,
-                    "remittance": _text(entry, "AddtlNtryInf"),
+                    "remittance": (_text(entry, "AddtlNtryInf") or "")[:140] or None,  # DB-Check <= 140
                     "counterparty_name": None,
                     "counterparty_iban": None,
                     "acct_svcr_ref": entry_svcr,

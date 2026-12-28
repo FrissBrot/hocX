@@ -92,7 +92,8 @@
       "setup": "Setup",
       "nonprofit": "Nonprofit",
       "events": "Events",
-      "confidential": "Confidential"
+      "confidential": "Confidential",
+      "time": "Time tracking"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -122,7 +123,8 @@
       "adminActionAlert": "Sensitive platform action",
       "eventsDeclined": "New declines",
       "eventsRescheduled": "Event moved",
-      "confidential": "New notification"
+      "confidential": "New notification",
+      "timeWeek": "Week not submitted yet"
     },
     "weekday": {
       "0": "Monday",

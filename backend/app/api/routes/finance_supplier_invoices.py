@@ -192,7 +192,8 @@ def _read(db: Session, user: CurrentUser, invoice: SupplierInvoice, *, with_deta
         skonto_today_rappen=svc.skonto_for(invoice, _swiss_today()),
         discount_total_rappen=_kind_sum(db, invoice.id, "discount"), write_off_rappen=_kind_sum(db, invoice.id, "write_off"),
         approved=invoice.approved_at is not None, needs_approval=needs_approval,
-        can_approve=needs_approval and invoice.captured_by != user.user_id and user.can(P.FINANCES_MANAGE),
+        can_approve=needs_approval and user.can(P.FINANCES_MANAGE) and user.user_id not in (
+            {invoice.captured_by, invoice.created_by, invoice.updated_by} | svc.draft_editors(db, invoice)),
         captured_at=invoice.captured_at, approved_at=invoice.approved_at, cancelled_on=invoice.cancelled_on,
         cancel_reason=invoice.cancel_reason,
         payment_order=(sch.SupplierInvoiceOrderRef(id=order_ref[1].public_id, title=order_ref[1].title, status=order_ref[1].status)

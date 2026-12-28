@@ -22,9 +22,27 @@ import { browserApiFetch } from "@/lib/api/client";
 import { fetchActivities, fetchLocks, fetchSettings, fetchTimeProjects, timeErrorCode, timeErrorParams } from "@/lib/time/api";
 import { addDays, localToday } from "@/lib/time/duration";
 import type { TimeActivity, TimeLock, TimeProjectOption, TimeRate, TimeSettings } from "@/lib/time/types";
+import type { FinanceBook, LedgerAccountChart } from "@/types/api";
 import { formatDate, formatDateTime, formatMoney, formatMonthYear } from "@/lib/utils/format";
 
 type Partner = { id: string; number: number; display_name: string };
+/** Ertragskonto zur Auswahl (je Buch; mit mehreren Büchern steht das Buch vor dem Konto). */
+type AccountOption = { id: string; label: string };
+
+function accountText(account: { number: string | null; name: string | null }): string {
+  const name = account.name ?? "";
+  if (account.number && name) return `${account.number} ${name}`;
+  return name || account.number || "";
+}
+
+/** Ertragskonten aller aktiven Bücher (wie der Verrechnen-Dialog: ohne Gruppen, Archiv, Rundung und Mahngebühren). */
+async function loadAccountOptions(): Promise<AccountOption[]> {
+  const books = (await browserApiFetch<FinanceBook[]>("/api/finance/books")).filter((book) => !book.is_archived);
+  const charts = await Promise.all(books.map((book) => browserApiFetch<LedgerAccountChart>(`/api/finance/ledger-accounts?book=${book.id}`)));
+  return charts.flatMap((chart, index) => (chart?.accounts ?? [])
+    .filter((a) => (a.kind === "income" || a.kind === "clearing") && !a.is_group && !a.is_archived && a.template_key !== "rounding_difference" && a.template_key !== "dunning_fees")
+    .map((a) => ({ id: a.id, label: books.length > 1 ? `${books[index].name} · ${accountText(a)}` : accountText(a) })));
+}
 
 /** Betrag in Franken («120», «120.50», «1'200.00») → Rappen; leer = 0; ungültig = null. */
 export function parseRateInput(text: string): number | null {
@@ -55,7 +73,7 @@ export function monthList(locks: TimeLock[], today: string): string[] {
  * Rundung (Viertelstunde / 6 Minuten, kaufmännisch je Eintrag) und Monatssperre. Nur «Zeiterfassung einrichten»
  * (mit zweitem Faktor). Keine Sätze je Person, keine internen Kostensätze (Entscheid 8).
  */
-export function TimeSettingsView({ currency, seesPartners }: { currency: string; seesPartners: boolean }) {
+export function TimeSettingsView({ currency, seesPartners, seesAccounts = false }: { currency: string; seesPartners: boolean; seesAccounts?: boolean }) {
   const t = useTranslations("time");
   const locale = useLocale();
   const showToast = useToast();
@@ -111,6 +129,12 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
     await run(() => browserApiFetch("/api/time/settings", { method: "PUT", body: JSON.stringify({ rounding_unit: unit, lock_version: settings.lock_version }) }), t("settings.saved"));
   }
 
+  /** «Text ist Pflicht» bzw. Wochen-Erinnerung (Abschnitt «Erfassung»): nur das geänderte Feld. */
+  async function changeCapture(field: "text_required" | "week_reminder", value: boolean) {
+    if (!settings || settings[field] === value) return;
+    await run(() => browserApiFetch("/api/time/settings", { method: "PUT", body: JSON.stringify({ [field]: value, lock_version: settings.lock_version }) }), t("settings.saved"));
+  }
+
   async function lockMonth(month: string) {
     try {
       await browserApiFetch("/api/time/locks", { method: "POST", body: JSON.stringify({ month, include_open: false }) });
@@ -134,7 +158,8 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
     await run(() => browserApiFetch(`/api/time/locks/${month}`, { method: "DELETE" }), t("settings.unlocked"));
   }
 
-  if (loading || failed) return <LoadState failed={failed} onRetry={reload} />;
+  // Ladeanzeige nur beim ersten Laden: nach dem Speichern bleiben Seite, Bildlauf und offene Dialoge stehen
+  if ((loading && !settings) || failed) return <LoadState failed={failed} onRetry={reload} />;
   const unit = settings?.rounding_unit ?? 15;
   const lockMap = new Map(locks.map((lock) => [lock.month.slice(0, 10), lock]));
   const today = localToday();
@@ -154,6 +179,7 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
             { key: "name", label: t("settings.colName") },
             { key: "billable", label: t("settings.colBillable") },
             { key: "rate", label: t("settings.colRate", { currency }), numeric: true },
+            { key: "account", label: t("settings.colIncomeAccount") },
             { key: "actions", label: t("settings.colActions") },
           ]}
           emptyMessage={t("settings.noActivities")}
@@ -166,6 +192,11 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
               </td>
               <td>{activity.billable_default ? t("settings.yes") : t("settings.no")}</td>
               <td className="num num-end">{activity.rate_rappen === null ? t("settings.rateHidden") : activity.rate_rappen ? money(activity.rate_rappen) : "–"}</td>
+              <td>
+                {activity.income_account ? accountText(activity.income_account)
+                  : activity.has_income_account ? t("settings.accountSet")
+                    : <span className="muted">{t("settings.accountDefault")}</span>}
+              </td>
               <td>
                 <ActionMenu
                   ariaLabel={t("settings.actionsFor", { name: activity.name })}
@@ -202,6 +233,23 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
         <p className="field-help">{t("settings.roundingRule")}</p>
       </section>
 
+      <section className="section-card" aria-labelledby="time-capture" data-help-id="time.settings.capture">
+        <h2 id="time-capture" className="section-title">{t("settings.capture")}</h2>
+        <p className="muted">{t("settings.captureIntro")}</p>
+        <Switch
+          checked={settings?.text_required ?? false}
+          onChange={(value) => void changeCapture("text_required", value)}
+          label={t("settings.textRequired")}
+          help={t("settings.textRequiredHelp")}
+        />
+        <Switch
+          checked={settings?.week_reminder ?? true}
+          onChange={(value) => void changeCapture("week_reminder", value)}
+          label={t("settings.weekReminder")}
+          help={t("settings.weekReminderHelp")}
+        />
+      </section>
+
       <section className="section-card" aria-labelledby="time-locks">
         <h2 id="time-locks" className="section-title">{t("settings.locks")}</h2>
         <p className="muted">{t("settings.locksIntro")}</p>
@@ -229,6 +277,7 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
         <ActivityDialog
           activity={editing === "new" ? null : editing}
           currency={currency}
+          seesAccounts={seesAccounts}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
@@ -241,7 +290,9 @@ export function TimeSettingsView({ currency, seesPartners }: { currency: string;
   );
 }
 
-function ActivityDialog({ activity, currency, onClose, onSaved }: { activity: TimeActivity | null; currency: string; onClose: () => void; onSaved: () => void }) {
+function ActivityDialog({ activity, currency, seesAccounts, onClose, onSaved }: {
+  activity: TimeActivity | null; currency: string; seesAccounts: boolean; onClose: () => void; onSaved: () => void;
+}) {
   const t = useTranslations("time");
   const tCommon = useTranslations("common");
   const showToast = useToast();
@@ -250,14 +301,29 @@ function ActivityDialog({ activity, currency, onClose, onSaved }: { activity: Ti
   const [billable, setBillable] = useState(activity?.billable_default ?? true);
   const [rate, setRate] = useState(activity?.rate_rappen ? rateText(activity.rate_rappen) : "");
   const [busy, setBusy] = useState(false);
+  const [accounts, setAccounts] = useState<AccountOption[]>([]);
+  const [accountId, setAccountId] = useState<string | null>(activity?.income_account?.id ?? null);
   const rappen = parseRateInput(rate);
   const valid = name.trim().length > 0 && rappen !== null;
+
+  useEffect(() => {
+    if (!seesAccounts) return;
+    let alive = true;
+    loadAccountOptions().then((rows) => alive && setAccounts(rows)).catch(() => alive && setAccounts([]));
+    return () => {
+      alive = false;
+    };
+  }, [seesAccounts]);
 
   async function save() {
     if (!valid) return;
     setBusy(true);
     try {
-      const body = { name: name.trim(), billable_default: billable, rate_rappen: rappen };
+      const body = {
+        name: name.trim(), billable_default: billable, rate_rappen: rappen,
+        // Konto nur senden, wer den Kontenplan sieht (der Server verlangt dafür das Leserecht Finanzen)
+        ...(seesAccounts ? { income_account_id: accountId } : {}),
+      };
       if (activity) await browserApiFetch(`/api/time/activities/${activity.id}`, { method: "PUT", body: JSON.stringify({ ...body, lock_version: activity.lock_version }) });
       else await browserApiFetch("/api/time/activities", { method: "POST", body: JSON.stringify(body) });
       showToast(t("settings.saved"), "success");
@@ -293,6 +359,22 @@ function ActivityDialog({ activity, currency, onClose, onSaved }: { activity: Ti
           <input inputMode="decimal" value={rate} onChange={(event) => setRate(event.target.value)} aria-invalid={rappen === null} />
           <span className="field-help">{activity?.rate_rappen === null ? t("settings.rateHiddenHelp") : t("settings.baseRateHelp")}</span>
         </label>
+        {seesAccounts ? (
+          <label className="field-stack">
+            <span className="field-label">{t("settings.incomeAccount")}</span>
+            <SearchableSelect
+              options={accounts}
+              getId={(o) => o.id}
+              getLabel={(o) => o.label}
+              value={accountId}
+              onChange={(o) => setAccountId(o?.id ?? null)}
+              nullLabel={t("settings.accountDefault")}
+            />
+            <span className="field-help">{t("settings.incomeAccountHelp")}</span>
+          </label>
+        ) : activity?.income_account ? (
+          <p className="field-help">{t("settings.incomeAccountReadOnly", { account: accountText(activity.income_account) })}</p>
+        ) : null}
       </div>
     </Modal>
   );

@@ -28,6 +28,8 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
+
 from app.models.connection_entities import IntegrationConnection, IntegrationEventLink, IntegrationSource
 from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, ProtocolTodo, SubmissionUpload, Template
 from app.services.audit_service import AuditService
@@ -58,7 +60,7 @@ def _now() -> datetime:
 
 
 def _today() -> date:
-    return datetime.now(UTC).date()
+    return swiss_today()
 
 
 def add_months(day: date, months: int) -> date:
@@ -251,7 +253,7 @@ def apply(
 ) -> ApplyResult:
     """Schreibt einen vollständigen Abruf (ohne Commit)."""
     now = _now()
-    start, _end = window(today)
+    start, _end = window(today, config.months_ahead)
     source = _source(db, connection)
     category_id = _category_id(db, config)
     holiday = category_id == HOLIDAY_CATEGORY_ID

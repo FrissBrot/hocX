@@ -483,6 +483,24 @@ def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: st
     return result
 
 
+def _memory_areas(result: AskResult) -> list[str]:
+    """Bereiche eines Paars im Kurzgedächtnis: die der ausgegebenen Objekte UND die der benutzten Werkzeuge (wie
+    ``history.still_visible``) - Werkzeuge ohne Objekte (Zahlen, Finanzen, Personen) hängen sonst an keinem Bereich
+    und blieben sonst auch nach dessen Entzug im Kontext."""
+    from app.claude_access.tools.registry import tools_for
+
+    registry = tools_for("assistant")
+    areas = {str(area) for area, _key in (result.objects or [])}
+    for name in result.tools or []:
+        spec = registry.get(name)
+        if spec is None:
+            # Unbekanntes Werkzeug: Bereich, den es nicht gibt (das Paar geht nie mehr mit, fail closed)
+            areas.add(f"tool:{name}")
+        elif spec.area is not None:
+            areas.add(str(spec.area))
+    return sorted(areas)
+
+
 def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None,
          progress, cancel, conversation_id: uuid.UUID | None, deep: bool = False, follow_up: bool = False) -> AskResult:
     started = time.monotonic()
@@ -540,7 +558,7 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
             # Wie der Verlauf: alles aus einer bestätigten Frage gilt als vertraulich (der Kontext war es womöglich)
             history.memory_remember(user.current_tenant_id, user.user_id, question=question, payload=result.payload(),
                                     confidential=bool(confidential_token),
-                                    areas=[str(area) for area, _key in (result.objects or [])])
+                                    areas=_memory_areas(result))
         return _remember(db, user, result, question=question, days=days, conversation=conversation,
                          confidential=bool(confidential_token))
 

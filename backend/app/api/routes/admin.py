@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.auth_security import admin_action_alert
 from app.auth_security import events as auth_events
+from app.core.swiss_date import swiss_today
 from app.core.admin_origin import admin_request_hostname, expected_admin_origin
 from app.core.admin_step_up import normalize_step_up_path, require_step_up
 from app.core.admin_security import CurrentAdmin, get_current_admin, keep_current_admin_session, require_admin_owner, require_admin_write
@@ -197,7 +198,7 @@ def export_tenant_list(
         db, action="admin.tenant_list_exported", actor_email=current_admin.email,
         details={"rows": len(page.items), "status": status, "plan": plan, "storage_filter": storage_min_ratio is not None, "search": bool(q and q.strip())},
     )
-    filename = f"hocx-mandanten-{datetime.now(timezone.utc).date().isoformat()}.csv"
+    filename = f"hocx-mandanten-{swiss_today().isoformat()}.csv"
     return Response(content=content, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
@@ -1068,7 +1069,7 @@ def create_plan(
 
 @router.put("/plans/{code}", response_model=AdminPlanRead)
 def upsert_plan(
-    code: str,
+    code: Annotated[str, PathParam(pattern=r"^[a-z0-9_]+$", max_length=64)],
     payload: AdminPlanWrite,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
@@ -1106,7 +1107,7 @@ def create_storage_package(
 
 @router.put("/storage-packages/{code}", response_model=AdminStoragePackageRead)
 def upsert_storage_package(
-    code: str,
+    code: Annotated[str, PathParam(pattern=r"^[a-z0-9_]+$", max_length=64)],
     payload: AdminStoragePackageWrite,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),

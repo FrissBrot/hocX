@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Event, ListDefinition, ListEntry, Participant
 from app.repositories.list_repository import ListRepository
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.schemas.list_import import (
     ListImportCandidate,
     ListImportCell,
@@ -48,7 +49,7 @@ from app.schemas.list_import import (
     ListImportToken,
 )
 from app.schemas.participant import ParticipantCreate
-from app.services import field_values, import_matching, list_columns, public_id_service, role_service, tabular_import
+from app.services import field_values, import_matching, list_columns, list_profile_service, public_id_service, role_service, tabular_import
 from app.services.tabular_import import TabularData, TabularImportError
 from app.services.tenant_locale import default_language_for
 
@@ -200,7 +201,8 @@ class ListImportService:
                 row.id: import_matching.event_label(row.event_date, row.event_end_date, row.title)
                 for row in db.execute(
                     select(Event.id, Event.title, Event.event_date, Event.event_end_date)
-                    .where(Event.tenant_id == scope.tenant_id, Event.id.in_(wanted_events))
+                    # K6: Beispielzeilen nennen nur Termine bis «intern» (wie EventResolver beim Import)
+                    .where(Event.tenant_id == scope.tenant_id, Event.id.in_(wanted_events), effective_level_expr(Event) <= INTERNAL_LEVEL)
                 )
             }
         placeholders = self.placeholders(strings, definition)
@@ -357,6 +359,9 @@ class ListImportService:
             return
         existing: dict[object, list[ListEntry]] = {}
         for entry in db.scalars(select(ListEntry).where(ListEntry.list_definition_id == definition.id)):
+            # Fremdverwaltete Einträge (hitobito, P6) sind in hocX gesperrt: nie als Ziel einer Aktualisierung
+            if list_profile_service.entry_is_managed(entry):
+                continue
             stored = self._stored_key(key_column.value_type, list_columns.get_value(entry, key_column))
             if stored is not None:
                 existing.setdefault(stored, []).append(entry)
@@ -523,7 +528,12 @@ class ListImportService:
     ) -> ListImportResult:
         if options.create_missing_people and not scope.can_create_people:
             raise TabularImportError("list_import_create_forbidden", "Personen anlegen ist nicht erlaubt.")
-        # Liste sperren: kein gleichzeitiges Löschen/Spaltenändern während des Imports
+        # Erst die Einträge, dann die Liste sperren (wie beim Speichern eines Eintrags: Eintrag, dann
+        # content_version der Liste) - umgekehrt Deadlock mit einer gleichzeitigen Zellenänderung, und
+        # deren Wert würde mit dem alten Stand überschrieben. Danach kein Löschen/Spaltenändern mehr.
+        db.execute(
+            select(ListEntry.id).where(ListEntry.list_definition_id == definition.id).order_by(ListEntry.id).with_for_update()
+        ).all()
         db.execute(select(ListDefinition.id).where(ListDefinition.id == definition.id).with_for_update())
         mapping = _column_map(definition, table.headers, column_map)
         if not mapping:

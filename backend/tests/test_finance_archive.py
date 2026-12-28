@@ -135,3 +135,26 @@ def test_async_job_expiry_removes_the_file(db):
     finance_archive.process_pending(db)
     db.refresh(done)
     assert done.status == "expired" and done.object_key is None
+
+
+def test_deleting_the_tenant_removes_its_finished_finance_archive(db):
+    """Das fertige Finanzarchiv enthält alle Rechnungen (PDF mit Empfängeradressen), Journale und
+    Belege. Die Archivzeile verschwindet mit dem Mandanten (CASCADE); danach findet der Ablauf-Job
+    das Objekt nie mehr - es muss deshalb beim Löschen des Mandanten selbst weg (Löschversprechen)."""
+    from app.services.admin_tenant_service import AdminTenantService
+
+    tenant = _seed(db, "Loesch Org", "RL-2022-1")
+    db.commit()
+    job = finance_archive.request_archive(db, tenant_id=tenant.id, admin_id=None, password=PASSWORD, language="de")
+    db.commit()
+    finance_archive.process_pending(db)
+    db.refresh(job)
+    key = job.object_key
+    store = get_object_store()
+    assert key and store.exists(MAIN, key)
+
+    assert AdminTenantService().delete_tenant(db, tenant.id) is not None
+    store.purge_deleted(db)
+    db.commit()
+
+    assert not store.exists(MAIN, key)

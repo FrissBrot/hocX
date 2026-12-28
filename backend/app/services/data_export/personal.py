@@ -609,7 +609,8 @@ def _name_variants(first: str | None, last: str | None, display: str | None) -> 
     return {name for name in names if name}
 
 
-_EMAIL = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
+# Lokaler Teil höchstens 64 Zeichen (RFC 5321): unbegrenzt war die Suche quadratisch (ReDoS bei langen Sätzen)
+_EMAIL = re.compile(r"[\w.+\-]{1,64}@[\w\-]+(?:\.[\w\-]+)+")
 # Telefonnummern (R-13): beginnt mit + oder 0, Ziffern mit Leerzeichen, «/», «-» oder Klammern,
 # mindestens 9 Ziffern. Daten («12.03.2026») und Beträge mit Punkt bleiben stehen.
 _PHONE = re.compile(r"(?<![\w+])(?:\+|0)\d[\d \-/()]{6,20}\d(?!\w)")

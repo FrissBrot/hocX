@@ -446,7 +446,8 @@
       "event_reminder": "Appuntamento: promemoria",
       "event_invitation": "Appuntamento: invito inviato",
       "protocol_sent": "Verbale inviato",
-      "submission_received": "Nuove consegne ricevute"
+      "submission_received": "Nuove consegne ricevute",
+      "time_week_open": "Tempo: settimana non inviata"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

@@ -801,6 +801,12 @@ def redact_job(job: BackupJobRead) -> BackupJobRead:
     return job.model_copy(update=update)
 
 
+def redact_set(value: BackupSetRead) -> BackupSetRead:
+    # Warnungen tragen rohe Objektschlüssel (missing_objects, dangling_references): für Support nur Code und Anzahl
+    warnings = [{"code": w.get("code"), "count": w.get("count"), "items": []} for w in value.warnings]
+    return value.model_copy(update={"warnings": warnings})
+
+
 def redact_page(page: BackupJobPage) -> BackupJobPage:
     return page.model_copy(update={"items": [redact_job(item) for item in page.items]})
 

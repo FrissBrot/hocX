@@ -4,6 +4,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useLocale, useTranslations } from "next-intl";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
+import { ProjectPicker } from "@/components/finances/booking-project-select";
+import { LockedField } from "@/components/ui/locked-field";
 import { IbanMissingBanner } from "@/components/finances/iban-missing-banner";
 import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-modal";
 import { InvoiceA4Preview, type A4Address, type A4Line } from "@/components/finances/invoice-a4-preview";
@@ -23,6 +25,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import type {
   InvoiceBilling,
   FinanceEventOption,
+  FinanceProjectOption,
   InvoiceLineInput,
   InvoiceRead,
   InvoiceRecipientOption,
@@ -30,6 +33,7 @@ import type {
   LedgerAccountChart,
   LedgerAccountNode,
 } from "@/types/api";
+import { swissDateToday } from "@/lib/utils/participant-membership";
 
 // «partner» (1.19 GP3/P8): Rechnung an einen Geschäftspartner (z. B. Kunde des Projekts) - Empfänger fest, nur lesen
 type RecipientMode = "member" | "third_party" | "partner";
@@ -43,7 +47,7 @@ function toRappen(input: string): number | null {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return swissDateToday();
 }
 
 /** ISO-Datum um Tage verschieben (reine Anzeige, UTC-stabil). */
@@ -118,10 +122,13 @@ export function InvoiceEditor({
   canWrite,
   onCancel,
   onSaved,
+  showProjects = false,
 }: {
   bk: (path: string) => string;
   currency: string;
   canWrite: boolean;
+  /** Feld «Projekt» am Kopf (1.19, Brief 67): projects.read + Feature projects. Nur die Zuordnung invoice.project_id */
+  showProjects?: boolean;
   invoice: InvoiceRead | null;
   onCancel: () => void;
   onSaved: (invoice: InvoiceRead) => void;
@@ -162,6 +169,16 @@ export function InvoiceEditor({
   // Leistungsdatum (1.19): optional, bestimmt bei MWST den Satz; leer = Rechnungsdatum
   const [serviceDate, setServiceDate] = useState(invoice?.service_date ?? "");
   const [invoiceEventId, setInvoiceEventId] = useState<string | null>(invoice?.event_id ?? null);
+  // Projekt der Rechnung (1.19, Brief 67). Fest bei Entwürfen aus der Verrechnung und bei einem Projekt, das die
+  // Person nicht sieht (Titel fehlt): dann geht das Feld gar nicht mit (das Backend behält den Wert).
+  const [invoiceProjectId, setInvoiceProjectId] = useState<string | null>(invoice?.project_id ?? null);
+  const invoiceProjectSelected = useMemo<FinanceProjectOption | null>(
+    () => (invoice?.project_id && invoice.project_title ? { id: invoice.project_id, number: 0, title: invoice.project_title, status: "" } : null),
+    [invoice],
+  );
+  const projectHidden = Boolean(invoice?.project_id && !invoice.project_title);
+  const projectFixed = Boolean(invoice?.lines.some((line) => line.billing_key));
+  const sendProject = showProjects && !projectHidden && !projectFixed;
   const [lines, setLines] = useState<LineDraft[]>(invoice && invoice.lines.length > 0 ? invoice.lines.map(lineFrom) : [emptyLine()]);
 
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -378,12 +395,13 @@ export function InvoiceEditor({
           service_date: serviceDate || null,
           ...(idRef.current ? { set_service_date: true } : {}),
           lines: buildLines(),
+          ...(sendProject ? { project_id: invoiceProjectId } : {}),
         };
         let saved: InvoiceRead;
         if (idRef.current) {
           saved = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${idRef.current}`, {
             method: "PATCH",
-            body: JSON.stringify({ ...body, clear_event: invoiceEventId === null }),
+            body: JSON.stringify({ ...body, clear_event: invoiceEventId === null, ...(sendProject ? { clear_project: invoiceProjectId === null } : {}) }),
           });
         } else {
           saved = await browserApiFetch<InvoiceRead>(bk("/api/finance/invoices"), {
@@ -409,10 +427,10 @@ export function InvoiceEditor({
       if (pendingRef.current === run) pendingRef.current = null;
     });
     return run;
-  }, [bk, invoiceEventId, issueDate, serviceDate, message, mode, recipientUserId, tp, lines, showToast, t]);
+  }, [bk, invoiceEventId, invoiceProjectId, sendProject, issueDate, serviceDate, message, mode, recipientUserId, tp, lines, showToast, t]);
 
   // Nur ein gültiger Entwurf wird automatisch gespeichert (ein unvollständiger Entwurf bleibt lokal).
-  const snapshot = JSON.stringify({ recipientPayload: recipientPayload(), message, invoiceEventId, issueDate, serviceDate, lines: buildLines() });
+  const snapshot = JSON.stringify({ recipientPayload: recipientPayload(), message, invoiceEventId, invoiceProjectId, issueDate, serviceDate, lines: buildLines() });
   useEffect(() => {
     if (!formValid) return;
     if (!dirtyRef.current) {
@@ -631,6 +649,31 @@ export function InvoiceEditor({
             <span className="field-label">{t("invoices.invoiceEvent")}</span>
             <EventPicker value={invoiceEventId} onChange={(option) => setInvoiceEventId(option?.id ?? null)} nullLabel={t("invoices.noEvent")} ariaLabel={t("invoices.invoiceEvent")} />
           </label>
+
+          {/* Feld «Projekt» (1.19, Brief 67): nach dem Termin, bei den Zuordnungen; nur die Zuordnung, keine Finanzlogik */}
+          {showProjects ? (
+            <div className="field-stack" data-help-id="finances.invoices.project">
+              <span className="field-label" id="invoice-project-label">{t("invoices.invoiceProject")}</span>
+              {projectHidden || projectFixed ? (
+                <LockedField
+                  label={t("invoices.invoiceProject")}
+                  value={projectHidden ? t("invoices.projectHidden") : invoice?.project_title ?? t("invoices.noProject")}
+                  reasonId="invoice-project-hint"
+                />
+              ) : (
+                <ProjectPicker
+                  value={invoiceProjectId}
+                  selected={invoiceProjectSelected}
+                  onChange={(option) => setInvoiceProjectId(option?.id ?? null)}
+                  nullLabel={t("invoices.noProject")}
+                  labelledBy="invoice-project-label"
+                />
+              )}
+              <span className="field-help" id="invoice-project-hint">
+                {projectHidden ? t("invoices.projectHiddenHint") : projectFixed ? t("invoices.projectFixedHint") : t("invoices.projectHint")}
+              </span>
+            </div>
+          ) : null}
 
           <fieldset className="invoice-fieldset">
             <legend className="field-label">{t("invoices.positions")}</legend>

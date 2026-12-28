@@ -27,7 +27,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, exists, func, or_, select, update
+from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.permissions import (
@@ -328,10 +328,13 @@ def count_capable_admins(db: Session, tenant_id: int, *, excluding: set[int] | N
             )
         ),
     )
+    # Befristete Rollenzuweisung (1.18): abgelaufen zählt nie; ``lasting`` zählt nur unbefristete
+    # (läuft sie später ab, wäre der Mandant sonst ohne Administrator, wie beim Austrittsdatum).
+    assignment_valid = UserRole.expires_at.is_(None) if lasting else or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now())
     statement = (
         select(func.count(func.distinct(AppUser.id)))
         .select_from(AppUser)
-        .join(UserRole, UserRole.user_id == AppUser.id)
+        .join(UserRole, and_(UserRole.user_id == AppUser.id, assignment_valid))
         .join(TenantRole, TenantRole.id == UserRole.role_id)
         .where(
             AppUser.tenant_id == tenant_id, AppUser.is_active.is_(True), AppUser.login_enabled.is_(True), grants_access,
@@ -485,10 +488,16 @@ def apply_role_expirations(
             if system_key is not None:
                 # Systemrollen (admin, president, writer, kassier, reader) sind nie befristbar.
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Systemrolle ist nicht befristbar")
-            wanted = wanted.astimezone(UTC) if wanted.tzinfo else wanted.replace(tzinfo=UTC)
-            if wanted <= now:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Das Ablaufdatum muss in der Zukunft liegen")
+            try:
+                wanted = wanted.astimezone(UTC) if wanted.tzinfo else wanted.replace(tzinfo=UTC)
+            except OverflowError as exc:
+                # Randwert des datetime-Bereichs (z. B. 9999-12-31T23:59:59-05:00): Umrechnung nach UTC läuft über.
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Ungültiges Ablaufdatum") from exc
         current_utc = None if current is None else (current.astimezone(UTC) if current.tzinfo else current.replace(tzinfo=UTC))
+        # Nur eine Änderung muss in der Zukunft liegen: die Personenseite sendet beim Speichern die
+        # Ablaufdaten aller Rollen, eine schon abgelaufene, unveränderte Befristung bleibt wie sie ist.
+        if wanted is not None and wanted != current_utc and wanted <= now:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Das Ablaufdatum muss in der Zukunft liegen")
         if current_utc != wanted:
             changed.append((role_id, current_utc, wanted))
     if not changed:

@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterable
 from zoneinfo import ZoneInfo
 
@@ -213,6 +213,20 @@ def _notice_subject(db: Session, tenant_id: int, subject_id: int | None, payload
     return Subject("notice", str(uuid.uuid4()), _short(params.get("subject")), params)
 
 
+def _time_week_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Woche nicht eingereicht (1.19): ein Eintrag je Woche (Montag der Vorwoche als Schlüssel), Anzahl offener
+    Einträge. Keine Projekte oder Texte."""
+    try:
+        week = date.fromisoformat(str(payload.get("week")))
+    except ValueError:
+        return None
+    # Anzeige wie die App (TT.MM.JJJJ); Schlüssel bleibt das ISO-Datum
+    params: dict[str, Any] = {"week": week.strftime("%d.%m.%Y")}
+    if isinstance(payload.get("open"), int):
+        params["open"] = payload["open"]
+    return Subject("notice", f"time-week-{week.isoformat()}", "", params)
+
+
 def _nonprofit_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
     """hocX Nonprofit: ein Eintrag je Mandant (Reiter «Nonprofit»); Ablaufdatum als ``due``."""
     params: dict[str, Any] = {}
@@ -346,6 +360,8 @@ _RESOLVERS = {
     "event.invitation": _event_subject,
     "protocol.sent": _protocol_subject,
     "submission.received": _assignment_subject,
+    # Zeiterfassung (1.19): Woche nicht eingereicht - Mitteilung ohne Objekt mit Woche und Anzahl
+    "time.week_open": _time_week_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):

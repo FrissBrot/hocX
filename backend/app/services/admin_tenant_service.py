@@ -565,6 +565,9 @@ class AdminTenantService:
         # sichtbar und wird unten nachgeführt. Reihenfolge überall Plan -> Mandant.
         # Wird der Plan empfohlen, auch den bisher empfohlenen Plan mitsperren - alle in Code-Reihenfolge
         # wie _lock_plans_shared, sonst gegenseitiges Warten mit einem gleichzeitigen Planwechsel.
+        unknown = set(payload.feature_codes) - set(db.scalars(select(Feature.code).where(Feature.code.in_(payload.feature_codes))).all())
+        if unknown:
+            raise ValueError(f"Unbekanntes Feature: {', '.join(sorted(unknown))}")
         locked = Plan.code == code if not payload.is_featured else or_(Plan.code == code, Plan.is_featured.is_(True))
         db.execute(select(Plan.code).where(locked).order_by(Plan.code).with_for_update()).all()
         plan = db.scalar(select(Plan).where(Plan.code == code).execution_options(populate_existing=True))
@@ -1034,10 +1037,15 @@ class AdminTenantService:
         style_asset_paths = list(db.scalars(select(DocumentAsset.storage_path).where(DocumentAsset.tenant_id == tenant_id)))
         # Fertige Vereinsexporte (AES-ZIP mit allen Personendaten): die Zeile verschwindet per
         # CASCADE, danach fände der Ablauf-Job (data_export/tenant.py::_expire) das Objekt nie mehr.
-        from app.models import TenantDataExport
+        from app.models import FinanceArchiveExport, TenantDataExport
 
         export_object_keys = [
             key for key in db.scalars(select(TenantDataExport.object_key).where(TenantDataExport.tenant_id == tenant_id)) if key
+        ]
+        # Dasselbe für das Finanzarchiv (Rechnungs-PDFs mit Empfängeradressen, Journale, Belege): der
+        # Plattform-Admin baut es gerade vor der Löschung, es ist bis zu 7 Tage abrufbar.
+        export_object_keys += [
+            key for key in db.scalars(select(FinanceArchiveExport.object_key).where(FinanceArchiveExport.tenant_id == tenant_id)) if key
         ]
 
         # Album-Einträge in Alben ANDERER Mandanten (geteilte Alben) haben keinen Fremdschlüssel auf

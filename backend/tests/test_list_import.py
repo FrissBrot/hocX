@@ -372,3 +372,42 @@ def test_preview_limits_person_values_per_file_and_dedupes_spellings(db, monkeyp
     with pytest.raises(HTTPException) as limited:
         _preview(db, user, definition, _csv("Aufgabe;Helfende\nA;\"X, Y, Z\"\n"))
     assert limited.value.detail["code"] == "list_import_too_many_values"
+
+
+# ── Fremdverwaltete Einträge (hitobito, P6) ─────────────────────────────────────────────────
+
+
+def test_update_by_key_column_skips_hitobito_managed_entry(db):
+    """Ein aus hitobito übernommener Eintrag ist in hocX gesperrt (Route, Import, Umwandlung, Verlauf):
+    der Import über die Schlüsselspalte darf ihn nicht überschreiben, sondern hängt die Zeile neu an."""
+    tenant = make_tenant(db, "Verwaltet")
+    definition = _people_list(db, tenant.id)
+    managed = make_list_entry(db, definition.id, sort_index=10, values={"k1": {"text_value": "Präsident"}})
+    managed.source = "hitobito"
+    db.flush()
+    user = _writer(db, tenant)
+    data = _csv("Aufgabe;Verantwortlich;Helfende\npräsident;;\n")
+
+    result = _import(db, user, definition, data, options={"key_column": "k1"})
+
+    db.refresh(managed)
+    assert managed.values_json == {"k1": {"text_value": "Präsident"}}
+    assert (result.created, result.updated) == (1, 0)
+
+
+def test_import_format_example_hides_title_of_confidential_event(db):
+    """K6: Beispielzeile des Import-Formats nennt keinen Titel eines Termins über der Clearance
+    (Schreibende ohne MFA-Nachweis der Sitzung bzw. ohne Stufe «vertraulich»)."""
+    tenant = make_tenant(db, "Beispiel Stufe")
+    internal = make_event(db, tenant.id, "Sommerlager", event_date=date(2099, 7, 1))
+    secret = make_event(db, tenant.id, "Personalgespräch Leitung", event_date=date(2099, 8, 1))
+    secret.classification = 2
+    db.flush()
+    definition = make_list_definition(db, tenant.id, first_title="Notiz", second_title="Anlass", second_type="event")
+    make_list_entry(db, definition.id, sort_index=10, values={"k1": {"text_value": "A"}, "k2": {"event_id": secret.id}})
+    make_list_entry(db, definition.id, sort_index=20, values={"k1": {"text_value": "B"}, "k2": {"event_id": internal.id}})
+    writer = _writer(db, tenant)
+    info = list_routes.get_list_import_format(definition.public_id, db=db, user=writer)
+    flat = json.dumps(info.rows, ensure_ascii=False)
+    assert "Personalgespräch" not in flat
+    assert "Sommerlager" in flat

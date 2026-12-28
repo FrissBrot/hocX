@@ -44,7 +44,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import AppUser
 from app.models.partner_entities import BusinessPartner
-from app.models.project_entities import Project, ProjectType
+from app.models.project_entities import ENDED_STATUSES, Project, ProjectType
 from app.models.time_entities import EDITABLE_STATUSES, TIME_STATUSES, ActivityRate, ActivityType, TimeEntry, TimePeriodLock, TimeSettings
 from app.services import project_service, public_id_service, time_math
 from app.services.audit_service import AuditService
@@ -130,35 +130,50 @@ def _audit(db: Session, action: str, actor: CurrentUser | None, *, tenant_id: in
 
 
 def settings_for(db: Session, tenant_id: int) -> TimeSettings:
-    """Einstellungen (ohne Zeile: Standard 15 Minuten, nicht gespeichert)."""
+    """Einstellungen (ohne Zeile: Vorgaben - 15 Minuten, Text freiwillig, Wochen-Erinnerung an - nicht gespeichert)."""
     row = db.get(TimeSettings, tenant_id)
     if row is None or row.tenant_id != tenant_id:
-        return TimeSettings(tenant_id=tenant_id, rounding_unit=time_math.DEFAULT_ROUNDING_UNIT, lock_version=0)
+        return TimeSettings(tenant_id=tenant_id, rounding_unit=time_math.DEFAULT_ROUNDING_UNIT, text_required=False,
+                            week_reminder=True, lock_version=0)
     return row
 
 
-def update_settings(db: Session, user: CurrentUser, *, rounding_unit: int, lock_version: int | None) -> TimeSettings:
-    """Rundungseinheit ändern. Wirkt nur auf neu gespeicherte Einträge (Snapshot je Eintrag)."""
-    if rounding_unit not in time_math.ROUNDING_UNITS:
+SETTING_FIELDS = ("rounding_unit", "text_required", "week_reminder")
+
+
+def update_settings(db: Session, user: CurrentUser, *, lock_version: int | None, rounding_unit: int | None = None,
+                    text_required: bool | None = None, week_reminder: bool | None = None) -> TimeSettings:
+    """Rundungseinheit, «Text ist Pflicht» und Wochen-Erinnerung ändern (nur übergebene Felder). Die Rundung wirkt nur
+    auf neu gespeicherte Einträge (Snapshot je Eintrag); «Text ist Pflicht» ab dem nächsten Speichern/Einreichen."""
+    if rounding_unit is not None and rounding_unit not in time_math.ROUNDING_UNITS:
         raise TimeError("rounding_unit_invalid", field="rounding_unit")
+    values = {key: value for key, value in (("rounding_unit", rounding_unit), ("text_required", text_required),
+                                           ("week_reminder", week_reminder)) if value is not None}
+    if not values:
+        raise TimeError("required", field="rounding_unit")
     tenant_id = user.current_tenant_id
     row = db.get(TimeSettings, tenant_id)
     if row is None:
         if lock_version not in (None, 0):
             raise TimeError("conflict", status=409)
-        row = TimeSettings(tenant_id=tenant_id, rounding_unit=rounding_unit, lock_version=1, updated_by=user.user_id)
+        current = settings_for(db, tenant_id)
+        row = TimeSettings(tenant_id=tenant_id, rounding_unit=current.rounding_unit, text_required=current.text_required,
+                           week_reminder=current.week_reminder, lock_version=1, updated_by=user.user_id)
+        changed = [key for key, value in values.items() if getattr(row, key) != value]
+        for key in changed:
+            setattr(row, key, values[key])
         db.add(row)
-        changed = rounding_unit != time_math.DEFAULT_ROUNDING_UNIT
     else:
         _check_version(row, lock_version)
-        changed = row.rounding_unit != rounding_unit
+        changed = [key for key, value in values.items() if getattr(row, key) != value]
         if changed:
-            row.rounding_unit = rounding_unit
+            for key in changed:
+                setattr(row, key, values[key])
             row.lock_version = int(row.lock_version) + 1
             row.updated_by = user.user_id
     db.flush()
     if changed:
-        _audit(db, "time_settings.updated", user, tenant_id=tenant_id, details={"rounding_unit": rounding_unit})
+        _audit(db, "time_settings.updated", user, tenant_id=tenant_id, details={key: values[key] for key in sorted(changed)})
     return row
 
 
@@ -185,6 +200,9 @@ def _apply_activity(row: ActivityType, values: dict[str, Any]) -> list[str]:
             clean[key] = bool(raw)
         elif key == "rate_rappen":
             clean[key] = _rate("rate_rappen", raw)
+        elif key == "income_account_id":
+            # schon aufgelöst und geprüft (_resolve_account): interne ID oder None (= Konto der Verrechnung)
+            clean[key] = raw
         elif key == "sort_index":
             value = 0 if raw is None else raw
             if type(value) is not int or not 0 <= value <= 10000:
@@ -196,6 +214,37 @@ def _apply_activity(row: ActivityType, values: dict[str, Any]) -> list[str]:
     for key in changed:
         setattr(row, key, clean[key])
     return changed
+
+
+def _fixed_account_keys() -> tuple[str, ...]:
+    """Feste Ertragskonten, die nie eine Position buchen (= invoice_service._resolve_income_account)."""
+    from app.services.invoice_service import FEE_ACCOUNT_TEMPLATE_KEY
+    from app.services.invoice_vat_service import ROUNDING_ACCOUNT_TEMPLATE_KEY
+
+    return (ROUNDING_ACCOUNT_TEMPLATE_KEY, FEE_ACCOUNT_TEMPLATE_KEY)
+
+
+def _resolve_account(db: Session, tenant_id: int, values: dict[str, Any], *, current: int | None = None) -> dict[str, Any]:
+    """``income_account_id`` (öffentliche ID oder None) → interne ID. Nur Ertrags-/Durchlaufkonten des Mandanten,
+    keine Gruppe, nicht archiviert, nicht «Rundungsdifferenzen»/«Mahngebühren» - dieselben Regeln wie eine
+    Rechnungsposition (die Datenbank prüft es zusätzlich, Migration 2460). Fremd/unbekannt: dieselbe 404."""
+    if "income_account_id" not in values:
+        return values
+    raw = values["income_account_id"]
+    if raw is None:
+        return values
+    from app.models.entities import LedgerAccount
+
+    account = public_id_service.get_by_public_id(db, LedgerAccount, raw, tenant_id=tenant_id)
+    if account is None:
+        raise TimeError("income_account_not_found", field="income_account_id", status=404)
+    if current is not None and account.id == current:
+        # Unverändert (die Oberfläche sendet das Feld immer mit): ein inzwischen archiviertes Konto sperrt das Ändern
+        # von Name oder Satz nicht - die Verrechnung lehnt es weiterhin ab (Finanz-Review S4)
+        return {**values, "income_account_id": account.id}
+    if account.kind not in ("income", "clearing") or account.is_group or account.is_archived or account.template_key in _fixed_account_keys():
+        raise TimeError("income_account_invalid", field="income_account_id")
+    return {**values, "income_account_id": account.id}
 
 
 def _name_taken(db: Session, tenant_id: int, name: str, own_id: int | None) -> bool:
@@ -210,21 +259,22 @@ def create_activity(db: Session, user: CurrentUser, values: dict[str, Any]) -> A
     if "name" not in values:
         raise TimeError("required", field="name")
     row = ActivityType(tenant_id=user.current_tenant_id, created_by=user.user_id, updated_by=user.user_id, rate_rappen=0,
-                       billable_default=True, sort_index=0)
-    _apply_activity(row, values)
+                       billable_default=True, sort_index=0, income_account_id=None)
+    _apply_activity(row, _resolve_account(db, user.current_tenant_id, values))
     if _name_taken(db, row.tenant_id, row.name, None):
         raise TimeError("name_taken", field="name", status=409)
     db.add(row)
     db.flush()
     _audit(db, "activity_type.created", user, tenant_id=row.tenant_id, entity_type="activity_type", entity_id=row.id,
-           details={"rate_rappen": row.rate_rappen})
+           details={"rate_rappen": row.rate_rappen, "income_account_id": row.income_account_id})
     return row
 
 
 def update_activity(db: Session, user: CurrentUser, row: ActivityType, *, values: dict[str, Any], lock_version: int | None) -> list[str]:
     _check_version(row, lock_version)
     previous_rate = row.rate_rappen
-    changed = _apply_activity(row, values)
+    previous_account = row.income_account_id
+    changed = _apply_activity(row, _resolve_account(db, row.tenant_id, values, current=row.income_account_id))
     if "name" in changed and _name_taken(db, row.tenant_id, row.name, row.id):
         raise TimeError("name_taken", field="name", status=409)
     if changed:
@@ -235,6 +285,9 @@ def update_activity(db: Session, user: CurrentUser, row: ActivityType, *, values
         if "rate_rappen" in changed:
             details["rate_from"] = previous_rate
             details["rate_to"] = row.rate_rappen
+        if "income_account_id" in changed:
+            details["income_account_from"] = previous_account
+            details["income_account_to"] = row.income_account_id
         _audit(db, "activity_type.updated", user, tenant_id=row.tenant_id, entity_type="activity_type", entity_id=row.id, details=details)
     return changed
 
@@ -426,10 +479,30 @@ def _check_open_month(db: Session, tenant_id: int, *dates: date) -> None:
             raise TimeError("period_locked", field="work_date", status=409, params={"month": month_start(value).isoformat()})
 
 
+def _check_text(db: Session, tenant_id: int, description: str | None) -> None:
+    """«Text ist Pflicht» (Einstellung der Organisation): ohne Text kein Speichern, Korrigieren oder Einreichen."""
+    if not description and settings_for(db, tenant_id).text_required:
+        raise TimeError("description_required", field="description")
+
+
+def _lock_project(db: Session, project: Project) -> Project:
+    """Projektzeile bis zum Ende der Transaktion teilen-sperren (``FOR SHARE``) und frisch lesen: ein gleichzeitiges
+    Abschliessen (``project_service.close`` sperrt ``FOR UPDATE``) wartet auf diese Transaktion bzw. ist hier schon
+    zu sehen. Ohne Sperre lasen Zeit und Abschluss je den alten Stand, und ein Entwurf blieb am abgeschlossenen
+    Projekt zurück (Verdacht 28.12.2026; die Datenbank prüft es zusätzlich, Migration 2450)."""
+    db.flush()
+    row = db.execute(select(Project).where(Project.tenant_id == project.tenant_id, Project.id == project.id)
+                     .with_for_update(read=True).execution_options(populate_existing=True)).scalar_one_or_none()
+    if row is None:
+        raise TimeError("project_not_found", field="project_id", status=404)
+    return row
+
+
 def _trackable_project(db: Session, access: EntryAccess, user: CurrentUser, public_id: uuid.UUID) -> Project:
     project = project_service.get_visible(db, user, public_id, access.scope)
     if project is None:
         raise TimeError("project_not_found", field="project_id", status=404)
+    project = _lock_project(db, project)
     if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
         raise TimeError("project_not_open", field="project_id", status=409)
     project_type = db.get(ProjectType, project.project_type_id)
@@ -528,6 +601,7 @@ def _prepare(db: Session, user: CurrentUser, access: EntryAccess, values: dict[s
         # Dieselben Regeln wie beim Wählen: nicht mehr sichtbare Projekte (Kreis, Stufe) nehmen keine Änderung an
         if project is None or not access.scope.allows(project):
             raise TimeError("project_not_found", field="project_id", status=404)
+        project = _lock_project(db, project)
         if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
             raise TimeError("project_not_open", field="project_id", status=409)
         project_type = db.get(ProjectType, project.project_type_id)
@@ -558,6 +632,7 @@ def _prepare(db: Session, user: CurrentUser, access: EntryAccess, values: dict[s
         billable = entry.billable if entry is not None else activity.billable_default
     description = clean_text("description", values.get("description"), limit_key="description", multiline=True) \
         if "description" in values else (entry.description if entry else None)
+    _check_text(db, tenant_id, description)
     return _Draft(project, activity, work_date, minutes, start, end, pause, billable, description)
 
 
@@ -735,9 +810,11 @@ def submit(db: Session, user: CurrentUser, ids: list[uuid.UUID]) -> dict[str, in
             raise TimeError("not_allowed", status=403)
         if project is None or not access.scope.allows(project):
             raise TimeError("entry_not_found", field="entry_ids", status=404)
+        project = _lock_project(db, project)
         if project.archived_at is not None or project.status not in TRACKABLE_PROJECT_STATUSES:
             raise TimeError("project_not_open", field="entry_ids", status=409)
         _check_open_month(db, entry.tenant_id, entry.work_date)
+        _check_text(db, entry.tenant_id, entry.description)
         entry.submitted_at = now
         entry.submitted_by = user.user_id
         entry.reject_reason = None
@@ -795,6 +872,10 @@ def decide(db: Session, user: CurrentUser, ids: list[uuid.UUID], *, approve: boo
         if entry.status != "submitted":
             raise TimeError("not_submitted", field="entry_ids", status=409)
         _check_decider(access, entry, project)
+        if project is None or project.archived_at is not None or project.status in ENDED_STATUSES:
+            # Abgeschlossen oder abgebrochen (Fund BB 1.19): eingefroren wie beim Abschluss - weder freigeben noch
+            # zurückweisen, erst nach dem Wiederöffnen
+            raise TimeError("project_not_open", field="entry_ids", status=409)
         _check_open_month(db, entry.tenant_id, entry.work_date)
         if approve:
             _approve(db, entry, project, user.user_id)
@@ -821,6 +902,9 @@ def correct(db: Session, user: CurrentUser, entry: TimeEntry, *, values: dict[st
         raise TimeError("not_correctable", status=409)
     project = _project_of(db, entry)
     _check_decider(access, entry, project)
+    if project is None or project.archived_at is not None or project.status in ENDED_STATUSES:
+        # Beendetes Projekt (Security-Review PR #777): eingefroren, auch nicht in ein offenes Projekt umhängen
+        raise TimeError("project_not_open", field="project_id", status=409)
     _check_version(entry, lock_version)
     text_reason = clean_text("reason", reason, limit_key="reason", required=True, multiline=True)
     if "person_id" in values:

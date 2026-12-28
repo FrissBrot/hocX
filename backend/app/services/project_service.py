@@ -594,18 +594,28 @@ def set_status(db: Session, user: CurrentUser, project: Project, status: str, *,
     _audit(db, "status_changed", user, project, {"from": previous, "to": status})
 
 
+# Nicht freigegebene Zeit: Entwurf, eingereicht und zurückgewiesen (zurückgewiesen = wieder in der Hand der Person,
+# wie ein Entwurf; die Monatssperre zählt sie ebenso als offen, time_service.open_counts)
+OPEN_TIME_STATUSES = ("draft", "submitted", "rejected")
+
+
 def _has_open_time(db: Session, project: Project) -> bool:
     from app.models.time_entities import TimeEntry
 
     return bool(db.scalar(select(func.count()).select_from(TimeEntry).where(
         TimeEntry.tenant_id == project.tenant_id, TimeEntry.project_id == project.id,
-        TimeEntry.status.in_(("draft", "submitted")))))
+        TimeEntry.status.in_(OPEN_TIME_STATUSES))))
 
 
 def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, reason: str | None, lock_version: int | None) -> None:
     """Abschliessen (Begründung freiwillig) oder abbrechen (Begründung Pflicht). Danach ist das Projekt
     eingefroren: Felder und Verknüpfungen erst nach dem Wiederöffnen änderbar."""
     ensure_can_edit(user, project)
+    # Sperre vor dem Zählen offener Zeit: gleichzeitiges Erfassen (time_service sperrt das Projekt FOR SHARE) wartet
+    # bzw. ist danach gezählt - sonst blieb ein Entwurf am abgeschlossenen Projekt (Verdacht 28.12.2026, Migration 2450)
+    from app.documents.locking import lock_row
+
+    project = lock_row(db, project)
     _require_editable(project)
     _check_version(project, lock_version)
     text_reason = clean_text("reason", reason, multiline=True, required=cancel)

@@ -362,6 +362,11 @@ def patch_participant(
     if participant.login_enabled and (payload.model_fields_set & {"email", "is_active"} or changes_exit):
         require_permission(user, P.ACCESS_MANAGE)
         _ensure_can_manage_login(db, user, participant)
+        from app.services.participant_service import _newly_returned
+
+        if (payload.is_active is True and not participant.is_active) or _newly_returned(participant, payload.model_dump(include={"left_at"}, exclude_unset=True)):
+            # Konto wieder aktivieren bzw. Wiedereintritt: wie «Login erlauben» frische Anmeldung (wie /users)
+            require_recent_auth(user, kind=ADMIN, action="user.update_access")
         if login_email_changes(participant.email, payload.model_dump(include={"email"}, exclude_unset=True)):
             # Neue Login-Adresse = Konto-Übernahme über «Passwort vergessen» (wie /users, SEC-AUTH-010)
             require_recent_auth(user, kind=ADMIN, action="user.update_access")
@@ -574,7 +579,8 @@ async def _preview_participant_update_impl(  # loop-ok: nur über run_coroutine_
         mapping = tabular_import.parse_column_map(column_map)
         table = await _read_import_table(db, user, file)
         return participant_update_import.preview(
-            db, table, tenant_id=user.current_tenant_id, column_map=mapping, may_contact=can_see_contact_details(user)
+            db, table, tenant_id=user.current_tenant_id, column_map=mapping, may_contact=can_see_contact_details(user),
+            may_access=user.can(P.ACCESS_MANAGE),
         )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
@@ -605,7 +611,7 @@ async def _update_participants_from_import_impl(  # loop-ok: nur über run_corou
         table = await _read_import_table(db, user, file)
         result = participant_update_import.apply(
             db, participant_service, table, tenant_id=user.current_tenant_id, column_map=mapping, actor=user,
-            may_contact=can_see_contact_details(user),
+            may_contact=can_see_contact_details(user), may_access=user.can(P.ACCESS_MANAGE),
         )
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
@@ -776,6 +782,9 @@ def replace_template_participants(
     template = public_id_service.get_by_public_id(db, Template, template_id, tenant_id=user.current_tenant_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
+    # Schreiben ist nicht schwächer als Lesen (SECURITY-RULES 1.2): eine nicht lesbare Vorlage
+    # (eingeschränkter Leser) weder ändern noch über die Antwort auslesen.
+    access_service.ensure_can_read_template(db, user, template.id)
 
     # Raises 400 itself if a participant_id doesn't resolve within this tenant.
     assignments = _normalized_template_participant_assignments(db, payload, tenant_id=user.current_tenant_id)
@@ -818,6 +827,10 @@ def replace_participant_templates(
     template_id_map = public_id_service.resolve_internal_ids(db, Template, payload.template_ids, tenant_id=user.current_tenant_id)
     if len(template_id_map) != len(set(payload.template_ids)):
         raise HTTPException(status_code=400, detail="One or more templates do not belong to the current tenant")
+    # Zuordnungen zu nicht lesbaren Vorlagen (eingeschränkter Leser) weder hinzufügen noch entfernen.
+    current_ids = {template.id for template in participant_service.list_templates_for_participant(db, participant.id)}
+    for changed_id in current_ids.symmetric_difference(template_id_map.values()):
+        access_service.ensure_can_read_template(db, user, changed_id)
     try:
         return participant_service.replace_templates_for_participant(db, participant.id, sorted(set(template_id_map.values())))
     except SQLAlchemyError as exc:

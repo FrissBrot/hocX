@@ -29,6 +29,7 @@ from app.core.db import get_db
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.core.storage import _content_disposition
 from app.core.swiss_date import swiss_today
 from app.documents import invoice_pdf
 from app.models.project_entities import Project
@@ -59,6 +60,14 @@ from app.services.audit_service import AuditService
 from app.services.participant_service import ParticipantService
 
 router = APIRouter()
+
+
+def _pdf_disposition(invoice: Invoice) -> dict[str, str]:
+    """Dateiname der Rechnungs-PDF. Die Nummer enthält das frei wählbare Präfix des Buchs: Steuerzeichen
+    (Header-Aufbruch) entfallen, Zeichen ausserhalb von ASCII gehen nur im codierten ``filename*`` mit
+    (sonst scheitert die Antwort beim Kodieren des Headers)."""
+    number = "".join(char for char in (invoice.number or "Rechnung") if char.isprintable()).replace("/", "-")
+    return _content_disposition(f"{number.strip() or 'Rechnung'}.pdf", False)
 audit = AuditService()
 participant_service = ParticipantService()
 
@@ -687,6 +696,12 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
         None if payload.clear_project or not project_set
         else _project_id(db, user, payload.project_id, current_id=invoice.project_id)
     )
+    if project_set and invoice.project_id is not None and project_internal_id != invoice.project_id:
+        # Ein Projekt, das die Person nicht sieht, löst oder ersetzt sie nicht (Security-Review PR #777): sie sähe
+        # nicht, was sie ändert. Dieselbe Antwort wie bei einem unbekannten Projekt.
+        current_public = public_id_service.resolve_public_id(db, Project, invoice.project_id)
+        if current_public is None or finance_project_service.visible_project(db, user, current_public) is None:
+            raise HTTPException(status_code=404, detail="Project not found")
     try:
         invoice_service.update_draft(
             db, invoice, actor_user_id=user.user_id, message=payload.message,
@@ -1074,10 +1089,8 @@ def invoice_pdf_route(invoice_id: uuid.UUID, db: Session = Depends(get_db), user
         pdf, _ = invoice_pdf.render_invoice_pdf(db, invoice)
     except Exception as exc:  # Renderfehler kuratiert zurückgeben, Detail ins Fehlerprotokoll
         raise HTTPException(status_code=500, detail={"code": "render_failed", "message": "PDF konnte nicht erzeugt werden"}) from exc
-    filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
     _audit_address_view(db, user, invoice)
-    return Response(content=pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="{filename}"'})
+    return Response(content=pdf, media_type="application/pdf", headers=_pdf_disposition(invoice))
 
 
 @router.post("/finance/invoices/print")
@@ -1175,8 +1188,9 @@ def reminder_pdf_route(reminder_id: uuid.UUID, db: Session = Depends(get_db), us
     except Exception as exc:  # Renderfehler kuratiert, Detail ins Fehlerprotokoll
         raise HTTPException(status_code=500, detail={"code": "render_failed", "message": "PDF konnte nicht erzeugt werden"}) from exc
     _audit_address_view(db, user, invoice)
-    filename = f"Mahnung-{(invoice.number or 'Rechnung').replace('/', '-')}-{reminder.level}.pdf"
-    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{filename}"'})
+    number = "".join(char for char in (invoice.number or "Rechnung") if char.isprintable()).replace("/", "-")
+    return Response(content=pdf, media_type="application/pdf",
+                    headers=_content_disposition(f"Mahnung-{number.strip() or 'Rechnung'}-{reminder.level}.pdf", False))
 
 
 @router.post("/finance/invoices/reminders/post-print")
@@ -1299,6 +1313,4 @@ def my_invoice_pdf(invoice_id: uuid.UUID, db: Session = Depends(get_db), user: C
         pdf, _ = invoice_pdf.render_invoice_pdf(db, invoice)
     except Exception as exc:
         raise HTTPException(status_code=500, detail={"code": "render_failed", "message": "PDF konnte nicht erzeugt werden"}) from exc
-    filename = f"{(invoice.number or 'Rechnung').replace('/', '-')}.pdf"
-    return Response(content=pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="{filename}"'})
+    return Response(content=pdf, media_type="application/pdf", headers=_pdf_disposition(invoice))

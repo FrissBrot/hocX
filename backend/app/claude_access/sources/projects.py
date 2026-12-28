@@ -15,7 +15,7 @@ der Assistent nicht. Zählungen nur über die sichtbaren Objekte (kein Orakel ü
 
 **Kostenstelle** (``finance``): nur aus den Sichten ``v_assistant_project_finance``/``v_assistant_project_cost_target``
 (Migration 2190, dieselbe Rechnung wie ``project_finance_service.finances``); das Werkzeug fragt sie nur für ein
-Projekt ab, das diese Sicht schon zeigt. Zeiterfassung bleibt draussen (PR-03).
+Projekt ab, das diese Sicht schon zeigt. Zeiterfassung: nur die eigene Zeit der fragenden Person, in ``sources/my_time.py`` (PR-03, Entscheid 28.12.2026).
 
 Gelesen wird unter der Rolle ``hocx_assistant``: Spaltenrechte auf ``project``/``project_type`` (2190), Kreise
 (1070), die Tabellen der verknüpften Bereiche (wie deren Werkzeuge).
@@ -237,5 +237,5 @@ def billing_row(db: Session, principal: ToolContext, project_id: int):
     ``project_billing_service.summary``)."""
     return db.execute(text(
         "SELECT budget_minutes, minutes_recorded, minutes_waiting, minutes_open, minutes_not_billable, minutes_zero, "
-        "minutes_in_draft, minutes_billed, open_time_rappen, charges_open, charges_open_rappen, in_draft_rappen, billed_rappen "
-        "FROM public.v_assistant_project_billing WHERE project_id = :project"), {"project": project_id}).first()
+        "minutes_in_draft, minutes_billed, open_time_rappen, charges_open, charges_open_rappen, in_draft_rappen, billed_rappen, "
+        "billed_retained_rappen FROM public.v_assistant_project_billing WHERE project_id = :project"), {"project": project_id}).first()

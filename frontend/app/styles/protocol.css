@@ -50,6 +50,7 @@ html .u-justify-self-start { justify-self: start; }
 button.protocol-reading-circle-chip { width: auto; min-height: 26px; gap: var(--space-1); border: 0; --button-bg: var(--neutral-bg); --button-hover-bg: var(--accent-soft); color: var(--text); letter-spacing: normal; }
 .protocol-reading-circle-popover { width: min(400px, calc(100vw - var(--space-6))); }
 .protocol-reading-circle-name { display: block; }
+.protocol-project-chip-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
 .protocol-header-notice, .protocol-header-track { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .protocol-header-switch { align-items: center; gap: var(--space-2); font-size: var(--text-xs); font-weight: 600; }
 .protocol-header-switch .switch-track { width: 32px; height: 18px; }
