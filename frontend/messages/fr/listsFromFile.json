@@ -24,5 +24,116 @@
     "done": "Liste « {name} » créée : {created} entrées, {people} personnes créées",
     "failed": "La liste n'a pas pu être créée",
     "previewFailed": "L'aperçu n'a pas pu être créé"
+  },
+  "descriptionStored": "Reprend le tableau de «Fichiers» comme nouvelle liste. Le fichier reste inchangé et reçoit l'étiquette «In hocX übernommen» ; ensuite, c'est la liste qui fait foi.",
+  "source": {
+    "recognized": "Tableau reconnu",
+    "version": "Version {version}",
+    "converting": "conversion en cours …",
+    "convertingHelp": "hocX convertit l'ancien fichier Excel ou OpenDocument en tableau. L'aperçu s'affiche automatiquement dans un instant."
+  },
+  "classification": {
+    "inherited": "Le fichier est confidentiel : la nouvelle liste le sera aussi."
+  },
+  "reading": {
+    "sheet": "Feuille",
+    "sheetOption": "{name} (env. {rows} lignes)",
+    "sheetUnnamed": "Feuille {number}",
+    "headerRow": "L'en-tête est la ligne",
+    "useSuggestion": "Utiliser la ligne {row} proposée"
+  },
+  "alreadyImported": {
+    "title": "Déjà repris",
+    "item": "Dans la liste «{name}» le {date}",
+    "append": "Compléter les entrées",
+    "newList": "Ci-dessous, tu crées une autre liste, nouvelle."
+  },
+  "target": {
+    "title": "Destination proposée",
+    "events": {
+      "title": "Ressemble à une liste d'événements",
+      "text": "Repris comme événements, il apparaît dans le calendrier, avec contrôle des doublons et annulation.",
+      "action": "Reprendre comme événements"
+    },
+    "participants": {
+      "title": "Ressemble à une liste de personnes",
+      "text": "Tu reprends les personnes sous «Membres» › Importer ; hocX y vérifie les doublons et les coordonnées."
+    },
+    "finance": {
+      "title": "Ressemble à des données comptables",
+      "text": "hocX ne reprend pas les écritures comme liste : le plan comptable et les anciens livres de caisse ont leurs propres imports sous «Finances»."
+    },
+    "reasons": {
+      "date_title": "Date et titre reconnus.",
+      "first_last_name": "Prénom et nom reconnus.",
+      "name_contact": "Nom et coordonnées reconnus.",
+      "amount_account": "Montant et compte reconnus."
+    }
+  },
+  "notes": {
+    "title": "Ce qui n'est pas repris",
+    "header_skipped": "{count, plural, one {# ligne au-dessus de l'en-tête (p. ex. un titre) est ignorée.} other {# lignes au-dessus de l'en-tête (p. ex. un titre) sont ignorées.}}",
+    "formulas": "{count, plural, one {# cellule} other {# cellules}} avec formule ({columns}) : la valeur calculée est reprise.",
+    "formulas_empty": "{count, plural, one {# formule} other {# formules}} sans résultat enregistré ({columns}) restent vides – le fichier n'a sans doute jamais été ouvert et enregistré dans Excel.",
+    "percent": "Le format pourcentage ({columns}) est repris comme nombre (50 % devient 0.5).",
+    "currency": "Le format monétaire ({columns}) est repris comme simple nombre.",
+    "merged": "{count, plural, one {# plage fusionnée} other {# plages fusionnées}} : la valeur ne figure que dans la première cellule.",
+    "merged_vertical": "{count, plural, one {# plage fusionnée} other {# plages fusionnées}} ({columns}) : la valeur ne figure que dans la première ligne, les autres restent vides."
+  },
+  "batches": {
+    "title": "Imports dans «{name}»",
+    "description": "Un import peut être annulé pendant 30 jours. Seules les entrées créées et ni modifiées ni liées depuis sont supprimées ; les entrées mises à jour restent.",
+    "loadFailed": "Les imports n'ont pas pu être chargés.",
+    "undoFailed": "L'import n'a pas pu être annulé.",
+    "undone": "{count, plural, one {# entrée supprimée} other {# entrées supprimées}}{kept, plural, =0 {} other {, # restent}}",
+    "status": {
+      "active": "Annulable jusqu'au {date}",
+      "undone": "Annulé ({count} supprimées)",
+      "expired": "Délai expiré"
+    },
+    "alreadyUndone": "Cet import a déjà été annulé.",
+    "expired": "Le délai de 30 jours est expiré. Les entrées de cet import ne peuvent plus être supprimées qu'une par une.",
+    "empty": "Aucun import dans cette liste pour l'instant.",
+    "countCell": "{count}{updated, plural, =0 {} other { (# mises à jour)}}",
+    "undo": "Annuler",
+    "columns": {
+      "date": "Date",
+      "person": "Personne",
+      "source": "Origine",
+      "count": "Entrées",
+      "status": "Statut",
+      "action": "Action"
+    },
+    "source": {
+      "file": "Fichier",
+      "text": "Texte collé",
+      "assistant": "Assistant",
+      "image": "Image",
+      "stored_file": "Depuis «Fichiers»"
+    },
+    "reason": {
+      "changed": "modifiée depuis",
+      "linked": "liée"
+    },
+    "confirm": {
+      "title": "Annuler l'import",
+      "question": "Annuler l'import du {date} ?",
+      "deletes": "{count, plural, =0 {Aucune entrée ne peut être supprimée.} one {# entrée sera supprimée.} other {# entrées seront supprimées.}}",
+      "kept": "{count, plural, one {# entrée reste, car elle a été modifiée ou liée depuis :} other {# entrées restent, car elles ont été modifiées ou liées depuis :}}",
+      "updated": "{count, plural, one {# entrée mise à jour reste telle quelle.} other {# entrées mises à jour restent telles quelles.}}",
+      "unnamed": "Entrée sans désignation",
+      "back": "Retour",
+      "action": "{count, plural, one {Supprimer # entrée} other {Supprimer # entrées}}"
+    }
+  },
+  "sourceFiles": {
+    "label": "Repris de",
+    "version": "version {version}",
+    "date": "le {date}",
+    "more": "{count, plural, one {et # autre fichier} other {et # autres fichiers}}"
+  },
+  "flow": {
+    "listMissing": "La liste n'est plus disponible.",
+    "eventsFailed": "Le fichier n'a pas pu être transmis à l'import d'événements."
   }
 }

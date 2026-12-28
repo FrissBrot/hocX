@@ -104,7 +104,7 @@ def _rows(analysis) -> dict[int, dict]:
 
 def test_targets_follow_permissions_without_new_permission(db):
     _tenant, admin = _ready(db)
-    assert assistant_routes.get_assistant_status(db=db, user=admin)["import_targets"] == ["events", "members"]
+    assert assistant_routes.get_assistant_status(db=db, user=admin)["import_targets"] == ["events", "lists", "members"]
     _tenant, writer = _ready(db, role="reader")
     status = assistant_routes.get_assistant_status(db=db, user=writer)
     assert "members" not in status.get("import_targets", [])

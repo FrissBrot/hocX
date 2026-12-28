@@ -2405,6 +2405,60 @@
           "type": "test",
           "path": "backend/tests/test_assistant_import_ai.py",
           "label": "test_off_by_default_on_platform_and_tenant"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/assistant/list_import_ai.py",
+          "label": "def assess"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_list_import.py",
+          "label": "test_ai_sees_only_column_profile_and_types_only_text_columns"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_assistant_list_import.py",
+          "label": "test_person_columns_and_sensitive_titles_stay_local"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-FILE-LIST-IMPORT",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Eine Tabelle aus «Dateien» übernimmt hocX nur mit den Rechten der Person in eine Liste: nur Dateien der eigenen Organisation, die sie öffnen darf, nach bestandener Virenprüfung, gelesen in derselben abgeschotteten Umgebung wie ein Upload und ohne KI. Die Liste erbt mindestens die Stufe der Datei; aus einer vertraulichen Datei entsteht nie eine tiefer eingestufte Liste. Die Datei bleibt unverändert, jede Übernahme ist ohne Inhalte protokolliert und 30 Tage rücknehmbar",
+        "en": "hocX takes over a table from «Files» into a list only with the person's permissions: only files of the own organisation that they may open, after a passed virus check, read in the same isolated environment as an upload and without AI. The list inherits at least the file's level; a confidential file never becomes a list classified lower. The file stays unchanged; every takeover is logged without contents and can be undone for 30 days",
+        "fr": "hocX ne reprend un tableau de «Fichiers» dans une liste qu’avec les droits de la personne : uniquement des fichiers de sa propre organisation qu’elle peut ouvrir, après un contrôle antivirus réussi, lus dans le même environnement isolé qu’un téléversement et sans IA. La liste hérite au moins du niveau du fichier ; un fichier confidentiel ne devient jamais une liste classée plus bas. Le fichier reste inchangé ; chaque reprise est consignée sans contenu et peut être annulée pendant 30 jours",
+        "it": "hocX riprende una tabella da «File» in una lista solo con i diritti della persona: solo file della propria organizzazione che può aprire, dopo un controllo antivirus superato, letti nello stesso ambiente isolato di un caricamento e senza IA. La lista eredita almeno il livello del file; un file confidenziale non diventa mai una lista classificata più in basso. Il file resta invariato; ogni ripresa è registrata senza contenuti e annullabile per 30 giorni"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/list_import_source.py",
+          "label": "def load_readable"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/list_import_source.py",
+          "label": "def new_list_level"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_import_from_files.py",
+          "label": "test_stored_file_rights_tenant_scan_and_trash"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_import_from_files.py",
+          "label": "test_confidential_file_gives_confidential_list_and_blocks_lower_list"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_import_from_files.py",
+          "label": "test_append_import_batch_and_undo_keeps_changed_entries"
         }
       ]
     },

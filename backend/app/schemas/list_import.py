@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -44,6 +45,50 @@ class ListImportRow(BaseModel):
     missing_required: list[str] = Field(default_factory=list)
 
 
+class TabularSheet(BaseModel):
+    name: str
+    rows: int | None = None
+
+
+class TabularNote(BaseModel):
+    """Hinweis statt stillem Verlust (1.20, T2): formulas, formulas_empty, percent, currency, merged, merged_vertical,
+    header_skipped - nur Anzahl und Spaltenköpfe der eigenen Datei."""
+
+    code: str
+    count: int = 0
+    columns: list[str] = Field(default_factory=list)
+
+
+class TabularReadingRead(BaseModel):
+    sheets: list[TabularSheet] = Field(default_factory=list)
+    sheet_index: int | None = None
+    header_row: int
+    suggested_header_row: int
+    notes: list[TabularNote] = Field(default_factory=list)
+
+
+class ImportedListRef(BaseModel):
+    id: uuid.UUID
+    name: str
+    imported_at: datetime
+    active: bool = True
+
+
+class ListImportSourceFile(BaseModel):
+    """Quelldatei aus «Dateien» (1.20, T1): Name, Version, Stufe und Listen, in die sie schon übernommen wurde."""
+
+    id: uuid.UUID
+    name: str
+    version: int | None = None
+    level: int
+    imported_lists: list[ImportedListRef] = Field(default_factory=list)
+
+
+class ImportTargetSuggestion(BaseModel):
+    target: Literal["list", "events", "participants", "finance"]
+    reason: str
+
+
 class ListImportPreview(BaseModel):
     detected_columns: list[str]
     resolved_map: dict[str, str]
@@ -56,6 +101,9 @@ class ListImportPreview(BaseModel):
     skipped_empty: int
     people_allowed: bool
     can_create_people: bool
+    # 1.20 (T1/T2): Blatt, Kopfzeile, Hinweise und Quelldatei aus «Dateien»
+    reading: TabularReadingRead | None = None
+    source_file: ListImportSourceFile | None = None
 
 
 class ListImportOptions(BaseModel):
@@ -80,6 +128,8 @@ class ListImportResult(BaseModel):
     skipped: int = 0  # ausgelassen: Pflichtwert fehlt
     invalid: int = 0  # Zellen, die nicht zum Typ passten (leer importiert)
     options_created: int = 0  # neue Optionen in Auswahl-Spalten
+    # Import-Stapel (1.20, T6): «Rückgängig» 30 Tage
+    batch_id: uuid.UUID | None = None
 
 
 class ListImportFormatColumn(BaseModel):
@@ -134,6 +184,9 @@ class ListFromFilePreview(BaseModel):
     columns: list[ListFromFileColumnRead]
     max_columns: int
     preview: ListImportPreview
+    # 1.20 (T3): Zielvorschlag aus den Spaltentiteln; Stufe der neuen Liste (erbt mindestens die der Datei)
+    target_suggestion: ImportTargetSuggestion | None = None
+    classification: int = 1
 
 
 class ListFromFileResult(BaseModel):
@@ -142,3 +195,56 @@ class ListFromFileResult(BaseModel):
     people_created: int
     open_count: int
     invalid: int = 0
+    batch_id: uuid.UUID | None = None
+    classification: int = 1
+
+
+# ── Import-Stapel der Listen (1.20, T6) ─────────────────────────────────────────────────────
+
+
+class ListImportFileRef(BaseModel):
+    id: uuid.UUID
+    name: str
+    version: int | None = None
+
+
+class ListImportBatchRead(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    created_by_name: str | None = None
+    source: str
+    created_count: int
+    updated_count: int = 0
+    skipped_count: int = 0
+    status: Literal["active", "expired", "undone"]
+    undone_at: datetime | None = None
+    undone_count: int | None = None
+    kept_count: int | None = None
+    undo_until: datetime
+    source_file: ListImportFileRef | None = None
+
+
+class ListImportKeptEntry(BaseModel):
+    id: uuid.UUID
+    label: str
+    reason: Literal["changed", "linked"]
+
+
+class ListImportUndoPreview(BaseModel):
+    status: Literal["active", "expired", "undone"]
+    created_at: datetime
+    delete_count: int
+    kept_count: int
+    kept: list[ListImportKeptEntry] = Field(default_factory=list)
+    updated_count: int = 0
+
+
+class ListImportUndoResult(BaseModel):
+    deleted_count: int
+    kept_count: int
+    kept: list[ListImportKeptEntry] = Field(default_factory=list)
+    updated_count: int = 0
+
+
+class ListSourceFileRead(ListImportFileRef):
+    imported_at: datetime

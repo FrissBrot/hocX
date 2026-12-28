@@ -342,7 +342,11 @@
       "list_import_spec_invalid": "Die Spalten passen nicht zur Datei. Bitte die Datei erneut wählen.",
       "list_import_no_columns": "Übernimm mindestens eine Spalte.",
       "list_import_too_many_columns": "Eine Liste hat höchstens {max} Spalten.",
-      "list_import_name_missing": "Gib der Liste einen Namen."
+      "list_import_name_missing": "Gib der Liste einen Namen.",
+      "list_import_source_invalid": "Bitte genau eine Quelle wählen: eine Datei vom Gerät oder aus «Dateien».",
+      "list_import_source_level": "Diese Datei ist höher eingestuft, als eine Liste sein kann. Sie bleibt eine Datei.",
+      "list_import_classification_blocked": "Die Datei ist vertraulich, die Liste nicht. Stufe zuerst die Liste auf «vertraulich» oder lege eine neue Liste an.",
+      "list_import_errors_confidential": "Fehlerzeilen einer vertraulichen Datei gibt es nicht als Download."
     },
     "invalid": {
       "notNumber": "Keine Zahl – bleibt leer",
@@ -359,7 +363,9 @@
       "xlsx": "Excel",
       "failed": "Fehlerzeilen konnten nicht erstellt werden",
       "name": "fehlerzeilen"
-    }
+    },
+    "batches": "Importe",
+    "undo": "Rückgängig"
   },
   "typeGroups": {
     "content": "Inhalt",

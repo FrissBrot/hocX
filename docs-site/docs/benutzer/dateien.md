@@ -140,6 +140,14 @@ den betroffenen Stellen und bleibt offen.
 - Eingereichte Dateien einer Abgabe haben mindestens die Stufe der Abgabe (siehe
   [Abgabebox](abgabebox.md#stufe)).
 
+## Tabelle als Liste übernehmen {#als-liste}
+
+Bei Excel- und CSV-Dateien (auch .xls und .ods) zeigt das Datei-Detail *In hocX übernehmen*: daraus wird
+eine hocX-Liste (Blatt und Kopfzeile wählbar, mit Vorschau). Die Datei bleibt unverändert, bekommt den Tag
+*In hocX übernommen* und unter *Verknüpfungen* die Liste. Solange eine Tabelle noch nicht übernommen ist,
+steht im Detail der Hinweis *Als hocX-Liste übernehmen?*; *Nicht mehr anzeigen* stellt ihn für dich ab.
+Einzelheiten unter [Listen](listen.md#aus-dateien).
+
 ## Gut zu wissen
 
 - Bilder gehören in den Bereich **Fotos** (siehe [Fotos und Alben](fotos.md)); ZIP-Archive bleiben normale Dateien ohne

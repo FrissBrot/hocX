@@ -1,7 +1,9 @@
 """Import-Stapel (1.19 I1, Migration 2090_event_import_batch).
 
 Ein Eintrag je Importvorgang (Termine, seit 1.20 auch Mitglieder): wer, wann, Herkunft, Anzahl - nie Inhalte.
-Termine tragen ``event.import_batch_id``, angelegte Personen ``app_user.import_batch_id``. «Rückgängig» (30 Tage)
+Termine tragen ``event.import_batch_id``, angelegte Personen ``app_user.import_batch_id``, Listen-Einträge
+``list_entry.import_batch_id`` (Listen: ``services/list_import_batch_service.py``, Migration 3020; bei der Übernahme aus
+«Dateien» hält der Stapel die Quelldatei ``source_stored_file_id`` - Verweis Datei <-> Liste, Entscheid O2). «Rückgängig» (30 Tage)
 und Auflistung: ``services/event_import_batch_service.py`` bzw. ``services/member_import_batch_service.py``.
 ``ImportBatchChange`` hält je aktualisiertem Feld einer Person den alten und neuen Wert - nur für «Rückgängig»,
 gelöscht danach bzw. nach Ablauf der Frist (Migration 3010_member_import_batch).
@@ -17,16 +19,22 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-IMPORT_BATCH_SOURCES = ("file", "text", "assistant", "image")
+IMPORT_BATCH_SOURCES = ("file", "text", "assistant", "image", "stored_file")
 
 
 class ImportBatch(Base):
     __tablename__ = "import_batch"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_import_batch_tenant_id"),
-        CheckConstraint("target IN ('event', 'participant')", name="ck_import_batch_target"),
+        UniqueConstraint("id", "list_definition_id", name="uq_import_batch_id_list"),
+        CheckConstraint("target IN ('event', 'participant', 'list')", name="ck_import_batch_target"),
         CheckConstraint("updated_count >= 0", name="ck_import_batch_updated"),
-        CheckConstraint("source IN ('file', 'text', 'assistant', 'image')", name="ck_import_batch_source"),
+        CheckConstraint("source IN ('file', 'text', 'assistant', 'image', 'stored_file')", name="ck_import_batch_source"),
+        CheckConstraint("(target = 'list') = (list_definition_id IS NOT NULL)", name="ck_import_batch_list_target"),
+        ForeignKeyConstraint(["tenant_id", "list_definition_id"], ["list_definition.tenant_id", "list_definition.id"],
+                             ondelete="CASCADE", name="fk_import_batch_list"),
+        Index("idx_import_batch_list", "list_definition_id", text("created_at DESC"), postgresql_where=text("list_definition_id IS NOT NULL")),
+        Index("idx_import_batch_source_file", "source_stored_file_id", postgresql_where=text("source_stored_file_id IS NOT NULL")),
         CheckConstraint("created_count >= 0 AND skipped_count >= 0", name="ck_import_batch_counts"),
         Index("idx_import_batch_tenant_created", "tenant_id", text("created_at DESC")),
     )
@@ -48,6 +56,9 @@ class ImportBatch(Base):
     undone_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     undone_count: Mapped[int | None] = mapped_column(Integer)
     kept_count: Mapped[int | None] = mapped_column(Integer)
+    # Listen (1.20, Migration 3020): Liste des Stapels und Quelldatei aus «Dateien»
+    list_definition_id: Mapped[int | None] = mapped_column(BigInteger)
+    source_stored_file_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="SET NULL"))
 
 
 IMPORT_BATCH_CHANGE_FIELDS = ("first_name", "last_name", "display_name", "email", "joined_at", "nickname", "birthdate",

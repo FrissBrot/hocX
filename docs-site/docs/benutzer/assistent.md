@@ -382,6 +382,26 @@ Datenfrage im Kontingent; die lokale Deutung zählt nicht. Höchstens 10 KI-Deut
 Person. Ist der Anbieter nicht erreichbar oder das Kontingent aufgebraucht, bleibt der lokale
 Vorschlag – offene Spalten ordnest du in der Vorschau selbst zu.
 
+## Listen importieren {#listen-import}
+
+Mit dem Ziel *Listen* (über der Eingabe, nachdem du etwas angehängt hast) macht der Assistent aus einer
+Excel- oder CSV-Datei, einem Foto einer Tabelle oder einem eingefügten Text (z. B. aus Excel kopiert)
+einen Vorschlag für eine **neue Liste**. Über die Büroklammer wählt *Tabelle aus «Dateien»* eine Datei,
+die schon unter *Dateien* liegt.
+
+- hocX liest die Tabelle selbst, ohne KI und ohne Kontingent – Fotos mit der Texterkennung in hocX. Das
+  Bild verlässt hocX nie.
+- Die Karte *Importvorschlag: Liste* zeigt Einträge und Spalten mit dem vorgeschlagenen Typ. *Vorschau
+  öffnen* öffnet auf der Seite *Listen* den gewohnten Dialog *Neue Liste aus Datei*; erst dort legst du
+  die Liste an (oder ergänzt eine Liste, in die die Datei schon übernommen wurde). Das Ergebnis erscheint
+  als Karte mit *Liste öffnen* und *Rückgängig* (30 Tage, siehe [Listen](listen.md#import-rueckgaengig)).
+- **Mit KI deuten** (nur wenn die Organisation es eingeschaltet hat): Lassen die Regeln eine Spalte als
+  Text, die nach Zahl oder Datum aussieht, bietet die Karte die KI an. Sie sieht nur die Spaltentitel und
+  die Form der Werte, keine Inhalte, und schlägt nur Text, Zahl, Datum, Ja/Nein oder Auswahl vor.
+  **Listen mit Personen** (eine Personenspalte, Kontaktangaben oder heikle Spaltentitel wie Telefon oder
+  Geburtsdatum) deutet hocX nur selbst.
+- Recht wie beim Termin-Import: Assistent benutzen und Termine bearbeiten.
+
 ## Einschalten für die Organisation {#einschalten}
 
 Unter *Einstellungen › Assistent* (Recht «Einstellungen verwalten») schaltest du den Assistenten für

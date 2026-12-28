@@ -909,6 +909,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
           importAvailable={Boolean(assistantStatus.import_available)}
           importTargets={assistantStatus.import_targets ?? []}
           onNavigate={navigateFromAssistant}
+          onOpenPath={(href) => router.push(href as Route)}
         />
       ) : null}
       {spotlight ? <HelpSpotlight key={spotlight.id} request={spotlight} /> : null}

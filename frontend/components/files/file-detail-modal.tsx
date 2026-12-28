@@ -37,6 +37,8 @@ import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { fileDisplay, fileExtension } from "@/lib/files/display";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { protectedDownloadHref, protectedTargetFor } from "@/lib/protected-download";
+import { saveUiPreference } from "@/lib/ui-preferences";
+import { LIST_IMPORT_HANDOFF_PATH, setListImportHandoff } from "@/lib/lists/import-handoff";
 import { formatDate, formatDateTime, formatFileSize } from "@/lib/utils/format";
 import { FileOverviewItem, FileOverviewSource, FileTrashActionResult, StoredFileMetadata } from "@/types/api";
 
@@ -62,7 +64,9 @@ const LINK_ICON: Record<string, ActionIconKey> = {
   reference: "link",
   element: "calendar",
   project: "folder",
+  list: "list",
 };
+
 
 const SOURCE_BADGE_VARIANT: Record<FileOverviewSource, BadgeVariant> = {
   protocol_image: "info",
@@ -158,6 +162,8 @@ export function FileDetailModal({
   const [versionId, setVersionId] = useState<string | null>(null);
   const [trash, setTrash] = useState<TrashState>("idle");
   const [trashedAt, setTrashedAt] = useState<number>(0);
+  // «In hocX übernehmen» (1.20, T1/T5): öffnet «Neue Liste aus Datei» auf der Listen-Seite; Hinweis je Person abstellbar
+  const [hintHidden, setHintHidden] = useState(false);
   const documentState = useDocumentDetail(item.document);
   const detail = documentState.detail;
   const trashed = trash === "trashed" || trash === "restoring";
@@ -343,12 +349,23 @@ export function FileDetailModal({
     </div>
   );
 
+  const listImport = !trashed && !viewRestricted ? metadata?.list_import ?? null : null;
+  function openListImport() {
+    setListImportHandoff({ source: { kind: "stored", id: item.id, name: item.original_name } });
+    onNavigate(LIST_IMPORT_HANDOFF_PATH);
+  }
+  function hideListImportHint() {
+    setHintHidden(true);
+    void saveUiPreference("files.list_import_hint", { hidden: true }).catch(() => undefined);
+  }
+
   // «Link teilen»: vertrauliche Dateien nie über Links (gesperrt mit Grund, Design Nr. 101)
   const canShare = Boolean(onShare) && !trashed && !viewRestricted;
   const canTrash = !trashed && deletable && canManage;
   const shareLockedId = `file-detail-share-locked-${item.id}`;
   // Smartphone: feste Leiste mit Primärknopf und «…» (Link teilen, In neuem Tab, Papierkorb)
   const moreItems: ActionMenuItem[] = [
+    ...(listImport ? [{ label: t("detail.listImport.action"), onClick: openListImport }] : []),
     ...(canShare ? [{ label: confidential ? t("detail.shareLockedShort") : t("detail.shareLink"), onClick: () => onShare?.(), disabled: confidential }] : []),
     ...(pdf ? [{ label: t("detail.openNewTab"), onClick: () => { window.open(openUrl, "_blank", "noopener,noreferrer"); } }] : []),
     ...(canTrash ? [{ label: t("trash.moveLabel"), onClick: () => setTrash("confirm"), danger: true, separatorBefore: true }] : []),
@@ -394,6 +411,11 @@ export function FileDetailModal({
                 <button type="button" className="button-secondary file-detail-footer-secondary" onClick={onShare}><ActionIcon name="link" /> {t("detail.shareLink")}</button>
               )
             ) : null}
+            {listImport ? (
+              <button type="button" className="button-secondary file-detail-footer-secondary" data-help-id="files.list_import" onClick={openListImport}>
+                {t("detail.listImport.action")}
+              </button>
+            ) : null}
             {pdf ? <a href={openUrl} target="_blank" rel="noreferrer" className="button-secondary file-detail-footer-secondary">{t("detail.openNewTab")}</a> : null}
             {/* Export einer anderen Sicht: kein Download, der nur mit 404 endete (1.12.2) */}
             {viewRestricted ? null : (
@@ -423,11 +445,25 @@ export function FileDetailModal({
   if (metadata?.project) {
     links.push({ key: "project", kind: "project", label: metadata.project.title, href: null, meta: t("detail.projectNumber", { number: metadata.project.number }) });
   }
+  // O2: «Übernommen in Liste X» (nur Listen, die die Person sieht)
+  for (const list of metadata?.list_import?.imported_lists ?? []) {
+    links.push({ key: `imported:${list.id}`, kind: "list", label: list.name, href: `/lists?open=${encodeURIComponent(list.id)}`, meta: t("detail.listImport.importedOn", { date: formatDate(list.imported_at) }) });
+  }
 
   const detailsContent = (
     <div className="file-detail-meta-stack">
       {confidential ? <StatusBanner tone="info" message={t("detail.confidentialNote")} /> : null}
       {!canManage && !trashed ? <StatusBanner tone="info" message={t("detail.readOnlyNote")} /> : null}
+      {listImport?.show_hint && !hintHidden ? (
+        <section className="file-detail-section" aria-label={t("detail.listImport.hintTitle")}>
+          <h3 className="file-detail-section-title">{t("detail.listImport.hintTitle")}</h3>
+          <p className="muted">{t("detail.listImport.hintText")}</p>
+          <div className="status-row">
+            <button type="button" className="button-secondary" onClick={openListImport}>{t("detail.listImport.action")}</button>
+            <button type="button" className="button-ghost" onClick={hideListImportHint}>{t("detail.listImport.hide")}</button>
+          </div>
+        </section>
+      ) : null}
       <section className="file-detail-section file-detail-tags">
         <h3 className="file-detail-section-title">
           {t("detail.tagsTitle")}
@@ -531,6 +567,7 @@ export function FileDetailModal({
       headerActions={navigation}
       footer={trashed ? undefined : footer}
     >
+
       {saveError ? <StatusBanner tone="error" message={saveError} /> : null}
       <div className="file-detail" ref={detailRef}>
         <div className="file-detail-preview-col">

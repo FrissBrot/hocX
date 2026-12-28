@@ -304,7 +304,8 @@ def import_ai_reason(db: Session, user: CurrentUser, settings: Platform | None =
 
 # Ziele der Importe über den Assistenten und das Recht, das die Person dafür braucht (E4: kein neues Recht).
 # Mitglieder (1.20 I8, E5): «Personen verwalten»; Kontaktfelder zusätzlich nur mit Kontaktdaten-Recht + MFA.
-IMPORT_TARGET_PERMISSIONS = {"events": P.MEETINGS_EDIT, "members": P.PARTICIPANTS_MANAGE}
+# 1.20 I7: Listen mit demselben Recht wie «Liste anlegen» bzw. «Importieren» (meetings.edit)
+IMPORT_TARGET_PERMISSIONS = {"events": P.MEETINGS_EDIT, "lists": P.MEETINGS_EDIT, "members": P.PARTICIPANTS_MANAGE}
 
 
 def import_reason(db: Session, user: CurrentUser, settings: Platform | None = None, *, target: str | None = "events") -> str | None:

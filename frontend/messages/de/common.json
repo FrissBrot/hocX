@@ -377,7 +377,14 @@
     "free_import_ocr_busy": "Die Texterkennung ist ausgelastet. Bitte in einer Minute nochmals versuchen.",
     "free_import_pdf_too_many_pages": "Das PDF hat zu viele Seiten (höchstens {max}).",
     "free_import_image_too_many_rows": "Im Bild stehen zu viele Zeilen (höchstens {max}). Bitte aufteilen.",
-    "rate_limited": "Zu viele Versuche in kurzer Zeit. Bitte später nochmals."
+    "rate_limited": "Zu viele Versuche in kurzer Zeit. Bitte später nochmals.",
+    "tabular_no_such_sheet": "Dieses Tabellenblatt gibt es in der Datei nicht.",
+    "tabular_header_row_invalid": "In dieser Zeile steht keine Kopfzeile. Wähle eine Zeile mit Spaltentiteln.",
+    "tabular_conversion_pending": "Die Datei wird gerade umgewandelt. Versuche es in einem Moment noch einmal.",
+    "tabular_conversion_failed": "Die Datei liess sich nicht in eine Tabelle umwandeln. Speichere sie als .xlsx oder .csv und lade sie neu hoch.",
+    "tabular_scan_pending": "Die Datei wird noch auf Schadsoftware geprüft. Versuche es gleich noch einmal.",
+    "tabular_scan_blocked": "Die Datei ist nach der Virenprüfung gesperrt.",
+    "tabular_source_missing": "Die Datei fehlt im Speicher."
   },
   "keyboard": {
     "skipToContent": "Zum Inhalt springen",

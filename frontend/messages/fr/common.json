@@ -377,7 +377,14 @@
     "free_import_ocr_busy": "La reconnaissance de texte est occupée. Réessaie dans une minute.",
     "free_import_pdf_too_many_pages": "Le PDF a trop de pages ({max} au plus).",
     "free_import_image_too_many_rows": "L'image contient trop de lignes ({max} au plus). Divise-la.",
-    "rate_limited": "Trop de tentatives en peu de temps. Réessaie plus tard."
+    "rate_limited": "Trop de tentatives en peu de temps. Réessaie plus tard.",
+    "tabular_no_such_sheet": "Cette feuille n'existe pas dans le fichier.",
+    "tabular_header_row_invalid": "Cette ligne ne contient pas d'en-tête. Choisis une ligne avec des titres de colonnes.",
+    "tabular_conversion_pending": "Le fichier est en cours de conversion. Réessaie dans un instant.",
+    "tabular_conversion_failed": "Le fichier n'a pas pu être converti en tableau. Enregistre-le en .xlsx ou .csv et téléverse-le à nouveau.",
+    "tabular_scan_pending": "Le fichier est encore en cours d'analyse antivirus. Réessaie dans un instant.",
+    "tabular_scan_blocked": "Le fichier est bloqué après l'analyse antivirus.",
+    "tabular_source_missing": "Le fichier manque dans le stockage."
   },
   "keyboard": {
     "skipToContent": "Aller au contenu",
