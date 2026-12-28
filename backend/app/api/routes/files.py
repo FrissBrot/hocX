@@ -2505,9 +2505,22 @@ def _get_album(db: Session, user: CurrentUser, album_id: uuid.UUID):
     require_permission(user, P.PHOTOS_READ)
     album = photo_album_share_service.get_accessible_album(db, album_id, user.current_tenant_id)
     # Klassifizierung (K5): Album über der Clearance wie unbekannt
-    if album is None or not file_classification.album_allows(user, album):
+    if album is None or not _album_in_reach(db, user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     return album
+
+
+def _album_in_reach(db: Session, user: CurrentUser, album) -> bool:
+    """Klassifizierung (K5) und Abgabe-Reichweite «nur zugewiesene»: ein Abgabe-Album des eigenen
+    Vereins, dessen Auftrag das Konto nicht lesen darf, ist wie in der Albenliste unsichtbar
+    (gleiche Grenze wie beim Album-Link, share_links._ensure_may_publish_album)."""
+    if not file_classification.album_allows(user, album):
+        return False
+    if album.submission_assignment_id is not None and album.tenant_id == user.current_tenant_id:
+        readable = context_visibility_service.readable_assignment_ids(db, user)
+        if readable is not None and album.submission_assignment_id not in readable:
+            return False
+    return True
 
 
 @router.get("/files/albums", response_model=list[PhotoAlbumRead])
@@ -2616,7 +2629,7 @@ def release_album_items(
     require_permission(user, P.PHOTOS_MANAGE)
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
     # Klassifizierung (K5): Album über der Clearance wie unbekannt
-    if album is None or not file_classification.album_allows(user, album):
+    if album is None or not _album_in_reach(db, user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     released = photo_album_share_service.release_pending(db, album.id, payload.file_ids)
     return AlbumReleaseResult(released=released)
@@ -2684,8 +2697,17 @@ def create_album_share(
         raise HTTPException(status_code=400, detail="No active tenant")
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
     # Klassifizierung (K5): Album über der Clearance wie unbekannt
-    if album is None or not file_classification.album_allows(user, album):
+    if album is None or not _album_in_reach(db, user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
+    # Die Freigabe gibt alle Fotos des Albums weiter: nur, wer sie alle selbst öffnen dürfte
+    # (wie beim Album-Link; Abgabe-Fotos ausserhalb der Reichweite, Entwurfsbilder)
+    from app.api.routes.share_links import _album_holds_unreadable_photos
+
+    if _album_holds_unreadable_photos(db, user, album):
+        raise HTTPException(
+            status_code=403,
+            detail="Das Album enthält Fotos, die du selbst nicht öffnen darfst. Teilen kann es nur, wer alle Fotos sehen darf.",
+        )
     # Einladungen gehen an beliebige Mandanten-IDs - begrenzen gegen Spam (Security-Audit SEC-014).
     enforce_rate_limit(f"album-share-invite:{user.current_tenant_id}", limit=ALBUM_INVITES_PER_HOUR, period_seconds=3600)
     # Zielmandant ist (noch) ohne Beziehung und per RLS unsichtbar (1.14): schmale Karte, nur die ID wird gebraucht
@@ -2718,7 +2740,7 @@ def update_album_share(
         raise HTTPException(status_code=400, detail="No active tenant")
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
     # Klassifizierung (K5): Album über der Clearance wie unbekannt
-    if album is None or not file_classification.album_allows(user, album):
+    if album is None or not _album_in_reach(db, user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     shared_tenant = public_id_service.get_by_public_id(db, Tenant, tenant_public_id)
     if shared_tenant is None:
@@ -2829,7 +2851,7 @@ def _get_own_album(db: Session, user: CurrentUser, album_id: uuid.UUID) -> Photo
         raise HTTPException(status_code=400, detail="No active tenant")
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
     # Klassifizierung (K5): Album über der Clearance wie unbekannt
-    if album is None or not file_classification.album_allows(user, album):
+    if album is None or not _album_in_reach(db, user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     return album
 
