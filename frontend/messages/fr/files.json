@@ -111,7 +111,15 @@
       "submission": "Remise",
       "reference": "Référence",
       "element": "Élément",
-      "project": "Projet"
+      "project": "Projet",
+      "list": "Liste"
+    },
+    "listImport": {
+      "action": "Reprendre dans hocX",
+      "importedOn": "Repris le {date}",
+      "hintTitle": "Reprendre comme liste hocX ?",
+      "hintText": "Ce tableau peut être repris comme liste. Le fichier reste tel quel.",
+      "hide": "Ne plus afficher"
     }
   },
   "table": {

@@ -29,6 +29,8 @@ export const GLOBAL_NAMESPACES = [
   // Benachrichtigungen (1.11): Glocke in der Kopfzeile jeder Seite
   "inbox",
   "maintenance",
+  // Mitglieder über den Assistenten (1.20 I8): Vorschlag und Vorschau im Dock auf jeder Seite, Importe der Personenseite
+  "memberImport",
   "mobile",
   "nav",
   "overload",
@@ -108,7 +110,7 @@ export const AREA_NAMESPACES = {
   fileImport: ["fileImport", "files", "sharedLinks"],
   finances: ["documentStudio", "files", "finances"],
   // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
-  lists: ["documentStudio", "files", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
+  lists: ["documentStudio", "events", "files", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
   // contactDetails: Karte «Kontaktdaten» der Personenseite (1.17)
   participants: ["contactDetails", "files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.

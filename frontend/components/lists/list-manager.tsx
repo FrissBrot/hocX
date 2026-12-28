@@ -2,6 +2,8 @@
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
 import { listDeleteErrorMessage } from "@/components/lists/list-delete-error";
+import { ListSourceFiles } from "@/components/lists/list-source-files";
+import { type ListImportHandoff, takeListImportHandoff } from "@/lib/lists/import-handoff";
 import { ListCircleBadge, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
@@ -55,6 +57,8 @@ type FromFileDialogComponent = typeof import("@/components/lists/list-from-file-
 type DefinitionDialogComponent = typeof import("@/components/lists/list-definition-dialog").ListDefinitionDialog;
 // Import (1.15; 1.17 mit Feldtypen und Fehlerzeilen) ebenfalls erst beim Öffnen laden
 type ImportDialogComponent = typeof import("@/components/lists/list-import-dialog").ListImportDialog;
+type BatchesModalComponent = typeof import("@/components/lists/list-import-batches-modal").ListImportBatchesModal;
+type ImportFlowComponent = typeof import("@/components/lists/list-import-flow").ListImportFlow;
 
 // Gemeinsam mit Mobil (list-delete-error.ts); hier weiterhin erreichbar (Tests)
 export { listDeleteErrorMessage };
@@ -101,6 +105,22 @@ export function ListManager({
   const [importOpen, setImportOpen] = useState(false);
   const [FromFileDialog, setFromFileDialog] = useState<FromFileDialogComponent | null>(null);
   const [ImportDialog, setImportDialog] = useState<ImportDialogComponent | null>(null);
+  // Importe einer Liste mit «Rückgängig» (1.20, T6); undoBatch öffnet direkt die Rückfrage
+  const [BatchesModal, setBatchesModal] = useState<BatchesModalComponent | null>(null);
+  const [batchesFor, setBatchesFor] = useState<{ listId: string; undoBatchId: string | null } | null>(null);
+  // Übernahme aus «Dateien» bzw. dem Assistenten (1.20): Quelle kommt über die Übergabe (lib/lists/import-handoff.ts)
+  const [ImportFlow, setImportFlow] = useState<ImportFlowComponent | null>(null);
+  const [handoff, setHandoff] = useState<ListImportHandoff | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined" || new URLSearchParams(window.location.search).get("import") !== "handoff") return;
+    const next = takeListImportHandoff();
+    window.history.replaceState(null, "", window.location.pathname);
+    if (!next) return;
+    void import("@/components/lists/list-import-flow").then((loaded) => {
+      setImportFlow(() => loaded.ListImportFlow);
+      setHandoff(next);
+    });
+  }, []);
   const [fromFileOpen, setFromFileOpen] = useState(false);
   const [DefinitionDialog, setDefinitionDialog] = useState<DefinitionDialogComponent | null>(null);
 
@@ -187,6 +207,13 @@ export function ListManager({
     void import("@/components/lists/list-import-dialog").then((loaded) => {
       setImportDialog(() => loaded.ListImportDialog);
       setImportOpen(true);
+    });
+  }
+
+  function openBatches(listId: string, undoBatchId: string | null = null) {
+    void import("@/components/lists/list-import-batches-modal").then((loaded) => {
+      setBatchesModal(() => loaded.ListImportBatchesModal);
+      setBatchesFor({ listId, undoBatchId });
     });
   }
 
@@ -483,6 +510,7 @@ export function ListManager({
                           </Select>
                         ) : null}
                         <span className="muted">{displayedDefinition.description} · {t("sidebar.entryCount", { count: displayedEntries.length })}{displayedDefinition.updated_at ? ` · ${t("changed", { date: formatDate(displayedDefinition.updated_at) })}` : ""}</span>
+                        {isLive ? <ListSourceFiles listId={selectedList.id} /> : null}
                         {isLive ? <ListCircleBadge binding={bindingOf(selectedList.id)} canManageCircles={canManageCircles} /> : null}
                       </div>
                     }
@@ -515,6 +543,7 @@ export function ListManager({
                   {isLive && <span data-help-id="lists.columns"><ActionMenu items={[
                     { label: t("export"), onClick: () => setExportOpen(true) },
                     { label: t("import.action"), onClick: openImport },
+                    { label: t("import.batches"), onClick: () => openBatches(selectedList.id) },
                     { label: t("edit"), onClick: () => openEdit(selectedList) },
                     // Funktions-Liste (1.17, P3): nicht löschbar, Rolle wandert in den Einstellungen
                     ...(selectedList.system_key ? [] : [{ label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) }]),
@@ -594,8 +623,36 @@ export function ListManager({
             if (result.people_created > 0) window.location.reload();
             else void reloadEntries(selectedList.id);
           }}
+          onUndo={(batchId) => openBatches(selectedList.id, batchId)}
         />
       )}
+
+      {ImportFlow && handoff ? (
+        <ImportFlow
+          source={handoff.source}
+          initialName={handoff.initialName}
+          initialTypes={handoff.initialTypes}
+          origin={handoff.origin}
+          availableParticipants={availableParticipants}
+          availableEvents={availableEvents}
+          onClose={() => setHandoff(null)}
+          onCreated={(result) => {
+            handoff.onCreated?.(result);
+            window.location.assign(`/lists?open=${encodeURIComponent(result.listId)}`);
+          }}
+        />
+      ) : null}
+
+      {BatchesModal && batchesFor ? (
+        <BatchesModal
+          open
+          onClose={() => setBatchesFor(null)}
+          listId={batchesFor.listId}
+          listName={lists.find((item) => item.id === batchesFor.listId)?.name ?? ""}
+          undoBatchId={batchesFor.undoBatchId}
+          onUndone={() => void reloadEntries(batchesFor.listId)}
+        />
+      ) : null}
 
       {FromFileDialog && fromFileOpen ? (
         <FromFileDialog

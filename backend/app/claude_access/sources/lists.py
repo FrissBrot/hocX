@@ -123,3 +123,22 @@ def person_names(db: Session, ctx: ToolContext, ids: set[int]) -> dict[int, str]
     rows = db.execute(select(AppUser.id, AppUser.display_name, AppUser.first_name, AppUser.last_name)
                       .where(AppUser.id.in_(ids), AppUser.tenant_id == ctx.tenant_id)).all()
     return {row.id: row.display_name or f"{row.first_name or ''} {row.last_name or ''}".strip() for row in rows}
+
+
+def source_file(db: Session, ctx: ToolContext, definition: ListDefinition) -> dict | None:
+    """Quelldatei der letzten Übernahme aus «Dateien» (1.20, Konzept §14.6): nur, wenn der Assistent die Datei selbst
+    lesen dürfte (``files.verify``: Bereich, Stufe, Quelle) - sonst nichts, auch kein Hinweis."""
+    from app.claude_access.sources import files as files_source
+    from app.models import ImportBatch, StoredFile
+
+    row = db.execute(
+        select(StoredFile.public_id, StoredFile.original_name, ImportBatch.created_at)
+        .join(StoredFile, StoredFile.id == ImportBatch.source_stored_file_id)
+        .where(ImportBatch.tenant_id == ctx.tenant_id, ImportBatch.target == "list", ImportBatch.list_definition_id == definition.id,
+               StoredFile.tenant_id == ctx.tenant_id, StoredFile.deleted_at.is_(None))
+        .order_by(ImportBatch.created_at.desc())
+        .limit(1)
+    ).first()
+    if row is None or row.public_id not in files_source.verify(db, ctx, [row.public_id]):
+        return None
+    return {"id": str(row.public_id), "name": row.original_name, "uebernommen_am": row.created_at.date().isoformat()}

@@ -1363,6 +1363,8 @@ export type StoredFileMetadata = {
   video?: StoredFileVideoMetadata | null;
   /** Projekt der Datei (1.19) - nur, wenn die Person das Projekt sieht */
   project?: { id: string; number: number; title: string } | null;
+  /** «In hocX übernehmen» (1.20): Tabellen-Datei mit dem Recht, Listen anzulegen; Listen, in die sie übernommen wurde */
+  list_import?: { imported_lists: { id: string; name: string; imported_at: string; active: boolean }[]; show_hint: boolean } | null;
 };
 
 export type SubmissionUploadLogEntry = {

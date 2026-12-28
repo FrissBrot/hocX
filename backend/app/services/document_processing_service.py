@@ -36,6 +36,7 @@ from app.models import StoredFile
 from app.models.document_entities import (
     FILE_ROLE_ORIGINAL,
     FILE_ROLE_PDF,
+    FILE_ROLE_XLSX,
     FILE_ROLE_PREVIEW,
     JOB_KIND_EXTRACT,
     JOB_KIND_PDF,
@@ -50,6 +51,9 @@ from app.services.documents import convert as convert_module
 from app.services.documents import formats, ocr, preview, sandbox
 from app.services.documents.content import ParsedContent, build_content, to_plain_text
 from app.services.stored_file_location import namespace_for_stored_file
+
+# Ergebnis des PDF-Auftrags einer .xls/.ods-Datei, wenn nur die Tabellenfassung scheiterte (list_import_source)
+CONVERSION_FAILED_RESULT = "converted_no_table"
 
 _logger = logging.getLogger("hocx.document_worker")
 
@@ -342,6 +346,7 @@ def _run_pdf(db: Session, context: _JobContext, owner: str, work_dir: Path) -> J
     )
     pdf: bytes | None = None
     generated_pdf: bytes | None = None
+    generated_xlsx: bytes | None = None
     if mime_type == formats.PDF or (existing_pdf is not None and not existing_pdf.is_generated):
         result = "already_pdf"
         if not _too_large(original):
@@ -365,6 +370,16 @@ def _run_pdf(db: Session, context: _JobContext, owner: str, work_dir: Path) -> J
                 data, mime_type, target="pdf", work_dir=work_dir, limits=_convert_limits()
             )
             result = "converted"
+            if mime_type in (formats.XLS, formats.ODS):
+                # 1.20 (T4): Tabellenfassung für «In hocX übernehmen» (list_import_source liest sie); scheitert nur sie,
+                # bleibt die PDF-Ansicht gültig und die Übernahme meldet «nicht umwandelbar»
+                table_dir = work_dir / "xlsx"
+                table_dir.mkdir(parents=True, exist_ok=True)
+                try:
+                    generated_xlsx = convert_module.convert(data, mime_type, target="xlsx", work_dir=table_dir, limits=_convert_limits())
+                except sandbox.SandboxError as exc:
+                    _logger.warning("document job %s: Tabellenfassung nicht erzeugt (%s)", job_id, type(exc).__name__)
+                    result = CONVERSION_FAILED_RESULT
 
     preview_png: bytes | None = None
     if pdf is not None and preview.preview_available():
@@ -378,6 +393,8 @@ def _run_pdf(db: Session, context: _JobContext, owner: str, work_dir: Path) -> J
         outputs[FILE_ROLE_PDF] = (generated_pdf, formats.PDF, f"{stem}.pdf")
     if preview_png is not None:
         outputs[FILE_ROLE_PREVIEW] = (preview_png, "image/png", f"{stem}-vorschau.png")
+    if generated_xlsx is not None:
+        outputs[FILE_ROLE_XLSX] = (generated_xlsx, formats.XLSX, f"{stem}.xlsx")
     outcome = JobOutcome(status="done", result=result)
     _store_generated_files(db, context, owner, outputs, outcome)
     return outcome
@@ -399,7 +416,7 @@ def _store_generated_files(
     level = 1 if level is None else int(level)
     try:
         for role, (data, mime_type, name) in outputs.items():
-            suffix = ".pdf" if mime_type == formats.PDF else ".png"
+            suffix = {formats.PDF: ".pdf", formats.XLSX: ".xlsx"}.get(mime_type, ".png")
             key = document_service.generated_key(
                 context.document.tenant_id, context.document, context.version, f"{uuid.uuid4().hex}{suffix}"
             )
@@ -417,8 +434,8 @@ def _store_generated_files(
                 scan_status="clean",
                 created_by=None,
                 # Vorschaubilder sind keine Fotos: von Bildanalyse und Qualitäts-Backfill ausnehmen.
-                face_analyzed_at=now if mime_type != formats.PDF else None,
-                quality_analyzed_at=now if mime_type != formats.PDF else None,
+                face_analyzed_at=now if mime_type == "image/png" else None,
+                quality_analyzed_at=now if mime_type == "image/png" else None,
                 classification=level,
             )
             db.add(generated)

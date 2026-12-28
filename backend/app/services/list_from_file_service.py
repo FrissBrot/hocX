@@ -41,7 +41,7 @@ from app.schemas.list_import import (
     ListImportOptions,
     ListImportResult,
 )
-from app.services import field_values, import_matching, list_columns
+from app.services import field_values, import_matching, import_target, list_columns
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.list_service import ListService
 from app.services.tabular_import import TabularData, TabularImportError
@@ -207,7 +207,7 @@ def error_rows(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope
     return _import_service.error_rows(db, transient, table, scope=scope, column_map=mapping, options=options, strings=strings)
 
 
-def preview(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: ImportScope) -> ListFromFilePreview:
+def preview(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: ImportScope, classification: int = 1) -> ListFromFilePreview:
     """Vorschau wie beim Import in eine bestehende Liste, mit einer Liste nur im Speicher: schreibt
     nichts (die Liste kommt nie in die Session)."""
     columns = spec.columns or suggest_columns(db, table, scope)
@@ -223,12 +223,19 @@ def preview(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: I
         columns=[ListFromFileColumnRead(**column.model_dump(), key=preview_key(index)) for index, column in enumerate(columns)],
         max_columns=list_columns.MAX_COLUMNS,
         preview=result,
+        target_suggestion=import_target.suggest(table.headers),
+        classification=classification,
     )
 
 
-def create(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: ImportScope) -> tuple[ListDefinition, ListImportResult]:
+def create(
+    db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: ImportScope, classification: int = 1,
+    batch_factory: Callable[[ListDefinition], object] | None = None,
+) -> tuple[ListDefinition, ListImportResult]:
     """Liste anlegen und füllen in einer Transaktion: bis zum Commit am Ende von ``run_import``
-    wird nur geflusht - scheitert der Import, verwirft die Route alles (keine halbe Liste)."""
+    wird nur geflusht - scheitert der Import, verwirft die Route alles (keine halbe Liste).
+    ``classification`` (1.20, O9): Stufe der neuen Liste (mindestens die der Quelldatei); ``batch_factory`` legt
+    den Import-Stapel für die neue Liste an (Rückgängig, Verweis auf die Quelldatei)."""
     chosen = _checked_columns(table, spec.columns)
     try:
         payload = ListDefinitionCreate(
@@ -238,6 +245,7 @@ def create(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: Im
     except ValidationError as exc:
         raise TabularImportError("list_import_name_missing", "Die Liste braucht einen Namen.") from exc
     definition = ListService.new_definition(payload, tenant_id=scope.tenant_id)
+    definition.classification = classification
     db.add(definition)
     db.flush()
     for attribute, value in ListService.default_roles(definition).items():
@@ -251,5 +259,6 @@ def create(db: Session, table: TabularData, spec: ListFromFileSpec, *, scope: Im
         if len(parts) == 3 and parts[1] in real_key:
             choices[f"{parts[0]}:{real_key[parts[1]]}:{parts[2]}"] = public_id
     options = ListImportOptions(choices=choices, create_missing_people=spec.create_missing_people)
-    result = _import_service.run_import(db, definition, table, scope=scope, column_map=mapping, options=options)
+    batch = batch_factory(definition) if batch_factory is not None else None
+    result = _import_service.run_import(db, definition, table, scope=scope, column_map=mapping, options=options, batch=batch)
     return definition, result

@@ -447,7 +447,7 @@ function TenantAssistantImport({
         <div className="status-row">
           <Badge variant="success">{t("targetEvents")}</Badge>
           <Badge variant="neutral">{t("targetLists")} · {t("later")}</Badge>
-          <Badge variant="neutral">{t("targetMembers")} · {t("later")}</Badge>
+          <Badge variant="success">{t("targetMembers")}</Badge>
         </div>
       </div>
     </section>

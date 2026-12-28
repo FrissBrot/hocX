@@ -68,11 +68,23 @@ class ParticipantsTable(BaseModel):
         return value
 
 
+class ListImportHint(BaseModel):
+    """«Diese Tabelle lässt sich als hocX-Liste übernehmen» an Tabellen-Dateien (1.20, T5, Entscheid O3): je Person
+    abstellbar."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    hidden: bool = False
+
+
+LIST_IMPORT_HINT_KEY = "files.list_import_hint"
+
 # Schlüssel -> Wertform. Neuer Schlüssel: hier eintragen (kleines, streng geprüftes Modell).
 ALLOWED: dict[str, type[BaseModel]] = {
     "document_studio.panels": StudioPanels,
     "close_check.muted": CloseCheckMuted,
     "participants.table": ParticipantsTable,
+    LIST_IMPORT_HINT_KEY: ListImportHint,
 }
 
 
@@ -107,6 +119,19 @@ def load_all(db: Session, user: CurrentUser) -> dict[str, Any]:
         except (UnknownPreferenceKey, InvalidPreferenceValue):
             continue
     return result
+
+
+def get_value(db: Session, user: CurrentUser, key: str) -> dict[str, Any] | None:
+    """Ein Wert des eigenen Kontos im aktiven Mandanten (None, wenn nicht gesetzt oder nicht mehr gültig)."""
+    row = db.scalar(select(UserUiPreference).where(
+        UserUiPreference.user_id == user.user_id, UserUiPreference.tenant_id == user.current_tenant_id, UserUiPreference.key == key,
+    ))
+    if row is None:
+        return None
+    try:
+        return validate(key, row.value)
+    except (UnknownPreferenceKey, InvalidPreferenceValue):
+        return None
 
 
 def save(db: Session, user: CurrentUser, key: str, value: Any) -> dict[str, Any]:

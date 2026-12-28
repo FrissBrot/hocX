@@ -1964,6 +1964,8 @@ class TenantImportService:
             new_row = self._build(ListEntry, row, {
                 "list_definition_id": new_definition_id,
                 "values_json": {key: value for key, value in values.items() if value},
+                # Der Import-Stapel (1.20) gehört zur Quelle und wird nicht übernommen (wie bei Terminen)
+                "import_batch_id": None,
             })
             self.db.add(new_row)
             self.db.flush()

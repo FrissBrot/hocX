@@ -456,9 +456,9 @@ from app.models.billing_entities import BillingItem, ProjectCharge  # noqa: E402
 __all__ += ["BillingItem", "ProjectCharge"]
 
 
-from app.models.import_batch_entities import ImportBatch  # noqa: E402 - Import-Stapel, Migration 2090_event_import_batch
+from app.models.import_batch_entities import ImportBatch, ImportBatchChange  # noqa: E402 - Import-Stapel, Migration 2090_event_import_batch
 
-__all__ += ["ImportBatch"]
+__all__ += ["ImportBatch", "ImportBatchChange"]
 
 
 from app.models.meeting_dispatch_entities import MeetingDispatch, MeetingDispatchRecipient  # noqa: E402 - Versand Einladung/Protokoll, Migration 2270
@@ -467,3 +467,6 @@ __all__ += ["MeetingDispatch", "MeetingDispatchRecipient"]
 from app.models.finance_archive_entities import FinanceArchiveBatch, FinanceArchiveEntry  # noqa: E402 - Finanz-Archiv (1.19 B0), Migration finance_archive
 
 __all__ += ["FinanceArchiveBatch", "FinanceArchiveEntry"]
+from app.models.domain_event_entities import DomainEvent, DomainEventDelivery  # noqa: E402 - Ereignis-Outbox (1.20 K12), Migration 3000
+
+__all__ += ["DomainEvent", "DomainEventDelivery"]

@@ -377,7 +377,14 @@
     "free_import_ocr_busy": "Text recognition is busy. Please try again in a minute.",
     "free_import_pdf_too_many_pages": "The PDF has too many pages (at most {max}).",
     "free_import_image_too_many_rows": "The image has too many rows (at most {max}). Please split it.",
-    "rate_limited": "Too many attempts in a short time. Please try again later."
+    "rate_limited": "Too many attempts in a short time. Please try again later.",
+    "tabular_no_such_sheet": "This sheet does not exist in the file.",
+    "tabular_header_row_invalid": "There is no header in this row. Choose a row with column titles.",
+    "tabular_conversion_pending": "The file is being converted. Please try again in a moment.",
+    "tabular_conversion_failed": "The file could not be converted into a table. Save it as .xlsx or .csv and upload it again.",
+    "tabular_scan_pending": "The file is still being checked for malware. Please try again shortly.",
+    "tabular_scan_blocked": "The file is blocked after the virus check.",
+    "tabular_source_missing": "The file is missing in storage."
   },
   "keyboard": {
     "skipToContent": "Skip to content",

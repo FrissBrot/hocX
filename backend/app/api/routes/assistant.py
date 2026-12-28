@@ -46,6 +46,7 @@ from app.services.audit_service import AuditService
 from app.core.offload import run_coroutine_in_thread
 from app.api.routes.events import EventFreeImportTextRequest
 from app.schemas.event import EventFreeImportAiReplay, EventFreeImportAnalysis
+from app.schemas.list_import import ListFromFilePreview
 
 router = APIRouter()
 audit = AuditService()
@@ -122,7 +123,9 @@ def _status(db: Session, user: CurrentUser) -> dict:
     reason = settings_service.availability_reason(db, user, platform)
     access = settings_service.data_access(db, user, platform) if reason is None else None
     data_available = access is not None and access.reason is None
-    importable = reason is None and settings_service.import_reason(db, user, platform) is None
+    # Ziele der Importe über den Assistenten (Termine, seit 1.20 Mitglieder), je nach Recht der Person
+    targets = settings_service.import_targets(db, user, platform) if reason is None else []
+    importable = bool(targets)
     # Stand des Monatskontingents der Organisation für die Anzeige im Dock («noch x von y Fragen»);
     # nur Zahlen der Organisation, nichts je Person
     quota = None
@@ -136,11 +139,11 @@ def _status(db: Session, user: CurrentUser) -> dict:
             "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
             # Verlauf (1630): wirksame Frist in Tagen (0 = kein Verlauf)
             "history_days": history.retention_days(db, user.current_tenant_id, platform.history_max_days),
-            # Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag, Ziele (heute nur Termine)
+            # Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag, Ziele (Termine, Mitglieder)
             "import_available": importable,
-            "import_targets": ["events"] if importable else [],
+            "import_targets": targets,
             # 1.19 I5: KI-Deutung von Importen möglich (Angebot je Datei in der Antwort der Deutung)
-            "import_ai_available": importable and settings_service.import_ai_reason(db, user, platform) is None}
+            "import_ai_available": importable and settings_service.import_ai_reason(db, user, platform, target=targets[0]) is None}
 
 
 @router.get("/assistant/status")
@@ -309,7 +312,7 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
         # Verlauf (1630): Wahl der Organisation und Obergrenze der Plattform
         "history": {"days": int(row.history_days) if row is not None else 0, "max_days": platform.history_max_days},
         # Importe über den Assistenten (1.19 I4): Schalter der Organisation, Ziele
-        "import": {"enabled": bool(row and row.import_enabled), "targets": ["events"],
+        "import": {"enabled": bool(row and row.import_enabled), "targets": list(settings_service.IMPORT_TARGET_PERMISSIONS),
                    # 1.19 I5: KI-Deutung (Schalter, Grund falls nicht angeboten, Tarif wie eine Datenfrage)
                    "ai_enabled": bool(row and row.import_ai_enabled),
                    "ai_offer_reason": settings_service.import_ai_offer_reason(db, user, platform),
@@ -586,6 +589,131 @@ def _assistant_import_file_body(db: Session, user: CurrentUser, filename: str | 
     except tabular_import.TabularImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
     return _with_ai(db, user, grid, request, filename=filename, answers=parsed_answers)
+
+
+# ── Listen über den Assistenten (1.20 I7, Entscheid E6) ────────────────────────────────────────
+# Tabelle (Upload oder aus «Dateien»), Foto (lokale Texterkennung) oder eingefügter Text → Vorschlag «Neue Liste».
+# Angelegt wird erst mit «Übernehmen» über POST /lists/from-file bzw. /lists/{id}/import, mit dem Recht der Person
+# (Stapel, Audit, Rückgängig). Die KI sieht höchstens das Spaltenprofil (Form A), Listen mit Personenspalten nie.
+
+
+class AssistantListAnalysis(BaseModel):
+    preview: ListFromFilePreview
+    # Foto und Text: die lokal erkannten Zeilen; «Übernehmen» sendet sie als geprüfte Zeilen (``rows``)
+    rows: list[list[str]] | None = None
+    source: Literal["file", "stored_file", "rows"]
+    name: str
+    ai: dict | None = None
+
+
+def _list_analysis_error(exc: Exception) -> HTTPException:
+    from app.core.csv_limits import CsvTooManyRows
+    from app.services.tabular_import import TabularImportError
+
+    if isinstance(exc, CsvTooManyRows):
+        return HTTPException(status_code=400, detail=exc.detail())
+    if isinstance(exc, TabularImportError):
+        return HTTPException(status_code=exc.status_code, detail=exc.detail())
+    return HTTPException(status_code=400, detail={"code": "free_import_unreadable", "message": "unreadable"})
+
+
+def _list_name(filename: str) -> str:
+    """Vorschlag für den Listennamen aus dem Dateinamen (wie ``listNameFromFile`` im Frontend)."""
+    import re
+
+    stem = re.sub(r"\.[^.]+$", "", filename or "")
+    return " ".join(re.sub(r"[_-]+", " ", stem).split())[:200]
+
+
+@router.post("/assistant/import/list/analyze", response_model=AssistantListAnalysis)
+async def assistant_import_list(
+    file: Annotated[UploadFile | None, File()] = None,
+    stored_file_id: Annotated[uuid.UUID | None, Form()] = None,
+    text: Annotated[str, Form(max_length=20_000)] = "",
+    sheet: Annotated[int | None, Form(ge=0, le=19)] = None,
+    header_row: Annotated[int | None, Form(ge=1, le=30)] = None,
+    ai: bool = Form(default=False),
+    ai_ack: bool = Form(default=False),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    return await run_coroutine_in_thread(_assistant_import_list_impl, file=file, stored_file_id=stored_file_id, text=text, sheet=sheet,
+                                         header_row=header_row, ai=ai, ai_ack=ai_ack, db=db, user=user)
+
+
+async def _assistant_import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    file: UploadFile | None, stored_file_id: uuid.UUID | None, text: str, sheet: int | None, header_row: int | None, ai: bool,
+    ai_ack: bool, db: Session, user: CurrentUser,
+) -> AssistantListAnalysis:
+    """Vorschlag «Neue Liste» im Dock: lokal gedeutet (Spaltentypen wie «Neue Liste aus Datei»), auf Wunsch mit KI nur
+    über das Spaltenprofil. Schreibt nichts, speichert nichts; höchstens 10 Dateien je Stunde und Person."""
+    from app.api.routes import lists as list_routes
+    from app.assistant import import_ai, list_import_ai
+    from app.core.rate_limit import enforce_rate_limit
+    from app.schemas.list_import import ListFromFileSpec
+    from app.services import event_image_import, list_from_file_service, list_import_source, tabular_import
+
+    _require_import(db, user)
+    given = sum((file is not None, stored_file_id is not None, bool(text.strip())))
+    if given != 1:
+        raise HTTPException(status_code=400, detail={"code": "list_import_source_invalid", "message": "Genau eine Quelle"})
+    request = import_ai.Request(run=ai is True, acknowledged=ai_ack is True)
+    tabular_import.prepare_import(db, user)
+    if import_ai.runnable(db, user, request):
+        request.file_limit_pending = True
+    elif file is not None or stored_file_id is not None:
+        enforce_rate_limit(f"assistant-import:{user.user_id}", limit=IMPORT_FILES_PER_HOUR, period_seconds=3600, fail_open=True)
+    rows: list[list[str]] | None = None
+    stored = None
+    try:
+        if stored_file_id is not None:
+            data, name, stored = list_import_source.read_stored(db, user, stored_file_id)
+            reading = tabular_import.read_tabular(data, name, sheet=sheet, header_row=header_row, fallback_encoding="cp1252")
+            source, display = "stored_file", stored.stored_file.original_name
+        elif file is not None:
+            raw_bytes = await tabular_import.read_upload_limited(file, event_image_import.MAX_IMAGE_BYTES)
+            if raw_bytes is None:
+                raise HTTPException(status_code=413, detail={"code": "free_import_image_too_large", "message": "too large",
+                                                             "params": {"max_mb": event_image_import.MAX_IMAGE_BYTES // 1024 // 1024}})
+            display = file.filename or ""
+            if event_image_import.is_image_or_pdf(raw_bytes, file.filename):
+                # Texterkennung lokal: gemeinsame Grenze mit dem Bild-Import der Terminseite; das Bild geht nie hinaus
+                from app.api.routes.events import IMAGE_RATE_LIMIT, IMAGE_RATE_PERIOD_SECONDS
+
+                enforce_rate_limit(f"event-image-import:{user.user_id}", limit=IMAGE_RATE_LIMIT, period_seconds=IMAGE_RATE_PERIOD_SECONDS,
+                                   fail_open=True)
+                try:
+                    image = event_image_import.read(raw_bytes, file.filename)
+                except event_image_import.ImageImportError as exc:
+                    raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
+                rows = [[str(cell) for cell in row] for row in image.layout.grid]
+                reading = tabular_import.read_grid(rows, header_row=header_row)
+                source = "rows"
+            else:
+                if len(raw_bytes) > tabular_import.MAX_TABULAR_IMPORT_BYTES:
+                    max_mb = tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024
+                    raise HTTPException(status_code=413, detail={"code": "tabular_too_large", "message": "too large", "params": {"max_mb": max_mb}})
+                reading = tabular_import.read_tabular(raw_bytes, file.filename, sheet=sheet, header_row=header_row, fallback_encoding="cp1252")
+                source = "file"
+        else:
+            rows = tabular_import._csv_rows(text)
+            reading = tabular_import.read_grid(rows, header_row=header_row)
+            source, display = "rows", ""
+        level = list_import_source.new_list_level(stored)
+        preview = list_from_file_service.preview(db, reading.table, ListFromFileSpec(), scope=list_routes._import_scope(user), classification=level)
+    except HTTPException:
+        import_ai.count_file(user, request)
+        raise
+    except ValueError as exc:
+        import_ai.count_file(user, request)
+        raise _list_analysis_error(exc) from exc
+    wrapped = list_routes._Source(reading=reading, stored=stored, kind=source)
+    preview = preview.model_copy(update={"preview": list_routes._with_source(db, user, preview.preview, wrapped)})
+    columns = [column.model_dump() for column in preview.columns]
+    header_known = header_row is not None or not any(note["code"] == "header_skipped" for note in reading.notes)
+    ai_info = list_import_ai.augment(db, user, reading.table, columns, request, level=stored.level if stored is not None else 1,
+                                     header_known=header_known)
+    return AssistantListAnalysis(preview=preview, rows=rows, source=source, name=_list_name(display), ai=ai_info)
 
 
 @router.put("/assistant/tenant/history")

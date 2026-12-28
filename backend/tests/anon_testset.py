@@ -164,3 +164,33 @@ IMPORT_CASES: list[tuple[str, list[str], list[str]]] = [
     ("Waldtag mit Martin Bach am Bach, 10 Uhr", ["Martin Bach"], ["am Bach", "Waldtag", "10 Uhr"]),
     ("Kontakt Vorstand, Generalversammlung 3.2.2027", [], ["Kontakt Vorstand", "Generalversammlung", "3.2.2027"]),
 ]
+
+# 1.20 I8: Spaltentitel von Mitgliederlisten (``member_import_ai.member_title``, Form A - nur Titel und Form der Werte,
+# nie Inhalte). Bekannte Spaltenwörter bleiben; Titel mit Namen (bekannt oder in Namensform), Kontaktdaten,
+# Kennnummern oder Ziffern gehen nicht hinaus.
+MEMBER_HEADER_CASES: list[tuple[str, list[str], list[str]]] = [
+    ("Vorname", [], ["Vorname"]),
+    ("Nachname", [], ["Nachname"]),
+    ("Pfadiname", [], ["Pfadiname"]),
+    ("Geburtsdatum", [], ["Geburtsdatum"]),
+    ("Mitglied seit", [], ["Mitglied seit"]),
+    ("PLZ", [], ["PLZ"]),
+    ("Natel", [], ["Natel"]),
+    ("Erziehungsberechtigt", [], ["Erziehungsberechtigt"]),
+    ("Bemerkungen", [], ["Bemerkungen"]),
+    ("Prénom", [], ["Prénom"]),
+    ("Kontakt Lea Wald", ["Lea Wald"], []),
+    ("Eltern von Martin Bach", ["Martin Bach"], []),
+    ("Beat Keller", ["Beat Keller"], []),
+    ("Lea Gast", ["Lea Gast"], []),
+    ("anna.muster@example.org", ["anna.muster@example.org"], []),
+    ("Notfall 079 123 45 67", ["079 123 45 67"], []),
+    ("AHV 756.1234.5678.97", ["756.1234.5678.97"], []),
+    ("Geb. 14.03.2011", ["14.03.2011"], []),
+    ("Leitung: Ueli Gisler", ["Ueli Gisler"], []),
+    # Anwesenheitsmatrix mit Vornamen als Spalten: unbekannte Einzelwörter mit grossem Anfang gehen nicht hinaus
+    ("Anna", ["Anna"], []),
+    ("Chiara", ["Chiara"], []),
+    ("Muster", ["Muster"], []),
+    ("Stufe", [], ["Stufe"]),
+]

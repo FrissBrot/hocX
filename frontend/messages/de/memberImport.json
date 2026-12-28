@@ -1,0 +1,135 @@
+{
+  "proposal": {
+    "title": "Importvorschlag: Mitglieder",
+    "withAi": "Mit KI gedeutet",
+    "local": "Ohne KI gedeutet",
+    "tiles": {
+      "recognized": "Zeilen",
+      "new": "neu",
+      "update": "aktualisieren",
+      "check": "prüfen"
+    },
+    "assumptions": "Annahmen",
+    "column": "Spalte ‹{header}› = {field}",
+    "columnAi": "Spalte ‹{header}› = {field} (KI)",
+    "contactIgnored": "{count, plural, one {# Kontaktspalte} other {# Kontaktspalten}} ohne Recht «Kontaktdaten» und zweiten Faktor nicht übernommen",
+    "errors": "{count, plural, one {# Zeile mit Fehler} other {# Zeilen mit Fehlern}} – wird ausgelassen",
+    "none": "Ich erkenne keine Personen. Hat die Tabelle eine Kopfzeile mit Namen?",
+    "nothingCreated": "Noch nichts angelegt oder geändert.",
+    "used": "Übernommen.",
+    "discarded": "Verworfen.",
+    "discard": "Verwerfen",
+    "open": "Vorschau öffnen"
+  },
+  "fields": {
+    "display_name": "Name",
+    "first_name": "Vorname",
+    "last_name": "Nachname",
+    "nickname": "Übername",
+    "email": "E-Mail",
+    "joined_at": "Eintritt",
+    "birthdate": "Geburtsdatum",
+    "phone_mobile": "Telefon",
+    "street": "Strasse",
+    "zip": "PLZ",
+    "town": "Ort",
+    "address_extra": "Adresszusatz",
+    "country": "Land"
+  },
+  "status": {
+    "new": "neu",
+    "update": "aktualisieren",
+    "unchanged": "unverändert",
+    "unclear": "unklar",
+    "similar": "ähnlich",
+    "file_duplicate": "doppelt in der Datei",
+    "error": "Fehler"
+  },
+  "actions": {
+    "create": "Neu anlegen",
+    "update": "Aktualisieren",
+    "skip": "Auslassen"
+  },
+  "preview": {
+    "title": "Vorschau: Mitglieder",
+    "empty": "(leer)",
+    "noName": "Ohne Namen",
+    "row": "Zeile {row}",
+    "matched": "passt zu {name}",
+    "duplicateOf": "Steht schon in Zeile {row}.",
+    "unclearHint": "Mehrere Personen passen, oder E-Mail und Name passen nicht zusammen. hocX rät nicht – wähle selbst.",
+    "similarHint": "Eine Person mit sehr ähnlichem Namen gibt es schon. Ist es dieselbe?",
+    "decision": "Was soll geschehen?",
+    "matchWith": "Mit {name} abgleichen {detail}",
+    "managed": "Verwaltet über {source}: {fields} bleiben unverändert.",
+    "columns": "Spalten ({count} zugeordnet)",
+    "notMapped": "Nicht übernehmen",
+    "contactIgnored": "Adresse, Telefon und Geburtsdatum übernimmt hocX nur mit dem Recht «Kontaktdaten» und angemeldet mit zweitem Faktor.",
+    "showUnchanged": "Unveränderte zeigen ({count})",
+    "summary": "{create} neu, {update} aktualisieren, {skip} auslassen",
+    "back": "Zurück",
+    "importing": "Wird übernommen …",
+    "import": "{count, plural, one {# Person übernehmen} other {# Personen übernehmen}}"
+  },
+  "errors": {
+    "nameMissing": "Name fehlt.",
+    "joinedAtInvalid": "Eintritt ist kein gültiges Datum.",
+    "valueInvalid": "Ein Wert ist ungültig (z. B. Telefon, PLZ oder Geburtsdatum).",
+    "valueTooLong": "Ein Wert ist zu lang.",
+    "emailInvalid": "E-Mail-Adresse ist ungültig.",
+    "invalidCharacters": "Die Zeile enthält ungültige Zeichen.",
+    "tableOnly": "Mitglieder übernimmt hocX nur aus Tabellen (Excel oder CSV), nie aus Fotos oder PDFs.",
+    "failed": "Die Mitgliederliste konnte nicht gelesen werden."
+  },
+  "confirm": {
+    "title": "Mitglieder übernehmen?",
+    "message": "{create} Personen neu anlegen, {update} aktualisieren. {skip} Zeilen werden ausgelassen ({errors} mit Fehlern). Rückgängig ist 30 Tage möglich.",
+    "action": "Übernehmen"
+  },
+  "result": {
+    "title": "{created} angelegt, {updated} aktualisiert",
+    "skipped": "{count, plural, one {# Zeile ausgelassen} other {# Zeilen ausgelassen}}",
+    "undone": "Rückgängig gemacht: {deleted} gelöscht, {restored} zurückgesetzt{kept, plural, =0 {} other {, # bleiben}}.",
+    "showAll": "Personen anzeigen",
+    "undo": "Rückgängig"
+  },
+  "undo": {
+    "title": "Mitglieder-Import rückgängig machen?",
+    "action": "Rückgängig machen",
+    "deletes": "{count, plural, =0 {Keine neue Person wird gelöscht.} one {# neue Person wird gelöscht.} other {# neue Personen werden gelöscht.}}",
+    "restores": "{count, plural, =0 {} one {Bei # Person kommen die alten Werte zurück.} other {Bei # Personen kommen die alten Werte zurück.}}",
+    "kept": "{count, plural, one {# Eintrag bleibt:} other {# Einträge bleiben:}}",
+    "reason": {
+      "changed": "seither geändert",
+      "linked": "verknüpft",
+      "login": "hat ein Login",
+      "managed": "verwaltet über MiData, jubla.db oder cevi.db",
+      "rights": "Recht «Kontaktdaten» fehlt"
+    }
+  },
+  "batches": {
+    "button": "Importe",
+    "title": "Mitglieder-Importe",
+    "intro": "Importe über den Assistenten lassen sich 30 Tage rückgängig machen. Gelöscht werden nur neu angelegte Personen, die seither unverändert und nicht verknüpft sind; geänderte Felder bekommen den alten Wert zurück.",
+    "empty": "Noch keine Mitglieder-Importe.",
+    "loadFailed": "Importe konnten nicht geladen werden.",
+    "date": "Datum",
+    "by": "Von",
+    "counts": "Ergebnis",
+    "countsValue": "{created} neu, {updated} aktualisiert",
+    "statusLabel": "Status",
+    "status": {
+      "active": "rückgängig bis {date}",
+      "undone": "rückgängig gemacht",
+      "expired": "abgelaufen"
+    },
+    "undo": "Rückgängig",
+    "undone": "Rückgängig gemacht: {deleted} gelöscht, {restored} zurückgesetzt.",
+    "undoFailed": "Rückgängig ist nicht gelungen."
+  },
+  "dock": {
+    "localNote": "hocX liest die Tabelle hier, ohne KI und ohne dein Kontingent. Angelegt oder geändert wird erst nach deiner Bestätigung.",
+    "message": "{name} (Mitglieder)",
+    "reading": "Mitgliederliste wird gelesen …"
+  }
+}
