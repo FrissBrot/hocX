@@ -86,7 +86,7 @@ def test_db_defaults_are_swiss_day(db):
 def test_no_utc_calendar_day_in_database_objects(db):
     """Keine Funktion/Ansicht/Vorgabe im Schema public rechnet mit ``current_date`` (UTC der Datenbank).
 
-    Statt dessen ``(now() AT TIME ZONE 'Europe/Zurich')::date`` (Migration 2420)."""
+    Statt dessen ``(now() AT TIME ZONE 'Europe/Zurich')::date`` (Migration 2430)."""
     functions = db.execute(text(
         "SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
         "WHERE n.nspname = 'public' AND p.prokind = 'f' AND p.prosrc ~* '\\mcurrent_date\\M'")).scalars().all()

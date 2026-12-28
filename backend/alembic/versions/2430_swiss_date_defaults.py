@@ -9,15 +9,15 @@ Mitglieds-/Partnerlöschung wichen um einen Tag von der Oberfläche ab. Diese Mi
 Schema ``public``, die es noch verwenden (Funktionsrumpf bzw. Ansichtsdefinition werden aus der Datenbank gelesen und
 unverändert bis auf diesen Ausdruck neu gesetzt; Rechte und Eigentümer bleiben). Keine Datenänderung.
 
-Revision ID: 2420_swiss_date_defaults
-Revises: 2410_billing_function_grants
+Revision ID: 2430_swiss_date_defaults
+Revises: 2420_assistant_my_time
 Create Date: 2026-12-28
 """
 
 from alembic import op
 
-revision = "2420_swiss_date_defaults"
-down_revision = "2410_billing_function_grants"
+revision = "2430_swiss_date_defaults"
+down_revision = "2420_assistant_my_time"
 branch_labels = None
 depends_on = None
 

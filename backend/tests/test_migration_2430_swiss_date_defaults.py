@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 2420_swiss_date_defaults.
+"""Deploy-naher Migrationstest für 2430_swiss_date_defaults.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1950_invoice_editor_v2),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.18.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1950_invoice_editor_v2"
-REVISION = "2420_swiss_date_defaults"
+REVISION = "2430_swiss_date_defaults"
 
 
 def _seed(engine) -> dict:
@@ -46,7 +46,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m2420") as (url, engine):
+    with deploy_db("m2430") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
