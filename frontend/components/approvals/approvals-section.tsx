@@ -3,6 +3,7 @@
 import "@/app/styles/approvals.css";
 import "@/app/styles/editor-popups.css";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -142,7 +143,7 @@ function DecideTable({ tasks, locale, onOpen }: { tasks: ApprovalTask[]; locale:
             {task.source === "approval" ? (
               <button type="button" className="button-secondary" onClick={() => onOpen(task.id)}>{t("review")}</button>
             ) : task.href ? (
-              <Link className="button-secondary" href={task.href}>{t("openModule")}</Link>
+              <Link className="button-secondary" href={task.href as Route}>{t("openModule")}</Link>
             ) : null}
           </td>
         </tr>
