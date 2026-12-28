@@ -129,3 +129,34 @@ def test_entries_bound_to_person_encrypted_and_filtered_by_area():
     assert len(client.get(history._memory_key(tenant_id, user_id))) <= history.MEMORY_MAX_BYTES
     for person in (user_id, other):
         history.memory_forget(tenant_id, person)
+
+
+def test_pair_from_tool_without_objects_drops_when_area_is_withdrawn(db, areas, fake_provider):  # noqa: F811
+    """Werkzeuge ohne Objekte (Zahlen wie todo_stats, Finanzen, Personen) - das Paar hängt an den
+    Bereichen der benutzten Werkzeuge (wie ``still_visible`` im Verlauf); nach Entzug des Bereichs geht es nicht mehr mit."""
+    import json
+    import re
+
+    from app.assistant import service, settings_service
+    from tests.test_assistant_a2 import ROUTER_DATA, _final, _tool_text
+
+    tenant, anna = areas["tenant"], areas["anna"]
+    _ready(db, tenant, anna)
+    user = _user(db, anna)
+    history.memory_forget(tenant.id, anna.id)
+
+    def answer(request):
+        card = re.search(r'"zahlen": \{"kennung": "(z\d+)"', _tool_text(request))
+        return _final(f"Offen sind {{{card.group(1)}.offen}} Pendenzen.", card=card.group(1))
+
+    fake_provider.replies = {"einordnung": [json.dumps({**ROUTER_DATA, "group": "todos"})]}
+    fake_provider.tool_replies = [[("todo_stats", {})], answer]
+    first = service.ask(db, user, question="Wie viele Pendenzen sind offen?", area="todos", locale="de")
+    assert first.kind == "data_answer", first
+    # Die Organisation nimmt «Pendenzen» aus den Datenfragen
+    settings_service.set_tenant_data(db, tenant.id, enabled=True, areas=["events"], confidential=False, actor_user_id=anna.id)
+    db.flush()
+    context = history.memory_context(tenant.id, anna.id, include_confidential=False,
+                                     areas=frozenset(settings_service.data_access(db, user).areas) | frozenset({"help"}))
+    assert context.pairs == []
+    history.memory_forget(tenant.id, anna.id)

@@ -415,7 +415,8 @@ def _apply_amounts(db: Session, invoice: SupplierInvoice, book: FinanceBook, on_
 def create_draft(db: Session, *, tenant_id: int, book_id: int, actor_user_id: int, data: DraftInput) -> SupplierInvoice:
     book = _book(db, tenant_id, book_id)
     invoice = SupplierInvoice(tenant_id=tenant_id, book_id=book_id, status="draft", created_by=actor_user_id,
-                              updated_by=actor_user_id, partner_id=None, reference_type="NON")
+                              updated_by=actor_user_id, partner_id=None, reference_type="NON",
+                              draft_editor_ids=[actor_user_id])
     _apply_header(db, invoice, data)
     db.add(invoice)
     db.flush()
@@ -437,8 +438,17 @@ def update_draft(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, d
     invoice.lock_version += 1
     invoice.updated_by = actor_user_id
     invoice.updated_at = _now()
+    _note_draft_editor(invoice, actor_user_id)
     db.flush()
     return invoice
+
+
+def _note_draft_editor(invoice: SupplierInvoice, actor_user_id: int) -> None:
+    """Bearbeitende Person beim Entwurf festhalten (Spalte ``draft_editor_ids``, Vier-Augen); neue Liste zuweisen, damit
+    SQLAlchemy die Änderung am Array erkennt."""
+    editors = list(invoice.draft_editor_ids or [])
+    if actor_user_id not in editors:
+        invoice.draft_editor_ids = [*editors, actor_user_id]
 
 
 def delete_draft(db: Session, invoice: SupplierInvoice) -> list[int]:
@@ -657,6 +667,21 @@ def _input_vat_account(db: Session, invoice: SupplierInvoice) -> LedgerAccount:
     return account
 
 
+def draft_editors(db: Session, invoice: SupplierInvoice) -> set[int]:
+    """Personen, die den Entwurf angelegt oder bearbeitet haben: die Spalte ``draft_editor_ids`` (bei der Rechnung, ohne
+    Aufbewahrungsfrist) plus zusätzlich das Audit der Routen ``finance_supplier_invoice.created`` / ``.updated``.
+    ``capture`` überschreibt ``updated_by``; die Bearbeitung des Entwurfs (Zahlungsangaben, Referenz, Betrag) darf die
+    Vier-Augen-Freigabe trotzdem nicht selbst geben."""
+    from sqlalchemy import text as sql
+
+    rows = db.execute(sql(
+        "SELECT DISTINCT actor_user_id FROM audit_log WHERE tenant_id = :t AND entity_type = 'supplier_invoice' "
+        "AND entity_id = :i AND action IN ('finance_supplier_invoice.created', 'finance_supplier_invoice.updated') "
+        "AND actor_user_id IS NOT NULL"
+    ), {"t": invoice.tenant_id, "i": invoice.id}).scalars()
+    return {int(r) for r in rows} | {int(u) for u in (invoice.draft_editor_ids or [])}
+
+
 def approve(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> SupplierInvoice:
     """Freigabe (Vier-Augen): nur erfasste, offene Rechnungen, nie durch die erfassende Person."""
     invoice = lock_row(db, invoice)
@@ -664,8 +689,9 @@ def approve(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
         raise SupplierInvoiceError("Nur offene Rechnungen lassen sich freigeben.", code="not_open")
     if invoice.approved_at is not None:
         raise SupplierInvoiceError("Die Rechnung ist schon freigegeben.", code="already_approved")
-    if actor_user_id in {invoice.captured_by, invoice.created_by} - {None}:
-        # weder wer erfasst noch wer den Entwurf (samt Zahlungsangaben) angelegt hat
+    if actor_user_id in {invoice.captured_by, invoice.created_by, invoice.updated_by} - {None} \
+            or actor_user_id in draft_editors(db, invoice):
+        # weder wer erfasst noch wer den Entwurf (samt Zahlungsangaben) angelegt oder bearbeitet hat
         raise SupplierInvoiceError("Vier-Augen: Eine andere Person muss freigeben.", code="four_eyes_self")
     invoice.approved_at = _now()
     invoice.approved_by = actor_user_id

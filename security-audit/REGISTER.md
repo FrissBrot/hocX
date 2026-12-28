@@ -304,6 +304,13 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 |---|---|---|---|---|
 | MD-01 | P2 | Protokoll-PDF als Mail-Anhang ist ein unverschlüsselter Export mit Personendaten (SECURITY-RULES 4.4): nur abgeschlossene Protokolle bis «intern», nur an Personen der Organisation mit Leserecht auf Protokoll und PDF (beim Versand je Person neu geprüft, Empfänger nur serverseitig), eine Mail je Person, Grösse ≤ Mail-Grenze, sonst Link; vertraulich nie Anhang und ohne Traktandentitel; ohne Inhalt auditiert (`protocol.mail_exported`) | umgesetzt (1.19) | `backend/app/services/meeting_dispatch_service.py` (`final_pdf`, `protocol_candidates`), `backend/app/notifications/meetings.py` (`items_for`), `SECURITY-RULES.md` 4.4; Tests `backend/tests/test_meeting_dispatch.py` |
 
+## Sicherheits-Härtung 1.19 (Nachtlauf und Review)
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| H119-01 | – | KI-Assistent: Vertraulichkeitsstufe abgeleiteter Einträge und Bereichsbindung bei Folgefragen | umgesetzt (1.19) | `backend/tests/test_assistant_submission_todo_level.py`, `backend/tests/test_assistant_short_memory.py` |
+| H119-02 | – | Lieferantenrechnungen: Vier-Augen-Prinzip stützt sich auf die Bearbeitenden bei der Rechnung | umgesetzt (1.19) | `backend/alembic/versions/2440_supplier_draft_editors.py`, `backend/tests/test_supplier_invoice_four_eyes_editors.py` |
+
 ## Nachtlauf- und Review-Funde 1.17
 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
