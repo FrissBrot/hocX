@@ -11,7 +11,9 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
-import { LIST_IMPORT_KEY_TYPES, ListImportPreview, ListImportResult } from "@/lib/lists/list-import";
+import {
+  appendSource, LIST_IMPORT_KEY_TYPES, ListImportPreview, ListImportResult, ListImportSource, NO_READING_CHOICE, ReadingChoice, sourceName,
+} from "@/lib/lists/list-import";
 import type { EventSummary, ParticipantSummary, StructuredListDefinition } from "@/types/api";
 
 /**
@@ -19,6 +21,10 @@ import type { EventSummary, ParticipantSummary, StructuredListDefinition } from 
  * Vorschau mit Auflösung je Zelle (Personen, Termine), mehrdeutige oder nicht gefundene Werte in der
  * Vorschau wählen, optional Personen anlegen oder bestehende Einträge über eine Schlüsselspalte
  * aktualisieren. Lazy aus list-manager.tsx geladen (Bundle der Listen-Seite bleibt gleich).
+ *
+ * 1.20: «Einträge ergänzen» aus «Dateien» bzw. dem Assistenten - `initialSource` (abgelegte Datei oder erkannte
+ * Zeilen) mit Blatt und Kopfzeile aus «Neue Liste aus Datei». Der Dialog arbeitet intern mit einem Platzhalter-File;
+ * an das Backend geht stattdessen die Quelle (`stored_file_id` bzw. `rows`).
  */
 
 type ImportOptions = Record<string, unknown>;
@@ -31,6 +37,10 @@ export function ListImportDialog({
   availableParticipants,
   availableEvents,
   onImported,
+  initialSource = null,
+  initialChoice = NO_READING_CHOICE,
+  origin = "dialog",
+  onUndo,
 }: {
   open: boolean;
   onClose: () => void;
@@ -38,6 +48,11 @@ export function ListImportDialog({
   availableParticipants: ParticipantSummary[];
   availableEvents: EventSummary[];
   onImported: (result: ListImportResult) => void;
+  initialSource?: ListImportSource | null;
+  initialChoice?: ReadingChoice;
+  origin?: "dialog" | "assistant";
+  /** 1.20 (T6): «Rückgängig» im Toast nach dem Import (öffnet die Rückfrage mit Vorschau). */
+  onUndo?: (batchId: string) => void;
 }) {
   const t = useTranslations("lists");
   const showToast = useToast();
@@ -58,9 +73,16 @@ export function ListImportDialog({
     columns, choices, setChoices, createPeople, availableParticipants, availableEvents,
   });
 
+  // Platzhalter für eine Quelle ohne Gerätedatei (ColumnMappingModal kennt nur File)
+  const placeholder = useMemo(
+    () => (initialSource ? (initialSource.kind === "upload" ? initialSource.file : new File([], sourceName(initialSource) || "rows.csv")) : null),
+    [initialSource]
+  );
+
   function body(file: File, columnMap: MaybeMap, options: ImportOptions): FormData {
     const data = new FormData();
-    data.append("file", file);
+    if (initialSource && file === placeholder) appendSource(data, initialSource, initialChoice);
+    else data.append("file", file);
     if (columnMap) data.append("column_map", JSON.stringify(columnMap));
     data.append("options", JSON.stringify(options));
     return data;
@@ -84,10 +106,17 @@ export function ListImportDialog({
     try {
       const result = await browserApiFetch<ListImportResult>(`/api/lists/${definition.id}/import`, {
         method: "POST",
-        body: body(file, columnMap, { choices, create_missing_people: createPeople, key_column: activeKey }),
+        body: (() => {
+          const data = body(file, columnMap, { choices, create_missing_people: createPeople, key_column: activeKey });
+          data.append("origin", origin);
+          return data;
+        })(),
         timeoutMs: LONG_RUNNING_TIMEOUT_MS,
       });
-      showToast(t("import.toasts.done", { created: result.created, updated: result.updated, people: result.people_created }), "success");
+      const batchId = result.batch_id;
+      const message = t("import.toasts.done", { created: result.created, updated: result.updated, people: result.people_created });
+      if (batchId && onUndo && result.created > 0) showToast(message, "success", { action: { label: t("import.undo"), onClick: () => onUndo(batchId) } });
+      else showToast(message, "success");
       if (result.skipped || result.invalid) {
         showToast(t("import.toasts.issues", { skipped: result.skipped ?? 0, invalid: result.invalid ?? 0 }), "info");
       }
@@ -120,6 +149,7 @@ export function ListImportDialog({
     <ColumnMappingModal<string, ListImportPreview>
       open={open}
       onClose={onClose}
+      initialFile={placeholder}
       title={t("import.title", { name: definition.name })}
       description={t("import.description")}
       targets={targets}

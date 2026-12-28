@@ -29,6 +29,8 @@ export const GLOBAL_NAMESPACES = [
   // Benachrichtigungen (1.11): Glocke in der Kopfzeile jeder Seite
   "inbox",
   "maintenance",
+  // Mitglieder über den Assistenten (1.20 I8): Vorschlag und Vorschau im Dock auf jeder Seite, Importe der Personenseite
+  "memberImport",
   "mobile",
   "nav",
   "overload",
@@ -98,7 +100,8 @@ export const AREA_NAMESPACES = {
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
   elements: ["documentStudio", "files", "photos", "protocols", "sharedLinks", "submissionAssignments", "templates", "uploads"],
   // importFormat: «Beispiel anzeigen» im Tabellen-Import (components/import/import-format-example.tsx)
-  events: ["connections", "documentStudio", "events", "files", "importFormat", "meetingDispatch"],
+  // todoTakeover: «Pendenzen aus früherem Termin übernehmen» im Termin-Dialog (1.20)
+  events: ["connections", "documentStudio", "events", "files", "importFormat", "meetingDispatch", "todoTakeover"],
   // Termine › Aktivitäten (app/events/activities, 1.12): Liste aus dem Fotobereich
   eventActivities: ["connections", "documentStudio", "events", "files", "photos", "sharedLinks", "uploads"],
   files: ["files", "sharedLinks", "uploads"],
@@ -108,7 +111,7 @@ export const AREA_NAMESPACES = {
   fileImport: ["fileImport", "files", "sharedLinks"],
   finances: ["documentStudio", "files", "finances"],
   // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
-  lists: ["documentStudio", "files", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
+  lists: ["documentStudio", "events", "files", "importFormat", "lists", "listsCircles", "listsFromFile", "protocols"],
   // contactDetails: Karte «Kontaktdaten» der Personenseite (1.17)
   participants: ["contactDetails", "files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
@@ -129,6 +132,8 @@ export const AREA_NAMESPACES = {
     "protocols",
     "submissionAssignments",
     "templates",
+    // Termin-Dialog (Übernahme, 1.20) und «Übernommen aus …» im Pendenz-Popup
+    "todoTakeover",
     "todos",
   ],
   // Mein Profil › Einrichtung (app/profile/setup): persönliche Schritte (1.11)
@@ -147,9 +152,10 @@ export const AREA_NAMESPACES = {
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "eventReminders", "finances", "protocols", "submissionAssignments", "templates"],
   tenantSettings: ["claudeAccess", "cycles", "documents", "eventReminders", "files", "finances", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "time", "users"],
-  todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
+  // todoTakeover: «Übernommen aus …» im Pendenz-Popup (1.20)
+  todos: ["connections", "documentStudio", "finances", "protocols", "todoTakeover", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
-  myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
+  myTasks: ["connections", "documentStudio", "finances", "protocols", "todoTakeover", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
   myInvoices: ["finances"],
   // Zeiterfassung (1.19 P7, app/time): «Meine Zeit», Freigaben, Auswertung. Der Reiter «Zeit» der Projektakte

@@ -1142,6 +1142,8 @@ class TenantCloneService:
             new_row = _copy_row(row, {
                 "list_definition_id": new_definition_id,
                 "values_json": {key: value for key, value in values.items() if value},
+                # Der Import-Stapel (1.20) gehört zur Quelle und wird nicht übernommen (wie bei Terminen)
+                "import_batch_id": None,
             })
             db.add(new_row)
             db.flush()
@@ -1612,7 +1614,7 @@ class TenantCloneService:
                 # Regel des Quellmandanten - todo_fine_transfer.clone trägt die neue nach
                 "fine_rule_id": None,
                 "parent_id": collective_parents.get(row.parent_id) if row.parent_id is not None else None,
-                # Todo-Übernahme (1.20, Migration 3010): Termine abbilden, frühere Pendenz erst danach
+                # Todo-Übernahme (1.20, Migration 3030): Termine abbilden, frühere Pendenz erst danach
                 "takeover_event_id": event_map.get(row.takeover_event_id) if row.takeover_event_id else None,
                 "takeover_source_event_id": event_map.get(row.takeover_source_event_id) if row.takeover_source_event_id else None,
                 "takeover_source_todo_id": None,

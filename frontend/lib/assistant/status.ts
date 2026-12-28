@@ -28,7 +28,7 @@ export type AssistantStatus = {
   history_days?: number;
   /** Monatskontingent der Organisation (nur Zahlen; null ohne Zugang). */
   quota?: AssistantQuota | null;
-  /** Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag; Ziele (heute nur Termine). */
+  /** Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag; Ziele «events», seit 1.20 «members». */
   import_available?: boolean;
   import_targets?: string[];
   /** 1.19 I5: KI-Deutung von Importen für diese Person möglich (Angebot je Datei in der Deutung). */

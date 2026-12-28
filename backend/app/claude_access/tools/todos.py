@@ -107,7 +107,7 @@ def _item(row, masker, words: list[str] | None = None, submissions: dict[int, tu
         **({"abgabe": submission} if submission else {}),
         # 1.20: aus einem früheren Termin übernommen (nur wenn die Verbindung den Termin zeigt)
         **({"uebernommen_aus": {"termin": text(takeover[0]), "datum": takeover[1].isoformat()}}
-           if (takeover := (takeovers or {}).get(todo.id)) else {}),
+           if (takeover := (takeovers or {}).get(getattr(todo, "id", None))) else {}),
         # Mit Textsuche: Auszug aus der Beschreibung, falls vorhanden (maskiert, dann gekürzt)
         **({"beschreibung": excerpt(todo.notes, words, masker=masker)} if words and todo.notes else {}),
         # Strukturierte Namen: mit Maskierung über die Personen-IDs als stabile Platzhalter («Person 1»,

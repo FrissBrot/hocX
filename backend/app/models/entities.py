@@ -530,6 +530,8 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
         CheckConstraint("nickname IS NULL OR char_length(nickname) BETWEEN 1 AND 60", name="ck_app_user_nickname"),
         UniqueConstraint("tenant_id", "id", name="uq_app_user_tenant_id"),
         Index("idx_app_user_email", "email"),
+        # Mitglieder-Import (1.20 I8, Migration 3000): mandantengleich, beim Löschen des Stapels NULL
+        ForeignKeyConstraint(["tenant_id", "import_batch_id"], ["import_batch.tenant_id", "import_batch.id"], name="fk_app_user_import_batch"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -576,6 +578,8 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     fine_tariff_group_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("fine_tariff_group.id", ondelete="SET NULL"))
     # Personen ohne Login bekommen E-Mails nur, wenn ein Admin das einschaltet (Migration 0170).
     notify_without_login: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Über einen Mitglieder-Import angelegt (1.20 I8): Stapel für «Rückgängig» (30 Tage)
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger)
     # Leak-Prüfung beim Login (Migration 0219, app/auth_security/breach.py): nur Zeitpunkte, nie
     # Hash/SHA-1/Präfix. password_breached_at gesetzt = Login nur mit zweitem Faktor/E-Mail-Code.
     password_breached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -1149,6 +1153,10 @@ class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
         # P6 (1.18): je Verbindung und Rollentyp genau ein Eintrag je Liste (Rollen → Funktion).
         Index("uq_list_entry_source_key", "list_definition_id", "source_key", unique=True,
               postgresql_where=text("source_key IS NOT NULL")),
+        # Import-Stapel (1.20, Migration 3020): nur ein Stapel derselben Liste
+        ForeignKeyConstraint(["import_batch_id", "list_definition_id"], ["import_batch.id", "import_batch.list_definition_id"],
+                             name="fk_list_entry_import_batch"),
+        Index("idx_list_entry_import_batch", "import_batch_id", postgresql_where=text("import_batch_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1169,6 +1177,8 @@ class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
     source: Mapped[str | None] = mapped_column(Text)
     # Stabiler Schlüssel der Quelle, z. B. "<connection_id>:<role_type>" (eindeutig je Liste).
     source_key: Mapped[str | None] = mapped_column(Text)
+    # Import-Stapel (1.20, T6): «Rückgängig» löscht angelegte, seither unveränderte Einträge des Stapels
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class ListAssignment(Base):
@@ -2342,7 +2352,7 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     due_is_own: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
-    # Übernahme aus einem früheren Termin (1.20, Migration 3010, services/todo_takeover_service.py):
+    # Übernahme aus einem früheren Termin (1.20, Migration 3030, services/todo_takeover_service.py):
     # Termin, in den übernommen wurde (Pendenz gehört dazu, auch mit eigener Frist), früherer Termin
     # und frühere Pendenz (Verweis statt Dateikopie, Schutz vor doppelter Übernahme). Mandantengleiche
     # FKs, ON DELETE SET NULL nur für die eigene Spalte.

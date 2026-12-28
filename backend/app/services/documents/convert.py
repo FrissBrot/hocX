@@ -94,7 +94,8 @@ def _prepare_input(work_dir: Path, data: bytes, mime_type: str) -> tuple[Path, s
 
 
 def convert(data: bytes, mime_type: str, *, target: str, work_dir: Path, limits: sandbox.Limits) -> bytes:
-    """Konvertiert mit LibreOffice nach target ("pdf" oder "docx") und gibt die Bytes zurück."""
+    """Konvertiert mit LibreOffice nach target ("pdf", "docx" oder - für .xls/.ods, 1.20 T4 - "xlsx") und gibt die
+    Bytes zurück. Gleiche Sandbox, gleiches gehärtetes Profil wie die PDF-Ansicht."""
     binary = soffice_binary()
     if binary is None:
         raise ConversionUnavailable("LibreOffice ist nicht installiert")
@@ -102,7 +103,7 @@ def convert(data: bytes, mime_type: str, *, target: str, work_dir: Path, limits:
     source, infilter = _prepare_input(work_dir, data, mime_type)
     out_dir = work_dir / "out"
     out_dir.mkdir(exist_ok=True)
-    target_filter = {"pdf": "pdf", "docx": "docx:MS Word 2007 XML"}[target]
+    target_filter = {"pdf": "pdf", "docx": "docx:MS Word 2007 XML", "xlsx": "xlsx:Calc MS Excel 2007 XML"}[target]
     args = [
         binary, "--headless", "--norestore", "--nologo", "--nodefault", "--nofirststartwizard", "--nolockcheck",
         f"-env:UserInstallation={profile.as_uri()}",
@@ -120,4 +121,6 @@ def convert(data: bytes, mime_type: str, *, target: str, work_dir: Path, limits:
     output = result.read_bytes()
     if target == "pdf" and not output.startswith(b"%PDF-"):
         raise sandbox.SandboxError("Ausgabe ist kein PDF")
+    if target in ("docx", "xlsx") and not output.startswith(b"PK\x03\x04"):
+        raise sandbox.SandboxError("Ausgabe ist kein Office-Dokument")
     return output

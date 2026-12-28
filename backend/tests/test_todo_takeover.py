@@ -1,4 +1,4 @@
-"""Pendenzen aus früherem Termin übernehmen (1.20, services/todo_takeover_service.py, Migration 3010).
+"""Pendenzen aus früherem Termin übernehmen (1.20, services/todo_takeover_service.py, Migration 3030).
 
 Entscheide Nutzer 16.12.2026:
 - Erkennung: gleicher Tag > ähnlicher Titel (Jahr normalisiert) > Kategorie; nur sichtbare, frühere Termine.

@@ -1,7 +1,7 @@
 """Pendenzen aus früherem Termin übernehmen: Herkunft merken (1.20)
 
-Revision ID: 3010_todo_takeover_origin
-Revises: 2410_billing_function_grants
+Revision ID: 3030_todo_takeover_origin
+Revises: 3020_list_import_batch
 Create Date: 2026-12-28
 
 Konzept «Todo-Übernahme bei ähnlichen Terminen» (Entscheid 7, 16.12.2026: Herkunft dauerhaft merken).
@@ -21,8 +21,8 @@ Keine Daten werden geändert (alle Werte leer), darum kein Deploy-Test mit Besta
 import sqlalchemy as sa  # noqa: F401
 from alembic import op  # noqa: F401
 
-revision = "3010_todo_takeover_origin"
-down_revision = "2410_billing_function_grants"
+revision = "3030_todo_takeover_origin"
+down_revision = "3020_list_import_batch"
 branch_labels = None
 depends_on = None
 

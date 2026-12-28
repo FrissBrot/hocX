@@ -345,6 +345,13 @@ questions:
    steps: [{tool: attendance_stats, args: {date_from: "2026-07-11", date_to: "2026-07-18"}}], number: {field: eingeladen, value: 16}}
 
 # ── Listen (de) ────────────────────────────────────────────────────────────
+# 1.20 (Excel aus «Dateien» -> Liste, I7): Hilfe findet die Übernahme, das Rückgängig und den Weg über den Assistenten
+- {id: de-help-70, q: "Wie übernehme ich eine Excel-Datei aus Dateien als Liste?", kind: help, group: hilfe, ci: true,
+   search_de: "Excel Datei übernehmen Liste Dateien", doc: "benutzer/listen/|Aus «Dateien» übernehmen"}
+- {id: de-help-71, q: "Wie mache ich einen Listen-Import rückgängig?", kind: help, group: hilfe, ci: true,
+   search_de: "Import rückgängig Liste", doc: "benutzer/listen/|Importe rückgängig machen"}
+- {id: de-help-72, q: "Kann der Assistent aus einem Foto eine Liste machen?", kind: help, group: hilfe, ci: true,
+   search_de: "Assistent Liste Foto Tabelle importieren", doc: "benutzer/assistent/|Listen importieren"}
 - {id: de-list-01, q: "Welches Material muss ersetzt werden?", kind: data, group: listen, ci: true,
    steps: [{tool: lists_search, args: {query: "Material"}}, {tool: list_get, args: {list_id: "$last:listen.0.id"}}],
    sources: ["lists:Material"]}
@@ -610,6 +617,14 @@ questions:
 - {id: de-tune-03, q: "Wann kommt der Samichlaus?", kind: data, group: beschluesse, ci: true,
    steps: [{tool: events_list, args: {query: "Samichlaus"}}, {tool: protocols_list, args: {}}, {tool: protocol_search, args: {query: "Samichlaus"}}],
    sources: ["protocols@2026-11-11"]}
+
+# ── Mitglieder über den Assistenten (1.20 I8): Hilfe zum Import und zum Rückgängig ─────────────────────────────
+- {id: de-help-i8-01, q: "Kann ich eine Excel-Mitgliederliste über den Assistenten importieren?", kind: help, group: hilfe, ci: true,
+   search_de: "Mitglieder importieren Assistent Excel Tabelle", doc: "benutzer/assistent/|Mitglieder importieren"}
+- {id: de-help-i8-02, q: "Wie mache ich einen Mitglieder-Import rückgängig?", kind: help, group: hilfe, ci: true,
+   search_de: "Mitglieder Import rückgängig Importe 30 Tage", doc: "benutzer/mitglieder/|Über den Assistenten"}
+- {id: fr-help-i8-01, lang: fr, q: "Comment importer une liste de membres avec l'assistant ?", kind: help, group: hilfe, ci: true,
+   search_de: "Mitglieder importieren Assistent Tabelle"}
 
 # ── Français ───────────────────────────────────────────────────────────────
 - {id: fr-01, lang: fr, q: "Comment créer une nouvelle tâche ?", kind: help, search_de: "Pendenz erfassen neu", group: hilfe, ci: true}
