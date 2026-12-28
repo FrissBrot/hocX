@@ -476,6 +476,10 @@
       "event_reminders": {
         "title": "Meeting reminders",
         "description": "Every 30 minutes, effective from 07:00: creates reminders for events taking place in the number of days the organisation chose (once per event and time)."
+      },
+      "domain_event_dispatch": {
+        "title": "Event processing",
+        "description": "Every 30 seconds: processes the events left by changes (for example for notifications), retrying on errors. Removes processed events after 90 days."
       }
     },
     "kpis": {
