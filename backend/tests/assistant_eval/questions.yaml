@@ -760,3 +760,8 @@ questions:
    steps: [{tool: search_all, args: {query: "Sommerlager"}}], sources: ["events:Sommerlager"]}
 - {id: de-breit-71, q: "Wo steht etwas zum Jahresbeitrag?", kind: data, group: suche,
    steps: [{tool: search_all, args: {query: "Jahresbeitrag"}}], sources: ["protocols@2026-03-21"]}
+# U2 (A10 b): Rückfrage statt Raten - feste Auswahl, ohne Modell-Antwort und ohne Kontingent
+- {id: de-breit-80, q: "Wie viele sind es?", kind: none, group: nichts, ci: true, route: unclear, accept: [clarify]}
+# U3/H2 (A8 b): Liste als Karte von hocX (alle Zeilen, Link auf die Liste)
+- {id: de-breit-81, q: "Welche Pendenzen sind überfällig? Zeig alle.", kind: data, group: pendenzen, ci: true,
+   steps: [{tool: todos_list, args: {overdue: true}}], accept: [data_answer]}

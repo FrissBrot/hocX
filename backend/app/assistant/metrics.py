@@ -254,3 +254,61 @@ def breakdown(db: Session, *, since: datetime) -> dict[str, Any]:
         ).all()
     ]
     return {"stages": stages, "placeholders": placeholders}
+
+
+# Warnschwellen der Kennzahlen (1.20, Q3): Anteil «nichts gefunden» bzw. «Gründlicher» an den Datenfragen
+WARN_NO_SOURCE_PERCENT = 40.0
+WARN_DEEP_PERCENT = 20.0
+
+
+def quality(db: Session, *, since: datetime) -> dict[str, Any]:
+    """1.20 (Q3): Kennzahlen über alle Organisationen - Anteil «nichts gefunden» und «Gründlicher» an den Datenfragen,
+    abgebuchte Fragen je beantworteter Datenfrage, mittlere Dauer, Rückfragen; mit Warnung über der Schwelle. Nur
+    Zahlen der Zählzeile."""
+    row = db.execute(
+        select(func.count().filter(Q.path == "data"),
+               func.count().filter(Q.path == "data", Q.outcome == "no_source"),
+               func.count().filter(Q.path == "data", Q.stage == "L"),
+               func.count().filter(Q.path == "data", Q.outcome == "answered"),
+               func.coalesce(func.sum(Q.credits).filter(Q.path == "data", Q.outcome == "answered"), 0),
+               func.avg(Q.duration_ms).filter(Q.path == "data"),
+               func.count().filter(Q.outcome == "clarify"),
+               func.count().filter(Q.topic == "my_week"))
+        .where(Q.at >= since)
+    ).one()
+    data, no_source, deep, answered, credits, duration, clarify, my_week = row
+
+    def share(part: Any) -> float | None:
+        return round(100.0 * _int(part) / _int(data), 1) if _int(data) else None
+
+    no_source_percent, deep_percent = share(no_source), share(deep)
+    return {
+        "data_questions": _int(data), "no_source_percent": no_source_percent, "deep_percent": deep_percent,
+        "credits_per_answer": round(_int(credits) / _int(answered), 2) if _int(answered) else None,
+        "avg_ms": _int(round(duration)) if duration is not None else 0, "clarify": _int(clarify), "my_week": _int(my_week),
+        "warn_no_source": no_source_percent is not None and no_source_percent > WARN_NO_SOURCE_PERCENT,
+        "warn_deep": deep_percent is not None and deep_percent > WARN_DEEP_PERCENT,
+    }
+
+
+def topics(db: Session, *, since: datetime, limit: int = 40) -> list[dict[str, Any]]:
+    """1.20 (Q4, A11 b): Fragen je Themen-Code über alle Organisationen - gestellt, beantwortet, nichts gefunden,
+    Daumen runter. Kleine Zellen (< MIN_CELL) als «other» zusammengefasst."""
+    rows = db.execute(
+        select(Q.topic, func.count(), func.count().filter(Q.outcome == "answered"),
+               func.count().filter(Q.outcome == "no_source"), func.count().filter(Q.feedback == -1))
+        .where(Q.at >= since).group_by(Q.topic).order_by(func.count().desc()).limit(limit)
+    ).all()
+    result: list[dict[str, Any]] = []
+    other = {"topic": "other", "questions": 0, "answered": 0, "no_source": 0, "down": 0}
+    for topic, total, answered, no_source, down in rows:
+        topic = topic or "other"
+        item = {"topic": topic, "questions": _int(total), "answered": _int(answered), "no_source": _int(no_source), "down": _int(down)}
+        if item["questions"] < MIN_CELL or topic == "other":
+            for key in ("questions", "answered", "no_source", "down"):
+                other[key] += item[key]
+        else:
+            result.append(item)
+    if other["questions"]:
+        result.append(other)
+    return result

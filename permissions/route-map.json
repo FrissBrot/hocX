@@ -1559,6 +1559,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/assistant/my-week": {
+      "handler": "assistant.get_assistant_my_week",
+      "requires": [
+        "assistant.use"
+      ]
+    },
     "GET /api/assistant/status": {
       "handler": "assistant.get_assistant_status",
       "branches": [

@@ -207,4 +207,4 @@ def submissions_status(db, principal: ToolContext, args: SubmissionsStatusInput)
     # Summen zuerst (emit kürzt am Ende), danach je Abgabe
     data = {"stand": swiss_today().isoformat(), "zahlen": totals, "abgaben": items,
             "hinweis": "Nur Stand und Zahlen; Inhalte der Abgaben liest der Assistent nicht."}
-    return Output(data=data, area="submission_status")
+    return Output(data=data, area="submission_status", items=[("submission_status", row.public_id) for row in rows])

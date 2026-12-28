@@ -57,6 +57,13 @@ Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 Area = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z_]{0,31}$")]
 
 
+class PageObject(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["protocol", "event", "list", "project"]
+    id: uuid.UUID
+
+
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -72,6 +79,11 @@ class AskRequest(BaseModel):
     conversation_id: uuid.UUID | None = None
     # 1.19 (A6): im offenen Fenster stehen schon Fragen - ohne Verlauf nutzt hocX dann das Kurzgedächtnis
     follow_up: bool = False
+    # 1.20 (U2): Antwort auf eine Rückfrage «Meinst du …?» - fester Gruppen-Code, ohne neue Einordnung
+    group: Literal["todos", "protocols", "events", "files", "lists", "stats", "people", "projects", "submissions", "settings",
+                   "finance"] | None = None
+    # 1.20 (S3): geöffnetes Objekt der Seite (nur Art und Kennung; hocX prüft die Rechte wie bei jeder Kennung)
+    page_object: PageObject | None = None
 
 
 class TenantHistoryUpdate(BaseModel):
@@ -152,6 +164,20 @@ def get_assistant_status(db: Session = Depends(get_db), user: CurrentUser = Depe
     return _status(db, user)
 
 
+@router.get("/assistant/my-week")
+def get_assistant_my_week(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """«Meine Woche» (1.20, P1, A10 b): eigene Pendenzen, Abgaben, Einladungen und Termine der nächsten sieben Tage -
+    ohne KI-Anbieter und ohne Kontingent, mit den Rechten der Person. Ohne Datenfragen: ``{"available": false}``."""
+    from app.assistant import my_week
+
+    require_permission(user, P.ASSISTANT_USE)
+    platform = settings_service.platform(db)
+    if settings_service.availability_reason(db, user, platform) is not None:
+        return {"available": False}
+    week = my_week.collect(db, user, platform=platform)
+    return {"available": week is not None, "week": week}
+
+
 def _unavailable(reason: str) -> HTTPException:
     return HTTPException(status_code=403, detail={"code": "assistant_unavailable", "message": "Der Assistent ist nicht verfügbar.",
                                                   "params": {"reason": reason}})
@@ -185,7 +211,8 @@ def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: Curr
         result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
                              confidential_token=payload.confidential_token, conversation_id=payload.conversation_id,
                              deep=payload.deep,
-                             follow_up=payload.follow_up)
+                             follow_up=payload.follow_up, group=payload.group,
+                             page_object=payload.page_object.model_dump() if payload.page_object else None)
     except data_service.ConfidentialInvalid as exc:
         raise _ask_error(exc) from None
     except service.AssistantUnavailable as exc:
@@ -225,7 +252,8 @@ def _ask_worker(tenant_id: int, user: CurrentUser, payload: AskRequest, events: 
         try:
             result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale,
                                  confidential_token=payload.confidential_token, deep=payload.deep, progress=progress, cancel=cancel,
-                                 conversation_id=payload.conversation_id, follow_up=payload.follow_up)
+                                 conversation_id=payload.conversation_id, follow_up=payload.follow_up, group=payload.group,
+                                 page_object=payload.page_object.model_dump() if payload.page_object else None)
             db.commit()
             events.put(("result", result.payload()))
         except Exception as exc:  # noqa: BLE001 - kuratiert an die Person, Unerwartetes ins Fehlerprotokoll

@@ -272,20 +272,25 @@ def _list_filtered(db, principal: ToolContext, args: ListGetInput, offset: int) 
         words = [_stem(_folded(word)) for word in terms(resolve_query(db, principal, "protocols", args.query))]
         text_keys = [column.key for column in content.columns if column.value_type == "text"]
         found = [entry for entry in found if all(word in _entry_text(entry, text_keys) for word in words)]
+    # Security-Review 1.20: Spaltentitel und Wert wie query über ``resolve_query`` (Platzhalter aufgelöst, Klarnamen treffen
+    # nie) - sonst bestätigte die Trefferzahl einen geratenen Namen. Unbekannte Spalte = keine Treffer (kein Orakel),
+    # Geldbeträge nie als Gleichheitsfilter (der Betrag ginge sonst über die Trefferzahl hinaus)
     if args.column:
-        column = _column_named(content.columns, args.column)
-        if column is None:
-            notes.append("Keine Spalte mit diesem Titel (siehe spalten); der Spaltenfilter wurde nicht angewendet.")
-        elif args.value:
-            found = [entry for entry in found if _cell_matches(column, (entry.values_json or {}).get(column.key) or {}, args.value)]
+        column = _column_named(content.columns, resolve_query(db, principal, "protocols", args.column))
+        value = resolve_query(db, principal, "protocols", args.value) if args.value else None
+        unit = str(((column.config_json or {}) if column is not None else {}).get("unit") or "").strip()
+        if column is None or (column.value_type == "number" and unit and _CURRENCY.match(unit)):
+            found = []
+        elif value:
+            found = [entry for entry in found if _cell_matches(column, (entry.values_json or {}).get(column.key) or {}, value)]
     if args.mine:
         me = principal.user.user_id
         found = [entry for entry in found if _is_mine(content.columns, entry.values_json or {}, me)]
     numbers: dict = {"eintraege": content.entry_count, "treffer": len(found)}
     if args.sum_column:
-        column = _column_named(content.columns, args.sum_column)
+        column = _column_named(content.columns, resolve_query(db, principal, "protocols", args.sum_column))
         if column is None or column.value_type != "number":
-            notes.append("Keine Zahlenspalte mit diesem Titel; keine Summe gerechnet.")
+            notes.append("Keine Summe gerechnet (nur für Zahlenspalten aus spalten).")
         else:
             unit = str((column.config_json or {}).get("unit") or "").strip()
             if unit and _CURRENCY.match(unit):

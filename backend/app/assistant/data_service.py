@@ -198,7 +198,8 @@ DATA_SYSTEM = (
     "ersetzt hat. Übernimm sie unverändert mit Klammern, rate nie, wofür sie stehen. In Werkzeugargumenten Personen "
     "genau so angeben («[Person 3]»).\n"
     "7. Antworte in der Sprache {language}, kurz (höchstens 8 Sätze oder eine Liste mit höchstens 8 Punkten), ohne "
-    "Markdown ausser Aufzählungen, ohne Links und Bilder.\n"
+    "Markdown ausser Aufzählungen, ohne Links und Bilder. Bei einer Liste mit mehr als 5 Zeilen: ein Einleitungssatz und "
+    "höchstens 5 Punkte - hocX zeigt alle Zeilen selbst als Karte unter der Antwort.\n"
     "8. Wenn du fertig bist (oder keine Werkzeuge mehr aufrufen darfst), antworte nur mit JSON: "
     '{{"found": true|false, "answer": "…", "sources": ["q1"], "number_card": "z1"}}.'
 )
@@ -242,6 +243,9 @@ class DataResult:
     # Verlauf (1630): ausgelieferte Objekte (Bereich, Kennung) und benutzte Werkzeuge
     objects: list[tuple[str, Any]] | None = None
     tools: list[str] | None = None
+    # 1.20 (U3/H2, U4): Listenkarte von hocX und Folgefragen als feste Codes
+    list_card: dict | None = None
+    follow_ups: list[str] | None = None
 
 
 Progress = Callable[..., None]
@@ -1003,32 +1007,108 @@ class _State:
 
 def _attach_app_facts(db: Session, user: CurrentUser, principal: AssistantPrincipal, *, platform, access) -> None:
     """Angaben, die hocX mit der App-Sitzung bestimmt (1.20): eigenes Konto (N8) und die Abgaben, die die Person in der
-    App lesen darf (N4). Erst beim ersten Aufruf des Werkzeugs berechnet, danach je Frage gemerkt."""
-    cache: dict[str, Any] = {}
+    App lesen darf (N4). Vor der Werkzeug-Phase berechnet (Security-Review 1.20): in der Werkzeug-Phase liest nur die
+    Rolle ``hocx_assistant``; die Werkzeuge bekommen nur diese festen Werte."""
+    from app.assistant import account_facts
+    from app.core.permissions import P
 
-    def facts() -> dict[str, Any]:
-        if "facts" not in cache:
-            from app.assistant import account_facts
+    facts = account_facts.collect(db, user, platform=platform, access=access) if "account" in access.areas else {}
+    scope: set[int] | None = set()
+    if "submission_status" in access.areas and user.can(P.SUBMISSIONS_READ):
+        from app.services import context_visibility_service
+        from app.services import submission_reviewer_service as reviewers
 
-            cache["facts"] = account_facts.collect(db, user, platform=platform, access=access)
-        return cache["facts"]
+        visible = reviewers.visible_assignment_ids(db, user)
+        readable = context_visibility_service.readable_assignment_ids(db, user)
+        scope = readable if visible is None else visible if readable is None else visible & readable
+    principal.facts = lambda: facts
+    principal.submission_scope = lambda: scope
 
-    def submission_scope() -> set[int] | None:
-        if "scope" not in cache:
-            from app.core.permissions import P
-            from app.services import context_visibility_service
-            from app.services import submission_reviewer_service as reviewers
 
-            if not user.can(P.SUBMISSIONS_READ):
-                cache["scope"] = set()
-            else:
-                visible = reviewers.visible_assignment_ids(db, user)
-                readable = context_visibility_service.readable_assignment_ids(db, user)
-                cache["scope"] = (readable if visible is None else visible if readable is None else visible & readable)
-        return cache["scope"]
+# ── 1.20: Seitenkontext, Listenkarte, Folgefragen ─────────────────────────────
 
-    principal.facts = facts
-    principal.submission_scope = submission_scope
+# Geöffnetes Objekt (S3): Art -> Werkzeug und Argument (nur die Kennung geht an den Anbieter; das Werkzeug prüft Rechte)
+PAGE_OBJECT_TOOLS = {"protocol": ("protocol_get", "protocol_id", "Protokoll"), "event": ("event_get", "event_id", "Termin"),
+                     "list": ("list_get", "list_id", "Liste"), "project": ("project_get", "project_id", "Projekt")}
+
+
+def page_object_hint(page_object: dict | None, offered: dict[str, ToolSpec]) -> str | None:
+    """Hinweis «dieses Protokoll/dieser Termin» (1.20, S3): Art und Kennung des geöffneten Objekts, nur wenn das
+    passende Werkzeug angeboten ist. Keine Inhalte, kein Titel - Rechte prüft das Werkzeug beim Aufruf."""
+    if not isinstance(page_object, dict):
+        return None
+    spec = PAGE_OBJECT_TOOLS.get(str(page_object.get("kind") or ""))
+    if spec is None or spec[0] not in offered:
+        return None
+    try:
+        object_id = uuid.UUID(str(page_object.get("id")))
+    except ValueError:
+        return None
+    tool_name, argument, label = spec
+    return (f"GEÖFFNET AUF DER SEITE: {label} mit {argument}={object_id}. «dieses/diese/dieser» in der Frage meint dieses "
+            f"Objekt -> {tool_name} mit {argument}={object_id}.")
+
+
+# Listenkarte (U3, A8 b): Werkzeuge mit Zeilen und die Seite der App («Alle anzeigen», H2)
+LIST_CARD_TOOLS: dict[str, str | None] = {"todos_list": "/todos", "events_list": "/events", "my_obligations": "/my-tasks",
+                                          "submissions_status": "/submission-assignments", "projects_list": "/projects",
+                                          "search_all": None, "files_search": "/files", "file_text_search": "/files",
+                                          "protocols_list": "/protocols", "protocol_search": "/protocols"}
+LIST_CARD_MIN = 2
+LIST_CARD_MAX = 30
+# Gesamtzahl der Liste im Zahlenblock des Werkzeugs (wenn vorhanden)
+_LIST_TOTAL_FIELDS = ("insgesamt", "offen", "abgaben", "eintraege")
+
+
+def build_list_card(anon: Pseudonymizer, principal: AssistantPrincipal, tools: list[str], delivered_sources: list[list[str]],
+                    delivered_blocks: list[list[str]]) -> dict | None:
+    """Listenkarte von hocX (1.20, U3/H2): die Zeilen des letzten Listen-Werkzeugs mit mindestens zwei Zeilen, im
+    Klartext aus hocX (Titel wieder eingesetzt, Datum, Pfad) - nie über das Modell. ``path`` öffnet die Liste in der
+    App; ``total`` ist die Gesamtzahl von hocX, wenn das Werkzeug sie liefert."""
+    for index in range(len(tools) - 1, -1, -1):
+        name = tools[index]
+        if name not in LIST_CARD_TOOLS or index >= len(delivered_sources):
+            continue
+        keys = [key for key in delivered_sources[index] if key in principal.sources]
+        if len(keys) < LIST_CARD_MIN:
+            continue
+        rows = []
+        for key in keys[:LIST_CARD_MAX]:
+            source = principal.sources[key]
+            path = source.get("path")
+            rows.append({"title": anon.unmask(str(source.get("title") or ""))[:200], "date": source.get("date"),
+                         "path": path if isinstance(path, str) and _SAFE_PATH.match(path) else None})
+        total = None
+        for block_id in delivered_blocks[index] if index < len(delivered_blocks) else []:
+            values = (principal.numbers.get(block_id) or {}).get("values") or {}
+            field = next((key for key in _LIST_TOTAL_FIELDS if isinstance(values.get(key), int)), None)
+            if field is not None:
+                total = int(values[field])
+                break
+        return {"tool": name, "rows": rows, "total": total if total is not None and total > len(rows) else None,
+                "path": LIST_CARD_TOOLS[name]}
+    return None
+
+
+# Folgefragen (U4): feste Codes je Werkzeug, die Oberfläche setzt den Text in der Sprache der Person
+FOLLOW_UPS: dict[str, tuple[str, ...]] = {
+    "todos_list": ("only_mine", "overdue"), "todo_stats": ("list_overdue", "per_person"),
+    "events_list": ("next_two_weeks", "only_mine_events"), "event_get": ("who_attends",),
+    "my_obligations": ("this_week", "open_invites"), "attendance_stats": ("compare_last_year",),
+    "event_stats": ("compare_last_year",), "stats_overview": ("compare_last_year",),
+    "submissions_status": ("who_missing",), "protocols_list": ("summarize_last",), "protocol_search": ("related_todos",),
+    "lists_search": ("which_lists",), "projects_list": ("project_open",),
+}
+FOLLOW_UPS_MAX = 3
+
+
+def follow_ups_for(used_tools: list[str]) -> list[str]:
+    codes: list[str] = []
+    for name in used_tools:
+        for code in FOLLOW_UPS.get(name, ()):
+            if code not in codes:
+                codes.append(code)
+    return codes[:FOLLOW_UPS_MAX]
 
 
 def _audit_access_lookups(db: Session, user: CurrentUser, principal: AssistantPrincipal) -> None:
@@ -1074,7 +1154,8 @@ def _call_tools(stage: settings_service.StageModel, request: ToolChatRequest) ->
 def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
         platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
         confidential: bool, progress: Progress | None = None, cancel: threading.Event | None = None,
-        context: list[str] | None = None, context_withheld: int = 0, context_bind: str = "", deep: bool = False) -> DataResult:
+        context: list[str] | None = None, context_withheld: int = 0, context_bind: str = "", deep: bool = False,
+        page_object: dict | None = None) -> DataResult:
     """Werkzeug-Schleife einer Datenfrage (Stufe M, bei Bedarf L). ``usage``/``account`` aus
     ``service`` (Messung, Reservierung); abgerechnet wird dort."""
     from app.assistant import service as base
@@ -1108,7 +1189,7 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
             return _run(db, user, question=question, sent_question=sent_question, area=area, lang=lang, group=group,
                         platform=platform, access=access, anon=anon, usage=usage, account=account, confidential=confidential,
                         progress=progress, cancel=cancel, context=context or [], context_withheld=context_withheld,
-                        context_bind=context_bind, deep=deep)
+                        context_bind=context_bind, deep=deep, page_object=page_object)
         finally:
             release_lease(tenant_scope, lease)
             release_lease("assistant_data", lease)
@@ -1119,7 +1200,7 @@ def run(db: Session, user: CurrentUser, *, question: str, sent_question: str, ar
 def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, area: str, lang: str, group: str | None,
          platform: settings_service.Platform, access: settings_service.DataAccess, anon: Pseudonymizer, usage, account,
          confidential: bool, progress: Progress | None, cancel: threading.Event | None, context: list[str],
-         context_withheld: int, context_bind: str, deep: bool = False) -> DataResult:
+         context_withheld: int, context_bind: str, deep: bool = False, page_object: dict | None = None) -> DataResult:
     from app.assistant import service as base
     from app.services.event_service import swiss_today
 
@@ -1144,12 +1225,15 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
         # Stille Nachprüfung (ohne Modell): welche vertraulichen Objekte kämen mit Bestätigung dazu?
         shadow = build_assistant_principal(user, areas=access.areas, known=anon.known, pseudonymizer=Pseudonymizer(known=anon.known),
                                            confidential=True, limit_suffix="-preview")
-        _attach_app_facts(db, user, shadow, platform=platform, access=access)
+        shadow.facts, shadow.submission_scope = principal.facts, principal.submission_scope
     withheld: list[uuid.UUID] = []
     today = swiss_today()
     system = DATA_SYSTEM.format(today=today.isoformat(), weekday=_WEEKDAYS[today.weekday()], language=lang, max_sources=MAX_SOURCES)
     # Gruppe der Einordnung als Hinweis (fester Code, keine Organisationsdaten); angeboten sind alle Werkzeuge
     hint = [f"VERMUTETER BEREICH: {group}"] if group in GROUPS and group != "mixed" else []
+    opened = page_object_hint(page_object, offered)
+    if opened:
+        hint.append(opened)
     state = _State(messages=[{"role": "system", "content": system},
                                {"role": "user", "content": base._frame([*context, *hint, f"FRAGE (Bereich der Seite: {area}):",
                                                                         sent_question])}],
@@ -1161,6 +1245,8 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     # Je Werkzeugaufruf die Kennungen (q…/z…), die wirklich an das Modell gingen (nach dem Kürzen in emit)
     delivered_sources: list[list[str]] = []
     delivered_blocks: list[list[str]] = []
+    # 1.20 (U3): Werkzeug je gelieferten Aufruf (gleiche Reihenfolge wie delivered_sources)
+    delivered_tools: list[str] = []
     nudged = False
 
     def check_cancel() -> None:
@@ -1262,6 +1348,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     if outcome.ok:
                         delivered_sources.append(list(dict.fromkeys(_DELIVERED_SOURCE.findall(outcome.text))))
                         delivered_blocks.append(list(dict.fromkeys(_DELIVERED_BLOCK.findall(outcome.text))))
+                        delivered_tools.append(call.name)
                         round_delivered = round_delivered or bool(delivered_sources[-1] or delivered_blocks[-1])
                     spec = offered.get(call.name)
                     progress("tool", group=spec.group if spec is not None else None, count=len(outcome.object_ids) if outcome.ok else None)
@@ -1307,6 +1394,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                     used_tools.append("search_all")
                     delivered_sources.append(sources_found)
                     delivered_blocks.append(list(dict.fromkeys(_DELIVERED_BLOCK.findall(outcome.text))))
+                    delivered_tools.append("search_all")
                     state.messages.append({"role": "user", "content": RETRY_NUDGE})
                     final = final_answer() or final
         if answer_checks.contradicts(final, delivered_sources):
@@ -1378,5 +1466,9 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     if not found:
         return DataResult(kind="data_no_source", stage=state.stage, tool_calls=state.tool_calls, notice=notice,
                           confidential_offer=offer, **trail)
+    list_card = None
+    if card is None:
+        list_card = build_list_card(anon, principal, delivered_tools, delivered_sources, delivered_blocks)
     return DataResult(kind="data_answer", stage=state.stage, tool_calls=state.tool_calls, text=plain, segments=segments,
-                      sources=sources, number_card=card, notice=notice, confidential_offer=offer, found=True, **trail)
+                      sources=sources, number_card=card, notice=notice, confidential_offer=offer, found=True,
+                      list_card=list_card, follow_ups=follow_ups_for(used_tools), **trail)

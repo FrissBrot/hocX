@@ -578,5 +578,71 @@
     "found": "Passage highlighted. Press Escape to remove the highlight.",
     "section": "Section of the passage highlighted. Press Escape to remove the highlight.",
     "missing": "The passage is not visible on this page."
-  }
+  },
+  "listCard": {
+    "title": {
+      "todos_list": "Tasks",
+      "events_list": "Events",
+      "my_obligations": "My tasks",
+      "submissions_status": "Submissions",
+      "projects_list": "Projects",
+      "search_all": "Matches in all areas",
+      "files_search": "Files",
+      "file_text_search": "Files",
+      "protocols_list": "Minutes",
+      "protocol_search": "Passages in minutes"
+    },
+    "titleOther": "List",
+    "count": "{count, plural, one {# entry} other {# entries}}",
+    "more": "{shown, number} of {total, number} shown",
+    "openAll": "Show all in hocX"
+  },
+  "myWeek": {
+    "title": "My week",
+    "range": "{from} to {to}",
+    "empty": "Nothing due for you this week.",
+    "group": {
+      "todos": "Tasks",
+      "submissions": "Submissions",
+      "invites": "Still to reply",
+      "events": "Your events"
+    },
+    "submission": "{title} ({count, number})",
+    "overdue": "overdue since {date}",
+    "free": "Compiled by hocX without an AI provider. Does not count as a question.",
+    "load": "Show my week"
+  },
+  "clarify": {
+    "label": "Do you mean …",
+    "text": "I'm not sure what this is about. Pick an area – this is free.",
+    "group": {
+      "todos": "Tasks",
+      "events": "Events",
+      "protocols": "Minutes",
+      "files": "Files",
+      "lists": "Lists",
+      "help": "Using hocX"
+    }
+  },
+  "followUps": {
+    "label": "Ask next",
+    "code": {
+      "only_mine": "Only mine",
+      "overdue": "Which are overdue?",
+      "list_overdue": "Which tasks are overdue?",
+      "per_person": "Who has the most open tasks?",
+      "next_two_weeks": "What's on in the next 2 weeks?",
+      "only_mine_events": "Which events am I part of?",
+      "who_attends": "Who has accepted?",
+      "this_week": "What do I need to do this week?",
+      "open_invites": "Where do I still need to reply?",
+      "compare_last_year": "And compared to last year?",
+      "who_missing": "Who hasn't submitted yet?",
+      "summarize_last": "Summarise the last meeting.",
+      "related_todos": "Which tasks relate to this?",
+      "which_lists": "Which lists are there?",
+      "project_open": "What is still open in the project?"
+    }
+  },
+  "personOpen": "Open {name}"
 }

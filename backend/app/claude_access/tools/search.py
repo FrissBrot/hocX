@@ -5,6 +5,10 @@ Synonymen der Organisation), Pendenzen, Termine (Titel), Dateitexte und Listenna
 Werkzeug des Bereichs selbst (gleiche Rechte, Leseregeln, Stufe und ANON); ein Bereich ohne Recht oder Freigabe fällt
 still weg (kein Orakel). hocX ruft das Werkzeug auch selbst als Zweitversuch auf, bevor «nichts gefunden» kommt
 (``assistant/data_service.py``).
+
+Die Teilaufrufe laufen innerhalb dieses einen Aufrufs: sie zählen als ein Aufruf gegen die Grenzen und erscheinen als
+ein Eintrag im Zugriffsprotokoll (Security-Review 1.20); das Ergebnis geht als Ganzes durch ``policy.emit`` (ANON,
+Nachprüfung jedes Objekts je Bereich und Stufe).
 """
 from __future__ import annotations
 

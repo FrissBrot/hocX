@@ -18,6 +18,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, lazyload
 
 from app.claude_access.context import ToolContext
+from app.claude_access.policy import register_verifier
 from app.claude_access.sources import events as event_source
 from app.claude_access.sources import todos as todo_source
 from app.core.swiss_date import SWISS_TZ
@@ -142,3 +143,25 @@ def assignment_status(db: Session, principal: ToolContext, assignment: Submissio
         elements_closed=sum(1 for element in elements if element.status == "closed"),
         open_people=people, open_people_total=len(people),
     )
+
+
+def verify_status(db: Session, principal: ToolContext, ids: list) -> set:
+    """Nachprüfung in ``emit`` (zweite Linie): nur Aufträge, die die Person in der App lesen darf (Scope der App-Sitzung),
+    des eigenen Mandanten, bis zur Stufe des Kanals und nur mit Lesenachweis «Abgaben ansehen»."""
+    from app.core.permissions import P
+
+    if not ids or P.SUBMISSIONS_READ.value not in principal.read_proofs:
+        return set()
+    provider = getattr(principal, "submission_scope", None)
+    scope = provider() if provider is not None else set()
+    statement = select(SubmissionAssignment.public_id).where(
+        SubmissionAssignment.public_id.in_(list(dict.fromkeys(ids))), SubmissionAssignment.tenant_id == principal.tenant_id,
+        principal.clearance.allows(SubmissionAssignment))
+    if scope is not None:
+        if not scope:
+            return set()
+        statement = statement.where(SubmissionAssignment.id.in_(sorted(scope)))
+    return set(db.scalars(statement))
+
+
+register_verifier("submission_status", verify_status)

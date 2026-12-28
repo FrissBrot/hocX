@@ -578,5 +578,71 @@
     "found": "Passage mis en évidence. Échap supprime la mise en évidence.",
     "section": "Section du passage mise en évidence. Échap supprime la mise en évidence.",
     "missing": "Le passage n’est pas visible sur cette page."
-  }
+  },
+  "listCard": {
+    "title": {
+      "todos_list": "Tâches",
+      "events_list": "Rendez-vous",
+      "my_obligations": "Mes tâches",
+      "submissions_status": "Remises",
+      "projects_list": "Projets",
+      "search_all": "Résultats dans tous les domaines",
+      "files_search": "Fichiers",
+      "file_text_search": "Fichiers",
+      "protocols_list": "Procès-verbaux",
+      "protocol_search": "Passages dans les procès-verbaux"
+    },
+    "titleOther": "Liste",
+    "count": "{count, plural, one {# entrée} other {# entrées}}",
+    "more": "{shown, number} sur {total, number} affichées",
+    "openAll": "Tout afficher dans hocX"
+  },
+  "myWeek": {
+    "title": "Ma semaine",
+    "range": "du {from} au {to}",
+    "empty": "Rien de prévu pour toi cette semaine.",
+    "group": {
+      "todos": "Tâches",
+      "submissions": "Remises",
+      "invites": "Encore à répondre",
+      "events": "Tes rendez-vous"
+    },
+    "submission": "{title} ({count, number})",
+    "overdue": "en retard depuis le {date}",
+    "free": "Préparé par hocX, sans fournisseur d'IA. Ne compte pas comme question.",
+    "load": "Afficher ma semaine"
+  },
+  "clarify": {
+    "label": "Tu veux dire …",
+    "text": "Je ne suis pas sûr du sujet. Choisis un domaine – c'est gratuit.",
+    "group": {
+      "todos": "Tâches",
+      "events": "Rendez-vous",
+      "protocols": "Procès-verbaux",
+      "files": "Fichiers",
+      "lists": "Listes",
+      "help": "Utilisation de hocX"
+    }
+  },
+  "followUps": {
+    "label": "Poursuivre",
+    "code": {
+      "only_mine": "Seulement les miennes",
+      "overdue": "Lesquelles sont en retard ?",
+      "list_overdue": "Quelles tâches sont en retard ?",
+      "per_person": "Qui a le plus de tâches ouvertes ?",
+      "next_two_weeks": "Que se passe-t-il ces 2 prochaines semaines ?",
+      "only_mine_events": "À quels rendez-vous suis-je présent ?",
+      "who_attends": "Qui a accepté ?",
+      "this_week": "Que dois-je faire cette semaine ?",
+      "open_invites": "Où dois-je encore m'inscrire ou me désinscrire ?",
+      "compare_last_year": "Et par rapport à l'an dernier ?",
+      "who_missing": "Qui n'a pas encore remis ?",
+      "summarize_last": "Résume la dernière séance.",
+      "related_todos": "Quelles tâches y sont liées ?",
+      "which_lists": "Quelles listes existent ?",
+      "project_open": "Qu'est-ce qui reste ouvert dans le projet ?"
+    }
+  },
+  "personOpen": "Ouvrir {name}"
 }

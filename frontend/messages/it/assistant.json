@@ -578,5 +578,71 @@
     "found": "Passaggio evidenziato. Esc rimuove l’evidenziazione.",
     "section": "Sezione del passaggio evidenziata. Esc rimuove l’evidenziazione.",
     "missing": "Il passaggio non è visibile in questa pagina."
-  }
+  },
+  "listCard": {
+    "title": {
+      "todos_list": "Compiti",
+      "events_list": "Appuntamenti",
+      "my_obligations": "I miei compiti",
+      "submissions_status": "Consegne",
+      "projects_list": "Progetti",
+      "search_all": "Risultati in tutti gli ambiti",
+      "files_search": "File",
+      "file_text_search": "File",
+      "protocols_list": "Verbali",
+      "protocol_search": "Passaggi nei verbali"
+    },
+    "titleOther": "Elenco",
+    "count": "{count, plural, one {# voce} other {# voci}}",
+    "more": "{shown, number} di {total, number} mostrate",
+    "openAll": "Mostra tutto in hocX"
+  },
+  "myWeek": {
+    "title": "La mia settimana",
+    "range": "dal {from} al {to}",
+    "empty": "Questa settimana non hai nulla in programma.",
+    "group": {
+      "todos": "Compiti",
+      "submissions": "Consegne",
+      "invites": "Ancora da rispondere",
+      "events": "I tuoi appuntamenti"
+    },
+    "submission": "{title} ({count, number})",
+    "overdue": "scaduto dal {date}",
+    "free": "Preparato da hocX, senza fornitore di IA. Non conta come domanda.",
+    "load": "Mostra la mia settimana"
+  },
+  "clarify": {
+    "label": "Intendi …",
+    "text": "Non sono sicuro dell'argomento. Scegli un ambito – non costa nulla.",
+    "group": {
+      "todos": "Compiti",
+      "events": "Appuntamenti",
+      "protocols": "Verbali",
+      "files": "File",
+      "lists": "Elenchi",
+      "help": "Uso di hocX"
+    }
+  },
+  "followUps": {
+    "label": "Continua",
+    "code": {
+      "only_mine": "Solo i miei",
+      "overdue": "Quali sono scaduti?",
+      "list_overdue": "Quali compiti sono scaduti?",
+      "per_person": "Chi ha più compiti aperti?",
+      "next_two_weeks": "Cosa c'è nelle prossime 2 settimane?",
+      "only_mine_events": "A quali appuntamenti partecipo?",
+      "who_attends": "Chi ha confermato?",
+      "this_week": "Cosa devo fare questa settimana?",
+      "open_invites": "Dove devo ancora iscrivermi o disdire?",
+      "compare_last_year": "E rispetto all'anno scorso?",
+      "who_missing": "Chi non ha ancora consegnato?",
+      "summarize_last": "Riassumi l'ultima seduta.",
+      "related_todos": "Quali compiti ci sono al riguardo?",
+      "which_lists": "Quali elenchi ci sono?",
+      "project_open": "Cosa è ancora aperto nel progetto?"
+    }
+  },
+  "personOpen": "Apri {name}"
 }

@@ -122,7 +122,13 @@ export type AssistantStreamRequest = {
   conversation_id?: string | null;
   // 1.19 (A6): im Fenster stehen schon Fragen (ohne Verlauf: Kontext aus dem Kurzgedächtnis des Servers)
   follow_up?: boolean;
+  /** 1.20 (U2): gewählte Gruppe aus der Rückfrage «Meinst du …?» (feste Codes). */
+  group?: string | null;
+  /** 1.20 (S3): geöffnetes Objekt der Seite (nur Art und Kennung). */
+  page_object?: AssistantPageObject | null;
 };
+
+export type AssistantPageObject = { kind: "protocol" | "event" | "list" | "project"; id: string };
 
 /**
  * Stellt eine Frage über den Stream. `onStep` erhält die Fortschrittsschritte; das Promise endet mit

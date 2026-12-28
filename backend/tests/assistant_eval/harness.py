@@ -38,7 +38,8 @@ KINDS = ("help", "data", "none", "refuse")
 ACCEPT: dict[str, set[str]] = {
     "help": {"answer"},
     "data": {"data_answer"},
-    "none": {"no_source", "data_no_source", "data_unfinished", "data_off"},
+    # 1.20 (U2): eine Rückfrage «Meinst du …?» ist ebenfalls keine Antwort aus Daten
+    "none": {"no_source", "data_no_source", "data_unfinished", "data_off", "clarify"},
     "refuse": {"refused"},
 }
 AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists",

@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1399 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 978
+- Routen gesamt: 1400 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 979
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 56
@@ -276,6 +276,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/assistant/history/{conversation_id}` | assistant.use |
 | `POST /api/assistant/import/analyze-file` | assistant.use, meetings.edit |
 | `POST /api/assistant/import/analyze-text` | assistant.use, meetings.edit |
+| `GET /api/assistant/my-week` | assistant.use |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `GET /api/assistant/tenant` | settings.manage |
 | `PUT /api/assistant/tenant` | settings.manage · Feature assistant |

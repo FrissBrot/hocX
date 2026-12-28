@@ -578,5 +578,71 @@
     "found": "Fundstelle markiert. Escape entfernt die Markierung.",
     "section": "Abschnitt der Fundstelle markiert. Escape entfernt die Markierung.",
     "missing": "Die Fundstelle ist auf dieser Seite nicht sichtbar."
-  }
+  },
+  "listCard": {
+    "title": {
+      "todos_list": "Pendenzen",
+      "events_list": "Termine",
+      "my_obligations": "Meine Aufgaben",
+      "submissions_status": "Abgaben",
+      "projects_list": "Projekte",
+      "search_all": "Treffer in allen Bereichen",
+      "files_search": "Dateien",
+      "file_text_search": "Dateien",
+      "protocols_list": "Protokolle",
+      "protocol_search": "Fundstellen in Protokollen"
+    },
+    "titleOther": "Liste",
+    "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "more": "{shown, number} von {total, number} angezeigt",
+    "openAll": "Alle in hocX anzeigen"
+  },
+  "myWeek": {
+    "title": "Meine Woche",
+    "range": "{from} bis {to}",
+    "empty": "Diese Woche steht für dich nichts an.",
+    "group": {
+      "todos": "Pendenzen",
+      "submissions": "Abgaben",
+      "invites": "Noch zu beantworten",
+      "events": "Deine Termine"
+    },
+    "submission": "{title} ({count, number})",
+    "overdue": "überfällig seit {date}",
+    "free": "Von hocX zusammengestellt, ohne KI-Anbieter. Zählt nicht als Frage.",
+    "load": "Meine Woche anzeigen"
+  },
+  "clarify": {
+    "label": "Meinst du …",
+    "text": "Ich bin nicht sicher, worum es geht. Wähle einen Bereich – das kostet nichts.",
+    "group": {
+      "todos": "Pendenzen",
+      "events": "Termine",
+      "protocols": "Protokolle",
+      "files": "Dateien",
+      "lists": "Listen",
+      "help": "Bedienung von hocX"
+    }
+  },
+  "followUps": {
+    "label": "Weiterfragen",
+    "code": {
+      "only_mine": "Nur meine",
+      "overdue": "Welche sind überfällig?",
+      "list_overdue": "Welche Pendenzen sind überfällig?",
+      "per_person": "Wer hat am meisten offene Pendenzen?",
+      "next_two_weeks": "Was läuft in den nächsten 2 Wochen?",
+      "only_mine_events": "An welchen Terminen bin ich dabei?",
+      "who_attends": "Wer hat zugesagt?",
+      "this_week": "Was muss ich diese Woche erledigen?",
+      "open_invites": "Wo muss ich mich noch an- oder abmelden?",
+      "compare_last_year": "Und im Vergleich zum Vorjahr?",
+      "who_missing": "Wer hat noch nicht abgegeben?",
+      "summarize_last": "Fasse die letzte Sitzung zusammen.",
+      "related_todos": "Welche Pendenzen gibt es dazu?",
+      "which_lists": "Welche Listen gibt es?",
+      "project_open": "Was ist im Projekt noch offen?"
+    }
+  },
+  "personOpen": "{name} öffnen"
 }
