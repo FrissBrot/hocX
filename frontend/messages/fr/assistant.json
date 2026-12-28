@@ -353,7 +353,10 @@
       "files": "Cherche dans les fichiers …",
       "lists": "Lit les listes …",
       "stats": "Compte …",
-      "other": "Cherche dans vos données …"
+      "other": "Cherche dans vos données …",
+      "submissions": "Lit l'état des remises …",
+      "settings": "Lit ton compte …",
+      "search": "Cherche dans tous les domaines …"
     },
     "toolCount": {
       "todos": "Lit les tâches ({count, number})",
@@ -362,7 +365,10 @@
       "files": "Cherche dans les fichiers ({count, number})",
       "lists": "Lit les listes ({count, number})",
       "stats": "Compte ({count, number})",
-      "other": "Cherche dans vos données ({count, number})"
+      "other": "Cherche dans vos données ({count, number})",
+      "submissions": "Lit l'état des remises ({count, number})",
+      "settings": "Lit ton compte ({count, number})",
+      "search": "Cherche dans tous les domaines ({count, number})"
     }
   },
   "areas": {
@@ -372,13 +378,20 @@
     "files": "Fichier",
     "lists": "Liste",
     "stats": "Statistique",
-    "projects": "Projet"
+    "projects": "Projet",
+    "submission_status": "Remise",
+    "account": "Paramètres"
   },
   "numbers": {
     "title": {
       "todo_stats": "Tâches en chiffres",
       "attendance_stats": "Présences en chiffres",
-      "stats_overview": "Aperçu en chiffres"
+      "stats_overview": "Aperçu en chiffres",
+      "event_stats": "Rendez-vous en chiffres",
+      "attendance_by_person": "Présence par personne",
+      "my_obligations": "Mes tâches en chiffres",
+      "my_account": "Compte et organisation",
+      "submissions_status": "Remises en chiffres"
     },
     "stand": "État au {date}",
     "percent": "{value} %",
@@ -404,7 +417,34 @@
     "total": "Total",
     "protokolle": "Procès-verbaux",
     "quote_zugesagt_prozent": "Taux d'inscription",
-    "quote_anwesend_prozent": "Taux de présence"
+    "quote_anwesend_prozent": "Taux de présence",
+    "abgesagt": "Annulés",
+    "durchgefuehrt_oder_geplant": "Réalisés ou prévus",
+    "personen": "Personnes",
+    "abgaben": "Remises",
+    "abgaben_offen": "Remises ouvertes",
+    "sammelpendenzen": "Tâches collectives",
+    "pendenzen": "Tâches",
+    "einladungen_offen": "Invitations sans réponse",
+    "elemente": "Éléments",
+    "eingegangen": "Reçus",
+    "abgeschlossen": "Clôturés",
+    "personen_offen": "Personnes en attente",
+    "kontingent_fragen_monat": "Questions par mois",
+    "kontingent_fragen_verbleibend": "Questions restantes",
+    "speicher_belegt_mb": "Stockage utilisé (Mo)",
+    "speicher_limit_mb": "Stockage disponible (Mo)",
+    "personen_mit_login": "Personnes avec connexion",
+    "zugangslinks_aktiv": "Liens d'accès actifs",
+    "ohne_zustaendige": "Sans responsable",
+    "treffer": "Résultats",
+    "summe": "Somme",
+    "eintraege": "Entrées",
+    "compare": {
+      "vorher": "{label} avant",
+      "differenz": "{label} : différence",
+      "veraenderung_prozent": "{label} : variation"
+    }
   },
   "offer": {
     "title": "Demander avec les contenus confidentiels ?",

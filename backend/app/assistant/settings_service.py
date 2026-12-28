@@ -452,6 +452,11 @@ def data_access(db: Session, user: CurrentUser, settings: Platform | None = None
     # 1.19 (P9): Projekte ebenso nach den Rechten der Person (Projekte ansehen, Abo-Funktion mindestens lesend)
     if user.can(P.PROJECTS_READ) and user.has_feature(F.PROJECTS, write=False):
         areas.add("projects")
+    # 1.20 (N8): das eigene Konto (Rollen, Abo, Kontingent, Schalter) - jede Person mit Datenfragen
+    areas.add("account")
+    # 1.20 (N4, Entscheid A4 b): Abgaben-Stand ohne Inhalte, nach dem Leserecht Abgaben der Person (Abo-Funktion gebucht)
+    if user.can(P.SUBMISSIONS_READ) and user.has_feature(F.ABGABEBOX, write=False):
+        areas.add("submission_status")
     return DataAccess(reason=None, areas=frozenset(areas), confidential=bool(row.data_confidential),
                       finance=finance_on)
 

@@ -75,15 +75,23 @@ const REFUSED_TEXT: Record<string, "answer.refusedAdvice" | "answer.refusedProte
   injection: "answer.refusedInjection",
   send: "answer.refusedSend",
 };
-const AREAS = ["protocols", "todos", "events", "files", "lists", "stats", "projects"] as const;
+const AREAS = ["protocols", "todos", "events", "files", "lists", "stats", "projects", "submission_status", "account"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
 const PLACEHOLDER_AREAS = ["protocols", "todos", "events", "files", "lists"] as const;
-const AREA_ICONS: Record<string, ActionIconKey> = { protocols: "protocol", todos: "task", events: "calendar", files: "folder", lists: "list", stats: "grid" };
+const AREA_ICONS: Record<string, ActionIconKey> = { protocols: "protocol", todos: "task", events: "calendar", files: "folder", lists: "list", stats: "grid",
+  submission_status: "upload", account: "people" };
 const NUMBER_KEYS = [
   "gesamt", "offen", "in_arbeit", "erledigt", "abgebrochen", "ueberfaellig", "ohne_faelligkeit", "erledigt_letzte_30_tage",
   "faellig_7_tage", "faellig_30_tage", "eingeladen", "zugesagt", "abgemeldet", "anwesend", "verspaetet", "entschuldigt",
   "abwesend", "termine", "total", "protokolle", "quote_zugesagt_prozent", "quote_anwesend_prozent",
+  // 1.20 (Assistent in die Breite): Termine zählen, eigene Aufgaben, Abgaben-Stand, Konto, Listenfilter
+  "abgesagt", "durchgefuehrt_oder_geplant", "personen", "abgaben", "abgaben_offen", "sammelpendenzen", "pendenzen",
+  "einladungen_offen", "elemente", "eingegangen", "abgeschlossen", "personen_offen", "kontingent_fragen_monat",
+  "kontingent_fragen_verbleibend", "speicher_belegt_mb", "speicher_limit_mb", "personen_mit_login", "zugangslinks_aktiv",
+  "ohne_zustaendige", "treffer", "summe", "eintraege",
 ] as const;
+/** Vergleich zweier Zeiträume (1.20, F1): Präfix des Schlüssels im Block «vergleich». */
+const COMPARE_PREFIXES = ["veraenderung_prozent", "differenz", "vorher"] as const;
 /** Höhe des wachsenden Eingabefelds: höchstens so viele Pixel, danach scrollt es. */
 const INPUT_MAX_HEIGHT = 160;
 
@@ -537,13 +545,17 @@ export function AssistantPanel({
         <dl className="assistant-numbers-list">
           {card.values.map((entry) => {
             const key = numberKey(entry.key);
-            const known = NUMBER_KEYS.find((candidate) => candidate === key);
-            const value = key.endsWith("_prozent")
+            const prefix = COMPARE_PREFIXES.find((candidate) => key.startsWith(`${candidate}_`));
+            const base = prefix ? key.slice(prefix.length + 1) : key;
+            const known = NUMBER_KEYS.find((candidate) => candidate === base);
+            const percent = prefix === "veraenderung_prozent" || base.endsWith("_prozent");
+            const value = percent
               ? t("numbers.percent", { value: formatPercentNumber(entry.value, locale) })
               : formatInteger(entry.value, locale);
+            const label = known ? t(`numbers.${known}`) : entry.key;
             return (
               <div key={entry.key} className={`assistant-numbers-row${key === "ueberfaellig" && entry.value > 0 ? " assistant-numbers-row-due" : ""}`}>
-                <dt>{known ? t(`numbers.${known}`) : entry.key}</dt>
+                <dt>{prefix && known ? t(`numbers.compare.${prefix}`, { label }) : label}</dt>
                 <dd className="num">{value}</dd>
               </div>
             );

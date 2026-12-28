@@ -353,7 +353,10 @@
       "files": "Cerca nei file …",
       "lists": "Legge le liste …",
       "stats": "Conta …",
-      "other": "Cerca nei vostri dati …"
+      "other": "Cerca nei vostri dati …",
+      "submissions": "Legge lo stato delle consegne …",
+      "settings": "Legge il tuo account …",
+      "search": "Cerca in tutti gli ambiti …"
     },
     "toolCount": {
       "todos": "Legge le attività ({count, number})",
@@ -362,7 +365,10 @@
       "files": "Cerca nei file ({count, number})",
       "lists": "Legge le liste ({count, number})",
       "stats": "Conta ({count, number})",
-      "other": "Cerca nei vostri dati ({count, number})"
+      "other": "Cerca nei vostri dati ({count, number})",
+      "submissions": "Legge lo stato delle consegne ({count, number})",
+      "settings": "Legge il tuo account ({count, number})",
+      "search": "Cerca in tutti gli ambiti ({count, number})"
     }
   },
   "areas": {
@@ -372,13 +378,20 @@
     "files": "File",
     "lists": "Lista",
     "stats": "Statistica",
-    "projects": "Progetto"
+    "projects": "Progetto",
+    "submission_status": "Consegna",
+    "account": "Impostazioni"
   },
   "numbers": {
     "title": {
       "todo_stats": "Attività in cifre",
       "attendance_stats": "Presenze in cifre",
-      "stats_overview": "Panoramica in cifre"
+      "stats_overview": "Panoramica in cifre",
+      "event_stats": "Appuntamenti in cifre",
+      "attendance_by_person": "Presenza per persona",
+      "my_obligations": "I miei compiti in cifre",
+      "my_account": "Account e organizzazione",
+      "submissions_status": "Consegne in cifre"
     },
     "stand": "Stato al {date}",
     "percent": "{value} %",
@@ -404,7 +417,34 @@
     "total": "Totale",
     "protokolle": "Verbali",
     "quote_zugesagt_prozent": "Tasso di iscrizione",
-    "quote_anwesend_prozent": "Tasso di presenza"
+    "quote_anwesend_prozent": "Tasso di presenza",
+    "abgesagt": "Annullati",
+    "durchgefuehrt_oder_geplant": "Svolti o previsti",
+    "personen": "Persone",
+    "abgaben": "Consegne",
+    "abgaben_offen": "Consegne aperte",
+    "sammelpendenzen": "Compiti collettivi",
+    "pendenzen": "Compiti",
+    "einladungen_offen": "Inviti senza risposta",
+    "elemente": "Elementi",
+    "eingegangen": "Ricevuti",
+    "abgeschlossen": "Chiusi",
+    "personen_offen": "Persone in sospeso",
+    "kontingent_fragen_monat": "Domande al mese",
+    "kontingent_fragen_verbleibend": "Domande rimanenti",
+    "speicher_belegt_mb": "Spazio usato (MB)",
+    "speicher_limit_mb": "Spazio disponibile (MB)",
+    "personen_mit_login": "Persone con accesso",
+    "zugangslinks_aktiv": "Link di accesso attivi",
+    "ohne_zustaendige": "Senza responsabile",
+    "treffer": "Risultati",
+    "summe": "Somma",
+    "eintraege": "Voci",
+    "compare": {
+      "vorher": "{label} prima",
+      "differenz": "{label}: differenza",
+      "veraenderung_prozent": "{label}: variazione"
+    }
   },
   "offer": {
     "title": "Chiedere con i contenuti confidenziali?",

@@ -70,7 +70,8 @@ from app.core.security import CurrentUser
 _logger = logging.getLogger("hocx.assistant")
 
 # Gruppen der Einordnung R (Plan 2.1); «mixed» bzw. unbekannt = alle Werkzeuge der erlaubten Bereiche
-GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "people", "access", "projects", "mixed")
+GROUPS = ("todos", "protocols", "events", "files", "lists", "stats", "finance", "people", "access", "projects", "submissions",
+          "settings", "search", "mixed")
 # Seitenbereiche (``lib/assistant/status.pageArea``), die als Rückfall der Gruppe gelten (1.19)
 PAGE_GROUPS = frozenset({"todos", "protocols", "events", "files", "lists", "finance", "projects"})
 
@@ -106,7 +107,10 @@ CARD_TOOLS: dict[str, str] = {"todo_stats": "/todos", "attendance_stats": "/even
                               "finance_consolidated": "/finances/reports",
                               "finance_payables": "/finances/supplier-invoices",
                               "finance_supplier_invoices": "/finances/supplier-invoices",
-                              "finance_archive": "/finances/archive"}
+                              "finance_archive": "/finances/archive",
+                              # 1.20 (Breite): Termine zählen, Anwesenheit je Person, eigene Aufgaben, Konto, Abgaben-Stand
+                              "event_stats": "/events", "attendance_by_person": "/statistics", "my_obligations": "/my-tasks",
+                              "my_account": "/tenant-settings", "submissions_status": "/submission-assignments"}
 _SAFE_PATH = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.?=&%]{0,300}$")
 _NUMBER_PLACEHOLDER = re.compile(r"\{\s*(z\d{1,3})\.([a-z0-9_.]{1,80})\s*\}")
 # Satzende: nicht nach einer Zahl mit Punkt («21. März», «1. Traktandum» bleiben ein Satz)
@@ -166,7 +170,13 @@ DATA_SYSTEM = (
     "was beim Projekt X noch offen ist, Termine/Pendenzen/Protokolle/Dateien eines Projekts, Budget oder Kosten eines "
     "Projekts) -> projects_list, dann project_get (nur wenn angeboten); was im Projekt noch nicht verrechnet ist, Stunden "
     "Soll/Ist, Nachkalkulation, Beträge im Rechnungsentwurf -> projects_list, dann project_billing (nur wenn angeboten; "
-    "einzelne Zeiteinträge gibt es nicht). Findet ein Werkzeug "
+    "einzelne Zeiteinträge gibt es nicht); was ICH insgesamt bis wann erledigen, abgeben oder beantworten muss "
+    "(Pendenzen, Abgaben, offene Einladungen, «was steht für mich an») -> my_obligations; eigenes Konto, eigene Rollen und "
+    "Rechte, Abo, Kontingent, Speicher, Schalter des Assistenten, aktive Zugangslinks -> my_account; Stand von Abgaben (wie "
+    "viele abgegeben, wer fehlt, Frist) -> submissions_status (nie Inhalte); wie viele Termine/Anlässe -> event_stats; "
+    "Anwesenheit einzelner Personen über mehrere Termine (wer fehlt oft, wie oft war ich da) -> attendance_by_person; "
+    "Vergleich mit dem Vorjahr oder dem Zeitraum davor -> compare im Zähl-Werkzeug (attendance_stats, stats_overview, "
+    "event_stats); ein Thema überall suchen oder unklar wo -> search_all (alle nur wenn angeboten). Findet ein Werkzeug "
     "nichts Passendes, versuche ein zweites (z. B. protocol_search nach events_list; file_text_search nach leerem "
     "lists_search oder protocol_search). Ist der Bereich der Seite «files», beginne mit file_text_search.\n"
     "2a. «Was wurde an der Sitzung besprochen?» / «Fasse die Sitzung zusammen»: Fasse die Traktanden, Beschlüsse und "
@@ -175,7 +185,7 @@ DATA_SYSTEM = (
     "date_from/date_to des Sitzungsdatums als Platzhalter {{z1.anwesenheit.anwesend}}, sonst lass die Anwesenheit weg. "
     "Nicht die ganze Teilnehmerliste abschreiben.\n"
     "3. Zahlen rechnet hocX. Bei jeder Frage nach einer Anzahl, Summe oder Quote rufe ein Zähl-Werkzeug auf (todo_stats, "
-    "attendance_stats, stats_overview, finance_numbers, finance_consolidated, finance_archive, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get, project_billing; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
+    "attendance_stats, stats_overview, event_stats, attendance_by_person, my_obligations, my_account, submissions_status, finance_numbers, finance_consolidated, finance_archive, finance_vat, finance_payables, finance_supplier_invoices, finance_partners, projects_list, project_get, project_billing; Einträge einer Liste: list_get) und schreibe jede Zahl nur als Platzhalter "
     "{{Kennung.Feld}} aus dessen Block «zahlen», z. B. {{z1.ueberfaellig}} oder {{z2.anwesenheit.anwesend}}. Schreibe nie "
     "eine Zahl selbst und zähle nie Zeilen; hocX entfernt freie Zahlen. number_card: Kennung dieses Blocks (z. B. z1), "
     "sonst leer. Geldbeträge der finance_-Werkzeuge, der Kostenstelle von project_get und von project_billing (Ergebnis, Ertrag, Aufwand, Budget, Summen, Saldo) kommen bereits als "
@@ -191,6 +201,11 @@ DATA_SYSTEM = (
     "Markdown ausser Aufzählungen, ohne Links und Bilder.\n"
     "8. Wenn du fertig bist (oder keine Werkzeuge mehr aufrufen darfst), antworte nur mit JSON: "
     '{{"found": true|false, "answer": "…", "sources": ["q1"], "number_card": "z1"}}.'
+)
+# Zweitversuch (1.20, S1): hocX hat selbst über alle Bereiche gesucht, bevor «nichts gefunden» kommt
+RETRY_NUDGE = (
+    "hocX hat zusätzlich über alle Bereiche gesucht (Ergebnis search_all oben). Antworte jetzt nur mit dem JSON nach Schema "
+    "aus allen Ergebnissen, oder mit found=false, wenn die Antwort auch dort nicht steht."
 )
 FINAL_NUDGE = (
     "Keine weiteren Werkzeugaufrufe. Antworte jetzt nur mit dem JSON nach Schema aus dem, was du hast, "
@@ -328,16 +343,20 @@ def _compact_schema(schema: Any) -> Any:
 # Pendenzen als Dateien, Listen als Dateien). Ruft das Modell trotzdem ein anderes erlaubtes Werkzeug auf oder
 # liefert die erste Runde nichts, bekommt es ab der nächsten Runde alle (``_Presented``).
 PRESENT_EXTRA: dict[str, tuple[str, ...]] = {
-    "todos": ("protocol_search", "file_text_search"),
-    "protocols": ("todos_list", "events_list", "file_text_search", "file_get_text"),
-    "events": ("protocol_search", "todos_list", "file_text_search"),
-    "files": ("protocol_search", "todos_list", "lists_search"),
-    "lists": ("file_text_search", "file_get_text", "todos_list"),
-    "stats": ("todo_stats", "list_get", "lists_search", "events_list", "protocols_list"),
+    "todos": ("protocol_search", "file_text_search", "search_all"),
+    "protocols": ("todos_list", "events_list", "file_text_search", "file_get_text", "search_all"),
+    "events": ("protocol_search", "todos_list", "file_text_search", "event_stats", "attendance_by_person", "search_all"),
+    "files": ("protocol_search", "todos_list", "lists_search", "search_all"),
+    "lists": ("file_text_search", "file_get_text", "todos_list", "search_all"),
+    "stats": ("todo_stats", "list_get", "lists_search", "events_list", "protocols_list", "event_get"),
     "finance": ("projects_list", "project_get"),
-    "people": ("protocol_search", "lists_search", "list_get"),
-    "access": ("person_get",),
+    "people": ("protocol_search", "lists_search", "list_get", "attendance_by_person"),
+    "access": ("person_get", "my_account"),
     "projects": ("todos_list", "events_list", "protocol_search"),
+    # 1.20: Abgaben-Stand, eigenes Konto, Suche über alles
+    "submissions": ("my_obligations", "todos_list", "events_list"),
+    "settings": ("person_access",),
+    "search": ("protocol_search", "todos_list", "events_list", "file_text_search", "lists_search"),
 }
 
 
@@ -514,7 +533,11 @@ _NOT_A_COUNT = re.compile(
 _FREE_NUMBER = re.compile(r"(?<![\w.,'’])\d++(?:['’]\d{3})*+(?:[.,]\d++)?(?![\w'’])")
 _COUNT_QUESTION = re.compile(
     r"\b(?:wie\s+viele|wieviele|wie\s+oft|wie\s+hoch|anzahl|summe|quote|combien|nombre\s+de|taux|quant[ieoa]|"
-    r"quante\s+volte|how\s+many|how\s+often|number\s+of|rate|prozent\w*|percent\w*|pourcentage|percentual\w*)\b",
+    r"quante\s+volte|how\s+many|how\s+often|number\s+of|rate|prozent\w*|percent\w*|pourcentage|percentual\w*|"
+    # 1.20 (F1/F2): Vergleiche und Ranglisten sind Zahlenfragen (hocX rechnet Differenz und Reihenfolge)
+    r"mehr\s+\w+\s+als|mehr\s+als|weniger\s+\w+\s+als|weniger\s+als|besser\s+als|schlechter\s+als|am\s+meisten|"
+    r"am\s+wenigsten|insgesamt|plus\s+de\s+\w+\s+que|plus\s+que|moins\s+que|more\s+\w+\s+than|more\s+than|"
+    r"fewer\s+than|less\s+than|the\s+most|più\s+\w+\s+che|più\s+di|meno\s+di)\b",
     re.IGNORECASE,
 )
 # Feld eines Zahlenblocks aus Wörtern des Satzes (wenn das Modell eine Zahl frei geschrieben hat);
@@ -542,7 +565,7 @@ _FIELD_WORDS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("eintraege",), ("einträge", "eintrag", "entries", "entrées", "voci", "elementi")),
     (("protokolle",), ("protokoll", "minutes", "procès-verbaux", "procès-verbal", "verbali", "verbale")),
     (("termine",), ("termin", "events", "événements", "eventi", "anlässe")),
-    (("gesamt", "total"), ("gesamt", "insgesamt", "total", "totale", "in tutto")),
+    (("gesamt", "total", "summe"), ("gesamt", "insgesamt", "total", "totale", "in tutto", "summe", "zusammen")),
 )
 # Finanz-Archiv (1.19 B0): jede Antwort aus dem Archiv trägt den Hinweis «ungeprüft» - fehlt er, hängt hocX ihn an
 ARCHIVE_NOTE = {
@@ -688,6 +711,10 @@ def segments_of(anon: Pseudonymizer, text: str) -> tuple[str, list[dict]]:
     return "".join(segment["text"] for segment in segments), segments
 
 
+_PATH_AREAS = (("/protocols", "protocols"), ("/todos", "todos"), ("/events", "events"), ("/files", "files"),
+               ("/photos", "files"), ("/lists", "lists"))
+
+
 def _sources(anon: Pseudonymizer, principal: AssistantPrincipal, ids: list[Any]) -> list[dict]:
     from app.claude_access.tools.registry import load_all
 
@@ -698,8 +725,12 @@ def _sources(anon: Pseudonymizer, principal: AssistantPrincipal, ids: list[Any])
         if source is None or not isinstance(source.get("path"), str) or not _SAFE_PATH.match(source["path"]):
             continue
         spec = tools.get(source.get("tool") or "")
+        area = spec.area if spec is not None else None
+        if spec is not None and spec.name == "search_all":
+            # Suche über alles (1.20): der Bereich ergibt sich aus dem Pfad der Fundstelle
+            area = next((code for prefix, code in _PATH_AREAS if source["path"].startswith(prefix)), area)
         result.append({"id": key, "title": anon.unmask(str(source.get("title") or ""))[:200], "date": source.get("date"),
-                       "path": source["path"], "area": spec.area if spec is not None else None})
+                       "path": source["path"], "area": area})
         if len(result) >= MAX_SOURCES:
             break
     return result
@@ -933,6 +964,16 @@ def force_upcoming(name: str, raw_arguments: str, today: Any) -> str:
     return raw_arguments if changed == arguments else json.dumps(changed, ensure_ascii=False)
 
 
+def wants_retry(final: dict | None, used_tools: list[str], offered: dict[str, ToolSpec], invalid_streak: int) -> bool:
+    """Zweitversuch «Suche über alles» (1.20, S1): die Antwort fand nichts, das Werkzeug ist angeboten und lief noch
+    nicht, und die Stufe endete nicht an ungültigen Aufrufen ohne jedes Ergebnis."""
+    if "search_all" not in offered or "search_all" in used_tools:
+        return False
+    if invalid_streak >= MAX_INVALID_STREAK and not used_tools:
+        return False
+    return final is None or not bool(final.get("found")) or not str(final.get("answer") or "").strip()
+
+
 def repeat_guard(seen: set[str], counts: dict[str, int], name: str, raw_arguments: str,
                  spec: ToolSpec | None = None) -> str | None:
     """Hinweis statt Ausführung, wenn der Aufruf eine Schleife wäre; sonst None (und der Aufruf ist vermerkt)."""
@@ -958,6 +999,36 @@ class _State:
     invalid_streak: int = 0
     stage_started: float = 0.0
     stage_tokens: int = 0
+
+
+def _attach_app_facts(db: Session, user: CurrentUser, principal: AssistantPrincipal, *, platform, access) -> None:
+    """Angaben, die hocX mit der App-Sitzung bestimmt (1.20): eigenes Konto (N8) und die Abgaben, die die Person in der
+    App lesen darf (N4). Erst beim ersten Aufruf des Werkzeugs berechnet, danach je Frage gemerkt."""
+    cache: dict[str, Any] = {}
+
+    def facts() -> dict[str, Any]:
+        if "facts" not in cache:
+            from app.assistant import account_facts
+
+            cache["facts"] = account_facts.collect(db, user, platform=platform, access=access)
+        return cache["facts"]
+
+    def submission_scope() -> set[int] | None:
+        if "scope" not in cache:
+            from app.core.permissions import P
+            from app.services import context_visibility_service
+            from app.services import submission_reviewer_service as reviewers
+
+            if not user.can(P.SUBMISSIONS_READ):
+                cache["scope"] = set()
+            else:
+                visible = reviewers.visible_assignment_ids(db, user)
+                readable = context_visibility_service.readable_assignment_ids(db, user)
+                cache["scope"] = (readable if visible is None else visible if readable is None else visible & readable)
+        return cache["scope"]
+
+    principal.facts = facts
+    principal.submission_scope = submission_scope
 
 
 def _audit_access_lookups(db: Session, user: CurrentUser, principal: AssistantPrincipal) -> None:
@@ -1055,6 +1126,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
     progress = progress or _no_progress
     models = platform.models
     principal = build_assistant_principal(user, areas=access.areas, known=anon.known, pseudonymizer=anon, confidential=confidential)
+    _attach_app_facts(db, user, principal, platform=platform, access=access)
     if (group not in GROUPS or group == "mixed") and area in PAGE_GROUPS:
         # Ohne klare Einordnung: der Bereich der Seite (fester Code, nie Inhalt) bestimmt, welche Werkzeuge zuerst kommen
         group = area
@@ -1072,6 +1144,7 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
         # Stille Nachprüfung (ohne Modell): welche vertraulichen Objekte kämen mit Bestätigung dazu?
         shadow = build_assistant_principal(user, areas=access.areas, known=anon.known, pseudonymizer=Pseudonymizer(known=anon.known),
                                            confidential=True, limit_suffix="-preview")
+        _attach_app_facts(db, user, shadow, platform=platform, access=access)
     withheld: list[uuid.UUID] = []
     today = swiss_today()
     system = DATA_SYSTEM.format(today=today.isoformat(), weekday=_WEEKDAYS[today.weekday()], language=lang, max_sources=MAX_SOURCES)
@@ -1216,6 +1289,26 @@ def _run(db: Session, user: CurrentUser, *, question: str, sent_question: str, a
                 state.messages.append({"role": "user", "content": FINAL_NUDGE})
                 final = final_answer()
             break
+        if wants_retry(final, used_tools, offered, state.invalid_streak):
+            # Zweitversuch (1.20, S1): vor «nichts gefunden» sucht hocX selbst über alle Bereiche (ein Werkzeugaufruf
+            # mit den Rechten der Person, ein zusätzlicher Modellaufruf; abgebucht wird nur bei einer Antwort)
+            term = answer_checks.retry_term(sent_question)
+            if term:
+                check_cancel()
+                arguments = json.dumps({"query": term}, ensure_ascii=False)
+                state.messages.append({"role": "assistant", "content": None, "tool_calls": [
+                    {"id": "hocx_retry", "type": "function", "function": {"name": "search_all", "arguments": arguments}}]})
+                outcome = _call_tool(tool_db, principal, offered, "search_all", arguments)
+                state.tool_calls += 1
+                state.messages.append({"role": "tool", "tool_call_id": "hocx_retry", "content": outcome.text})
+                progress("tool", group="search", count=len(outcome.object_ids) if outcome.ok else None)
+                sources_found = list(dict.fromkeys(_DELIVERED_SOURCE.findall(outcome.text))) if outcome.ok else []
+                if sources_found:
+                    used_tools.append("search_all")
+                    delivered_sources.append(sources_found)
+                    delivered_blocks.append(list(dict.fromkeys(_DELIVERED_BLOCK.findall(outcome.text))))
+                    state.messages.append({"role": "user", "content": RETRY_NUDGE})
+                    final = final_answer() or final
         if answer_checks.contradicts(final, delivered_sources):
             # Antwort verneint, nennt aber gelieferte Zeilen als Quellen (1.19): einmal mit Hinweis zurück
             state.messages.append({"role": "assistant", "content": json.dumps(final, ensure_ascii=False)[:4000]})

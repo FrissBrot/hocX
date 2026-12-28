@@ -12,7 +12,7 @@ export const ASSISTANT_STREAM_PATH = "/api/assistant/ask/stream";
 
 export type SseEvent = { event: string; data: string };
 
-export const ASSISTANT_STEP_GROUPS = ["todos", "protocols", "events", "files", "lists", "stats"] as const;
+export const ASSISTANT_STEP_GROUPS = ["todos", "protocols", "events", "files", "lists", "stats", "submissions", "settings", "search"] as const;
 export type AssistantStepGroup = (typeof ASSISTANT_STEP_GROUPS)[number];
 
 export type AssistantStep = {

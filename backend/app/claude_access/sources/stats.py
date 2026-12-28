@@ -107,3 +107,79 @@ def protocol_stats(db: Session, ctx: ToolContext, *, date_from: date, date_to: d
         total.excused, total.absent = total.excused + counts.excused, total.absent + counts.absent
     return ProtocolStats(protocol_count=protocol_count, monthly=dict(sorted(monthly.items())), total=total, per_person=people,
                          everyone_visible=own_key is None)
+
+
+# ── 1.20 (F1/F2/N2): Termine zählen, Anwesenheit je Person über Termine ─────────────
+
+
+@dataclass(frozen=True)
+class EventCounts:
+    total: int
+    cancelled: int
+    by_category: dict[str, int]
+    monthly: dict[str, int]
+
+
+def event_counts(db: Session, ctx: ToolContext, *, date_from: date | None, date_to: date | None, category: str | None,
+                 words: tuple[str, ...] = ()) -> EventCounts | None:
+    """Alle Termine eines Zeitraums, die ``events_list`` zeigt (auch ohne Anwesenheitserfassung): gesamt, abgesagt,
+    je Kategorie-Code und je Monat - von hocX gezählt."""
+    from app.models import EventCategory
+
+    statement = event_source._query(ctx, event_source.ListArgs(date_from=date_from, date_to=date_to, category=category,  # noqa: SLF001
+                                                                words=words))
+    if statement is None:
+        return None
+    rows = statement.with_only_columns(Event.id, Event.event_date, Event.is_cancelled, Event.event_category_id).subquery()
+    total, cancelled = db.execute(select(func.count(), func.count().filter(rows.c.is_cancelled.is_(True))).select_from(rows)).one()
+    by_category = {str(code or "ohne"): int(number) for code, number in db.execute(
+        select(EventCategory.code, func.count()).select_from(rows)
+        .join(EventCategory, EventCategory.id == rows.c.event_category_id, isouter=True)
+        .group_by(EventCategory.code).order_by(func.count().desc()))}
+    month = func.to_char(rows.c.event_date, "YYYY-MM")
+    monthly = {str(key): int(number) for key, number in db.execute(
+        select(month, func.count()).select_from(rows).group_by(month).order_by(month))}
+    return EventCounts(total=int(total or 0), cancelled=int(cancelled or 0), by_category=by_category, monthly=monthly)
+
+
+@dataclass
+class PersonAttendance:
+    person_id: int
+    invited: int = 0
+    accepted: int = 0
+    declined: int = 0
+    present: int = 0
+    late: int = 0
+    excused: int = 0
+    absent: int = 0
+
+
+def attendance_by_person(db: Session, ctx: ToolContext, *, date_from: date | None, date_to: date | None, category: str | None,
+                         only_person: int | None) -> tuple[list[PersonAttendance], int]:
+    """Rückmeldungen und festgestellte Anwesenheit je Person über alle Termine mit Anwesenheitserfassung eines
+    Zeitraums (nicht abgesagt, ohne «nicht mehr eingeladen», ohne Gäste ohne Konto, nie Gründe). ``only_person``:
+    nur diese Person (ohne Lesenachweis «Anwesenheit führen» nur die eigene Zeile). Liefert (Zeilen, Anzahl Termine)."""
+    from app.models.entities import EventAttendance as Attendance
+
+    statement = event_source._query(ctx, event_source.ListArgs(date_from=date_from, date_to=date_to, category=category,  # noqa: SLF001
+                                                                exclude_cancelled=True))
+    if statement is None:
+        return [], 0
+    events = statement.where(Event.attendance_enabled.is_(True)).with_only_columns(Event.id).limit(MAX_EVENTS_SUMMED).subquery()
+    event_total = int(db.scalar(select(func.count()).select_from(events)) or 0)
+    query = (select(Attendance.participant_id, Attendance.rsvp, Attendance.status)
+             .where(Attendance.tenant_id == ctx.tenant_id, Attendance.event_id.in_(select(events.c.id)),
+                    Attendance.no_longer_invited.is_(False), Attendance.participant_id.is_not(None)))
+    if only_person is not None:
+        query = query.where(Attendance.participant_id == only_person)
+    people: dict[int, PersonAttendance] = {}
+    for person_id, rsvp, status in db.execute(query):
+        row = people.setdefault(int(person_id), PersonAttendance(person_id=int(person_id)))
+        row.invited += 1
+        if rsvp == "accepted":
+            row.accepted += 1
+        elif rsvp == "declined":
+            row.declined += 1
+        if status in ("present", "late", "excused", "absent"):
+            setattr(row, status, getattr(row, status) + 1)
+    return list(people.values()), event_total

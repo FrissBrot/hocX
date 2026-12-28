@@ -84,6 +84,12 @@ class ListGetInput(BaseModel):
     list_id: uuid.UUID
     # 1.19: nur Einträge, deren Textzellen alle Wörter enthalten (lange Listen sprengten sonst die Antwortlänge)
     query: SearchText | None = None
+    # 1.20 (F3): Spaltenfilter (Titel der Spalte, Wert einer Auswahl/ja-nein/Text), nur mir zugeteilte Einträge und die
+    # Summe einer Zahlenspalte - hocX filtert und rechnet über alle Einträge, nicht nur die gelieferte Seite
+    column: SearchText | None = None
+    value: SearchText | None = None
+    mine: bool = False
+    sum_column: SearchText | None = None
     cursor: Cursor | None = None
     limit: Annotated[int, Field(ge=1, le=50)] = 15
 
@@ -160,12 +166,17 @@ def _cell(column, value: dict, content: source.ListContent, masker, names: dict[
     assistant_description=(
         "Inhalt einer Liste (list_id aus lists_search): Spalten und Einträge. Die Anzahl Einträge zählt hocX "
         "(Zahlenblock, z. B. {z1.eintraege}); nie selbst Zeilen zählen. Nach einem bestimmten Eintrag fragen "
-        "(«Wer ist für die Funkgeräte verantwortlich?») -> query mit 1 bis 2 Wörtern (nur Einträge mit diesen Wörtern)."
+        "(«Wer ist für die Funkgeräte verantwortlich?») -> query mit 1 bis 2 Wörtern (nur Einträge mit diesen Wörtern). "
+        "Nach Spaltenwert filtern («Welches Material ist kaputt?») -> column=<Spaltentitel>, value=<Wert> (Auswahl, ja/nein, "
+        "Text); «Welche Einträge sind mir zugeteilt?» -> mine=true; «Wie viele Zelte haben wir?» bei einer Zahlenspalte -> "
+        "sum_column=<Spaltentitel> (zahlen.summe). Treffer zählt hocX (zahlen.treffer)."
     ),
 )
 def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
     offset = offset_of(args.cursor)
     matches: int | None = None
+    if args.column or args.mine or args.sum_column:
+        return _list_filtered(db, principal, args, offset)
     if args.query:
         # Platzhalter auflösen bzw. Klarnamen ablehnen wie lists_search; gesucht wird lokal in den Textzellen der
         # erlaubten Spalten (dieselben, die ausgegeben werden)
@@ -205,4 +216,105 @@ def list_get(db, principal: ToolContext, args: ListGetInput) -> Output:
         data["treffer_suche"] = matches
         if not matches:
             data["hinweis"] = "Kein Eintrag enthält alle Suchwörter; ohne query liefert list_get alle Einträge."
+    return Output(data=data, area="protocols")
+
+
+def _column_named(columns, wanted: str | None):
+    if not wanted:
+        return None
+    folded = _folded(wanted).strip()
+    exact = [column for column in columns if _folded(column.title or "").strip() == folded]
+    if exact:
+        return exact[0]
+    partial = [column for column in columns if folded and folded in _folded(column.title or "")]
+    return partial[0] if len(partial) == 1 else None
+
+
+def _cell_matches(column, value: dict, wanted: str) -> bool:
+    folded = _folded(wanted).strip()
+    kind = column.value_type
+    if kind == "choice":
+        labels = {option.get("id"): option.get("label") for option in ((column.config_json or {}).get("options") or [])
+                  if isinstance(option, dict)}
+        return _folded(str(labels.get(value.get("option_id")) or "")).strip() == folded
+    if kind == "boolean":
+        yes = folded in ("ja", "yes", "oui", "si", "sì", "true", "1", "x")
+        return (value.get("bool_value") is True) == yes
+    if kind == "text":
+        return folded in _folded(str(value.get("text_value") or ""))
+    if kind == "number":
+        try:
+            return float(value.get("number_value")) == float(folded.replace(",", "."))
+        except (TypeError, ValueError):
+            return False
+    if kind == "date":
+        return str(value.get("date_value") or "") == folded
+    return False
+
+
+def _is_mine(columns, values: dict, me: int) -> bool:
+    for column in columns:
+        cell = values.get(column.key) or {}
+        if column.value_type == "participant" and cell.get("participant_id") == me:
+            return True
+        if column.value_type == "participants" and me in (cell.get("participant_ids") or []):
+            return True
+    return False
+
+
+def _list_filtered(db, principal: ToolContext, args: ListGetInput, offset: int) -> Output:
+    """Spaltenfilter, «mir zugeteilt» und Spaltensumme (1.20, F3) über bis zu ``QUERY_SCAN`` Einträge."""
+    content = source.get(db, principal, args.list_id, offset=0, limit=QUERY_SCAN)
+    notes: list[str] = []
+    sum_unit: str | None = None
+    found = list(content.entries)
+    if args.query:
+        words = [_stem(_folded(word)) for word in terms(resolve_query(db, principal, "protocols", args.query))]
+        text_keys = [column.key for column in content.columns if column.value_type == "text"]
+        found = [entry for entry in found if all(word in _entry_text(entry, text_keys) for word in words)]
+    if args.column:
+        column = _column_named(content.columns, args.column)
+        if column is None:
+            notes.append("Keine Spalte mit diesem Titel (siehe spalten); der Spaltenfilter wurde nicht angewendet.")
+        elif args.value:
+            found = [entry for entry in found if _cell_matches(column, (entry.values_json or {}).get(column.key) or {}, args.value)]
+    if args.mine:
+        me = principal.user.user_id
+        found = [entry for entry in found if _is_mine(content.columns, entry.values_json or {}, me)]
+    numbers: dict = {"eintraege": content.entry_count, "treffer": len(found)}
+    if args.sum_column:
+        column = _column_named(content.columns, args.sum_column)
+        if column is None or column.value_type != "number":
+            notes.append("Keine Zahlenspalte mit diesem Titel; keine Summe gerechnet.")
+        else:
+            unit = str((column.config_json or {}).get("unit") or "").strip()
+            if unit and _CURRENCY.match(unit):
+                # Geldbeträge rechnet die Liste nicht für den Anbieter (ANON: Beträge nie als Zahl)
+                notes.append("Summen von Geldbeträgen nennt der Assistent nicht; siehe die Liste in hocX.")
+            else:
+                total = 0.0
+                for entry in found:
+                    raw = ((entry.values_json or {}).get(column.key) or {}).get("number_value")
+                    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+                        total += float(raw)
+                numbers["summe"] = int(total) if total.is_integer() else round(total, 2)
+                sum_unit = unit or None
+    page = dataclasses.replace(content, entries=found[offset:offset + args.limit])
+    masker = principal.masker(db) if principal.mask_names_for("protocols") else None
+    names = source.person_names(db, principal, page.person_ids) if masker is None else {}
+    columns = [{"id": str(column.public_id), "titel": masked(masker, column.title), "typ": column.value_type} for column in page.columns]
+    entries = [{"id": str(entry.public_id),
+                "werte": {str(column.public_id): _cell(column, (entry.values_json or {}).get(column.key) or {}, page, masker, names)
+                          for column in page.columns}} for entry in page.entries]
+    name = masked(masker, content.definition.name)
+    data = {"liste": {"id": str(content.definition.public_id), "name": name,
+                      "quelle": source_ref(name, None, f"/lists?open={content.definition.public_id}")},
+            "spalten": columns, "spalten_ausgelassen": content.hidden_columns, "zahlen": numbers,
+            "next_cursor": next_cursor(offset, args.limit, len(entries)), "eintraege": entries}
+    if sum_unit:
+        data["summe_einheit"] = masked(masker, sum_unit)
+    if content.entry_count > QUERY_SCAN:
+        notes.append(f"Gefiltert wurden die ersten {QUERY_SCAN} Einträge.")
+    if notes:
+        data["hinweis"] = " ".join(notes)
     return Output(data=data, area="protocols")
