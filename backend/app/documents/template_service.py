@@ -31,7 +31,7 @@ from app.documents import brand_service
 from app.documents.compiler import Diagnostic, has_errors, validate_template
 from app.documents.doc_types import DOCUMENT_TYPES, get_type
 from app.documents.hashing import json_hash
-from app.documents.layout import LAYOUT_SCHEMA_VERSION, Node, TemplateContent, all_node_lists, content_json, iter_nodes, parse_content
+from app.documents.layout import LAYOUT_SCHEMA_VERSION, MAX_DEPTH, Node, TemplateContent, all_node_lists, content_json, iter_nodes, parse_content
 from app.documents.locking import lock_row
 from app.models import (
     DocumentBrand,
@@ -1009,13 +1009,23 @@ def get_component(db: Session, tenant_id: int, public_id: uuid.UUID) -> Document
     return db.scalar(select(DocumentComponent).where(DocumentComponent.tenant_id == tenant_id, DocumentComponent.public_id == public_id))
 
 
+# Eine Komponente ist ein Baustein, kein ganzes Dokument (Vorlagen: MAX_NODES = 2000).
+MAX_COMPONENT_NODES = 300
+
+
 def parse_component_node(raw: dict[str, Any]) -> Any:
     node = _NODE_ADAPTER.validate_python(raw)
     if node.type in ("component_ref",):
         raise ValueError("Komponente darf kein Verweis sein")
-    for child, _depth in iter_nodes([node]):
+    total = 0
+    for child, depth in iter_nodes([node]):
         if child.type == "component_ref":
             raise ValueError("Komponenten dürfen keine Komponentenverweise enthalten")
+        # Jeder Verweis kompiliert die Komponente neu: ohne Grenze vervielfacht ein Baum mit
+        # Zehntausenden Knoten die Arbeit des Renderns (Vorlagen prüfen dies in validate_structure).
+        total += 1
+        if total > MAX_COMPONENT_NODES or depth > MAX_DEPTH:
+            raise ValueError("Komponente zu gross oder zu tief verschachtelt")
     return node
 
 
