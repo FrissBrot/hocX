@@ -890,6 +890,78 @@
       }
     },
     {
+      "id": "projects.adopt",
+      "kind": "action",
+      "route": "/projects",
+      "title_key": "projects.list.adopt",
+      "permission": "projects.manage",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "uebernahme"
+      },
+      "hint": {
+        "de": "Termine mit Projekt- oder Lagerbudget zum Anhaken in Anlässe übernehmen; Budgets und Buchungen bleiben unverändert.",
+        "en": "Turn appointments with a project or camp budget into events by ticking them; budgets and bookings stay unchanged.",
+        "fr": "Transformer des rendez-vous avec budget en manifestations en les cochant ; budgets et écritures restent inchangés.",
+        "it": "Trasformare appuntamenti con budget in manifestazioni spuntandoli; budget e registrazioni restano invariati."
+      },
+      "keywords": {
+        "de": "übernehmen lagerbudget projektbudget anlass termin",
+        "en": "take over camp budget event appointment",
+        "fr": "reprendre budget camp manifestation",
+        "it": "riprendere budget campo manifestazione"
+      }
+    },
+    {
+      "id": "projects.types",
+      "kind": "page",
+      "route": "/projects/settings",
+      "title_key": "nav.projectTypes",
+      "permission": "projects.manage",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "projektarten"
+      },
+      "hint": {
+        "de": "Projektarten mit Begriff, sichtbaren Reitern und Zeiterfassung einstellen.",
+        "en": "Set up project types with term, visible tabs and time tracking.",
+        "fr": "Configurer les types de projets avec terme, onglets visibles et saisie du temps.",
+        "it": "Configurare i tipi di progetto con termine, schede visibili e registrazione del tempo."
+      },
+      "keywords": {
+        "de": "projektart projektarten begriff reiter lager anlass auftrag mandat",
+        "en": "project type term tabs camp event order mandate",
+        "fr": "type de projet terme onglets",
+        "it": "tipo di progetto termine schede"
+      }
+    },
+    {
+      "id": "projects.types.new",
+      "kind": "action",
+      "route": "/projects/settings",
+      "title_key": "projects.typeSettings.new",
+      "permission": "projects.manage",
+      "feature": "projects",
+      "docs": {
+        "page": "benutzer/projekte/",
+        "anchor": "projektarten"
+      },
+      "hint": {
+        "de": "Eine eigene Projektart anlegen.",
+        "en": "Create your own project type.",
+        "fr": "Créer un type de projet.",
+        "it": "Creare un tipo di progetto."
+      },
+      "keywords": {
+        "de": "neue projektart",
+        "en": "new project type",
+        "fr": "nouveau type de projet",
+        "it": "nuovo tipo di progetto"
+      }
+    },
+    {
       "id": "finances.project_billing",
       "kind": "page",
       "route": "/finances/project-billing",

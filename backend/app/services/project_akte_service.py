@@ -340,3 +340,97 @@ def history(db: Session, user: CurrentUser, project: Project) -> list[HistoryEnt
             entry.item_title = str(getattr(item, projects.LINK_KINDS[kind].title_attr) or "")
         entries.append(entry)
     return entries
+
+
+# ── Übernahme «Anlässe aus bestehenden Lagerbudgets» (Brief 70, Entscheid 6) ──
+
+
+@dataclass
+class AdoptionCandidate:
+    event_id: uuid.UUID
+    title: str
+    event_date: date
+    event_end_date: date | None
+    budgets: list[tuple[str, str, bool]]  # (Buch, Geschäftsjahr, Jahr abgeschlossen)
+    booking_count: int
+
+
+ADOPTION_LIMIT = 200
+
+
+def adoption_candidates(db: Session, user: CurrentUser) -> list[AdoptionCandidate]:
+    """Termine mit Projekt-/Lagerbudget, die noch zu keinem Projekt gehören und die die Person sieht und bearbeiten
+    darf (Verknüpfen ist ein Schreiben am Termin). Nichts wird automatisch übernommen (Entscheid 6)."""
+    from app.models import Event
+    from app.models.entities import FinanceBook, FiscalYear, LedgerLine, ProjectBudget
+    from app.services.event_visibility import event_read_scope
+
+    if not user.can(P.MEETINGS_EDIT):
+        return []
+    tenant_id = user.current_tenant_id
+    rows = db.execute(
+        select(Event, FinanceBook.name, FiscalYear.label, FiscalYear.status)
+        .join(ProjectBudget, ProjectBudget.event_id == Event.id)
+        .join(FinanceBook, FinanceBook.id == ProjectBudget.book_id)
+        .join(FiscalYear, FiscalYear.id == ProjectBudget.fiscal_year_id)
+        .where(Event.tenant_id == tenant_id, ProjectBudget.tenant_id == tenant_id, Event.project_id.is_(None))
+        .order_by(Event.event_date.desc(), Event.id, FiscalYear.start_date)
+    ).all()
+    scope = event_read_scope(user)
+    found: dict[int, AdoptionCandidate] = {}
+    for event, book_name, year_label, year_status in rows:
+        if event.id not in found:
+            if len(found) >= ADOPTION_LIMIT or not scope.can_read(event):
+                continue
+            found[event.id] = AdoptionCandidate(event_id=event.public_id, title=event.title, event_date=event.event_date,
+                                                event_end_date=event.event_end_date, budgets=[], booking_count=0)
+        found[event.id].budgets.append((str(book_name or ""), str(year_label or ""), year_status == "closed"))
+    if found:
+        # Buchungen wie das Termin-Budget: Termin an der Journalzeile oder an der Kassenbuch-Buchung (eine Zahlenquelle)
+        from app.models.entities import FinanceTransaction, LedgerEntry
+        from app.services.project_finance_service import effective_event_expr
+
+        event_expr = effective_event_expr()
+        counts = dict(db.execute(
+            select(event_expr, func.count(func.distinct(LedgerEntry.id)))
+            .select_from(LedgerLine)
+            .join(LedgerEntry, LedgerEntry.id == LedgerLine.entry_id)
+            .outerjoin(FinanceTransaction, FinanceTransaction.id == LedgerEntry.finance_transaction_id)
+            .where(LedgerLine.tenant_id == tenant_id, event_expr.in_(found.keys()))
+            .group_by(event_expr)
+        ).all())
+        for event_id, candidate in found.items():
+            candidate.booking_count = int(counts.get(event_id, 0))
+    return list(found.values())
+
+
+# ── Feld «Projekt» in bestehenden Dialogen (Brief 67) ─────────────────────
+
+
+@dataclass
+class ItemProject:
+    project: Project | None
+    hidden: bool
+    can_change: bool
+
+
+def item_project(db: Session, user: CurrentUser, kind: str, item_id: uuid.UUID) -> ItemProject | None:
+    """Projekt eines Objekts für das Feld «Projekt»: ``None`` = Objekt unbekannt/nicht lesbar (404). Hängt es an einem
+    Projekt, das die Person nicht sieht, nur ``hidden`` (welches, bleibt verborgen; ändern dann nicht möglich)."""
+    spec = projects.LINK_KINDS.get(kind)
+    if spec is None:
+        raise projects.ProjectError("link_kind_invalid", field="kind")
+    row = projects._load_item(db, user.current_tenant_id, kind, item_id)
+    readers = projects._Readers(db, user)
+    if row is None or not readers.can_read(kind, row):
+        return None
+    project = db.get(Project, row.project_id) if row.project_id is not None else None
+    visible = project is not None and projects.scope_for(db, user).allows(project)
+    writable = readers.can_write(kind, row)
+    # «An einem anderen Projekt» nur für wer das Objekt schreiben darf (wie die akzeptierte 409 beim Verknüpfen);
+    # wer nur liest, sieht kein Projekt und keinen Hinweis
+    hidden = project is not None and not visible and writable
+    frozen = visible and (project.archived_at is not None or project.status in ENDED_STATUSES)
+    return ItemProject(project=project if visible else None, hidden=hidden,
+                       can_change=writable and not (project is not None and not visible) and not frozen)
+

@@ -461,3 +461,71 @@ button.project-light-link {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ── Projektarten, Übernahme ───────────────────────────────────────── */
+.project-types-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.project-types-tabs legend,
+.project-types-tabs .field-help {
+  grid-column: 1 / -1;
+}
+
+.project-adopt {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-adopt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  max-height: min(480px, 55dvh);
+  overflow-y: auto;
+}
+
+.project-adopt-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.project-adopt-row-chosen {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.project-adopt-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.project-adopt-event {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.project-adopt-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .project-adopt-fields {
+    grid-template-columns: 1fr;
+  }
+}

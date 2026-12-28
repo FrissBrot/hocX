@@ -16,10 +16,12 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { swissTodayIso } from "@/lib/submissions/outstanding";
 import { formatDateRange } from "@/lib/utils/format";
 
+import { ProjectAdoptDialog } from "./project-adopt-dialog";
 import { ProjectDialog } from "./project-dialog";
 import { ProjectStatusBadge, projectNumber, projectTypeName } from "./project-labels";
 import type { ProjectAccess, ProjectListItem, ProjectListResponse, ProjectPersonRef, ProjectTypeRead } from "./types";
@@ -45,7 +47,7 @@ export function ProjectsView({
   types,
   people,
   ownUserId,
-  canSuggestFromBudgets,
+  canSuggestFromBudgets: canAdopt = false,
 }: {
   access: ProjectAccess;
   types: ProjectTypeRead[];
@@ -56,6 +58,7 @@ export function ProjectsView({
 }) {
   const t = useTranslations("projects");
   const router = useRouter();
+  const showToast = useToast();
   const eventView = access.eventView;
   const [status, setStatus] = useState<StatusFilter>("open");
   const [typeId, setTypeId] = useState("");
@@ -70,6 +73,14 @@ export function ProjectsView({
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [adopting, setAdopting] = useState(false);
+  // Übernahme nur anbieten, solange es Vorschläge gibt (Termine mit Budget ohne Projekt)
+  const [suggestions, setSuggestions] = useState(0);
+  useEffect(() => {
+    if (!canAdopt) return;
+    browserApiFetch<unknown[]>("/api/projects/adoption-candidates").then((rows) => setSuggestions(rows?.length ?? 0)).catch(() => setSuggestions(0));
+  }, [canAdopt, round]);
+  const canSuggestFromBudgets = canAdopt && suggestions > 0;
 
   useEffect(() => {
     const handle = setTimeout(() => setDebounced(query.trim()), 250);
@@ -156,9 +167,9 @@ export function ProjectsView({
         {access.manage ? (
           <div className="u-flex u-wrap u-gap-2">
             {canSuggestFromBudgets ? (
-              <Link className="button-secondary" href={"/projects/adopt" as Route} data-help-id="projects.adopt">
+              <button type="button" className="button-secondary" onClick={() => setAdopting(true)} data-help-id="projects.adopt">
                 {t("list.adopt")}
-              </Link>
+              </button>
             ) : null}
             <button type="button" className="button-primary projects-new" onClick={() => setCreating(true)} data-help-id="projects.new">
               {eventView ? t("list.newEvent") : t("list.new")}
@@ -232,7 +243,7 @@ export function ProjectsView({
               <button type="button" className="button-primary" onClick={() => setCreating(true)}>
                 {eventView ? t("list.newEvent") : t("list.new")}
               </button>
-              {canSuggestFromBudgets ? <Link className="button-secondary" href={"/projects/adopt" as Route}>{t("list.adopt")}</Link> : null}
+              {canSuggestFromBudgets ? <button type="button" className="button-secondary" onClick={() => setAdopting(true)}>{t("list.adopt")}</button> : null}
             </div>
           ) : undefined}
         />
@@ -293,6 +304,17 @@ export function ProjectsView({
         </>
       )}
 
+      {adopting ? (
+        <ProjectAdoptDialog
+          types={types}
+          onClose={() => setAdopting(false)}
+          onDone={(count) => {
+            setAdopting(false);
+            showToast(t("adopt.done", { count }), "success");
+            setRound((value) => value + 1);
+          }}
+        />
+      ) : null}
       {creating ? (
         <ProjectDialog
           access={access}

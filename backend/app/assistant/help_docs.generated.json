@@ -4403,6 +4403,33 @@
    "part": 0
   },
   {
+   "id": "projekte#uebernahme#10",
+   "page": "benutzer/projekte/",
+   "anchor": "uebernahme",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Anlässe aus bestehenden Terminen übernehmen",
+   "text": "Gibt es Termine mit einem Projekt- oder Lagerbudget, die noch zu keinem Anlass gehören, zeigt die\nListe den Knopf Aus bestehenden Terminen übernehmen (mit «Projekte verwalten», Leserecht Finanzen\nund Buchhaltung). Im Dialog hakst du die Termine an, passt je Zeile Titel des Anlasses und\nProjektart an und fasst mit Zu einem Anlass zusammenfassen mehrere Termine zusammen\n(zum Beispiel Vorweekend und Lager). Anlässe anlegen legt die Anlässe an und hängt die Termine\nan; mit Später schliesst du den Dialog, ohne etwas zu ändern. Nichts geschieht automatisch.\nBudgets und Buchungen bleiben unverändert. Buchungen auf diesen Terminen ohne Projekt zeigt der\nReiter Finanzen des Anlasses als Hinweis; hocX hängt sie nicht still um.",
+   "part": 0
+  },
+  {
+   "id": "projekte#projektarten#11",
+   "page": "benutzer/projekte/",
+   "anchor": "projektarten",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projektarten",
+   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.",
+   "part": 0
+  },
+  {
+   "id": "projekte#feld-projekt#12",
+   "page": "benutzer/projekte/",
+   "anchor": "feld-projekt",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Feld «Projekt» in Termin und Pendenz",
+   "text": "Im Termin-Dialog (bei bestehenden Terminen) und in der Pendenz steht das Feld Projekt. Die Suche\nfindet offene Projekte über Titel oder Nummer; Kein Projekt löst die Zuordnung. Ändern darf, wer\nden Termin bzw. die Pendenz bearbeiten darf, und nur bei einem offenen Projekt. Gehört der Eintrag zu\neinem Projekt, das du nicht siehst, steht dort «Gehört zu einem anderen Projekt». In der Buchungsmaske,\nbei Lieferantenrechnungen und in der Zeiterfassung gibt es das Feld schon (siehe\nFinanzen).",
+   "part": 0
+  },
+  {
    "id": "protokolle##0",
    "page": "benutzer/protokolle/",
    "anchor": null,

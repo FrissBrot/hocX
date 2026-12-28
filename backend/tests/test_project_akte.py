@@ -248,3 +248,60 @@ def test_open_time_blocks_close_and_counts_need_time_sight(db):
     assert blocked.value.status_code == 409 and blocked.value.detail["code"] == "project_time_open"
     # Abbrechen bleibt möglich (mit Begründung)
     routes.cancel_project(org["project"].id, sch.ProjectClose(reason="Kunde hat abgesagt", lock_version=project.lock_version), db=db, user=lead)
+
+
+# ── Übernahme aus Lagerbudgets (Brief 70) ─────────────────────────────────
+
+
+def test_adoption_candidates_list_budget_events_without_project(db):
+    from app.api.routes import finance_project_budget as budget_routes
+    from app.schemas.project_budget import ProjectBudgetLineWrite
+    from tests.test_project_budget_api import _setup as budget_setup
+
+    tenant, admin, _book, member_fees, camp = budget_setup(db, "Akte Übernahme")
+    budget_routes.set_project_budget_line(camp.public_id, member_fees.public_id, ProjectBudgetLineWrite(amount_rappen=50_000, note=None),
+                                          db=db, user=admin)
+    other = make_event(db, tenant.id, title="Ohne Budget")
+    boss = make_current_user(tenant.id, user_id=admin.user_id, features=frozenset(FEATURES | {"accounting", "finance"}),
+                             permissions=EDITOR | {P.FINANCES_READ.value}, max_classification=2)
+    boss.mfa_verified = True
+    rows = routes.project_adoption_candidates(db=db, user=boss)
+    assert [row.title for row in rows] == ["Pfingstlager"]
+    assert rows[0].booking_count >= 1 and rows[0].budgets[0].year_closed is False
+    assert other.public_id not in {row.event_id for row in rows}
+    # Angelegt und verknüpft: kein Vorschlag mehr
+    created = _create(db, boss, title="Pfingstlager 2027")
+    _link(db, boss, created.id, "event", camp.public_id)
+    assert routes.project_adoption_candidates(db=db, user=boss) == []
+    # Ohne Leserecht Finanzen: 403
+    with pytest.raises(HTTPException) as denied:
+        routes.project_adoption_candidates(db=db, user=_user(tenant.id, EDITOR, user_id=admin.user_id))
+    assert denied.value.status_code == 403
+
+
+# ── Feld «Projekt» (Brief 67) ─────────────────────────────────────────────
+
+
+def test_item_project_shows_only_visible_project(db, org):
+    tenant, actor = org
+    boss = _user(tenant.id, EDITOR, user_id=actor.id)
+    secret_project = _create(db, boss, title="Geheimprojekt", classification=2)
+    event = make_event(db, tenant.id, title="Sitzung")
+    loose = make_event(db, tenant.id, title="Ohne Projekt")
+    _link(db, boss, secret_project.id, "event", event.public_id)
+    seen = routes.project_of_item(kind="event", item_id=event.public_id, db=db, user=boss)
+    assert seen.project is not None and seen.project.title == "Geheimprojekt" and seen.can_change is True
+    member = make_app_user(db, email="akte-feld@example.com", tenant_id=tenant.id)
+    internal = _user(tenant.id, EDITOR, user_id=member.id, level=1)
+    hidden = routes.project_of_item(kind="event", item_id=event.public_id, db=db, user=internal)
+    assert hidden.project is None and hidden.hidden is True and hidden.can_change is False
+    free = routes.project_of_item(kind="event", item_id=loose.public_id, db=db, user=internal)
+    assert free.project is None and free.hidden is False and free.can_change is True
+    stranger = make_tenant(db, "Fremd Feld")
+    foreign = make_event(db, stranger.id, title="Fremd")
+    with pytest.raises(HTTPException) as missing:
+        routes.project_of_item(kind="event", item_id=foreign.public_id, db=db, user=boss)
+    assert missing.value.status_code == 404
+    reader = _user(tenant.id, READ | {P.MEETINGS_READ.value}, user_id=member.id, level=1)
+    quiet = routes.project_of_item(kind="event", item_id=event.public_id, db=db, user=reader)
+    assert quiet.project is None and quiet.hidden is False and quiet.can_change is False
