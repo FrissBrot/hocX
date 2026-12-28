@@ -680,3 +680,24 @@ def test_partial_credits_and_payments_sum_exactly(db):
         else:
             assert (tax, income) == (-407, -5_020)
             assert _balance(db, invoice.rounding_account_id) == 2  # Abrundung = Soll
+
+
+def test_hidden_project_of_draft_cannot_be_cleared_or_replaced(db):
+    """Security-Review PR #777: ein Projekt, das die Person nicht sieht, löst oder ersetzt sie am Entwurf nicht
+    (dieselbe 404 wie bei einem unbekannten Projekt); wer es sieht, darf es lösen."""
+    from app.models.project_entities import Project, ProjectType
+
+    tenant, bank, book, admin = _setup(db, "MW Projekt verborgen", vat=False)
+    project_type = db.scalar(select(ProjectType).where(ProjectType.tenant_id == tenant.id).limit(1))
+    project = Project(tenant_id=tenant.id, title="Geheim", project_type_id=project_type.id, status="active")
+    db.add(project)
+    db.flush()
+    invoice = _draft(db, admin, [_line(db, book, 10_000, None)], project_id=project.id)
+    # admin ohne Feature «projects»: sieht das Projekt nicht
+    with pytest.raises(HTTPException) as hidden:
+        routes.update_invoice(invoice.public_id, sch.InvoiceUpdate(clear_project=True), db=db, user=admin)
+    assert hidden.value.status_code == 404
+    assert db.get(Invoice, invoice.id).project_id == project.id
+    seeing = make_current_user(tenant.id, role="admin", user_id=admin.user_id, features=FEATURES | {"projects"})
+    read = routes.update_invoice(invoice.public_id, sch.InvoiceUpdate(clear_project=True), db=db, user=seeing)
+    assert read.project_id is None

@@ -825,6 +825,9 @@ def correct(db: Session, user: CurrentUser, entry: TimeEntry, *, values: dict[st
         raise TimeError("not_correctable", status=409)
     project = _project_of(db, entry)
     _check_decider(access, entry, project)
+    if project is None or project.archived_at is not None or project.status in ENDED_STATUSES:
+        # Beendetes Projekt (Security-Review PR #777): eingefroren, auch nicht in ein offenes Projekt umhängen
+        raise TimeError("project_not_open", field="project_id", status=409)
     _check_version(entry, lock_version)
     text_reason = clean_text("reason", reason, limit_key="reason", required=True, multiline=True)
     if "person_id" in values:

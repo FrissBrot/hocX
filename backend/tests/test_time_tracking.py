@@ -1023,3 +1023,18 @@ def test_cancelled_project_time_cannot_be_decided(db, org):
     project_routes.reopen_project(org["project"].id, project_sch.ProjectReopen(reason="Doch weiter", lock_version=project.lock_version),
                                   db=db, user=anna)
     assert routes.approve_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=anna).count == 1
+
+
+def test_approved_time_of_ended_project_cannot_be_corrected(db, org):
+    """Security-Review PR #777: Korrektur hängt freigegebene Zeit eines beendeten Projekts nicht in ein offenes um."""
+    carla, anna = _carla(org), _anna(org)
+    entry = _entry(db, carla, org, minutes=30)
+    routes.submit_entries(sch.BatchRequest(entry_ids=[entry.id]), db=db, user=carla)
+    row = _row(db, entry.id)
+    assert row.status == "approved"
+    project = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.cancel_project(org["project"].id, project_sch.ProjectClose(reason="Abgesagt", lock_version=project.lock_version),
+                                  db=db, user=anna)
+    with pytest.raises(HTTPException) as frozen:
+        routes.correct_entry(entry.id, sch.EntryCorrect(minutes=15, reason="Korrektur", lock_version=row.lock_version), db=db, user=anna)
+    assert frozen.value.status_code == 409 and frozen.value.detail["code"] == "time_project_not_open"
