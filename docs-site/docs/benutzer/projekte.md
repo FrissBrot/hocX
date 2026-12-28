@@ -82,8 +82,10 @@ mit Positionen von Hand und **Verrechnen**. Die Nachkalkulation arbeitet ohne in
 
 ### Zeit {#zeit}
 
-Mit Zeiterfassung führt **Zeit erfassen** im Kopf und der Reiter **Zeit** auf die Zeit-Seite,
-gefiltert auf dieses Projekt.
+Mit Zeiterfassung zeigt der Reiter **Zeit** die Stunden dieses Projekts: Kennzahlen, Summen je
+Tätigkeit und alle Einträge, die du sehen darfst. **Zeit erfassen** legt einen Eintrag mit fest
+gesetztem Projekt an. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht nur die
+eigene Zeit.
 
 ## Abschliessen, abbrechen, wiederöffnen {#abschliessen}
 

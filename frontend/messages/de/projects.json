@@ -380,11 +380,6 @@
     "billingTitle": "Leistungen und Verrechnung",
     "noCostRates": "Ohne interne Kostensätze: Die Nachkalkulation zeigt Stunden, Erlös und gebuchte Kosten, nicht die Lohnkosten."
   },
-  "time": {
-    "title": "Zeit dieses Projekts",
-    "text": "Die erfassten Stunden siehst du auf der Zeit-Seite, gefiltert auf dieses Projekt.",
-    "open": "Zeit öffnen"
-  },
   "errors": {
     "saveFailed": "Speichern fehlgeschlagen.",
     "project_required": "Bitte alle Pflichtfelder ausfüllen.",

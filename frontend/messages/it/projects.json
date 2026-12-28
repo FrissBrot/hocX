@@ -380,11 +380,6 @@
     "billingTitle": "Prestazioni e fatturazione",
     "noCostRates": "Senza tariffe di costo interne: il consuntivo mostra ore, ricavi e costi registrati, non i costi salariali."
   },
-  "time": {
-    "title": "Tempo di questo progetto",
-    "text": "Le ore registrate sono nella pagina Tempo, filtrate su questo progetto.",
-    "open": "Apri tempo"
-  },
   "errors": {
     "saveFailed": "Salvataggio non riuscito.",
     "project_required": "Compila tutti i campi obbligatori.",
