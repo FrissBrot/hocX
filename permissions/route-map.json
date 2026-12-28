@@ -1559,6 +1559,13 @@
         "meetings.edit"
       ]
     },
+    "POST /api/assistant/import/members/analyze": {
+      "handler": "member_import.analyze_member_import",
+      "requires": [
+        "assistant.use",
+        "participants.manage"
+      ]
+    },
     "GET /api/assistant/status": {
       "handler": "assistant.get_assistant_status",
       "branches": [
@@ -6276,6 +6283,36 @@
       "handler": "media_settings.update_media_settings",
       "requires": [
         "settings.manage"
+      ]
+    },
+    "GET /api/member-imports": {
+      "handler": "member_import.list_member_imports",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "POST /api/member-imports": {
+      "handler": "member_import.apply_member_import",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "POST /api/member-imports/preview": {
+      "handler": "member_import.preview_member_import",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "POST /api/member-imports/{batch_id}/undo": {
+      "handler": "member_import.undo_member_import",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "GET /api/member-imports/{batch_id}/undo-preview": {
+      "handler": "member_import.preview_member_import_undo",
+      "requires": [
+        "participants.manage"
       ]
     },
     "GET /api/my/events": {

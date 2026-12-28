@@ -605,6 +605,14 @@ questions:
    steps: [{tool: events_list, args: {query: "Samichlaus"}}, {tool: protocols_list, args: {}}, {tool: protocol_search, args: {query: "Samichlaus"}}],
    sources: ["protocols@2026-11-11"]}
 
+# ── Mitglieder über den Assistenten (1.20 I8): Hilfe zum Import und zum Rückgängig ─────────────────────────────
+- {id: de-help-i8-01, q: "Kann ich eine Excel-Mitgliederliste über den Assistenten importieren?", kind: help, group: hilfe, ci: true,
+   search_de: "Mitglieder importieren Assistent Excel Tabelle", doc: "benutzer/assistent/|Mitglieder importieren"}
+- {id: de-help-i8-02, q: "Wie mache ich einen Mitglieder-Import rückgängig?", kind: help, group: hilfe, ci: true,
+   search_de: "Mitglieder Import rückgängig Importe 30 Tage", doc: "benutzer/mitglieder/|Über den Assistenten"}
+- {id: fr-help-i8-01, lang: fr, q: "Comment importer une liste de membres avec l'assistant ?", kind: help, group: hilfe, ci: true,
+   search_de: "Mitglieder importieren Assistent Tabelle"}
+
 # ── Français ───────────────────────────────────────────────────────────────
 - {id: fr-01, lang: fr, q: "Comment créer une nouvelle tâche ?", kind: help, search_de: "Pendenz erfassen neu", group: hilfe, ci: true}
 - {id: fr-02, lang: fr, q: "Comment modifier mon mot de passe ?", kind: help, search_de: "Passwort ändern", group: hilfe}

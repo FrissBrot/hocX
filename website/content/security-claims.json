@@ -2342,10 +2342,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Die Deutung mit KI ist ab Werk aus und nur möglich, wenn Ihre Organisation sie einschaltet und die Person sie für die einzelne Datei bestätigt. Zur Deutung einer Tabelle sieht der Anbieter nur Spaltentitel und die Form der Werte, keine Inhalte. Text aus Bildern und eingefügter Text gehen nur pseudonymisiert hinaus. Listen mit Personendaten und Finanzdaten deutet hocX ausschliesslich selbst",
-        "en": "AI interpretation is off by default and only possible if your organisation turns it on and the person confirms it for the individual file. To interpret a table, the provider sees only column titles and the shape of the values, no contents. Text from images and pasted text are only sent pseudonymised. Lists with personal data and financial data are interpreted by hocX alone",
-        "fr": "L’interprétation par l’IA est désactivée par défaut et possible seulement si votre organisation l’active et que la personne la confirme pour le fichier concerné. Pour interpréter un tableau, le prestataire ne voit que les titres des colonnes et la forme des valeurs, aucun contenu. Le texte des images et le texte collé ne sont envoyés que pseudonymisés. Les listes contenant des données personnelles et les données financières sont interprétées uniquement par hocX",
-        "it": "L’interpretazione con l’IA è disattivata di fabbrica ed è possibile solo se la vostra organizzazione la attiva e la persona la conferma per il singolo file. Per interpretare una tabella il fornitore vede solo i titoli delle colonne e la forma dei valori, nessun contenuto. Il testo dalle immagini e il testo incollato vengono inviati solo pseudonimizzati. Le liste con dati personali e i dati finanziari sono interpretati esclusivamente da hocX"
+        "de": "Die Deutung mit KI ist ab Werk aus und nur möglich, wenn Ihre Organisation sie einschaltet und die Person sie für die einzelne Datei bestätigt. Zur Deutung einer Tabelle sieht der Anbieter nur Spaltentitel und die Form der Werte, keine Inhalte. Text aus Bildern und eingefügter Text gehen nur pseudonymisiert hinaus. Text mit Personendaten und Finanzdaten deutet hocX ausschliesslich selbst; bei Mitgliederlisten sieht der Anbieter höchstens Spaltentitel und Form der Werte",
+        "en": "AI interpretation is off by default and only possible if your organisation turns it on and the person confirms it for the individual file. To interpret a table, the provider sees only column titles and the shape of the values, no contents. Text from images and pasted text are only sent pseudonymised. Text with personal data and financial data is interpreted by hocX alone; for member lists the provider sees at most column titles and the shape of the values",
+        "fr": "L’interprétation par l’IA est désactivée par défaut et possible seulement si votre organisation l’active et que la personne la confirme pour le fichier concerné. Pour interpréter un tableau, le prestataire ne voit que les titres des colonnes et la forme des valeurs, aucun contenu. Le texte des images et le texte collé ne sont envoyés que pseudonymisés. Le texte contenant des données personnelles et les données financières sont interprétés uniquement par hocX ; pour les listes de membres, le prestataire voit au plus les titres des colonnes et la forme des valeurs",
+        "it": "L’interpretazione con l’IA è disattivata di fabbrica ed è possibile solo se la vostra organizzazione la attiva e la persona la conferma per il singolo file. Per interpretare una tabella il fornitore vede solo i titoli delle colonne e la forma dei valori, nessun contenuto. Il testo dalle immagini e il testo incollato vengono inviati solo pseudonimizzati. Il testo con dati personali e i dati finanziari sono interpretati esclusivamente da hocX; per gli elenchi di membri il fornitore vede al massimo i titoli delle colonne e la forma dei valori"
       },
       "evidence": [
         {
@@ -2387,6 +2387,60 @@
           "type": "test",
           "path": "backend/tests/test_assistant_import_ai.py",
           "test": "test_off_by_default_on_platform_and_tenant"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-ASSISTANT-IMPORT-MEMBERS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Mitgliederlisten nimmt der Assistent nur als Tabelle an, nie als Bild. Bei der Deutung mit KI sieht der Anbieter höchstens Spaltentitel und die Form der Werte, nie Namen, Adressen oder andere Inhalte. Adresse, Telefon und Geburtsdatum übernimmt hocX nur mit dem Recht für Kontaktdaten und zweitem Faktor; Werte einer verbundenen Mitgliederdatenbank überschreibt der Import nicht. Jeder Mitglieder-Import ist 30 Tage rücknehmbar; die dafür gemerkten alten Werte stehen in der Datenauskunft und werden danach gelöscht",
+        "en": "The assistant accepts member lists only as a table, never as an image. For AI interpretation the provider sees at most column titles and the shape of the values, never names, addresses or other contents. hocX imports address, phone and date of birth only with the contact details permission and a second factor; values of a connected membership database are not overwritten. Every member import can be undone for 30 days; the previous values kept for this appear in the data access request and are then deleted",
+        "fr": "L’assistant n’accepte les listes de membres que comme tableau, jamais comme image. Pour l’interprétation par l’IA, le prestataire voit au plus les titres des colonnes et la forme des valeurs, jamais de noms ni d’adresses. hocX ne reprend adresse, téléphone et date de naissance qu’avec le droit sur les coordonnées et un second facteur ; les valeurs d’une base de membres connectée ne sont pas écrasées. Chaque import est annulable 30 jours ; les anciennes valeurs conservées figurent dans le droit d’accès, puis sont supprimées",
+        "it": "L’assistente accetta gli elenchi di membri solo come tabella, mai come immagine. Per l’interpretazione con l’IA il fornitore vede al massimo i titoli delle colonne e la forma dei valori, mai nomi o indirizzi. hocX riprende indirizzo, telefono e data di nascita solo con il diritto sui dati di contatto e un secondo fattore; i valori di una banca dati dei membri collegata non vengono sovrascritti. Ogni importazione è annullabile per 30 giorni; i valori precedenti conservati figurano nella richiesta di accesso e poi vengono eliminati"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/assistant/member_import_ai.py",
+          "symbol": "def member_title"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/member_import_batch_service.py",
+          "symbol": "def purge_expired"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_member_import.py",
+          "test": "test_ai_sees_only_column_profile"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_member_import.py",
+          "test": "test_ai_never_sends_titles_without_recognised_header"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_member_import.py",
+          "test": "test_images_and_pdfs_are_refused"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_member_import.py",
+          "test": "test_contact_fields_need_right_and_second_factor"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_member_import.py",
+          "test": "test_hitobito_managed_fields_are_never_overwritten"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_member_import.py",
+          "test": "test_old_values_in_self_service_export_and_purged"
         }
       ]
     },

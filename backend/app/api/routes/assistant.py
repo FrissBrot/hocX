@@ -122,7 +122,9 @@ def _status(db: Session, user: CurrentUser) -> dict:
     reason = settings_service.availability_reason(db, user, platform)
     access = settings_service.data_access(db, user, platform) if reason is None else None
     data_available = access is not None and access.reason is None
-    importable = reason is None and settings_service.import_reason(db, user, platform) is None
+    # Ziele der Importe über den Assistenten (Termine, seit 1.20 Mitglieder), je nach Recht der Person
+    targets = settings_service.import_targets(db, user, platform) if reason is None else []
+    importable = bool(targets)
     # Stand des Monatskontingents der Organisation für die Anzeige im Dock («noch x von y Fragen»);
     # nur Zahlen der Organisation, nichts je Person
     quota = None
@@ -136,11 +138,11 @@ def _status(db: Session, user: CurrentUser) -> dict:
             "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
             # Verlauf (1630): wirksame Frist in Tagen (0 = kein Verlauf)
             "history_days": history.retention_days(db, user.current_tenant_id, platform.history_max_days),
-            # Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag, Ziele (heute nur Termine)
+            # Importe über den Assistenten (1.19 I4): Datei/Text → lokaler Vorschlag, Ziele (Termine, Mitglieder)
             "import_available": importable,
-            "import_targets": ["events"] if importable else [],
+            "import_targets": targets,
             # 1.19 I5: KI-Deutung von Importen möglich (Angebot je Datei in der Antwort der Deutung)
-            "import_ai_available": importable and settings_service.import_ai_reason(db, user, platform) is None}
+            "import_ai_available": importable and settings_service.import_ai_reason(db, user, platform, target=targets[0]) is None}
 
 
 @router.get("/assistant/status")
@@ -309,7 +311,7 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
         # Verlauf (1630): Wahl der Organisation und Obergrenze der Plattform
         "history": {"days": int(row.history_days) if row is not None else 0, "max_days": platform.history_max_days},
         # Importe über den Assistenten (1.19 I4): Schalter der Organisation, Ziele
-        "import": {"enabled": bool(row and row.import_enabled), "targets": ["events"],
+        "import": {"enabled": bool(row and row.import_enabled), "targets": list(settings_service.IMPORT_TARGET_PERMISSIONS),
                    # 1.19 I5: KI-Deutung (Schalter, Grund falls nicht angeboten, Tarif wie eine Datenfrage)
                    "ai_enabled": bool(row and row.import_ai_enabled),
                    "ai_offer_reason": settings_service.import_ai_offer_reason(db, user, platform),

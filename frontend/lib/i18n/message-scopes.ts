@@ -29,6 +29,8 @@ export const GLOBAL_NAMESPACES = [
   // Benachrichtigungen (1.11): Glocke in der Kopfzeile jeder Seite
   "inbox",
   "maintenance",
+  // Mitglieder über den Assistenten (1.20 I8): Vorschlag und Vorschau im Dock auf jeder Seite, Importe der Personenseite
+  "memberImport",
   "mobile",
   "nav",
   "overload",

@@ -50,7 +50,8 @@ class PersonGetInput(BaseModel):
     description="Stammdaten einer Person: Mitglied, Eintritt, Austritt, Funktionen und Gruppen (nur lesend).",
     assistant_description=(
         "Stammdaten einer Person der Organisation: mitglied (ja/nein), eingetreten, ausgetreten (Datum), "
-        "Funktionen, Gruppen, Stufen und Ämtli mit seit/bis, Rollen in hocX (nur für Verwaltende). Für «Wann ist "
+        "Funktionen, Gruppen, Stufen und Ämtli mit seit/bis, Rollen in hocX (nur für Verwaltende), angelegt_ueber_import "
+        "(Datum, falls über einen Mitglieder-Import angelegt). Für «Wann ist "
         "[Person 3] ein-/ausgetreten?», «Ist [Person 3] noch Mitglied?», «In welcher Gruppe ist [Person 3]?» - IMMER "
         "zuerst dieses Werkzeug, Protokolle nur ergänzend. person: genau der Platzhalter aus der Frage («[Person 3]»)."
     ),
@@ -67,6 +68,9 @@ def person_get(db, principal: ToolContext, args: PersonGetInput) -> Output:
         rights = source.rights_of(db, [person.id]).get(person.id)
         data["rollen"] = [name for _id, name, _perms in rights.roles] if rights else []
         data["konto"] = source.account(person)
+    if person.import_batch_id is not None:
+        # 1.20 I8: über einen Mitglieder-Import angelegt (nur Tag, keine Datei, keine Stapeldaten)
+        data["angelegt_ueber_import"] = person.created_at.date().isoformat()
     if data["ausgetreten"] is None and data["mitglied"]:
         data["hinweis"] = "Kein Austrittsdatum erfasst: die Person ist Mitglied."
     return Output(data=data, area="people")

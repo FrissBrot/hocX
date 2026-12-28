@@ -310,7 +310,7 @@
       "switchHelp": "hocX legge il file e propone voci. Nulla viene creato prima della conferma della persona, con i suoi diritti.",
       "points": {
         "0": "hocX legge Excel, CSV, testo, foto e PDF sul proprio server, senza IA. Nulla va al fornitore, il contingente non viene usato.",
-        "1": "Solo chi può modificare gli eventi vede l'importazione nell'assistente; al massimo 10 file all'ora per persona.",
+        "1": "Eventi solo con «modificare eventi», membri (solo tabelle) solo con «gestire persone», indirizzo, telefono e data di nascita inoltre solo con «dati di contatto» e un secondo fattore; al massimo 10 file all’ora per persona.",
         "2": "Ogni importazione è registrata e si può annullare per 30 giorni."
       },
       "targets": "Destinazioni",
@@ -325,7 +325,7 @@
         "switchHelp": "Solo se hocX non riesce a interpretare un file da sé e la persona lo conferma per questo file.",
         "points": {
           "0": "Viene inviato: titoli delle colonne e forma dei valori; testo dalle immagini e testo incollato pseudonimizzati.",
-          "1": "Non viene mai inviato: immagini, liste con dati personali, dati finanziari.",
+          "1": "Non esce mai: immagini, contenuti degli elenchi di membri (al massimo titoli delle colonne e forma dei valori), testo con dati personali, dati finanziari.",
           "2": "Elaborato da {provider} (Svizzera). L'IA non può creare né modificare nulla.",
           "3": "{count, plural, =0 {Non conta nel contingente.} one {Ogni interpretazione con l'IA conta come una domanda sui dati (# domanda); l'interpretazione locale non conta.} other {Ogni interpretazione con l'IA conta come una domanda sui dati (# domande); l'interpretazione locale non conta.}}"
         },
@@ -336,7 +336,7 @@
           "feature_not_booked": "L'assistente non è compreso nell'abbonamento."
         },
         "confirmTitle": "Attivare l'interpretazione con l'IA?",
-        "confirmMessage": "Se hocX non riesce a interpretare un file da sé, dopo la conferma della persona vengono inviati a {provider} (Svizzera) i titoli delle colonne e la forma dei valori oppure un testo pseudonimizzato. Immagini, liste con dati personali e dati finanziari non vengono mai inviati.",
+        "confirmMessage": "Se hocX non riesce a interpretare un file da solo, dopo la conferma della persona i titoli delle colonne e la forma dei valori oppure il testo pseudonimizzato vanno a {provider} (Svizzera). Immagini, contenuti degli elenchi di membri, testo con dati personali e dati finanziari non escono mai.",
         "confirmAction": "Attiva"
       }
     }
