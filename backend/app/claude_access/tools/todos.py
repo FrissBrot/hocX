@@ -84,7 +84,7 @@ def _submission(todo, infos: dict[int, tuple[str, str]], due, text) -> dict | No
 
 
 def _item(row, masker, words: list[str] | None = None, submissions: dict[int, tuple[str, str]] | None = None,
-          principal=None) -> dict:
+          principal=None, takeovers: dict | None = None) -> dict:
     todo = row.ProtocolTodo
     due = row.resolved_due_date or todo.due_date
 
@@ -105,6 +105,9 @@ def _item(row, masker, words: list[str] | None = None, submissions: dict[int, tu
         if row.protocol_number else None,
         "abschnitt": text(row.block_title),
         **({"abgabe": submission} if submission else {}),
+        # 1.20: aus einem früheren Termin übernommen (nur wenn die Verbindung den Termin zeigt)
+        **({"uebernommen_aus": {"termin": text(takeover[0]), "datum": takeover[1].isoformat()}}
+           if (takeover := (takeovers or {}).get(todo.id)) else {}),
         # Mit Textsuche: Auszug aus der Beschreibung, falls vorhanden (maskiert, dann gekürzt)
         **({"beschreibung": excerpt(todo.notes, words, masker=masker)} if words and todo.notes else {}),
         # Strukturierte Namen: mit Maskierung über die Personen-IDs als stabile Platzhalter («Person 1»,
@@ -137,6 +140,7 @@ def _item(row, masker, words: list[str] | None = None, submissions: dict[int, tu
         "until_next_session (offen und fällig bis und mit der nächsten Sitzung, inklusive überfälliger und Fälligkeit "
         "«nächste Sitzung»), at_next_session (offen mit Fälligkeit «nächste Sitzung»); naechste_sitzung nennt das Datum. "
         "due_before gilt inklusive. only_submissions: nur Pendenzen aus Abgaben (Feld abgabe: Titel, Anlass, Frist). "
+        "uebernommen_aus: Termin (Titel, Datum), aus dem die Pendenz beim Übernehmen in einen neuen Termin stammt. "
         "zahlen.insgesamt: Anzahl aller passenden Pendenzen (von hocX gezählt, auch über diese Seite hinaus). "
         "Mit cursor aus next_cursor weiterblättern."
     ),
@@ -151,7 +155,8 @@ def _item(row, masker, words: list[str] | None = None, submissions: dict[int, tu
         "only_mine=true; erledigte -> status=done. Nach einer zuständigen Person (nur Platzhalter «[Person 3]»): assignee. "
         "Eigene Aufgaben, Abgaben und Fristen («was muss ich bis wann erledigen/abgeben/anfragen», «welche Sponsoren muss "
         "ich anfragen») -> only_mine=true, status=open, ohne query: Abgaben erscheinen hier als Pendenzen mit Feld abgabe "
-        "(titel, anlass, frist); nur Abgaben -> only_submissions=true. Für Anzahlen todo_stats nehmen."
+        "(titel, anlass, frist); nur Abgaben -> only_submissions=true. Feld uebernommen_aus: aus welchem früheren Termin die Pendenz übernommen "
+        "wurde («Welche Pendenzen wurden vom letzten Leiteranlass übernommen?»). Für Anzahlen todo_stats nehmen."
     ),
 )
 def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
@@ -180,7 +185,8 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort maskiert)
     locate = terms(args.query) + list(words) if args.query else None
     submissions = source.submission_infos(db, rows)
-    items = [_item(row, masker, locate, submissions, principal) for row in rows]
+    takeovers = source.takeover_infos(db, principal, rows)
+    items = [_item(row, masker, locate, submissions, principal, takeovers) for row in rows]
     # Zähler zuerst (die Ausgabe wird am Ende gekürzt), gezählt von hocX mit denselben Filtern
     total = source.count(db, principal, list_args) if (offset or len(items) >= args.limit) else offset + len(items)
     data = {"zahlen": {"insgesamt": total}, "pendenzen": items, "namen_maskiert": masked,

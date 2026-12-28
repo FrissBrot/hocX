@@ -48,6 +48,7 @@ export default async function EventsPage() {
               canPickPeople={can(session, "participants.read")}
               canSeeSettlement={canSeeSettlement}
               canSendInvitation={can(session, "meetings.edit")}
+              canTakeOverTodos={can(session, "meetings.edit")}
             />
           </section>
         }

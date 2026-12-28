@@ -2885,12 +2885,22 @@ class TenantImportService:
                 "fine_rule_id": None,
                 # Eltern-Pendenz fehlt im Archiv (beschädigt): das Kind wird eine gewöhnliche Pendenz
                 "parent_id": collective_parents.get(data["parent_id"]) if data.get("parent_id") else None,
+                # Todo-Übernahme (1.20, Migration 3010): Termine abbilden, frühere Pendenz erst danach
+                "takeover_event_id": event_map.get(data["takeover_event_id"]) if data.get("takeover_event_id") else None,
+                "takeover_source_event_id": event_map.get(data["takeover_source_event_id"]) if data.get("takeover_source_event_id") else None,
+                "takeover_source_todo_id": None,
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
             if new_row.completion_mode == "individual" and new_row.parent_id is None:
                 collective_parents[row["id"]] = new_row.id
+        for row in self._t("protocol_todo"):
+            source = row.get("takeover_source_todo_id")
+            if source and row.get("id") in id_map and id_map.get(source) is not None:
+                self.db.execute(
+                    update(ProtocolTodo).where(ProtocolTodo.id == id_map[row["id"]]).values(takeover_source_todo_id=id_map[source])
+                )
         self.db.commit()
         return id_map
 
