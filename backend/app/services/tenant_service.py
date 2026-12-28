@@ -33,6 +33,13 @@ from app.services.audit_service import AuditService
 from app.services.storage_service import StorageService
 
 
+TENANT_NAME_MAX = 200
+
+
+def _invalid_name_error(code: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": code, "message": code})
+
+
 def _name_locked_error() -> HTTPException:
     """409 mit stabilem Code: verifizierter Name, Änderung nur über den Support (Frontend übersetzt
     ``tenantSettings.errors.tenant_name_verified``)."""
@@ -363,6 +370,13 @@ class TenantService:
         if tenant_id not in self._manageable_tenant_ids(actor):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tenant cannot be edited by current user")
         require_permission(actor, P.SETTINGS_MANAGE)
+        if payload.name is not None:
+            # Name der Organisation: nie leer (Kopfzeile, Mails, Dokumente), nie überlang
+            payload.name = payload.name.strip()
+            if not payload.name:
+                raise _invalid_name_error("tenant_name_empty")
+            if len(payload.name) > TENANT_NAME_MAX:
+                raise _invalid_name_error("tenant_name_too_long")
 
         # Verifizierter Name (1.12): Mandanten können ihn nicht mehr ändern, nur der Support
         # (Plattform-Admin, admin_tenant_service.update_tenant). Vor dem Logo-Upload prüfen und

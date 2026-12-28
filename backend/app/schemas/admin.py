@@ -3,9 +3,9 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.schemas.base import PublicIdModel
 from app.schemas.mfa import MfaPendingLoginRead
@@ -105,7 +105,8 @@ class AdminAccessLinkRead(BaseModel):
 
 
 class AdminTenantCreate(BaseModel):
-    name: str
+    # Nie leer und nicht überlang (Kopfzeile, Mails, Dokumente); wie der Name beim Umbenennen durch den Verein
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     # Optional seit dem neuen "Neuer Mandant"-Dialog: Plan und Abrechnung koennen direkt
     # beim Anlegen gesetzt werden (sonst wie bisher spaeter in den Mandant-Einstellungen).
     plan_code: str | None = None

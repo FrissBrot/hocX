@@ -1288,6 +1288,12 @@ def open_total_rappen(db: Session, invoice: Invoice) -> int:
             + fees_net_rappen(db, invoice.id) - fees_paid_rappen(db, invoice.id))
 
 
+def principal_open_rappen(db: Session, invoice: Invoice) -> int:
+    """Offener Rechnungsanteil ohne Gebühren (Total − Zahlungen − Minderungen). ≤ 0: nur noch Gebühren offen - dann
+    belastet eine Mahnung keine weitere Gebühr (``charge_reminder_fee``, Vorschau ``reminder_pdf.prospective_fee``)."""
+    return int(invoice.total_rappen) - _settled_rappen(db, invoice.id)
+
+
 def open_from_columns(invoice: Invoice) -> int:
     """Offener Betrag aus den gepflegten Spalten (Listen; der Prüflauf rechnet die Spalten aus den Rohdaten nach)."""
     return (int(invoice.total_rappen) - int(invoice.paid_rappen)
@@ -1388,7 +1394,7 @@ def charge_reminder_fee(db: Session, invoice: Invoice, reminder, *, actor_user_i
         raise InvoiceError("Gebühr der Mahnstufe ungültig.", code="fee_invalid") from exc
     if fee <= 0:
         return None
-    if int(invoice.total_rappen) - _settled_rappen(db, invoice.id) <= 0:
+    if principal_open_rappen(db, invoice) <= 0:
         return None  # nur noch Gebühren offen: keine Gebühr auf die Gebühr (Prüf-Agent m1)
     if db.scalar(select(InvoiceFee.id).where(InvoiceFee.reminder_id == reminder.id, InvoiceFee.kind == "charge")) is not None:
         return None
@@ -1472,7 +1478,17 @@ def credit_invoice(
     if not (reason or "").strip():
         raise InvoiceError("Für eine Gutschrift ist ein Grund nötig.", code="reason_required")
     when = credit_date or swiss_today()
-    _require_vat_open(db, invoice, when)
+    _require_vat_open(db, invoice, when)  # abgerechnete MWST-Periode zuerst (klarste Meldung)
+    # Wie die Ausbuchung (M7): die Gutschrift mindert Ertrag und MWST an ihrem Datum - nie vor der Rechnung, nie in der
+    # Zukunft und nie in einem abgeschlossenen Jahr (auch im Kassenbuch, dort greift kein Hauptbuch-Trigger)
+    if when > swiss_today():
+        raise InvoiceError("Das Datum liegt in der Zukunft.", code="date_in_future")
+    if invoice.issue_date is not None and when < invoice.issue_date:
+        raise InvoiceError("Das Datum liegt vor dem Rechnungsdatum.", code="date_before_issue")
+    from app.services import fiscal_year_service
+
+    if fiscal_year_service.closed_year_for(db, invoice.book_id, when) is not None:
+        raise InvoiceError("Das Geschäftsjahr dieses Datums ist abgeschlossen.", code="fiscal_year_closed")
     book = _book(db, invoice.tenant_id, invoice.book_id)
     if book.method == "double":
         _ensure_opened(db, invoice, actor_user_id, when)
@@ -1572,6 +1588,8 @@ def cancel_invoice(db: Session, invoice: Invoice, *, actor_user_id: int, reason:
     from app.services import fiscal_year_service
 
     when = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, cancel_date or swiss_today())
+    if invoice.issue_date is not None and when < invoice.issue_date:
+        when = invoice.issue_date  # vorausdatierte Rechnung: Storno nie vor der Ausstellung (MWST-Periode, Geschäftsjahr)
     book = _book(db, invoice.tenant_id, invoice.book_id)
     plain_issue = (invoice.ledger_entry_id is not None and invoice.opening_entry_id is None and not has_fees
                    and not any(row.ledger_entry_id for row in payments_of(db, invoice.id)))

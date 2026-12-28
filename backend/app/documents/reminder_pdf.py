@@ -59,6 +59,9 @@ def prospective_fee(db: Session, reminder: InvoiceReminder, book: FinanceBook | 
         return 0
     if db.scalar(select(InvoiceFee.id).where(InvoiceFee.reminder_id == reminder.id, InvoiceFee.kind == "charge")) is not None:
         return 0
+    invoice = db.get(Invoice, reminder.invoice_id)
+    if invoice is None or invoice_service.principal_open_rappen(db, invoice) <= 0:
+        return 0  # nur noch Gebühren offen: der Versand belastet keine Gebühr auf die Gebühr (charge_reminder_fee)
     return invoice_reminder_service.stage_fee(book, reminder.level)
 
 

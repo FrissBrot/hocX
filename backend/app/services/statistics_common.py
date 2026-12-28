@@ -636,9 +636,23 @@ def fetch_group_tagged_cycles(db: Session, tenant_id: int, bounds: tuple[date, d
     ).all()
 
 
-def fetch_group_session_rows(db: Session, tenant_id: int, bounds: tuple[date, date] | None = None) -> list[Row]:
+def fetch_group_session_rows(
+    db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, *, per_cycle: bool = False,
+) -> list[Row]:
     """Session-count / avg-participant-count stats per (event.tag, cycle_config_id,
-    cycle_year), restricted to event tags that match a group-source list entry."""
+    cycle_year), restricted to event tags that match a group-source list entry.
+
+    Jeder Termin hat je Zyklus des Mandanten eine Zeile in event_cycle. Wer die Zeilen danach
+    zusammenfasst (Übersicht, «alle Zyklen»), würde ihn mit zwei Zyklen doppelt zählen: ohne
+    ``per_cycle`` trägt deshalb jeder Termin nur einen (den ersten) Zyklus. ``per_cycle=True``
+    liefert ihn in jedem seiner Zyklen, für die Auswahl eines einzelnen Zyklus."""
+    cycle_join = (
+        "LEFT JOIN event_cycle ec ON ec.event_id = e.id" if per_cycle else
+        """LEFT JOIN LATERAL (
+                SELECT cycle_config_id, cycle_year FROM event_cycle
+                WHERE event_id = e.id ORDER BY cycle_config_id, cycle_year LIMIT 1
+            ) ec ON TRUE"""
+    )
     return db.execute(
         text(  # sql-ok: nur feste Teilabfragen/Ausdrücke aus diesem Modul, Werte gebunden
             f"""
@@ -650,7 +664,7 @@ def fetch_group_session_rows(db: Session, tenant_id: int, bounds: tuple[date, da
                 COUNT(DISTINCT e.id) FILTER (WHERE e.participant_count > 0) AS session_count_with_participants,
                 COALESCE(AVG(e.participant_count) FILTER (WHERE e.participant_count > 0), 0) AS avg_participants
             FROM event e
-            LEFT JOIN event_cycle ec ON ec.event_id = e.id
+            {cycle_join}
             WHERE e.tenant_id = :tenant_id
               AND (CAST(:date_start AS date) IS NULL OR e.event_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR e.event_date <= :date_end)

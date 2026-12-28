@@ -419,6 +419,8 @@
     "attendanceGroup": "Multe di presenza"
   },
   "errors": {
+    "date_before_issue": "La data è anteriore alla data della fattura.",
+    "date_in_future": "La data è nel futuro.",
     "fine_transaction": "Questa registrazione appartiene a una multa incassata. Riapri la multa in «Multe» invece di modificare la registrazione.",
     "todo_fine_transaction": "Questa registrazione appartiene a una multa per attività incassata. Riapri la multa in «Multe» invece di modificare la registrazione.",
     "protocol_finalized": "Questa registrazione appartiene a un verbale concluso e non può più essere modificata. Per correggere registra una contropartita.",
@@ -2679,6 +2681,7 @@
     "deleteFailed": "Eliminazione non riuscita",
     "deleted": "Eliminato",
     "deleteLineConfirm": "Rimuovere questo pagamento?",
+    "confirmNotExecuted": "Questo ordine è già stato scaricato. Eliminarlo rende di nuovo pagabili le fatture dei fornitori o gli averi. Eliminarlo solo se il file non è stato sicuramente eseguito in banca, altrimenti si paga due volte.",
     "lineSaved": "Pagamento salvato",
     "helpTopic": "Ordini di pagamento e pain.001",
     "help": "Componi i pagamenti in uscita e scaricali come file pain.001 (ISO 20022) da caricare nel tuo e-banking. hocX non invia nulla direttamente alla banca.",
@@ -2932,6 +2935,7 @@
     "vatDeclaredBadge": "secondo giustificativo",
     "discountLabel": "Sconto (%)",
     "discountHelp": "Condizioni di sconto del fornitore, p. es. 2 % con pagamento entro 10 giorni.",
+    "discountInvalid": "Indica lo sconto in percentuale da 0,01 a 20, p. es. 2 o 2,5.",
     "discountUntilLabel": "Sconto fino al",
     "discountTerms": "{pct} % fino al {date}",
     "discountTaken": "Sconto",

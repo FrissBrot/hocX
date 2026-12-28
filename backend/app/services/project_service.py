@@ -594,12 +594,17 @@ def set_status(db: Session, user: CurrentUser, project: Project, status: str, *,
     _audit(db, "status_changed", user, project, {"from": previous, "to": status})
 
 
+# Nicht freigegebene Zeit: Entwurf, eingereicht und zurückgewiesen (zurückgewiesen = wieder in der Hand der Person,
+# wie ein Entwurf; die Monatssperre zählt sie ebenso als offen, time_service.open_counts)
+OPEN_TIME_STATUSES = ("draft", "submitted", "rejected")
+
+
 def _has_open_time(db: Session, project: Project) -> bool:
     from app.models.time_entities import TimeEntry
 
     return bool(db.scalar(select(func.count()).select_from(TimeEntry).where(
         TimeEntry.tenant_id == project.tenant_id, TimeEntry.project_id == project.id,
-        TimeEntry.status.in_(("draft", "submitted")))))
+        TimeEntry.status.in_(OPEN_TIME_STATUSES))))
 
 
 def close(db: Session, user: CurrentUser, project: Project, *, cancel: bool, reason: str | None, lock_version: int | None) -> None:
