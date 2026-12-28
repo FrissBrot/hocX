@@ -989,9 +989,12 @@ class TenantImportService:
         from app.models.partner_entities import BusinessPartner, PartnerContact, PartnerNote
         from app.services import partner_crm_service as crm
 
+        # Anonymisierte Partner tragen keine Kundenakte (wie on_partner_anonymized): ein gebasteltes Archiv
+        # darf ihnen keine Klartext-Kontakte oder Notizen anhängen (Security-Review P5)
         partners_by_number = {
             number: (partner_id, kind) for number, partner_id, kind in self.db.execute(
-                sa_select(BusinessPartner.number, BusinessPartner.id, BusinessPartner.kind).where(BusinessPartner.tenant_id == new_tenant_id)
+                sa_select(BusinessPartner.number, BusinessPartner.id, BusinessPartner.kind)
+                .where(BusinessPartner.tenant_id == new_tenant_id, BusinessPartner.anonymized_at.is_(None))
             ).all()
         }
 
@@ -1005,7 +1008,7 @@ class TenantImportService:
         for row in self._t("partner_contact"):
             target = partners_by_number.get(row.get("partner_number")) if isinstance(row, dict) and isinstance(row.get("partner_number"), int) else None
             if target is None or target[1] != "organization":
-                self.warnings.append("partner_contact: Zeile übersprungen (Firma fehlt).")
+                self.warnings.append("partner_contact: Zeile übersprungen (Firma fehlt oder anonymisiert).")
                 continue
             anonymized_at = moment(row.get("anonymized_at"))
             try:
@@ -1031,7 +1034,7 @@ class TenantImportService:
         for row in self._t("partner_note"):
             target = partners_by_number.get(row.get("partner_number")) if isinstance(row, dict) and isinstance(row.get("partner_number"), int) else None
             if target is None:
-                self.warnings.append("partner_note: Zeile übersprungen (Partner fehlt).")
+                self.warnings.append("partner_note: Zeile übersprungen (Partner fehlt oder anonymisiert).")
                 continue
             try:
                 body = crm.clean_note_body(row.get("body"))

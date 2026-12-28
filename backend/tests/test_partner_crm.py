@@ -287,3 +287,23 @@ def test_export_import_and_clone_carry_crm(db):
     original_note = db.scalar(select(PartnerNote).where(PartnerNote.partner_id == firm.id))
     cloned_note = db.scalar(select(PartnerNote).where(PartnerNote.partner_id == cloned_firm.id))
     assert cloned_note.body == original_note.body and cloned_note.created_at == original_note.created_at and cloned_note.created_by is None
+
+
+def test_import_skips_crm_for_anonymized_partner(db):
+    from app.models import Tenant
+    from app.services.tenant_import_service import TenantImportService
+
+    target = Tenant(name="CRM Import anonym")
+    db.add(target)
+    db.flush()
+    firm = partners.create(db, tenant_id=target.id, kind="organization", values={"name": "Anonym AG"}, roles={"customer"}, actor=None)
+    partners.anonymize(db, firm, actor=None)
+    importer = TenantImportService.__new__(TenantImportService)
+    importer.db = db
+    importer.warnings = []
+    importer._t = lambda name: {"partner_contact": [{"partner_number": firm.number, "last_name": "Klartext"}],
+                                "partner_note": [{"partner_number": firm.number, "body": "Klartext"}]}.get(name, [])
+    importer._import_partner_crm(target.id, lambda reference: None)
+    assert db.scalar(select(func.count()).select_from(PartnerContact).where(PartnerContact.tenant_id == target.id)) == 0
+    assert db.scalar(select(func.count()).select_from(PartnerNote).where(PartnerNote.tenant_id == target.id)) == 0
+    assert len(importer.warnings) == 2

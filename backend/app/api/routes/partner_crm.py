@@ -232,6 +232,10 @@ def export_contact_data(
     require_recent_auth(user, kind=ADMIN, action="partner_contact.export")
     enforce_rate_limit(f"partner-data-export:{user.user_id}", limit=30, period_seconds=3600)
     partner = _partner(db, user, partner_id)
+    if partner.kind != "organization":
+        # Ansprechpersonen gibt es nur an Firmen; wurde die Art später geändert, gilt die Auskunft über den
+        # Partner (mit Privat-Prüfung) - Security-Review P5
+        raise HTTPException(status_code=409, detail=crm.CrmError("contacts_only_organization", status=409).detail())
     contact = _contact(db, partner, contact_id)
     from app.services.data_export import partner as partner_export
 
