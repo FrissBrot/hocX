@@ -106,6 +106,40 @@ test.describe("Projekte 1.19", () => {
     await screenshots(page, testInfo, "liste");
   });
 
+  test("Meilenstein markieren und Notiz im Verlauf (Briefs 65/66)", async ({ page }, testInfo) => {
+    const project = await json(api, "/api/projects", { title: `E2E Akte ${suffix}` });
+    const todo = await json(api, "/api/todos", { task: `E2E Lagerhaus ${suffix}` });
+    const linked = await api.post(`/api/projects/${project.id}/links`, { data: { kind: "todo", item_id: todo.id } });
+    expect(linked.ok(), await linked.text()).toBeTruthy();
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await page.goto(`/projects/${project.id}`);
+      await page.getByRole("tab", { name: /Pendenzen/ }).click();
+      await expect(page.getByRole("link", { name: `E2E Lagerhaus ${suffix}` })).toBeVisible();
+      if (width === 1440) {
+        await page.getByRole("button", { name: `Aktionen für E2E Lagerhaus ${suffix}` }).click();
+        await page.getByRole("menuitem", { name: "Als Meilenstein markieren" }).click();
+      }
+      await expect(page.getByRole("heading", { level: 3, name: "Meilensteine" })).toBeVisible();
+      await page.getByRole("tab", { name: /Übersicht/ }).click();
+      await expect(page.getByRole("heading", { name: "Meilensteine" })).toBeVisible();
+
+      // Verlauf: Notiz hinzufügen (Tastatur: Feld füllen, Knopf mit Enter)
+      await page.getByRole("tab", { name: /Verlauf/ }).click();
+      const note = `Telefon Lagerhaus ${width}`;
+      await page.getByRole("textbox", { name: "Notiz" }).fill(note);
+      await page.getByRole("button", { name: "Notiz hinzufügen" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText(note)).toBeVisible();
+      await page.getByRole("tab", { name: /^Änderungen/ }).click();
+      await expect(page.getByText(note)).toHaveCount(0);
+      await page.getByRole("tab", { name: /^Notizen/ }).click();
+      await expect(page.getByText(note)).toBeVisible();
+      await screenshots(page, testInfo, `verlauf-notizen-${width}`);
+    }
+  });
+
   test("Projektarten: umbenennen, Reiter abwählen, deaktivieren", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/projects/settings");
