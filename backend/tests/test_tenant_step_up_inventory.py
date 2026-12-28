@@ -62,6 +62,7 @@ NO_STEP_UP = {
     "dpa.acknowledge_subprocessor_notice": _WORKFLOW,
     "event_field_config.put_event_field_config": _SETTINGS,
     "event_field_config.put_event_reminder_settings": _SETTINGS,
+    "tag_config.patch_tag_config": _SETTINGS,
     "finance_accounting.put_accounting_settings": "Finanzeinstellung; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
     # 1.19 C3: wie put_accounting_settings (nur Einschalten/Umstellen, nie Ausschalten); Vorschau speichert nichts
     "finance_book.switch_method": "Finanzeinstellung wie Buchhaltung einschalten; heikle Finanzaktionen haben eigene Bestätigung (finance_confirm)",
