@@ -43,6 +43,7 @@ from tests.factories import (
     make_tenant,
 )
 from tests.test_protocol_editor_blocks import _blocks, _elements, _setup
+from app.core.swiss_date import swiss_today
 
 
 def _status(call) -> int:
@@ -132,11 +133,11 @@ def test_link_event_respects_tenant_visibility_and_protocol_level(db):
 def test_linkable_events_lists_only_visible_events_up_to_protocol_level(db):
     tenant, _template, protocol, _admin = _setup(db)
     begr = _elements(db, protocol.id)[0]
-    upcoming = make_event(db, tenant.id, title="Auftritt", event_date=date.today() + timedelta(days=10))
-    make_event(db, tenant.id, title="Abgesagt", event_date=date.today() + timedelta(days=11), is_cancelled=True)
-    secret = make_event(db, tenant.id, title="Geheim", event_date=date.today() + timedelta(days=12))
+    upcoming = make_event(db, tenant.id, title="Auftritt", event_date=swiss_today() + timedelta(days=10))
+    make_event(db, tenant.id, title="Abgesagt", event_date=swiss_today() + timedelta(days=11), is_cancelled=True)
+    secret = make_event(db, tenant.id, title="Geheim", event_date=swiss_today() + timedelta(days=12))
     secret.classification = CONFIDENTIAL
-    make_event(db, make_tenant(db).id, title="Fremd", event_date=date.today() + timedelta(days=5))
+    make_event(db, make_tenant(db).id, title="Fremd", event_date=swiss_today() + timedelta(days=5))
     db.flush()
     cleared = make_current_user(tenant.id, role="admin", max_classification=CONFIDENTIAL)
 

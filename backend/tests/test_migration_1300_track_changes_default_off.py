@@ -20,7 +20,7 @@ REVISION = "1300_track_changes_default_off"
 
 _INSERT = (
     "INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date, status) "
-    "VALUES (:t, :tpl, 1, :n, current_date, :s) RETURNING id"
+    "VALUES (:t, :tpl, 1, :n, (now() AT TIME ZONE 'Europe/Zurich')::date, :s) RETURNING id"
 )
 
 

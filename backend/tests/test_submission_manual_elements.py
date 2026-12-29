@@ -45,6 +45,7 @@ from app.services.tenant_clone_service import TenantCloneService
 from tests.factories import make_current_user, make_participant, make_tenant
 from tests.test_submission_links import _probe_as_abgabebox
 from tests.test_tenant_export_import import _export_import
+from app.core.swiss_date import swiss_today
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 service = SubmissionService()
@@ -110,7 +111,7 @@ def _upload(db, tenant_id: int, assignment, *, manual_element_id=None, scan_stat
 
 
 def test_new_single_submission_without_elements_gets_one_default_element_from_title_and_deadline(db, org):
-    end = date.today() + timedelta(days=10)
+    end = swiss_today() + timedelta(days=10)
     read, assignment = _create(db, org, None, deadline=end)
 
     assert assignment.deadline is None  # das Zeitfenster gehört seit 0198 zum Element
@@ -121,8 +122,8 @@ def test_new_single_submission_without_elements_gets_one_default_element_from_ti
 
 def test_create_update_and_remove_elements_with_stable_ids(db, org):
     read, assignment = _create(db, org, [
-        {"name": "Anmeldung", "window_end": date.today() + timedelta(days=5), "responsible_participant_ids": [org["anna"].public_id]},
-        {"name": "Fotos", "window_start": date.today() - timedelta(days=1)},
+        {"name": "Anmeldung", "window_end": swiss_today() + timedelta(days=5), "responsible_participant_ids": [org["anna"].public_id]},
+        {"name": "Fotos", "window_start": swiss_today() - timedelta(days=1)},
     ])
     first, second = read.manual_elements
     assert first.is_default and first.element_ref == "manual"
@@ -131,7 +132,7 @@ def test_create_update_and_remove_elements_with_stable_ids(db, org):
 
     updated = _patch(db, org, read, [
         {"id": second.id, "name": "Fotos (Lager)", "responsible_participant_ids": [org["ben"].public_id, org["anna"].public_id]},
-        {"name": "Abrechnung", "window_end": date.today() + timedelta(days=30)},
+        {"name": "Abrechnung", "window_end": swiss_today() + timedelta(days=30)},
     ])
     names = [(item.name, item.id) for item in updated.manual_elements]
     assert names[0] == ("Fotos (Lager)", second.id)  # gleiche ID, neue Reihenfolge
@@ -255,7 +256,7 @@ def test_stored_foreign_ids_never_surface_as_responsible(db, org):
 
 
 def test_todos_per_element_follow_changes_and_removal(db, org):
-    end = date.today() + timedelta(days=7)
+    end = swiss_today() + timedelta(days=7)
     read, assignment = _create(db, org, [
         {"name": "Lager", "responsible_participant_ids": [org["anna"].public_id]},
         {"name": "Fotos", "window_end": end, "responsible_participant_ids": [org["ben"].public_id]},

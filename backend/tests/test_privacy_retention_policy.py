@@ -17,6 +17,7 @@ from app.models import GalleryImage, RetentionProposal, StoredFile, SubmissionAs
 from app.core.trash_scope import include_trashed
 from app.services import tenant_retention_service as retention
 from tests.factories import make_app_user, make_current_user, make_event, make_tenant
+from app.core.swiss_date import swiss_today
 
 
 @pytest.fixture(autouse=True)
@@ -50,7 +51,7 @@ def test_nothing_happens_without_a_policy(db):
 
 def test_old_submissions_are_deleted_and_gallery_images_stay_a_suggestion(db):
     tenant = make_tenant(db, "Fristen")
-    event = make_event(db, tenant.id, title="Altes Lager", event_date=date.today() - timedelta(days=500))
+    event = make_event(db, tenant.id, title="Altes Lager", event_date=swiss_today() - timedelta(days=500))
     assignment = SubmissionAssignment(tenant_id=tenant.id, title="Lagerfotos", public_slug="frist-fotos", source_type="events", tag_filter="lager", offset_days_after=7)
     db.add(assignment)
     db.flush()
@@ -102,7 +103,7 @@ def test_proposals_of_another_tenant_cannot_be_decided(db):
 
 def test_offboarding_reports_tenants_after_contract_end_and_grace_period(db):
     tenant = make_tenant(db, "Gekündigt")
-    db.get(Tenant, tenant.id).contract_ends_on = date.today() - timedelta(days=100)
+    db.get(Tenant, tenant.id).contract_ends_on = swiss_today() - timedelta(days=100)
     db.flush()
 
     due = retention.offboarding_due(db, grace_days=90)
@@ -127,7 +128,7 @@ def test_open_proposal_is_not_applied_after_the_rule_was_relaxed(db):
     """Vorschlag unter einer strengeren Regel entstanden, Regel danach gelockert und Automatik
     eingeschaltet: der Job setzte den veralteten Vorschlag trotzdem um (endgültig gelöscht)."""
     tenant = make_tenant(db, "Gelockert")
-    event = make_event(db, tenant.id, title="Lager", event_date=date.today() - timedelta(days=500))
+    event = make_event(db, tenant.id, title="Lager", event_date=swiss_today() - timedelta(days=500))
     assignment = SubmissionAssignment(tenant_id=tenant.id, title="Berichte", public_slug="gelockert-berichte", source_type="events", tag_filter="lager", offset_days_after=7)
     db.add(assignment)
     db.flush()
@@ -157,7 +158,7 @@ def test_proposal_for_an_image_linked_meanwhile_is_not_applied(db):
     retention.save_policy(db, tenant.id, {"unlinked_gallery_years": 5})
     retention.refresh_proposals(db, tenant.id)
     proposal = _proposals(db, tenant.id)[("gallery_image", image.id)]
-    event = make_event(db, tenant.id, title="Jubiläum", event_date=date.today() - timedelta(days=2200))
+    event = make_event(db, tenant.id, title="Jubiläum", event_date=swiss_today() - timedelta(days=2200))
     db.execute(text("UPDATE gallery_image SET event_id = :e WHERE stored_file_id = :id"), {"e": event.id, "id": image.id})
     db.commit()
     image_id = image.id

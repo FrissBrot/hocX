@@ -19,6 +19,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -36,7 +37,7 @@ def _seed_release(engine) -> dict:
 
 
 def _seed_finance(engine) -> dict:
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         t = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('GP4 Altdaten', 'CHF') RETURNING id")).scalar_one()
         conn.execute(text("SELECT public.hocx_seed_tenant_roles(:t)"), {"t": t})
@@ -77,7 +78,7 @@ def _seed_finance(engine) -> dict:
             "INSERT INTO invoice_line (tenant_id, invoice_id, position, description, quantity, unit_rappen, amount_rappen) "
             "VALUES (:t, :i, 1, 'Jahresbeitrag', 1, 8000, 8000)"
         ), {"t": t, "i": invoice})
-        conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = CURRENT_DATE WHERE id = :i"), {"i": invoice})
+        conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = (now() AT TIME ZONE 'Europe/Zurich')::date WHERE id = :i"), {"i": invoice})
         issued_item = conn.execute(text(
             "INSERT INTO dues_run_item (tenant_id, run_id, book_id, fiscal_year_id, dues_type_id, user_id, amount_rappen, invoice_id, delivery) "
             "VALUES (:t, :r, :b, :fy, :dt, :u, 8000, :inv, 'print') RETURNING id"
@@ -142,7 +143,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
         with engine.begin() as bad:
             bad.execute(text(
                 "INSERT INTO partner_payer_link (tenant_id, member_user_id, partner_id, status, confirmed_at, valid_from) "
-                "VALUES (:t, :m, :p, 'confirmed', now(), current_date + 1)"), {"t": t, "m": ids["kid"], "p": ids["partner"]})
+                "VALUES (:t, :m, :p, 'confirmed', now(), (now() AT TIME ZONE 'Europe/Zurich')::date + 1)"), {"t": t, "m": ids["kid"], "p": ids["partner"]})
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM partner_payer_link WHERE id = :i"), {"i": link})
 

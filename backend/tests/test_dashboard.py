@@ -30,6 +30,7 @@ from tests.factories import (
     make_tenant,
 )
 from tests.test_tenant_rls import as_app
+from app.core.swiss_date import swiss_today
 
 ALL_FEATURES = frozenset({"finance", "fines", "abgabebox", "task_packages", "custom_roles"})  # fines: Bussen seit 1.15 eigenes Feature (Bestandsschutz wie finance)
 # Leser wie ein neuer Verein ihn anlegt (ohne Kassenbuch/Abgaben-Lesen der Bestandsmandanten)
@@ -242,13 +243,13 @@ def test_myfines_are_only_own_even_with_reports_personal(db):
 def test_agenda_lists_upcoming_events_holidays_quiet_without_cancelled(db):
     tenant = make_tenant(db)
     reader = _account(db, tenant, "reader", features=frozenset())
-    soon = date.today() + timedelta(days=3)
+    soon = swiss_today() + timedelta(days=3)
     make_event(db, tenant.id, title="Leitersitzung", event_date=soon)
     make_event(db, tenant.id, title="Abgesagt", event_date=soon, is_cancelled=True)
     make_event(db, tenant.id, title="Ferien", event_date=soon + timedelta(days=1), event_category_id=dashboard_service.HOLIDAY_CATEGORY_ID)
-    make_event(db, tenant.id, title="Vorbei", event_date=date.today() - timedelta(days=3))
+    make_event(db, tenant.id, title="Vorbei", event_date=swiss_today() - timedelta(days=3))
     # Läuft noch (Beginn vorbei, Ende in der Zukunft): steht vorne, Datum bleibt der Beginn
-    make_event(db, tenant.id, title="Lager", event_date=date.today() - timedelta(days=2), event_end_date=date.today() + timedelta(days=2))
+    make_event(db, tenant.id, title="Lager", event_date=swiss_today() - timedelta(days=2), event_end_date=swiss_today() + timedelta(days=2))
     other = make_tenant(db, "Fremd")
     make_event(db, other.id, title="Fremder Termin", event_date=soon)
     data = dashboard_service.build_widget(db, reader, "agenda").data
@@ -258,7 +259,7 @@ def test_agenda_lists_upcoming_events_holidays_quiet_without_cancelled(db):
     # Ferien & Feiertage nur als ruhige Info-Zeile (Design 6accd39c2348)
     assert by_title["Ferien"]["quiet"] is True and by_title["Leitersitzung"]["quiet"] is False
     assert by_title["Ferien"]["category_id"] == dashboard_service.HOLIDAY_CATEGORY_ID
-    assert by_title["Lager"]["end_date"] == (date.today() + timedelta(days=2)).isoformat()
+    assert by_title["Lager"]["end_date"] == (swiss_today() + timedelta(days=2)).isoformat()
     # Ohne submissions.read keine Abgabefristen und kein Fortschritt
     assert all(item["kind"] == "event" for item in data["items"])
 
@@ -267,7 +268,7 @@ def test_agenda_limit(db):
     tenant = make_tenant(db)
     reader = _account(db, tenant, "reader", features=frozenset())
     for day in range(dashboard_service.AGENDA_LIMIT + 3):
-        make_event(db, tenant.id, title=f"Termin {day}", event_date=date.today() + timedelta(days=day % dashboard_service.AGENDA_DAYS))
+        make_event(db, tenant.id, title=f"Termin {day}", event_date=swiss_today() + timedelta(days=day % dashboard_service.AGENDA_DAYS))
     data = dashboard_service.build_widget(db, reader, "agenda").data
     assert len(data["items"]) == dashboard_service.AGENDA_LIMIT
 
@@ -281,7 +282,7 @@ def test_agenda_deadline_carries_progress_like_summaries_route(db):
     admin = _account(db, tenant, "admin")
     lists = make_list_definition(db, tenant.id)
     row = SubmissionAssignment(tenant_id=tenant.id, title="Lagerfotos", public_slug=f"lagerfotos-{uuid.uuid4().hex[:6]}", source_type="list",
-                               list_definition_id=lists.id, deadline=date.today() + timedelta(days=5))
+                               list_definition_id=lists.id, deadline=swiss_today() + timedelta(days=5))
     db.add(row)
     db.flush()
     data = dashboard_service.build_widget(db, admin, "agenda").data
@@ -312,7 +313,7 @@ def test_agenda_element_deadlines_with_same_reach_as_assignment_list(db):
 
     tenant = make_tenant(db)
     admin = _account(db, tenant, "admin")
-    soon, later = date.today() + timedelta(days=4), date.today() + timedelta(days=60)
+    soon, later = swiss_today() + timedelta(days=4), swiss_today() + timedelta(days=60)
     camp = _manual_assignment(db, tenant, admin, "Lagerfotos", [
         {"name": "Gruppe Bär", "window_end": soon},
         {"name": "Gruppe Wolf", "window_end": later},  # ausserhalb der 4 Wochen
@@ -596,7 +597,7 @@ def test_dashboard_runtime_with_large_tenant(db, monkeypatch):
     tenant = make_tenant(db)
     admin = _account(db, tenant, "admin")
     template = make_template(db, tenant.id)
-    today = date.today()
+    today = swiss_today()
     db.execute(insert(Protocol), [
         {"tenant_id": tenant.id, "template_id": template.id, "template_version": 1, "protocol_number": f"P-{i}",
          "protocol_date": today - timedelta(days=i % 900), "status": ("geplant", "durchgeführt", "abgeschlossen")[i % 3],
@@ -672,7 +673,7 @@ def test_session_widget_refresh_does_not_close_the_request_transaction(db):
     template = make_template(db, tenant.id)
     person = make_participant(db, tenant.id, "Neu Dabei")
     make_template_participant(db, template.id, person.id)
-    protocol = make_protocol(db, tenant.id, template.id, protocol_number="P-next", protocol_date=date.today() + timedelta(days=3))
+    protocol = make_protocol(db, tenant.id, template.id, protocol_number="P-next", protocol_date=swiss_today() + timedelta(days=3))
     # Veraltete Liste: die neue Person fehlt -> Nachführen ändert den Block
     make_protocol_element_block(db, make_protocol_element(db, protocol.id).id, {"attendance_entries": []}, element_type_code="attendance")
     result = _get(db, reader)

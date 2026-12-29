@@ -197,7 +197,7 @@ def test_rounding_frozen_and_db_rejects_inconsistent_rounding(db):
             _immediate(db)
     # Ausstellen ohne Rundungskonto trotz Rundung -> HX003
     with _rejected(db, "invoice_rounding_missing"):
-        db.execute(text("UPDATE invoice SET status = 'issued', number = 'X-9', issue_date = current_date WHERE id = :i"),
+        db.execute(text("UPDATE invoice SET status = 'issued', number = 'X-9', issue_date = (now() AT TIME ZONE 'Europe/Zurich')::date WHERE id = :i"),
                    {"i": invoice.id})
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id)
     _immediate(db)
@@ -403,12 +403,12 @@ def test_integrity_detects_tampered_credit_breakdown(db):
     with _rejected(db, "invoice_payment_vat_invalid"):
         db.execute(text(
             "INSERT INTO invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source, vat_breakdown, payable_rounding_rappen) "
-            "VALUES (:t, :i, 100, current_date, 'credit', CAST(:b AS jsonb), 0)"),
+            "VALUES (:t, :i, 100, (now() AT TIME ZONE 'Europe/Zurich')::date, 'credit', CAST(:b AS jsonb), 0)"),
             {"t": tenant.id, "i": invoice.id, "b": '[{"rate_bp": 810, "net_rappen": 90, "vat_rappen": 9}]'})
     with _rejected(db, "invoice_payment_vat_invalid"):
         db.execute(text(
             "INSERT INTO invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source, vat_breakdown, payable_rounding_rappen) "
-            "VALUES (:t, :i, 100, current_date, 'credit', CAST(:b AS jsonb), 0)"),
+            "VALUES (:t, :i, 100, (now() AT TIME ZONE 'Europe/Zurich')::date, 'credit', CAST(:b AS jsonb), 0)"),
             {"t": tenant.id, "i": invoice.id, "b": '[{"rate_bp": 380, "net_rappen": 96, "vat_rappen": 4}]'})  # fremder Satz
     # Eine stimmige, aber falsch verteilte Aufteilung erkennt der Tageslauf (nie still korrigiert)
     db.execute(text("SAVEPOINT tamper"))

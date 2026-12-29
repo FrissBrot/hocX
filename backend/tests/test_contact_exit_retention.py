@@ -18,9 +18,10 @@ from app.services import contact_exit_blockers, finance_book_service
 from app.services import person_contact_service as contacts
 from app.services import tenant_retention_service as retention
 from tests.factories import make_app_user, make_tenant
+from app.core.swiss_date import swiss_today
 
 OLD_LEFT = date(2019, 1, 1)       # lange vor jeder Frist ausgetreten
-RECENT_LEFT = date.today()        # heute = noch Mitglied (has_left erst ab morgen)
+RECENT_LEFT = swiss_today()        # heute = noch Mitglied (has_left erst ab morgen)
 
 
 def _audits(db, tenant_id: int, action: str) -> list[dict]:

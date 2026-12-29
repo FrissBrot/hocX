@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -39,7 +40,7 @@ def _invoice(conn, t, book, number, lines, *, status="issued"):
         "INSERT INTO invoice (tenant_id, book_id, status, recipient_snapshot, creditor_snapshot, currency, total_rappen, paid_rappen, "
         "issue_date, due_date, reference_type) VALUES (:t, :b, 'draft', CAST(:rs AS jsonb), CAST(:cs AS jsonb), 'CHF', :total, 0, "
         ":d, :d, 'NON') RETURNING id"),
-        {"t": t, "b": book, "rs": snapshot, "cs": creditor, "total": total, "d": date(date.today().year, 1, 10)}).scalar_one()
+        {"t": t, "b": book, "rs": snapshot, "cs": creditor, "total": total, "d": date(swiss_today().year, 1, 10)}).scalar_one()
     for pos, (account, amount) in enumerate(lines, start=1):
         conn.execute(text(
             "INSERT INTO invoice_line (tenant_id, invoice_id, position, description, quantity, unit_rappen, amount_rappen, income_account_id) "
@@ -56,7 +57,7 @@ def _payment(conn, t, invoice, amount, day, tx=None, reversed_payment=None, sour
 
 
 def _seed(engine) -> dict:
-    year = date.today().year
+    year = swiss_today().year
     day = date(year, 2, 1)
     with engine.begin() as conn:
         t = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('Altfehler Bestand', 'CHF') RETURNING id")).scalar_one()

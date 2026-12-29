@@ -19,6 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -29,7 +30,7 @@ REVISION = "1740_invoice"
 def _seed(engine) -> dict:
     """Ein Verein mit Kassenbuch auf dem Stand v1.17.0 (vor F1–FB), damit 1730 ein Standard-Buch
     anlegt, in dem 1740 geprüft werden kann."""
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         tenant = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('Inv Org', 'CHF') RETURNING id")).scalar_one()
         conn.execute(text("SELECT public.hocx_seed_tenant_roles(:t)"), {"t": tenant})
@@ -79,7 +80,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
             {"t": tenant, "b": book_id, "r": _SNAP, "c": _CRED}).scalar_one()
         conn.execute(text("INSERT INTO invoice_line (tenant_id, invoice_id, position, description, quantity, unit_rappen, amount_rappen) "
                           "VALUES (:t, :i, 1, 'Beitrag', 1, 5000, 5000)"), {"t": tenant, "i": inv})
-        conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = CURRENT_DATE, payable_rounding_rappen = 0 WHERE id = :i"), {"i": inv})
+        conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = (now() AT TIME ZONE 'Europe/Zurich')::date, payable_rounding_rappen = 0 WHERE id = :i"), {"i": inv})
         number = conn.execute(text("SELECT number FROM invoice WHERE id = :i"), {"i": inv}).scalar_one()
         assert number and number.endswith("-0001"), number
 

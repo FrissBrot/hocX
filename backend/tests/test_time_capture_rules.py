@@ -25,6 +25,7 @@ from app.schemas import project as project_sch
 from app.schemas import time_tracking as sch
 from app.services import time_service as svc
 from tests.test_time_tracking import MANAGE, _anna, _audit, _carla, _db_rejects, _entry, _require_approval, _row, _user, org  # noqa: F401
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -133,7 +134,7 @@ def test_db_rejects_open_time_on_closed_project(db, org):
     with pytest.raises(HTTPException) as service:
         _entry(db, carla, org, description="Nachtrag")
     assert service.value.status_code == 409 and _code(service) == "time_project_not_open"
-    values = {"t": org["tenant"].id, "u": org["carla"].id, "p": project.id, "a": _activity_id(db, org), "d": date.today() - timedelta(days=1)}
+    values = {"t": org["tenant"].id, "u": org["carla"].id, "p": project.id, "a": _activity_id(db, org), "d": swiss_today() - timedelta(days=1)}
     _db_rejects(db, text(
         "INSERT INTO time_entry (tenant_id, person_user_id, person_name, project_id, activity_type_id, work_date, minutes, "
         "rounding_unit, rounded_minutes, status) VALUES (:t, :u, 'Carla', :p, :a, :d, 30, 15, 30, 'draft')"), values, "time_project_ended")

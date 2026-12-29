@@ -64,7 +64,8 @@ def _account(db, book_id, key):
     return db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == book_id, LedgerAccount.template_key == key))
 
 
-def _draft(db, book, admin, partner, lines, *, ref="2027-118", iban=IBAN, ref_type="NON", reference=None, inv_date=TODAY):
+def _draft(db, book, admin, partner, lines, *, ref="2027-118", iban=IBAN, ref_type="NON", reference=None, inv_date=None):
+    inv_date = inv_date or TODAY  # erst beim Aufruf: TODAY folgt einem Lauf über Mitternacht (tests/_swiss_day.py)
     data = svc.DraftInput(
         partner_public_id=partner.public_id, supplier_reference=ref, invoice_date=inv_date, due_date=inv_date + timedelta(days=30),
         iban=iban, reference_type=ref_type, reference=reference, message=None,

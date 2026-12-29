@@ -27,6 +27,7 @@ from app.notifications import email_transport
 from app.services import backup_admin_service, ntfy_client
 from app.services.notification_settings_service import NotificationSettingsService
 from tests.factories import make_app_user, make_tenant
+from app.core.swiss_date import swiss_today
 
 ALARM_SUBJECT = "Sicherheitsalarm"
 RP_ID = "admin.alarm.example"
@@ -393,7 +394,7 @@ def _trigger(action: str, db, client, monkeypatch, tmp_path, actor: CurrentAdmin
         incident_id = db.scalar(text("SELECT id FROM security_incident WHERE 'admin_new_device' = ANY(rules) ORDER BY id DESC LIMIT 1"))
         return client.post(f"/api/admin/auth-security/incidents/{incident_id}/end-admin-sessions", json={}).status_code
     if action == "security_events_exported":
-        today = datetime.now(UTC).date().isoformat()
+        today = swiss_today().isoformat()
         return client.post("/api/admin/auth-security/export", json={"kind": "audit_log", "date_from": today, "date_to": today,
                                                                     "password": EXPORT_PASSWORD}).status_code
     if action == "tenant_import_authorized":

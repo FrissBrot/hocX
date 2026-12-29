@@ -30,6 +30,7 @@ from app.claude_access.tools.registry import load_all
 from app.core.permissions import P
 from tests.anon_testset import CASES, IMPORT_CASES, KNOWN, KNOWN_LIMITS, MAX_FALSE_ALARM, MIN_RECALL
 from tests.factories import make_current_user
+from app.core.swiss_date import swiss_today
 
 PACKAGE = Path(__file__).resolve().parents[1] / "app" / "claude_access"
 
@@ -506,7 +507,7 @@ def test_finance_payables_sends_no_amount_name_or_iban(db):  # noqa: F811
                                               values={"name": "Geheim Druck AG", "postal_code": "8000", "town": "Zürich",
                                                       "iban": "CH9300762011623852957"}, roles={"supplier"}, actor=None)
     account = db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == book.id, LedgerAccount.template_key == "material"))
-    today = date.today()
+    today = swiss_today()
     inv = svc.create_draft(db, tenant_id=tenant.id, book_id=book.id, actor_user_id=admin.user_id, data=svc.DraftInput(
         partner_public_id=partner.public_id, supplier_reference="GEHEIM-77", invoice_date=today - timedelta(days=40),
         due_date=today - timedelta(days=10), iban="CH9300762011623852957",

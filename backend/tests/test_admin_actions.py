@@ -24,6 +24,7 @@ from app.models import Notification, Plan, PlatformAdmin, SystemErrorGroup, Tena
 from app.services import domain_health_check_service
 from app.services.admin_error_log_service import AdminErrorLogService, fingerprint_for
 from tests.factories import make_app_user, make_tenant, make_tenant_domain
+from app.core.swiss_date import swiss_today
 
 
 @pytest.fixture(autouse=True)
@@ -325,9 +326,9 @@ def _charge(db, tenant, *, period_start: date, status: str = "open") -> TenantCh
 def test_bulk_charges_and_reminders(db):
     tenant = make_tenant(db, "Mahn-Verein")
     admin_user = make_app_user(db, email=f"dun-{uuid.uuid4().hex[:6]}@example.com", tenant_id=tenant.id, role_code="admin")
-    overdue = _charge(db, tenant, period_start=date.today() - timedelta(days=90))
-    fresh = _charge(db, tenant, period_start=date.today())
-    other = _charge(db, tenant, period_start=date.today() - timedelta(days=200))
+    overdue = _charge(db, tenant, period_start=swiss_today() - timedelta(days=90))
+    fresh = _charge(db, tenant, period_start=swiss_today())
+    other = _charge(db, tenant, period_start=swiss_today() - timedelta(days=200))
     owner = _client(db, _admin(db))
 
     # Mahnung: nur überfällig

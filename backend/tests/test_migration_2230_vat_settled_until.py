@@ -15,13 +15,14 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
 BASE_REVISION = "1950_invoice_editor_v2"
 REVISION = "2230_vat_settled_until"
 _SEED = SeedColumns()
-DAY = date(date.today().year, 1, 10)
+DAY = date(swiss_today().year, 1, 10)
 
 
 def _seed(engine) -> dict:

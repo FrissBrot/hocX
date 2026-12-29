@@ -26,6 +26,7 @@ from app.services import image_export_service
 from app.services.capture_date import auto_link_date, effective_capture, effective_capture_moment
 from tests.factories import make_app_user, make_current_user, make_event, make_tenant
 from tests.image_fixtures import jpeg, read_exif
+from app.core.swiss_date import swiss_today
 
 
 def _user(db, tenant, role="writer", email=None):
@@ -106,7 +107,7 @@ def test_single_correction_rejects_implausible_dates(db):
     tenant = make_tenant(db)
     user = _user(db, tenant)
     photo = _photo(db, tenant.id)
-    for bad in (date(1700, 1, 1), date.today() + timedelta(days=30)):
+    for bad in (date(1700, 1, 1), swiss_today() + timedelta(days=30)):
         with pytest.raises(HTTPException) as exc_info:
             files_routes.update_stored_file_capture_correction(photo.public_id, CaptureCorrectionUpdate(corrected_date=bad), db, user)
         assert exc_info.value.status_code == 422

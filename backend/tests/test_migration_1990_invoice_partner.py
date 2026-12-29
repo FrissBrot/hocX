@@ -20,6 +20,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -62,7 +63,7 @@ def _seed_finance(engine) -> dict:
         fy = conn.execute(text(
             "INSERT INTO fiscal_year (tenant_id, book_id, start_date, end_date, label, status) "
             "VALUES (:t, :b, :s, :e, :l, 'open') RETURNING id"
-        ), {"t": t, "b": book, "s": date(date.today().year, 1, 1), "e": date(date.today().year, 12, 31), "l": str(date.today().year)}).scalar_one()
+        ), {"t": t, "b": book, "s": date(swiss_today().year, 1, 1), "e": date(swiss_today().year, 12, 31), "l": str(swiss_today().year)}).scalar_one()
         run = conn.execute(text(
             "INSERT INTO dues_run (tenant_id, book_id, fiscal_year_id, title, status) VALUES (:t, :b, :f, 'Beitrag', 'draft') RETURNING id"
         ), {"t": t, "b": book, "f": fy}).scalar_one()

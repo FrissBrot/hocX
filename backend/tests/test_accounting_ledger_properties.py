@@ -56,6 +56,7 @@ TODAY = swiss_today()
 THIS = TODAY.year
 LAST = THIS - 1
 # Jahresgrenzen beidseitig (Erfolgskonten zählen nur bis zum letzten Tag des Geschäftsjahres)
+DATE_KEYS = ("last_dec31", "this_jan1", "today", "this_dec31")  # fest: die Strategie bindet sie beim def
 DATES = {"last_dec31": date(LAST, 12, 31), "this_jan1": date(THIS, 1, 1), "today": TODAY, "this_dec31": date(THIS, 12, 31)}
 MONEY = (("Kasse", "CHF"), ("Bank", "CHF"), ("Kasse EUR", "EUR"))
 CATEGORIES = ("member_fees", "material", "none", "receivables", "loan")
@@ -72,7 +73,7 @@ amounts = st.one_of(
 )
 operations = st.lists(
     st.one_of(
-        st.tuples(st.just("book"), st.integers(0, 2), amounts, st.sampled_from(tuple(DATES)), st.sampled_from(CATEGORIES)),
+        st.tuples(st.just("book"), st.integers(0, 2), amounts, st.sampled_from(DATE_KEYS), st.sampled_from(CATEGORIES)),
         st.tuples(st.just("reverse"), st.integers(0, 60)),
         st.tuples(st.just("close")),
         st.tuples(st.just("archive"), st.sampled_from(("loan", "member_fees")), st.booleans()),

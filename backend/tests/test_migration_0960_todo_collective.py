@@ -33,7 +33,7 @@ def _seed(engine) -> dict:
         template = conn.execute(text("INSERT INTO template (tenant_id, name) VALUES (:t, 'Vorstand') RETURNING id"), {"t": tenant}).scalar_one()
         protocol = conn.execute(text(
             "INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date, status) "
-            "VALUES (:t, :tpl, 1, 'MIG-0960', current_date, 'abgeschlossen') RETURNING id"
+            "VALUES (:t, :tpl, 1, 'MIG-0960', (now() AT TIME ZONE 'Europe/Zurich')::date, 'abgeschlossen') RETURNING id"
         ), {"t": tenant, "tpl": template}).scalar_one()
         element = conn.execute(text(
             "INSERT INTO protocol_element (protocol_id, sort_index, section_name_snapshot) VALUES (:p, 0, 'Traktandum') RETURNING id"

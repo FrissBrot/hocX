@@ -14,12 +14,13 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
 BEFORE = "2250_event_reminders"
 IBAN = "CH9300762011623852957"
-DAY = date(date.today().year, 1, 10)
+DAY = date(swiss_today().year, 1, 10)
 _SEED = SeedColumns()
 _COLUMNS = ("id, status, invoice_date, due_date, total_rappen, net_rappen, vat_rappen, paid_rappen, vat_breakdown, "
             "ledger_entry_id, number")

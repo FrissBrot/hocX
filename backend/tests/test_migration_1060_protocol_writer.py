@@ -32,7 +32,7 @@ def _seed(engine) -> dict:
         template = q("INSERT INTO template (tenant_id, name) VALUES (:t, 'Sitzung') RETURNING id", t=tenant).scalar_one()
         protocol = lambda number, created_by: q(  # noqa: E731
             "INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date, status, created_by) "
-            "VALUES (:t, :tpl, 1, :n, current_date, 'durchgeführt', :c) RETURNING id",
+            "VALUES (:t, :tpl, 1, :n, (now() AT TIME ZONE 'Europe/Zurich')::date, 'durchgeführt', :c) RETURNING id",
             t=tenant, tpl=template, n=number, c=created_by,
         ).scalar_one()
         with_log = protocol("M-1", users["author"])
@@ -46,7 +46,7 @@ def _seed(engine) -> dict:
                        t=other).scalar_one()
         other_protocol = q(
             "INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date, created_by) "
-            "VALUES (:t, :tpl, 1, 'B-1', current_date, :c) RETURNING id", t=other, tpl=other_template, c=other_user,
+            "VALUES (:t, :tpl, 1, 'B-1', (now() AT TIME ZONE 'Europe/Zurich')::date, :c) RETURNING id", t=other, tpl=other_template, c=other_user,
         ).scalar_one()
     return {"tenant": tenant, "users": users, "with_log": with_log, "plain": plain, "other": other,
             "other_protocol": other_protocol, "other_user": other_user}

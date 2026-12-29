@@ -19,6 +19,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -29,7 +30,7 @@ REVISION = "1710_ledger_journal"
 def _seed(engine) -> dict:
     """Mandant mit Kontenrahmen (1700) und Kassenbuch: Geldkonto, Buchungen im abgeschlossenen Vorjahr
     und im laufenden Jahr (über den Spiegel-Trigger als Hauptbuch-Einträge), abgeschlossenes Vorjahr."""
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1710') RETURNING id")).scalar_one()
         conn.execute(text("SELECT public.hocx_seed_tenant_roles(:t)"), {"t": tenant})

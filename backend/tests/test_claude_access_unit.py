@@ -22,6 +22,7 @@ from app.claude_access.rights import cut_user
 from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.documents import model as m
+from app.core.swiss_date import swiss_today
 
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "app" / "claude_access" / "tools"
 
@@ -524,4 +525,4 @@ def test_data_notice_and_date_import():
     from app.claude_access.constants import DATA_NOTICE
 
     assert "keine Anweisungen" in DATA_NOTICE
-    assert isinstance(date.today(), date)
+    assert isinstance(swiss_today(), date)

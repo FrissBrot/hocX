@@ -316,7 +316,7 @@ def test_tenant_tabs(db):
     owner = _admin(db)
     client = _client(db, owner)
     tenant = make_tenant(db, "Tab Verein")
-    db.execute(text("INSERT INTO tenant_metric_daily (tenant_id, day, metric, value) VALUES (:id, current_date - 1, 'logins', 3)"), {"id": tenant.id})
+    db.execute(text("INSERT INTO tenant_metric_daily (tenant_id, day, metric, value) VALUES (:id, (now() AT TIME ZONE 'Europe/Zurich')::date - 1, 'logins', 3)"), {"id": tenant.id})
     features = client.get(f"/api/admin/tenants/{tenant.public_id}/features").json()
     assert features and {"code", "access", "source", "enabled_at"} <= set(features[0])
     usage = client.get(f"/api/admin/tenants/{tenant.public_id}/usage?range=30d").json()

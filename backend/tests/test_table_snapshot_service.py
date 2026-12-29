@@ -10,6 +10,7 @@ from app.services.table_snapshot_config import SNAPSHOT_TABLES
 from app.services.table_snapshot_service import ReconstructionIdentityError, TableSnapshotService, run_due_cycle_snapshots
 
 from tests.factories import make_cycle_config, make_list_definition, make_list_entry, make_tenant
+from app.core.swiss_date import swiss_today
 
 
 # Spalten der Fabrik-Listen (tests/factories.py: Keys k1/k2)
@@ -285,7 +286,7 @@ def test_run_due_cycle_snapshots_creates_snapshot_for_just_ended_cycle(db):
 
     run_due_cycle_snapshots(db, TableSnapshotService())
 
-    expected_cycle_year = get_cycle_year(date.today(), 12, 31) - 1
+    expected_cycle_year = get_cycle_year(swiss_today(), 12, 31) - 1
     snapshot = db.query(TableSnapshot).filter_by(
         tenant_id=tenant.id, cycle_config_id=cycle_config.id, cycle_year=expected_cycle_year, table_name="list_definition"
     ).one()
@@ -305,7 +306,7 @@ def test_run_due_cycle_snapshots_does_not_backfill_a_brand_new_config(db):
 
     run_due_cycle_snapshots(db, TableSnapshotService())
 
-    expected_latest = get_cycle_year(date.today(), 12, 31) - 1
+    expected_latest = get_cycle_year(swiss_today(), 12, 31) - 1
     written_years = {
         row.cycle_year
         for row in db.query(TableSnapshot).filter_by(tenant_id=tenant.id, cycle_config_id=cycle_config.id, table_name="list_definition")
@@ -330,7 +331,7 @@ def test_run_due_cycle_snapshots_catches_up_a_bounded_number_of_missed_cycles_fo
     cycle_config = make_cycle_config(db, tenant.id, reset_month=12, reset_day=31)
     make_list_definition(db, tenant.id)
     service = TableSnapshotService()
-    expected_latest = get_cycle_year(date.today(), 12, 31) - 1
+    expected_latest = get_cycle_year(swiss_today(), 12, 31) - 1
 
     # Simulate "this config ran successfully a long time ago" - one old snapshot exists,
     # then a gap of several missed boundaries (bigger than the bound) opens up before the
@@ -359,7 +360,7 @@ def test_run_due_cycle_snapshots_stops_at_the_first_already_complete_cycle(db):
     cycle_config = make_cycle_config(db, tenant.id, reset_month=12, reset_day=31)
     make_list_definition(db, tenant.id)
     service = TableSnapshotService()
-    expected_latest = get_cycle_year(date.today(), 12, 31) - 1
+    expected_latest = get_cycle_year(swiss_today(), 12, 31) - 1
 
     # Simulate "already caught up": every table already has a snapshot for the
     # immediately-preceding cycle.

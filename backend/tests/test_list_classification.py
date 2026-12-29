@@ -41,6 +41,7 @@ from tests.factories import (
     make_template,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
 INTERNAL, CONFIDENTIAL = content_access.INTERNAL, content_access.CONFIDENTIAL
 
@@ -251,7 +252,7 @@ def test_document_sources_list_picker(db, org):
 def test_statistics_ignore_confidential_group_lists(db, org):
     org.hidden_list.is_group_source = True
     db.flush()
-    make_event(db, org.tenant.id, "Fall A", event_date=date.today(), event_category_id=2).tag = "Fall A"
+    make_event(db, org.tenant.id, "Fall A", event_date=swiss_today(), event_category_id=2).tag = "Fall A"
     db.flush()
     rows = statistics_common.fetch_group_session_rows(db, org.tenant.id)
     assert "Fall A" not in {row.group_name for row in rows}

@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -22,7 +23,7 @@ _SEED = SeedColumns()
 
 
 def _seed(engine) -> dict:
-    today = date.today()
+    today = swiss_today()
     with engine.begin() as conn:
         t = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('GP6b Altdaten', 'CHF') RETURNING id")).scalar_one()
         conn.execute(text("SELECT public.hocx_seed_tenant_roles(:t)"), {"t": t})
@@ -77,7 +78,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
             assert conn.execute(text(
                 "SELECT has_function_privilege('public', p.oid, 'EXECUTE') FROM pg_proc p WHERE p.proname = :f"), {"f": fn}).scalar_one() is False
     for sql in ("UPDATE supplier_invoice SET discount_bp = 200 WHERE id = :i",  # ohne Datum
-                "UPDATE supplier_invoice SET discount_bp = 200, discount_until = current_date WHERE id = :i"):  # erfasst: eingefroren
+                "UPDATE supplier_invoice SET discount_bp = 200, discount_until = (now() AT TIME ZONE 'Europe/Zurich')::date WHERE id = :i"):  # erfasst: eingefroren
         with pytest.raises(Exception):
             with engine.begin() as bad:
                 bad.execute(text(sql), {"i": ids["inv"]})

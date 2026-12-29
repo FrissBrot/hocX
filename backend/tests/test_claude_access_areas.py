@@ -22,6 +22,7 @@ from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Be
 from tests.factories import grant_tenant_feature, make_app_user, make_event, make_protocol_element, make_protocol_element_block, make_protocol_todo
 from app.claude_access.config_schema import explicit_legacy
 from tests.test_claude_access import _call, _connection, _payload, _photo, _user, club, connector_settings, jpeg, legacy_payload  # noqa: F401 - Fixtures
+from app.core.swiss_date import swiss_today
 
 ALL_AREAS_ON = "UPDATE claude_access_tenant SET area_todos = true, area_events = true, area_files = true, area_submissions = true"
 
@@ -106,7 +107,7 @@ def _extraction(db, stored: StoredFile, content: str) -> None:
 
 
 def _submission(db, tenant_id: int, title: str, name: str, content: str):
-    event = make_event(db, tenant_id, title=f"Termin {title}", event_date=date.today())
+    event = make_event(db, tenant_id, title=f"Termin {title}", event_date=swiss_today())
     event.tag = f"tag-{uuid.uuid4().hex[:6]}"
     assignment = SubmissionAssignment(tenant_id=tenant_id, title=title, public_slug=f"s-{uuid.uuid4().hex[:10]}", source_type="events",
                                       tag_filter=event.tag)

@@ -10,6 +10,7 @@ from app.models.entities import ProtocolTodo, SubmissionAssignment, TodoStatus
 from app.services import calendar_feed_service
 from app.services.content_access import CONFIDENTIAL
 from tests.factories import make_current_user, make_tenant
+from app.core.swiss_date import swiss_today
 
 
 def _assignment(db, tenant_id: int, level: int | None) -> SubmissionAssignment:
@@ -24,7 +25,7 @@ def _assignment(db, tenant_id: int, level: int | None) -> SubmissionAssignment:
 def _todo(db, tenant_id: int, task: str, assignment: SubmissionAssignment) -> ProtocolTodo:
     todo = ProtocolTodo(
         tenant_id=tenant_id, task=task, todo_status_id=db.scalar(select(TodoStatus.id).where(TodoStatus.code == "open")),
-        due_date=date.today() + timedelta(days=2), submission_assignment_id=assignment.id, sort_index=0,
+        due_date=swiss_today() + timedelta(days=2), submission_assignment_id=assignment.id, sort_index=0,
     )
     db.add(todo)
     db.flush()

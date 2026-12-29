@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -31,7 +32,7 @@ def _seed_release(engine) -> dict:
 
 
 def _seed_finance(engine) -> dict:
-    year = date.today().year
+    year = swiss_today().year
     snapshot = json.dumps({"name": "Pia Dritt", "street": "Gasse 2", "postal_code": "9400", "town": "Rorschach", "country": "CH"})
     creditor = json.dumps({"name": "MW3 Altdaten", "iban": "CH4431999123000889012", "iban_type": "qr_iban"})
     with engine.begin() as conn:
@@ -122,7 +123,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
     # Aufteilung einer Zahlung nur mit passender Summe; Gutschrift ohne Aufteilung
     split = json.dumps({"income": [{"account_id": ids["income"], "rappen": 90}], "vat_rappen": 0, "rounding_rappen": 0})
     _rejects(engine, "INSERT INTO invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source, booked_split) "
-             "VALUES (:t, :i, 100, current_date, 'manual', CAST(:s AS jsonb))",
+             "VALUES (:t, :i, 100, (now() AT TIME ZONE 'Europe/Zurich')::date, 'manual', CAST(:s AS jsonb))",
              {"t": ids["t"], "i": ids["issued"], "s": split}, "invoice_payment_split_invalid")
     assert _fingerprint(engine, ids) == ids["fingerprint"]
 

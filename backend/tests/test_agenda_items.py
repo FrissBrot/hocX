@@ -31,9 +31,10 @@ from tests.factories import (
     make_template_element,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
 service = AgendaItemService()
-# Gleiches «heute» wie der Dienst (Schweizer Zeit): mit date.today() (UTC im Container) schlugen
+# Gleiches «heute» wie der Dienst (Schweizer Zeit): mit swiss_today() (UTC im Container) schlugen
 # die Tests zwischen Mitternacht und 1 bzw. 2 Uhr fehl.
 from app.services.todo_fine_service import today as _service_today  # noqa: E402
 

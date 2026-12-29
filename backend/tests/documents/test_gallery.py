@@ -33,13 +33,14 @@ from tests.factories import (
     make_template_participant,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
 GALLERY_OUT = os.environ.get("DOCUMENT_GALLERY_OUT")
 
 
 @pytest.fixture
 def sample(db):
-    today = date.today()
+    today = swiss_today()
     tenant = make_tenant(db, "Musterverein")
     template = make_template(db, tenant.id, name="Vorstandssitzung")
     people = [make_participant(db, tenant.id, name) for name in ("Anna Muster", "Ben Beispiel", "Chloé Exemple", "Dario Esempio")]

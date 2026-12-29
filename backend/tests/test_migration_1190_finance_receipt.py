@@ -27,7 +27,7 @@ def _seed(engine) -> dict:
             tenant = q("INSERT INTO tenant (name) VALUES (:n) RETURNING id", n=f"m1190-{key}").scalar_one()
             account = q("INSERT INTO finance_account (tenant_id, name) VALUES (:t, 'Kasse') RETURNING id", t=tenant).scalar_one()
             transaction = q("INSERT INTO finance_transaction (account_id, amount, description, transaction_date) "
-                            "VALUES (:a, -12.50, 'Znüni', current_date) RETURNING id", a=account).scalar_one()
+                            "VALUES (:a, -12.50, 'Znüni', (now() AT TIME ZONE 'Europe/Zurich')::date) RETURNING id", a=account).scalar_one()
             stored = q("INSERT INTO stored_file (tenant_id, original_name, mime_type, storage_path) "
                        "VALUES (:t, 'quittung.pdf', 'application/pdf', :p) RETURNING id", t=tenant, p=f"m1190/{key}.pdf").scalar_one()
             ids[key] = {"tenant": tenant, "transaction": transaction, "file": stored}

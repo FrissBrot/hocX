@@ -43,8 +43,9 @@ from tests.factories import (
     make_template_participant,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
-TODAY = date.today()
+TODAY = swiss_today()
 EDITOR = frozenset({P.MEETINGS_READ, P.MEETINGS_EDIT, P.TODOS_COMPLETE_OWN})
 MEMBER = frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN})
 

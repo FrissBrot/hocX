@@ -21,6 +21,7 @@ from app.core.db import engine
 from app.models import Circle, CircleMember, Event, EventAttendance, Tenant
 from app.services import event_attendance_service as svc
 from tests.factories import make_app_user, make_event, make_tenant
+from app.core.swiss_date import swiss_today
 
 
 def _wait_until_blocked(timeout: float = 5.0) -> bool:
@@ -45,7 +46,7 @@ def test_sync_job_keeps_status_set_by_leader_concurrently():
         setup.flush()
         member = CircleMember(tenant_id=tenant.id, circle_id=circle.id, kind="user", user_id=anna.id)
         setup.add(member)
-        event = make_event(setup, tenant.id, "Training", event_date=date.today() + timedelta(days=10), event_category_id=2)
+        event = make_event(setup, tenant.id, "Training", event_date=swiss_today() + timedelta(days=10), event_category_id=2)
         event.attendance_enabled = True
         event.invitation_circle_id = circle.id
         setup.flush()
@@ -63,7 +64,7 @@ def test_sync_job_keeps_status_set_by_leader_concurrently():
 
         def run_job() -> None:
             with Session(engine) as job:
-                svc.sync_open_events(job, today=date.today())
+                svc.sync_open_events(job, today=swiss_today())
 
         future = pool.submit(run_job)
         _wait_until_blocked()

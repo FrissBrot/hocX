@@ -33,6 +33,7 @@ from tests.factories import (
     make_template,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
 EDIT = frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.TODOS_COMPLETE_OWN})
 READ = frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS})
@@ -348,7 +349,7 @@ def test_decisions_are_tenant_isolated_under_rls(db, org):
         # Zähler: nur über die Funktion, nie direkt
         with pytest.raises(DBAPIError):
             with connection.begin_nested():
-                connection.execute(text("INSERT INTO close_check_rule_stat (day, rule, source, outcome, count) VALUES (current_date, 'x', 'local', 'shown', 1)"))
+                connection.execute(text("INSERT INTO close_check_rule_stat (day, rule, source, outcome, count) VALUES ((now() AT TIME ZONE 'Europe/Zurich')::date, 'x', 'local', 'shown', 1)"))
         db.execute(text("SELECT public.hocx_close_check_count(ARRAY['todo_no_due'], 'local', 'shown')"))
     finally:
         bind_tenant_scope(db, None)
@@ -376,7 +377,7 @@ def _stat(db, rule, outcome, count, day=None):
     db.execute(text(
         "INSERT INTO close_check_rule_stat (day, rule, source, outcome, count) VALUES (:day, :rule, 'local', :outcome, :count) "
         "ON CONFLICT (day, rule, source, outcome) DO UPDATE SET count = close_check_rule_stat.count + EXCLUDED.count"
-    ), {"day": day or date.today(), "rule": rule, "outcome": outcome, "count": count})
+    ), {"day": day or swiss_today(), "rule": rule, "outcome": outcome, "count": count})
 
 
 def _ignored_in_tenants(db, rule, count):
@@ -413,7 +414,7 @@ def test_review_job_quiets_then_switches_off_and_respects_console(db):
     assert review.run(db)["changed"] == []
     # Nach dem Wechsel wieder über der Schwelle -> aus
     db.execute(text("UPDATE close_check_rule_state SET changed_at = now() - interval '3 days' WHERE rule = 'todo_no_due'"))
-    _stat(db, "todo_no_due", "ignored", 31, day=date.today() - timedelta(days=1))
+    _stat(db, "todo_no_due", "ignored", 31, day=swiss_today() - timedelta(days=1))
     db.execute(text("UPDATE protocol_check_decision SET decided_at = now() - interval '1 day' WHERE finding_key LIKE 'todo_no_due:%'"))
     assert review.run(db)["changed"][0]["mode"] == "off"
     assert store.modes(db)["todo_no_due"] == "off"

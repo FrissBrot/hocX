@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -24,7 +25,7 @@ REVISION = "2330_credit_balance"
 def _seed(engine) -> dict:
     """Bestand v1.18.0: doppisches Buch mit offener, teilbezahlter und bezahlter Rechnung (Zahlung, Rückbuchung,
     Gutschrift), Kassenbuch-Buch mit offener Rechnung und Erinnerung."""
-    year = date.today().year
+    year = swiss_today().year
     day = date(year, 2, 1)
     snapshot = json.dumps({"name": "Pia Dritt", "street": "Gasse 2", "postal_code": "9400", "town": "Rorschach", "country": "CH"})
     creditor = json.dumps({"name": "Guthaben Bestand", "iban": "CH4431999123000889012", "iban_type": "qr_iban"})

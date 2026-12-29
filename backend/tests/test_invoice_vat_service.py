@@ -417,7 +417,7 @@ def test_db_rejects_inconsistent_vat_header(db):
     # Ausstellen mit Positionen, die nicht zur Aufstellung passen -> HX003
     db.execute(text("UPDATE invoice_line SET amount_rappen = 9000 WHERE invoice_id = :i"), {"i": invoice.id})
     with _rejected(db, "invoice_vat_lines_mismatch"):
-        db.execute(text("UPDATE invoice SET status = 'issued', number = 'X-1', issue_date = current_date WHERE id = :i"), {"i": invoice.id})
+        db.execute(text("UPDATE invoice SET status = 'issued', number = 'X-1', issue_date = (now() AT TIME ZONE 'Europe/Zurich')::date WHERE id = :i"), {"i": invoice.id})
 
 
 def test_rate_valid_from_snapshot_at_issue_date(db):
@@ -457,7 +457,7 @@ def test_cross_tenant_rate_codes_not_visible(db):
     # Steuersatz-Zeile mit fremdem Buch -> HX003
     with _rejected(db, "finance_vat_rate_book_tenant"):
         db.execute(text("INSERT INTO finance_vat_rate (tenant_id, book_id, code, label, rate_bp, valid_from) "
-                        "VALUES (:t, :b, 'x', 'x', 1, current_date)"), {"t": admin_b.current_tenant_id, "b": book_a.id})
+                        "VALUES (:t, :b, 'x', 'x', 1, (now() AT TIME ZONE 'Europe/Zurich')::date)"), {"t": admin_b.current_tenant_id, "b": book_a.id})
     # Fremde Rechnung bleibt 404
     invoice_a = _draft(db, admin_a, [_line(db, book_a, 1_000, "spezial")])
     with pytest.raises(HTTPException) as exc:

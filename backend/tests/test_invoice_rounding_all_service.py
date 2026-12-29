@@ -133,10 +133,10 @@ def test_db_rules_for_rounding_without_vat(db):
     # Ausstellen ohne Rundung bzw. mit Total ≠ Positionen + Rundung -> HX003
     with _rejected(db, "invoice_rounding_missing"):
         db.execute(text("UPDATE invoice SET payable_rounding_rappen = NULL, total_rappen = 1234, status = 'issued', "
-                        "number = 'X-1', issue_date = current_date WHERE id = :i"), {"i": invoice.id})
+                        "number = 'X-1', issue_date = (now() AT TIME ZONE 'Europe/Zurich')::date WHERE id = :i"), {"i": invoice.id})
     with _rejected(db, "invoice_rounding_lines_mismatch"):
         db.execute(text("UPDATE invoice SET payable_rounding_rappen = 0, total_rappen = 1240, status = 'issued', "
-                        "number = 'X-1', issue_date = current_date WHERE id = :i"), {"i": invoice.id})
+                        "number = 'X-1', issue_date = (now() AT TIME ZONE 'Europe/Zurich')::date WHERE id = :i"), {"i": invoice.id})
 
 
 def test_rounding_account_created_in_cashbook_without_vat_and_partial_payments_exact(db):
@@ -280,7 +280,7 @@ def test_payment_split_rejected_when_inconsistent(db):
     with _rejected(db, "invoice_payment_split_invalid"):
         db.execute(text(
             "INSERT INTO invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source, booked_split) "
-            "VALUES (:t, :i, 100, current_date, 'manual', CAST(:s AS jsonb))"),
+            "VALUES (:t, :i, 100, (now() AT TIME ZONE 'Europe/Zurich')::date, 'manual', CAST(:s AS jsonb))"),
             {"t": tenant.id, "i": invoice.id, "s": f'{{"income": [{{"account_id": {income}, "rappen": 90}}], "vat_rappen": 9, "rounding_rappen": 0}}'})
 
 

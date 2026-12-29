@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -53,7 +54,7 @@ def _seed(engine) -> dict:
             "VALUES (:t, :b, :a, 'camt053', 'gp6seed') RETURNING id"), {"t": t, "b": book, "a": cash}).scalar_one()
         conn.execute(text(
             "INSERT INTO bank_statement_line (tenant_id, book_id, import_id, finance_account_id, bank_ref, amount_rappen, booking_date) "
-            "VALUES (:t, :b, :i, :a, 'ref-1', -12000, :d)"), {"t": t, "b": book, "i": imp, "a": cash, "d": date.today()})
+            "VALUES (:t, :b, :i, :a, 'ref-1', -12000, :d)"), {"t": t, "b": book, "i": imp, "a": cash, "d": swiss_today()})
     ids = {"t": t, "book": book, "cash": cash, "order": order}
     ids["fingerprint"] = _fingerprint(engine, ids)
     return ids

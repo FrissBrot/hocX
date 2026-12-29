@@ -11,6 +11,7 @@ from app.models.entities import Invoice, LedgerAccount, TenantOrganizationDetail
 from app.schemas.accounting import AccountingSettingsWrite
 from app.services import finance_book_service, invoice_service, ledger_service
 from tests.factories import GRANDFATHERED_FEATURES, make_app_user, make_current_user, make_finance_account, make_tenant
+from app.core.swiss_date import swiss_today
 
 QR_IBAN = "CH4431999123000889012"
 FEATURES = frozenset({"finance", "accounting", "invoicing"} | set(GRANDFATHERED_FEATURES))
@@ -57,7 +58,7 @@ def make_open_invoice(db, book, admin, *, amount_rappen: int = 4995, name: str =
         currency="CHF", message=None, event_public_id=None,
         line_inputs=[{"description": "Mitgliederbeitrag", "quantity": 1, "unit_rappen": amount_rappen, "income_account_id": income_pid(db, book.id)}],
     )
-    issue = date.today() - timedelta(days=overdue_days + int(book.payment_terms_days or 30))
+    issue = swiss_today() - timedelta(days=overdue_days + int(book.payment_terms_days or 30))
     invoice_service.issue_invoice(db, invoice, actor_user_id=admin.user_id, issue_date=issue)
     db.flush()
     db.refresh(invoice)

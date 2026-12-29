@@ -660,11 +660,11 @@ def test_duplicates_get_tags_and_albums_added_never_removed(db):
 
 def test_takeout_metadata_date_fills_only_missing_capture_dates(db):
     import json as jsonlib
-    from datetime import date, datetime
+    from datetime import UTC, date, datetime
 
     tenant = make_tenant(db)
     owner = _admin(db, tenant)
-    stamp = int(datetime(2018, 6, 3, 12).timestamp())
+    stamp = int(datetime(2018, 6, 3, 12, tzinfo=UTC).timestamp())  # nicht die Zone des Prozesses
     meta = jsonlib.dumps({"photoTakenTime": {"timestamp": str(stamp)}}).encode()
     buffer = io.BytesIO()
     exif_image = Image.new("RGB", (30, 20), color=(9, 9, 9))

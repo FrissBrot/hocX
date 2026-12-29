@@ -36,7 +36,7 @@ def _seed(engine) -> dict:
                                 {"b": books[0]}).scalar_one()
         for amount in ("120.00", "-45.50"):
             conn.execute(text("INSERT INTO finance_transaction (account_id, amount, description, transaction_date, category_id) "
-                              "VALUES (:a, CAST(:x AS numeric), 'Bestand', CURRENT_DATE, :c)"), {"a": account, "x": amount, "c": category})
+                              "VALUES (:a, CAST(:x AS numeric), 'Bestand', (now() AT TIME ZONE 'Europe/Zurich')::date, :c)"), {"a": account, "x": amount, "c": category})
         conn.execute(text("INSERT INTO retention_proposal (tenant_id, kind, subject_id, label) VALUES (:t, 'finance_year', 1, 'alt')"),
                      {"t": t})
     ids = {"t": t, "books": books}

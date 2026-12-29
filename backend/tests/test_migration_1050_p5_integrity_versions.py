@@ -49,13 +49,13 @@ def _seed(engine) -> dict:
         q("INSERT INTO plan (code, name, sort_order, is_featured) VALUES ('m1050_b', 'B', 1, true), ('m1050_a', 'A', 2, true)")
 
         template = q("INSERT INTO template (tenant_id, name) VALUES (:t, 'Sitzung') RETURNING id", t=tenant).scalar_one()
-        agenda = q("INSERT INTO agenda_item (tenant_id, template_id, title, earliest_date) VALUES (:t, :tpl, 'Budget', current_date) RETURNING id",
+        agenda = q("INSERT INTO agenda_item (tenant_id, template_id, title, earliest_date) VALUES (:t, :tpl, 'Budget', (now() AT TIME ZONE 'Europe/Zurich')::date) RETURNING id",
                    t=tenant, tpl=template).scalar_one()
-        event = q("INSERT INTO event (tenant_id, title, event_date, event_category_id) VALUES (:t, 'Lager', current_date, 1) RETURNING id",
+        event = q("INSERT INTO event (tenant_id, title, event_date, event_category_id) VALUES (:t, 'Lager', (now() AT TIME ZONE 'Europe/Zurich')::date, 1) RETURNING id",
                   t=tenant).scalar_one()
         account = q("INSERT INTO finance_account (tenant_id, name) VALUES (:t, 'Kasse') RETURNING id", t=tenant).scalar_one()
         transaction = q("INSERT INTO finance_transaction (account_id, amount, description, transaction_date) "
-                        "VALUES (:a, 12.50, 'Znüni', current_date) RETURNING id", a=account).scalar_one()
+                        "VALUES (:a, 12.50, 'Znüni', (now() AT TIME ZONE 'Europe/Zurich')::date) RETURNING id", a=account).scalar_one()
     return {
         "tenant": tenant, "album": album, "kept": {stored.public_id, sub_file}, "stored": stored.id, "agenda": agenda,
         "event": event, "transaction": transaction,

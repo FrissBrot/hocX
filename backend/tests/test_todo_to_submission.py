@@ -32,6 +32,7 @@ from tests.factories import (
     make_tenant,
 )
 from tests.test_submission_manual_elements import _upload
+from app.core.swiss_date import swiss_today
 
 
 @pytest.fixture
@@ -88,7 +89,7 @@ def _todos_of(db, assignment_id: int) -> list[ProtocolTodo]:
 
 
 def test_creates_single_submission_and_takes_over_the_todo(db, org):
-    due = date.today() + timedelta(days=10)
+    due = swiss_today() + timedelta(days=10)
     todo = _standalone_todo(db, org, due=due)
     todos_before = db.scalar(select(func.count()).select_from(ProtocolTodo).where(ProtocolTodo.tenant_id == org["tenant"].id))
 
@@ -127,7 +128,7 @@ def test_creates_single_submission_and_takes_over_the_todo(db, org):
 
 
 def test_overdue_todo_stays_open(db, org):
-    todo = _standalone_todo(db, org, due=date.today() - timedelta(days=3))
+    todo = _standalone_todo(db, org, due=swiss_today() - timedelta(days=3))
     result = _convert(db, org, todo)
     assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == result.assignment_id))
     assert assignment.keep_open_after_end is True
@@ -230,7 +231,7 @@ def _assignment_of(db, result) -> SubmissionAssignment:
 
 
 def test_status_shows_link_and_files_until_done(db, org):
-    todo = _standalone_todo(db, org, due=date.today() + timedelta(days=5))
+    todo = _standalone_todo(db, org, due=swiss_today() + timedelta(days=5))
     result = _convert(db, org, todo)
 
     status = _status(db, org, todo)

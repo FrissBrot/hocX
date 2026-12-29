@@ -35,8 +35,9 @@ pytestmark = pytest.mark.serial
 _BOOK_DAY = (swiss_today().replace(day=1)).isoformat()
 
 
-def _camt(*txs: tuple[str, str], booking_date: str = _BOOK_DAY) -> bytes:
+def _camt(*txs: tuple[str, str], booking_date: str | None = None) -> bytes:
     """(amount, reference) je Buchung -> camt.053-Bytes (eine Ntry je Buchung)."""
+    booking_date = booking_date or _BOOK_DAY  # erst beim Aufruf (tests/_swiss_day.py)
     return build_camt053([
         Entry(acct_svcr_ref=f"REF-{i}", booking_date=booking_date, value_date=booking_date, txs=[Tx(amount=a, reference=r)])
         for i, (a, r) in enumerate(txs)
