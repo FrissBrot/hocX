@@ -649,7 +649,9 @@ def on_event_rescheduled(db: Session, event: Event, previous_date: date, previou
     event_rsvp_link_service.on_event_rescheduled(db, event)
     affected: list[int] = []
     for row in rows_for(db, event):
-        if row.rsvp is None:
+        # Wer aus dem Einladungskreis gefallen ist (Zeile bleibt nur als Nachweis), wird weder
+        # zurückgesetzt noch benachrichtigt: er kann nicht mehr neu antworten.
+        if row.rsvp is None or row.no_longer_invited:
             continue
         if row.participant_id is not None:
             affected.append(row.participant_id)
