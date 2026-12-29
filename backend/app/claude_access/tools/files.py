@@ -53,7 +53,8 @@ class FilesSearchInput(BaseModel):
         "date_from/date_to. Den Text liefert file_get_text."
     ),
     assistant_description=(
-        "Listet Dokumente (neueste zuerst) mit ID, Name, Datum; eine Suche im Dateinamen gibt es hier nicht. Für den "
+        "Listet Dokumente (neueste zuerst) mit ID, Name, Datum; query sucht im Dateinamen («Wo ist die Datei Lagerreglement?» -> "
+        "query=«Lagerreglement»). Für den "
         "Inhalt eines Dokuments (Reglement, Packliste, Elternbrief, Jahresbericht) zuerst file_text_search mit einem "
         "Stichwort, sonst files_search und dann file_get_text."
     ),
@@ -64,6 +65,10 @@ def files_search(db, principal: ToolContext, args: FilesSearchInput) -> Output:
     # Mit Namensmaskierung keine Suche im (unmaskierten) Dateinamen: die Treffer verrieten sonst,
     # in welchen Namen ein bestimmter Personenname steht (wie Protokolle, Security-Review 1.8 N2)
     query = None if masked else args.query
+    if masked and args.query and principal.channel == "assistant":
+        # 1.20 (F3): Dateinamen-Suche auch im Assistenten - wie todos_list über ``resolve_query`` (Platzhalter werden
+        # aufgelöst, Klarnamen treffen nie, kein Orakel); Themenwörter («Lagerreglement») bleiben erlaubt
+        query = resolve_query(db, principal, "files", args.query)
     # Ebenso keine frei gewählten Tags (Tags/Herkunft können Namen enthalten, N1); die Tags der
     # Verbindung gelten weiter
     tags = () if masked else tuple(args.tags)
@@ -80,7 +85,7 @@ def files_search(db, principal: ToolContext, args: FilesSearchInput) -> Output:
         for item in items
     ]
     data = {"dateien": result, "namen_maskiert": masked, "next_cursor": next_cursor(offset, args.limit, len(result))}
-    if masked and (args.query or args.tags):
+    if masked and (args.tags or (args.query and principal.channel != "assistant")):
         data["hinweis"] = "Textsuche und Tag-Filter sind bei Namensmaskierung nicht verfügbar; es wurden alle passenden Dateien geliefert."
     return Output(data=data, area="files", items=[("files", item.id) for item in items])
 

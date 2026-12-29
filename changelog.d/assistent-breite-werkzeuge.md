@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **KI-Assistent in die Breite: mehr Bereiche, Filter und Zahlen.** Der Assistent beantwortet neu «Was muss ich alles erledigen, abgeben oder beantworten?» in einem Schritt (Pendenzen, Abgaben mit Frist, Sammelpendenzen, offene Einladungen), den Stand von Abgaben (Frist, Anzahl eingegangen, wer noch fehlt – nie Inhalte), Fragen zum eigenen Konto und zur Organisation (Rollen, Rechte, Schalter; mit «Einstellungen verwalten» auch Abo, Kontingent, Speicher und Zugangslinks), das Zählen von Terminen, Pendenzen je Person und ohne Zuständige, Vergleiche mit dem Vorjahr (Differenz und Veränderung rechnet hocX), die Anwesenheit je Person an Terminen (mit «Anwesenheit führen») sowie Listenfilter, Spaltensummen und die Suche im Dateinamen. Neu sucht er auf Wunsch über alle Bereiche zugleich und versucht es vor «nichts gefunden» einmal selbst so – ohne Mehrkosten.

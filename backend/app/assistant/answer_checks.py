@@ -126,3 +126,25 @@ def topic_missing(sent_question: str, tool_texts: list[str], lang: str) -> bool:
         # Listeneinträge gehen als Platzhalter hinaus (A14): ob das Thema darin steht, kann hocX hier nicht sehen
         return False
     return not any(_stem(_fold_text(word)) in haystack for word in words)
+
+
+# Häufige Wörter kleingeschriebener Fragen, die kein Thema sind (Zweitversuch, 1.20 S1)
+_RETRY_STOP = frozenset("""
+alles alle allem etwas nichts schon noch immer wieder bitte finde finden suche suchen zeige zeig zeigen haben hatten
+wurde wurden worden werden steht stehen gibt geben thema themen welche welcher welches dieses diese dieser letzte
+letzten letzter nächste nächsten unsere unser unserer unseren eurer euren meine meiner meinen deine deiner können
+könnte müssen sollte sollen darüber darum geredet besprochen gesagt
+""".split())
+
+
+def retry_term(sent_question: str) -> str | None:
+    """Ein Suchwort für den Zweitversuch «Suche über alles» (1.20, S1): das längste Thema-Wort der Frage (gross
+    geschrieben, sonst klein geschrieben ab 5 Buchstaben), ohne Platzhalter, allgemeine Nomen und Füllwörter."""
+    words = topic_words(sent_question)
+    if not words:
+        text = re.sub(r"\[[^\[\]\n]{1,60}\]", " ", sent_question or "")
+        words = [word for word in _WORD.findall(text) if len(word) >= 5 and word.casefold() not in _GENERIC
+                 and word.casefold() not in _RETRY_STOP and not _fold_text(word).endswith(_GENERIC_ENDINGS)]
+    if not words:
+        return None
+    return max(words, key=len)[:60]

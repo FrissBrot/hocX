@@ -38,7 +38,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.assistant import capabilities, credits, data_service, guard, history, knowledge, provider, settings_service
+from app.assistant import capabilities, credits, data_service, guard, history, knowledge, my_week, provider, settings_service
 from app.assistant.provider import ChatRequest, ChatResult, ProviderError
 from app.claude_access.anon import Pseudonymizer, load_known_entities
 from app.core.config import settings
@@ -192,6 +192,13 @@ class AskResult:
     capabilities: dict | None = None
     # 1.19 (QW5): die Antwort kam aus dem anderen Pfad (help bzw. data) nach «nichts gefunden»
     fallback: str | None = None
+    # 1.20 (P1): «Meine Woche» ohne Modell; (U2) Rückfrage mit festen Gruppen; (U3/H2) Listenkarte von hocX mit Link
+    # auf die Liste; (U4) Folgefragen als feste Codes; (A5) Knopf «Person öffnen» statt Kontaktdaten
+    my_week: dict | None = None
+    clarify: list[str] | None = None
+    list_card: dict | None = None
+    follow_ups: list[str] | None = None
+    person_links: list[dict] | None = None
     objects: list = field(default_factory=list, repr=False)
     tools: list = field(default_factory=list, repr=False)
 
@@ -204,7 +211,8 @@ class AskResult:
             "confidential": self.confidential, "confidential_offer": self.confidential_offer, "data_reason": self.data_reason,
             "conversation_id": str(self.conversation_id) if self.conversation_id else None, "context_withheld": self.context_withheld,
             "deep_tariff": self.deep_tariff, "explain": self.explain, "capabilities": self.capabilities,
-            "fallback": self.fallback,
+            "fallback": self.fallback, "my_week": self.my_week, "clarify": self.clarify, "list_card": self.list_card,
+            "follow_ups": self.follow_ups, "person_links": self.person_links,
         }
 
 
@@ -390,12 +398,14 @@ def card_entry(located: knowledge.Located, question: str, lang: str, *, path: st
 
 def _record(db: Session, user: CurrentUser, *, area: str, path: str, outcome: str, usage: _Usage, started: float,
             error_code: str | None = None, stage: str | None = None, tool_calls: int = 0, confidential: bool = False,
-            placeholders: dict[str, int] | None = None) -> uuid.UUID:
+            placeholders: dict[str, int] | None = None, topic: str | None = None) -> uuid.UUID:
+    # 1.20 (Q4, Entscheid A11 b): fester Themen-Code je Frage (nie Text) - Gruppe der Einordnung bzw. der Pfad
+    topic = topic if topic in TOPICS else (path if path in TOPICS else "other")
     row = AssistantQuestion(
         tenant_id=user.current_tenant_id, user_id=user.user_id, area=area, path=path, outcome=outcome,
         model=usage.model, tokens_in=usage.tokens_in, tokens_out=usage.tokens_out, credits=usage.credits,
         duration_ms=int((time.monotonic() - started) * 1000), error_code=error_code, stage=stage,
-        tool_calls=min(tool_calls, 100), confidential=confidential, placeholders=placeholders or None,
+        tool_calls=min(tool_calls, 100), confidential=confidential, placeholders=placeholders or None, topic=topic,
     )
     db.add(row)
     db.flush()
@@ -451,14 +461,15 @@ def _open_account(db: Session, user: CurrentUser, platform: settings_service.Pla
 
 def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None = None,
         progress: data_service.Progress | None = None, cancel=None, conversation_id: uuid.UUID | None = None,
-        deep: bool = False, follow_up: bool = False) -> AskResult:
+        deep: bool = False, follow_up: bool = False, group: str | None = None, page_object: dict | None = None) -> AskResult:
     """Eine Frage. ``confidential_token``: Bestätigung «vertraulich» aus einer vorherigen Antwort
     (Datenfrage direkt, ohne Einordnung). ``progress``/``cancel``: Schritte und Abbruch (Stream).
     ``conversation_id``: Unterhaltung im Verlauf (nur wirksam, wenn die Organisation einen Verlauf hat).
     ``follow_up`` (1.19, A6): im offenen Fenster stehen schon Fragen - ohne Verlauf kommt der Kontext aus dem
     flüchtigen Kurzgedächtnis (``history.memory_context``, 30 Minuten, nie gespeichert)."""
     return _ask(db, user, question=question, area=area, locale=locale, confidential_token=confidential_token,
-                progress=progress, cancel=cancel, conversation_id=conversation_id, deep=deep, follow_up=follow_up)
+                progress=progress, cancel=cancel, conversation_id=conversation_id, deep=deep, follow_up=follow_up,
+                group=group, page_object=page_object)
 
 
 def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: str, days: int, conversation,
@@ -484,7 +495,8 @@ def _remember(db: Session, user: CurrentUser, result: AskResult, *, question: st
 
 
 def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str, confidential_token: str | None,
-         progress, cancel, conversation_id: uuid.UUID | None, deep: bool = False, follow_up: bool = False) -> AskResult:
+         progress, cancel, conversation_id: uuid.UUID | None, deep: bool = False, follow_up: bool = False,
+         group: str | None = None, page_object: dict | None = None) -> AskResult:
     started = time.monotonic()
     platform = settings_service.platform(db)
     reason = settings_service.availability_reason(db, user, platform)
@@ -547,9 +559,18 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
     # Schicht 0a (1.19, QW1): «Was kannst du?» fest beantwortet - ohne Modell, ohne Kontingent (Zählzeile wie ein
     # Gruss: outcome «greeting», die Ergebnis-Liste der Datenbank kennt keinen eigenen Wert)
     if not confidential_token and not deep and capabilities.is_capability_question(question):
-        question_id = _record(db, user, area=area, path="rule", outcome="greeting", usage=usage, started=started)
+        question_id = _record(db, user, area=area, path="rule", outcome="greeting", usage=usage, started=started,
+                              topic="capabilities")
         return AskResult(kind="capabilities", question_id=question_id, language=lang,
                          capabilities=capabilities.overview(db, user, platform))
+
+    # Schicht 0a' (1.20, P1, A10 b): «Was steht diese Woche an?» fest beantwortet - ohne Modell, ohne Kontingent
+    if not confidential_token and not deep and group is None and my_week.is_my_week_question(question):
+        week = my_week.collect(db, user, platform=platform)
+        if week is not None:
+            question_id = _record(db, user, area=area, path="rule", outcome="answered", usage=usage, started=started,
+                                  topic="my_week")
+            return AskResult(kind="my_week", question_id=question_id, language=lang, my_week=week)
 
     # Schicht 0: Gruss/Dank ohne Modell
     if not confidential_token and not deep and len(question) <= 40 and _is_greeting(question):
@@ -568,15 +589,18 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
         tenant = db.get(Tenant, user.current_tenant_id)
         reason = guard.refusal(question, anon.render(anon.mask(question)), getattr(tenant, "name", "") or "")
         if reason is not None:
-            question_id = _record(db, user, area=area, path="rule", outcome="refused", usage=usage, started=started)
-            # Wie die übrigen Absagen ohne Eintrag im Verlauf
-            return AskResult(kind="refused", question_id=question_id, language=lang, notice=reason)
+            question_id = _record(db, user, area=area, path="rule", outcome="refused", usage=usage, started=started,
+                                  topic="refused")
+            # Wie die übrigen Absagen ohne Eintrag im Verlauf. 1.20 (A5 b): bei Kontaktangaben einer Person ein Knopf
+            # «Person öffnen» (nur mit dem Recht, Personen zu sehen) - die Angaben selbst gehen nie an den Anbieter
+            links = person_links(db, user, anon, question) if reason == guard.PROTECTED else None
+            return AskResult(kind="refused", question_id=question_id, language=lang, notice=reason, person_links=links or None)
     account = _open_account(db, user, platform)
     try:
         result = _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started,
                          anon=anon, confirmed=confirmed if confidential_token else None, progress=progress, cancel=cancel,
                          context=history.context_parts(anon, context.pairs), context_withheld=context.withheld,
-                         context_bind=context.bind, deep=deep)
+                         context_bind=context.bind, deep=deep, group=group, page_object=page_object)
         result.context_withheld = context.withheld
         return remember(result)
     except ProviderError:
@@ -600,10 +624,23 @@ def _ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: st
 def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform,
             *, question: str, area: str, lang: str, started: float, anon: Pseudonymizer, confirmed: int | None = None,
             progress=None, cancel=None, context: list[str] | None = None, context_withheld: int = 0,
-            context_bind: str = "", deep: bool = False) -> AskResult:
+            context_bind: str = "", deep: bool = False, group: str | None = None, page_object: dict | None = None) -> AskResult:
     models = platform.models
     sent_question = anon.outgoing(question)
     context = context or []
+    if group is not None and confirmed is None and not deep:
+        # 1.20 (U2): Antwort auf die Rückfrage «Meinst du …?» - die Person hat die Gruppe gewählt, keine neue Einordnung
+        if group == "help":
+            located = knowledge.ui_locate(user, question, lang)
+            return _help(db, user, account, usage, platform, question=question, sent_question=sent_question, search_de="",
+                         area=area, lang=lang, started=started, anon=anon, located=located, path="help", about_others=False,
+                         context=context, fallback=False, context_withheld=context_withheld, context_bind=context_bind,
+                         progress=progress, cancel=cancel)
+        if group in data_service.GROUPS:
+            return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
+                         lang=lang, group=group, started=started, anon=anon, located=None, confirmed=None, progress=progress,
+                         cancel=cancel, context=context, context_withheld=context_withheld, context_bind=context_bind,
+                         fallback=False, page_object=page_object)
     if confirmed is not None:
         # Bestätigte Frage mit vertraulichen Inhalten: war schon als Datenfrage eingeordnet
         return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
@@ -662,7 +699,15 @@ def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, pl
             return _data(db, user, account, usage, platform, question=question, sent_question=sent_question, area=area,
                          lang=lang, group=group, started=started, anon=anon, located=located, confirmed=None,
                          progress=progress, cancel=cancel, context=context, context_withheld=context_withheld,
-                         context_bind=context_bind, search_de=search_de)
+                         context_bind=context_bind, search_de=search_de, page_object=page_object)
+        if path == "unclear" and not context:
+            # 1.20 (U2, A10 b): Rückfrage statt Raten - feste Auswahl, ohne weiteres Modell und ohne Kontingent
+            options = clarify_options(db, user, platform, area)
+            if options:
+                account.close(db, usage, kind="help", charge=False)
+                question_id = _record(db, user, area=area, path="unclear", outcome="clarify", usage=usage, started=started,
+                                      topic="clarify")
+                return AskResult(kind="clarify", question_id=question_id, language=lang, clarify=options)
         if path in ("off_topic", "unclear"):
             path = "help"  # im Zweifel durchlassen; die Quellenpflicht fängt Fremdfragen ab
 
@@ -790,7 +835,8 @@ def _help(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
 def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform, *,
           question: str, sent_question: str, area: str, lang: str, group: str | None, started: float, anon: Pseudonymizer,
           located, confirmed: int | None, progress, cancel, context: list[str], context_withheld: int,
-          context_bind: str = "", deep: bool = False, fallback: bool = True, search_de: str = "") -> AskResult:
+          context_bind: str = "", deep: bool = False, fallback: bool = True, search_de: str = "",
+          page_object: dict | None = None) -> AskResult:
     """Datenfrage (A2): Vorprüfung ohne Modell, Kontingent der Stufe M, Werkzeug-Schleife, Abrechnung.
     ``fallback`` (1.19, QW5): findet der Datenpfad nichts, versucht hocX einmal die Hilfe (nur nach einer
     Einordnung, ``located``); abgebucht wird höchstens der Tarif der Hilfe, wenn sie eine Quelle hat."""
@@ -799,14 +845,14 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
     access = settings_service.data_access(db, user, platform)
     if access.reason is not None:
         account.close(db, usage, kind="data", charge=False)
-        question_id = _record(db, user, area=area, path="data", outcome="data_off", usage=usage, started=started)
+        question_id = _record(db, user, area=area, path="data", topic=group or "mixed", outcome="data_off", usage=usage, started=started)
         return AskResult(kind="data_off", question_id=question_id, language=lang, suggestions=suggestions,
                          data_reason=access.reason)
     if group == "access" and "access" not in access.areas:
         # 1.19: Zugriffe anderer Personen sieht nur, wer Logins und Rollen verwaltet (access.manage, mit
         # zweitem Faktor) - fester Hinweis ohne Modell und ohne Daten, keine Abbuchung
         account.close(db, usage, kind="data", charge=False)
-        question_id = _record(db, user, area=area, path="data", outcome="data_off", usage=usage, started=started)
+        question_id = _record(db, user, area=area, path="data", topic=group or "mixed", outcome="data_off", usage=usage, started=started)
         return AskResult(kind="data_off", question_id=question_id, language=lang, data_reason=ACCESS_ADMIN_ONLY)
     # Kontingent: Hilfe-Reservierung auf den Tarif von M aufstocken (Datenfragen pausieren bei leerem
     # Kontingent, Entscheid 9; eine Gratis-Hilfe ohne Reservierung reicht dafür nie)
@@ -820,7 +866,7 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
                                        quota_value=account.quota)
     if not reserved:
         account.close(db, usage, kind="data", charge=False)
-        question_id = _record(db, user, area=area, path="data", outcome="data_later", usage=usage, started=started)
+        question_id = _record(db, user, area=area, path="data", topic=group or "mixed", outcome="data_later", usage=usage, started=started)
         return AskResult(kind="data_paused", question_id=question_id, language=lang, suggestions=suggestions)
     account.tariff = models.M.tariff
     account.kind = "data"
@@ -837,18 +883,19 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
                                   # Objekte nennt (signiert); eine Bestätigung nur für frühere vertrauliche Paare
                                   # der Unterhaltung lässt die Werkzeuge bei «intern»
                                   confidential=bool(confirmed), progress=progress, cancel=cancel, context=context,
-                                  context_withheld=context_withheld, context_bind=context_bind, deep=deep)
+                                  context_withheld=context_withheld, context_bind=context_bind, deep=deep,
+                                  page_object=page_object)
     except data_service.Cancelled:
         usage.credits = 0
         account.close(db, usage, kind="data", charge=False)
-        question_id = _record(db, user, area=area, path="data", outcome="cancelled", usage=usage, started=started,
+        question_id = _record(db, user, area=area, path="data", topic=group or "mixed", outcome="cancelled", usage=usage, started=started,
                               stage=account_stage(account), placeholders=anon.counts(), confidential=confirmed is not None)
         db.commit()
         return AskResult(kind="cancelled", question_id=question_id, language=lang)
     except ProviderError as exc:
         usage.credits = 0
         account.close(db, usage, kind="data", charge=False)
-        _record(db, user, area=area, path="data", outcome="error", usage=usage, started=started, error_code=exc.code,
+        _record(db, user, area=area, path="data", topic=group or "mixed", outcome="error", usage=usage, started=started, error_code=exc.code,
                 stage=account_stage(account), placeholders=anon.counts(), confidential=confirmed is not None)
         db.commit()
         raise
@@ -879,7 +926,7 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
         usage.credits = 0
         account.close(db, usage, kind="data", charge=False)
         outcome = "no_source" if result.kind == "data_no_source" else "data_unfinished"
-        question_id = _record(db, user, area=area, path="data", outcome=outcome, usage=usage, started=started, **common)
+        question_id = _record(db, user, area=area, path="data", topic=group or "mixed", outcome=outcome, usage=usage, started=started, **common)
         # «Gründlicher beantwortet – zählt wie N Fragen» nur, wenn etwas abgebucht wird
         notice = None if result.notice == "deep_used" else result.notice
         # 1.19 (QW1): bei «nichts gefunden» keine Seiten aus dem Wortvergleich der Frage mit der Hilfe-Landkarte mehr
@@ -891,11 +938,54 @@ def _data(db: Session, user: CurrentUser, account: _Account, usage: _Usage, plat
                          explain=explain, **trail)
     charged = account.tariff
     account.close(db, usage, kind="data", charge=True)
-    question_id = _record(db, user, area=area, path="data", outcome="answered", usage=usage, started=started, **common)
+    question_id = _record(db, user, area=area, path="data", topic=group or "mixed", outcome="answered", usage=usage, started=started, **common)
     return AskResult(kind="data_answer", question_id=question_id, language=lang, text=result.text, segments=result.segments,
                      data_sources=result.sources, number_card=result.number_card, notice=result.notice, charged=charged,
                      confidential=confirmed is not None, confidential_offer=result.confidential_offer,
-                     deep_tariff=_deep_tariff(result.notice, models), **trail)
+                     deep_tariff=_deep_tariff(result.notice, models), list_card=result.list_card,
+                     follow_ups=result.follow_ups or None, **trail)
+
+
+# Rückfrage (1.20, U2): Auswahl je nach Seite und erreichbaren Bereichen (feste Codes, nie Inhalte)
+CLARIFY_ORDER = ("todos", "events", "protocols", "files", "lists")
+CLARIFY_AREAS = {"todos": "todos", "events": "events", "protocols": "protocols", "files": "files", "lists": "protocols"}
+CLARIFY_MAX = 3
+
+
+def clarify_options(db: Session, user: CurrentUser, platform: settings_service.Platform, area: str) -> list[str]:
+    """2 bis 3 Gruppen für «Meinst du …?» plus «help» - der Bereich der Seite zuerst. Leer ohne Datenfragen (dann
+    bleibt es bei der Hilfe wie bisher)."""
+    access = settings_service.data_access(db, user, platform)
+    if access.reason is not None:
+        return []
+    groups = [group for group in CLARIFY_ORDER if CLARIFY_AREAS[group] in access.areas]
+    if area in groups:
+        groups = [area, *[group for group in groups if group != area]]
+    return [*groups[:CLARIFY_MAX], "help"] if groups else []
+
+
+def person_links(db: Session, user: CurrentUser, anon: Pseudonymizer, question: str) -> list[dict]:
+    """«Person öffnen» (1.20, A5 b): Personen der eigenen Organisation, die die Frage nennt, mit Link auf die
+    Personenseite - nur mit dem Recht, Personen zu sehen. Kontaktangaben stehen nur dort (mit eigenem Recht und
+    Lese-Audit der App), nie in der Antwort und nie beim Anbieter."""
+    from app.core.permissions import P
+    from app.models import AppUser
+
+    if not user.can(P.PARTICIPANTS_READ):
+        return []
+    sent = anon.outgoing(question)
+    ids = []
+    for match in knowledge.PERSON_PLACEHOLDER.finditer(sent or ""):
+        person_id = anon.person_for_label(match.group(0))
+        if person_id is not None and person_id not in ids:
+            ids.append(person_id)
+    if not ids:
+        return []
+    rows = db.execute(select(AppUser.id, AppUser.public_id, AppUser.display_name)
+                      .where(AppUser.id.in_(ids[:3]), AppUser.tenant_id == user.current_tenant_id)).all()
+    order = {person_id: index for index, person_id in enumerate(ids)}
+    return [{"title": name, "path": f"/participants/{public_id}"}
+            for _id, public_id, name in sorted(rows, key=lambda row: order.get(row[0], 99))]
 
 
 def _deep_tariff(notice: str | None, models: settings_service.ModelTable) -> int | None:
@@ -909,6 +999,9 @@ def account_stage(account: _Account) -> str:
 
 # Fester Grund zu Daumen runter (1.19, QW6, Entscheid A11 b): nur Codes, nie Freitext - die Frage bleibt ungespeichert
 FEEDBACK_REASONS = ("wrong", "incomplete", "nothing_found", "slow")
+# Themen-Codes (1.20, Q4): Pfade, feste Antworten und die Gruppen der Datenfragen - Prüfung auch in der Datenbank
+TOPICS = ("help", "navigation", "access", "greeting", "off_topic", "unclear", "rule", "import", "capabilities", "my_week",
+          "refused", "clarify", *(group for group in data_service.GROUPS), "other")
 
 
 def record_feedback(db: Session, user: CurrentUser, question_id: uuid.UUID, value: int, reason: str | None = None) -> bool:

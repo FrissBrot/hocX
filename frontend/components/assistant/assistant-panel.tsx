@@ -35,7 +35,9 @@ import {
   docsUrlForPath,
   loadAssistantConversation,
   loadAssistantHistory,
+  loadAssistantMyWeek,
   safeAppPath,
+  type AssistantMyWeek,
   ASSISTANT_FEEDBACK_REASONS,
   type AssistantFeedbackReason,
   ASSISTANT_TOPIC_REASONS,
@@ -53,7 +55,8 @@ import { loadAssistantStatus, type AssistantQuota } from "@/lib/assistant/status
 import { useShortcutLabel } from "@/lib/search/shortcuts";
 import { apiErrorCode } from "@/lib/api/error-message";
 import type { EventImportResult } from "@/types/api";
-import { askAssistantStream, type AssistantStep } from "@/lib/assistant/stream";
+import { askAssistantStream, type AssistantPageObject, type AssistantStep } from "@/lib/assistant/stream";
+import { ClarifyChoices, FollowUps, ListCard, MyWeekCard, PersonLinks } from "@/components/assistant/assistant-cards";
 import { formatDate, formatDateTime, formatInteger, formatPercentNumber } from "@/lib/utils/format";
 
 type Message =
@@ -89,15 +92,23 @@ const REFUSED_TEXT: Record<string, "answer.refusedAdvice" | "answer.refusedProte
   injection: "answer.refusedInjection",
   send: "answer.refusedSend",
 };
-const AREAS = ["protocols", "todos", "events", "files", "lists", "stats", "projects"] as const;
+const AREAS = ["protocols", "todos", "events", "files", "lists", "stats", "projects", "submission_status", "account"] as const;
 /** Bereiche mit eigenem Platzhalter im Eingabefeld («Frag etwas zu euren Protokollen …»). */
 const PLACEHOLDER_AREAS = ["protocols", "todos", "events", "files", "lists"] as const;
-const AREA_ICONS: Record<string, ActionIconKey> = { protocols: "protocol", todos: "task", events: "calendar", files: "folder", lists: "list", stats: "grid" };
+const AREA_ICONS: Record<string, ActionIconKey> = { protocols: "protocol", todos: "task", events: "calendar", files: "folder", lists: "list", stats: "grid",
+  submission_status: "upload", account: "people" };
 const NUMBER_KEYS = [
   "gesamt", "offen", "in_arbeit", "erledigt", "abgebrochen", "ueberfaellig", "ohne_faelligkeit", "erledigt_letzte_30_tage",
   "faellig_7_tage", "faellig_30_tage", "eingeladen", "zugesagt", "abgemeldet", "anwesend", "verspaetet", "entschuldigt",
   "abwesend", "termine", "total", "protokolle", "quote_zugesagt_prozent", "quote_anwesend_prozent",
+  // 1.20 (Assistent in die Breite): Termine zählen, eigene Aufgaben, Abgaben-Stand, Konto, Listenfilter
+  "abgesagt", "durchgefuehrt_oder_geplant", "personen", "abgaben", "abgaben_offen", "sammelpendenzen", "pendenzen",
+  "einladungen_offen", "elemente", "eingegangen", "abgeschlossen", "personen_offen", "kontingent_fragen_monat",
+  "kontingent_fragen_verbleibend", "speicher_belegt_mb", "speicher_limit_mb", "personen_mit_login", "zugangslinks_aktiv",
+  "ohne_zustaendige", "treffer", "summe", "eintraege",
 ] as const;
+/** Vergleich zweier Zeiträume (1.20, F1): Präfix des Schlüssels im Block «vergleich». */
+const COMPARE_PREFIXES = ["veraenderung_prozent", "differenz", "vorher"] as const;
 /** Höhe des wachsenden Eingabefelds: höchstens so viele Pixel, danach scrollt es. */
 const INPUT_MAX_HEIGHT = 160;
 
@@ -150,6 +161,20 @@ function errorKey(error: unknown): ErrorKey {
 }
 
 /** Letztes Segment eines Zahlen-Keys («todos.offen» -> «offen»). */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 1.20 (S3): Art und Kennung des geöffneten Objekts aus der Adresse (nie Titel oder Inhalte). */
+function pageObjectOf(pathname: string | null, params: URLSearchParams | null): AssistantPageObject | null {
+  const parts = (pathname ?? "").split("/").filter(Boolean);
+  if (parts[0] === "protocols" && parts[1] && UUID_RE.test(parts[1])) return { kind: "protocol", id: parts[1] };
+  if (parts[0] === "projects" && parts[1] && UUID_RE.test(parts[1])) return { kind: "project", id: parts[1] };
+  const event = params?.get("event");
+  if (parts[0] === "events" && event && UUID_RE.test(event)) return { kind: "event", id: event };
+  const list = params?.get("open");
+  if (parts[0] === "lists" && list && UUID_RE.test(list)) return { kind: "list", id: list };
+  return null;
+}
+
 function numberKey(key: string): string {
   const dot = key.lastIndexOf(".");
   return dot === -1 ? key : key.slice(dot + 1);
@@ -261,6 +286,17 @@ export function AssistantPanel({
     else if (view === "chat") inputRef.current?.focus();
   }, [view]);
 
+  // 1.20 (P1): «Meine Woche» beim Öffnen - von hocX gelesen, ohne Modell und ohne Kontingent
+  const [week, setWeek] = useState<AssistantMyWeek | null>(null);
+  useEffect(() => {
+    if (!dataAvailable) return;
+    let cancelled = false;
+    loadAssistantMyWeek()
+      .then((result) => { if (!cancelled) setWeek(result.week ?? null); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [dataAvailable]);
+
   // Stand des Monatskontingents beim Öffnen (nur Zahlen der Organisation) für «noch x von y Fragen»
   const [quota, setQuota] = useState<AssistantQuota | null>(null);
   useEffect(() => {
@@ -271,7 +307,7 @@ export function AssistantPanel({
     return () => { cancelled = true; };
   }, []);
 
-  async function ask(question: string, confidentialToken?: string, deep?: boolean) {
+  async function ask(question: string, confidentialToken?: string, deep?: boolean, group?: string) {
     const text = question.trim();
     // Mit Anhang (Importmodus) geht nichts an den Anbieter - auch nicht über Beispielknöpfe
     if (!text || pending || attachment) return;
@@ -290,6 +326,8 @@ export function AssistantPanel({
         {
           question: text, area, locale, confidential_token: confidentialToken ?? null, deep: Boolean(deep),
           conversation_id: withHistory ? currentConversation : null, follow_up: messages.some((message) => message.role === "assistant"),
+          // 1.20 (S3): geöffnetes Objekt der Seite («dieses Protokoll») - nur Art und Kennung aus der Adresse
+          group: group ?? null, page_object: pageObjectOf(window.location.pathname, new URLSearchParams(window.location.search)),
         },
         { signal: controller.signal, onStep: (step) => setSteps((current) => [...current, step]) },
       );
@@ -698,13 +736,17 @@ export function AssistantPanel({
         <dl className="assistant-numbers-list">
           {card.values.map((entry) => {
             const key = numberKey(entry.key);
-            const known = NUMBER_KEYS.find((candidate) => candidate === key);
-            const value = key.endsWith("_prozent")
+            const prefix = COMPARE_PREFIXES.find((candidate) => key.startsWith(`${candidate}_`));
+            const base = prefix ? key.slice(prefix.length + 1) : key;
+            const known = NUMBER_KEYS.find((candidate) => candidate === base);
+            const percent = prefix === "veraenderung_prozent" || base.endsWith("_prozent");
+            const value = percent
               ? t("numbers.percent", { value: formatPercentNumber(entry.value, locale) })
               : formatInteger(entry.value, locale);
+            const label = known ? t(`numbers.${known}`) : entry.key;
             return (
               <div key={entry.key} className={`assistant-numbers-row${key === "ueberfaellig" && entry.value > 0 ? " assistant-numbers-row-due" : ""}`}>
-                <dt>{known ? t(`numbers.${known}`) : entry.key}</dt>
+                <dt>{prefix && known ? t(`numbers.compare.${prefix}`, { label }) : label}</dt>
                 <dd className="num">{value}</dd>
               </div>
             );
@@ -861,6 +903,7 @@ export function AssistantPanel({
                 : answer.kind === "data_off" ? t(`answer.dataOff.${dataReason}`)
                   : answer.kind === "data_no_source" ? t("answer.dataNoSource")
                     : answer.kind === "data_unfinished" ? t("answer.dataUnfinished")
+                      : answer.kind === "clarify" ? t("clarify.text")
                       : answer.kind === "unavailable" ? t("answer.unavailable")
                         : null;
     // Grenz-Antworten (nicht eingeschaltet, Recht fehlt, Kontingent, nicht mehr verfügbar) als ruhige Karte
@@ -897,11 +940,20 @@ export function AssistantPanel({
             <p className="assistant-message-text">{fixed}</p>
             {suggestions}
           </div>
-        ) : fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
+        ) : fixed ? <p className="assistant-message-text">{fixed}</p> : answer.kind === "my_week" ? null : answerText(answer, insertedHintId)}
+        {answer.my_week ? <MyWeekCard week={answer.my_week} onClose={onClose} /> : null}
+        {answer.person_links && answer.person_links.length > 0 ? <PersonLinks links={answer.person_links} onClose={onClose} /> : null}
+        {answer.clarify ? (
+          <ClarifyChoices groups={answer.clarify} disabled={pending} onChoose={(group) => void ask(message.question, undefined, false, group)} />
+        ) : null}
         {answer.capabilities ? capabilitiesCard(answer.capabilities.available, answer.capabilities.unavailable) : null}
         {answer.explain ? explainCard(answer.explain.searched, answer.explain.unavailable) : null}
         {answer.fallback ? <Note>{t(answer.fallback === "help" ? "answer.fallbackHelp" : "answer.fallbackData")}</Note> : null}
         {answer.number_card ? numberCard(answer.number_card) : null}
+        {answer.list_card ? <ListCard card={answer.list_card} onClose={onClose} /> : null}
+        {answer.follow_ups && answer.follow_ups.length > 0 ? (
+          <FollowUps codes={answer.follow_ups} disabled={pending} onAsk={(question) => void ask(question)} />
+        ) : null}
         {answer.access ? accessCard(answer.access) : null}
         {answer.target ? <div className="assistant-actions">{targetButton(answer.target)}</div> : null}
         {!limit ? suggestions : null}
@@ -1179,6 +1231,7 @@ export function AssistantPanel({
                   </li>
                 ))}
               </ul>
+              {week ? <MyWeekCard week={week} onClose={onClose} /> : null}
               <p className="muted assistant-small">{withHistory ? t("panel.withHistory", { days: historyDays }) : t("panel.noHistory")}</p>
             </div>
           ) : null}

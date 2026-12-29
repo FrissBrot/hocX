@@ -108,7 +108,7 @@ def test_invalid_arguments_name_the_way_back():
         stats.input_model.model_validate({"status": "in_progress"})
     except ValidationError as exc:
         message = invalid_arguments_message(stats, exc)
-    assert message.startswith("Unbekannter Parameter: status (erlaubt: only_mine, tag, per_day_days, window_days)")
+    assert message.startswith("Unbekannter Parameter: status (erlaubt: only_mine, tag, per_day_days, window_days, per_person)")
     todos = every["todos_list"]
     try:
         todos.input_model.model_validate({"status": "in_progress"})

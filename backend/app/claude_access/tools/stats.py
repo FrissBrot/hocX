@@ -8,7 +8,7 @@ nie in zusammengesetzten Sätzen - so kann die Pseudonymisierung (Paket ANON) si
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -16,7 +16,8 @@ from app.claude_access.context import ToolContext
 from app.claude_access.policy import Output
 from app.claude_access.sources import events as event_source
 from app.claude_access.sources import stats as source
-from app.claude_access.tools.common import Cursor, Limit, masked, next_cursor, offset_of, source_ref
+from app.claude_access.search_text import resolve_query, terms
+from app.claude_access.tools.common import Cursor, Limit, SearchText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 from app.core.swiss_date import swiss_today
@@ -41,6 +42,35 @@ def _summary(summary) -> dict:
 
 # Längster relativer Zeitraum (Tage) für past_days
 RELATIVE_DAYS_MAX = 366
+# Vergleich zweier Zeiträume (1.20, F1): hocX rechnet den Vergleichszeitraum, die Differenz und die Veränderung
+Compare = Literal["previous_period", "previous_year"]
+
+
+def previous_period(date_from: date, date_to: date, mode: str) -> tuple[date, date]:
+    """Vergleichszeitraum: gleich lang direkt davor bzw. derselbe Zeitraum ein Jahr früher (29.2. -> 28.2.)."""
+    if mode == "previous_year":
+        def back(day: date) -> date:
+            try:
+                return day.replace(year=day.year - 1)
+            except ValueError:
+                return day.replace(year=day.year - 1, day=28)
+        return back(date_from), back(date_to)
+    length = (date_to - date_from).days + 1
+    return date_from - timedelta(days=length), date_from - timedelta(days=1)
+
+
+def compare_numbers(current: dict, previous: dict, keys: tuple[str, ...]) -> dict:
+    """Werte des Vergleichszeitraums, Differenz (jetzt minus vorher) und Veränderung in Prozent (None ohne Basis) -
+    gerechnet von hocX, das Modell nennt sie nur über Platzhalter."""
+    result: dict = {}
+    for key in keys:
+        now, before = current.get(key), previous.get(key)
+        if not isinstance(now, (int, float)) or not isinstance(before, (int, float)) or isinstance(now, bool):
+            continue
+        result[f"vorher_{key}"] = before
+        result[f"differenz_{key}"] = round(now - before, 1) if isinstance(now, float) or isinstance(before, float) else now - before
+        result[f"veraenderung_prozent_{key}"] = round(100.0 * (now - before) / before, 1) if before else None
+    return result
 
 
 class AttendanceStatsInput(BaseModel):
@@ -51,6 +81,8 @@ class AttendanceStatsInput(BaseModel):
     # Relativ (1.18): die letzten n Tage bis heute, von hocX gerechnet; date_from/date_to gehen vor
     past_days: Annotated[int, Field(ge=1, le=RELATIVE_DAYS_MAX)] | None = None
     category: CategoryCode | None = None
+    # 1.20 (F1): Vergleich mit dem Zeitraum davor bzw. dem Vorjahr (Block vergleich, von hocX gerechnet)
+    compare: Compare | None = None
     cursor: Cursor | None = None
     limit: Limit = 10
 
@@ -73,7 +105,9 @@ class AttendanceStatsInput(BaseModel):
         "je Termin. Für «wie viele waren an Terminen, Gruppenstunden oder im Lager anwesend/eingeladen/entschuldigt», "
         "Zusagequoten. Zeitraum: date_from/date_to (ein Jahr: 2026-01-01 bis 2026-12-31) oder past_days. category nur, wenn "
         "die Frage eine Art Termin nennt (Lager, Gruppenstunde); «Kinder», «Teilnehmende», «Mitglieder» sind keine Kategorie. Sitzungen "
-        "(Protokolle) zählt stats_overview."
+        "(Protokolle) zählt stats_overview. «Besser/mehr als letztes Jahr?» -> Zeitraum dieses Jahres und compare=previous_year: "
+        "vergleich.zahlen hat vorher_*, differenz_* und veraenderung_prozent_* (nie selbst rechnen). Anwesenheit einzelner "
+        "Personen: attendance_by_person."
     ),
 )
 def attendance_stats(db, principal: ToolContext, args: AttendanceStatsInput) -> Output:
@@ -103,6 +137,22 @@ def attendance_stats(db, principal: ToolContext, args: AttendanceStatsInput) -> 
     notes = [category_note] if category_note else []
     if result.truncated:
         notes.append(f"Es wurden nur die ersten {source.MAX_EVENTS_SUMMED} Termine gezählt; bitte den Zeitraum eingrenzen.")
+    if args.compare:
+        if date_from is None or date_to is None:
+            notes.append("Für einen Vergleich braucht es einen Zeitraum (date_from/date_to oder past_days).")
+        else:
+            before_from, before_to = previous_period(date_from, date_to, args.compare)
+            before = source.event_attendance(db, principal, date_from=before_from, date_to=before_to, category=category,
+                                             offset=0, limit=1)
+            previous = _summary(before.total)
+            previous["termine"] = before.event_count
+            previous["quote_zugesagt_prozent"] = _rate(before.total.accepted, before.total.invited)
+            previous["quote_anwesend_prozent"] = _rate(before.total.present + before.total.late,
+                                                       before.total.present + before.total.late + before.total.excused + before.total.absent)
+            data["vergleich"] = {"zeitraum": {"von": before_from.isoformat(), "bis": before_to.isoformat()},
+                                 "zahlen": compare_numbers(total, previous, ("termine", "eingeladen", "zugesagt", "anwesend",
+                                                                             "entschuldigt", "abwesend", "quote_anwesend_prozent",
+                                                                             "quote_zugesagt_prozent"))}
     if notes:
         data["hinweis"] = " ".join(notes)
     return Output(data=data, area="events", items=[("events", event.public_id) for event, _ in result.events])
@@ -117,6 +167,8 @@ class StatsOverviewInput(BaseModel):
     # Relativ (1.18): die letzten n Tage bis heute, von hocX gerechnet
     past_days: Annotated[int, Field(ge=1, le=RELATIVE_DAYS_MAX)] | None = None
     per_person_limit: Annotated[int, Field(ge=0, le=50)] = 10
+    # 1.20 (F1): Vergleich mit dem Zeitraum davor bzw. dem Vorjahr
+    compare: Compare | None = None
 
     @model_validator(mode="after")
     def _period(self):
@@ -175,6 +227,7 @@ def _person(row, masker) -> str:
         "Zahlen aus den Sitzungsprotokollen eines Zeitraums (hocX rechnet): protokolle (Anzahl abgeschlossene "
         "Protokolle), anwesenheit (an Sitzungen gesamt) und ich (eigene Anwesenheit). Für «wie viele Protokolle», "
         "«wie oft war ich an Sitzungen». year=2025 oder date_from/date_to oder past_days; ohne Angabe das laufende Jahr. "
+        "«Mehr Sitzungen als letztes Jahr?» -> compare=previous_year (vergleich.zahlen: vorher_*, differenz_*). "
         "Termine und Gruppenstunden zählt attendance_stats, Pendenzen todo_stats."
     ),
 )
@@ -201,5 +254,159 @@ def stats_overview(db, principal: ToolContext, args: StatsOverviewInput) -> Outp
         "je_person_sichtbar": "alle" if stats.everyone_visible else "nur_eigene",
         "personen_gesamt": len(stats.per_person),
     }
+    if args.compare:
+        before_from, before_to = previous_period(date_from, date_to, args.compare)
+        before = source.protocol_stats(db, principal, date_from=before_from, date_to=before_to)
+        now_flat = {"protokolle": stats.protocol_count, **_counts(stats.total)}
+        before_flat = ({"protokolle": before.protocol_count, **_counts(before.total)} if before is not None
+                       else {"protokolle": 0, **_counts(AttendanceCounts())})
+        data["vergleich"] = {"zeitraum": {"von": before_from.isoformat(), "bis": before_to.isoformat()},
+                             "zahlen": compare_numbers(now_flat, before_flat, ("protokolle", "anwesend", "entschuldigt", "abwesend",
+                                                                               "quote_anwesend_prozent"))}
     # Keine einzelnen Objekte in der Ausgabe: gezählt wird über dieselbe Abfrage wie protocols_list
     return Output(data=data, area="protocols")
+
+
+# ── 1.20 (F2/F1): Termine zählen ───────────────────────────────────────────────
+
+
+class EventStatsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    year: Annotated[int, Field(ge=2000, le=2100)] | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    past_days: Annotated[int, Field(ge=1, le=RELATIVE_DAYS_MAX)] | None = None
+    category: CategoryCode | None = None
+    query: SearchText | None = None
+    compare: Compare | None = None
+
+
+def _event_period(args) -> tuple[date, date]:
+    today = swiss_today()
+    if args.year is not None:
+        return date(args.year, 1, 1), date(args.year, 12, 31)
+    if args.date_from or args.date_to:
+        date_to = args.date_to or date((args.date_from or today).year, 12, 31)
+        date_from = args.date_from or date(date_to.year, 1, 1)
+        if (date_to - date_from).days > MAX_PERIOD_DAYS:
+            date_from = date.fromordinal(date_to.toordinal() - MAX_PERIOD_DAYS)
+        return date_from, date_to
+    if args.past_days is not None:
+        return today - timedelta(days=args.past_days), today
+    return date(today.year, 1, 1), date(today.year, 12, 31)
+
+
+@tool(
+    name="event_stats", group="stats", channels=("assistant",), title="hocX: Termine zählen", area="events",
+    permission=P.MEETINGS_READ, input_model=EventStatsInput,
+    description=(
+        "Zählt alle Termine eines Zeitraums (auch ohne Anwesenheitserfassung, von hocX gerechnet): termine, abgesagt, "
+        "je Kategorie und je Monat; mit compare den Vergleich mit dem Zeitraum davor bzw. dem Vorjahr."
+    ),
+    assistant_description=(
+        "Wie viele Termine/Anlässe/Lager es gab oder gibt: «Wie viele Termine hatten wir 2026?» -> year=2026; «Hatten wir dieses "
+        "Jahr mehr Anlässe als letztes?» -> year=<dieses Jahr>, compare=previous_year (vergleich.zahlen: vorher_termine, "
+        "differenz_termine, veraenderung_prozent_termine). Bestimmte Art: category oder query (Titelwort). Zahlen nur als "
+        "{{z1.termine}} usw."
+    ),
+)
+def event_stats(db, principal: ToolContext, args: EventStatsInput) -> Output:
+    date_from, date_to = _event_period(args)
+    category, category_note = event_source.known_category(db, args.category)
+    words = tuple(terms(resolve_query(db, principal, "events", args.query))) if args.query else ()
+    counts = source.event_counts(db, principal, date_from=date_from, date_to=date_to, category=category, words=words)
+    zeitraum = {"von": date_from.isoformat(), "bis": date_to.isoformat()}
+    if counts is None:
+        return Output(data={"zeitraum": zeitraum, "zahlen": {"termine": 0}}, area="events")
+    numbers = {"termine": counts.total, "abgesagt": counts.cancelled, "durchgefuehrt_oder_geplant": counts.total - counts.cancelled}
+    data: dict = {"stand": swiss_today().isoformat(), "zeitraum": zeitraum, "zahlen": numbers,
+                  "je_kategorie": [{"kategorie": code, "zahlen": {"termine": number}} for code, number in list(counts.by_category.items())[:12]],
+                  "je_monat": [{"monat": month, "zahlen": {"termine": number}} for month, number in counts.monthly.items()],
+                  "quelle": source_ref("Termine", None, "/events")}
+    if args.compare:
+        before_from, before_to = previous_period(date_from, date_to, args.compare)
+        before = source.event_counts(db, principal, date_from=before_from, date_to=before_to, category=category, words=words)
+        previous = {"termine": before.total if before else 0, "abgesagt": before.cancelled if before else 0}
+        data["vergleich"] = {"zeitraum": {"von": before_from.isoformat(), "bis": before_to.isoformat()},
+                             "zahlen": compare_numbers(numbers, previous, ("termine", "abgesagt"))}
+    if category_note:
+        data["hinweis"] = category_note
+    return Output(data=data, area="events")
+
+
+# ── 1.20 (N2): Anwesenheit je Person über Termine ─────────────────────────────
+
+
+class AttendanceByPersonInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    year: Annotated[int, Field(ge=2000, le=2100)] | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    past_days: Annotated[int, Field(ge=1, le=RELATIVE_DAYS_MAX)] | None = None
+    category: CategoryCode | None = None
+    # «wer fehlt am meisten» (absent), «wer war am meisten da» (present), «wer meldet sich oft ab» (declined)
+    order: Literal["absent", "present", "declined", "excused"] = "absent"
+    only_mine: bool = False
+    limit: Annotated[int, Field(ge=1, le=30)] = 10
+
+
+_ORDER_FIELD = {"absent": "absent", "present": "present", "declined": "declined", "excused": "excused"}
+
+
+def _person_numbers(row: source.PersonAttendance) -> dict:
+    recorded = row.present + row.late + row.excused + row.absent
+    return {"eingeladen": row.invited, "zugesagt": row.accepted, "abgemeldet": row.declined, "anwesend": row.present,
+            "verspaetet": row.late, "entschuldigt": row.excused, "abwesend": row.absent,
+            "quote_anwesend_prozent": _rate(row.present + row.late, recorded)}
+
+
+@tool(
+    name="attendance_by_person", group="stats", channels=("assistant",), title="hocX: Anwesenheit je Person an Terminen",
+    area="events", permission=P.MEETINGS_READ, input_model=AttendanceByPersonInput,
+    description=(
+        "Rückmeldungen und festgestellte Anwesenheit je Person über alle Termine mit Anwesenheitserfassung eines "
+        "Zeitraums (von hocX gezählt): eingeladen, zugesagt, abgemeldet, anwesend, verspätet, entschuldigt, abwesend, "
+        "Quote. Alle Personen nur mit dem Recht «Anwesenheit führen» (Personen als Platzhalter), sonst nur die eigene "
+        "Zeile. Nie Abmeldegründe."
+    ),
+    assistant_description=(
+        "Anwesenheit einzelner Personen über mehrere Termine: «Wer hat dieses Jahr am meisten gefehlt?» -> year, order=absent; "
+        "«Wie oft habe ich an Gruppenstunden gefehlt?» -> only_mine=true, category; «Wer war am lagerweekend dabei?» -> "
+        "lieber event_get des Termins. je_person[].person ist ein Platzhalter, ich=true die fragende Person. Zahlen nur als "
+        "Platzhalter. Gründe für Abmeldungen gibt es nie."
+    ),
+)
+def attendance_by_person(db, principal: ToolContext, args: AttendanceByPersonInput) -> Output:
+    from app.core.permissions import P as Permissions
+
+    date_from, date_to = _event_period(args)
+    category, category_note = event_source.known_category(db, args.category)
+    everyone = Permissions.ATTENDANCE_MANAGE.value in principal.read_proofs and not args.only_mine
+    me = principal.user.user_id
+    rows, event_total = source.attendance_by_person(db, principal, date_from=date_from, date_to=date_to, category=category,
+                                                    only_person=None if everyone else me)
+    field = _ORDER_FIELD[args.order]
+    rows.sort(key=lambda row: (-getattr(row, field), -row.invited, row.person_id))
+    masker = principal.masker(db)
+    limit = min(args.limit, principal.budget.list_rows)
+    shown = rows[:limit]
+    own = next((row for row in rows if row.person_id == me), None)
+    if own is not None and own not in shown and everyone:
+        shown.append(own)
+    data: dict = {
+        "zeitraum": {"von": date_from.isoformat(), "bis": date_to.isoformat()},
+        "sortiert_nach": args.order,
+        "zahlen": {"termine": event_total, "personen": len(rows)},
+        "je_person": [{"person": masker.label(row.person_id), "ich": row.person_id == me, "zahlen": _person_numbers(row)}
+                      for row in shown],
+        "je_person_sichtbar": "alle" if everyone else "nur_eigene",
+        "quelle": source_ref("Statistik", None, "/statistics"),
+    }
+    notes = [category_note] if category_note else []
+    if not everyone and not args.only_mine:
+        notes.append("Anwesenheit anderer Personen nur mit dem Recht «Anwesenheit führen»; hier nur die eigene Zeile.")
+    if notes:
+        data["hinweis"] = " ".join(notes)
+    return Output(data=data, area="events")

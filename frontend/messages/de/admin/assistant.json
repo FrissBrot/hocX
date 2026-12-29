@@ -105,7 +105,8 @@
         "data_off": "Datenfrage nicht freigegeben",
         "data_unfinished": "Datenfrage nicht fertig",
         "cancelled": "Abgebrochen",
-        "error": "Fehler"
+        "error": "Fehler",
+        "clarify": "Rückfrage"
       },
       "areas": "Bereich der Seite beim Fragen (alle Organisationen)",
       "area": "Bereich",
@@ -134,6 +135,21 @@
         "incomplete": "Unvollständig",
         "nothing_found": "Nichts gefunden",
         "slow": "Zu langsam"
+      },
+      "quality": "Kennzahlen (30 Tage)",
+      "qualityMetric": "Kennzahl",
+      "qualityValue": "Wert",
+      "qualityWarn": "über der Warnschwelle",
+      "topics": "Fragen je Thema (30 Tage)",
+      "topic": "Thema",
+      "qualityKey": {
+        "dataQuestions": "Datenfragen",
+        "noSourcePercent": "Anteil «nichts gefunden»",
+        "deepPercent": "Anteil «Gründlicher»",
+        "creditsPerAnswer": "Fragen je beantworteter Datenfrage",
+        "avgMs": "Mittlere Dauer (ms)",
+        "clarify": "Rückfragen",
+        "myWeek": "«Meine Woche» abgefragt"
       }
     },
     "budget": {

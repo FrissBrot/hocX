@@ -443,6 +443,11 @@ def classification_allowed(db: Session, principal: ToolContext, area: str, ids: 
         assignments = set(db.scalars(select(SubmissionAssignment.public_id).where(
             SubmissionAssignment.public_id.in_(unique), clearance.allows(SubmissionAssignment))))
         return assignments | files()
+    if area == "submission_status":
+        # Abgaben-Stand (1.20, N4): nur Aufträge (keine Dateien), Stufe des Auftrags
+        return set(db.scalars(select(SubmissionAssignment.public_id).where(
+            SubmissionAssignment.public_id.in_(unique), SubmissionAssignment.tenant_id == tenant_id,
+            clearance.allows(SubmissionAssignment))))
     if area == "projects":
         # Projekte (1.19, P9) tragen ihre eigene Stufe (ClassificationMixin), wie Termine
         from app.models.project_entities import Project

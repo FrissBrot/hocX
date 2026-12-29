@@ -57,7 +57,9 @@ ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats",
                    # 1.19: Personen und Zugriffe (nur Assistent, Lesenachweise)
                    "person_get", "person_access", "access_who",
                    # 1.19 (P9): Projekte (nur Assistent)
-                   "projects_list", "project_get", "project_billing"}
+                   "projects_list", "project_get", "project_billing",
+                   # 1.20 (Assistent in die Breite): eigene Aufgaben, Konto, Abgaben-Stand, Zählen, Suche über alles
+                   "my_obligations", "my_account", "submissions_status", "event_stats", "attendance_by_person", "search_all"}
 # Attribute, die nur der Connector-Principal hat - Werkzeuge und Quellen nutzen den ToolContext
 FORBIDDEN_ATTRIBUTES = {"connection", "config", "caps", "owner", "mask_names"}
 
@@ -125,7 +127,7 @@ def test_registry_channels_and_groups():
     # Der Connector sieht genau die Werkzeuge wie bis 1.16 (Verhalten unverändert)
     assert set(tools_for("connector")) == CONNECTOR_TOOLS
     assert set(tools_for("assistant")) == ASSISTANT_TOOLS
-    assert set(tools_for("assistant", group="todos")) == {"todos_list", "todo_stats"}
+    assert set(tools_for("assistant", group="todos")) == {"todos_list", "todo_stats", "my_obligations"}
     # Nie Fotos, Abgaben oder Übersicht der Verbindung im Assistenten (Plan A2 1.3)
     for name in ASSISTANT_TOOLS:
         assert tools[name].area in ASSISTANT_AREAS, name

@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **KI-Assistent: «Meine Woche», Listenkarten, Rückfragen und Weiterfragen.** Beim Öffnen zeigt der Assistent ohne KI-Anbieter und ohne Kontingent, was in den nächsten sieben Tagen für dich ansteht (Pendenzen, Abgaben, offene Einladungen, eigene Termine); dieselbe Übersicht kommt auf «Was steht diese Woche an?». Listen erscheinen als Karte von hocX mit allen Zeilen und Link «Alle in hocX anzeigen», unklare Fragen beantwortet er mit einer kostenlosen Rückfrage «Meinst du …», unter Antworten stehen passende Folgefragen als Knöpfe, und auf einem geöffneten Protokoll, Termin, einer Liste oder einem Projekt versteht er «dieses …». Statt Kontaktangaben bietet er «Person öffnen» an. In der Plattform-Konsole zeigen neue Kennzahlen den Anteil «nichts gefunden» und «Gründlicher» mit Warnschwelle sowie die Fragen je festem Themen-Code (nie der Text der Frage).
