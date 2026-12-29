@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildAdminNav } from "@/components/ui/admin-shell-nav";
+import { PLATFORM_ROLE_PERMISSIONS } from "@/lib/admin/platform-roles.generated";
 
 const fetchMock = vi.fn();
 vi.mock("@/lib/api/client", async (importOriginal) => {
@@ -16,7 +17,7 @@ import { AdminCommandPalette } from "./admin-command-palette";
 Element.prototype.scrollIntoView = vi.fn();
 
 function renderPalette(role: "owner" | "support" = "owner", onAction = vi.fn()) {
-  return render(<AdminCommandPalette open onClose={vi.fn()} navGroups={buildAdminNav(role)} adminId="a1" onAction={onAction} />);
+  return render(<AdminCommandPalette open onClose={vi.fn()} navGroups={buildAdminNav(role === "owner" ? PLATFORM_ROLE_PERMISSIONS.owner : PLATFORM_ROLE_PERMISSIONS.readonly)} adminId="a1" onAction={onAction} />);
 }
 
 describe("AdminCommandPalette", () => {

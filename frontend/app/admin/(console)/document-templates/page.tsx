@@ -1,3 +1,4 @@
+import { adminCan } from "@/lib/admin/permissions";
 import { AdminSystemDocumentTemplates, type AdminSystemDocumentTemplate } from "@/components/admin/admin-system-document-templates";
 import { requireAdminSession } from "@/lib/api/admin-server";
 import { backendFetchWithSession } from "@/lib/api/server";
@@ -9,7 +10,7 @@ export default async function AdminDocumentTemplatesPage() {
   return (
     <>
       <section className="panel">
-        <AdminSystemDocumentTemplates initialTemplates={templates ?? []} canWrite={session.admin?.role === "owner"} />
+        <AdminSystemDocumentTemplates initialTemplates={templates ?? []} canWrite={adminCan(session, "platform.templates.manage")} />
       </section>
     </>
   );

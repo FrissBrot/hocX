@@ -102,7 +102,7 @@
   "breadcrumbNav": "Fil d’Ariane",
   "mainNav": "Navigation admin",
   "accountMenu": "Menu du profil",
-  "readOnlyBanner": "Accès en lecture seule (support) : ce compte ne peut rien modifier.",
+  "readOnlyBanner": "Lecture seule : ce compte ne peut rien modifier.",
   "accountSettings": "Profil et passkeys",
   "accountSettingsLoadFailed": "Les paramètres du compte n’ont pas pu être chargés.",
   "navWithCount": "{label} ({count})",
@@ -117,7 +117,11 @@
   "detail": "Détail",
   "roles": {
     "owner": "Owner",
-    "support": "Support (lecture seule)"
+    "support": "Support (lecture seule)",
+    "technical": "Technique",
+    "customer_support": "Support",
+    "billing": "Facturation",
+    "readonly": "Lecture seule"
   },
   "environments": {
     "test": "Test",

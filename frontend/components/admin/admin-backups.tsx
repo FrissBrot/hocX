@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/contexts/toast-context";
+import { adminCan } from "@/lib/admin/permissions";
 import { browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import type { BackupJob, BackupJobKind, BackupSettings, BackupStatus } from "@/types/api";
@@ -33,7 +34,12 @@ function pick<T extends string>(value: string | null, allowed: readonly T[], fal
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-export function AdminBackups({ initialStatus, initialSettings, isOwner }: { initialStatus: BackupStatus; initialSettings: BackupSettings; isOwner: boolean }) {
+export function AdminBackups({ initialStatus, initialSettings, permissions }: { initialStatus: BackupStatus; initialSettings: BackupSettings; permissions: readonly string[] }) {
+  // Rechte (1.20, RBAC Phase 1): bedienen (Backup, Prüfung, Schutz) = backups.manage (Technik, Owner);
+  // Wiederherstellen und Einstellungen/Notfallmappe nur Owner. «isOwner» heisst in den Teilen «darf bedienen».
+  const isOwner = adminCan(permissions, "backups.manage");
+  const canRestore = adminCan(permissions, "backups.restore");
+  const canSettings = adminCan(permissions, "backups.settings");
   const t = useTranslations("adminBackups");
   const locale = useLocale();
   const showToast = useToast();
@@ -48,7 +54,7 @@ export function AdminBackups({ initialStatus, initialSettings, isOwner }: { init
 
   const params = new URLSearchParams(searchParams?.toString() ?? "");
   const requestedTab = pick(params.get("tab"), TABS, "overview");
-  const tab = requestedTab === "recoveryKit" && !isOwner ? "overview" : requestedTab;
+  const tab = requestedTab === "recoveryKit" && !canSettings ? "overview" : requestedTab;
   const historyState = pick<HistoryFilter>(params.get("state"), HISTORY_FILTERS, "all");
   const historyKind = pick<BackupJobKind | "">(params.get("kind"), [...HISTORY_KINDS, ""], "");
   const offset = Math.max(0, Number.parseInt(params.get("offset") ?? "0", 10) || 0);
@@ -143,9 +149,9 @@ export function AdminBackups({ initialStatus, initialSettings, isOwner }: { init
             content: <Overview t={t} locale={locale} status={status} settings={settings} isOwner={isOwner} onChanged={reload} navigate={navigate} actions={actions} /> },
           { id: "history", label: t("tabs.history"),
             content: <History t={t} locale={locale} isOwner={isOwner} status={status} params={{ state: historyState, kind: historyKind, offset, job }} navigate={navigate} actions={actions} version={historyVersion} /> },
-          { id: "restore", label: t("tabs.restore"), content: <Restore t={t} locale={locale} isOwner={isOwner} status={status} onChanged={reload} /> },
-          { id: "settings", label: t("tabs.settings"), content: <Settings t={t} locale={locale} settings={settings} isOwner={isOwner} onSaved={setSettings} /> },
-          ...(isOwner ? [{ id: "recoveryKit", label: t("tabs.recoveryKit"), content: <RecoveryKit t={t} locale={locale} /> }] : []),
+          { id: "restore", label: t("tabs.restore"), content: <Restore t={t} locale={locale} isOwner={canRestore} status={status} onChanged={reload} /> },
+          { id: "settings", label: t("tabs.settings"), content: <Settings t={t} locale={locale} settings={settings} isOwner={canSettings} onSaved={setSettings} /> },
+          ...(canSettings ? [{ id: "recoveryKit", label: t("tabs.recoveryKit"), content: <RecoveryKit t={t} locale={locale} /> }] : []),
         ]}
       />
     </div>

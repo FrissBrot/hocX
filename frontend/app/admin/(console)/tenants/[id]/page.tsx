@@ -5,22 +5,25 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { TenantAdminNotes } from "@/components/admin/tenant-detail/tenant-admin-notes";
 import { TenantSubscriptionFacts } from "@/components/admin/tenant-detail/tenant-subscription-facts";
 import { Badge } from "@/components/ui/badge";
-import { adminIsOwner, loadAdminTenant } from "@/lib/admin/tenant-detail-server";
+import { adminCan } from "@/lib/admin/permissions";
+import { loadAdminTenant } from "@/lib/admin/tenant-detail-server";
+import { requireAdminSession } from "@/lib/api/admin-server";
 import { backendFetchWithSession } from "@/lib/api/server";
 import { describeAuditAction } from "@/lib/audit-labels";
 import { formatDateTime, formatFileSize, formatRappen } from "@/lib/utils/format";
 import { AuditLogPage, TenantAdminNote, TenantChargePage } from "@/types/api";
 
 // Übersicht eines Mandanten: Kennzahlen aus vorhandenen Quellen (keine Verläufe - die kommen aus der
-// Aggregation, Phase D) und die letzten Audit-Einträge (nur owner, require_admin_owner).
+// Aggregation, Phase D) und die letzten Audit-Einträge (nur mit security.audit.read).
 export default async function AdminTenantOverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [tenant, isOwner, locale] = await Promise.all([loadAdminTenant(id), adminIsOwner(), getLocale()]);
+  const [tenant, session, locale] = await Promise.all([loadAdminTenant(id), requireAdminSession(), getLocale()]);
+  const seesAudit = adminCan(session, "security.audit.read");
   const t = await getTranslations("adminTenantDetail.overview");
   const tActions = await getTranslations("common.auditActions");
   const [charges, audit, notes] = await Promise.all([
     backendFetchWithSession<TenantChargePage>(`/api/admin/cashflow/charges?tenant_id=${tenant.id}&status=open&limit=1&offset=0`),
-    isOwner ? backendFetchWithSession<AuditLogPage>(`/api/admin/audit-log?tenant_id=${tenant.id}&limit=10&offset=0`) : Promise.resolve(null),
+    seesAudit ? backendFetchWithSession<AuditLogPage>(`/api/admin/audit-log?tenant_id=${tenant.id}&limit=10&offset=0`) : Promise.resolve(null),
     backendFetchWithSession<TenantAdminNote[]>(`/api/admin/tenants/${tenant.id}/notes`),
   ]);
   const quota = tenant.storage_quota_bytes;
@@ -34,7 +37,7 @@ export default async function AdminTenantOverviewPage({ params }: { params: Prom
       key: "users",
       label: t("users"),
       value: tenant.effective_user_limit !== null ? t("usersOfLimit", { count: tenant.user_count, limit: tenant.effective_user_limit }) : String(tenant.user_count),
-      href: isOwner ? `${base}/users` : `${base}/subscription`,
+      href: adminCan(session, "tenants.users.read") ? `${base}/users` : `${base}/subscription`,
       status: tenant.effective_user_limit !== null && tenant.user_count > tenant.effective_user_limit ? "danger" : null,
     },
     { key: "participants", label: t("participants"), value: String(tenant.participant_count), href: null, status: null },
@@ -72,8 +75,8 @@ export default async function AdminTenantOverviewPage({ params }: { params: Prom
         ))}
       </div>
       <TenantSubscriptionFacts tenant={tenant} />
-      <TenantAdminNotes tenantId={tenant.id} initialNotes={notes ?? []} canWrite={isOwner} />
-      {isOwner ? (
+      <TenantAdminNotes tenantId={tenant.id} initialNotes={notes ?? []} canWrite={adminCan(session, "tenants.notes.manage")} />
+      {seesAudit ? (
         <section className="panel admin-tenant-detail-panel">
           <div className="admin-tenant-detail-section-head">
             <h2>{t("recentActivity")}</h2>
