@@ -3,7 +3,7 @@ Herkunft («Terminart») im Assistenten-Werkzeug ``event_get``.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app.api.routes import tag_config
 from app.claude_access.sources import events as event_source
 from app.core.db import get_db
+from app.core.swiss_date import swiss_today
 from app.core.security import get_current_user
 from tests.factories import make_current_user, make_event, make_tenant
 
@@ -78,7 +79,7 @@ def test_settings_manage_alone_may_patch_and_list(db):
 def test_tags_list_joins_event_tags_and_configured_tags(db):
     tenant = make_tenant(db, "Terminart Liste")
     other = make_tenant(db, "Fremde Organisation")
-    today = date.today() + timedelta(days=10)
+    today = swiss_today() + timedelta(days=10)
     for tenant_id, tag in ((tenant.id, "Höck"), (tenant.id, "Höck"), (tenant.id, "Lager"), (other.id, "Fremd")):
         make_event(db, tenant_id, title=f"{tag} Termin", event_date=today).tag = tag
     tenant.tag_config_json = {"Konzert": {"color": "#112233"}}
@@ -91,7 +92,7 @@ def test_event_get_names_the_event_type_as_source_of_reminder_times(db):
     tenant = make_tenant(db, "Terminart Assistent")
     tenant.event_reminder_config = {"enabled": True, "days": [2], "audience": "invited"}
     tenant.tag_config_json = {"Höck": {"reminder": {"days": [3], "audience": "accepted"}}}
-    event = make_event(db, tenant.id, title="Höck Leitungsteam", event_date=date.today() + timedelta(days=30))
+    event = make_event(db, tenant.id, title="Höck Leitungsteam", event_date=swiss_today() + timedelta(days=30))
     event.tag, event.attendance_enabled = "Höck", True
     db.flush()
     info = event_source.reminder_info(db, SimpleNamespace(tenant_id=tenant.id), event)
