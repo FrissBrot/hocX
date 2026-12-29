@@ -56,14 +56,26 @@ export function assignSpecs(files: string[], total: number, weights: Record<stri
   return result;
 }
 
-/** Regex der Spec-Dateien, die NICHT in diesen Shard gehören (für testIgnore), oder null ohne Shards. */
-export function otherShardSpecs(dir: string, shard: ShardSpec | null): RegExp | null {
-  if (!shard || shard.total === 1) return null;
+function shardMapping(dir: string, total: number): { files: string[]; mapping: Map<string, number> } {
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".spec.ts")).sort();
   const durationsFile = path.join(dir, ".e2e-durations.json");
   const durations: Record<string, number> = fs.existsSync(durationsFile) ? JSON.parse(fs.readFileSync(durationsFile, "utf8")) : {};
   const weights = Object.fromEntries(files.map((f) => [f, weightOf(f, dir, durations)]));
-  const mapping = assignSpecs(files, shard.total, weights);
+  return { files, mapping: assignSpecs(files, total, weights) };
+}
+
+/** Spec-Dateien dieses Shards (ohne Shards: alle) - z. B. für auth.setup.ts, das nur die Passkeys der
+ * Specs dieses Shards anlegt (Step-up-Budget des Plattform-Admins). */
+export function shardSpecFiles(dir: string, shard: ShardSpec | null): string[] {
+  if (!shard || shard.total === 1) return fs.readdirSync(dir).filter((f) => f.endsWith(".spec.ts")).sort();
+  const { files, mapping } = shardMapping(dir, shard.total);
+  return files.filter((f) => mapping.get(f) === shard.index - 1);
+}
+
+/** Regex der Spec-Dateien, die NICHT in diesen Shard gehören (für testIgnore), oder null ohne Shards. */
+export function otherShardSpecs(dir: string, shard: ShardSpec | null): RegExp | null {
+  if (!shard || shard.total === 1) return null;
+  const { files, mapping } = shardMapping(dir, shard.total);
   const others = files.filter((f) => mapping.get(f) !== shard.index - 1);
   if (others.length === 0) return null;
   const escaped = others.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
