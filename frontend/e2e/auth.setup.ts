@@ -1,8 +1,11 @@
 import { test as setup, expect, request, type APIRequestContext } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { authFiles, platformAdminPasskeyFile, platformAdminSpecPasskeyFile, platformAdminSpecPasskeys, tenantTotpFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { authenticate, totpFactors } from "./login";
+import { parseShard, shardSpecFiles } from "./shard";
 
 const tenantTwoEmail = "reader-regional@hocx.local";
 // Das Konto legt scripts/e2e.sh nach dem Start über die Admin-CLI an (das Admin-Panel setzt seit
@@ -54,12 +57,22 @@ async function authenticateAdmin(email: string, file: string) {
   return context;
 }
 
+// Nur Passkeys der Specs, die in diesem Shard laufen (Spec-Datei nennt den Schlüssel als Literal, direkt
+// oder über createIsolatedTenant). Jede Registrierung kostet einen Step-up-Start, das Backend erlaubt
+// 30 je 10 min und Plattform-Admin - alle ~20 Passkeys in jedem Shard liessen am Ende eines Shards zu
+// wenig Budget übrig (storage-quota/storage-usage/nonprofit warteten bis ins Timeout, int-CI 29.12.).
+function neededSpecPasskeys(): readonly (typeof platformAdminSpecPasskeys)[number][] {
+  const dir = path.join(__dirname);
+  const sources = shardSpecFiles(dir, parseShard(process.env.E2E_SHARD)).map((file) => readFileSync(path.join(dir, file), "utf8"));
+  return platformAdminSpecPasskeys.filter((spec) => sources.some((source) => source.includes(`"${spec}"`)));
+}
+
 // Je Spec ein eigener weiterer Passkey (auth.ts, platformAdminSpecPasskeys), bestätigt mit dem
 // Passkey aus der Anmeldung. Neu nach einem frisch eingerichteten Konto, sonst nur fehlende.
 async function registerSpecPasskeys(context: APIRequestContext, origin: string, fresh: boolean) {
   const owner = await SoftPasskey.load(platformAdminPasskeyFile);
   if (!owner) throw new Error(`${platformAdminPasskeyFile} fehlt`);
-  for (const spec of platformAdminSpecPasskeys) {
+  for (const spec of neededSpecPasskeys()) {
     const file = platformAdminSpecPasskeyFile(spec);
     if (!fresh && (await SoftPasskey.load(file))) continue;
     const passkey = SoftPasskey.create();
