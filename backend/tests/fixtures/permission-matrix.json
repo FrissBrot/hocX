@@ -155,6 +155,16 @@
         "writer"
       ]
     },
+    "GET /api/assistant/my-week": {
+      "handler": "assistant.get_assistant_my_week",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/assistant/tenant": {
       "handler": "assistant.get_assistant_tenant",
       "allowed": [

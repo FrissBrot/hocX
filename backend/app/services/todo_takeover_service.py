@@ -12,7 +12,7 @@ Konzept ``2026-12-16-termin-todo-uebernahme-KONZEPT.md`` mit den Entscheiden vom
 - **Übernahme:** neue, lose Kopie (Snapshot): Text, Tags, Verweis-Link (nicht aus Abgaben), neu
   zugewiesene Verantwortliche (``todo_takeover_assign``), Frist relativ zum neuen Termindatum, Status
   immer offen. Keine Dateien (nur Verweis über ``takeover_source_todo_id``), keine Bussen, keine
-  Paket-/Abgabe-/Protokoll-Herkunft. Herkunft dauerhaft (Migration 3030), dieselbe frühere Pendenz
+  Paket-/Abgabe-/Protokoll-Herkunft. Herkunft dauerhaft (Migration 3040), dieselbe frühere Pendenz
   höchstens einmal je Termin (Teil-Unique-Index). Alles in einer Transaktion, nur auf ausdrückliches
   «Übernehmen».
 """

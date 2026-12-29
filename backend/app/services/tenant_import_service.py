@@ -2887,7 +2887,7 @@ class TenantImportService:
                 "fine_rule_id": None,
                 # Eltern-Pendenz fehlt im Archiv (beschädigt): das Kind wird eine gewöhnliche Pendenz
                 "parent_id": collective_parents.get(data["parent_id"]) if data.get("parent_id") else None,
-                # Todo-Übernahme (1.20, Migration 3030): Termine abbilden, frühere Pendenz erst danach
+                # Todo-Übernahme (1.20, Migration 3040): Termine abbilden, frühere Pendenz erst danach
                 "takeover_event_id": event_map.get(data["takeover_event_id"]) if data.get("takeover_event_id") else None,
                 "takeover_source_event_id": event_map.get(data["takeover_source_event_id"]) if data.get("takeover_source_event_id") else None,
                 "takeover_source_todo_id": None,

@@ -113,7 +113,7 @@ Zugriff fragst und das gesperrte Ziel zur Frage passt – nie bei Fragen über a
 Fragst du **«Was kannst du?»** (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne
 KI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,
 Termine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»
-(z. B. Fotos, Abgaben, Projekte, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht
+(z. B. Fotos oder einzelne Rechnungen), «für eure Organisation nicht
 freigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».
 
 ### Beispielfragen {#beispiele}
@@ -293,6 +293,51 @@ Abgabefelder erscheinen dort wie in der Pendenzenliste als eigene Pendenz je Anl
 der Assistent kennt dazu den Titel der Abgabe, den Anlass und die Frist. Namen von Firmen und Sponsoren aus
 Listen, für die eine Abgabe läuft, gehen wie Personennamen nur als Platzhalter an den KI-Anbieter (siehe
 Datenschutz).
+
+Seit 1.20 holt der Assistent «meine Aufgaben» in einem Schritt zusammen: **offene Pendenzen**, **Abgaben** je Abgabe
+mit Frist und Anlässen, **Sammelpendenzen** (x von y erledigt) und **Einladungen**, auf die du noch nicht geantwortet
+hast (mit Anmeldeschluss). «Was muss ich diese Woche erledigen?» beschränkt das auf die nächsten sieben Tage.
+
+### Mehr Bereiche und Zahlen (seit 1.20) {#breite}
+
+- **Stand der Abgaben:** Wer in der App Abgaben sehen darf, fragt «Wie viele haben die Lageranmeldung schon abgegeben?»,
+  «Wer hat die Einverständniserklärung noch nicht abgegeben?» oder «Bis wann läuft die Abgabe?». Der Assistent nennt nur
+  Frist und Zahlen (Elemente offen, eingegangen, abgeschlossen) und wer noch nicht abgegeben hat – nie Inhalte, Dateien
+  oder Personen, die von aussen etwas eingereicht haben.
+- **Mein Konto und unsere Organisation:** «Was darf ich alles?», «Welche Rolle habe ich?», «Ist der Assistent für Daten
+  eingeschaltet?». Mit der Berechtigung **Einstellungen verwalten** auch Abo, verbleibende Fragen dieses Monats, Speicher
+  und Anzahl aktiver Zugangslinks – wie in den Einstellungen der App.
+- **Zählen und vergleichen:** «Wie viele Termine hatten wir 2026?», «Hatten wir dieses Jahr mehr Anlässe als letztes?»,
+  «Ist die Anwesenheit besser als letztes Jahr?» – hocX rechnet Differenz und Veränderung in Prozent selbst. Bei Pendenzen
+  zusätzlich «Wer hat am meisten offene Pendenzen?», «Welche Pendenzen haben keinen Zuständigen?» und «Was ist seit der
+  letzten Sitzung dazugekommen?».
+- **Anwesenheit je Person:** «Wer hat dieses Jahr am meisten gefehlt?» beantwortet er nur, wenn du das Recht
+  **Anwesenheit führen** hast; sonst nur für dich selbst («Wie oft habe ich an Gruppenstunden gefehlt?»). Gründe für
+  Abmeldungen liest er nie.
+- **Listen filtern:** «Welches Material ist kaputt?» (nach dem Wert einer Spalte), «Welche Einträge sind mir zugeteilt?»
+  und «Wie viele Zelte haben wir?» (Summe einer Zahlenspalte, nie von Geldbeträgen). Dateien findet er auch über den
+  Dateinamen.
+- **Suche über alles:** «Finde alles zum Thema Samichlaus» sucht in Protokollen, Pendenzen, Terminen, Dateien und Listen
+  zugleich. Findet er mit der ersten Suche nichts, sucht hocX einmal selbst über alle Bereiche, bevor «nichts gefunden»
+  kommt. Das kostet nichts zusätzlich: abgebucht wird nur eine Antwort mit Quelle.
+
+### Antworten als Karte, Rückfragen und «Meine Woche» (seit 1.20) {#karten}
+
+- **Meine Woche:** Öffnest du den Assistenten, zeigt er oben deine Pendenzen und Abgaben, die in den nächsten sieben
+  Tagen fällig oder schon überfällig sind, Einladungen, auf die du noch nicht geantwortet hast, und deine Termine der
+  Woche. Dieselbe Übersicht bekommst du mit der Frage «Was steht diese Woche an?». hocX stellt sie selbst zusammen,
+  ohne KI-Anbieter – sie zählt nie als Frage.
+- **Listen als Karte:** Fragst du nach einer Liste (z. B. «Welche Pendenzen sind überfällig?»), zeigt hocX unter der
+  Antwort alle gefundenen Zeilen mit Datum und Link. Gibt es mehr, steht dort «x von y angezeigt» und **Alle in hocX
+  anzeigen** öffnet die Seite.
+- **Rückfrage:** Ist eine Frage unklar («Wie viele sind es?»), fragt der Assistent «Meinst du …» mit Knöpfen
+  (Pendenzen, Termine, Protokolle … oder Bedienung von hocX). Die Rückfrage kostet nichts.
+- **Weiterfragen:** Unter einer Antwort stehen passende nächste Fragen als Knöpfe, z. B. «Welche sind überfällig?»
+  oder «Und im Vergleich zum Vorjahr?».
+- **Dieses Protokoll / dieser Termin:** Bist du auf einem Protokoll, einem Termin, einer Liste oder einem Projekt,
+  versteht der Assistent «Fasse dieses Protokoll zusammen» oder «Wer leitet diesen Termin?».
+- **Kontaktangaben:** Telefonnummern, Adressen oder Geburtstage nennt der Assistent nie. Darfst du Personen sehen,
+  zeigt er stattdessen den Knopf **«Name» öffnen** – die Angaben stehen auf der Personenseite (mit dem Recht dafür).
 
 ### Vertrauliche Inhalte {#vertraulich}
 
@@ -518,7 +563,8 @@ Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht be
   Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich
   abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),
   Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche
-  Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt
+  Inhalte bestätigt wurden, einen festen Themen-Code (seit 1.20, z. B. «Pendenzen», «Personen» – nie der Text der
+  Frage) und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt
   hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu
   Personen; sie bleiben als Beleg bestehen.
 - Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,

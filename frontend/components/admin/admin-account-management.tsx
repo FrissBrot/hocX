@@ -32,7 +32,7 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"owner" | "support">("owner");
+  const [role, setRole] = useState<"owner" | "support">("support");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +46,7 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
       setEmail("");
       setDisplayName("");
       setPassword("");
-      setRole("owner");
+      setRole("support");
       showToast(t("toasts.created"), "success");
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("toasts.createFailed")), "error");

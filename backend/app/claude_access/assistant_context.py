@@ -37,7 +37,7 @@ Organisation): ``app/assistant/data_service.py`` (Paket A2).
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -67,8 +67,13 @@ ATTENDANCE_PROOFS: frozenset[str] = frozenset({P.ATTENDANCE_MANAGE.value})
 # Stufe); ``projects.manage`` gilt nur als Lesenachweis für «alle Kreise» (``PROJECT_SCOPE_PROOFS``), nie im gekürzten
 # Benutzer (es ist ein Schreibrecht).
 ASSISTANT_READ_ALLOWLIST: frozenset[str] = frozenset(
-    {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value, P.PROJECTS_READ.value}
+    {P.MEETINGS_READ.value, P.FILES_READ.value, P.TODOS_READ_ALL.value, P.FINANCES_READ.value, P.PROJECTS_READ.value,
+     # 1.20 (N8): «Mein Konto» - nur die eigenen Einstellungen und Zahlen, kein Leserecht auf Inhalte der App
+     P.ASSISTANT_DATA.value}
 )
+# Abgaben-Stand (1.20, N4, Entscheid A4 b): nur Stand und Zahlen, nie Inhalte. ``submissions.read`` der vollen Rolle gilt
+# nur als Lesenachweis (der Connector hat das Recht im gekürzten Benutzer, der Assistent nie)
+SUBMISSION_PROOFS: frozenset[str] = frozenset({P.SUBMISSIONS_READ.value})
 # Projekte (1.19, P9): wer Projekte verwaltet, sieht in der App alle Kreise (``project_service.scope_for``) - im
 # Assistenten nur als Lesenachweis für diese Sicht (``sources/projects.scope``), nie als Recht eines Werkzeugs.
 PROJECT_SCOPE_PROOFS: frozenset[str] = frozenset({P.PROJECTS_MANAGE.value})
@@ -82,7 +87,10 @@ IMAGE_TEXT_PROOFS: frozenset[str] = frozenset({P.PHOTOS_READ.value})
 # Personen, Lesenachweis access.manage mit MFA-Nachweis) - beide folgen den Rechten der Person in der App,
 # kein eigener Org-Bereich (``settings_service.data_access``)
 # 1.19 (P9): «projects» folgt ebenfalls den Rechten der Person (projects.read, Abo-Funktion «projects»)
-ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance", "people", "access", "projects")
+# 1.20: «account» (eigenes Konto/Organisation, N8) und «submission_status» (Abgaben-Stand ohne Inhalte, N4) folgen
+# ebenfalls den Rechten der Person
+ASSISTANT_AREAS: tuple[str, ...] = ("protocols", "todos", "events", "files", "finance", "people", "access", "projects",
+                                    "account", "submission_status")
 ASSISTANT_BUDGET = Budget(response_chars=6_000, list_rows=15)
 # Stufe L («Gründlicher», Plan 2.2): Listen bis 30 Zeilen; die Zeichen wachsen mit, sonst kürzte ``emit``
 # eine Liste mit 30 Zeilen wieder ab (Deckel der Eingabe-Tokens von L: 150'000)
@@ -140,6 +148,10 @@ class AssistantPrincipal:
     # 1.19: nur mit Lesenachweis access.manage (sonst None); Zugriffsabfragen dieser Frage fürs Audit
     access_viewer: AccessViewer | None = field(default=None, repr=False, compare=False)
     access_lookups: list[tuple[str, int | None, str | None]] = field(default_factory=list, repr=False, compare=False)
+    # 1.20 (N8/N4): Angaben, die hocX mit der App-Sitzung bestimmt (Konto, Abo, Kontingent bzw. lesbare Abgaben) -
+    # ``data_service`` setzt sie; die Werkzeuge lesen nur diese festen Werte, nie Tabellen der App
+    facts: Callable[[], dict[str, Any]] | None = field(default=None, repr=False, compare=False)
+    submission_scope: Callable[[], set[int] | None] | None = field(default=None, repr=False, compare=False)
     channel: str = field(default="assistant", init=False)
 
     def record_access_lookup(self, kind: str, person_id: int | None, area: str | None) -> None:
@@ -317,6 +329,7 @@ def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str], k
         level = CONFIDENTIAL_LEVEL
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
     proofs = frozenset(permission for permission in READ_PROOF_PERMISSIONS | IMAGE_TEXT_PROOFS | ATTENDANCE_PROOFS | PROJECT_SCOPE_PROOFS
+                       | SUBMISSION_PROOFS
                        if full_user.can(P(permission)))
     if not full_user.mfa_verified:
         # Zugriffe anderer Personen nur aus einer Sitzung mit zweitem Faktor (access.manage verlangt MFA)

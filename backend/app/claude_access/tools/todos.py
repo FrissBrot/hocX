@@ -1,7 +1,7 @@
 """Werkzeuge «Pendenzen»: Liste und Zahlen (nur lesend, ohne Bussen, Namen je nach Maskierung)."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -36,6 +36,10 @@ class TodosListInput(BaseModel):
     at_next_session: bool = False
     # 1.19 (QW10): nur Pendenzen aus Abgaben («was muss ich abgeben»)
     only_submissions: bool = False
+    # 1.20 (F2/F1): ohne zuständige Person; erfasst seit der letzten Sitzung bzw. in den letzten n Tagen
+    unassigned: bool = False
+    since_last_session: bool = False
+    created_within_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] | None = None
     tag: TagText | None = None
     query: SearchText | None = None
     assignee: TagText | None = None
@@ -156,7 +160,10 @@ def _item(row, masker, words: list[str] | None = None, submissions: dict[int, tu
         "Eigene Aufgaben, Abgaben und Fristen («was muss ich bis wann erledigen/abgeben/anfragen», «welche Sponsoren muss "
         "ich anfragen») -> only_mine=true, status=open, ohne query: Abgaben erscheinen hier als Pendenzen mit Feld abgabe "
         "(titel, anlass, frist); nur Abgaben -> only_submissions=true. Feld uebernommen_aus: aus welchem früheren Termin die Pendenz übernommen "
-        "wurde («Welche Pendenzen wurden vom letzten Leiteranlass übernommen?»). Für Anzahlen todo_stats nehmen."
+        "wurde («Welche Pendenzen wurden vom letzten Leiteranlass übernommen?»). Für Anzahlen todo_stats nehmen. «ohne Zuständige» -> "
+        "unassigned=true; «seit der letzten Sitzung dazugekommen» -> since_last_session=true (hocX kennt das Datum); "
+        "«in den letzten 14 Tagen erfasst» -> created_within_days=14. Eigene Aufgaben mit Abgaben und Anmeldungen gruppiert: "
+        "my_obligations."
     ),
 )
 def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
@@ -175,11 +182,18 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
     today = swiss_today()
     by_session = args.until_next_session or args.at_next_session
     next_session = source.next_session_date(db, principal, today) if by_session else None
+    last_session = source.last_session_date(db, principal, today) if args.since_last_session else None
+    created_from = None
+    if args.created_within_days is not None:
+        created_from = today - timedelta(days=args.created_within_days)
+    if last_session is not None:
+        created_from = max(created_from, last_session) if created_from else last_session
     list_args = source.ListArgs(status=args.status, only_mine=args.only_mine, due_before=args.due_before, tag=tag,
                                 words=words, assignee_id=assignee_id, overdue=args.overdue,
                                 due_within_days=args.due_within_days, completed_within_days=args.completed_within_days,
                                 today=today, until_next_session=args.until_next_session, at_next_session=args.at_next_session,
-                                next_session=next_session, only_submissions=args.only_submissions)
+                                next_session=next_session, only_submissions=args.only_submissions,
+                                unassigned=args.unassigned, created_from=created_from)
     rows = source.list_todos(db, principal, list_args, offset=offset, limit=args.limit)
     masker = principal.masker(db) if masked else None
     # Auszug: im maskierten Text zuerst nach den Wörtern der Anfrage suchen (Platzhalter stehen dort maskiert)
@@ -197,6 +211,10 @@ def todos_list(db, principal: ToolContext, args: TodosListInput) -> Output:
             data["hinweis"] = NO_NEXT_SESSION
     if args.overdue or args.due_within_days is not None or args.completed_within_days is not None or by_session:
         data = {"stand": today.isoformat(), **data}
+    if args.since_last_session:
+        data = {"letzte_sitzung": {"datum": last_session.isoformat() if last_session else None}, **data}
+        if last_session is None:
+            data["hinweis"] = "In hocX ist keine abgeschlossene Sitzung erfasst; geliefert sind alle passenden Pendenzen."
     if masked and args.tag:
         data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; es wurden alle passenden Pendenzen geliefert."
     if assignee_id == NO_PERSON:
@@ -214,6 +232,12 @@ class TodoStatsInput(BaseModel):
     tag: TagText | None = None
     per_day_days: Annotated[int, Field(ge=0, le=source.STATS_PER_DAY_MAX)] = 0
     window_days: Annotated[int, Field(ge=0, le=RELATIVE_DAYS_MAX)] = 0
+    # 1.20 (F2): offene und überfällige je zuständiger Person (Platzhalter) und ohne Zuständige
+    per_person: bool = False
+
+
+# Personen je Rangliste
+PER_PERSON_MAX = 15
 
 
 @tool(
@@ -228,7 +252,9 @@ class TodoStatsInput(BaseModel):
         "Zählt Pendenzen (hocX rechnet): gesamt, offen, in_arbeit, erledigt, abgebrochen, ueberfaellig, ohne_faelligkeit, "
         "faellig_7_tage, faellig_30_tage, erledigt_letzte_30_tage. Für jede «wie viele Pendenzen»-Frage. Anderer Zeitraum: "
         "window_days=n liefert faellig_im_fenster (nächste n Tage) und erledigt_im_fenster (letzte n Tage). «meine» -> "
-        "only_mine=true. Beispiel: «Wie viele Pendenzen sind überfällig?» -> todo_stats, Antwort mit {z1.ueberfaellig}."
+        "only_mine=true. Beispiel: «Wie viele Pendenzen sind überfällig?» -> todo_stats, Antwort mit {z1.ueberfaellig}. "
+        "«Wer hat am meisten offene Pendenzen?», «Wie viele haben keinen Zuständigen?» -> per_person=true (je_person mit "
+        "Platzhalter und zahlen.offen/ueberfaellig, zahlen.ohne_zustaendige)."
     ),
 )
 def todo_stats(db, principal: ToolContext, args: TodoStatsInput) -> Output:
@@ -239,8 +265,20 @@ def todo_stats(db, principal: ToolContext, args: TodoStatsInput) -> Output:
     today = swiss_today()
     numbers = source.stats(db, principal, source.ListArgs(only_mine=args.only_mine, tag=tag), today=today, per_day_days=args.per_day_days,
                            window_days=args.window_days)
+    per_person = None
+    if args.per_person and principal.channel == "assistant":
+        # Nur im Kanal assistant (Personen als ANON-Platzhalter); der Connector bleibt bei Zahlen ohne Personen
+        people, unassigned = source.per_person_open(db, principal, source.ListArgs(only_mine=args.only_mine, tag=tag), today=today,
+                                                    limit=min(PER_PERSON_MAX, principal.budget.list_rows))
+        numbers = {**numbers, "ohne_zustaendige": unassigned}
+        masker = principal.masker(db) if masked else None
+        me = principal.user.user_id
+        per_person = [{"person": masker.label(person) if masker is not None else str(person), "ich": person == me,
+                       "zahlen": {"offen": open_count, "ueberfaellig": overdue}} for person, open_count, overdue in people]
     data = {"stand": today.isoformat(), "zahlen": numbers, "nur_offene_freigegeben": bool(principal.filters("todos") and principal.filters("todos").only_open)}
     if masked and args.tag:
         data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; gezählt wurden alle passenden Pendenzen."
+    if per_person is not None:
+        data["je_person"] = per_person
     # Keine Objekte in der Ausgabe: nichts nachzuprüfen; die Zählung nutzt dieselbe Abfrage wie todos_list
     return Output(data=data, area="todos")

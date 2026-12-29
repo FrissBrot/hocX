@@ -38,7 +38,7 @@ function chfToRp(value: string): number | null {
   return value.trim() === "" || !Number.isFinite(parsed) || parsed < 0 ? null : Math.round(parsed * 100);
 }
 
-const OUTCOMES = ["answered", "no_source", "refused", "greeting", "data_later", "data_off", "data_unfinished", "cancelled", "error"] as const;
+const OUTCOMES = ["answered", "no_source", "refused", "greeting", "data_later", "data_off", "data_unfinished", "cancelled", "error", "clarify"] as const;
 
 /**
  * Plattform-Konsole › Betrieb › Assistent (1.16): Übersicht, Konfiguration (dreistufige
@@ -592,6 +592,47 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           </tr>
         ))}
       </DataTable>
+      {overview.quality_30d ? (
+        <>
+          <DataToolbar title={t("stats.quality")} />
+          <DataTable density="compact" columns={[t("stats.qualityMetric"), { key: "value", label: t("stats.qualityValue"), numeric: true }]}
+            emptyMessage={t("stats.empty")}>
+            {([
+              ["dataQuestions", n(overview.quality_30d.data_questions), false],
+              ["noSourcePercent", overview.quality_30d.no_source_percent === null ? "–" : `${n(overview.quality_30d.no_source_percent)} %`, overview.quality_30d.warn_no_source],
+              ["deepPercent", overview.quality_30d.deep_percent === null ? "–" : `${n(overview.quality_30d.deep_percent)} %`, overview.quality_30d.warn_deep],
+              ["creditsPerAnswer", overview.quality_30d.credits_per_answer === null ? "–" : n(overview.quality_30d.credits_per_answer), false],
+              ["avgMs", n(overview.quality_30d.avg_ms), false],
+              ["clarify", n(overview.quality_30d.clarify), false],
+              ["myWeek", n(overview.quality_30d.my_week), false],
+            ] as const).map(([key, value, warn]) => (
+              <tr key={key}>
+                <td>{t(`stats.qualityKey.${key}`)}{warn ? <> <Badge variant="warning">{t("stats.qualityWarn")}</Badge></> : null}</td>
+                <td className="num num-end">{value}</td>
+              </tr>
+            ))}
+          </DataTable>
+        </>
+      ) : null}
+      {overview.topics_30d ? (
+        <>
+          <DataToolbar title={t("stats.topics")} />
+          <DataTable density="compact"
+            columns={[t("stats.topic"), { key: "q", label: t("stats.questions"), numeric: true }, { key: "a", label: t("stats.answered"), numeric: true },
+              { key: "n", label: t("stats.noSource"), numeric: true }, { key: "d", label: t("stats.feedbackDown"), numeric: true }]}
+            emptyMessage={t("stats.empty")}>
+            {overview.topics_30d.map((row) => (
+              <tr key={row.topic}>
+                <td><code>{row.topic}</code></td>
+                <td className="num num-end">{n(row.questions)}</td>
+                <td className="num num-end">{n(row.answered)}</td>
+                <td className="num num-end">{n(row.no_source)}</td>
+                <td className="num num-end">{n(row.down)}</td>
+              </tr>
+            ))}
+          </DataTable>
+        </>
+      ) : null}
       <DataToolbar title={t("stats.areas")} />
       <DataTable density="compact" columns={[t("stats.area"), { key: "count", label: t("stats.questions"), numeric: true }]} emptyMessage={t("stats.empty")}>
         {overview.areas_30d.map((row) => (

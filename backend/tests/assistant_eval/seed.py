@@ -461,10 +461,26 @@ def seed(db, *, today: date | None = None) -> World:
     _takeover(db, world)
     _suppliers(db, world, people)
     _foreign(db, world, foreign.id, fritz)
+    _event_truth(db, world)
     _leak_terms(world)
     world.forbidden = list(FORBIDDEN_MARKERS)
     db.flush()
     return world
+
+
+def _event_truth(db, world: World) -> None:
+    """1.20 (F2): alle sichtbaren Termine je Jahr (auch abgesagte und ohne Anwesenheit, ohne vertrauliche)."""
+    from sqlalchemy import extract, func
+
+    from app.models import Event
+
+    db.flush()
+    for year, number in db.execute(
+        select(extract("year", Event.event_date), func.count()).where(Event.tenant_id == world.tenant_id,
+                                                                     Event.classification < CONFIDENTIAL)
+        .group_by(extract("year", Event.event_date))
+    ):
+        world.truth[f"events.{int(year)}.termine"] = int(number)
 
 
 def _protocols(db, world: World, people) -> None:
@@ -651,7 +667,11 @@ SPONSOR_DAYS = 45
 
 
 def _sponsoring(db, world: World, people) -> None:
+    from app.core.features_generated import F
     from app.models.entities import SubmissionAssignment
+
+    # 1.20 (N4): Abgabebox gebucht - der Stand der Abgaben ist für Personen mit Leserecht Abgaben abfragbar
+    grant_tenant_feature(db, world.tenant_id, F.ABGABEBOX.value)
 
     definition = make_list_definition(db, world.tenant_id, name="Sponsoring 2027", first_title="Firma")
     column = definition.columns[0]
@@ -782,6 +802,8 @@ def _lists(db, world: World, people) -> None:
     world.ids["list:Material"] = str(material.public_id)
     world.truth["lists.material.eintraege"] = len(MATERIAL)
     world.truth["lists.material.ersetzen"] = sum(1 for item in MATERIAL if item[2] == "ersetzen")
+    # 1.20 (F3): Summe der Zahlenspalte «Anzahl»
+    world.truth["lists.material.anzahl_summe"] = sum(item[1] for item in MATERIAL)
 
     sola = db.scalar(select_event(world.tenant_id, "Sommerlager 2026"))
     aemtli = make_list_definition(db, world.tenant_id, name="Ämtli Sommerlager 2026", first_title="Ämtli", second_title="Personen",

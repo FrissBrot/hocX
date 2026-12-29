@@ -31,6 +31,7 @@ from app.claude_access.context import ToolContext
 from app.claude_access.policy import NotFound, register_verifier
 from app.core.swiss_date import swiss_today
 from app.models import Event, Participant, Protocol, ProtocolTodo, Template, TodoStatus
+from app.models.entities import ProtocolTodoAssignee
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
 from app.services.access_service import AccessService
 from app.services.content_access import INTERNAL as INTERNAL_LEVEL
@@ -62,6 +63,9 @@ class ListArgs:
     next_session: date | None = None
     # 1.19 (QW10): nur Pendenzen aus Abgaben (ein Abgabefeld je Termin/Listeneintrag und Person)
     only_submissions: bool = False
+    # 1.20 (F2): nur Pendenzen ohne zuständige Person; (F1) erfasst ab diesem Datum (z. B. seit der letzten Sitzung)
+    unassigned: bool = False
+    created_from: date | None = None
 
     @property
     def by_due(self) -> bool:
@@ -76,6 +80,46 @@ def _mine(principal: ToolContext):
 
 def _assigned_to(person_id: int):
     return or_(ProtocolTodo.assigned_user_id == person_id, _assigned_to_participant(person_id))
+
+
+def _unassigned():
+    """Ohne zuständige Person: weder Haupt-Zuständige noch eine von mehreren (``protocol_todo_assignee``)."""
+    return and_(ProtocolTodo.assigned_user_id.is_(None), ProtocolTodo.assigned_participant_id.is_(None),
+                ~ProtocolTodo.id.in_(select(ProtocolTodoAssignee.protocol_todo_id)))
+
+
+def last_session_date(db: Session, principal: ToolContext, today: date) -> date | None:
+    """Datum der letzten abgeschlossenen, lesbaren Sitzung (Protokoll) bis heute - für «seit der letzten Sitzung»."""
+    from app.claude_access.sources import protocols as protocol_source
+
+    base = protocol_source._base(db, principal)  # noqa: SLF001 - dieselbe Leseregel wie protocols_list
+    if base is None:
+        return None
+    readable = base.where(Protocol.protocol_date <= today).with_only_columns(Protocol.protocol_date).subquery()
+    return db.scalar(select(func.max(readable.c.protocol_date)))
+
+
+def per_person_open(db: Session, principal: ToolContext, args: ListArgs, *, today: date, limit: int) -> tuple[list[tuple[int, int, int]], int]:
+    """Offene und überfällige Pendenzen je zuständiger Person (dieselbe Abfrage wie ``todos_list``), absteigend nach
+    offenen; dazu die Anzahl offener ohne zuständige Person. Liefert ([(Person, offen, überfällig)], ohne_zustaendige)."""
+    base = _query(db, principal, ListArgs(only_mine=args.only_mine, tag=args.tag, status="open"))
+    if base is None:
+        return [], 0
+    due = cast(base.selected_columns.resolved_due_date, Date)
+    rows = base.with_only_columns(ProtocolTodo.id.label("todo_id"), ProtocolTodo.assigned_participant_id.label("main"),
+                                  ProtocolTodo.assigned_user_id.label("user_id"), due.label("due")).subquery()
+    extra = select(ProtocolTodoAssignee.protocol_todo_id.label("todo_id"), ProtocolTodoAssignee.participant_id.label("person"))
+    main = select(rows.c.todo_id, func.coalesce(rows.c.main, rows.c.user_id).label("person"))
+    people = main.union(extra.where(ProtocolTodoAssignee.protocol_todo_id.in_(select(rows.c.todo_id)))).subquery()
+    joined = (select(people.c.person, func.count(func.distinct(people.c.todo_id)),
+                     func.count(func.distinct(people.c.todo_id)).filter(rows.c.due < today))
+              .select_from(people).join(rows, rows.c.todo_id == people.c.todo_id)
+              .where(people.c.person.is_not(None)).group_by(people.c.person)
+              .order_by(func.count(func.distinct(people.c.todo_id)).desc(), people.c.person.asc()).limit(limit))
+    result = [(int(person), int(open_count), int(overdue)) for person, open_count, overdue in db.execute(joined)]
+    unassigned = int(db.scalar(select(func.count()).select_from(
+        base.where(_unassigned()).with_only_columns(ProtocolTodo.id).subquery())) or 0)
+    return result, unassigned
 
 
 def _words_clause(words: tuple[str, ...]):
@@ -125,6 +169,10 @@ def _query(db: Session, principal: ToolContext, args: ListArgs | None = None):
         query = query.where(_mine(principal))
     if args.only_submissions:
         query = query.where(ProtocolTodo.submission_assignment_id.is_not(None))
+    if args.unassigned:
+        query = query.where(_unassigned())
+    if args.created_from is not None:
+        query = query.where(cast(ProtocolTodo.created_at, Date) >= args.created_from)
     if filters.only_open and args.status == "done":
         # Verbindung zeigt nur offene: «erledigte» ergibt eine leere Liste, nicht die offenen
         return query.where(literal(False))

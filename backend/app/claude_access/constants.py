@@ -19,7 +19,8 @@ AVAILABLE_AREAS: tuple[str, ...] = ("protocols", "photos", "todos", "events", "f
 # Recht nur als Lesenachweis (``context.READ_PROOF_PERMISSIONS``), nie im gekürzten Benutzer.
 # «projects» (1.19, P9): Projekte, nur Kanal assistant (der Connector hat keinen Bereich und keine Pseudonymisierung
 # der Titel); Recht ``projects.read`` im gekürzten Benutzer des Assistenten.
-TOOL_AREAS: tuple[str, ...] = (*AVAILABLE_AREAS, "finance", "people", "access", "projects")
+# «account» und «submission_status» (1.20, N8/N4): eigenes Konto bzw. Abgaben-Stand ohne Inhalte, nur Kanal assistant
+TOOL_AREAS: tuple[str, ...] = (*AVAILABLE_AREAS, "finance", "people", "access", "projects", "account", "submission_status")
 
 # Lese-Allowlist (Plan 4.1, Schritt 7): alles andere fällt immer weg - insbesondere manage/edit,
 # finances.*, fines.*, reports.personal, participants.*, settings.*, access.*, data.export und
@@ -46,6 +47,10 @@ AREA_PERMISSION: dict[str, P] = {
     "access": P.ACCESS_MANAGE,
     # 1.19 (P9): Projekte wie in der App (Recht, Kreis, Stufe), nur Kanal assistant
     "projects": P.PROJECTS_READ,
+    # 1.20 (N8): eigenes Konto und Organisation (Rollen, Abo, Kontingent, Schalter) - wer Datenfragen stellen darf
+    "account": P.ASSISTANT_DATA,
+    # 1.20 (N4, A4 b): Abgaben-Stand (Frist, Anzahl eingegangen, wer fehlt) - zusätzlich Lesenachweis submissions.read
+    "submission_status": P.ASSISTANT_DATA,
 }
 
 # Fotoquellen, die über den Connector wählbar sind (Bilder). submission_upload stammt von

@@ -1614,7 +1614,7 @@ class TenantCloneService:
                 # Regel des Quellmandanten - todo_fine_transfer.clone trägt die neue nach
                 "fine_rule_id": None,
                 "parent_id": collective_parents.get(row.parent_id) if row.parent_id is not None else None,
-                # Todo-Übernahme (1.20, Migration 3030): Termine abbilden, frühere Pendenz erst danach
+                # Todo-Übernahme (1.20, Migration 3040): Termine abbilden, frühere Pendenz erst danach
                 "takeover_event_id": event_map.get(row.takeover_event_id) if row.takeover_event_id else None,
                 "takeover_source_event_id": event_map.get(row.takeover_source_event_id) if row.takeover_source_event_id else None,
                 "takeover_source_todo_id": None,

@@ -28,7 +28,7 @@ from app.services.event_visibility import EventReadScope
 
 # Herkunft des Bezugs (Frontend: nur zur Erkennung eines veralteten Stands nach dem Bearbeiten)
 VIA_DUE_EVENT = "due_event"
-# 1.20: aus einem früheren Termin übernommen (protocol_todo.takeover_event_id, Migration 3030) - die
+# 1.20: aus einem früheren Termin übernommen (protocol_todo.takeover_event_id, Migration 3040) - die
 # Pendenz gehört zum neuen Termin und behält ihre eigene (relativ verschobene) Frist
 VIA_TAKEOVER = "takeover"
 
