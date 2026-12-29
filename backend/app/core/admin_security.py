@@ -189,6 +189,10 @@ def get_optional_current_admin(
     # Plattform-Admin arbeitet bewusst mandantenübergreifend: ausdrücklicher Systemkontext (M8)
     bind_system_scope(db, "platform_admin")
     from app.core import platform_authz
+    from app.services.audit_service import PLATFORM_ADMIN_ACTOR_KEY
+
+    # Audit-Einträge dieser Anfrage nennen die Admin-Person auch mit ihrer ID (B-7)
+    db.info[PLATFORM_ADMIN_ACTOR_KEY] = {"public_id": str(admin.public_id), "email": admin.email}
 
     # Rechte bei jeder Anfrage frisch aus den Rollenzuweisungen (eine Rollenänderung gilt sofort)
     roles = platform_authz.load_roles(db, admin.id)

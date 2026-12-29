@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 from app.core.audit_context import current_client_ip, ip_fingerprint
 from app.core.security import CurrentUser
 
+# Session-Info mit der angemeldeten Plattform-Admin-Person (gesetzt von admin_security, 1.20 B-7)
+PLATFORM_ADMIN_ACTOR_KEY = "platform_admin_actor"
+
 # Untergrenze der DEFINER-Funktion audit_log_purge (Migration 0370, Security-Audit D-03 / M18)
 AUDIT_LOG_MIN_RETENTION_DAYS = 365
 
@@ -34,6 +37,12 @@ class AuditService:
         matching app_user row, so actor_user_id stays NULL for those)."""
         effective_tenant_id = tenant_id or (actor.current_tenant_id if actor else None)
         effective_actor_email = actor.email if actor else actor_email
+        # Plattform-Admin als Akteur auch über seine ID (1.20, Register B-7): die angemeldete Admin-Person
+        # der Session (admin_security.get_optional_current_admin) - nicht nur ihre E-Mail, die sich ändern
+        # kann oder bei mehreren Konten nicht eindeutig zuordnet. Steht in details_json (Hash-Kette 0950).
+        platform_admin = db.info.get(PLATFORM_ADMIN_ACTOR_KEY) if actor is None else None
+        if platform_admin and effective_actor_email == platform_admin.get("email") and "actor_admin_id" not in (details or {}):
+            details = {**(details or {}), "actor_admin_id": platform_admin["public_id"]}
         db.execute(
             text("""
                 INSERT INTO audit_log (tenant_id, actor_user_id, actor_email, action, entity_type, entity_id, details_json, ip_hash, outcome)

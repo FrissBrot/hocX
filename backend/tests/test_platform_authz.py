@@ -445,3 +445,19 @@ def test_two_sessions_cannot_remove_both_owners():
             conn.execute(text("UPDATE platform_admin SET is_active = true WHERE id = ANY(:others)"), {"others": list(others)})
             conn.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
             conn.execute(text("DELETE FROM platform_admin WHERE id = ANY(:ids)"), {"ids": ids})
+
+
+def test_audit_entries_name_the_admin_by_id(db):
+    """Register B-7 (1.20): Audit-Einträge der Plattform-Konsole tragen die ID der Admin-Person."""
+    from app.services.audit_service import PLATFORM_ADMIN_ACTOR_KEY, AuditService
+
+    admin = _db_admin(db, OWNER)
+    db.info[PLATFORM_ADMIN_ACTOR_KEY] = {"public_id": str(admin.admin_public_id), "email": admin.email}
+    try:
+        AuditService().log(db, action="admin.test_b7", actor_email=admin.email, details={"x": 1}, commit=False)
+        AuditService().log(db, action="admin.test_b7_other", actor_email="cli", commit=False)
+    finally:
+        db.info.pop(PLATFORM_ADMIN_ACTOR_KEY, None)
+    rows = dict(db.execute(text("SELECT action, details_json FROM audit_log WHERE action LIKE 'admin.test_b7%'")).all())
+    assert rows["admin.test_b7"] == {"x": 1, "actor_admin_id": str(admin.admin_public_id)}
+    assert "actor_admin_id" not in rows["admin.test_b7_other"]
