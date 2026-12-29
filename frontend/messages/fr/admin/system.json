@@ -287,7 +287,7 @@
       },
       "session_binding": {
         "title": "Sessions liées à l'appareil (DBSC)",
-        "detail": "{mode, select, off {Désactivé : les sessions ne sont pas liées aux appareils.} enforce {Imposé : une session liée n'est valable qu'avec une preuve d'appareil valide.} other {Phase de mesure : lier et mesurer, personne n'est déconnecté.}} {bound, number} sessions liées actives (Chrome et navigateurs compatibles). 7 jours : {registered, number} liées, {refreshed, number} renouvelées, {refreshFailed, number} renouvellements échoués, {wouldReject, number} auraient été refusées, {rejected, number} refusées.",
+        "detail": "{mode, select, off {Désactivé : les sessions ne sont pas liées aux appareils.} enforce {Imposé : une session liée n'est valable qu'avec une preuve d'appareil valide.} other {Phase de mesure : lier et mesurer, personne n'est déconnecté.}} {bound, number} sessions liées actives (Chrome et navigateurs compatibles). 7 jours : {registered, number} liées, {refreshed, number} renouvelées, {refreshFailed, number} renouvellements échoués, {wouldReject, number} auraient été refusées, {rejected, number} refusées. Évaluation de la phase de mesure : {readiness, select, ready {prête pour l’application obligatoire (décision de l’exploitant : AUTH_DBSC=enforce).} collecting {en cours ({measuredDays, number} sur {requiredDays, number} jours).} too_little_data {trop peu de sessions liées pour conclure.} not_ready {pas encore prête – trop de « serait refusée » ou de renouvellements échoués.} enforced {la liaison est imposée.} other {aucune mesure.}}",
         "problem": "Liaison des sessions à l'appareil désactivée ou mesure perturbée"
       },
       "log_chain": {
@@ -299,6 +299,11 @@
         "title": "Domaine de messagerie (SPF, DKIM, DMARC, CAA)",
         "detail": "{state, select, not_configured {Non configuré – pas d’adresse d’expéditeur ni MAIL_DOMAIN_CHECK_DOMAIN} pending {{domain} : pas encore vérifié (tâche mail_domain_check)} stale {{domain} : dernière vérification trop ancienne} dns_error {{domain} : DNS sans réponse lors de la dernière vérification} warning {{domain} : {missing} manquant ou invalide} other {{domain} : SPF, CAA et DMARC présents}}{dmarc, select, none { · DMARC en mode observation (p=none)} quarantine { · DMARC quarantine} reject { · DMARC reject} other {}}{dkim, select, ok { · DKIM ok} not_configured { · sélecteur DKIM non configuré} other {}}{mtaSts, select, present { · MTA-STS présent} absent { · sans MTA-STS} other {}}{tlsRpt, select, present { · TLS-RPT présent} absent { · sans TLS-RPT} other {}}",
         "problem": "Enregistrements DNS du domaine de messagerie incomplets"
+      },
+      "log_offsite": {
+        "title": "Copie externe des sceaux",
+        "detail": "{state, select, not_configured {Non configurée : les sceaux des journaux de sécurité ne sont pas copiés en continu hors du serveur (RUNBOOK «Hash-Kette»).} pending {Configurée, rien de copié pour l’instant – la prochaine exécution de log_offsite_export copie les sceaux.} mismatch {Écart : la copie externe ne correspond pas à la base de données ou sa signature est invalide. Vérifier l’incident, exécuter log_offsite_cli verify.} missing {Le dernier objet copié manque dans la cible – vérifier la cible et la conservation.} error {Copie échouée ({error}) – vérifier la cible et l’accès dans .env.} branch {Après une restauration, la chaîne diffère de la copie (branche) – une fois clarifié, exécuter log_offsite_cli verify.} behind {Sceaux non copiés depuis {behindMinutes, number} minutes – vérifier la tâche log_offsite_export.} other {{seals, number} sceaux copiés et signés hors du serveur.}}",
+        "problem": "Copie externe des sceaux : écart, erreur ou retard"
       }
     },
     "problems": {

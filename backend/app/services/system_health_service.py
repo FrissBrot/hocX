@@ -792,12 +792,15 @@ def _check_session_binding(db: Session) -> HealthCheckRead:
 
     mode = dbsc.mode()
     totals = dbsc.metric_totals(days=7)
+    # Auswertung der Messphase über zwei Wochen (1.20, TM-17): Empfehlung für den Betreiberentscheid
+    ready = dbsc.readiness(current_mode=mode)
     return HealthCheckRead(
         key="session_binding", status="warning" if mode == dbsc.OFF else "ok",
         params={
             "mode": mode, "bound": dbsc.bound_session_count(db), "registered": totals["registered"],
             "refreshed": totals["refreshed"], "refreshFailed": totals["refresh_failed"],
             "wouldReject": totals["would_reject"], "rejected": totals["rejected"],
+            "readiness": ready["verdict"], "measuredDays": ready["measuredDays"], "requiredDays": ready["requiredDays"],
         },
     )
 
@@ -828,6 +831,18 @@ def _check_log_chain(db: Session, now: datetime) -> HealthCheckRead:
             "legacy": "pending" if any(item.get("legacy_pending") for item in state.values()) else "done",
         },
     )
+
+
+def _check_log_offsite(db: Session, now: datetime) -> HealthCheckRead:
+    """Offsite-Kopie der Siegel (1.20, TM-06, services/log_offsite_service.py): nicht eingerichtet ist
+    nur ein Hinweis (ok); rot bei einer Abweichung zwischen Ziel und Datenbank bzw. ungültiger Signatur,
+    gelb bei Fehlern, fehlendem Objekt oder Rückstand über der Schwelle."""
+    from app.services import log_offsite_service
+
+    info = log_offsite_service.status(db, now)
+    label = info["state"]
+    status = {"mismatch": "critical", "missing": "warning", "error": "warning", "behind": "warning", "branch": "warning"}.get(label, "ok")
+    return HealthCheckRead(key="log_offsite", status=status, params={key: value for key, value in info.items()})
 
 
 def _check_captcha_endpoint() -> HealthCheckRead:
@@ -1580,6 +1595,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("rls_unscoped", lambda: _check_rls_unscoped(db), failure_status="unknown", db=db)
     checks += _run_check("session_binding", lambda: _check_session_binding(db), failure_status="unknown", db=db)
     checks += _run_check("log_chain", lambda: _check_log_chain(db, now), failure_status="unknown", db=db)
+    checks += _run_check("log_offsite", lambda: _check_log_offsite(db, now), failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
     # Nicht erreichbar ist ein Ausfall (kritisch, ntfy), kein Bug - nicht ins Fehlerprotokoll
     checks += _run_check("parser_service", _check_parser_service, db=db, report_errors=False)

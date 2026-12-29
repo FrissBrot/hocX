@@ -5137,6 +5137,25 @@ export type BackupStatus = {
   worker_alive: boolean;
   /** Alle Backup-Ziele als Karten (1.14); overall gilt über alle Ziele */
   targets?: BackupTarget[];
+  // Wiederherstellungsdauer (1.20, Register H-01)
+  recovery_time?: RecoveryTime | null;
+};
+
+export type RecoveryMeasure = { at: string; duration_seconds: number | null };
+export type RecoveryDrill = RecoveryMeasure & {
+  scenario: "new_server" | "database" | "full_restore" | "tenant_copy";
+  succeeded: boolean;
+  source: "cli" | "deploy_restore";
+};
+export type RecoveryTime = {
+  state: "ok" | "no_drill" | "drill_overdue" | "over_target";
+  rto_seconds: number;
+  drill_interval_days: number;
+  last_restore_test: RecoveryMeasure | null;
+  last_full_restore: RecoveryMeasure | null;
+  last_tenant_copy: RecoveryMeasure | null;
+  last_drill: RecoveryDrill | null;
+  estimate_seconds: number | null;
 };
 
 /** Backup-Ziel (1.14): eingerichtet nur auf dem Server, im Adminportal nur Anzeige, Prüfung, Backup jetzt. */

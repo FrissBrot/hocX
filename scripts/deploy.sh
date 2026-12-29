@@ -174,6 +174,7 @@ require_repo_owned_by_current_user "$REPO_DIR" || exit 1
 if [ "$RESTORE_MODE" = 1 ]; then
   mkdir -p "$PROJECT_DIR/.releases"
   restore_guard || exit 1
+  restore_mark_start
   restore_prepare_env || exit 1
 fi
 
@@ -483,6 +484,7 @@ run_preflight() {
     echo "CONNECTIONS_SECRET_KEY_PREVIOUS muss leer oder mindestens 32 Zeichen lang sein." >&2
     return 1
   fi
+  check_rotation_and_offsite_settings || return 1
   if [ -n "${ECAMP3_HOST:-}" ] && ! printf '%s' "$ECAMP3_HOST" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'; then
     echo "ECAMP3_HOST muss ein Hostname ohne Schema und Port sein (z. B. app.ecamp3.ch)." >&2
     return 1
@@ -630,6 +632,43 @@ check_dbsc_settings() {
     echo "AUTH_DBSC_COOKIE_SECONDS muss eine Zahl zwischen 60 und 3600 sein." >&2
     return 1
   fi
+}
+
+# 1.20 (Register F-05/TM-06): Übergangsschlüssel nur als bisheriger Wert, Signaturschlüssel der
+# Offsite-Kopie, Offsite-Ziel nur vollständig oder gar nicht.
+check_rotation_and_offsite_settings() {
+  if [ -n "${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}" ]; then
+    if [ "${#STORAGE_CREDENTIALS_KEY_PREVIOUS}" -lt 32 ] || [ "$STORAGE_CREDENTIALS_KEY_PREVIOUS" = "${STORAGE_CREDENTIALS_KEY:-}" ]; then
+      echo "STORAGE_CREDENTIALS_KEY_PREVIOUS muss leer oder der bisherige Wert (mind. 32 Zeichen) sein." >&2
+      return 1
+    fi
+  fi
+  if [ -n "${EXPORT_ENCRYPTION_KEY_PREVIOUS:-}" ]; then
+    if ! [[ "$EXPORT_ENCRYPTION_KEY_PREVIOUS" =~ ^[0-9a-fA-F]{64}$ ]] || [ "${EXPORT_ENCRYPTION_KEY_PREVIOUS,,}" = "${EXPORT_ENCRYPTION_KEY,,}" ]; then
+      echo "EXPORT_ENCRYPTION_KEY_PREVIOUS muss leer oder der bisherige Wert (64 Hex-Zeichen) sein." >&2
+      return 1
+    fi
+  fi
+  if ! [[ "${LOG_SIGNING_KEY:-}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    echo "LOG_SIGNING_KEY fehlt oder ist keine 64 Hex-Zeichen lang (scripts/lib/env_migrate.sh ergänzt ihn normalerweise)." >&2
+    return 1
+  fi
+  local name set=0 missing=()
+  for name in LOG_OFFSITE_ENDPOINT LOG_OFFSITE_BUCKET LOG_OFFSITE_ACCESS_KEY LOG_OFFSITE_SECRET_KEY; do
+    if [ -n "${!name:-}" ]; then set=$((set + 1)); else missing+=("$name"); fi
+  done
+  if [ "$set" -gt 0 ] && [ "${#missing[@]}" -gt 0 ]; then
+    echo "Offsite-Kopie der Siegel unvollständig: ${missing[*]} fehlt (RUNBOOK «Hash-Kette», Offsite-Kopie)." >&2
+    return 1
+  fi
+  if [ -n "${LOG_OFFSITE_ENDPOINT:-}" ] && ! [[ "$LOG_OFFSITE_ENDPOINT" =~ ^https:// ]] && [ "$ENVIRONMENT" = prod ]; then
+    echo "LOG_OFFSITE_ENDPOINT muss in prod mit https:// beginnen." >&2
+    return 1
+  fi
+  case "${LOG_OFFSITE_ADDRESSING_STYLE:-path}" in
+    path|virtual|auto) ;;
+    *) echo "LOG_OFFSITE_ADDRESSING_STYLE muss path, virtual oder auto sein." >&2; return 1 ;;
+  esac
 }
 
 # 1.9.1 (M5/F-03): Format der eigenen Schlüssel; leere *_PREVIOUS = keine Rotation im Gang.
@@ -814,6 +853,12 @@ write_secret_files() {
   write_secret_file "$secrets_dir" cf_dns_api_token "$CF_DNS_API_TOKEN"
   write_secret_file "$secrets_dir" storage_credentials_key "$STORAGE_CREDENTIALS_KEY"
   write_secret_file "$secrets_dir" export_encryption_key "$EXPORT_ENCRYPTION_KEY"
+  # 1.20 (F-05): Übergangsschlüssel einer Rotation (leer = keine); TM-06: Signaturschlüssel und
+  # Zugang zum Offsite-Ziel der Siegel (nur job-worker)
+  write_secret_file "$secrets_dir" storage_credentials_key_previous "${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}"
+  write_secret_file "$secrets_dir" export_encryption_key_previous "${EXPORT_ENCRYPTION_KEY_PREVIOUS:-}"
+  write_secret_file "$secrets_dir" log_signing_key "$LOG_SIGNING_KEY"
+  write_secret_file "$secrets_dir" log_offsite_secret_key "${LOG_OFFSITE_SECRET_KEY:-}"
   # Datei-Import (Cloud): Token-Schlüssel, bisheriger Schlüssel während einer Rotation (leer = keine)
   # und Client-Secret der Entra-App (leer = Microsoft nicht angeboten)
   write_secret_file "$secrets_dir" cloud_import_token_key "$CLOUD_IMPORT_TOKEN_KEY"
@@ -1618,6 +1663,7 @@ run_post_migration_secret_steps() {
 # DATA_ENCRYPTION_KEY_PREVIOUS gesetzt ist, den Bestand auf DATA_ENCRYPTION_KEY umschlüsseln (M5).
 # Vorher könnten noch laufende alte Container (nur alter Schlüssel) umgeschlüsselte Werte nicht lesen.
 run_data_rekey() {
+  run_storage_rekey
   [ "$LEGACY_SECRETS_OVERLAY" = 0 ] && [ -n "${DATA_ENCRYPTION_KEY_PREVIOUS:-}" ] || return 0
   echo "==> [$ENVIRONMENT] Gespeicherte Geheimnisse auf DATA_ENCRYPTION_KEY umschlüsseln (Rotation)"
   if run_migrate python -m app.secret_rotation_cli rekey-data; then
@@ -1625,6 +1671,19 @@ run_data_rekey() {
     echo "    (vorher prüfen: ... run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-data --check)."
   else
     echo "    WARNUNG: Umschlüsselung unvollständig - DATA_ENCRYPTION_KEY_PREVIOUS noch nicht leeren." >&2
+  fi
+}
+
+# 1.20 (F-05): wie oben für die Zugangsdaten der Speicherprofile, solange
+# STORAGE_CREDENTIALS_KEY_PREVIOUS gesetzt ist. Danach laufen alle Dienste schon mit beiden Schlüsseln.
+run_storage_rekey() {
+  [ "$LEGACY_SECRETS_OVERLAY" = 0 ] && [ -n "${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}" ] || return 0
+  echo "==> [$ENVIRONMENT] Zugangsdaten der Speicherprofile auf STORAGE_CREDENTIALS_KEY umschlüsseln (Rotation)"
+  if run_migrate python -m app.secret_rotation_cli rekey-storage; then
+    echo "    Nach der Rotation: STORAGE_CREDENTIALS_KEY_PREVIOUS in .env leeren und erneut deployen"
+    echo "    (vorher prüfen: ... run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-storage --check)."
+  else
+    echo "    WARNUNG: Umschlüsselung unvollständig - STORAGE_CREDENTIALS_KEY_PREVIOUS noch nicht leeren." >&2
   fi
 }
 

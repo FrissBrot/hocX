@@ -11,7 +11,7 @@ def _load_file_secrets() -> None:
         "ABGABEBOX_DATABASE_URL",
         "FRIENDLY_CAPTCHA_API_KEY",
         "ABGABEBOX_CAPTCHA_SESSION_SECRET",
-        "STORAGE_CREDENTIALS_KEY",
+        "STORAGE_CREDENTIALS_KEY", "STORAGE_CREDENTIALS_KEY_PREVIOUS",
     ):
         file_variable = f"{variable}_FILE"
         if variable not in os.environ and (path := os.environ.get(file_variable)):
@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     # Entschlüsselt die (eingeschränkten) Zugangsdaten des aktiven Speicherprofils - derselbe
     # Wert wie im Backend (STORAGE_CREDENTIALS_KEY), siehe objstore_client.py.
     storage_credentials_key: str = Field(default="", validation_alias="STORAGE_CREDENTIALS_KEY")
+    # Übergangsschlüssel einer Rotation (Register F-05): bisheriger Wert, solange umgeschlüsselt wird
+    storage_credentials_key_previous: str = Field(default="", validation_alias="STORAGE_CREDENTIALS_KEY_PREVIOUS")
     maintenance_cache_seconds: float = Field(default=2.0, validation_alias="MAINTENANCE_CACHE_SECONDS")
     friendly_captcha_sitekey: str = Field(default="", validation_alias="FRIENDLY_CAPTCHA_SITEKEY")
     friendly_captcha_api_key: str = Field(default="", validation_alias="FRIENDLY_CAPTCHA_API_KEY")

@@ -250,6 +250,7 @@ services:
       # Migration 0168 (Neuinstallation): eingebautes Profil «lokales S3» mit verschlüsselten Schlüsseln.
       HOCX_SERVER_LOCATION: ${HOCX_SERVER_LOCATION:-ch}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
       LOCAL_S3_ENDPOINT: http://local-s3:3900
       LOCAL_S3_BUCKET: hocx-main
       LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
@@ -269,6 +270,7 @@ services:
       - geo_db_password
       - connector_db_password
       - storage_credentials_key
+      - storage_credentials_key_previous
       - local_s3_secret_key
       - local_s3_abgabebox_secret_key
       - data_encryption_key
@@ -414,8 +416,13 @@ services:
       DOCUMENT_VERIFY_BASE_URL: ${DOCUMENT_VERIFY_BASE_URL:-}
       # Objektspeicher (docs-site/docs/technik/storage/): Profil-Zugangsdaten-Schlüssel und lokales Garage-S3.
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
       # Schlüssel der Mandanten-Exporte (app/services/export_crypto.py), nur das Backend braucht ihn.
       EXPORT_ENCRYPTION_KEY_FILE: /run/secrets/export_encryption_key
+      EXPORT_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/export_encryption_key_previous
+      # Offsite-Kopie der Siegel (1.20, TM-06): nur die nicht geheimen Angaben für den Systemstatus
+      LOG_OFFSITE_ENDPOINT: ${LOG_OFFSITE_ENDPOINT:-}
+      LOG_OFFSITE_BUCKET: ${LOG_OFFSITE_BUCKET:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
       STORAGE_FALLBACK_DAYS: ${STORAGE_FALLBACK_DAYS:-14}
       # Nur zur Anzeige/Überwachung (Job-Registry, /admin/backups) - Zugang zum Repository hat
@@ -547,7 +554,9 @@ services:
       - client_ip_signing_secret
       - initial_admin_password
       - storage_credentials_key
+      - storage_credentials_key_previous
       - export_encryption_key
+      - export_encryption_key_previous
       - cloud_import_token_key
       - cloud_import_token_key_previous
       - connections_secret_key
@@ -742,9 +751,11 @@ services:
       PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       PHOTO_WORKER_DATABASE_URL_FILE: /run/secrets/photo_worker_database_url
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
     secrets:
       - photo_worker_database_url
       - storage_credentials_key
+      - storage_credentials_key_previous
     volumes:
       - ./storage-local/parser:/run/hocx-parser:ro
     networks:
@@ -1030,11 +1041,13 @@ services:
       UPLOAD_ROOT: /app/storage/uploads
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
       STORAGE_WORK_ROOT: /app/storage-local/work
       STORAGE_FALLBACK_DAYS: ${STORAGE_FALLBACK_DAYS:-14}
     secrets:
       - app_database_url
       - storage_credentials_key
+      - storage_credentials_key_previous
     volumes:
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
@@ -1096,6 +1109,7 @@ services:
       UPLOAD_ROOT: /app/storage/uploads
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
       STORAGE_WORK_ROOT: /app/storage-local/work
       STORAGE_FALLBACK_DAYS: ${STORAGE_FALLBACK_DAYS:-14}
       TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN}
@@ -1167,6 +1181,7 @@ services:
       - data_encryption_key
       - data_encryption_key_previous
       - storage_credentials_key
+      - storage_credentials_key_previous
       - backup_ssh_key
       - backup_passphrase
       - backup_known_hosts
@@ -1242,6 +1257,7 @@ services:
       UPLOAD_ROOT: /app/storage/uploads
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
       STORAGE_WORK_ROOT: /app/storage-local/work
     # Nur die eingeschränkte App-Rolle (app/core/db.py nutzt APP_DATABASE_URL), nie die
     # Owner-URL, und keine AUTH_SECRET/ADMIN_AUTH_SECRET: der Dienst verarbeitet nicht
@@ -1249,6 +1265,7 @@ services:
     secrets:
       - app_database_url
       - storage_credentials_key
+      - storage_credentials_key_previous
     volumes:
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
@@ -1355,10 +1372,12 @@ services:
       VIDEO_CACHE_ROOT: /app/storage-local/video-cache
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
       STORAGE_WORK_ROOT: /app/storage-local/work
     secrets:
       - app_database_url
       - storage_credentials_key
+      - storage_credentials_key_previous
     volumes:
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
       - ./storage-local/video-cache:/app/storage-local/video-cache
@@ -1465,6 +1484,16 @@ services:
       CLOUD_IMPORT_DROPBOX_APP_SECRET_FILE: /run/secrets/cloud_import_dropbox_app_secret
       CLOUD_IMPORT_WEBDAV_ENABLED: ${CLOUD_IMPORT_WEBDAV_ENABLED:-true}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
+      # Offsite-Kopie der Siegel (1.20, TM-06): Ziel aus .env, Signaturschlüssel und Zugang als Secret
+      LOG_SIGNING_KEY_FILE: /run/secrets/log_signing_key
+      LOG_OFFSITE_SECRET_KEY_FILE: /run/secrets/log_offsite_secret_key
+      LOG_OFFSITE_ENDPOINT: ${LOG_OFFSITE_ENDPOINT:-}
+      LOG_OFFSITE_REGION: ${LOG_OFFSITE_REGION:-us-east-1}
+      LOG_OFFSITE_BUCKET: ${LOG_OFFSITE_BUCKET:-}
+      LOG_OFFSITE_PREFIX: ${LOG_OFFSITE_PREFIX:-hocx-log-seals}
+      LOG_OFFSITE_ADDRESSING_STYLE: ${LOG_OFFSITE_ADDRESSING_STYLE:-path}
+      LOG_OFFSITE_ACCESS_KEY: ${LOG_OFFSITE_ACCESS_KEY:-}
       TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN}
       TRAEFIK_ABGABEBOX_DOMAIN: ${TRAEFIK_ABGABEBOX_DOMAIN}
       ABGABEBOX_BASE_URL: https://${TRAEFIK_ABGABEBOX_DOMAIN}
@@ -1494,6 +1523,9 @@ services:
       - camera_serial_key
       - geo_database_url
       - storage_credentials_key
+      - storage_credentials_key_previous
+      - log_signing_key
+      - log_offsite_secret_key
       - cloud_import_token_key
       - cloud_import_token_key_previous
       - connections_secret_key
@@ -1568,6 +1600,7 @@ services:
       STORAGE_ROOT: /app/storage
       UPLOAD_ROOT: /app/storage/uploads
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
       STORAGE_WORK_ROOT: /app/storage-local/work
       REDIS_URL: redis://redis:6379/0
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
@@ -1587,6 +1620,7 @@ services:
     secrets:
       - connector_database_url
       - storage_credentials_key
+      - storage_credentials_key_previous
       - redis_password
     volumes:
       - ./storage-local/parser:/run/hocx-parser:ro
@@ -1693,11 +1727,13 @@ services:
       VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
       ABGABEBOX_LARGE_SCAN_WAIT_SECONDS: ${ABGABEBOX_LARGE_SCAN_WAIT_SECONDS:-60}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
+      STORAGE_CREDENTIALS_KEY_PREVIOUS_FILE: /run/secrets/storage_credentials_key_previous
     secrets:
       - abgabebox_database_url
       - friendly_captcha_api_key
       - abgabebox_captcha_session_secret
       - storage_credentials_key
+      - storage_credentials_key_previous
     networks:
       - edge
       - database
@@ -1991,6 +2027,14 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/storage_credentials_key
   export_encryption_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/export_encryption_key
+  storage_credentials_key_previous:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/storage_credentials_key_previous
+  export_encryption_key_previous:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/export_encryption_key_previous
+  log_signing_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/log_signing_key
+  log_offsite_secret_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/log_offsite_secret_key
   # Datei-Import aus Cloud-Diensten (nur backend und job-worker); leere Dateien = nicht konfiguriert
   cloud_import_token_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/cloud_import_token_key

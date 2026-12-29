@@ -484,6 +484,10 @@
       "approval_reminders": {
         "title": "Approval reminders",
         "description": "Hourly, during the day: reminds decision makers of requests (e.g. expenses) waiting for 7 days, then weekly. Requests never expire on their own."
+      },
+      "log_offsite_export": {
+        "title": "Copy seals off-site",
+        "description": "Copies new seals of the hash chain, signed, to the off-site target from .env and compares the copy with the database daily. Without a target it does nothing."
       }
     },
     "kpis": {

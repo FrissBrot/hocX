@@ -77,6 +77,7 @@ _CHECK_TITLES_DE = {
     "rls_unscoped": "Abfragen ohne Mandantenkontext (Messung)",
     "session_binding": "Gerätegebundene Sitzungen (DBSC)",
     "log_chain": "Hash-Kette der Sicherheitsprotokolle",
+    "log_offsite": "Offsite-Kopie der Siegel",
     "parser_network": "Netz der Parser-Worker",
     "parser_service": "Parser-Dienst (Bilder und Dokumente)",
     "traefik_files": "Traefik-Konfigurationsdateien",
@@ -131,6 +132,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "rls_unscoped": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört",
     "session_binding": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört",
     "log_chain": "Sicherheitsprotokolle: Hash-Kette gebrochen bzw. Versiegelung im Rückstand",
+    "log_offsite": "Offsite-Kopie der Siegel: Abweichung, Fehler oder Rückstand",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
     "parser_service": "Parser-Dienst ohne volle Sandbox oder im Inline-Modus",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
@@ -279,6 +281,20 @@ def _check_message(check) -> str:
                 f"Unversiegelte Einträge seit {params.get('unsealedMinutes')} Minuten - Job log_chain_seal prüfen "
                 "(RUNBOOK «Hash-Kette»)."
             )
+        case "log_offsite":
+            state = params.get("state")
+            if state == "mismatch":
+                return (
+                    "Die Offsite-Kopie der Siegel weicht von der Datenbank ab oder ihre Signatur ist ungültig - die Hash-Kette wurde "
+                    "möglicherweise neu berechnet. Vorfall prüfen, log_offsite_cli verify ausführen (RUNBOOK «Hash-Kette»)."
+                )
+            if state == "branch":
+                return "Nach einer Wiederherstellung weicht die Kette von der Offsite-Kopie ab (Zweig) - prüfen und log_offsite_cli verify ausführen (RUNBOOK «Hash-Kette»)."
+            if state == "missing":
+                return "Das zuletzt kopierte Objekt fehlt im Offsite-Ziel - Ziel und Aufbewahrung prüfen (RUNBOOK «Hash-Kette»)."
+            if state == "error":
+                return f"Offsite-Kopie der Siegel fehlgeschlagen ({params.get('error')}) - Ziel und Zugang in .env prüfen (RUNBOOK «Hash-Kette»)."
+            return f"Siegel seit {params.get('behindMinutes')} Minuten nicht ausserhalb kopiert - Job log_offsite_export prüfen (RUNBOOK «Hash-Kette»)."
         case "parser_network":
             return (
                 "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "

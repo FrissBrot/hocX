@@ -202,6 +202,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("log_chain_seal", "maintenance", settings.log_chain_seal_interval_minutes, service="job-worker"),
     # Eine volle Prüfung grosser Protokolle kann einen Tick lange dauern
     _loop("log_chain_verify", "maintenance", settings.log_chain_verify_interval_minutes, max_silence_seconds=6 * 60 * 60, service="job-worker"),
+    # Offsite-Kopie der Siegel (1.20, TM-06): signiert an das S3-Ziel des Betreibers, täglicher Abgleich
+    _loop("log_offsite_export", "maintenance", settings.log_offsite_interval_minutes, service="job-worker"),
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
     # Verbindungen (90 T nach Ende) löschen (app/claude_access/cleanup.py)
     _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),

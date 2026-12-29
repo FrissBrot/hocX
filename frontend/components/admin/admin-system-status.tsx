@@ -29,7 +29,7 @@ const STATUS_ORDER: Record<HealthStatus, number> = { critical: 0, warning: 1, un
 // Unbekannte Schlüssel landen in "other", damit eine neue Prüfung nie verschwindet.
 const CHECK_GROUPS: { key: string; checks: string[] }[] = [
   { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "container_oom", "local_s3", "orphaned_files", "photo_display_cache", "domain_certs", "claude_connector"] },
-  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "rls_unscoped", "session_binding", "log_chain", "parser_network", "traefik_files", "traefik_routing", "admin_passkeys", "admin_without_passkey", "auth_protection", "captcha_endpoint", "parser_service", "subprocessors", "subprocessor_notice", "tenant_offboarding"] },
+  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "rls_unscoped", "session_binding", "log_chain", "log_offsite", "parser_network", "traefik_files", "traefik_routing", "admin_passkeys", "admin_without_passkey", "auth_protection", "captcha_endpoint", "parser_service", "subprocessors", "subprocessor_notice", "tenant_offboarding"] },
   { key: "processing", checks: ["runtime", "collaboration", "overload", "photo_queue", "document_queue", "render_queue", "video_queue", "cloud_import", "error_rate"] },
   { key: "backup", checks: ["backup", "backup_repository", "backup_verification", "backup_targets"] },
 ];

@@ -230,6 +230,7 @@ services:
       STORAGE_ROOT: /app/storage
       # Migration 0168 (Neuinstallation): eingebautes Profil «lokales S3»
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       LOCAL_S3_ENDPOINT: http://local-s3:3900
       LOCAL_S3_BUCKET: hocx-main
       LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
@@ -326,8 +327,10 @@ services:
       TRAEFIK_MIDDLEWARE_PREFIX: ""
       # Objektspeicher (docs-site/docs/technik/storage/): Schlüssel für Profil-Zugangsdaten und lokales Garage-S3.
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       # Schlüssel der Mandanten-Exporte; leer ausserhalb der Produktion = aus AUTH_SECRET abgeleitet.
       EXPORT_ENCRYPTION_KEY: ${EXPORT_ENCRYPTION_KEY:-}
+      EXPORT_ENCRYPTION_KEY_PREVIOUS: ${EXPORT_ENCRYPTION_KEY_PREVIOUS:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
       # Datei-Import aus Cloud-Diensten: explizit, damit e2e/tests ihre eigene --env-file durchreichen
       CLOUD_IMPORT_TOKEN_KEY: ${CLOUD_IMPORT_TOKEN_KEY:-}
@@ -555,6 +558,7 @@ services:
       STORAGE_ROOT: /app/storage
       ABGABEBOX_STORAGE_ROOT: /app/storage/abgabebox-uploads
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
     networks:
       - database
       - storage
@@ -704,6 +708,7 @@ services:
       ABGABEBOX_DEFAULT_PRIVACY_URL: ${ABGABEBOX_DEFAULT_PRIVACY_URL:-}
       CLAMAV_HOST: clamav
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       VIDEO_UPLOADS_ENABLED: ${VIDEO_UPLOADS_ENABLED:-true}
     networks:
       - default
@@ -870,6 +875,7 @@ services:
       UPLOAD_ROOT: /app/storage/uploads
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
     command: ["python", "-m", "app.workers.storage_worker"]
     volumes:
@@ -923,6 +929,7 @@ services:
       UPLOAD_ROOT: /app/storage/uploads
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
       BACKUP_WORK_DIR: /backup-work
     command: ["python", "-m", "app.workers.backup_worker"]
@@ -980,6 +987,7 @@ services:
       UPLOAD_ROOT: /app/storage/uploads
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
     command: ["python", "-m", "app.workers.document_worker"]
     volumes:
@@ -1082,6 +1090,7 @@ services:
       VIDEO_CACHE_ROOT: /app/storage-local/video-cache
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
     command: ["python", "-m", "app.workers.media_worker"]
     volumes:
@@ -1137,6 +1146,7 @@ services:
       STORAGE_ROOT: /app/storage
       UPLOAD_ROOT: /app/storage/uploads
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
       REDIS_URL: redis://redis:6379/0
       TRAEFIK_DOMAIN: ${TRAEFIK_DOMAIN:-}
@@ -1210,6 +1220,7 @@ services:
       THUMBNAIL_ROOT: /app/storage-local/thumbnails
       ABGABEBOX_STORAGE_ROOT: /app/abgabebox-storage
       STORAGE_CREDENTIALS_KEY: ${STORAGE_CREDENTIALS_KEY:-}
+      STORAGE_CREDENTIALS_KEY_PREVIOUS: ${STORAGE_CREDENTIALS_KEY_PREVIOUS:-}
       STORAGE_WORK_ROOT: /app/storage-local/work
       CLAMAV_HOST: clamav
       # Datei-Import aus Cloud-Diensten: explizit, damit e2e/tests ihre eigene --env-file durchreichen

@@ -111,12 +111,15 @@ secret backup_target3_passphrase ""; secret backup_target3_ssh_key ""; secret ba
 for name in auth_secret_previous cloud_import_token_key cloud_import_token_key_previous \
   connections_secret_key connections_secret_key_previous cloud_import_ms_client_secret \
   cloud_import_google_client_secret cloud_import_dropbox_app_secret assistant_api_key \
-  admin_auth_secret_previous data_encryption_key_previous; do
+  admin_auth_secret_previous data_encryption_key_previous storage_credentials_key_previous \
+  export_encryption_key_previous log_offsite_secret_key; do
   [ -f ".secrets/$name" ] || secret "$name" ""
 done
 # 1.9.1 (M5/F-03): eigener Datenschlüssel (Fernet) und Schlüssel der Kamera-Kürzel, einmal zufällig
 [ -s .secrets/data_encryption_key ] || secret data_encryption_key "$(openssl rand 32 | openssl base64 -A | tr '+/' '-_')"
 [ -s .secrets/camera_serial_key ] || secret camera_serial_key "$(openssl rand -hex 32)"
+# 1.20 (TM-06): Signaturschlüssel der Offsite-Kopie (ohne Ziel ungenutzt)
+[ -s .secrets/log_signing_key ] || secret log_signing_key "$(openssl rand -hex 32)"
 # 1.13 (RUNBOOK §38): Signatur der Client-Adresse aus dem SSR (Backend und Frontend)
 [ -s .secrets/client_ip_signing_secret ] || secret client_ip_signing_secret "$(openssl rand -hex 32)"
 

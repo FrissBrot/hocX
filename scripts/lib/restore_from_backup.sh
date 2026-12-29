@@ -28,6 +28,37 @@ restore_marker_file() {
   printf '%s/.releases/restore-in-progress' "$PROJECT_DIR"
 }
 
+# Wiederherstellungsdauer (1.20, Register H-01): Beginn des ersten Laufs (auch über Fortsetzungen
+# hinweg), am Ende als Notfallübung «new_server» gespeichert (Admin-Konsole › Backups).
+restore_started_file() {
+  printf '%s/.releases/restore-started-at' "$PROJECT_DIR"
+}
+
+restore_mark_start() {
+  local file
+  file="$(restore_started_file)"
+  # Nur eine vorgemerkte Fortsetzung behält den Beginn; ein neuer Lauf (ohne Vormerkung) beginnt neu,
+  # auch wenn ein abgebrochener Lauf die Datei liegen liess (Security-Review 1.20)
+  if [ -s "$file" ] && [ -f "$(restore_marker_file)" ]; then
+    return 0
+  fi
+  date -u +%Y-%m-%dT%H:%M:%S+00:00 > "$file"
+}
+
+# Dauer messen und festhalten; ein Fehler hier bricht nichts ab (nur Hinweis zum Nachtragen).
+restore_record_duration() {
+  local file started
+  file="$(restore_started_file)"
+  started="$(cat "$file" 2> /dev/null || true)"
+  [[ "$started" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}\+00:00$ ]] || return 0
+  if "${DC[@]}" run --rm --no-deps -T --entrypoint python backup-worker -m app.backup.cli record-drill \
+      --scenario new_server --started "$started" --archive "${RESTORE_ARCHIVE:-}" --source deploy_restore >&2; then
+    rm -f "$file"
+  else
+    restore_say "    Hinweis: Dauer nicht gespeichert - von Hand nachtragen: ... -m app.backup.cli record-drill --scenario new_server --started $started"
+  fi
+}
+
 # Eingabe einmal öffnen und fortlaufend lesen (Terminal oder in Tests eine Datei mit Antworten).
 restore_read() {
   local variable="$1" secret="${2:-false}" line=""
@@ -574,6 +605,7 @@ restore_run() {
 
 restore_finish() {
   rm -f "$(restore_marker_file)"
+  restore_record_duration
   cat >&2 <<EOF
 
 ==> [$ENVIRONMENT] Wiederherstellung abgeschlossen. Jetzt:

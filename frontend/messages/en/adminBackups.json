@@ -875,5 +875,33 @@
     "probeOk": "Last connection check succeeded.",
     "probeFailed": "Last connection check failed.",
     "setupHint": "Additional targets are set up by the operator on the server (deploy.sh --add-backup-target). They cannot be created or redirected in the admin portal; hocX alerts all owners about every change."
+  },
+  "recoveryTime": {
+    "title": "Recovery time",
+    "target": "Target: rebuild on a new server within {duration}; disaster recovery drill every {days, number} days.",
+    "state": {
+      "ok": "within target",
+      "no_drill": "not practised",
+      "drill_overdue": "drill due",
+      "over_target": "above target"
+    },
+    "rows": {
+      "drill": "Last disaster recovery drill",
+      "restoreTest": "Last restore test",
+      "fullRestore": "Last full restore",
+      "tenantCopy": "Last restore as a copy",
+      "estimate": "Estimated rebuild"
+    },
+    "measured": "{duration} ({time})",
+    "notMeasured": "not measured yet",
+    "failed": "failed",
+    "estimate": "about {duration} (estimate from the last complete restore test)",
+    "noEstimate": "no estimate (requires a restore test covering all files)",
+    "hint": {
+      "ok": "The last disaster recovery drill was within the target.",
+      "no_drill": "No disaster recovery drill measured yet. A restore on a new server with deploy.sh --restore-from-backup measures the duration itself (RUNBOOK «Wiederherstellungsziele»).",
+      "drill_overdue": "The last disaster recovery drill is older than planned – schedule the next drill.",
+      "over_target": "Drill or estimate is above the target – review the procedure or set a new target."
+    }
   }
 }

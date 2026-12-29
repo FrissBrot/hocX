@@ -29,6 +29,7 @@ def get_store() -> ObjectStore:
         service="abgabebox",
         connect=engine.connect,
         credentials_key=lambda: settings.storage_credentials_key,
+        previous_credentials_key=lambda: settings.storage_credentials_key_previous,
     )
 
 

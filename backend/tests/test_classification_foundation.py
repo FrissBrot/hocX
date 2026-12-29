@@ -50,7 +50,7 @@ PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.m
 LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read", "billing.manage"}, "reader": {"projects.read"},
               "president": {"billing.manage"}}  # 2030_kassier_reader_rights, 2390_project_billing (billing.manage)
 
-# 3060_expense_claim (1.20 K13): Auslagen einreichen für alle Standardrollen, freigeben für die Kasse
+# 3070_expense_claim (1.20 K13): Auslagen einreichen für alle Standardrollen, freigeben für die Kasse
 for _role, _keys in {"president": {"expenses.submit"}, "writer": {"expenses.submit"}, "kassier": {"expenses.submit", "expenses.decide"},
                      "reader": {"expenses.submit"}}.items():
     LATER_2030[_role] = LATER_2030.get(_role, set()) | _keys

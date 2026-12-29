@@ -43,6 +43,7 @@ from app.schemas.backup_admin import (
     BackupSettingsRead,
     BackupSettingsUpdate,
     BackupStatusRead,
+    RecoveryTimeRead,
     BackupTargetRead,
     BackupTenantRead,
     RepositoryStatusRead,
@@ -400,7 +401,19 @@ def status(db: Session) -> BackupStatusRead:
         last_restore_test_at=tested.restore_tested_at if tested else None, last_restore_test_archive=tested.archive_name if tested else None,
         current_job=job_read(db, current) if current else None, current_restore=restore_read(db, restore, with_events=False) if restore else None,
         worker_heartbeat_at=heartbeat, worker_alive=heartbeat is not None and now - heartbeat < WORKER_STALE, targets=targets,
+        recovery_time=_recovery_time(db, now),
     )
+
+
+def _recovery_time(db: Session, now: datetime) -> RecoveryTimeRead:
+    """Gemessene Wiederherstellungsdauern und Notfallübung (H-01); nur Zeitpunkte und Dauern."""
+    from app.services import recovery_time_service
+
+    data = recovery_time_service.summary(db, now)
+    for key in ("last_restore_test", "last_full_restore", "last_tenant_copy", "last_drill"):
+        if data.get(key):
+            data[key] = {k: v for k, v in data[key].items() if k not in ("bytes", "all_objects")}
+    return RecoveryTimeRead.model_validate(data)
 
 
 # --- Aufträge ---------------------------------------------------------------------------------
