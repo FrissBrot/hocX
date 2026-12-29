@@ -1428,6 +1428,7 @@ class ProtocolService:
                 Protocol.template_id == template_id,
                 Protocol.id == latest_protocol_id,
                 ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz: keine eigenen Einträge
+                ProtocolTodo.pending_delete.is_(False),  # zur Löschung vorgemerkt = schon gelöscht
             )
             .order_by(Protocol.protocol_date.desc(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         )
@@ -1632,6 +1633,8 @@ class ProtocolService:
                 ProtocolElementBlock.sort_index == block_sort_index,
                 Protocol.id == latest_protocol_id,
                 ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz: keine eigenen Einträge
+                # Mit «Änderungen nachverfolgen» zur Löschung vorgemerkt: gilt schon als gelöscht
+                ProtocolTodo.pending_delete.is_(False),
             )
             .order_by(Protocol.protocol_date.desc(), Protocol.id.desc(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         )
@@ -2039,6 +2042,7 @@ class ProtocolService:
             query = select(ProtocolTodo).where(
                 ProtocolTodo.protocol_element_block_id == source_block.id,
                 ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz kommen mit der Eltern-Pendenz
+                ProtocolTodo.pending_delete.is_(False),  # zur Löschung vorgemerkt = schon gelöscht
             )
             if closed_status_ids:
                 query = query.where(ProtocolTodo.todo_status_id.not_in(closed_status_ids))
