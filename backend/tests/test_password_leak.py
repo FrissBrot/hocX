@@ -20,12 +20,13 @@ from app.core.config import settings
 from app.core.password_policy import ensure_password_acceptable, evaluate_password
 
 
-def _strong_password() -> str:
+def _strong_password(*personal: str) -> str:
     # Zur Laufzeit erzeugt (SECURITY-RULES 5.1); so lange neu, bis die Stärkeregel erfüllt ist
-    # (eine zufällige Folge wie «12345» oder «aaa» gälte als leicht zu erraten)
+    # (eine zufällige Folge wie «12345» oder «aaa» gälte als leicht zu erraten). ``personal``: Name/E-Mail
+    # des Kontos - die Regel prüft auch deren Teile, über Leetspeak (7e57 → «test») traf das sonst zufällig
     while True:
         candidate = "Wald-" + secrets.token_hex(6) + "-Fluss!"
-        if evaluate_password(candidate).acceptable:
+        if evaluate_password(candidate, personal=personal).acceptable:
             return candidate
 
 
@@ -254,12 +255,13 @@ def test_admin_account_password_is_checked(hibp, db):
     from app.schemas.admin import PlatformAdminCreate
     from app.services.admin_user_service import PlatformAdminService
 
-    password = _strong_password()
+    email = f"leak-{secrets.token_hex(3)}@example.com"
+    password = _strong_password(email, "Leak Test")
     prefix, suffix = _split(password)
     hibp.ranges[prefix] = _range_body({suffix: 9})
     with pytest.raises(HTTPException) as exc:
         PlatformAdminService().create_admin(
-            db, PlatformAdminCreate(email=f"leak-{secrets.token_hex(3)}@example.com", display_name="Leak Test", password=password, role="owner"),
+            db, PlatformAdminCreate(email=email, display_name="Leak Test", password=password, role="owner"),
         )
     assert exc.value.detail["code"] == "password_leaked"
 
