@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1403 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 982
+- Routen gesamt: 1417 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 996
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 56
+- Routen, die Dateiinhalt ausliefern: 57
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -73,6 +73,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finance_receipts.get_receipt_thumbnail | finances.read |
 | `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
 | `POST /api/participants/export` | participants.export_participants | participants.export |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/personal-data` | partner_crm.export_contact_data | participants.export, partners.read · Feature business_partners (lesen) |
 | `POST /api/partners/{partner_id}/personal-data` | business_partners.export_business_partner_data | participants.export, partners.read · Feature business_partners (lesen) |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
@@ -916,14 +917,28 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/participants/{participant_id}/templates` | participants.manage |
 | `GET /api/partners` | partners.read · Feature business_partners (lesen) |
 | `POST /api/partners` | partners.manage · Feature business_partners |
+| `GET /api/partners/invoice-suggestions` | finances.read, partners.manage · Feature business_partners, invoicing (lesen) |
+| `POST /api/partners/invoice-suggestions/adopt` | finances.read, partners.manage · Feature business_partners, invoicing (lesen) |
+| `POST /api/partners/invoice-suggestions/dismiss` | finances.read, partners.manage · Feature business_partners, invoicing (lesen) |
+| `POST /api/partners/similar` | partners.manage, partners.read · Feature business_partners (lesen) |
 | `DELETE /api/partners/{partner_id}` | partners.manage · Feature business_partners |
 | `GET /api/partners/{partner_id}` | partners.read · Feature business_partners (lesen) |
 | `PUT /api/partners/{partner_id}` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/anonymize` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/archive` | partners.manage · Feature business_partners |
+| `GET /api/partners/{partner_id}/contacts` | partners.read · Feature business_partners (lesen) |
+| `POST /api/partners/{partner_id}/contacts` | partners.manage · Feature business_partners |
+| `PUT /api/partners/{partner_id}/contacts/{contact_id}` | partners.manage · Feature business_partners |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/anonymize` | partners.manage · Feature business_partners |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/archive` | partners.manage · Feature business_partners |
+| `POST /api/partners/{partner_id}/contacts/{contact_id}/personal-data` | participants.export, partners.read · Feature business_partners (lesen) |
+| `GET /api/partners/{partner_id}/notes` | partners.read · Feature business_partners (lesen) |
+| `POST /api/partners/{partner_id}/notes` | partners.manage · Feature business_partners |
+| `DELETE /api/partners/{partner_id}/notes/{note_id}` | partners.manage · Feature business_partners |
 | `POST /api/partners/{partner_id}/personal-data` | participants.export, partners.read · Feature business_partners (lesen) |
 | `POST /api/partners/{partner_id}/restore` | partners.manage · Feature business_partners |
 | `PUT /api/partners/{partner_id}/roles` | partners.manage · Feature business_partners |
+| `GET /api/partners/{partner_id}/summary` | partners.read · Feature business_partners (lesen) |
 | `GET /api/people-block-options` | meetings.edit |
 | `POST /api/photo-places/assign` | photos.manage |
 | `GET /api/place-changes` | photos.manage |
