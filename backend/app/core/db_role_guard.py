@@ -129,7 +129,7 @@ def validate_startup(engine=None) -> None:
             if admin_problems or admin_role != "hocx_platform_admin":
                 message = (f"The admin console database role '{admin_role}' must be hocx_platform_admin without "
                            f"{' and '.join(admin_problems) or 'other privileges'} (PLATFORM_ADMIN_DATABASE_URL).")
-                if settings.is_production:
+                if settings.is_production or is_release_stack():
                     _fatal(message)
                 logger.warning(message)
     with engine.connect() as connection:

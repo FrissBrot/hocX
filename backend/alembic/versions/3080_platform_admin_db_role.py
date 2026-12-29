@@ -15,8 +15,11 @@ Passwort-Hash), ihre Rollen und die Vier-Augen-Anträge. Neu:
   hält beides gleich.
 - ``hocx_app`` verliert auf den Admin-Tabellen das Schreiben: ``platform_admin`` nur noch lesen (ohne
   ``password_hash``) und ``breach_check_due_at`` setzen (Nachtjob), ``platform_admin_role_assignment`` nur
-  lesen (Alarm-Empfänger), ``platform_admin_approval`` lesen und nur ``status`` ändern (Ablauf-Job;
-  eine gültige Freigabe kann die App-Rolle so nicht erzeugen, die CHECKs verlangen Entscheid und Fenster).
+  lesen (Alarm-Empfänger), ``platform_admin_approval`` lesen und nur ``status`` auf «abgelaufen» setzen
+  (Ablauf-Job; Trigger ``hocx_approval_app_guard``); Passkeys der Admins in ``user_mfa_factor`` weder
+  anlegen noch ändern noch löschen (Trigger ``hocx_admin_factor_guard``).
+- Der Schutz der Vorfall-Zeitstempel (0370) gilt auch für die Admin-Rolle; jede Rollen-Abfrage in einem
+  Funktionsrumpf, die ``hocx_app`` nennt, nennt auch sie (Test).
 
 Ehrliche Grenze: beide Passwörter liegen im selben Backend-Prozess. Geschützt wird gegen SQL- und
 Logikfehler in Mandanten-Routen, nicht gegen die Übernahme des ganzen Backend-Containers.
@@ -28,7 +31,11 @@ Create Date: 2026-12-29
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import os
+import secrets
 
 import sqlalchemy as sa
 from alembic import op
@@ -87,6 +94,72 @@ def _read_password() -> str | None:
         with open(password_file, encoding="utf-8") as secret_file:
             password = secret_file.read().rstrip("\r\n")
     return password or None
+
+
+def _scram_verifier(password: str, iterations: int = 4096) -> str:
+    """SCRAM-SHA-256-Verifier (wie app/db_role_passwords.py): das Passwort geht nie im Klartext an den
+    Server (log_statement, Fehlermeldungen). Eigenständige Kopie: Revisionen importieren keine App-Module."""
+    salt = secrets.token_bytes(16)
+    salted = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    client_key = hmac.new(salted, b"Client Key", hashlib.sha256).digest()
+    stored_key = hashlib.sha256(client_key).digest()
+    server_key = hmac.new(salted, b"Server Key", hashlib.sha256).digest()
+    b64 = lambda raw: base64.b64encode(raw).decode("ascii")  # noqa: E731
+    return f"SCRAM-SHA-256${iterations}:{b64(salt)}${b64(stored_key)}:{b64(server_key)}"
+
+
+# Vorfall-Zeitstempel (0370): der Schutz galt nur für hocx_app - die Konsole arbeitet jetzt unter ROLE
+INCIDENT_GUARD = """
+CREATE OR REPLACE FUNCTION public.hocx_security_incident_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path TO 'pg_catalog', 'public' AS $function$
+BEGIN
+    IF current_user NOT IN ({roles}) THEN
+        RETURN NEW;
+    END IF;
+    NEW.first_seen_at := OLD.first_seen_at;
+    NEW.updated_at := GREATEST(NEW.updated_at, OLD.updated_at);
+    NEW.last_triggered_at := GREATEST(NEW.last_triggered_at, OLD.last_triggered_at);
+    IF NEW.privacy_breach IS DISTINCT FROM OLD.privacy_breach THEN
+        NEW.updated_at := GREATEST(now(), OLD.updated_at);
+    END IF;
+    IF OLD.privacy_breach_marked_at IS NOT NULL AND NEW.privacy_breach_marked_at IS NOT NULL THEN
+        NEW.privacy_breach_marked_at := GREATEST(NEW.privacy_breach_marked_at, OLD.privacy_breach_marked_at);
+    END IF;
+    RETURN NEW;
+END
+$function$
+"""  # sql-ok: feste Rollennamen
+
+# Passkeys der Plattform-Admins liegen in user_mfa_factor (platform_admin_id): hocx_app legt sie weder an,
+# noch ändert oder löscht sie (Security-Review RB4) - nur die Konsole unter ROLE.
+ADMIN_FACTOR_GUARD = f"""
+CREATE OR REPLACE FUNCTION public.hocx_admin_factor_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path TO 'pg_catalog', 'public' AS $function$
+BEGIN
+    IF current_user = '{APP_ROLE}' AND (
+        (TG_OP <> 'DELETE' AND NEW.platform_admin_id IS NOT NULL)
+        OR (TG_OP <> 'INSERT' AND OLD.platform_admin_id IS NOT NULL)
+    ) THEN
+        RAISE EXCEPTION 'passkeys of platform admins are managed by the admin console only' USING ERRCODE = '42501';
+    END IF;
+    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+END
+$function$
+"""  # sql-ok: feste Rollennamen
+
+# Vier-Augen-Anträge: hocx_app (Ablauf-Job) darf nur offene oder freigegebene Anträge ablaufen lassen -
+# nie einen ausgeführten/abgelaufenen wieder gültig machen (Security-Review RB4)
+APPROVAL_GUARD = f"""
+CREATE OR REPLACE FUNCTION public.hocx_approval_app_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path TO 'pg_catalog', 'public' AS $function$
+BEGIN
+    IF current_user = '{APP_ROLE}' AND NOT (NEW.status = 'expired' AND OLD.status IN ('pending', 'approved')) THEN
+        RAISE EXCEPTION 'approval status change not permitted for %', current_user USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+END
+$function$
+"""  # sql-ok: feste Rollennamen
 
 
 COPY_PRIVILEGES = f"""
@@ -189,8 +262,9 @@ def upgrade() -> None:
     )
     op.execute(f"ALTER ROLE {ROLE} SET idle_in_transaction_session_timeout = '15min'")  # sql-ok: fester Rollenname
     if password:
-        escaped = password.replace("'", "''")
-        op.execute(f"ALTER ROLE {ROLE} LOGIN PASSWORD '{escaped}'")  # sql-ok: fester Rollenname, Passwort maskiert
+        # SCRAM-Verifier statt Klartext; app.db_role_passwords gleicht ihn bei jedem Deploy ab
+        # exec_driver_sql: «:» im Verifier wäre für text() ein Platzhalter
+        op.get_bind().exec_driver_sql(f"ALTER ROLE {ROLE} LOGIN PASSWORD '{_scram_verifier(password)}'")  # sql-ok: fester Rollenname, Verifier ohne Anführungszeichen
     db_name = op.get_bind().execute(sa.text("SELECT current_database()")).scalar()
     op.execute(f'GRANT CONNECT ON DATABASE "{db_name}" TO {ROLE}')  # sql-ok: Datenbankname aus current_database()
     op.execute(f"GRANT USAGE ON SCHEMA public TO {ROLE}")  # sql-ok: fester Rollenname
@@ -198,6 +272,19 @@ def upgrade() -> None:
     op.execute(DEFAULT_PRIVILEGES)
     op.execute(_policy_roles(add=True))
     op.execute(_rls_function(SYSTEM_ROLES, TENANT_ROLES))
+    op.execute(INCIDENT_GUARD.format(roles=_role_list((APP_ROLE, ROLE))))
+    op.execute(ADMIN_FACTOR_GUARD)
+    op.execute("REVOKE ALL ON FUNCTION public.hocx_admin_factor_guard() FROM PUBLIC")
+    op.execute(
+        "CREATE TRIGGER trg_user_mfa_factor_admin_guard BEFORE INSERT OR UPDATE OR DELETE ON public.user_mfa_factor "
+        "FOR EACH ROW EXECUTE FUNCTION public.hocx_admin_factor_guard()"
+    )
+    op.execute(APPROVAL_GUARD)
+    op.execute("REVOKE ALL ON FUNCTION public.hocx_approval_app_guard() FROM PUBLIC")
+    op.execute(
+        "CREATE TRIGGER trg_platform_admin_approval_app_guard BEFORE UPDATE ON public.platform_admin_approval "
+        "FOR EACH ROW EXECUTE FUNCTION public.hocx_approval_app_guard()"
+    )
     # Admin-Tabellen: volle Rechte nur für die Admin-Rolle, hocx_app eng
     op.execute(
         f"""
@@ -235,6 +322,11 @@ def downgrade() -> None:
         $$;
         """  # sql-ok: feste Namen
     )
+    op.execute("DROP TRIGGER IF EXISTS trg_platform_admin_approval_app_guard ON public.platform_admin_approval")
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_approval_app_guard()")
+    op.execute("DROP TRIGGER IF EXISTS trg_user_mfa_factor_admin_guard ON public.user_mfa_factor")
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_admin_factor_guard()")
+    op.execute(INCIDENT_GUARD.format(roles=_role_list((APP_ROLE,))))
     op.execute(_rls_function(OLD_SYSTEM_ROLES, OLD_TENANT_ROLES))
     op.execute(_policy_roles(add=False))
     op.execute(

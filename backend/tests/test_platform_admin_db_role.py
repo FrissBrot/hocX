@@ -37,12 +37,14 @@ def as_role(db, role: str):
 
 
 def _denied(db, statement: str, params: dict | None = None) -> None:
-    with pytest.raises(DBAPIError):
+    """Abgelehnt wegen fehlender Rechte (SQLSTATE 42501), nicht aus anderem Grund."""
+    with pytest.raises(DBAPIError) as caught:
         nested = db.begin_nested()
         try:
             db.execute(text(statement), params or {})
         finally:
             nested.rollback()
+    assert getattr(caught.value.orig, "sqlstate", None) == "42501", caught.value
 
 
 def _allowed(db, statement: str, params: dict | None = None):
@@ -166,3 +168,57 @@ def test_admin_paths_use_the_admin_pool():
     finally:
         db_module.AdminSessionLocal, db_module.SessionLocal = original_admin, original_app
     assert sessions == ["admin", "app"]
+
+
+# ── Security-Review RB4 ─────────────────────────────────────────────────────────────────
+
+
+def test_app_role_cannot_touch_admin_passkeys(db):
+    admin_id = db.execute(text(
+        "INSERT INTO platform_admin (email, password_hash, display_name, role) VALUES (:e, 'x', 'A10', 'owner') RETURNING id"),
+        {"e": f"a10m-{uuid.uuid4().hex[:6]}@example.com"}).scalar_one()
+    factor_id = db.execute(text(
+        "INSERT INTO user_mfa_factor (platform_admin_id, factor_type, label, webauthn_credential_id) VALUES (:a, 'webauthn', 'K', :c) RETURNING id"),
+        {"a": admin_id, "c": uuid.uuid4().hex}).scalar_one()
+    with as_role(db, APP):
+        db.execute(text("SELECT set_config('app.rls_system', 'test', true)"))
+        _denied(db, "INSERT INTO user_mfa_factor (platform_admin_id, factor_type, label, webauthn_credential_id) "
+                    "VALUES (:a, 'webauthn', 'X', :c)", {"a": admin_id, "c": uuid.uuid4().hex})
+        _denied(db, "UPDATE user_mfa_factor SET locked_at = NULL WHERE id = :id", {"id": factor_id})
+        _denied(db, "DELETE FROM user_mfa_factor WHERE id = :id", {"id": factor_id})
+    with as_role(db, ROLE):
+        db.execute(text("SELECT set_config('app.rls_system', 'test', true)"))
+        _allowed(db, "UPDATE user_mfa_factor SET label = 'neu' WHERE id = :id", {"id": factor_id})
+
+
+def test_app_role_can_only_expire_approvals(db):
+    admin_id = db.execute(text(
+        "INSERT INTO platform_admin (email, password_hash, display_name, role) VALUES (:e, 'x', 'A10', 'owner') RETURNING id"),
+        {"e": f"a10e-{uuid.uuid4().hex[:6]}@example.com"}).scalar_one()
+    row_id = db.execute(text(
+        "INSERT INTO platform_admin_approval (code, group_code, route_key, binding, requested_by_admin_id, expires_at, status, "
+        "decided_via, decided_at, approved_until, executed_at) VALUES ('EXECUTE2', 'tenant_delete', 'x', 'x', :a, now() + interval '1 day', "
+        "'executed', 'cli', now(), now() + interval '1 hour', now()) RETURNING id"), {"a": admin_id}).scalar_one()
+    with as_role(db, APP):
+        _denied(db, "UPDATE platform_admin_approval SET status = 'approved' WHERE id = :id", {"id": row_id})
+        _denied(db, "UPDATE platform_admin_approval SET status = 'expired' WHERE id = :id", {"id": row_id})
+
+
+def test_role_checks_in_function_bodies_name_the_admin_role_too(db):
+    """Rollen-Abfragen wie 0370 (Vorfall-Zeitstempel) gelten sonst nicht für die Konsole."""
+    intended = {"hocx_admin_factor_guard", "hocx_approval_app_guard"}  # sperren bewusst nur hocx_app
+    missing = db.execute(text(
+        "SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public' "
+        "WHERE p.prosrc LIKE '%hocx_app%' AND p.prosrc NOT LIKE '%hocx_platform_admin%'")).scalars().all()
+    assert set(missing) - intended == set()
+
+
+def test_platform_admin_tables_are_not_writable_for_the_app_role(db):
+    """Inventar: jede Tabelle der Admin-Konsole (platform_admin*) schreibt nur die Admin-Rolle; Ausnahmen
+    sind einzelne Spalten für Jobs (breach_check_due_at, status)."""
+    rows = db.execute(text(
+        "SELECT c.relname, p.priv FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public' "
+        "CROSS JOIN unnest(ARRAY['INSERT', 'UPDATE', 'DELETE']) AS p(priv) "
+        "WHERE c.relkind = 'r' AND c.relname LIKE 'platform\\_admin%' AND has_table_privilege(:app, c.oid, p.priv)"),
+        {"app": APP}).all()
+    assert rows == []

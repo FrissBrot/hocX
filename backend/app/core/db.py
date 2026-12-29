@@ -57,7 +57,9 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, futu
 # Owner-URL mit Warnung - Tests/CI laufen ohnehin mit der Owner-URL.
 ADMIN_PATH_PREFIX = "/api/admin"
 _admin_url = settings.platform_admin_database_url.strip()
-if not _admin_url and settings.app_database_url.strip():
+# Owner-Rückfall nur in der Entwicklung (Security-Review RB4): sonst bliebe die Konsole bei hocx_app
+# (Schreiben auf Admin-Konten scheitert sichtbar) statt still mit Superuser-Rechten zu laufen.
+if not _admin_url and settings.app_database_url.strip() and settings.environment.strip().lower() == "development":
     logging.getLogger(__name__).warning(
         "PLATFORM_ADMIN_DATABASE_URL fehlt: die Plattform-Konsole nutzt die Owner-URL (nur ausserhalb der Produktion). "
         "scripts/deploy.sh bzw. .env ergänzen (Migration 3080)."

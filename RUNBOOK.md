@@ -290,7 +290,7 @@ $DC run --rm --no-deps migrate                 # = alembic upgrade head
 
 `verify_release.sh` liest den Stand ohne Owner-URL direkt aus `alembic_version` (psql im
 `db`-Container) und vergleicht mit `alembic heads` aus dem Backend-Image. Die CLIs im Backend
-(`maintenance_cli`, `admin_cli`, `seed_test_tenant.py`) laufen wie bisher als `hocx_app`.
+(`maintenance_cli`, `seed_test_tenant.py`) laufen wie bisher als `hocx_app`, `admin_cli` seit 1.20 als `hocx_platform_admin` (eigene Rolle der Plattform-Konsole).
 
 Ein Backend-Image **vor 1.9.1** kennt die Prozessart `migrate` nicht und verlangt
 `AUTH_SECRET`/`ADMIN_AUTH_SECRET`. `deploy.sh` reicht dafür je Lauf Wegwerfwerte durch (keine
@@ -1682,8 +1682,9 @@ Mandanten-API bleibt bei `hocx_app`. `hocx_app` darf Admin-Konten nur lesen (ohn
 nur lesen und bei Vier-Augen-Anträgen nur den Status ändern. Beim Update erzeugt `deploy.sh`
 (`env_migrate.sh`) `PLATFORM_ADMIN_DB_PASSWORD` und `PLATFORM_ADMIN_DATABASE_URL` selbst und gleicht das
 Rollenpasswort ab - kein Schritt von Hand. In der Produktion startet das Backend ohne die URL nicht;
-ausserhalb nutzt die Konsole mit Warnung die Owner-URL (Quellcode-Instanz mit älterer `.env`: Werte
-ergänzen). Grenze: beide Passwörter liegen im selben Backend-Prozess.
+nur in der Entwicklung (`HOCX_ENVIRONMENT=development`) nutzt die Konsole ohne sie mit Warnung die Owner-URL,
+sonst bleibt sie bei `hocx_app` und Änderungen an Admin-Konten scheitern (Quellcode-Instanz mit älterer
+`.env`: beide Werte ergänzen). Grenze: beide Passwörter liegen im selben Backend-Prozess.
 
 ### Vier-Augen-Prinzip (1.20, RBAC Phase 1)
 
