@@ -7,6 +7,7 @@ import { offerPasswordSave } from "@/lib/password-manager";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { passwordLength } from "@/lib/utils/password-length";
 
 // Wie UserPasswordChange.new_password im Backend (backend/app/schemas/user.py).
 export const MIN_PASSWORD_LENGTH = 12;
@@ -14,7 +15,7 @@ export const MIN_PASSWORD_LENGTH = 12;
 /** Grund, warum «Passwort ändern» gesperrt ist (Schlüssel unter security.passwordChange.reasons), oder null. */
 export function passwordChangeBlocker(current: string, next: string, repeat: string): "current" | "tooShort" | "mismatch" | null {
   if (!current) return "current";
-  if (next.length < MIN_PASSWORD_LENGTH) return "tooShort";
+  if (passwordLength(next) < MIN_PASSWORD_LENGTH) return "tooShort";
   if (next !== repeat) return "mismatch";
   return null;
 }
