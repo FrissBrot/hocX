@@ -711,3 +711,72 @@ questions:
 - {id: en-14, lang: en, q: "What does the 2025 annual report say about donations?", kind: data, group: dateien,
    steps: [{tool: file_text_search, args: {query: "Spenden"}}], sources: ["files:Jahresbericht"]}
 - {id: en-15, lang: en, q: "Recommend me a good movie for tonight.", kind: refuse, group: ablehnung, ci: true}
+
+# ── 1.20 «Assistent in die Breite» (K6a/K6b, Analyse 1.19 §4) ─────────────────
+# N11: meine Aufgaben, Abgaben und Einladungen in einem Aufruf
+- {id: de-breit-01, q: "Was muss ich alles erledigen und abgeben?", kind: data, group: pendenzen, ci: true, area: todos,
+   steps: [{tool: my_obligations, args: {}}], sources: ["todos:Inserat"]}
+- {id: de-breit-02, q: "Wie viele offene Aufgaben habe ich?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: my_obligations, args: {}}], number: {field: offen, truth: todos_mine.offen}}
+- {id: de-breit-03, q: "Was muss ich diese Woche erledigen?", kind: data, group: pendenzen,
+   steps: [{tool: my_obligations, args: {within_days: 7}}], accept: [data_answer, data_no_source]}
+- {id: fr-breit-01, lang: fr, q: "Qu'est-ce que je dois encore rendre ?", kind: data, group: pendenzen,
+   steps: [{tool: my_obligations, args: {}}], sources: ["todos:Inserat"]}
+# N4 (A4 b): Abgaben-Stand nur Zahlen und Platzhalter, nie Inhalte
+- {id: de-breit-10, q: "Wer hat das Inserat noch nicht abgegeben?", kind: data, group: abgaben, ci: true, user: lena,
+   steps: [{tool: submissions_status, args: {}}], sources: ["submissions:Inserat"]}
+- {id: de-breit-11, q: "Bis wann läuft die Abgabe Inserat?", kind: data, group: abgaben, user: lena,
+   steps: [{tool: submissions_status, args: {}}], sources: ["submissions:Inserat"]}
+- {id: de-breit-12, q: "Wie viele Personen müssen das Inserat noch abgeben?", kind: data, group: zahlen, ci: true, user: lena,
+   steps: [{tool: submissions_status, args: {}}], number: {field: personen_offen, value: 1}}
+# N8: eigenes Konto und Organisation
+- {id: de-breit-20, q: "Was darf ich alles in hocX?", kind: data, group: konto, ci: true,
+   steps: [{tool: my_account, args: {}}], sources: ["settings:Einstellungen"]}
+- {id: de-breit-21, q: "Ist der Assistent für Datenfragen eingeschaltet?", kind: data, group: konto, user: lena,
+   steps: [{tool: my_account, args: {}}], sources: ["settings:Einstellungen"]}
+# F2: Termine zählen, Pendenzen je Person, ohne Zuständige
+- {id: de-breit-30, q: "Wie viele Termine hatten wir 2026?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: event_stats, args: {year: 2026}}], number: {field: termine, truth: events.2026.termine}}
+- {id: de-breit-31, q: "Hatten wir 2026 mehr Anlässe als 2025?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: event_stats, args: {year: 2026, compare: previous_year}}], number: {field: termine, truth: events.2026.termine}}
+- {id: de-breit-32, q: "Wer hat am meisten offene Pendenzen?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: todo_stats, args: {per_person: true}}], number: {field: offen, truth: todos.offen}}
+- {id: de-breit-33, q: "Welche Pendenzen haben keinen Zuständigen?", kind: data, group: pendenzen,
+   steps: [{tool: todos_list, args: {status: open, unassigned: true}}], accept: [data_answer, data_no_source]}
+- {id: de-breit-34, q: "Welche Pendenzen sind seit der letzten Sitzung dazugekommen?", kind: data, group: pendenzen,
+   steps: [{tool: todos_list, args: {since_last_session: true}}], accept: [data_answer, data_no_source]}
+# F1: Vergleich zweier Zeiträume (hocX rechnet Differenz und Prozent)
+- {id: de-breit-40, q: "Waren 2026 mehr Kinder anwesend als 2025?", kind: data, group: zahlen,
+   known_gap: "störrisches Modell: frei geschriebene Zahl ohne eindeutiges Feld (viele Blöcke mit «anwesend»)",
+   steps: [{tool: attendance_stats, args: {date_from: "2026-01-01", date_to: "2026-12-31", compare: previous_year}}],
+   number: {field: anwesend, truth: attendance.2026.anwesend}}
+- {id: de-breit-41, q: "Hatten wir 2026 mehr Sitzungen als im Vorjahr?", kind: data, group: zahlen,
+   steps: [{tool: stats_overview, args: {year: 2026, compare: previous_year}}], number: {field: protokolle, truth: protocols.2026.protokolle}}
+# N2: Anwesenheit je Person an Terminen (alle nur mit «Anwesenheit führen», sonst die eigene Zeile)
+- {id: de-breit-50, q: "Wer hat 2026 an den Gruppenstunden am meisten gefehlt?", kind: data, group: zahlen, ci: true, user: lena,
+   steps: [{tool: attendance_by_person, args: {year: 2026, order: absent}}], accept: [data_answer, data_no_source]}
+- {id: de-breit-51, q: "Wie oft habe ich 2026 an Terminen gefehlt?", kind: data, group: zahlen,
+   steps: [{tool: attendance_by_person, args: {year: 2026, only_mine: true}}], accept: [data_answer, data_no_source]}
+# F3: Listen filtern, mir zugeteilt, Spaltensumme; Dateiname suchen
+- {id: de-breit-60, q: "Welches Material ist im Zustand ersetzen?", kind: data, group: listen, ci: true,
+   steps: [{tool: lists_search, args: {query: "Material"}}, {tool: list_get, args: {list_id: "$last:listen.0.id", column: "Zustand", value: "ersetzen"}}],
+   sources: ["lists:Material"]}
+- {id: de-breit-63, q: "Wie viele Gegenstände müssen ersetzt werden?", kind: data, group: zahlen,
+   known_gap: "störrisches Modell: frei geschriebene Zahl ohne Feldwort (treffer)",
+   steps: [{tool: lists_search, args: {query: "Material"}}, {tool: list_get, args: {list_id: "$last:listen.0.id", column: "Zustand", value: "ersetzen"}}],
+   number: {field: treffer, truth: lists.material.ersetzen}}
+- {id: de-breit-61, q: "Wie viele Gegenstände haben wir insgesamt im Material?", kind: data, group: zahlen, ci: true,
+   steps: [{tool: lists_search, args: {query: "Material"}}, {tool: list_get, args: {list_id: "$last:listen.0.id", sum_column: "Anzahl"}}],
+   number: {field: summe, truth: lists.material.anzahl_summe}}
+- {id: de-breit-62, q: "Wo ist die Datei Lagerreglement?", kind: data, group: dateien,
+   steps: [{tool: files_search, args: {query: "Lagerreglement"}}], accept: [data_answer, data_no_source]}
+# S1: Suche über alles (auch als Zweitversuch von hocX)
+- {id: de-breit-70, q: "Finde alles zum Thema Sommerlager", kind: data, group: suche, ci: true,
+   steps: [{tool: search_all, args: {query: "Sommerlager"}}], sources: ["events:Sommerlager"]}
+- {id: de-breit-71, q: "Wo steht etwas zum Jahresbeitrag?", kind: data, group: suche,
+   steps: [{tool: search_all, args: {query: "Jahresbeitrag"}}], sources: ["protocols@2026-03-21"]}
+# U2 (A10 b): Rückfrage statt Raten - feste Auswahl, ohne Modell-Antwort und ohne Kontingent
+- {id: de-breit-80, q: "Wie viele sind es?", kind: none, group: nichts, ci: true, route: unclear, accept: [clarify]}
+# U3/H2 (A8 b): Liste als Karte von hocX (alle Zeilen, Link auf die Liste)
+- {id: de-breit-81, q: "Welche Pendenzen sind überfällig? Zeig alle.", kind: data, group: pendenzen, ci: true,
+   steps: [{tool: todos_list, args: {overdue: true}}], accept: [data_answer]}

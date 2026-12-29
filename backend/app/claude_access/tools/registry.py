@@ -49,7 +49,7 @@ class ToolSpec:
 
 
 # Gruppen (Plan A2 1.2/1.3); «overview» = Beschreibung der eigenen Freigabe
-TOOL_GROUPS: tuple[str, ...] = ("overview", "todos", "protocols", "events", "files", "photos", "submissions", "lists", "stats", "search", "finance", "people", "access", "projects")
+TOOL_GROUPS: tuple[str, ...] = ("overview", "todos", "protocols", "events", "files", "photos", "submissions", "lists", "stats", "search", "finance", "people", "access", "projects", "settings")
 
 TOOLS: dict[str, ToolSpec] = {}
 
@@ -99,6 +99,9 @@ def load_all() -> dict[str, ToolSpec]:
     from app.claude_access.tools import (  # noqa: F401
         events, finance, files, lists, overview, people, photos, projects, protocols, stats, submissions, todos,
     )
+
+    # 1.20: Werkzeuge, die andere zusammenfassen (eigene Aufgaben, Suche über alles), nach den Bereichs-Werkzeugen
+    from app.claude_access.tools import mine, search  # noqa: F401
 
     return TOOLS
 

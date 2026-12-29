@@ -353,7 +353,10 @@
       "files": "Searching files …",
       "lists": "Reading lists …",
       "stats": "Counting …",
-      "other": "Searching your data …"
+      "other": "Searching your data …",
+      "submissions": "Reading submission status …",
+      "settings": "Reading your account …",
+      "search": "Searching all areas …"
     },
     "toolCount": {
       "todos": "Reading todos ({count, number})",
@@ -362,7 +365,10 @@
       "files": "Searching files ({count, number})",
       "lists": "Reading lists ({count, number})",
       "stats": "Counting ({count, number})",
-      "other": "Searching your data ({count, number})"
+      "other": "Searching your data ({count, number})",
+      "submissions": "Reading submission status ({count, number})",
+      "settings": "Reading your account ({count, number})",
+      "search": "Searching all areas ({count, number})"
     }
   },
   "areas": {
@@ -372,13 +378,20 @@
     "files": "File",
     "lists": "List",
     "stats": "Statistics",
-    "projects": "Project"
+    "projects": "Project",
+    "submission_status": "Submission",
+    "account": "Settings"
   },
   "numbers": {
     "title": {
       "todo_stats": "Todos in numbers",
       "attendance_stats": "Attendance in numbers",
-      "stats_overview": "Overview in numbers"
+      "stats_overview": "Overview in numbers",
+      "event_stats": "Events in figures",
+      "attendance_by_person": "Attendance per person",
+      "my_obligations": "My tasks in figures",
+      "my_account": "Account and organisation",
+      "submissions_status": "Submissions in figures"
     },
     "stand": "As of {date}",
     "percent": "{value} %",
@@ -404,7 +417,34 @@
     "total": "Total",
     "protokolle": "Protocols",
     "quote_zugesagt_prozent": "Acceptance rate",
-    "quote_anwesend_prozent": "Attendance rate"
+    "quote_anwesend_prozent": "Attendance rate",
+    "abgesagt": "Cancelled",
+    "durchgefuehrt_oder_geplant": "Held or planned",
+    "personen": "People",
+    "abgaben": "Submissions",
+    "abgaben_offen": "Open submissions",
+    "sammelpendenzen": "Collective tasks",
+    "pendenzen": "Tasks",
+    "einladungen_offen": "Invitations without reply",
+    "elemente": "Items",
+    "eingegangen": "Received",
+    "abgeschlossen": "Closed",
+    "personen_offen": "People still open",
+    "kontingent_fragen_monat": "Questions per month",
+    "kontingent_fragen_verbleibend": "Questions remaining",
+    "speicher_belegt_mb": "Storage used (MB)",
+    "speicher_limit_mb": "Storage available (MB)",
+    "personen_mit_login": "People with login",
+    "zugangslinks_aktiv": "Active access links",
+    "ohne_zustaendige": "Without assignee",
+    "treffer": "Matches",
+    "summe": "Sum",
+    "eintraege": "Entries",
+    "compare": {
+      "vorher": "{label} before",
+      "differenz": "{label}: difference",
+      "veraenderung_prozent": "{label}: change"
+    }
   },
   "offer": {
     "title": "Ask with confidential content?",
@@ -595,5 +635,71 @@
         "action": "{count, plural, one {Delete # entry} other {Delete # entries}}"
       }
     }
-  }
+  },
+  "listCard": {
+    "title": {
+      "todos_list": "Tasks",
+      "events_list": "Events",
+      "my_obligations": "My tasks",
+      "submissions_status": "Submissions",
+      "projects_list": "Projects",
+      "search_all": "Matches in all areas",
+      "files_search": "Files",
+      "file_text_search": "Files",
+      "protocols_list": "Minutes",
+      "protocol_search": "Passages in minutes"
+    },
+    "titleOther": "List",
+    "count": "{count, plural, one {# entry} other {# entries}}",
+    "more": "{shown, number} of {total, number} shown",
+    "openAll": "Show all in hocX"
+  },
+  "myWeek": {
+    "title": "My week",
+    "range": "{from} to {to}",
+    "empty": "Nothing due for you this week.",
+    "group": {
+      "todos": "Tasks",
+      "submissions": "Submissions",
+      "invites": "Still to reply",
+      "events": "Your events"
+    },
+    "submission": "{title} ({count, number})",
+    "overdue": "overdue since {date}",
+    "free": "Compiled by hocX without an AI provider. Does not count as a question.",
+    "load": "Show my week"
+  },
+  "clarify": {
+    "label": "Do you mean …",
+    "text": "I'm not sure what this is about. Pick an area – this is free.",
+    "group": {
+      "todos": "Tasks",
+      "events": "Events",
+      "protocols": "Minutes",
+      "files": "Files",
+      "lists": "Lists",
+      "help": "Using hocX"
+    }
+  },
+  "followUps": {
+    "label": "Ask next",
+    "code": {
+      "only_mine": "Only mine",
+      "overdue": "Which are overdue?",
+      "list_overdue": "Which tasks are overdue?",
+      "per_person": "Who has the most open tasks?",
+      "next_two_weeks": "What's on in the next 2 weeks?",
+      "only_mine_events": "Which events am I part of?",
+      "who_attends": "Who has accepted?",
+      "this_week": "What do I need to do this week?",
+      "open_invites": "Where do I still need to reply?",
+      "compare_last_year": "And compared to last year?",
+      "who_missing": "Who hasn't submitted yet?",
+      "summarize_last": "Summarise the last meeting.",
+      "related_todos": "Which tasks relate to this?",
+      "which_lists": "Which lists are there?",
+      "project_open": "What is still open in the project?"
+    }
+  },
+  "personOpen": "Open {name}"
 }

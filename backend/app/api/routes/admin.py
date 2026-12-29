@@ -2086,10 +2086,21 @@ def create_admin(
     audit.log(
         db, action="admin.admin_created", actor_email=current_admin.email,
         entity_type="platform_admin", entity_id=public_id_service.resolve_internal_id(db, PlatformAdmin, result.id),
-        details={"email": payload.email},
+        details={"email": payload.email, "role": result.role},
     )
     admin_action_alert.alert(db, "admin_created", actor=current_admin, target_admin=payload.display_name, role=payload.role)
     return result
+
+
+def _admin_update_details(previous, admin: PlatformAdminRead, *, password_changed: bool, is_active: bool | None) -> dict:
+    """Audit-Detail einer Admin-Änderung mit Vorher/Nachher von Rolle und Status (RBAC Phase 1, Befund B-6):
+    «wer hatte wann welche Rolle» bleibt aus dem Audit-Log beantwortbar. Keine Passwörter, keine E-Mail."""
+    details: dict = {"password_changed": password_changed, "is_active": is_active}
+    if previous is not None and previous.role != admin.role:
+        details["role_from"], details["role_to"] = previous.role, admin.role
+    if previous is not None and previous.is_active != admin.is_active:
+        details["active_from"], details["active_to"] = previous.is_active, admin.is_active
+    return details
 
 
 @router.patch("/admins/{admin_id}", dependencies=[Depends(require_step_up("admin-manage"))], response_model=PlatformAdminRead)
@@ -2109,7 +2120,7 @@ def update_admin(
     audit.log(
         db, action="admin.admin_updated", actor_email=current_admin.email,
         entity_type="platform_admin", entity_id=internal_admin_id,
-        details={"password_changed": bool(payload.password), "is_active": payload.is_active},
+        details=_admin_update_details(previous, admin, password_changed=bool(payload.password), is_active=payload.is_active),
     )
     # Admin-Alarm je geänderter sensibler Angabe (Anzeigename allein meldet nichts)
     if previous is not None and admin.role != previous.role:

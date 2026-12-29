@@ -105,7 +105,8 @@
         "data_off": "Data question not enabled",
         "data_unfinished": "Data question not finished",
         "cancelled": "Cancelled",
-        "error": "Error"
+        "error": "Error",
+        "clarify": "Clarifying question"
       },
       "areas": "Page area when asking (all organisations)",
       "area": "Area",
@@ -134,6 +135,21 @@
         "incomplete": "Incomplete",
         "nothing_found": "Nothing found",
         "slow": "Too slow"
+      },
+      "quality": "Key figures (30 days)",
+      "qualityMetric": "Figure",
+      "qualityValue": "Value",
+      "qualityWarn": "above threshold",
+      "topics": "Questions per topic (30 days)",
+      "topic": "Topic",
+      "qualityKey": {
+        "dataQuestions": "Data questions",
+        "noSourcePercent": "Share «nothing found»",
+        "deepPercent": "Share «more thorough»",
+        "creditsPerAnswer": "Questions per answer",
+        "avgMs": "Average duration (ms)",
+        "clarify": "Clarifying questions",
+        "myWeek": "«My week» requested"
       }
     },
     "budget": {

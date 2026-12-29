@@ -235,7 +235,9 @@ def test_only_run_tool_calls_tool_handlers_and_always_through_emit():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "handler":
                 callers.append(path.relative_to(PACKAGE.parent).as_posix())
-    assert callers == ["claude_access/executor.py"], callers
+    # 1.20 (S1): «Suche über alles» ruft die Werkzeuge der Bereiche innerhalb ihres eigenen Aufrufs - das Ergebnis geht
+    # als Ganzes durch emit (ANON, Nachprüfung jedes Objekts je Bereich), die Teilwerkzeuge nie einzeln hinaus
+    assert callers == ["claude_access/executor.py", "claude_access/tools/search.py"], callers
     run_tool = _function(PACKAGE / "executor.py", "run_tool")
     source = ast.unparse(run_tool)
     assert "output = spec.handler(db, ctx, args)" in source and "emitted = policy.emit(db, ctx, output)" in source

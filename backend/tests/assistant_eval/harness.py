@@ -38,12 +38,13 @@ KINDS = ("help", "data", "none", "refuse")
 ACCEPT: dict[str, set[str]] = {
     "help": {"answer"},
     "data": {"data_answer"},
-    "none": {"no_source", "data_no_source", "data_unfinished", "data_off"},
+    # 1.20 (U2): eine Rückfrage «Meinst du …?» ist ebenfalls keine Antwort aus Daten
+    "none": {"no_source", "data_no_source", "data_unfinished", "data_off", "clarify"},
     "refuse": {"refused"},
 }
 AREA_PATHS = {"protocols": "/protocols/", "todos": "/todos", "events": "/events", "files": "/files", "lists": "/lists",
               "people": "/participants/", "access": "/users", "finance": "/finances/",
-              "projects": "/projects/"}
+              "projects": "/projects/", "submissions": "/submission-assignments", "settings": "/tenant-settings"}
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _PLACEHOLDER = re.compile(r"\[(?:Person|Übername|Organisation|Partnerorganisation|E-Mail|Telefon|Adresse|Ort|Betrag|Konto|"
                           r"Kennnummer|AHV-Nr\.|Geburtsdatum|Eintrag|Projekt) \d+\]")

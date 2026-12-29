@@ -511,7 +511,7 @@
    "anchor": "das-kann-ich",
    "page_title": "KI-Assistent",
    "heading": "Das kann ich",
-   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos, Abgaben, Projekte, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».",
+   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos oder einzelne Rechnungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».",
    "part": 0
   },
   {
@@ -646,11 +646,47 @@
    "anchor": "meine-aufgaben",
    "page_title": "KI-Assistent",
    "heading": "Meine Aufgaben und Abgaben",
-   "text": "Fragen wie «Was muss ich bis wann erledigen?», «Was muss ich noch abgeben?» oder «Welche Sponsoren muss ich\nanfragen und bis wann muss ich das Inserat abgeben?» beantwortet der Assistent aus deinen offenen Pendenzen.\nAbgabefelder erscheinen dort wie in der Pendenzenliste als eigene Pendenz je Anlass (Termin oder Listeneintrag);\nder Assistent kennt dazu den Titel der Abgabe, den Anlass und die Frist. Namen von Firmen und Sponsoren aus\nListen, für die eine Abgabe läuft, gehen wie Personennamen nur als Platzhalter an den KI-Anbieter (siehe\nDatenschutz).",
+   "text": "Fragen wie «Was muss ich bis wann erledigen?», «Was muss ich noch abgeben?» oder «Welche Sponsoren muss ich\nanfragen und bis wann muss ich das Inserat abgeben?» beantwortet der Assistent aus deinen offenen Pendenzen.\nAbgabefelder erscheinen dort wie in der Pendenzenliste als eigene Pendenz je Anlass (Termin oder Listeneintrag);\nder Assistent kennt dazu den Titel der Abgabe, den Anlass und die Frist. Namen von Firmen und Sponsoren aus\nListen, für die eine Abgabe läuft, gehen wie Personennamen nur als Platzhalter an den KI-Anbieter (siehe\nDatenschutz).\nSeit 1.20 holt der Assistent «meine Aufgaben» in einem Schritt zusammen: offene Pendenzen, Abgaben je Abgabe\nmit Frist und Anlässen, Sammelpendenzen (x von y erledigt) und Einladungen, auf die du noch nicht geantwortet\nhast (mit Anmeldeschluss). «Was muss ich diese Woche erledigen?» beschränkt das auf die nächsten sieben Tage.",
    "part": 0
   },
   {
-   "id": "assistent#vertraulich#26",
+   "id": "assistent#breite#26",
+   "page": "benutzer/assistent/",
+   "anchor": "breite",
+   "page_title": "KI-Assistent",
+   "heading": "Mehr Bereiche und Zahlen (seit 1.20)",
+   "text": "- Stand der Abgaben: Wer in der App Abgaben sehen darf, fragt «Wie viele haben die Lageranmeldung schon abgegeben?»,\n «Wer hat die Einverständniserklärung noch nicht abgegeben?» oder «Bis wann läuft die Abgabe?». Der Assistent nennt nur\n Frist und Zahlen (Elemente offen, eingegangen, abgeschlossen) und wer noch nicht abgegeben hat – nie Inhalte, Dateien\n oder Personen, die von aussen etwas eingereicht haben.\n- Mein Konto und unsere Organisation: «Was darf ich alles?», «Welche Rolle habe ich?», «Ist der Assistent für Daten\n eingeschaltet?». Mit der Berechtigung Einstellungen verwalten auch Abo, verbleibende Fragen dieses Monats, Speicher\n und Anzahl aktiver Zugangslinks – wie in den Einstellungen der App.\n- Zählen und vergleichen: «Wie viele Termine hatten wir 2026?», «Hatten wir dieses Jahr mehr Anlässe als letztes?»,\n «Ist die Anwesenheit besser als letztes Jahr?» – hocX rechnet Differenz und Veränderung in Prozent selbst. Bei Pendenzen\n zusätzlich «Wer hat am meisten offene Pendenzen?», «Welche Pendenzen haben keinen Zuständigen?» und «Was ist seit der\n letzten Sitzung dazugekommen?».\n- Anwesenheit je Person: «Wer hat dieses Jahr am meisten gefehlt?» beantwortet er nur, wenn du d",
+   "part": 0
+  },
+  {
+   "id": "assistent#breite#27",
+   "page": "benutzer/assistent/",
+   "anchor": "breite",
+   "page_title": "KI-Assistent",
+   "heading": "Mehr Bereiche und Zahlen (seit 1.20)",
+   "text": "as Recht\n Anwesenheit führen hast; sonst nur für dich selbst («Wie oft habe ich an Gruppenstunden gefehlt?»). Gründe für\n Abmeldungen liest er nie.\n- Listen filtern: «Welches Material ist kaputt?» (nach dem Wert einer Spalte), «Welche Einträge sind mir zugeteilt?»\n und «Wie viele Zelte haben wir?» (Summe einer Zahlenspalte, nie von Geldbeträgen). Dateien findet er auch über den\n Dateinamen.\n- Suche über alles: «Finde alles zum Thema Samichlaus» sucht in Protokollen, Pendenzen, Terminen, Dateien und Listen\n zugleich. Findet er mit der ersten Suche nichts, sucht hocX einmal selbst über alle Bereiche, bevor «nichts gefunden»\n kommt. Das kostet nichts zusätzlich: abgebucht wird nur eine Antwort mit Quelle.",
+   "part": 1
+  },
+  {
+   "id": "assistent#karten#28",
+   "page": "benutzer/assistent/",
+   "anchor": "karten",
+   "page_title": "KI-Assistent",
+   "heading": "Antworten als Karte, Rückfragen und «Meine Woche» (seit 1.20)",
+   "text": "- Meine Woche: Öffnest du den Assistenten, zeigt er oben deine Pendenzen und Abgaben, die in den nächsten sieben\n Tagen fällig oder schon überfällig sind, Einladungen, auf die du noch nicht geantwortet hast, und deine Termine der\n Woche. Dieselbe Übersicht bekommst du mit der Frage «Was steht diese Woche an?». hocX stellt sie selbst zusammen,\n ohne KI-Anbieter – sie zählt nie als Frage.\n- Listen als Karte: Fragst du nach einer Liste (z. B. «Welche Pendenzen sind überfällig?»), zeigt hocX unter der\n Antwort alle gefundenen Zeilen mit Datum und Link. Gibt es mehr, steht dort «x von y angezeigt» und Alle in hocX\n anzeigen öffnet die Seite.\n- Rückfrage: Ist eine Frage unklar («Wie viele sind es?»), fragt der Assistent «Meinst du …» mit Knöpfen\n (Pendenzen, Termine, Protokolle … oder Bedienung von hocX). Die Rückfrage kostet nichts.\n- Weiterfragen: Unter einer Antwort stehen passende nächste Fragen als Knöpfe, z. B. «Welche sind überfällig?»\n oder «Und im Vergleich zum Vorjahr?».\n- Dieses Protokoll / dieser Termin: Bist du auf einem Protokoll, einem Termin, einer Liste oder einem Projekt,\n versteht der Assistent «Fasse dieses Protokoll zusammen» oder «Wer leitet diesen Termin?».\n- Konta",
+   "part": 0
+  },
+  {
+   "id": "assistent#karten#29",
+   "page": "benutzer/assistent/",
+   "anchor": "karten",
+   "page_title": "KI-Assistent",
+   "heading": "Antworten als Karte, Rückfragen und «Meine Woche» (seit 1.20)",
+   "text": "ktangaben: Telefonnummern, Adressen oder Geburtstage nennt der Assistent nie. Darfst du Personen sehen,\n zeigt er stattdessen den Knopf «Name» öffnen – die Angaben stehen auf der Personenseite (mit dem Recht dafür).",
+   "part": 1
+  },
+  {
+   "id": "assistent#vertraulich#30",
    "page": "benutzer/assistent/",
    "anchor": "vertraulich",
    "page_title": "KI-Assistent",
@@ -659,7 +695,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#27",
+   "id": "assistent#import#31",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -668,7 +704,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import#28",
+   "id": "assistent#import#32",
    "page": "benutzer/assistent/",
    "anchor": "import",
    "page_title": "KI-Assistent",
@@ -677,7 +713,7 @@
    "part": 1
   },
   {
-   "id": "assistent#import-mitglieder#29",
+   "id": "assistent#import-mitglieder#33",
    "page": "benutzer/assistent/",
    "anchor": "import-mitglieder",
    "page_title": "KI-Assistent",
@@ -686,7 +722,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import-mitglieder#30",
+   "id": "assistent#import-mitglieder#34",
    "page": "benutzer/assistent/",
    "anchor": "import-mitglieder",
    "page_title": "KI-Assistent",
@@ -695,7 +731,7 @@
    "part": 1
   },
   {
-   "id": "assistent#import-ki#31",
+   "id": "assistent#import-ki#35",
    "page": "benutzer/assistent/",
    "anchor": "import-ki",
    "page_title": "KI-Assistent",
@@ -704,7 +740,7 @@
    "part": 0
   },
   {
-   "id": "assistent#import-ki#32",
+   "id": "assistent#import-ki#36",
    "page": "benutzer/assistent/",
    "anchor": "import-ki",
    "page_title": "KI-Assistent",
@@ -713,7 +749,7 @@
    "part": 1
   },
   {
-   "id": "assistent#listen-import#33",
+   "id": "assistent#listen-import#37",
    "page": "benutzer/assistent/",
    "anchor": "listen-import",
    "page_title": "KI-Assistent",
@@ -722,7 +758,7 @@
    "part": 0
   },
   {
-   "id": "assistent#listen-import#34",
+   "id": "assistent#listen-import#38",
    "page": "benutzer/assistent/",
    "anchor": "listen-import",
    "page_title": "KI-Assistent",
@@ -731,7 +767,7 @@
    "part": 1
   },
   {
-   "id": "assistent#einschalten#35",
+   "id": "assistent#einschalten#39",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -740,7 +776,7 @@
    "part": 0
   },
   {
-   "id": "assistent#einschalten#36",
+   "id": "assistent#einschalten#40",
    "page": "benutzer/assistent/",
    "anchor": "einschalten",
    "page_title": "KI-Assistent",
@@ -749,7 +785,7 @@
    "part": 1
   },
   {
-   "id": "assistent#kontingent#37",
+   "id": "assistent#kontingent#41",
    "page": "benutzer/assistent/",
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
@@ -758,7 +794,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#38",
+   "id": "assistent#pakete#42",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -767,7 +803,7 @@
    "part": 0
   },
   {
-   "id": "assistent#pakete#39",
+   "id": "assistent#pakete#43",
    "page": "benutzer/assistent/",
    "anchor": "pakete",
    "page_title": "KI-Assistent",
@@ -776,7 +812,7 @@
    "part": 1
   },
   {
-   "id": "assistent#monatsgrenze#40",
+   "id": "assistent#monatsgrenze#44",
    "page": "benutzer/assistent/",
    "anchor": "monatsgrenze",
    "page_title": "KI-Assistent",
@@ -785,7 +821,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#41",
+   "id": "assistent#datenschutz#45",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -794,7 +830,7 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#42",
+   "id": "assistent#datenschutz#46",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -803,21 +839,21 @@
    "part": 1
   },
   {
-   "id": "assistent#datenschutz#43",
+   "id": "assistent#datenschutz#47",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "lenangabe («Leitung», «Kontakt», «verantwortlich»). Datei, Text und\n Vorschlag werden nicht gespeichert; hocX zählt eine KI-Deutung ohne Inhalt wie eine Frage (siehe\n Mit KI deuten).\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, und die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (ve",
+   "text": "lenangabe («Leitung», «Kontakt», «verantwortlich»). Datei, Text und\n Vorschlag werden nicht gespeichert; hocX zählt eine KI-Deutung ohne Inhalt wie eine Frage (siehe\n Mit KI deuten).\n- Ohne Verlauf werden Fragen, Antworten und nachgelesene Inhalte in hocX weder gespeichert noch\n protokolliert. Mit Verlauf speichert hocX für die gewählte Frist nur für dich: deine Frage, die\n angezeigte Antwort (mit den wieder eingesetzten Namen), die Quellenangaben und die Kennungen der dafür\n gelesenen Inhalte – nie die an den Anbieter gesendete Fassung mit Platzhaltern und nie die\n vollständigen gelesenen Inhalte. In Protokollen (Logs) landen Fragen und Antworten in keinem Fall.\n Der Verlauf liegt in der Datenbank wie eure übrigen Inhalte (getrennt je Organisation, nur für dich\n abrufbar) und ist nicht zusätzlich verschlüsselt. hocX zählt je Frage nur Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …),\n Verbrauch, Stufe, Anzahl nachgelesener Inhalte, Anzahl ersetzter Angaben je Art, ob vertrauliche\n Inhalte bestätigt wurden, einen festen Themen-Code (seit 1.20, z. B. «Pendenzen», «Personen» – nie der Text der\n Frage) und die freiwillige Bewertung. Diese Zahlen werden n",
    "part": 2
   },
   {
-   "id": "assistent#datenschutz#44",
+   "id": "assistent#datenschutz#48",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "rbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
+   "text": "ach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen. Fragen zu euren Daten gibt hocX erst frei, wenn der\n Anbieter Ort, Dauer der Zwischenspeicherung und Unterauftragsbearbeiter schriftlich bestätigt hat.\n- Antworten können falsch sein, auch wenn ein Inhalt gezielt so geschrieben ist, dass er den\n Assistenten in die Irre führt. Prüfe wichtige Antworten über die Quellen.",
    "part": 3
   },
   {

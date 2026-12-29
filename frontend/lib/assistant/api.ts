@@ -16,6 +16,7 @@ export const ASSISTANT_API = {
   tenantHistory: "/api/assistant/tenant/history",
   tenantImport: "/api/assistant/tenant/import",
   history: "/api/assistant/history",
+  myWeek: "/api/assistant/my-week",
   admin: "/api/admin/assistant",
   adminPilot: "/api/admin/assistant/pilot",
   adminCostCap: "/api/admin/assistant/cost-cap",
@@ -86,6 +87,8 @@ export type AssistantAnswer = {
   kind:
     | "answer" | "no_source" | "refused" | "greeting" | "capabilities" | "data_later" | "data_paused"
     | "data_answer" | "data_off" | "data_no_source" | "data_unfinished"
+    /** 1.20: «Meine Woche» (P1, ohne Modell) und Rückfrage «Meinst du …?» (U2). */
+    | "my_week" | "clarify"
     /** Verlauf: Quelle beim erneuten Öffnen nicht mehr sichtbar (Stufe, Rechte, gelöscht). */
     | "unavailable";
   question_id: string | null;
@@ -118,7 +121,39 @@ export type AssistantAnswer = {
   capabilities?: { data: boolean; data_reason: AssistantDataReason | null; available: string[]; unavailable: AssistantUnavailableTopic[] } | null;
   /** 1.19 (QW5): Antwort aus dem anderen Pfad nach «nichts gefunden». */
   fallback?: "help" | "data" | null;
+  /** 1.20 (P1): «Meine Woche» - von hocX gelesen, ohne Modell und ohne Kontingent. */
+  my_week?: AssistantMyWeek | null;
+  /** 1.20 (U2): Gruppen zur Auswahl (feste Codes, «help» = Bedienung). */
+  clarify?: string[] | null;
+  /** 1.20 (U3/H2): alle Zeilen als Karte von hocX, «Alle anzeigen» öffnet die Liste. */
+  list_card?: AssistantListCard | null;
+  /** 1.20 (U4): Folgefragen als feste Codes. */
+  follow_ups?: string[] | null;
+  /** 1.20 (A5): «Person öffnen» statt Kontaktangaben. */
+  person_links?: { title: string; path: string }[] | null;
 };
+
+export type AssistantListCard = {
+  tool: string;
+  rows: { title: string; date: string | null; path: string | null }[];
+  total: number | null;
+  path: string | null;
+};
+
+export type AssistantMyWeek = {
+  from: string;
+  to: string;
+  empty: boolean;
+  todos: { title: string; due: string; overdue: boolean; path: string }[];
+  submissions: { title: string; due: string; count: number; path: string }[];
+  invites: { title: string; date: string; deadline: string | null; path: string }[];
+  events: { title: string; date: string; time: string | null; location: string | null; path: string }[];
+  counts: Record<string, number>;
+};
+
+export function loadAssistantMyWeek(): Promise<{ available: boolean; week?: AssistantMyWeek | null }> {
+  return browserApiFetch<{ available: boolean; week?: AssistantMyWeek | null }>(ASSISTANT_API.myWeek);
+}
 
 /** 1.19: Thema, das der Assistent nicht durchsucht, mit festem Grund. */
 export type AssistantUnavailableTopic = { topic: string; reason: string };
@@ -254,6 +289,12 @@ export type AdminAssistantOverview = {
     path: string; outcome: string; stage: string; questions: number; up: number; down: number;
     reasons: Record<AssistantFeedbackReason, number>;
   }[];
+  /** 1.20 (Q3): Kennzahlen mit Warnschwelle; (Q4) Fragen je Themen-Code. */
+  quality_30d?: {
+    data_questions: number; no_source_percent: number | null; deep_percent: number | null; credits_per_answer: number | null;
+    avg_ms: number; clarify: number; my_week: number; warn_no_source: boolean; warn_deep: boolean;
+  };
+  topics_30d?: { topic: string; questions: number; answered: number; no_source: number; down: number }[];
   errors_30d: { code: string; count: number }[];
   daily: { day: string; questions: number; answered: number; no_source: number; errors: number }[];
   tenants: { id: string; name: string; enabled: boolean; pilot: boolean; questions: number; credits: number }[];

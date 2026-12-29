@@ -105,7 +105,8 @@
         "data_off": "Questions sur les données non activées",
         "data_unfinished": "Question sur les données non terminée",
         "cancelled": "Annulée",
-        "error": "Erreur"
+        "error": "Erreur",
+        "clarify": "Question de précision"
       },
       "areas": "Zone de la page lors de la question (toutes les organisations)",
       "area": "Zone",
@@ -134,6 +135,21 @@
         "incomplete": "Incomplet",
         "nothing_found": "Rien trouvé",
         "slow": "Trop lent"
+      },
+      "quality": "Indicateurs (30 jours)",
+      "qualityMetric": "Indicateur",
+      "qualityValue": "Valeur",
+      "qualityWarn": "au-dessus du seuil",
+      "topics": "Questions par thème (30 jours)",
+      "topic": "Thème",
+      "qualityKey": {
+        "dataQuestions": "Questions sur les données",
+        "noSourcePercent": "Part «rien trouvé»",
+        "deepPercent": "Part «plus approfondi»",
+        "creditsPerAnswer": "Questions par réponse",
+        "avgMs": "Durée moyenne (ms)",
+        "clarify": "Questions de précision",
+        "myWeek": "«Ma semaine» consultée"
       }
     },
     "budget": {

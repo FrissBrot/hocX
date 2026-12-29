@@ -353,7 +353,10 @@
       "files": "Cerca nei file …",
       "lists": "Legge le liste …",
       "stats": "Conta …",
-      "other": "Cerca nei vostri dati …"
+      "other": "Cerca nei vostri dati …",
+      "submissions": "Legge lo stato delle consegne …",
+      "settings": "Legge il tuo account …",
+      "search": "Cerca in tutti gli ambiti …"
     },
     "toolCount": {
       "todos": "Legge le attività ({count, number})",
@@ -362,7 +365,10 @@
       "files": "Cerca nei file ({count, number})",
       "lists": "Legge le liste ({count, number})",
       "stats": "Conta ({count, number})",
-      "other": "Cerca nei vostri dati ({count, number})"
+      "other": "Cerca nei vostri dati ({count, number})",
+      "submissions": "Legge lo stato delle consegne ({count, number})",
+      "settings": "Legge il tuo account ({count, number})",
+      "search": "Cerca in tutti gli ambiti ({count, number})"
     }
   },
   "areas": {
@@ -372,13 +378,20 @@
     "files": "File",
     "lists": "Lista",
     "stats": "Statistica",
-    "projects": "Progetto"
+    "projects": "Progetto",
+    "submission_status": "Consegna",
+    "account": "Impostazioni"
   },
   "numbers": {
     "title": {
       "todo_stats": "Attività in cifre",
       "attendance_stats": "Presenze in cifre",
-      "stats_overview": "Panoramica in cifre"
+      "stats_overview": "Panoramica in cifre",
+      "event_stats": "Appuntamenti in cifre",
+      "attendance_by_person": "Presenza per persona",
+      "my_obligations": "I miei compiti in cifre",
+      "my_account": "Account e organizzazione",
+      "submissions_status": "Consegne in cifre"
     },
     "stand": "Stato al {date}",
     "percent": "{value} %",
@@ -404,7 +417,34 @@
     "total": "Totale",
     "protokolle": "Verbali",
     "quote_zugesagt_prozent": "Tasso di iscrizione",
-    "quote_anwesend_prozent": "Tasso di presenza"
+    "quote_anwesend_prozent": "Tasso di presenza",
+    "abgesagt": "Annullati",
+    "durchgefuehrt_oder_geplant": "Svolti o previsti",
+    "personen": "Persone",
+    "abgaben": "Consegne",
+    "abgaben_offen": "Consegne aperte",
+    "sammelpendenzen": "Compiti collettivi",
+    "pendenzen": "Compiti",
+    "einladungen_offen": "Inviti senza risposta",
+    "elemente": "Elementi",
+    "eingegangen": "Ricevuti",
+    "abgeschlossen": "Chiusi",
+    "personen_offen": "Persone in sospeso",
+    "kontingent_fragen_monat": "Domande al mese",
+    "kontingent_fragen_verbleibend": "Domande rimanenti",
+    "speicher_belegt_mb": "Spazio usato (MB)",
+    "speicher_limit_mb": "Spazio disponibile (MB)",
+    "personen_mit_login": "Persone con accesso",
+    "zugangslinks_aktiv": "Link di accesso attivi",
+    "ohne_zustaendige": "Senza responsabile",
+    "treffer": "Risultati",
+    "summe": "Somma",
+    "eintraege": "Voci",
+    "compare": {
+      "vorher": "{label} prima",
+      "differenz": "{label}: differenza",
+      "veraenderung_prozent": "{label}: variazione"
+    }
   },
   "offer": {
     "title": "Chiedere con i contenuti confidenziali?",
@@ -595,5 +635,71 @@
         "action": "{count, plural, one {Elimina # voce} other {Elimina # voci}}"
       }
     }
-  }
+  },
+  "listCard": {
+    "title": {
+      "todos_list": "Compiti",
+      "events_list": "Appuntamenti",
+      "my_obligations": "I miei compiti",
+      "submissions_status": "Consegne",
+      "projects_list": "Progetti",
+      "search_all": "Risultati in tutti gli ambiti",
+      "files_search": "File",
+      "file_text_search": "File",
+      "protocols_list": "Verbali",
+      "protocol_search": "Passaggi nei verbali"
+    },
+    "titleOther": "Elenco",
+    "count": "{count, plural, one {# voce} other {# voci}}",
+    "more": "{shown, number} di {total, number} mostrate",
+    "openAll": "Mostra tutto in hocX"
+  },
+  "myWeek": {
+    "title": "La mia settimana",
+    "range": "dal {from} al {to}",
+    "empty": "Questa settimana non hai nulla in programma.",
+    "group": {
+      "todos": "Compiti",
+      "submissions": "Consegne",
+      "invites": "Ancora da rispondere",
+      "events": "I tuoi appuntamenti"
+    },
+    "submission": "{title} ({count, number})",
+    "overdue": "scaduto dal {date}",
+    "free": "Preparato da hocX, senza fornitore di IA. Non conta come domanda.",
+    "load": "Mostra la mia settimana"
+  },
+  "clarify": {
+    "label": "Intendi …",
+    "text": "Non sono sicuro dell'argomento. Scegli un ambito – non costa nulla.",
+    "group": {
+      "todos": "Compiti",
+      "events": "Appuntamenti",
+      "protocols": "Verbali",
+      "files": "File",
+      "lists": "Elenchi",
+      "help": "Uso di hocX"
+    }
+  },
+  "followUps": {
+    "label": "Continua",
+    "code": {
+      "only_mine": "Solo i miei",
+      "overdue": "Quali sono scaduti?",
+      "list_overdue": "Quali compiti sono scaduti?",
+      "per_person": "Chi ha più compiti aperti?",
+      "next_two_weeks": "Cosa c'è nelle prossime 2 settimane?",
+      "only_mine_events": "A quali appuntamenti partecipo?",
+      "who_attends": "Chi ha confermato?",
+      "this_week": "Cosa devo fare questa settimana?",
+      "open_invites": "Dove devo ancora iscrivermi o disdire?",
+      "compare_last_year": "E rispetto all'anno scorso?",
+      "who_missing": "Chi non ha ancora consegnato?",
+      "summarize_last": "Riassumi l'ultima seduta.",
+      "related_todos": "Quali compiti ci sono al riguardo?",
+      "which_lists": "Quali elenchi ci sono?",
+      "project_open": "Cosa è ancora aperto nel progetto?"
+    }
+  },
+  "personOpen": "Apri {name}"
 }
