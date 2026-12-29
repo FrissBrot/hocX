@@ -291,6 +291,11 @@
       "css_gzip_kb": 44,
       "css_raw_kb": 263
     },
+    "/auslage": {
+      "js_gzip_kb": 229,
+      "css_gzip_kb": 40,
+      "css_raw_kb": 248
+    },
     "/auth/bridge": {
       "js_gzip_kb": 218,
       "css_gzip_kb": 43,

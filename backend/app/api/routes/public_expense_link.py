@@ -83,9 +83,11 @@ class LinkSubmitPayload(BaseModel):
     lines: list[ExpenseLineWrite] = Field(min_length=1, max_length=50)
 
 
-def _limit(request: Request, token: str, action: str, *, per_ip: int, per_token: int) -> None:
+def _limit(request: Request, token: str, action: str, *, per_ip: int, per_link: int) -> None:
     enforce_rate_limit(f"expense-link-ip:{action}:{rate_limit_source(request)}", limit=per_ip, period_seconds=15 * 60)
-    enforce_rate_limit(f"expense-link-token:{action}:{link_service.hash_token(token)[:16]}", limit=per_token, period_seconds=60 * 60)
+    # Schlüssel nur aus dem Hash-Präfix, nie das Token selbst
+    link_key = link_service.hash_token(token)[:16]
+    enforce_rate_limit(f"expense-link:{action}:{link_key}", limit=per_link, period_seconds=3600)
 
 
 def _invalid() -> HTTPException:
@@ -114,7 +116,7 @@ def _view(db: Session, access: link_service.Access) -> LinkViewRead:
 @router.post("/public/expense-link/view", response_model=LinkViewRead)
 def view_expense_link(body: LinkTokenBody, request: Request, response: Response, db: Session = Depends(get_db)):
     """Wer ich bin (Organisation, Vorname) und der Stand meiner eingereichten Auslagen - ändert nichts."""
-    _limit(request, body.token, "view", per_ip=60, per_token=120)
+    _limit(request, body.token, "view", per_ip=60, per_link=120)
     response.headers.update(NO_STORE)
     access = _resolve_or_404(db, body.token)
     db.commit()
@@ -138,7 +140,7 @@ async def _submit_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
 ) -> LinkViewRead:
     if not token or len(token) > link_service.TOKEN_MAX_LENGTH:
         raise _invalid()
-    _limit(request, token, "submit", per_ip=10, per_token=10)
+    _limit(request, token, "submit", per_ip=10, per_link=10)
     response.headers.update(NO_STORE)
     access = _resolve_or_404(db, token)
     enforce_rate_limit(f"expense-link-day:link:{access.token.id}", limit=PER_LINK_DAY, period_seconds=24 * 3600)
