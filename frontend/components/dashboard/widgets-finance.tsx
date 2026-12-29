@@ -39,7 +39,9 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState(todayIso());
-  const [accountId, setAccountId] = useState(data.accounts[0]?.id ?? "");
+  const [chosenAccountId, setAccountId] = useState("");
+  // Das Auswahlfeld zeigt nur aktuelle Konten: eine alte oder noch leere Wahl fällt auf das erste zurück
+  const accountId = data.accounts.some((item) => item.id === chosenAccountId) ? chosenAccountId : data.accounts[0]?.id ?? "";
   const [saving, setSaving] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const formId = useId();
