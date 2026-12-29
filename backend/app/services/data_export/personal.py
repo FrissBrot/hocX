@@ -276,6 +276,10 @@ def collect(
     from app.services.business_partner_service import member_partner_rows
 
     data["business_partner"] = member_partner_rows(db, tenant_id, pid)
+    # Kundenakte (1.19 P5): Notizen an ihrem Mitglieds-Partner
+    from app.services.partner_crm_service import member_note_rows
+
+    data["partner_notes"] = member_note_rows(db, tenant_id, pid)
     # Zahler-Zuordnungen (1.19 GP4): wer für die Person zahlt (nur Partnernummer, keine Daten Dritter) und
     # für wen sie als Geschäftspartner zahlt
     from app.services.partner_payer_service import disclosure_rows_for_member
@@ -796,6 +800,7 @@ _SECTIONS: dict[str, list[str]] = {
     "fines": ["protocol", "date", "type", "amount", "currency", "status", "collected_at", "delete_comment"],
     "todo_fines": ["task", "due_date", "completed_on", "days_late", "rule", "tariff", "amount", "currency", "status", "collected_at", "delete_comment"],
     "business_partner": ["number", "roles", "status", "iban", "note", "created_at"],
+    "partner_notes": ["text", "created_at"],
     "payer_links": ["direction", "other", "status", "source", "valid_from", "valid_to"],
     "projects": ["number", "title", "role", "status", "start_date", "end_date"],
     "project_notes": ["created_at", "project", "text"],

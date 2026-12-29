@@ -1772,7 +1772,11 @@
     "empty": "Du hast keine Rechnungen.",
     "downloadPdf": "QR-Rechnung (PDF)",
     "payerInvoice": "Rechnung an zahlende Person",
-    "payerInvoiceHint": "Diese Rechnung erhält die Person, die für dich zahlt. Du siehst nur, ob sie offen oder bezahlt ist."
+    "payerInvoiceHint": "Diese Rechnung erhält die Person, die für dich zahlt. Du siehst nur, ob sie offen oder bezahlt ist.",
+    "emptyOwn": "Du hast keine eigenen Rechnungen.",
+    "paidForTitle": "Wird für dich bezahlt",
+    "paidForItem": "Rechnung vom {date}",
+    "paidForHint": "Diese Rechnung ging an die Person, die für dich zahlt. Fragen dazu beantwortet die Kasse."
   },
   "dues": {
     "lead": "Beitragsarten verwalten und mit dem Rechnungslauf Mitgliederbeiträge als Rechnungen ausstellen.",

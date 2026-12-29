@@ -910,6 +910,19 @@ class TenantCloneService:
                 "confirmed_by": participant_map.get(link.confirmed_by) if link.confirmed_by else None,
                 "created_by": None, "updated_by": None, "lock_version": 1,
             }))
+        db.flush()
+        # Kundenakte (1.19 P5): Ansprechpersonen und Notizen an die geklonten Partner; Zeitpunkte bleiben,
+        # Verfasser nur, wenn er mitgeklont wurde. «Nicht mehr vorschlagen» nicht (HMAC über den Mandanten).
+        from app.models.partner_entities import PartnerContact, PartnerNote
+
+        for contact in db.scalars(select(PartnerContact).where(PartnerContact.tenant_id == source_tenant_id).order_by(PartnerContact.id)).all():
+            if contact.partner_id in partner_map:
+                db.add(_copy_row(contact, {"tenant_id": new_tenant_id, "partner_id": partner_map[contact.partner_id],
+                                           "created_at": contact.created_at, "lock_version": 1}))
+        for note in db.scalars(select(PartnerNote).where(PartnerNote.tenant_id == source_tenant_id).order_by(PartnerNote.id)).all():
+            if note.partner_id in partner_map:
+                db.add(_copy_row(note, {"tenant_id": new_tenant_id, "partner_id": partner_map[note.partner_id], "created_at": note.created_at,
+                                        "created_by": participant_map.get(note.created_by) if note.created_by else None}))
         db.commit()
 
     def _clone_project_types(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> dict[int, int]:

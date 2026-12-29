@@ -37,10 +37,12 @@ function useDownload() {
 
 /** «Meine Rechnungen» als Tabelle (Desktop): eigene Rechnungen mit Status, Betrag, Fälligkeit und
  * QR-Rechnung als PDF. */
-export function MyInvoicesTable({ invoices }: { invoices: MyInvoice[] }) {
+export function MyInvoicesTable({ invoices: all }: { invoices: MyInvoice[] }) {
   const t = useTranslations("finances");
   const money = useMoney();
   const download = useDownload();
+  const invoices = all.filter((invoice) => !invoice.concerns_only);
+  const paidFor = all.filter((invoice) => invoice.concerns_only);
   return (
     <div className="grid">
       <div className="page-header">
@@ -59,7 +61,7 @@ export function MyInvoicesTable({ invoices }: { invoices: MyInvoice[] }) {
           t("myInvoices.colPaidOn"),
           t("myInvoices.colPdf"),
         ]}
-        emptyMessage={t("myInvoices.empty")}
+        emptyMessage={paidFor.length ? t("myInvoices.emptyOwn") : t("myInvoices.empty")}
       >
         {invoices.map((invoice) => (
           <tr key={invoice.id}>
@@ -85,22 +87,25 @@ export function MyInvoicesTable({ invoices }: { invoices: MyInvoice[] }) {
           </tr>
         ))}
       </DataTable>
+      <PaidForSection invoices={paidFor} />
     </div>
   );
 }
 
 /** «Meine Rechnungen» als Karten (Smartphone). */
-export function MyInvoicesCards({ invoices }: { invoices: MyInvoice[] }) {
+export function MyInvoicesCards({ invoices: all }: { invoices: MyInvoice[] }) {
   const t = useTranslations("finances");
   const money = useMoney();
   const download = useDownload();
+  const invoices = all.filter((invoice) => !invoice.concerns_only);
+  const paidFor = all.filter((invoice) => invoice.concerns_only);
   return (
     <div className="grid">
       <div className="page-header">
         <h1 className="page-title">{t("myInvoices.title")}</h1>
       </div>
       {invoices.length === 0 ? (
-        <p className="muted">{t("myInvoices.empty")}</p>
+        paidFor.length ? null : <p className="muted">{t("myInvoices.empty")}</p>
       ) : (
         <ul className="my-invoices-cards">
           {invoices.map((invoice) => (
@@ -142,6 +147,28 @@ export function MyInvoicesCards({ invoices }: { invoices: MyInvoice[] }) {
           ))}
         </ul>
       )}
+      <PaidForSection invoices={paidFor} />
     </div>
+  );
+}
+
+/** «Wird für dich bezahlt» (1.19, Brief Nr. 57, Entscheid E3 a): Rechnungen, die eine zahlende Person
+ * (z. B. die Eltern) erhält. Nur der Stand offen/bezahlt - kein Betrag, kein PDF, kein Name des Zahlers. */
+function PaidForSection({ invoices }: { invoices: MyInvoice[] }) {
+  const t = useTranslations("finances");
+  if (invoices.length === 0) return null;
+  return (
+    <section className="card my-invoices-paid-for" aria-labelledby="my-invoices-paid-for-title" data-testid="my-invoices-paid-for">
+      <h2 id="my-invoices-paid-for-title" className="my-invoices-paid-for-title">{t("myInvoices.paidForTitle")}</h2>
+      <ul className="my-invoices-paid-for-list">
+        {invoices.map((invoice) => (
+          <li key={invoice.id}>
+            <span>{invoice.issue_date ? t("myInvoices.paidForItem", { date: formatDate(invoice.issue_date) }) : t("myInvoices.payerInvoice")}</span>
+            <InvoiceStatusBadge status={invoice.status} overdue={false} />
+          </li>
+        ))}
+      </ul>
+      <p className="muted">{t("myInvoices.paidForHint")}</p>
+    </section>
   );
 }

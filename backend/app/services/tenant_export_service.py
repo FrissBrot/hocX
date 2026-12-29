@@ -148,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 23  # 23: Notizen der Projektakte (project_note, nur im vollen Export; protocol_todo.is_milestone); 22: Positionen von Hand (project_charge, nur im vollen Export; verrechnete Zeit/Positionen kommen beim Import als nicht verrechenbar, Rechnungen reisen nicht mit); 21: Zahler-Zuordnungen (partner_payer_link, nur im vollen Export); 20: Zeiterfassung (time_settings, activity_type, Grundsätze immer; Projekt-/Partner-Sätze, time_entry, time_period_lock nur im vollen Export); 19: Projekte (project_type immer, project nur im vollen Export; project_id an Termin/Protokoll/Vorlage/Pendenz/Abgabe/Album/Datei); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 24  # 24: Kundenakte (partner_contact, partner_note, nur im vollen Export; «Nicht mehr vorschlagen» reist nicht mit); 23: Notizen der Projektakte (project_note, nur im vollen Export; protocol_todo.is_milestone); 22: Positionen von Hand (project_charge, nur im vollen Export; verrechnete Zeit/Positionen kommen beim Import als nicht verrechenbar, Rechnungen reisen nicht mit); 21: Zahler-Zuordnungen (partner_payer_link, nur im vollen Export); 20: Zeiterfassung (time_settings, activity_type, Grundsätze immer; Projekt-/Partner-Sätze, time_entry, time_period_lock nur im vollen Export); 19: Projekte (project_type immer, project nur im vollen Export; project_id an Termin/Protokoll/Vorlage/Pendenz/Abgabe/Album/Datei); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -351,6 +351,39 @@ class TenantExportService:
             rows.append(row)
         tables["business_partner"] = rows
         self._export_payer_links(db, tenant_id, tables)
+        self._export_partner_crm(db, tenant_id, tables)
+
+    def _export_partner_crm(self, db: Session, tenant_id: int, tables: dict[str, Any]) -> None:
+        """Kundenakte (1.19 P5, ab Format 24): Ansprechpersonen und Verlauf-Notizen, Partner über seine Nummer.
+        «Nicht mehr vorschlagen» reist nicht mit: der Schlüssel ist ein HMAC über Mandant und Server-Schlüssel
+        und passt im Ziel nicht (die Vorschläge erscheinen dort wieder, nichts wird automatisch übernommen)."""
+        from app.models.partner_entities import BusinessPartner, PartnerContact, PartnerNote
+
+        def moment(value) -> str | None:
+            return value.isoformat() if value else None
+
+        contacts = []
+        for contact, number in db.execute(
+            select(PartnerContact, BusinessPartner.number)
+            .join(BusinessPartner, (BusinessPartner.id == PartnerContact.partner_id) & (BusinessPartner.tenant_id == PartnerContact.tenant_id))
+            .where(PartnerContact.tenant_id == tenant_id).order_by(PartnerContact.id)
+        ):
+            contacts.append({
+                "partner_number": number,
+                **{key: getattr(contact, key) for key in ("first_name", "last_name", "function", "email", "phone", "is_primary", "note")},
+                "archived_at": moment(contact.archived_at), "anonymized_at": moment(contact.anonymized_at),
+                "created_at": moment(contact.created_at),
+            })
+        tables["partner_contact"] = contacts
+        notes = []
+        for note, number in db.execute(
+            select(PartnerNote, BusinessPartner.number)
+            .join(BusinessPartner, (BusinessPartner.id == PartnerNote.partner_id) & (BusinessPartner.tenant_id == PartnerNote.tenant_id))
+            .where(PartnerNote.tenant_id == tenant_id).order_by(PartnerNote.id)
+        ):
+            notes.append({"partner_number": number, "body": note.body, "created_at": moment(note.created_at),
+                          "created_by": self._user_cache.reference_for(note.created_by)})
+        tables["partner_note"] = notes
 
     def _export_payer_links(self, db: Session, tenant_id: int, tables: dict[str, Any]) -> None:
         """Zahler-Zuordnungen (1.19 GP4, ab Format 21): Mitglied als Verweis, Partner über seine Nummer

@@ -189,6 +189,20 @@
         "fr": "Le temps validé et le matériel, les frais ou forfaits d’un projet deviennent en trois étapes un brouillon de facture au client – une ligne par activité, sur demande avec relevé des heures. Le post-calcul montre les heures prévues et réelles et ce qui n’est pas encore facturé. Aucune prestation n’est facturée deux fois.",
         "it": "Il tempo approvato e materiale, spese o forfait di un progetto diventano in tre passi una bozza di fattura al cliente – una riga per attività, su richiesta con rapporto ore. Il consuntivo mostra ore previste ed effettive e ciò che non è ancora fatturato. Nessuna prestazione viene fatturata due volte."
       }
+    },
+    {
+      "title": {
+        "de": "Geschäftspartner und Zahler",
+        "en": "Business partners and payers",
+        "fr": "Partenaires commerciaux et payeurs",
+        "it": "Partner commerciali e paganti"
+      },
+      "text": {
+        "de": "Firmen und Personen ausserhalb der Mitgliederliste – Eltern als Zahler, Kunden und Lieferanten – haben eine eigene Liste und Detailseite mit Rollen, Rechnungen, Guthaben und Projekten. Für ein Mitglied lässt sich festlegen, wer seine Beiträge bezahlt; das Mitglied sieht dann nur, ob sie bezahlt sind. Privatadressen bleiben besonders geschützt.",
+        "en": "Companies and people outside the member list – parents as payers, customers and suppliers – get their own list and detail page with roles, invoices, credit balances and projects. For a member you can set who pays their dues; the member then only sees whether they are paid. Private addresses stay specially protected.",
+        "fr": "Les entreprises et personnes hors de la liste des membres – parents payeurs, clients et fournisseurs – ont leur propre liste et page de détail avec rôles, factures, avoirs et projets. Pour un membre, on peut définir qui paie ses cotisations ; le membre voit alors seulement si elles sont payées. Les adresses privées restent particulièrement protégées.",
+        "it": "Aziende e persone al di fuori dell’elenco dei membri – genitori paganti, clienti e fornitori – hanno un proprio elenco e una pagina di dettaglio con ruoli, fatture, crediti e progetti. Per un membro si può definire chi paga i suoi contributi; il membro vede poi solo se sono pagati. Gli indirizzi privati restano particolarmente protetti."
+      }
     }
   ]
 }

@@ -4534,6 +4534,294 @@
    }
   },
   {
+   "id": "partners",
+   "kind": "page",
+   "route": "/partners",
+   "permission": "partners.read",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Geschäftspartner ansehen",
+    "en": "View business partners",
+    "fr": "Voir les partenaires commerciaux",
+    "it": "Vedere i partner commerciali"
+   },
+   "title": {
+    "de": "Geschäftspartner",
+    "en": "Business partners",
+    "fr": "Partenaires commerciaux",
+    "it": "Partner commerciali"
+   },
+   "hint": {
+    "de": "Firmen und Personen ausserhalb der Mitgliederliste mit Rollen Debitor, Kreditor, Kunde und Lieferant; Zahler für Mitglieder.",
+    "en": "Companies and people outside the member list with debtor, creditor, customer and supplier roles; payers for members.",
+    "fr": "Entreprises et personnes hors de la liste des membres avec les rôles débiteur, créancier, client et fournisseur ; payeurs des membres.",
+    "it": "Aziende e persone al di fuori dell’elenco dei membri con i ruoli debitore, creditore, cliente e fornitore; paganti dei membri."
+   },
+   "keywords": {
+    "de": "geschäftspartner debitor kreditor kunde lieferant zahler eltern firma adresse",
+    "en": "business partner debtor creditor customer supplier payer parents company address",
+    "fr": "partenaire commercial débiteur créancier client fournisseur payeur parents entreprise adresse",
+    "it": "partner commerciale debitore creditore cliente fornitore pagante genitori azienda indirizzo"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "liste",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
+   "id": "partners.new",
+   "kind": "action",
+   "route": "/partners",
+   "permission": "partners.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Geschäftspartner verwalten",
+    "en": "Manage business partners",
+    "fr": "Gérer les partenaires commerciaux",
+    "it": "Gestire i partner commerciali"
+   },
+   "title": {
+    "de": "Neuer Geschäftspartner",
+    "en": "New business partner",
+    "fr": "Nouveau partenaire commercial",
+    "it": "Nuovo partner commerciale"
+   },
+   "hint": {
+    "de": "Neuen Geschäftspartner (Firma, Person oder Mitglied) mit Adresse und Rollen anlegen; hocX weist auf ähnliche Partner hin.",
+    "en": "Create a new business partner (company, person or member) with address and roles; hocX points out similar partners.",
+    "fr": "Créer un nouveau partenaire commercial (entreprise, personne ou membre) avec adresse et rôles ; hocX signale les partenaires similaires.",
+    "it": "Creare un nuovo partner commerciale (azienda, persona o membro) con indirizzo e ruoli; hocX segnala i partner simili."
+   },
+   "keywords": {
+    "de": "geschäftspartner anlegen neu kunde lieferant erfassen",
+    "en": "create new business partner customer supplier",
+    "fr": "créer nouveau partenaire commercial client fournisseur",
+    "it": "creare nuovo partner commerciale cliente fornitore"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "anlegen",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
+   "id": "partners.edit",
+   "kind": "action",
+   "route": "/partners",
+   "permission": "partners.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Geschäftspartner verwalten",
+    "en": "Manage business partners",
+    "fr": "Gérer les partenaires commerciaux",
+    "it": "Gestire i partner commerciali"
+   },
+   "title": {
+    "de": "Bearbeiten",
+    "en": "Edit",
+    "fr": "Modifier",
+    "it": "Modifica"
+   },
+   "hint": {
+    "de": "Name, Adresse, Sprache, Rollen und IBAN eines Geschäftspartners ändern.",
+    "en": "Change a business partner’s name, address, language, roles and IBAN.",
+    "fr": "Modifier le nom, l’adresse, la langue, les rôles et l’IBAN d’un partenaire commercial.",
+    "it": "Modificare nome, indirizzo, lingua, ruoli e IBAN di un partner commerciale."
+   },
+   "keywords": {
+    "de": "geschäftspartner bearbeiten adresse iban rolle ändern",
+    "en": "edit business partner address iban role",
+    "fr": "modifier partenaire commercial adresse iban rôle",
+    "it": "modificare partner commerciale indirizzo iban ruolo"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "detail",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
+   "id": "partners.reminder_block",
+   "kind": "action",
+   "route": "/partners",
+   "permission": "finances.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Mahnsperre setzen",
+    "en": "Set dunning block",
+    "fr": "Bloquer les rappels",
+    "it": "Blocca i solleciti"
+   },
+   "hint": {
+    "de": "Für einen Zahler alle Erinnerungen und Mahnungen sperren, mit Grund und optional bis zu einem Datum.",
+    "en": "Block all reminders and dunning letters for a payer, with a reason and optionally until a date.",
+    "fr": "Bloquer tous les rappels et sommations pour un payeur, avec un motif et éventuellement jusqu’à une date.",
+    "it": "Bloccare tutti i promemoria e solleciti per un pagante, con un motivo ed eventualmente fino a una data."
+   },
+   "keywords": {
+    "de": "mahnsperre mahnung sperren zahler ratenzahlung erinnerung",
+    "en": "dunning block reminder payer instalment",
+    "fr": "blocage rappels sommation payeur paiement échelonné",
+    "it": "blocco solleciti promemoria pagante pagamento rateale"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "mahnsperre",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
+   "id": "partners.from_invoices",
+   "kind": "action",
+   "route": "/partners",
+   "permission": "partners.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Geschäftspartner verwalten",
+    "en": "Manage business partners",
+    "fr": "Gérer les partenaires commerciaux",
+    "it": "Gestire i partner commerciali"
+   },
+   "title": {
+    "de": "Aus bisherigen Rechnungen übernehmen",
+    "en": "Adopt from previous invoices",
+    "fr": "Reprendre des factures précédentes",
+    "it": "Riprendi da fatture precedenti"
+   },
+   "hint": {
+    "de": "Von Hand in Rechnungen eingetippte Empfänger zum Anhaken als Geschäftspartner anlegen; alte Rechnungen bleiben unverändert.",
+    "en": "Create business partners from recipients typed into invoices by hand, by ticking them; old invoices remain unchanged.",
+    "fr": "Créer des partenaires commerciaux à partir des destinataires saisis à la main dans les factures, en les cochant ; les anciennes factures restent inchangées.",
+    "it": "Creare partner commerciali dai destinatari digitati a mano nelle fatture, spuntandoli; le vecchie fatture restano invariate."
+   },
+   "keywords": {
+    "de": "rechnungen übernehmen empfänger dritt-adresse geschäftspartner anlegen",
+    "en": "adopt invoices recipients typed address business partner",
+    "fr": "reprendre factures destinataires adresse saisie partenaire",
+    "it": "riprendere fatture destinatari indirizzo partner"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "aus-rechnungen",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
+   "id": "partners.import",
+   "kind": "action",
+   "route": "/partners",
+   "permission": "partners.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Geschäftspartner verwalten",
+    "en": "Manage business partners",
+    "fr": "Gérer les partenaires commerciaux",
+    "it": "Gestire i partner commerciali"
+   },
+   "title": {
+    "de": "CSV-Import",
+    "en": "CSV import",
+    "fr": "Import CSV",
+    "it": "Importazione CSV"
+   },
+   "hint": {
+    "de": "Kunden aus einer CSV-Datei importieren, mit Spaltenzuordnung und Hinweis auf ähnliche Partner.",
+    "en": "Import customers from a CSV file, with column mapping and a hint about similar partners.",
+    "fr": "Importer des clients depuis un fichier CSV, avec attribution des colonnes et signalement des partenaires similaires.",
+    "it": "Importare clienti da un file CSV, con assegnazione delle colonne e segnalazione dei partner simili."
+   },
+   "keywords": {
+    "de": "csv import kunden einlesen datei",
+    "en": "csv import customers file",
+    "fr": "import csv clients fichier",
+    "it": "importazione csv clienti file"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "import",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
+   "id": "partners.contact_new",
+   "kind": "action",
+   "route": "/partners",
+   "permission": "partners.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Geschäftspartner verwalten",
+    "en": "Manage business partners",
+    "fr": "Gérer les partenaires commerciaux",
+    "it": "Gestire i partner commerciali"
+   },
+   "title": {
+    "de": "Ansprechperson hinzufügen",
+    "en": "Add contact person",
+    "fr": "Ajouter un interlocuteur",
+    "it": "Aggiungi persona di contatto"
+   },
+   "hint": {
+    "de": "Ansprechperson einer Firma mit Funktion, E-Mail, Telefon und Hauptkontakt erfassen.",
+    "en": "Record a company’s contact person with role, email, phone and main contact.",
+    "fr": "Saisir l’interlocuteur d’une entreprise avec fonction, e-mail, téléphone et contact principal.",
+    "it": "Registrare la persona di contatto di un’azienda con funzione, e-mail, telefono e contatto principale."
+   },
+   "keywords": {
+    "de": "ansprechperson kontakt kunde hauptkontakt telefon",
+    "en": "contact person customer main contact phone",
+    "fr": "interlocuteur contact client contact principal téléphone",
+    "it": "persona di contatto cliente contatto principale telefono"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "kundenakte",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
+   "id": "participants.payer",
+   "kind": "action",
+   "route": "/participants",
+   "permission": "finances.manage",
+   "feature": "business_partners",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Zahler ändern",
+    "en": "Change payer",
+    "fr": "Changer de payeur",
+    "it": "Cambia pagante"
+   },
+   "hint": {
+    "de": "Festlegen, wer die Beitragsrechnungen eines Mitglieds erhält (z. B. die Eltern); gilt für künftige Rechnungen.",
+    "en": "Set who receives a member’s dues invoices (e.g. the parents); applies to future invoices.",
+    "fr": "Définir qui reçoit les factures de cotisation d’un membre (p. ex. les parents) ; s’applique aux futures factures.",
+    "it": "Definire chi riceve le fatture dei contributi di un membro (p. es. i genitori); vale per le fatture future."
+   },
+   "keywords": {
+    "de": "zahler eltern beitrag rechnung an mitglied ändern",
+    "en": "payer parents dues invoice member change",
+    "fr": "payeur parents cotisation facture membre changer",
+    "it": "pagante genitori contributo fattura membro cambiare"
+   },
+   "docs": {
+    "page": "benutzer/geschaeftspartner/",
+    "anchor": "zahler",
+    "title": "Geschäftspartner"
+   }
+  },
+  {
    "id": "finances.payment_orders",
    "kind": "page",
    "route": "/finances/payment-orders",

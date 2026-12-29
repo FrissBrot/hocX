@@ -83,6 +83,17 @@ def links_for_member(db: Session, tenant_id: int, member_user_id: int) -> list[P
     ))
 
 
+SUMMARY_LIMIT = 500
+
+
+def links_by_status(db: Session, tenant_id: int, statuses: tuple[str, ...]) -> list[PartnerPayerLink]:
+    """Sammelansicht «Zahler»: Zuordnungen mit diesen Status, neueste zuerst (höchstens ``SUMMARY_LIMIT``)."""
+    return list(db.scalars(
+        select(PartnerPayerLink).where(PartnerPayerLink.tenant_id == tenant_id, PartnerPayerLink.status.in_(statuses))
+        .order_by(PartnerPayerLink.id.desc()).limit(SUMMARY_LIMIT)
+    ))
+
+
 def links_for_partner(db: Session, tenant_id: int, partner_id: int) -> list[PartnerPayerLink]:
     return list(db.scalars(
         select(PartnerPayerLink).where(PartnerPayerLink.tenant_id == tenant_id, PartnerPayerLink.partner_id == partner_id)

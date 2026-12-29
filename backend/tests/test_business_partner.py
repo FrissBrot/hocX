@@ -69,11 +69,11 @@ def test_standard_roles_get_partner_rights():
 def test_routes_need_permission_and_feature(db, org):
     tenant, actor = org
     with pytest.raises(HTTPException) as denied:
-        routes.list_business_partners(q=None, role=None, status="active", limit=50, offset=0, db=db,
+        routes.list_business_partners(q=None, role=None, status="active", limit=50, offset=0, kind=None, source=None, db=db,
                                       user=_user(tenant.id, frozenset(), user_id=actor.id))
     assert denied.value.status_code == 403
     with pytest.raises(HTTPException) as no_feature:
-        routes.list_business_partners(q=None, role=None, status="active", limit=50, offset=0, db=db,
+        routes.list_business_partners(q=None, role=None, status="active", limit=50, offset=0, kind=None, source=None, db=db,
                                       user=_user(tenant.id, READ, user_id=actor.id, features=DEFAULT_TEST_FEATURES))
     assert no_feature.value.status_code == 403
     with pytest.raises(HTTPException) as read_only:
@@ -212,12 +212,12 @@ def test_list_has_no_addresses_and_searches_names(db, org):
     routes.create_business_partner(sch.PartnerCreate(kind="person", member_id=member.public_id, roles=["supplier"]), db=db,
                                    user=_user(tenant.id, MANAGE, user_id=actor.id))
     reader = _user(tenant.id, READ, user_id=actor.id)
-    found = routes.list_business_partners(q="imbo", role=None, status="active", limit=50, offset=0, db=db, user=reader)
+    found = routes.list_business_partners(q="imbo", role=None, status="active", limit=50, offset=0, kind=None, source=None, db=db, user=reader)
     assert [item.display_name for item in found.items] == ["Regula Imboden"]
     assert "street" not in sch.PartnerListItem.model_fields
-    by_member = routes.list_business_partners(q="Lieferant", role="supplier", status="active", limit=50, offset=0, db=db, user=reader)
+    by_member = routes.list_business_partners(q="Lieferant", role="supplier", status="active", limit=50, offset=0, kind=None, source=None, db=db, user=reader)
     assert by_member.total == 1 and by_member.items[0].is_member
-    assert routes.list_business_partners(q="100%", role=None, status="all", limit=50, offset=0, db=db, user=reader).total == 0
+    assert routes.list_business_partners(q="100%", role=None, status="all", limit=50, offset=0, kind=None, source=None, db=db, user=reader).total == 0
 
 
 # ── Mitglieds-Partner: ein Adressstamm ───────────────────────────────────
@@ -273,7 +273,7 @@ def test_archive_restore_anonymize_delete(db, org):
     created = _create_person(db, user)
     archived = routes.archive_business_partner(created.id, db=db, user=user)
     assert archived.status == "archived" and archived.archived_at is not None
-    assert routes.list_business_partners(q=None, role=None, status="active", limit=50, offset=0, db=db, user=user).total == 0
+    assert routes.list_business_partners(q=None, role=None, status="active", limit=50, offset=0, kind=None, source=None, db=db, user=user).total == 0
     assert routes.restore_business_partner(created.id, db=db, user=user).status == "active"
     anonymized = routes.anonymize_business_partner(created.id, db=db, user=user)
     assert anonymized.anonymized_at is not None and anonymized.status == "archived"
@@ -322,7 +322,7 @@ def test_foreign_tenant_ids_give_404(db, org):
         with pytest.raises(HTTPException) as exc:
             call()
         assert exc.value.status_code == 404
-    assert routes.list_business_partners(q=None, role=None, status="all", limit=50, offset=0, db=db, user=intruder).total == 0
+    assert routes.list_business_partners(q=None, role=None, status="all", limit=50, offset=0, kind=None, source=None, db=db, user=intruder).total == 0
     # Fremdes Mitglied als Mitglieds-Partner: 404 wie unbekannt
     with pytest.raises(HTTPException) as foreign_member:
         routes.create_business_partner(sch.PartnerCreate(kind="person", member_id=actor.public_id), db=db, user=intruder)
