@@ -31,6 +31,7 @@ from app.models import AppUser, CircleMember, PersonContact, PersonContactChange
 from app.schemas.person_contact import PersonContactErase, PersonContactUpdate
 from app.services import person_contact_service as contacts
 from tests.factories import make_app_user, make_current_user, make_participant, make_tenant
+from app.core.swiss_date import swiss_today
 
 READ = frozenset({P.PARTICIPANTS_READ})
 MANAGE = frozenset({P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE})
@@ -177,7 +178,7 @@ def test_update_normalizes_writes_history_and_audits_without_values(db, org):
     ({"phone_mobile": "123"}, "contact_phone_invalid"),
     ({"phone_mobile": "079 123 45"}, "contact_phone_invalid"),
     ({"birthdate": date(1899, 12, 31)}, "contact_birthdate_invalid"),
-    ({"birthdate": date.today() + timedelta(days=2)}, "contact_birthdate_invalid"),
+    ({"birthdate": swiss_today() + timedelta(days=2)}, "contact_birthdate_invalid"),
     ({"country": "Schweiz"}, "contact_country_invalid"),
     ({"zip": "30a0", "country": "CH"}, "contact_zip_invalid"),
     ({"nickname": "x" * 61}, "contact_too_long"),

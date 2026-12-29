@@ -32,7 +32,7 @@ def test_expired_access_manage_role_does_not_count_as_capable_admin(db):
     db.execute(
         UserRole.__table__.update()
         .where(UserRole.user_id == user.id, UserRole.role_id == role.id)
-        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+        .values(expires_at=datetime.now(UTC) - timedelta(hours=1))
     )
     db.flush()
     assert role_service.count_capable_admins(db, tenant.id) == 1

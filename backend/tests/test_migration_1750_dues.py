@@ -19,6 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -32,7 +33,7 @@ _CRED = json.dumps({"name": "Inv Org", "iban": "CH4431999123000889012", "iban_ty
 
 def _seed(engine) -> dict:
     """Ein Verein mit Kassenbuch auf dem Stand v1.17.0 (wie der 1740-Test), plus zwei Mitglieder."""
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         tenant = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('Dues Org', 'CHF') RETURNING id")).scalar_one()
         conn.execute(text("SELECT public.hocx_seed_tenant_roles(:t)"), {"t": tenant})
@@ -61,13 +62,13 @@ def _invoice(conn, tenant: int, book: int) -> int:
         {"t": tenant, "b": book, "r": _SNAP, "c": _CRED}).scalar_one()
     conn.execute(text("INSERT INTO invoice_line (tenant_id, invoice_id, position, description, quantity, unit_rappen, amount_rappen) "
                       "VALUES (:t, :i, 1, 'Beitrag', 1, 5000, 5000)"), {"t": tenant, "i": inv})
-    conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = CURRENT_DATE, payable_rounding_rappen = 0 WHERE id = :i"), {"i": inv})
+    conn.execute(text("UPDATE invoice SET status = 'issued', issue_date = (now() AT TIME ZONE 'Europe/Zurich')::date, payable_rounding_rappen = 0 WHERE id = :i"), {"i": inv})
     return inv
 
 
 def _assert_upgraded(engine, ids: dict) -> None:
     tenant = ids["tenant"]
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         tables = {r[0] for r in conn.execute(text(
             "SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'dues\\_%'"))}

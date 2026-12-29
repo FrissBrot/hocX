@@ -31,7 +31,7 @@ def _seed(engine) -> dict:
         )).scalar_one()
         conn.execute(text(
             "INSERT INTO assistant_usage_month (tenant_id, month, booked, questions_data) "
-            "VALUES (:t, date_trunc('month', current_date), 3, 3)"
+            "VALUES (:t, date_trunc('month', (now() AT TIME ZONE 'Europe/Zurich')::date), 3, 3)"
         ), {"t": tenant})
     return {"tenant": tenant}
 

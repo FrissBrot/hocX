@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -26,7 +27,7 @@ def _seed(engine) -> dict:
     """Zwei Vereine mit Kassenbuch auf dem Stand v1.17.0 (Schema 0860/0880/1190, vor F1/F2):
     Geldkonto, Kategorien (ensure_chart je Mandant), Buchungen im Vor- und im laufenden Jahr, Storno,
     abgeschlossenes Vorjahr mit Schnappschuss. Verein B führt eine andere Währung (EUR)."""
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         a = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('FB Org A', 'CHF') RETURNING id")).scalar_one()
         b = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('FB Org B', 'EUR') RETURNING id")).scalar_one()

@@ -61,7 +61,7 @@ def _seed(engine) -> dict:
         template = q("INSERT INTO template (tenant_id, name) VALUES (:t, 'Sitzung') RETURNING id", t=t["attendance_fine"]).scalar_one()
         protocol = q(
             "INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date) "
-            "VALUES (:t, :tpl, 1, 'P-1', current_date) RETURNING id", t=t["attendance_fine"], tpl=template,
+            "VALUES (:t, :tpl, 1, 'P-1', (now() AT TIME ZONE 'Europe/Zurich')::date) RETURNING id", t=t["attendance_fine"], tpl=template,
         ).scalar_one()
         fine = q(
             "INSERT INTO attendance_fine (protocol_id, participant_name_snapshot, fine_type, amount, account_id) "
@@ -69,7 +69,7 @@ def _seed(engine) -> dict:
         ).scalar_one()
 
         q("INSERT INTO todo_fine (tenant_id, participant_name_snapshot, task_snapshot, due_date, completed_on, days_late, amount) "
-          "VALUES (:t, 'Ben', 'Bericht', current_date - 3, current_date, 3, 3)", t=t["todo_fine"])
+          "VALUES (:t, 'Ben', 'Bericht', (now() AT TIME ZONE 'Europe/Zurich')::date - 3, (now() AT TIME ZONE 'Europe/Zurich')::date, 3, 3)", t=t["todo_fine"])
 
         q("INSERT INTO fine_tariff_group (tenant_id, name) VALUES (:t, 'Lernende')", t=t["tariff_group"])
         q("INSERT INTO todo_fine_rule (tenant_id, name, account_id) VALUES (:t, 'Zu spät', :a)", t=t["rule"], a=accounts["rule"])

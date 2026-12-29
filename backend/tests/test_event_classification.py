@@ -35,6 +35,7 @@ from app.services import calendar_feed_service, event_visibility
 from app.services.access_service import AccessService
 from app.services.event_visibility import EventReadScope, event_feed_scope, event_read_scope
 from tests.factories import make_app_user, make_current_user, make_event, make_tenant
+from app.core.swiss_date import swiss_today
 
 CONFIDENTIAL = 2
 APP_ROOT = Path(__file__).resolve().parents[1] / "app"
@@ -42,7 +43,7 @@ APP_ROOT = Path(__file__).resolve().parents[1] / "app"
 
 def _org(db):
     tenant = make_tenant(db, "Termine K6")
-    today = date.today()
+    today = swiss_today()
     internal = make_event(db, tenant.id, "Sommerlager", event_date=today + timedelta(days=5), event_category_id=2)
     secret = make_event(db, tenant.id, "Personalgespräch Leitung", event_date=today + timedelta(days=6), event_category_id=2)
     secret.classification = CONFIDENTIAL
@@ -140,7 +141,7 @@ def test_raise_and_lower_with_rules_and_audit(db):
 def test_feed_shows_confidential_events_only_as_neutral_block(db):
     tenant, internal, secret = _org(db)
     admin = make_current_user(tenant.id, "admin")
-    entries = calendar_feed_service.event_entries(db, admin, filter_tags=[], include_holidays=False, hide_details=False, today=date.today())
+    entries = calendar_feed_service.event_entries(db, admin, filter_tags=[], include_holidays=False, hide_details=False, today=swiss_today())
     by_uid = {entry.uid: entry for entry in entries}
     neutral = by_uid[f"event-{secret.public_id}@hocx"]
     assert neutral.summary == calendar_feed_service.confidential_summary(admin)
@@ -152,7 +153,7 @@ def test_feed_shows_confidential_events_only_as_neutral_block(db):
     # Ohne Clearance (Rolle bis «intern") fehlt der Termin ganz
     writer = make_current_user(tenant.id, "writer")
     uids = {entry.uid for entry in calendar_feed_service.event_entries(
-        db, writer, filter_tags=[], include_holidays=False, hide_details=False, today=date.today())}
+        db, writer, filter_tags=[], include_holidays=False, hide_details=False, today=swiss_today())}
     assert f"event-{secret.public_id}@hocx" not in uids
 
 

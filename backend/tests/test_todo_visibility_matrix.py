@@ -40,8 +40,9 @@ from tests.factories import (
     make_template,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
-TODAY = date.today()
+TODAY = swiss_today()
 BASE = frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN})
 ALL_IN_TENANT = {"Haupt", "Mit", "Erstellt", "Protokoll", "Entwurf", "Abgabe auto", "Paket auto", "Abgabe von Hand"}
 

@@ -23,11 +23,11 @@ def _seed(engine) -> dict:
     with engine.begin() as conn:
         q = lambda sql, **params: conn.execute(text(sql), params)  # noqa: E731
         tenant = q("INSERT INTO tenant (name) VALUES ('m1150') RETURNING id").scalar_one()
-        event = q("INSERT INTO event (tenant_id, title, event_date, event_category_id) VALUES (:t, 'Lager', current_date, 1) RETURNING id",
+        event = q("INSERT INTO event (tenant_id, title, event_date, event_category_id) VALUES (:t, 'Lager', (now() AT TIME ZONE 'Europe/Zurich')::date, 1) RETURNING id",
                   t=tenant).scalar_one()
         account = q("INSERT INTO finance_account (tenant_id, name) VALUES (:t, 'Kasse') RETURNING id", t=tenant).scalar_one()
         transaction = q("INSERT INTO finance_transaction (account_id, amount, description, transaction_date) "
-                        "VALUES (:a, -12.50, 'Znüni', current_date) RETURNING id", a=account).scalar_one()
+                        "VALUES (:a, -12.50, 'Znüni', (now() AT TIME ZONE 'Europe/Zurich')::date) RETURNING id", a=account).scalar_one()
     return {"tenant": tenant, "event": event, "transaction": transaction}
 
 

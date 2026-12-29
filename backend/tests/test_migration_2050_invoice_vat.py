@@ -20,6 +20,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -39,7 +40,7 @@ def _seed_release(engine) -> dict:
 
 
 def _seed_finance(engine) -> dict:
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         t = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('MW Altdaten', 'CHF') RETURNING id")).scalar_one()
         conn.execute(text("SELECT public.hocx_seed_tenant_roles(:t)"), {"t": t})

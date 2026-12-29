@@ -27,6 +27,7 @@ from tests.factories import (
     make_template,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
 
 def test_readers_cannot_read_list_snapshots(db):
@@ -86,7 +87,7 @@ def test_list_snapshot_cycles_does_not_flag_the_still_active_period(db):
     template = make_template(db, tenant.id)
     template.cycle_config_id = cycle_config.id
     db.flush()
-    make_protocol(db, tenant.id, template.id, protocol_date=date.today())
+    make_protocol(db, tenant.id, template.id, protocol_date=swiss_today())
 
     reader = make_current_user(tenant.id, role="writer")
     cycles = table_snapshots.list_snapshot_cycles(db=db, user=reader)
@@ -284,7 +285,7 @@ def test_reconstruct_list_period_rejects_current_active_period(db):
     cycle_config = make_cycle_config(db, tenant.id, reset_month=12, reset_day=31)
     definition = make_list_definition(db, tenant.id)
     writer = make_current_user(tenant.id, role="writer")
-    current_cycle_year = get_cycle_year(date.today(), 12, 31)
+    current_cycle_year = get_cycle_year(swiss_today(), 12, 31)
 
     with pytest.raises(HTTPException) as exc_info:
         table_snapshots.reconstruct_list_period(

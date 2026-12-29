@@ -11,6 +11,7 @@ from app.schemas.user import UserUpdate
 from app.services.user_service import UserService
 from tests.factories import make_app_user, make_tenant
 from app.core.security import build_current_user
+from app.core.swiss_date import swiss_today
 
 
 def _stale_actor(db, tenant):
@@ -37,7 +38,7 @@ def test_clearing_left_at_needs_step_up(db):
     member = make_app_user(db, email="return-member@example.com", tenant_id=tenant.id, role_code="reader")
     actor = _stale_actor(db, tenant)
     actor.auth_time = datetime.now(UTC)
-    UserService().update_user(db, member.id, UserUpdate(left_at=date.today() - timedelta(days=1)), actor)
+    UserService().update_user(db, member.id, UserUpdate(left_at=swiss_today() - timedelta(days=1)), actor)
     actor.auth_time = datetime.now(UTC) - timedelta(hours=1)
     with pytest.raises(HTTPException) as exc:
         UserService().update_user(db, member.id, UserUpdate(left_at=None), actor)
@@ -64,7 +65,7 @@ def test_return_via_participants_route_needs_step_up(db):
 
     tenant = make_tenant(db)
     member = make_app_user(db, email="return-part@example.com", tenant_id=tenant.id, role_code="reader")
-    member.left_at = date.today() - timedelta(days=1)
+    member.left_at = swiss_today() - timedelta(days=1)
     db.flush()
     actor = _stale_actor(db, tenant)
     with pytest.raises(HTTPException) as exc:

@@ -22,6 +22,7 @@ from app.services import file_service as file_service_module
 from app.services.file_service import FileService
 from tests.factories import make_app_user, make_current_user, make_event, make_tenant
 from tests.image_fixtures import jpeg
+from app.core.swiss_date import swiss_date, swiss_today
 
 service = FileService()
 
@@ -272,7 +273,7 @@ def test_estimate_applies_only_to_images_without_real_date_and_upload_date_stays
     assert rows["mit.jpg"].estimated_taken_on is None
     assert rows["ohne.jpg"].exif_taken_at is None
     assert rows["ohne.jpg"].estimated_taken_on == date(1995, 7, 1)
-    assert rows["ohne.jpg"].created_at.date() == date.today()
+    assert swiss_date(rows["ohne.jpg"].created_at) == swiss_today()  # Schweizer Upload-Tag, nicht der der DB-Sitzung
     items = {item.original_name: item for item in detail.imported_items}
     assert (items["mit.jpg"].date_source, items["mit.jpg"].group_date) == ("exif", date(2010, 10, 10))
     assert (items["ohne.jpg"].date_source, items["ohne.jpg"].group_date) == ("estimated", date(1995, 7, 1))

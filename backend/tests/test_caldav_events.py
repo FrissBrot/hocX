@@ -38,6 +38,7 @@ from tests.test_caldav import (  # noqa: F401 - Fixture client
     client,
     routes,
 )
+from app.core.swiss_date import swiss_today
 
 EVENTS_NAME = "hocX – Termine (Test)"
 TODOS_NAME = "hocX – Pendenzen (Test)"
@@ -67,7 +68,7 @@ def _event(db, tenant_id: int, title: str, day: date, **fields) -> Event:
 
 
 def _today() -> date:
-    return datetime.now(UTC).date()
+    return swiss_today()
 
 
 def test_discovery_lists_both_collections_events_read_only(client, db):

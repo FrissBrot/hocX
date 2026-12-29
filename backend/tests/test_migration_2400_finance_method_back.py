@@ -34,7 +34,7 @@ def _seed(engine) -> dict:
                                {"t": t, "b": books[0]}).scalar_one()
         material = conn.execute(text("SELECT id FROM ledger_account WHERE book_id = :b AND template_key = 'material'"), {"b": books[0]}).scalar_one()
         conn.execute(text("INSERT INTO finance_transaction (account_id, amount, description, transaction_date, category_id) "
-                          "VALUES (:a, -12.50, 'Bestand', CURRENT_DATE, :c)"), {"a": account, "c": material})
+                          "VALUES (:a, -12.50, 'Bestand', (now() AT TIME ZONE 'Europe/Zurich')::date, :c)"), {"a": account, "c": material})
     ids = {"t": t, "books": books}
     ids["fingerprint"] = _fingerprint(engine, ids)
     return ids

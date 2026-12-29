@@ -69,7 +69,7 @@ def _seed(engine) -> dict:
         protocol = conn.execute(
             text(
                 "INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date, status) "
-                "VALUES (:t, :tpl, :v, :n, current_date, 'durchgeführt') RETURNING id"
+                "VALUES (:t, :tpl, :v, :n, (now() AT TIME ZONE 'Europe/Zurich')::date, 'durchgeführt') RETURNING id"
             ),
             {"t": tenant, "tpl": template.id, "v": template.version, "n": f"MIG-FIN-{uuid.uuid4().hex[:8]}"},
         ).scalar_one()

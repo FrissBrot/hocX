@@ -49,12 +49,12 @@ def _assert_upgraded(engine, ids: dict) -> None:
             with conn.begin_nested():
                 conn.execute(text("UPDATE plan SET assistant_cost_cap_rp = -1 WHERE code = 'mig1605'"))
         assert conn.execute(text("SELECT relrowsecurity FROM pg_class WHERE relname = 'assistant_help_day'")).scalar() is True
-        conn.execute(text("INSERT INTO assistant_help_day (tenant_id, user_id, day, count) VALUES (:t, :u, current_date, 2)"),
+        conn.execute(text("INSERT INTO assistant_help_day (tenant_id, user_id, day, count) VALUES (:t, :u, (now() AT TIME ZONE 'Europe/Zurich')::date, 2)"),
                      {"t": ids["tenant"], "u": ids["user"]})
         # Tageszähler fallen mit der Person (CASCADE)
         person = conn.execute(text("INSERT INTO app_user (tenant_id, display_name, login_enabled) VALUES (:t, 'Wegwerf 1605', FALSE) "
                                    "RETURNING id"), {"t": ids["tenant"]}).scalar_one()
-        conn.execute(text("INSERT INTO assistant_help_day (tenant_id, user_id, day, count) VALUES (:t, :u, current_date, 1)"),
+        conn.execute(text("INSERT INTO assistant_help_day (tenant_id, user_id, day, count) VALUES (:t, :u, (now() AT TIME ZONE 'Europe/Zurich')::date, 1)"),
                      {"t": ids["tenant"], "u": person})
         conn.execute(text("DELETE FROM app_user WHERE id = :u"), {"u": person})
         assert conn.execute(text("SELECT count(*) FROM assistant_help_day WHERE user_id = :u"), {"u": person}).scalar() == 0

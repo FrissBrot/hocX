@@ -29,6 +29,7 @@ from app.schemas.calendar_feed import CalendarFeedPreview, CalendarFeedUpsert
 from app.services.caldav import connections, profile_download, xmlio
 from app.services.caldav.xmlio import CALDAV, CS, DAV
 from tests.factories import make_app_user, make_current_user, make_tenant
+from app.core.swiss_date import swiss_today
 
 IOS_AGENT = "iOS/18.1 (22B83) dataaccessd/1.0"
 DAVX5_AGENT = "DAVx5/4.4.3-ose (2024/09/01; dav4jvm; okhttp/4.12.0) Android/14"
@@ -675,7 +676,7 @@ def test_expired_profile_ticket(client, db):
 def test_feed_tag_filter_events_and_todos(db):
     tenant = make_tenant(db)
     app_user, user = _user(db, tenant.id)
-    today = datetime.now(UTC).date()
+    today = swiss_today()
     db.add_all([
         Event(tenant_id=tenant.id, title="Lagerwoche", event_date=today + timedelta(days=3), tag="Lager", event_category_id=1),
         Event(tenant_id=tenant.id, title="Sitzung", event_date=today + timedelta(days=4), tag="Vorstand", event_category_id=1),

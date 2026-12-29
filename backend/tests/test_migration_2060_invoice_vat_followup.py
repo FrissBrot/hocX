@@ -19,6 +19,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import SeedColumns, alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
@@ -83,7 +84,7 @@ def _invoice(conn, ids, *, number: str | None, status: str, lines: list[tuple[in
 
 
 def _seed_finance(engine) -> dict:
-    year = date.today().year
+    year = swiss_today().year
     with engine.begin() as conn:
         t = conn.execute(text("INSERT INTO tenant (name, finance_currency) VALUES ('MW2 Altdaten', 'CHF') RETURNING id")).scalar_one()
         conn.execute(text("SELECT public.hocx_seed_tenant_roles(:t)"), {"t": t})
@@ -187,7 +188,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
                      {"i": ids["draft"]})
     # Gutschrift-Aufteilung nur passend zur Rechnung
     _rejects(engine, "INSERT INTO invoice_payment (tenant_id, invoice_id, amount_rappen, paid_on, source, vat_breakdown, payable_rounding_rappen) "
-             "VALUES (:t, :i, 100, current_date, 'manual', CAST(:b AS jsonb), 0)",
+             "VALUES (:t, :i, 100, (now() AT TIME ZONE 'Europe/Zurich')::date, 'manual', CAST(:b AS jsonb), 0)",
              {"t": ids["t"], "i": issued, "b": '[{"rate_bp": 810, "net_rappen": 93, "vat_rappen": 7}]'}, "invoice_payment_vat_invalid")
     assert _fingerprint(engine, ids) == ids["fingerprint"]
 

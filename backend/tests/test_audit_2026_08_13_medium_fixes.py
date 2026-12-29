@@ -29,6 +29,7 @@ from tests.factories import (
     make_template_participant,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
 protocol_service = ProtocolService()
 todo_service = ProtocolTodoService()
@@ -89,7 +90,7 @@ def test_m13_list_cycles_includes_current_cycle_year_without_matching_protocol(d
 
     result = cycle_configs_route.list_cycles(cfg.public_id, db=db, user=user)
 
-    current_cycle_year = get_cycle_year(date.today(), cfg.reset_month, cfg.reset_day)
+    current_cycle_year = get_cycle_year(swiss_today(), cfg.reset_month, cfg.reset_day)
     years = {c.cycle_year for c in result}
     assert current_cycle_year in years
 

@@ -28,6 +28,7 @@ from app.services.cloud_import.http import SafeHttpClient
 from app.services.cloud_import.providers import microsoft
 from app.services.cloud_import.providers.base import ItemRef, ProviderContext, ReauthRequired
 from tests.factories import make_app_user, make_current_user, make_tenant
+from app.core.swiss_date import swiss_today
 
 KEY = "microsoft"
 
@@ -206,7 +207,7 @@ def test_download_business_before_and_after_the_end_of_tempauth(graph, tmp_path,
     provider.download(ctx, ItemRef("traktanden", "drive-sp", "Traktanden.pdf"), tmp_path / "b", 10_000)
     assert [r.bearer is None for r in graph.requests if r.host == "verein.sharepoint.com"] == [True, False]
     # Ab dem Stichtag (bzw. Modus bearer) sofort mit Token
-    monkeypatch.setattr(microsoft, "TEMPAUTH_END", date.today() - timedelta(days=1))
+    monkeypatch.setattr(microsoft, "TEMPAUTH_END", swiss_today() - timedelta(days=1))
     graph.requests.clear()
     provider.download(ctx, ItemRef("traktanden", "drive-sp", "Traktanden.pdf"), tmp_path / "c", 10_000)
     assert [r.bearer is None for r in graph.requests if r.host == "verein.sharepoint.com"] == [False]

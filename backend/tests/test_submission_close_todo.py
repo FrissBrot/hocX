@@ -12,11 +12,12 @@ from app.schemas.submission import SubmissionAssignmentCreate, SubmissionLinkCre
 from app.services.submission_link_service import SubmissionLinkService
 from app.services.submission_service import SubmissionService
 from tests.factories import make_event, make_participant, make_tenant
+from app.core.swiss_date import swiss_today
 
 
 # Laufendes Abgabefenster: ein Termin in der Vergangenheit wäre automatisch geschlossen
 # (Fenster vorbei → Aufgabe abgebrochen, Entscheid 2026-11-18).
-_SOON = date.today() + timedelta(days=3)
+_SOON = swiss_today() + timedelta(days=3)
 
 service = SubmissionService()
 

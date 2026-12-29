@@ -22,6 +22,7 @@ from app.main import app
 from app.models import StoredFile
 from app.models.entities import PlatformAdmin
 from app.services import storage_usage_history_service as history
+from app.core.swiss_date import swiss_today
 
 TODAY = date(2026, 12, 1)
 GB = 1024**3
@@ -190,9 +191,9 @@ def test_tenant_history_route_own_tenant_only(clean):
     own, other = _tenant(db, "Eigen", quota=100 * GB), _tenant(db, "Fremd")
     for offset, value in ((120, 40 * GB), (30, 46 * GB)):
         db.execute(text("INSERT INTO tenant_storage_sample (tenant_id, day, category, bytes) VALUES (:t, :d, 'photos', :b)"),
-                   {"t": own.id, "d": date.today() - timedelta(days=offset), "b": value})
+                   {"t": own.id, "d": swiss_today() - timedelta(days=offset), "b": value})
     db.execute(text("INSERT INTO tenant_storage_sample (tenant_id, day, category, bytes) VALUES (:t, :d, 'photos', :b)"),
-               {"t": other.id, "d": date.today() - timedelta(days=1), "b": 99 * GB})
+               {"t": other.id, "d": swiss_today() - timedelta(days=1), "b": 99 * GB})
     app.dependency_overrides[get_db] = lambda: db
     try:
         app.dependency_overrides[get_current_user] = lambda: make_current_user(own.id, role="admin")
@@ -227,7 +228,7 @@ def test_admin_overview_and_tenants(clean):
     db = clean
     full = _tenant(db, "Fast voll", quota=1000)
     _file(db, full.id, 900)
-    history.run_job(db, today=date.today())
+    history.run_job(db, today=swiss_today())
     client = _admin_client(db, _admin(db, "support"))
     overview = client.get("/api/admin/storage/usage-overview").json()
     assert overview["used_bytes"] >= 900

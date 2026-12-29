@@ -23,6 +23,7 @@ from tests.factories import (
     make_template_participant,
     make_tenant,
 )
+from app.core.swiss_date import swiss_today
 
 
 def _session(db, *, in_circle_for_reader: bool):
@@ -32,7 +33,7 @@ def _session(db, *, in_circle_for_reader: bool):
     beat = make_app_user(db, f"beat-k3o2-{in_circle_for_reader}@example.com", first_name="Beat", tenant_id=tenant.id, role_code="writer")
     make_template_participant(db, template.id, anna.id)
     make_template_participant(db, template.id, beat.id)
-    protocol = make_protocol(db, tenant.id, template.id, protocol_date=date.today() + timedelta(days=7))
+    protocol = make_protocol(db, tenant.id, template.id, protocol_date=swiss_today() + timedelta(days=7))
     circle = Circle(tenant_id=tenant.id, name="Vorstand")
     db.add(circle)
     db.flush()

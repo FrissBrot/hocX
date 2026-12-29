@@ -79,7 +79,7 @@ def test_guard_blocks_method_downgrade_with_journal(db):
     assert len(accounts) == 2
     entry = db.execute(text(
         "INSERT INTO ledger_entry (tenant_id, book_id, entry_date, description, source) "
-        "VALUES (:t, :b, CURRENT_DATE, 'Journal', 'journal') RETURNING id"), {"t": t, "b": book.id}).scalar_one()
+        "VALUES (:t, :b, (now() AT TIME ZONE 'Europe/Zurich')::date, 'Journal', 'journal') RETURNING id"), {"t": t, "b": book.id}).scalar_one()
     db.execute(text(
         "INSERT INTO ledger_line (tenant_id, book_id, entry_id, ledger_account_id, debit_rappen, credit_rappen, currency) "
         "VALUES (:t, :b, :e, :a, 1000, 0, 'CHF'), (:t, :b, :e, :c, 0, 1000, 'CHF')"),

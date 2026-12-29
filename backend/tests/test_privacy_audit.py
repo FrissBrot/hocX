@@ -18,6 +18,7 @@ from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService
 from app.services.participant_service import ParticipantService
 from tests.factories import make_app_user, make_current_user, make_tenant
+from app.core.swiss_date import swiss_today
 
 PASSWORD = "correct horse battery staple"
 
@@ -109,9 +110,9 @@ def test_activity_filters_every_column(db):
     assert actions(outcome="failure") == ["user.login"]
     assert actions(actor=str(other.public_id)) == ["user.login", "user.login"]
     assert actions(actor="platform") == ["admin.tenant_users_viewed"]
-    assert actions(date_to=date.today() - timedelta(days=5)) == ["protocol.deleted"]
+    assert actions(date_to=swiss_today() - timedelta(days=5)) == ["protocol.deleted"]
     # «activity.viewed»: das Öffnen des Verlaufs (erster Aufruf oben) steht selbst darin
-    assert actions(date_from=date.today() - timedelta(days=1)) == ["activity.viewed", "admin.tenant_users_viewed", "user.login", "user.login"]
+    assert actions(date_from=swiss_today() - timedelta(days=1)) == ["activity.viewed", "admin.tenant_users_viewed", "user.login", "user.login"]
     assert actions(actor="kein-uuid") == []
 
     page = _activity(db, viewer)

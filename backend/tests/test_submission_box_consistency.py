@@ -41,7 +41,7 @@ from app.schemas.todo_fines import (
 )
 from app.services.submission_link_service import SubmissionLinkService
 from app.services.submission_service import SubmissionService
-# Fälligkeit und Verspätung rechnen in Europe/Zurich; date.today() (UTC im Container) wich zwischen
+# Fälligkeit und Verspätung rechnen in Europe/Zurich; swiss_today() (UTC im Container) wich zwischen
 # 23 und 24 Uhr UTC um einen Tag ab (CI-Lauf über Mitternacht).
 from app.services.todo_fine_service import today as swiss_today
 from tests.factories import (

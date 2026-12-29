@@ -37,7 +37,7 @@ def _seed(engine) -> dict:
         template = q("INSERT INTO template (tenant_id, name) VALUES (:t, 'Vorstand') RETURNING id", t=tenant).scalar_one()
         protocol = q(
             "INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date) "
-            "VALUES (:t, :tpl, 1, 'P-1', current_date) RETURNING id", t=tenant, tpl=template,
+            "VALUES (:t, :tpl, 1, 'P-1', (now() AT TIME ZONE 'Europe/Zurich')::date) RETURNING id", t=tenant, tpl=template,
         ).scalar_one()
         q("INSERT INTO photo_album (id, tenant_id, name) VALUES (gen_random_uuid(), :t, 'Lager')", t=tenant)
 

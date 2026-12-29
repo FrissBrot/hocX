@@ -37,10 +37,11 @@ from tests.factories import (
     make_tenant,
     system_role,
 )
+from app.core.swiss_date import swiss_today
 
 
 def _future(days: int = 10) -> date:
-    return date.today() + timedelta(days=days)
+    return swiss_today() + timedelta(days=days)
 
 
 def _org(db, *, visible: bool = True):
@@ -103,7 +104,7 @@ def test_decline_in_deadline_prefills_excused_and_hides_reason_from_others(db):
 
 def test_late_decline_keeps_status_open(db):
     tenant, circle, event, anna, beat, carla = _org(db)
-    event.event_date = date.today() + timedelta(days=1)
+    event.event_date = swiss_today() + timedelta(days=1)
     event.start_time = time(23, 59)
     event.rsvp_deadline_hours = 72
     db.flush()
@@ -153,7 +154,7 @@ def test_registration_deadline_reflected_in_my_item(db):
     event.leadership_ids = [beat.id]
     event.rsvp_deadline_at = svc._now() + timedelta(days=1)
     db.flush()
-    pairs = svc.my_upcoming(db, _user(anna, "reader"), today=date.today())
+    pairs = svc.my_upcoming(db, _user(anna, "reader"), today=swiss_today())
     item = next(routes._my_item(db, ev, row) for ev, row in pairs if ev.id == event.id)
     assert item.deadline_at == event.rsvp_deadline_at and item.can_respond is True and item.contact is None
     # Schluss vorbei: kein Antworten mehr, Ansprechperson sichtbar
@@ -422,7 +423,7 @@ def test_my_upcoming_include_closed_and_contact(db):
     svc.close(db, event, actor_id=beat.id)
     db.flush()
     assert routes.list_my_events(db=db, user=user) == []
-    pairs = svc.my_upcoming(db, user, today=date.today(), include_closed=True)
+    pairs = svc.my_upcoming(db, user, today=swiss_today(), include_closed=True)
     assert [event.public_id] == [ev.public_id for ev, _row in pairs]
     item = routes._my_item(db, event, pairs[0][1])
     assert item.can_respond is False and item.contact == "Beat Keller"
@@ -496,7 +497,7 @@ def test_get_routes_never_write_rows(db):
 
 def test_job_and_write_paths_create_rows(db):
     tenant, circle, event, anna, beat, carla = _org(db)
-    assert svc.sync_open_events(db, today=date.today()) >= 1
+    assert svc.sync_open_events(db, today=swiss_today()) >= 1
     assert _row_count(db, event) == 2
     # Kreis ändern (Schreibpfad) führt den Termin sofort nach
     from app.schemas.reading_circle import CircleMemberRef

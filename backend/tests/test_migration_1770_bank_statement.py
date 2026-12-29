@@ -47,7 +47,7 @@ def _seed(engine) -> dict:
 def _invoice(conn, tenant: int, book: int) -> int:
     inv = conn.execute(text(
         "INSERT INTO invoice (tenant_id, book_id, recipient_snapshot, creditor_snapshot, currency, total_rappen, "
-        "reference_type, status, due_date) VALUES (:t, :b, CAST(:r AS jsonb), CAST(:c AS jsonb), 'CHF', 5000, 'NON', 'issued', CURRENT_DATE) RETURNING id"),
+        "reference_type, status, due_date) VALUES (:t, :b, CAST(:r AS jsonb), CAST(:c AS jsonb), 'CHF', 5000, 'NON', 'issued', (now() AT TIME ZONE 'Europe/Zurich')::date) RETURNING id"),
         {"t": tenant, "b": book, "r": _SNAP, "c": _CRED}).scalar_one()
     return inv
 

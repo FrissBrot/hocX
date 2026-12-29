@@ -12,6 +12,7 @@ from app.models import Tenant
 from app.services import website_customer_logo_service as logos
 from app.services.admin_tenant_service import PUBLIC_COUNT_MINIMUM, AdminTenantService, round_public_count
 from tests.factories import make_tenant
+from app.core.swiss_date import swiss_today
 
 service = AdminTenantService()
 
@@ -103,13 +104,13 @@ def test_count_has_only_the_rounded_number(db, limiter_calls):
     from datetime import date, timedelta
 
     ended = make_tenant(db, name="Website Verein Vertrag beendet")
-    ended.contract_ends_on = date.today() - timedelta(days=1)
+    ended.contract_ends_on = swiss_today() - timedelta(days=1)
     db.flush()
     response = Response()
     result = public_catalog.get_public_customer_count(_request(), response, db)
     assert set(result.model_dump()) == {"organizations_at_least"}
     # Beendete Verträge zählen nicht
-    total = db.query(Tenant).filter((Tenant.contract_ends_on.is_(None)) | (Tenant.contract_ends_on >= date.today())).count()
+    total = db.query(Tenant).filter((Tenant.contract_ends_on.is_(None)) | (Tenant.contract_ends_on >= swiss_today())).count()
     assert result.organizations_at_least == round_public_count(total)
     assert response.headers["Cache-Control"] == "public, max-age=60"
     assert limiter_calls and limiter_calls[-1][0].startswith("public-customer-count:")

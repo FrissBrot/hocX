@@ -142,3 +142,80 @@ def test_no_new_utc_calendar_day_in_app_code():
             if any(pattern.search(code) for pattern in _PATTERNS):
                 offenders.append(f"{rel}:{number}: {line.strip()}")
     assert not offenders, "UTC-Kalendertag statt swiss_today():\n" + "\n".join(offenders)
+
+
+# --- Tests selbst: «heute» nur als Schweizer Tag ----------------------------------------------------------------------
+
+TESTS_ROOT = Path(__file__).resolve().parent
+# Bewusst UTC-basierte Stellen in Tests (mit Grund); alles andere nimmt swiss_today() bzw. in SQL
+# ``(now() AT TIME ZONE 'Europe/Zurich')::date``.
+_ALLOWED_TESTS = {
+    "test_midnight_timezone.py": "Muster und Ausnahmeliste dieses Wächters",
+    "conftest.py": "Mitternachts-Prüflauf: prüft, dass lokaler Tag und DB-Tag gerade vom Schweizer abweichen",
+    "test_rls_unscoped_monitor.py": "Monitor zählt je UTC-Tag der Datenbank (core/rls_unscoped_monitor.py, Ausnahme oben)",
+    "test_migration_2430_swiss_date_defaults.py": "sucht current_date im Schema (Prüfung der Migration)",
+}
+
+
+def test_no_utc_calendar_day_in_tests():
+    """Tests vergleichen mit dem Schweizer Tag des Dienstes: kein ``date.today()``/``utcnow().date()``/
+    ``datetime.now(UTC).date()``/``current_date`` (im Container und in der DB das UTC-Datum - zwischen 00:00 und
+    01:00/02:00 Zürich der Vortag, CI-Lauf 28.12.2026)."""
+    offenders = []
+    for path in sorted(TESTS_ROOT.rglob("*.py")):
+        rel = path.relative_to(TESTS_ROOT).as_posix()
+        if rel in _ALLOWED_TESTS:
+            continue
+        source = path.read_text(encoding="utf-8")
+        skip = _docstring_lines(ast.parse(source))
+        for number, line in enumerate(source.splitlines(), 1):
+            if number not in skip and any(pattern.search(line.split("#", 1)[0]) for pattern in _PATTERNS):
+                offenders.append(f"tests/{rel}:{number}: {line.strip()}")
+    assert not offenders, "UTC-Kalendertag in Tests statt swiss_today():\n" + "\n".join(offenders)
+
+
+def test_day_constants_not_frozen_in_defaults_or_decorators():
+    """Tageskonstanten (``TODAY = swiss_today()`` ...) folgen bei einem Lauf über Mitternacht dem neuen Tag
+    (tests/_swiss_day.py). Vorgabewerte und Dekoratoren werden beim ``def`` ausgewertet und blieben beim alten Tag."""
+    from tests._swiss_day import analyse
+
+    offenders = []
+    for path in sorted(TESTS_ROOT.rglob("*.py")):
+        source = path.read_text(encoding="utf-8")
+        names = analyse(source)[1]
+        if not names:
+            continue
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                bound = [*node.args.defaults, *(d for d in node.args.kw_defaults if d), *node.decorator_list]
+                for expr in bound:
+                    used = {n.id for n in ast.walk(expr) if isinstance(n, ast.Name)} & names
+                    if used:
+                        offenders.append(f"tests/{path.relative_to(TESTS_ROOT).as_posix()}:{expr.lineno}: {node.name} {sorted(used)}")
+    assert not offenders, "Tageskonstante beim def gebunden (None als Vorgabe, Wert im Rumpf):\n" + "\n".join(offenders)
+
+
+def test_day_constants_follow_a_day_change(monkeypatch):
+    """Schweizer Tag wechselt während des Laufs: Konstanten, abgeleitete Werte und übernommene Namen folgen."""
+    from datetime import timedelta
+
+    from tests import _swiss_day
+    from tests import test_bb119_supplier_discount_undo as importer
+    from tests import test_vat_settled_until as vat
+
+    real = swiss_date.swiss_today()
+    _FrozenDateTime.frozen = datetime.combine(real + timedelta(days=1), datetime.min.time(), tzinfo=swiss_date.SWISS_TZ) \
+        + timedelta(minutes=5)
+    try:
+        with monkeypatch.context() as patch:
+            from app.services import todo_fine_service
+
+            patch.setattr(swiss_date, "datetime", _FrozenDateTime)
+            patch.setattr(todo_fine_service, "datetime", _FrozenDateTime)
+            _swiss_day.refresh()
+            assert vat.TODAY == real + timedelta(days=1)
+            assert vat.LOCK == vat.TODAY - timedelta(days=10)
+            assert importer.TODAY == real + timedelta(days=1)
+    finally:
+        _swiss_day.refresh()
+    assert vat.TODAY == importer.TODAY == real

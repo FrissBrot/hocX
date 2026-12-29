@@ -22,6 +22,7 @@ from app.services import public_id_service
 from app.services.file_service import FileService
 from app.services.upload_pipeline import GalleryZipRejection, iter_gallery_zip_entries
 from tests.factories import make_current_user, make_cycle_config, make_event, make_tenant
+from app.core.swiss_date import swiss_today
 
 
 @pytest.fixture(autouse=True)
@@ -265,7 +266,7 @@ def test_save_gallery_uploads_with_a_cycle_config_target_files_photos_into_the_c
     assert len(items) == 1
     stored_file = public_id_service.get_by_public_id(db, StoredFile, items[0].id)
 
-    expected_cycle_year = get_cycle_year(date.today(), cycle_config.reset_month, cycle_config.reset_day)
+    expected_cycle_year = get_cycle_year(swiss_today(), cycle_config.reset_month, cycle_config.reset_day)
     album = db.query(PhotoAlbum).filter_by(tenant_id=tenant.id, kind="cycle", cycle_config_id=cycle_config.id, cycle_year=expected_cycle_year).one()
     item_row = db.query(PhotoAlbumItem).filter_by(album_id=album.id, file_id=stored_file.public_id).one_or_none()
     assert item_row is not None

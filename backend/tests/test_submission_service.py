@@ -28,6 +28,7 @@ from app.core.cycle_utils import get_cycle_year
 from app.models.entities import EventCycle, StoredFile, SubmissionAssignment, SubmissionManualElement, SubmissionUpload, SubmissionUploadFile
 from app.services.submission_service import SubmissionService
 from tests.factories import make_cycle_config, make_event, make_list_definition, make_list_entry, make_tenant
+from app.core.swiss_date import swiss_today
 
 
 def _make_tagged_event(db, tenant_id: int, title: str, event_date: date, tag: str = "lager"):
@@ -195,7 +196,7 @@ def test_sort_order_alphabetical_orders_events_by_title(db):
     )
     db.add(assignment)
     db.flush()
-    today = date.today()
+    today = swiss_today()
     for title, offset in (("Zebra-Lager", 10), ("Anfang-Lager", -10), ("Mitte-Lager", 0)):
         _make_tagged_event(db, tenant.id, title, today + timedelta(days=offset))
     service = SubmissionService()
@@ -213,7 +214,7 @@ def test_sort_order_proximity_orders_events_closest_to_today_first(db):
     )
     db.add(assignment)
     db.flush()
-    today = date.today()
+    today = swiss_today()
     _make_tagged_event(db, tenant.id, "Weit weg", today + timedelta(days=30))
     _make_tagged_event(db, tenant.id, "Naechste Woche", today + timedelta(days=7))
     _make_tagged_event(db, tenant.id, "Heute", today)
@@ -232,7 +233,7 @@ def test_sort_order_date_orders_events_chronologically(db):
     )
     db.add(assignment)
     db.flush()
-    today = date.today()
+    today = swiss_today()
     _make_tagged_event(db, tenant.id, "Spaeter", today + timedelta(days=30))
     _make_tagged_event(db, tenant.id, "Frueher", today - timedelta(days=30))
     service = SubmissionService()
@@ -310,13 +311,13 @@ def _cycle_event_assignment(db, tenant_id: int, cycle_config_id: int | None, off
 
 def _events_in_cycles(db, tenant_id: int, cycle_config_id: int):
     """Drei Termine mit Tag 'lager' in Zyklus aktuell / -1 / -2 und einer ohne Zyklus-Zuordnung."""
-    current = get_cycle_year(date.today(), 12, 31)
+    current = get_cycle_year(swiss_today(), 12, 31)
     events = {}
     for name, offset in (("aktuell", 0), ("vorher", -1), ("vorvorher", -2)):
-        event = _make_tagged_event(db, tenant_id, name, date.today())
+        event = _make_tagged_event(db, tenant_id, name, swiss_today())
         db.add(EventCycle(event_id=event.id, cycle_config_id=cycle_config_id, cycle_year=current + offset))
         events[name] = event
-    events["ohne"] = _make_tagged_event(db, tenant_id, "ohne", date.today())
+    events["ohne"] = _make_tagged_event(db, tenant_id, "ohne", swiss_today())
     db.flush()
     return events
 

@@ -240,7 +240,7 @@ def test_fee_only_once_per_reminder_and_none_on_paid(db):
     with pytest.raises(DBAPIError):
         db.execute(text(
             "INSERT INTO invoice_fee (tenant_id, invoice_id, reminder_id, kind, amount_rappen, fee_on, ledger_account_id) "
-            "VALUES (:t, :i, :r, 'charge', 700, CURRENT_DATE, :a)"),
+            "VALUES (:t, :i, :r, 'charge', 700, (now() AT TIME ZONE 'Europe/Zurich')::date, :a)"),
             {"t": inv.tenant_id, "i": inv.id, "r": reminder.id, "a": _key_id(db, book.id, "dunning_fees")})
     db.execute(text("ROLLBACK TO SAVEPOINT dup"))
     db.expire_all()
@@ -268,7 +268,7 @@ def test_fee_rows_immutable_and_account_checked(db):
     with pytest.raises(DBAPIError):
         db.execute(text(
             "INSERT INTO invoice_fee (tenant_id, invoice_id, kind, amount_rappen, fee_on, ledger_account_id) "
-            "VALUES (:t, :i, 'charge', 100, CURRENT_DATE, :a)"), {"t": inv.tenant_id, "i": inv.id, "a": _key_id(db, book.id, "member_fees")})
+            "VALUES (:t, :i, 'charge', 100, (now() AT TIME ZONE 'Europe/Zurich')::date, :a)"), {"t": inv.tenant_id, "i": inv.id, "a": _key_id(db, book.id, "member_fees")})
     db.execute(text("ROLLBACK TO SAVEPOINT acc"))
     payment, _ = _pay(db, inv, bank, admin, 1000)
     db.execute(text("SAVEPOINT pay"))

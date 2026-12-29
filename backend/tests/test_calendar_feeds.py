@@ -13,6 +13,7 @@ from app.models.entities import CalendarFeed, ProtocolTodo, TodoStatus
 from app.schemas.calendar_feed import CalendarFeedUpsert
 from app.services import calendar_feed_service
 from tests.factories import make_app_user, make_current_user, make_event, make_participant, make_tenant, make_template
+from app.core.swiss_date import swiss_today
 
 
 class _FakeClient:
@@ -28,7 +29,7 @@ class _FakeRequest:
         self.headers = headers or {}
 
 
-TODAY = datetime.now(UTC).date()
+TODAY = swiss_today()
 
 
 def _user(db, tenant_id: int, role: str = "writer", email: str | None = None):

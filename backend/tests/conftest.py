@@ -22,6 +22,15 @@ import pillow_heif  # noqa: E402
 pillow_heif.register_heif_opener()
 
 from app.core.db import engine  # noqa: E402 - erst nach isolate_worker()
+# Tag der Modulkonstanten = Tag beim Sammeln (vor dem Import der Testmodule festgehalten)
+from tests._swiss_day import refresh_if_day_changed  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _swiss_day_constants():
+    """Lauf über Mitternacht Zürich: Tageskonstanten der Testmodule (``TODAY = swiss_today()``) folgen dem
+    neuen Tag, wie der Dienst (tests/_swiss_day.py)."""
+    refresh_if_day_changed()
 
 
 @pytest.fixture(autouse=True)
@@ -116,6 +125,31 @@ def _fresh_async_redis_pools():
 
     redis_client._pool = None
     redis_client._pubsub_pool = None
+    yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _midnight_window_active():
+    """Mitternachts-Prüflauf (scripts/test-midnight.sh): Prozess (TZ) und DB-Sitzungen (PGTZ) laufen in einer
+    Zone, deren Kalendertag gerade nicht der Schweizer ist - wie UTC zwischen 00:00 und 01:00/02:00 Zürich.
+    Sonst bricht der Lauf ab, statt ein «grün» ohne Wirkung zu melden."""
+    zone = os.environ.get("HOCX_TEST_MIDNIGHT_ZONE")
+    if not zone:
+        yield
+        return
+    from datetime import date
+
+    from sqlalchemy import text
+
+    from app.core.swiss_date import swiss_today
+
+    with engine.connect() as connection:
+        db_day, db_zone = connection.execute(text("SELECT current_date, current_setting('TimeZone')")).one()
+    db_shifted = db_day != swiss_today() and db_zone == zone
+    if os.environ.get("HOCX_TEST_MIDNIGHT_DB") == "0":  # Durchgang «nur Prozess» (Gleitzeiten, siehe Skript)
+        db_shifted = db_zone != zone
+    if not (date.today() != swiss_today() and db_shifted):  # noqa: DTZ011 - Prüfung des Fensters
+        pytest.exit(f"Mitternachtsfenster nicht aktiv: lokal {date.today()}, DB {db_day} ({db_zone}), Zürich {swiss_today()}", 3)  # noqa: DTZ011
     yield
 
 

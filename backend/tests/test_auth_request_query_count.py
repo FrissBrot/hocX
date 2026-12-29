@@ -16,6 +16,7 @@ from app.core.security import create_session_token, get_optional_current_user
 from app.core.tenant_scope import bound_tenant_id
 from app.models import AuthSession, TenantRole, UserMfaFactor
 from tests.factories import make_app_user, make_tenant
+from app.core.swiss_date import swiss_today
 
 # set_config mit Mandant des Kontos (RLS fail-closed, hocx_auth_account_tenant), Konto+Mandant+Session+
 # Faktor+Features, Rollen - gleich viele wie vor 1.14 (die Bindung kommt nur früher)
@@ -87,7 +88,7 @@ def test_checks_still_apply_on_every_request(db):
     for change, reset in (
         ({"is_active": False}, {"is_active": True}),
         ({"login_enabled": False}, {"login_enabled": True}),
-        ({"left_at": date.today() - timedelta(days=2)}, {"left_at": None}),
+        ({"left_at": swiss_today() - timedelta(days=2)}, {"left_at": None}),
     ):
         for key, value in change.items():
             setattr(user, key, value)

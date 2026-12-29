@@ -27,7 +27,8 @@ from tests.factories import make_current_user, make_finance_account
 from tests.test_accounting_reports import TODAY, _setup_jungwacht
 
 
-def _compute(db, tenant_id, book, *, today=TODAY, consolidated=False, all_books=None, group=None, period="full"):
+def _compute(db, tenant_id, book, *, today=None, consolidated=False, all_books=None, group=None, period="full"):
+    today = today or TODAY  # erst beim Aufruf (tests/_swiss_day.py)
     books = finance_book_service.list_books(db, tenant_id) if all_books is None else all_books
     target = [b for b in books if b.method == "double"] if consolidated else [book]
     return finance_charts.compute(
@@ -327,7 +328,8 @@ from app.documents.catalog import BlockSpec  # noqa: E402
 from app.documents.context import BuildContext, DocumentPermissionError  # noqa: E402
 
 
-def _pdf_chart(db, tenant_id, user, chart_type, today=TODAY):
+def _pdf_chart(db, tenant_id, user, chart_type, today=None):
+    today = today or TODAY  # erst beim Aufruf (tests/_swiss_day.py)
     ctx = BuildContext(db=db, tenant_id=tenant_id, language="de", protocol=None, today=today, user=user)
     blocks = build_blocks(ctx, [BlockSpec(type="chart", params={"chart_type": chart_type}, hide_if_empty=False)])
     assert len(blocks) == 1

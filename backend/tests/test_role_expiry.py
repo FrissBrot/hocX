@@ -56,7 +56,7 @@ def test_future_expiry_still_grants_access_past_expiry_revokes(db):
     db.execute(
         UserRole.__table__.update()
         .where(UserRole.user_id == member.id, UserRole.role_id == _internal_role_id(db, role.id))
-        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+        .values(expires_at=datetime.now(UTC) - timedelta(hours=1))
     )
     db.commit()
     cu = build_current_user(db, member)
@@ -150,7 +150,7 @@ def test_expired_role_loses_reading_circle_access(db):
     db.execute(
         UserRole.__table__.update()
         .where(UserRole.user_id == member.id, UserRole.role_id == _internal_role_id(db, role.id))
-        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+        .values(expires_at=datetime.now(UTC) - timedelta(hours=1))
     )
     db.commit()
     assert circle.id not in repo.circle_ids_for_user(db, user_id=member.id, tenant_id=tenant.id)
@@ -180,7 +180,7 @@ def test_expiry_via_participant_patch_path(db):
     db.execute(
         UserRole.__table__.update()
         .where(UserRole.user_id == member.id, UserRole.role_id == _internal_role_id(db, role.id))
-        .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+        .values(expires_at=datetime.now(UTC) - timedelta(hours=1))
     )
     db.commit()
     assert "finances.read" not in build_current_user(db, member).permissions

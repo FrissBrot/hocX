@@ -9,6 +9,7 @@ import pytest
 from app.services import image_metadata_service as service
 from app.services.capture_date import auto_link_date, effective_capture
 from tests.image_fixtures import gif, jpeg, png, webp
+from app.core.swiss_date import swiss_today
 
 
 def _row(**values):
@@ -92,7 +93,7 @@ def test_parse_exif_datetime(raw, expected):
 def test_future_capture_dates_are_rejected():
     future = datetime.now(UTC) + timedelta(days=5)
     assert service.parse_exif_datetime(future.strftime("%Y:%m:%d %H:%M:%S")) is None
-    assert service.valid_estimated_date(date.today() + timedelta(days=5)) is None
+    assert service.valid_estimated_date(swiss_today() + timedelta(days=5)) is None
 
 
 def test_hocx_estimated_marker_is_not_treated_as_a_real_capture_date():
@@ -187,7 +188,7 @@ def test_explicit_edit_changes_and_removes_the_estimate_only():
     assert row.estimated_taken_on is None and row.estimated_taken_set_by is None
     assert row.created_at == datetime(2026, 5, 1, 9, 0, tzinfo=UTC)
     with pytest.raises(ValueError):
-        service.set_estimated_date(row, date.today() + timedelta(days=10), user_id=5)
+        service.set_estimated_date(row, swiss_today() + timedelta(days=10), user_id=5)
 
 
 # --- Datumspriorität ----------------------------------------------------------------------

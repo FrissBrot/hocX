@@ -18,12 +18,13 @@ import pytest
 from sqlalchemy import text
 
 from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+from app.core.swiss_date import swiss_today
 
 pytestmark = pytest.mark.serial
 
 BASE_REVISION = "1660_connector_extraction_level"
 FINANCE_FLOOR = "1700_accounting_chart"
-OLD_YEAR = date.today().year - 12
+OLD_YEAR = swiss_today().year - 12
 
 
 def _seed(engine) -> dict:
@@ -41,7 +42,7 @@ def _seed(engine) -> dict:
             "INSERT INTO finance_transaction (account_id, amount, description, transaction_date, category_id) VALUES (:a, :m, :d, :on, :c)")
         conn.execute(insert, {"a": acc, "m": 100, "d": "Beitrag", "on": date(OLD_YEAR, 3, 1), "c": cat("member_fees")})
         conn.execute(insert, {"a": acc, "m": -20.05, "d": "Material", "on": date(OLD_YEAR, 4, 1), "c": cat("material")})
-        conn.execute(insert, {"a": acc, "m": 7, "d": "Spende", "on": date.today().replace(month=1, day=4), "c": cat("donations")})
+        conn.execute(insert, {"a": acc, "m": 7, "d": "Spende", "on": swiss_today().replace(month=1, day=4), "c": cat("donations")})
         bal = conn.execute(text("SELECT round(sum(amount) * 100)::bigint FROM finance_transaction WHERE account_id = :a"), {"a": acc}).scalar_one()
     return {"t": t, "acc": acc, "bal": bal}
 

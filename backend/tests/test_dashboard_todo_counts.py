@@ -10,6 +10,7 @@ from app.models import ProtocolTodo, TodoStatus
 from app.services import dashboard_service
 from tests.factories import make_tenant
 from tests.test_dashboard import _account
+from app.core.swiss_date import swiss_today
 
 
 def test_offen_und_ueberfaellig_zaehlen_ueber_200_hinaus(db):
@@ -17,7 +18,7 @@ def test_offen_und_ueberfaellig_zaehlen_ueber_200_hinaus(db):
     user = _account(db, tenant, "writer")
     open_id = db.scalar(select(TodoStatus.id).where(TodoStatus.code == "open"))
     done_id = db.scalar(select(TodoStatus.id).where(TodoStatus.code == "done"))
-    old = date.today() - timedelta(days=3)
+    old = swiss_today() - timedelta(days=3)
     for index in range(230):
         db.add(ProtocolTodo(tenant_id=tenant.id, task=f"T{index}", todo_status_id=open_id, assigned_user_id=user.user_id, due_date=old, sort_index=index))
     for index in range(30):
