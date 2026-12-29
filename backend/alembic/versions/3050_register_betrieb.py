@@ -24,7 +24,7 @@ import sqlalchemy as sa  # noqa: F401
 from alembic import op
 
 revision = "3050_register_betrieb"
-down_revision = "3030_assistant_topic"
+down_revision = "3040_todo_takeover_origin"
 branch_labels = None
 depends_on = None
 
