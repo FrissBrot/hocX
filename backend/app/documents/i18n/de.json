@@ -604,6 +604,9 @@
         "admin_role_changed": "Rolle eines Plattform-Admins geändert",
         "admin_sessions_ended": "Sitzungen eines Plattform-Admins beendet",
         "admin_status_changed": "Plattform-Admin aktiviert oder deaktiviert",
+        "approval_approved": "Vier-Augen-Antrag freigegeben",
+        "approval_rejected": "Vier-Augen-Antrag abgelehnt",
+        "approval_requested": "Zweite Bestätigung beantragt (Vier-Augen)",
         "backup_targets_changed": "Backup-Ziele geändert",
         "recovery_kit_script": "Skript der Notfallmappe abgerufen",
         "restore_full": "Vollständige Wiederherstellung gestartet",
@@ -623,6 +626,16 @@
         "user_password_reset": "Passwort-Zurücksetzung für ein Konto ausgelöst"
       },
       "adminFallback": "Plattform-Admin #{id}",
+      "approvalGroups": {
+        "admin_rights": "Admin anlegen, zum Owner machen oder Passwort setzen",
+        "alarm_channels": "Alarmkanäle ändern",
+        "backup_restore": "Aus Backup wiederherstellen",
+        "backup_settings": "Backup-Einstellungen oder Schutz verkürzen",
+        "security_data": "Pseudonym auflösen oder Sicherheitsdaten exportieren",
+        "storage_destructive": "Speicher endgültig löschen",
+        "tenant_delete": "Organisation bereinigen oder zur Löschung vormerken",
+        "tenant_export": "Organisation exportieren oder klonen"
+      },
       "areas": {
         "backup_protection": "Schutz eines Sicherungspunkts reduziert",
         "backup_settings": "Sicherungseinstellungen",
@@ -642,6 +655,7 @@
       "fact": {
         "active": "Neuer Status: {status}",
         "admin": "Admin-Konto: {name}",
+        "approval": "Antrag {code}: {group}",
         "area": "Bereich: {area}",
         "backupTarget": "Backup-Ziel {id} «{name}»: {change}",
         "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",

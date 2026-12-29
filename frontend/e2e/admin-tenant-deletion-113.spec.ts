@@ -1,6 +1,7 @@
 import { test, expect, request, type Page, type TestInfo } from "@playwright/test";
 
 import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
+import { routeWithFourEyes } from "./four-eyes";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 
 // Organisation löschen 1.13 (Bedrohungsmodell TM-05): «Löschen» merkt nur noch vor (gesperrt,
@@ -29,9 +30,8 @@ async function realStepUps(page: Page) {
     const original = route.request();
     if (!["DELETE", "POST"].includes(original.method())) return route.continue();
     const path = new URL(original.url()).pathname;
-    const confirm = await stepUpHeaders(api, passkey!, origin, "tenant-delete", original.method(), path, original.postData() ?? "");
-    const headers = Object.fromEntries(Object.entries(original.headers()).filter(([name]) => name.toLowerCase() !== "x-hocx-step-up"));
-    await route.continue({ headers: { ...headers, ...confirm } });
+    // Vormerken ist Vier-Augen (1.20): der zweite Owner gibt frei, danach erneut mit frischer Bestätigung
+    await routeWithFourEyes(route, "tenant-deletion", () => stepUpHeaders(api, passkey!, origin, "tenant-delete", original.method(), path, original.postData() ?? ""));
   });
   return { api, passkey: passkey! };
 }

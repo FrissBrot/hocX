@@ -1,0 +1,68 @@
+{
+  "approvals": {
+    "title": "Approvazioni (quattro occhi)",
+    "intro": "Le azioni irreversibili o che fanno uscire dati richiedono una seconda conferma: un altro owner approva qui, oppure il gestore sul server con «admin_cli approve <codice>». Poi chi ha fatto la richiesta ripete l’azione entro 60 minuti.",
+    "ownerOnly": "Solo gli account owner vedono e concedono le approvazioni.",
+    "loadFailed": "Impossibile caricare le approvazioni.",
+    "filterLabel": "Filtra approvazioni",
+    "filterOpen": "Aperte",
+    "filterAll": "Tutte",
+    "empty": "Ancora nessuna richiesta.",
+    "emptyOpen": "Nessuna richiesta aperta.",
+    "columns": {
+      "code": "Codice",
+      "action": "Azione",
+      "requestedBy": "Richiesta da",
+      "requestedAt": "Richiesta",
+      "status": "Stato",
+      "decision": "Decisione"
+    },
+    "statuses": {
+      "pending": "Aperta",
+      "approved": "Approvata",
+      "rejected": "Respinta",
+      "expired": "Scaduta",
+      "executed": "Eseguita",
+      "cancelled": "Ritirata"
+    },
+    "groups": {
+      "tenant_delete": "Ripulire un’organizzazione o pianificarne l’eliminazione",
+      "tenant_export": "Esportare o clonare un’organizzazione",
+      "backup_restore": "Ripristinare da un backup",
+      "admin_rights": "Creare un admin, nominare un owner o impostare una password",
+      "security_data": "Risolvere uno pseudonimo o esportare dati di sicurezza",
+      "storage_destructive": "Eliminare definitivamente spazio di archiviazione",
+      "backup_settings": "Modificare le impostazioni di backup o ridurre la protezione",
+      "alarm_channels": "Modificare i canali di allarme"
+    },
+    "approve": "Approva",
+    "reject": "Respingi",
+    "cancel": "Ritira",
+    "approveConfirm": "Approvare la richiesta {code}: «{action}» di {name}? La persona potrà poi eseguire l’azione una volta entro 60 minuti.",
+    "rejectConfirm": "Respingere la richiesta {code}?",
+    "cancelConfirm": "Ritirare la tua richiesta {code}?",
+    "approved": "Richiesta approvata.",
+    "rejected": "Richiesta respinta.",
+    "cancelled": "Richiesta ritirata.",
+    "failed": "Azione non riuscita.",
+    "own": "Tua richiesta",
+    "expiresAt": "Aperta fino al {at}",
+    "executeUntil": "Ripeti ora l’azione, fino al {at}",
+    "viaCli": "Console del server",
+    "unknownAdmin": "Sconosciuto",
+    "singleOwner": "C’è un solo account owner attivo: il gestore concede le approvazioni sul server con «admin_cli approve <codice>».",
+    "dialog": {
+      "title": "Serve una seconda conferma",
+      "body": "Questa azione rientra nel principio dei quattro occhi. La richiesta {code} è stata creata («{action}»).",
+      "otherOwner": "Un altro owner la approva in «Approvazioni», oppure il gestore sul server con «admin_cli approve {code}».",
+      "singleOwner": "Non c’è un altro account owner attivo: il gestore approva la richiesta sul server con «admin_cli approve {code}».",
+      "then": "Dopo l’approvazione ripeti la stessa azione con gli stessi dati entro 60 minuti. La richiesta scade il {at}.",
+      "open": "Apri approvazioni",
+      "close": "Chiudi"
+    },
+    "summary": {
+      "tenant": "Organizzazione",
+      "admin": "Account admin"
+    }
+  }
+}

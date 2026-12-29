@@ -167,6 +167,7 @@ class OverviewAccess:
     assistant: bool = False   # platform.settings.read: Abgleich mit dem KI-Anbieter
     finance: bool = False     # finance.billing.read: Umsatz (MRR), überfällige Forderungen
     domains: bool = False     # tenants.domains.read: Domains (Aufgabe, Suche)
+    approvals: bool = False   # platform.approvals.read: offene Vier-Augen-Anträge (1.20)
     owner: bool = False       # platform.admins.manage (Feld «role» der Übersicht, bis 1.19 owner/support)
 
     @classmethod
@@ -176,7 +177,7 @@ class OverviewAccess:
             status=has("operations.status.read"), errors=has("operations.errors.read"), jobs=has("operations.jobs.read"),
             backups=has("backups.manage"), security=has("security.events.read"), incidents=has("security.incidents.read"),
             audit=has("security.audit.read"), users=has("users.read"), assistant=has("platform.settings.read"),
-            finance=has("finance.billing.read"), domains=has("tenants.domains.read"),
+            finance=has("finance.billing.read"), domains=has("tenants.domains.read"), approvals=has("platform.approvals.read"),
             owner=has("platform.admins.manage"),
         )
 
@@ -434,6 +435,8 @@ def nav_counts(db: Session, *, access: OverviewAccess | None = None, owner: bool
             # 1.10: offene Fehlergruppen (nur Owner sieht das Fehlerprotokoll)
             "error_groups_open": None,
             "backup_status": _backup_status(db),
+            # 1.20 RB3: offene Vier-Augen-Anträge (nur Owner)
+            "approvals_open": None,
         }
         if access.status:
             from app.services import system_alert_service, system_health_service
@@ -448,6 +451,10 @@ def nav_counts(db: Session, *, access: OverviewAccess | None = None, owner: bool
             result["security_alerts"] = incidents.open_new_count(db)
         if access.errors:
             result["error_groups_open"] = _scalar(db, "SELECT count(*) FROM system_error_group WHERE status = 'open'")
+        if access.approvals:
+            from app.services import admin_approval_service
+
+            result["approvals_open"] = admin_approval_service.open_count(db)
         if access.assistant:
             result["assistant_checks"] = _scalar(db, "SELECT count(*) FROM assistant_check WHERE attention AND acknowledged_at IS NULL")
         return result

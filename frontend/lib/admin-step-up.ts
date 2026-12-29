@@ -1,6 +1,8 @@
 "use client";
 
-import { ApiError, browserApiBaseUrl, browserApiFetch, detailCode, setAdminStepUpHandler, type BrowserApiFetchInit } from "@/lib/api/client";
+import {
+  ApiError, browserApiBaseUrl, browserApiFetch, detailCode, notifyAdminApproval, setAdminStepUpHandler, type BrowserApiFetchInit,
+} from "@/lib/api/client";
 import { getPasskeyAssertion } from "@/lib/webauthn";
 import type { PasskeyAssertionStart } from "@/types/api";
 
@@ -32,7 +34,8 @@ export type StepUpPurpose =
   | "tenant-bulk"
   | "charge-bulk"
   | "job-run"
-  | "tenant-verification";
+  | "tenant-verification"
+  | "approval-decide";
 
 export const STEP_UP_HEADER = "X-Hocx-Step-Up";
 
@@ -105,6 +108,7 @@ export async function stepUpDownload(purpose: StepUpPurpose, path: string, body:
   });
   if (!response.ok) {
     const text = await response.text();
+    notifyAdminApproval(response.status, text);
     let message = `HTTP ${response.status}`;
     try {
       const detail = JSON.parse(text)?.detail;

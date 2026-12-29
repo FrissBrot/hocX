@@ -1477,6 +1477,8 @@ def download_finance_archive(
         entity_type="tenant", entity_id=internal_tenant_id,
     )
     db.commit()
+    # Datenabfluss wie Export/Klon (1.20 RB3): die anderen Owner erfahren es sofort
+    admin_action_alert.alert(db, "tenant_exported", actor=current_admin, tenant_id=internal_tenant_id)
     return release_for_stream(db, object_response(
         request, MAIN, job.object_key, media_type="application/zip", filename=job.filename, attachment=True,
     ))

@@ -65,6 +65,8 @@ PURPOSES = frozenset({
     # 1.19 (Register B-08): Vertrauensaussage gegenüber Dritten - Organisation als verifiziert bzw.
     # Nonprofit bestätigen, verlängern oder entziehen. Ablehnen bleibt ohne (erteilt nichts).
     "tenant-verification",
+    # 1.20 (RB3, TM-05): Vier-Augen-Antrag eines anderen Owners freigeben
+    "approval-decide",
 })
 
 
@@ -100,14 +102,22 @@ class StepUpProof:
     flow_token: str
     credential: dict[str, Any]
     binding: str
+    # Route laut Katalog («METHODE /api/admin/pfad») und Body: für das Vier-Augen-Prinzip (RB3)
+    route_key: str | None = None
+    body: bytes = b""
 
     def verify(self, db: Session, admin_id: int) -> None:
+        """Passkey prüfen, danach Vier-Augen (services/admin_approval_service.py): eine Aktion aus
+        ``FOUR_EYES`` läuft nur mit gültiger Freigabe derselben Anfrage, sonst entsteht ein Antrag (409)."""
+        from app.services import admin_approval_service
         from app.services.admin_mfa_service import AdminMfaService
 
         AdminMfaService().verify_step_up(
             db, admin_id=admin_id, purpose=self.purpose, flow_token=self.flow_token,
             credential=self.credential, binding=self.binding,
         )
+        if self.route_key is not None:
+            admin_approval_service.enforce(db, admin_id=admin_id, route_key=self.route_key, binding=self.binding, body=self.body)
 
 
 async def _read_proof(request: Request, purpose: str) -> StepUpProof:
@@ -125,7 +135,13 @@ async def _read_proof(request: Request, purpose: str) -> StepUpProof:
     body = await request.body()
     raw_path = request.scope.get("raw_path")
     path = raw_path.decode("latin-1") if raw_path else request.url.path
-    return StepUpProof(purpose, flow_token, credential, step_up_binding(request.method, path, body))
+    from app.core import platform_authz
+
+    route = request.scope.get("route")
+    path_format = platform_authz.admin_path_format(getattr(route, "path", None), request.scope.get("path") or request.url.path)
+    # Ohne Pfadmuster hat die zentrale Rechteprüfung die Anfrage schon abgelehnt (gleiche Berechnung)
+    route_key = platform_authz.route_key(request.method, path_format or request.url.path)
+    return StepUpProof(purpose, flow_token, credential, step_up_binding(request.method, path, body), route_key=route_key, body=body)
 
 
 @cache  # je Zweck dieselbe Funktion: Tests können sie über dependency_overrides ersetzen

@@ -164,6 +164,14 @@ def test_restore_preview_lists_risks_and_requires_tenant_in_backup(db):
     assert missing.status_code == 409
 
 
+def _approve_pending(db, response) -> None:
+    """Vier-Augen (RB3): die erste bestätigte Anfrage legt einen Antrag an; der Betreiber gibt frei."""
+    from app.services import admin_approval_service
+
+    assert response.status_code == 409 and response.json()["detail"]["code"] == "admin_approval_required", response.text
+    admin_approval_service.decide_on_console(db, response.json()["detail"]["approval"]["code"], approve=True)
+
+
 def test_restore_requires_fresh_passkey_and_confirmation(db):
     backup_set = _set(db)
     admin, passkey = _owner_with_passkey(db)
@@ -181,6 +189,8 @@ def test_restore_requires_fresh_passkey_and_confirmation(db):
 
     wrong = {**body, "confirmation": "ja"}
     assert _post(client, wrong, _step_up(db, admin, passkey, wrong)).status_code == 422
+    # Wiederherstellen ist Vier-Augen (1.20): Antrag, Freigabe über die Server-Konsole, erneut mit Passkey
+    _approve_pending(db, _post(client, body, _step_up(db, admin, passkey, body)))
     headers = _step_up(db, admin, passkey, body)
     created = _post(client, body, headers)
     assert created.status_code == 202, created.text
@@ -378,6 +388,7 @@ def test_restore_request_event_mentions_passkey_not_totp(db):
     client = _client(db, admin_id=admin.id)
     body = {"target_id": 1, "backup_set_id": str(backup_set.id), "kind": "tenant_copy", "source_tenant_id": 5, "new_name": f"Kopie {uuid.uuid4().hex[:6]}",
             "confirmation": backup_admin_service.confirmation_phrase("tenant_copy", backup_set)}
+    _approve_pending(db, _post(client, body, _step_up(db, admin, passkey, body)))
     response = _post(client, body, _step_up(db, admin, passkey, body))
     assert response.status_code == 202, response.text
     event = db.scalars(select(BackupEvent).where(BackupEvent.restore_job_id == uuid.UUID(response.json()["id"]))).first()

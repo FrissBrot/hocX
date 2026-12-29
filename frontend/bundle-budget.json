@@ -915,6 +915,11 @@
       "js_gzip_kb": 219,
       "css_gzip_kb": 53,
       "css_raw_kb": 318
+    },
+    "/admin/(console)/approvals": {
+      "js_gzip_kb": 249,
+      "css_gzip_kb": 64,
+      "css_raw_kb": 387
     }
   }
 }
