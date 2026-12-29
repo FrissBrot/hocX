@@ -102,7 +102,7 @@
   "breadcrumbNav": "Breadcrumbs",
   "mainNav": "Admin navigation",
   "accountMenu": "Profile menu",
-  "readOnlyBanner": "Read-only access (support): this account cannot make changes.",
+  "readOnlyBanner": "Read only: this account cannot make changes.",
   "accountSettings": "Profile & passkeys",
   "accountSettingsLoadFailed": "The account settings could not be loaded.",
   "navWithCount": "{label} ({count})",
@@ -117,7 +117,11 @@
   "detail": "Detail",
   "roles": {
     "owner": "Owner",
-    "support": "Support (read-only)"
+    "support": "Support (read-only)",
+    "technical": "Technical",
+    "customer_support": "Support",
+    "billing": "Billing",
+    "readonly": "Read only"
   },
   "environments": {
     "test": "Test",

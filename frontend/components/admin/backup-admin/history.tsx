@@ -56,8 +56,8 @@ function contentCell(t: TFunc, locale: string, job: BackupJob): { main: string; 
   return { main: t("history.objects", { count: set.object_count }), sub: set.db_dump_bytes ? t("history.database", { size: formatFileSize(set.db_dump_bytes, locale) }) : "" };
 }
 
-export function History({ t, locale, isOwner, status, params, navigate, actions, version }: {
-  t: TFunc; locale: string; isOwner: boolean; status: BackupStatus;
+export function History({ t, locale, isOwner, canSettings = isOwner, status, params, navigate, actions, version }: {
+  t: TFunc; locale: string; isOwner: boolean; canSettings?: boolean; status: BackupStatus;
   params: { state: HistoryFilter; kind: BackupJobKind | ""; offset: number; job: string | null };
   navigate: BackupNavigate; actions: BackupActions; version: number;
 }) {
@@ -173,14 +173,14 @@ export function History({ t, locale, isOwner, status, params, navigate, actions,
           <Pagination offset={page.offset} limit={page.limit} total={page.total} onOffsetChange={(value) => navigate({ offset: value ? String(value) : null })} />
         </div>
       ) : null}
-      {params.job ? <JobDrawer t={t} locale={locale} jobId={params.job} isOwner={isOwner} onChanged={() => void load()} onClose={() => navigate({ job: null })} /> : null}
+      {params.job ? <JobDrawer t={t} locale={locale} jobId={params.job} isOwner={isOwner} canSettings={canSettings} onChanged={() => void load()} onClose={() => navigate({ job: null })} /> : null}
     </section>
   );
 }
 
 /** Detail-Schublade eines Auftrags (rechts angedockter Dialog, Escape/Schliessen gibt den Fokus zurück). */
-export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, onChanged }: {
-  t: TFunc; locale: string; jobId: string; onClose: () => void; isOwner?: boolean; onChanged?: () => void;
+export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, canSettings = isOwner, onChanged }: {
+  t: TFunc; locale: string; jobId: string; onClose: () => void; isOwner?: boolean; canSettings?: boolean; onChanged?: () => void;
 }) {
   const [detail, setDetail] = useState<BackupJobDetail | null>(null);
   const [failed, setFailed] = useState(false);
@@ -226,7 +226,7 @@ export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, onChange
             ) : null}
           </dl>
           {set && detail.kind === "backup" ? (
-            <ProtectionPanel t={t} set={set} isOwner={isOwner}
+            <ProtectionPanel t={t} set={set} isOwner={isOwner} canReduce={canSettings}
               onChanged={(updated) => { setDetail((value) => (value ? { ...value, backup_set: updated } : value)); onChanged?.(); }} />
           ) : null}
           {detail.tenants.length ? (

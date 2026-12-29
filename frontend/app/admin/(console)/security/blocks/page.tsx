@@ -1,11 +1,11 @@
 import { SecurityBlocks } from "@/components/admin/security/security-blocks";
-import { adminIsOwner } from "@/lib/admin/tenant-detail-server";
+import { adminCanServer } from "@/lib/admin/tenant-detail-server";
 
 export default async function AdminSecurityBlocksPage() {
-  const isOwner = await adminIsOwner();
+  const allowed = await adminCanServer("security.blocks.manage");
   return (
     <section className="panel section-stack admin-security-panel">
-      <SecurityBlocks canWrite={isOwner} />
+      <SecurityBlocks canWrite={allowed} />
     </section>
   );
 }

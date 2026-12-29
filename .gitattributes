@@ -22,6 +22,7 @@ frontend/lib/help/help-map.generated.ts linguist-generated=true merge=regen
 backend/app/assistant/help_map.generated.json linguist-generated=true merge=regen
 backend/app/assistant/help_docs.generated.json linguist-generated=true merge=regen
 frontend/lib/permissions.generated.ts linguist-generated=true merge=regen
+frontend/lib/admin/platform-roles.generated.ts linguist-generated=true merge=regen
 frontend/lib/website/*.generated.json linguist-generated=true merge=regen
 permissions/route-map.json linguist-generated=true merge=regen
 permissions/permission-matrix.json linguist-generated=true merge=regen

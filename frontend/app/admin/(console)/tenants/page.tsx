@@ -1,5 +1,5 @@
 import { AdminTenantManagement } from "@/components/admin/admin-tenant-management";
-import { adminIsOwner } from "@/lib/admin/tenant-detail-server";
+import { adminCanServer } from "@/lib/admin/tenant-detail-server";
 import { tenantListQuery, tenantViewFromParams } from "@/lib/admin/tenant-list";
 import { backendFetchWithSession } from "@/lib/api/server";
 import { AdminPlan, AdminTenantPage } from "@/types/api";
@@ -13,10 +13,12 @@ export default async function AdminTenantsPage({ searchParams }: { searchParams:
   const query = tenantListQuery(view, plan);
   query.set("limit", "50");
   query.set("offset", "0");
-  const [page, plans, isOwner] = await Promise.all([
+  const [page, plans, canExport, canBulk] = await Promise.all([
     backendFetchWithSession<AdminTenantPage>(`/api/admin/tenants?${query.toString()}`),
     backendFetchWithSession<AdminPlan[]>("/api/admin/plans"),
-    adminIsOwner(),
+    adminCanServer("tenants.list.export"),
+    // Sammelaktionen: Plan ändern und Mitteilung an die Admins (tenant-bulk) - nur Owner
+    adminCanServer("tenants.announce"),
   ]);
 
   return (
@@ -25,8 +27,8 @@ export default async function AdminTenantsPage({ searchParams }: { searchParams:
       initialPlans={plans ?? []}
       initialPlanFilter={plan}
       initialView={view}
-      canExport={isOwner}
-      canBulk={isOwner}
+      canExport={canExport}
+      canBulk={canBulk}
     />
   );
 }

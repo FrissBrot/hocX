@@ -36,7 +36,36 @@
       "deactivateConfirm": "Désactiver « {name} » ? Le compte perd immédiatement l'accès à la Console hocX."
     },
     "passkeyCount": "{count, plural, =0 {Aucune passkey} one {# passkey} other {# passkeys}}",
-    "neverLoggedIn": "Jamais"
+    "neverLoggedIn": "Jamais",
+    "platformRoles": {
+      "owner": {
+        "label": "Owner",
+        "description": "Tout, y compris gérer les admins. Les actions irréversibles exigent une deuxième confirmation."
+      },
+      "technical": {
+        "label": "Technique",
+        "description": "Exploitation : statut, jobs, erreurs, maintenance, stockage, sauvegardes (sans restauration) ; organisations en liste seulement."
+      },
+      "customer_support": {
+        "label": "Support",
+        "description": "Lire et suivre les organisations, lire les comptes, envoyer des liens d’accès ; ni suppression ni export."
+      },
+      "billing": {
+        "label": "Facturation",
+        "description": "Flux de trésorerie, créances, abonnements et paquets, demandes de paquets ; ni personnes ni exploitation."
+      },
+      "readonly": {
+        "label": "Lecture seule",
+        "description": "Lit ce qu’un admin en lecture voyait jusqu’ici ; ne modifie rien."
+      }
+    },
+    "changeRole": "Changer le rôle",
+    "changeRoleTitle": "Rôle de {name}",
+    "changeRoleDescription": "Les rôles sont fixes ; chacun vaut pour toutes les organisations. Le changement s’applique immédiatement et figure dans le journal d’audit.",
+    "saveRole": "Enregistrer le rôle",
+    "ownRole": "Votre propre rôle est changé par un autre owner.",
+    "roleOnlyDownwards": "Vous ne pouvez attribuer que des rôles dont vous avez vous-même les droits.",
+    "roleLabel": "Rôle"
   },
   "userRemoval": {
     "removeButton": "Retirer",

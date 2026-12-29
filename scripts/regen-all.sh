@@ -32,6 +32,7 @@ run python3 scripts/sync-feature-catalog.py
 run python3 scripts/sync-dashboard-catalog.py
 run python3 scripts/sync-recovery-kit-catalog.py
 run python3 scripts/sync-route-permissions.py
+run python3 scripts/sync-platform-roles.py
 # Hilfe-Landkarte und Doku-Index des KI-Assistenten (help/map.json, docs-site/docs/benutzer)
 run python3 scripts/sync-help-map.py
 # 4. Texte: PDF-Texte ins Backend, Laendernamen (CLDR aus Node)

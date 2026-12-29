@@ -1456,7 +1456,13 @@ export type AdminTenantUser = {
 
 export type AdminSessionInfo = {
   authenticated: boolean;
-  admin: { id: string; email: string; display_name: string; role: "owner" | "support" } | null;
+  admin: {
+    id: string; email: string; display_name: string;
+    /** Wert bis 1.19 (owner/support); massgeblich sind roles/permissions (1.20, RBAC Phase 1) */
+    role: "owner" | "support";
+    roles?: string[];
+    permissions?: string[];
+  } | null;
   /** Passwort aus einem Datenleck bekannt (Migration 0219): Hinweis mit Pflicht zur Änderung */
   password_breached?: boolean;
 };
@@ -2148,6 +2154,8 @@ export type PlatformAdminSummary = {
   display_name: string;
   is_active: boolean;
   role: "owner" | "support";
+  /** Rollen-Codes (1.20): owner, technical, customer_support, billing, readonly */
+  roles?: string[];
   created_at: string;
   updated_at: string;
   /** Nur in der Admin-Liste (1.5.1) */

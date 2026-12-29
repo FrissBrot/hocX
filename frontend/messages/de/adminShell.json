@@ -102,7 +102,7 @@
   "breadcrumbNav": "Brotkrumen",
   "mainNav": "Admin-Navigation",
   "accountMenu": "Profilmenü",
-  "readOnlyBanner": "Nur-Lesezugriff (support): Änderungen sind mit diesem Account nicht möglich.",
+  "readOnlyBanner": "Nur lesen: Mit diesem Konto lassen sich keine Änderungen vornehmen.",
   "accountSettings": "Profil & Passkeys",
   "accountSettingsLoadFailed": "Die Account-Einstellungen konnten nicht geladen werden.",
   "navWithCount": "{label} ({count})",
@@ -117,7 +117,11 @@
   "detail": "Detail",
   "roles": {
     "owner": "Owner",
-    "support": "Support (nur lesen)"
+    "support": "Support (nur lesen)",
+    "technical": "Technik",
+    "customer_support": "Support",
+    "billing": "Abrechnung",
+    "readonly": "Nur lesen"
   },
   "environments": {
     "test": "Test",

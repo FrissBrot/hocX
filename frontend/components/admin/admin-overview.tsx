@@ -189,7 +189,10 @@ export function AdminOverview({ initial }: { initial: Overview | null }) {
   }, []);
   useVisibleInterval(refresh, paused ? null : REFRESH_MS);
 
-  const isOwner = data?.role === "owner";
+  // Sichten aus den Rechten (1.20, RBAC Phase 1): das Backend liefert Felder ohne Recht als null
+  const isOwner = Boolean(data?.status);
+  const seesLogins = data?.kpis.login_failures_24h !== null && data?.kpis.login_failures_24h !== undefined;
+  const seesErrors = data?.kpis.errors_24h !== null && data?.kpis.errors_24h !== undefined;
   const platform = derivePlatformStatus(data?.status ?? null);
 
   // Statuswechsel einmal ansagen (nicht bei jedem Polling-Tick, WCAG 4.1.3)
@@ -330,15 +333,15 @@ export function AdminOverview({ initial }: { initial: Overview | null }) {
         )}
       </section>
 
-      {isOwner ? (
+      {seesLogins || seesErrors ? (
         <>
           <div className="admin-overview-range">
             <span className="muted">{t("charts.range")}</span>
             <TimeRangeTabs value={range} onChange={setRange} ranges={RANGES} />
           </div>
           <div className="admin-overview-charts">
-            <SeriesPanel kind="logins" range={range} />
-            <SeriesPanel kind="errors" range={range} />
+            {seesLogins ? <SeriesPanel kind="logins" range={range} /> : null}
+            {seesErrors ? <SeriesPanel kind="errors" range={range} /> : null}
           </div>
         </>
       ) : null}
