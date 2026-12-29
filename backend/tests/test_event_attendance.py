@@ -629,3 +629,20 @@ def test_my_upcoming_finds_invitations_behind_many_other_events(db):
     found = svc.my_upcoming(db, _user(anna, "reader"), today=date.today())
 
     assert [item.id for item, _ in found] == [event.id]
+
+
+def test_deadline_is_returned_as_swiss_wall_clock(db):
+    """Die Oberfläche schneidet Datum und Uhrzeit aus dem ISO-Text des Anmeldeschlusses (slice): der Text muss
+    die Schweizer Wanduhrzeit tragen, nicht UTC - sonst zeigt das Formular nach dem Neuladen 16:30 statt 17:30
+    und jedes erneute Speichern schiebt den Schluss um eine Stunde (Sommer: zwei)."""
+    import json
+
+    tenant, circle, event, anna, beat, carla = _org(db)
+    for naive in (datetime(2027, 1, 20, 17, 30), datetime(2027, 7, 20, 17, 30)):
+        routes.put_attendance_settings(
+            event.public_id, AttendanceSettingsUpdate(rsvp_deadline_at=naive), db=db, user=_user(beat, "writer"),
+        )
+        db.refresh(event)  # wie ein späterer Abruf: Wert kommt aus der Datenbank
+        view = routes.get_event_attendance(event.public_id, db=db, user=_user(beat, "writer"))
+        shown = json.loads(view.model_dump_json())["rsvp_deadline_at"]
+        assert shown[:16] == naive.strftime("%Y-%m-%dT%H:%M"), shown
