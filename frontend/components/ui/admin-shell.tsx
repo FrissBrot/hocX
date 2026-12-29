@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { browserApiFetch } from "@/lib/api/client";
 import { registerAdminStepUp } from "@/lib/admin-step-up";
+import { AdminApprovalDialog } from "@/components/admin/admin-approval-dialog";
 import { ToastProvider } from "@/contexts/toast-context";
 import { ConfirmProvider } from "@/contexts/confirm-context";
 import type { AdminSessionInfo } from "@/types/api";
@@ -431,6 +432,7 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
         <MenuItem onSelect={() => { setAvatarMenuOpen(false); void logout(); }}>{t("logout")}</MenuItem>
       </Menu>
     </Popover>
+    <AdminApprovalDialog />
     </>
   );
 }

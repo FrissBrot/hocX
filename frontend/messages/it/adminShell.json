@@ -47,7 +47,8 @@
     "storageUsage": "Panoramica spazio",
     "nonprofit": "Nonprofit",
     "assistant": "Assistente",
-    "packageRequests": "Richieste di pacchetti"
+    "packageRequests": "Richieste di pacchetti",
+    "approvals": "Approvazioni"
   },
   "keywords": {
     "pricing": "prezzi piani funzionalità pacchetti di archiviazione cambio",
@@ -65,7 +66,8 @@
     "storageUsage": "spazio capacità venduto contingente autonomia previsione costi S3",
     "nonprofit": "Nonprofit associazione richiesta ammissione",
     "assistant": "IA assistente Infomaniak modello crediti pilota",
-    "packageRequests": "pacchetto richiesta spazio assistente domande prenotare"
+    "packageRequests": "pacchetto richiesta spazio assistente domande prenotare",
+    "approvals": "quattro occhi seconda conferma approvazione richiesta owner"
   },
   "actions": {
     "themeLight": "Aspetto: chiaro",
@@ -132,7 +134,8 @@
       "nonprofit_open": "{count, plural, one {# richiesta Nonprofit aperta} other {# richieste Nonprofit aperte}}",
       "nonprofit_followup": "{count, plural, one {# avviso Nonprofit da esaminare} other {# avvisi Nonprofit da esaminare}}",
       "package_requests_open": "{count, plural, one {# richiesta di pacchetto aperta} other {# richieste di pacchetti aperte}}",
-      "assistant_checks": "{count, plural, one {# controllo dell'assistente segnalato} other {# controlli dell'assistente segnalati}}"
+      "assistant_checks": "{count, plural, one {# controllo dell'assistente segnalato} other {# controlli dell'assistente segnalati}}",
+      "approvals_open": "{count, plural, one {# approvazione aperta} other {# approvazioni aperte}}"
     }
   },
   "account": {

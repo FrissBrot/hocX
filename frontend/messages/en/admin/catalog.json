@@ -270,7 +270,8 @@
         "job-run": "Run a job manually",
         "tenant-verification": "Confirm, extend or revoke an organisation's verification or nonprofit status",
         "privacy-breach": "Register of data breaches (record, edit, notify)",
-        "recovery-kit": "Recovery kit: show script"
+        "recovery-kit": "Recovery kit: show script",
+        "approval-decide": "Approve another owner's four-eyes request"
       }
     },
     "integrations": {

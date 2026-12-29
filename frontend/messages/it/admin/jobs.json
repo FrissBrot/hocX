@@ -484,6 +484,10 @@
       "log_offsite_export": {
         "title": "Copiare i sigilli all’esterno",
         "description": "Copia i nuovi sigilli della catena di hash, firmati, nella destinazione esterna definita in .env e confronta ogni giorno la copia con la banca dati. Senza destinazione non ha effetto."
+      },
+      "admin_approval_expiry": {
+        "title": "Far scadere le richieste a quattro occhi",
+        "description": "Segna come scadute le richieste a quattro occhi aperte degli admin della piattaforma dopo 24 ore e quelle approvate ma non eseguite dopo 60 minuti (ogni 5 minuti)."
       }
     },
     "kpis": {

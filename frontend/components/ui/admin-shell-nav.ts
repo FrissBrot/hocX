@@ -16,7 +16,7 @@ export type AdminIconKey =
 
 /** Zähler aus GET /api/admin/nav-counts */
 export type AdminNavCountKey = "tenants" | "verifications_open" | "nonprofit_open" | "nonprofit_followup" | "security_alerts" | "operations_problems" | "error_groups_open"
-  | "package_requests_open" | "assistant_checks";
+  | "package_requests_open" | "assistant_checks" | "approvals_open";
 /** Status-Punkt eines Eintrags (Backups: läuft/Warnung/kritisch, sonst kein Punkt). */
 export type AdminNavStatus = "running" | "warning" | "critical";
 export type AdminNavCounts = Record<AdminNavCountKey, number | null> & { backup_status?: AdminNavStatus | null };
@@ -62,6 +62,8 @@ const NAV: AdminNavGroup[] = [
     links: [
       { href: "/admin/users", labelKey: "nav.users", icon: "users", ownerOnly: true },
       { href: "/admin/admins", labelKey: "nav.admins", icon: "admins", ownerOnly: true },
+      // 1.20 (RBAC Phase 1 RB3): Vier-Augen-Anträge freigeben, ablehnen, zurückziehen
+      { href: "/admin/approvals", labelKey: "nav.approvals", icon: "policy", ownerOnly: true, badge: "approvals_open", keywordsKey: "keywords.approvals" },
     ],
   },
   {
@@ -194,6 +196,7 @@ export function attentionItems(counts: AdminNavCounts | null, role: AdminRole | 
   push("nonprofit_open", "/admin/nonprofit");
   push("nonprofit_followup", "/admin/nonprofit");
   push("package_requests_open", "/admin/package-requests");
+  push("approvals_open", "/admin/approvals");
   // Abgleich mit dem KI-Anbieter (nur Owner bekommt den Zähler)
   push("assistant_checks", "/admin/assistant?tab=billing");
   push("security_alerts", role === "owner" ? "/admin/security/incidents?status=new" : "/admin/security");

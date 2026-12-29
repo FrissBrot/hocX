@@ -604,6 +604,9 @@
         "admin_role_changed": "Rôle d’un admin de la plateforme modifié",
         "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
         "admin_status_changed": "Admin de la plateforme activé ou désactivé",
+        "approval_approved": "Demande à quatre yeux approuvée",
+        "approval_rejected": "Demande à quatre yeux refusée",
+        "approval_requested": "Deuxième confirmation demandée (quatre yeux)",
         "backup_targets_changed": "Destinations de sauvegarde modifiées",
         "recovery_kit_script": "Script du kit de secours récupéré",
         "restore_full": "Restauration complète lancée",
@@ -623,6 +626,16 @@
         "user_password_reset": "Réinitialisation du mot de passe déclenchée pour un compte"
       },
       "adminFallback": "Admin de la plateforme n° {id}",
+      "approvalGroups": {
+        "admin_rights": "Créer un admin, nommer un owner ou définir un mot de passe",
+        "alarm_channels": "Modifier les canaux d’alarme",
+        "backup_restore": "Restaurer depuis une sauvegarde",
+        "backup_settings": "Modifier les réglages de sauvegarde ou réduire la protection",
+        "security_data": "Résoudre un pseudonyme ou exporter des données de sécurité",
+        "storage_destructive": "Supprimer définitivement du stockage",
+        "tenant_delete": "Nettoyer une organisation ou planifier sa suppression",
+        "tenant_export": "Exporter ou cloner une organisation"
+      },
       "areas": {
         "backup_protection": "Protection d’un point de restauration réduite",
         "backup_settings": "Paramètres de sauvegarde",
@@ -642,6 +655,7 @@
       "fact": {
         "active": "Nouveau statut : {status}",
         "admin": "Compte admin : {name}",
+        "approval": "Demande {code} : {group}",
         "area": "Domaine : {area}",
         "backupTarget": "Destination de sauvegarde {id} « {name} » : {change}",
         "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",

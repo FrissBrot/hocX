@@ -200,7 +200,8 @@
         "area": "Bereich: {area}",
         "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
         "deletionDue": "Endgültige Löschung frühestens: {at}",
-        "backupTarget": "Backup-Ziel {id} «{name}»: {change}"
+        "backupTarget": "Backup-Ziel {id} «{name}»: {change}",
+        "approval": "Antrag {code}: {group}"
       },
       "status": {
         "active": "aktiv",
@@ -232,7 +233,10 @@
         "recovery_kit_script": "Skript der Notfallmappe abgerufen",
         "tenant_deletion_scheduled": "Organisation zur Löschung vorgemerkt",
         "tenant_deletion_cancelled": "Löschung einer Organisation abgebrochen",
-        "backup_targets_changed": "Backup-Ziele geändert"
+        "backup_targets_changed": "Backup-Ziele geändert",
+        "approval_requested": "Zweite Bestätigung beantragt (Vier-Augen)",
+        "approval_approved": "Vier-Augen-Antrag freigegeben",
+        "approval_rejected": "Vier-Augen-Antrag abgelehnt"
       },
       "areas": {
         "ntfy": "Alarmkanal (ntfy)",
@@ -250,6 +254,16 @@
         "added": "hinzugefügt",
         "changed": "geändert (Adresse, gepinnte Identität oder «unveränderlich»)",
         "removed": "entfernt"
+      },
+      "approvalGroups": {
+        "tenant_delete": "Organisation bereinigen oder zur Löschung vormerken",
+        "tenant_export": "Organisation exportieren oder klonen",
+        "backup_restore": "Aus Backup wiederherstellen",
+        "admin_rights": "Admin anlegen, zum Owner machen oder Passwort setzen",
+        "security_data": "Pseudonym auflösen oder Sicherheitsdaten exportieren",
+        "storage_destructive": "Speicher endgültig löschen",
+        "backup_settings": "Backup-Einstellungen oder Schutz verkürzen",
+        "alarm_channels": "Alarmkanäle ändern"
       }
     },
     "nonprofit": {

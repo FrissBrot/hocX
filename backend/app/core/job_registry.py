@@ -160,6 +160,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("security_incident_retention", "cleanup", 24 * 60),
     # Verzeichnis der Datenschutzverletzungen: abgeschlossene Einträge nach 5 Jahren löschen (täglich)
     _loop("privacy_breach_retention", "cleanup", 24 * 60),
+    # Vier-Augen-Anträge der Plattform-Admins: offene nach 24 h, freigegebene nach dem Ausführungsfenster
+    # verfallen lassen (1.20, services/admin_approval_service.py)
+    _loop("admin_approval_expiry", "maintenance", 5),
     # Benachrichtigungen in der App: nach 90 Tagen löschen, offene Einträge zu erledigten/gelöschten
     # Subjekten als erledigt markieren (stündlich, app/notifications/inbox.py)
     _loop("inbox_maintenance", "cleanup", 60, service="job-worker"),

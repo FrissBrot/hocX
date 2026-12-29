@@ -45,6 +45,31 @@
       "platform_permission": "analytics.platform.read",
       "platform_roles": "owner, technical, readonly"
     },
+    "GET /api/admin/approvals": {
+      "handler": "admin_approvals.list_approvals",
+      "platform": true,
+      "platform_permission": "platform.approvals.read",
+      "platform_roles": "owner"
+    },
+    "POST /api/admin/approvals/{approval_id}/approve": {
+      "handler": "admin_approvals.approve",
+      "platform": true,
+      "platform_permission": "platform.approvals.decide",
+      "platform_roles": "owner",
+      "step_up": "approval-decide"
+    },
+    "POST /api/admin/approvals/{approval_id}/cancel": {
+      "handler": "admin_approvals.cancel",
+      "platform": true,
+      "platform_permission": "platform.approvals.decide",
+      "platform_roles": "owner"
+    },
+    "POST /api/admin/approvals/{approval_id}/reject": {
+      "handler": "admin_approvals.reject",
+      "platform": true,
+      "platform_permission": "platform.approvals.decide",
+      "platform_roles": "owner"
+    },
     "GET /api/admin/assistant": {
       "handler": "admin_assistant.get_assistant",
       "platform": true,

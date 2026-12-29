@@ -348,6 +348,11 @@ class PlatformAdminService:
         if payload.is_active is not None:
             admin.is_active = payload.is_active
         db.add(admin)
+        if loses_owner:
+            # Vier-Augen (RB3): offene oder freigegebene Anträge des Kontos enden mit der Owner-Rolle
+            from app.services import admin_approval_service
+
+            admin_approval_service.mark_all_open_expired_for(db, admin.id)
         if new_role is not None:
             platform_authz.set_admin_role(
                 db, admin.id, new_role, actor_email=actor.email, actor_admin_id=current_admin_id,

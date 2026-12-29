@@ -270,7 +270,8 @@
         "job-run": "Exécuter un job manuellement",
         "tenant-verification": "Confirmer, prolonger ou retirer la vérification ou le statut nonprofit d’une organisation",
         "privacy-breach": "Registre des violations de données (saisir, modifier, notifier)",
-        "recovery-kit": "Dossier d'urgence : afficher le script"
+        "recovery-kit": "Dossier d'urgence : afficher le script",
+        "approval-decide": "Valider la demande à quatre yeux d’un autre owner"
       }
     },
     "integrations": {

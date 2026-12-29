@@ -47,7 +47,8 @@
     "storageUsage": "Aperçu du stockage",
     "nonprofit": "Nonprofit",
     "assistant": "Assistant",
-    "packageRequests": "Demandes de packs"
+    "packageRequests": "Demandes de packs",
+    "approvals": "Validations"
   },
   "keywords": {
     "pricing": "prix plans fonctionnalités paquets de stockage changement",
@@ -65,7 +66,8 @@
     "storageUsage": "stockage capacité vendu quota autonomie prévision coûts S3",
     "nonprofit": "Nonprofit association demande admission",
     "assistant": "IA assistant Infomaniak modèle crédits pilote",
-    "packageRequests": "pack demande stockage assistant questions réserver"
+    "packageRequests": "pack demande stockage assistant questions réserver",
+    "approvals": "quatre yeux deuxième confirmation validation demande owner"
   },
   "actions": {
     "themeLight": "Apparence : claire",
@@ -132,7 +134,8 @@
       "nonprofit_open": "{count, plural, one {# demande Nonprofit en cours} other {# demandes Nonprofit en cours}}",
       "nonprofit_followup": "{count, plural, one {# avis Nonprofit à examiner} other {# avis Nonprofit à examiner}}",
       "package_requests_open": "{count, plural, one {# demande de pack ouverte} other {# demandes de packs ouvertes}}",
-      "assistant_checks": "{count, plural, one {# contrôle de l'assistant signalé} other {# contrôles de l'assistant signalés}}"
+      "assistant_checks": "{count, plural, one {# contrôle de l'assistant signalé} other {# contrôles de l'assistant signalés}}",
+      "approvals_open": "{count, plural, one {# validation en attente} other {# validations en attente}}"
     }
   },
   "account": {

@@ -1674,6 +1674,34 @@ Rollen nur von Owner-Konten, nie an sich selbst; den letzten aktiven Owner hält
 Datenbank-Trigger. **Rückweg für eine Version:** `PLATFORM_RBAC_ENFORCE=false` in `.env` und
 `scripts/deploy.sh` - dann gilt wieder das Modell bis 1.19 (Owner = alles, alle anderen nur lesen).
 
+### Vier-Augen-Prinzip (1.20, RBAC Phase 1)
+
+Unumkehrbare und abflussrelevante Aktionen (Liste `FOUR_EYES` in `backend/app/core/platform_admin_catalog.py`:
+Organisation bereinigen/zur Löschung vormerken, exportieren/klonen, Wiederherstellen, Admin anlegen/zum Owner
+machen/Passwort setzen, Pseudonym auflösen/Sicherheitsexport, Speicher endgültig löschen, Backup-Einstellungen/Schutz
+verkürzen, Alarmkanäle) laufen in drei Schritten: Owner A löst aus und bestätigt mit Passkey → es entsteht ein
+Antrag mit 8-stelligem Code (Alarm an die anderen Owner und ntfy) → eine **andere** Owner-Person gibt unter
+Adminportal › Freigaben frei (eigener Passkey) **oder** der Betreiber auf dem Server → A löst dieselbe Aktion mit
+denselben Angaben innerhalb von 60 Minuten erneut aus (erneuter Passkey). Anträge verfallen nach 24 h (Job
+`admin_approval_expiry`). Mit nur einem Owner ist die Server-Konsole der einzige Weg:
+
+```bash
+docker compose -p <projekt> exec backend python -m app.admin_cli approve                 # offene Anträge
+docker compose -p <projekt> exec backend python -m app.admin_cli approve <CODE> --note "telefonisch bestätigt"
+docker compose -p <projekt> exec backend python -m app.admin_cli approve <CODE> --reject
+```
+
+Einen zweiten Owner legt man am einfachsten über die Server-Konsole an (das Anlegen im Panel braucht selbst eine
+Freigabe):
+
+```bash
+printf '%s' "$PASSWORT" | docker compose -p <projekt> exec -T backend python -m app.admin_cli \
+  create-admin --email <adresse> --display-name "<Name>" --role owner
+```
+
+Audit: `admin.approval_requested|approved|rejected|cancelled|expired|executed`. Antwort der Aktion ohne
+gültige Freigabe: 409 `admin_approval_required` (das Panel zeigt den Code und den nächsten Schritt).
+
 **Benutzerkonto mit Login anlegen** (seit 1.5.1 setzt das Admin-Panel keine Passwörter mehr, dort
 gibt es «Einladung senden» bzw. «Zurücksetzungslink senden»; die CLI ist für Testumgebungen wie
 `scripts/e2e.sh` und Notfälle ohne Mailversand). Passwort nur über stdin, nie als Argument:

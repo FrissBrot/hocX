@@ -604,6 +604,9 @@
         "admin_role_changed": "Ruolo di un admin della piattaforma modificato",
         "admin_sessions_ended": "Sessioni di un admin della piattaforma terminate",
         "admin_status_changed": "Admin della piattaforma attivato o disattivato",
+        "approval_approved": "Richiesta a quattro occhi approvata",
+        "approval_rejected": "Richiesta a quattro occhi respinta",
+        "approval_requested": "Seconda conferma richiesta (quattro occhi)",
         "backup_targets_changed": "Destinazioni di backup modificate",
         "recovery_kit_script": "Script del kit di emergenza scaricato",
         "restore_full": "Ripristino completo avviato",
@@ -623,6 +626,16 @@
         "user_password_reset": "Reimpostazione della password avviata per un account"
       },
       "adminFallback": "Admin della piattaforma n. {id}",
+      "approvalGroups": {
+        "admin_rights": "Creare un admin, nominare un owner o impostare una password",
+        "alarm_channels": "Modificare i canali di allarme",
+        "backup_restore": "Ripristinare da un backup",
+        "backup_settings": "Modificare le impostazioni di backup o ridurre la protezione",
+        "security_data": "Risolvere uno pseudonimo o esportare dati di sicurezza",
+        "storage_destructive": "Eliminare definitivamente spazio di archiviazione",
+        "tenant_delete": "Ripulire un’organizzazione o pianificarne l’eliminazione",
+        "tenant_export": "Esportare o clonare un’organizzazione"
+      },
       "areas": {
         "backup_protection": "Protezione di un punto di ripristino ridotta",
         "backup_settings": "Impostazioni di backup",
@@ -642,6 +655,7 @@
       "fact": {
         "active": "Nuovo stato: {status}",
         "admin": "Account admin: {name}",
+        "approval": "Richiesta {code}: {group}",
         "area": "Ambito: {area}",
         "backupTarget": "Destinazione di backup {id} «{name}»: {change}",
         "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione",

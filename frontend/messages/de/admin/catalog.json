@@ -270,7 +270,8 @@
         "job-run": "Job von Hand ausführen",
         "tenant-verification": "Organisation als verifiziert oder Nonprofit bestätigen, verlängern oder entziehen",
         "privacy-breach": "Verzeichnis der Datenschutzverletzungen (Erfassen, Ändern, Melden)",
-        "recovery-kit": "Notfallmappe: Skript anzeigen"
+        "recovery-kit": "Notfallmappe: Skript anzeigen",
+        "approval-decide": "Vier-Augen-Antrag einer anderen Owner-Person freigeben"
       }
     },
     "integrations": {

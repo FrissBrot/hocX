@@ -2539,3 +2539,8 @@
 .admin-assistant-savebar { display: flex; justify-content: flex-end; }
 .admin-assistant-assigned { display: block; font-size: var(--text-xs); }
 .admin-assistant-check-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+/* Vier-Augen-Anträge (1.20, RBAC Phase 1 RB3): Code im Hinweis gross und kopierbar, Pfad gedämpft */
+.admin-approval-dialog { gap: var(--space-3); }
+.admin-approval-code { font-size: var(--text-2xl); font-weight: 700; letter-spacing: 0.08em; user-select: all; }
+.admin-approval-path { font-size: var(--text-xs); word-break: break-all; }

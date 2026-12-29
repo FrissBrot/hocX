@@ -40,6 +40,8 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "operations.status.read": ("R", "Systemstatus und Verlauf"),
     "operations.uploads.read": ("R", "Upload-Pipeline ansehen"),
     "platform.admins.manage": ("K", "Admin-Konten anlegen und ändern (Rolle, aktiv, Passwort)"),
+    "platform.approvals.decide": ("K", "Vier-Augen-Anträge anderer Owner freigeben oder ablehnen, eigene zurückziehen"),
+    "platform.approvals.read": ("R", "Vier-Augen-Anträge ansehen"),
     "platform.admins.read": ("R", "Admin-Konten ansehen"),
     "platform.catalog.manage": ("K", "Pläne, Speicherpakete, Features, Assistent-Pakete, Katalog-Import"),
     "platform.catalog.read": ("R", "Katalog ansehen und exportieren"),
@@ -105,6 +107,10 @@ SELF = "self"
 # "METHODE /api/admin/pfad" -> (Recht, Geltung)
 ROUTES: dict[str, tuple[str, str]] = {
     "GET /api/admin/admins": ("platform.admins.read", "G"),
+    "GET /api/admin/approvals": ("platform.approvals.read", "G"),
+    "POST /api/admin/approvals/{approval_id}/approve": ("platform.approvals.decide", "G"),
+    "POST /api/admin/approvals/{approval_id}/cancel": ("platform.approvals.decide", "G"),
+    "POST /api/admin/approvals/{approval_id}/reject": ("platform.approvals.decide", "G"),
     "POST /api/admin/admins": ("platform.admins.manage", "G"),
     "PATCH /api/admin/admins/{admin_id}": ("platform.admins.manage", "G"),
     "GET /api/admin/analytics/errors": ("operations.errors.read", "G"),
@@ -443,6 +449,44 @@ SUPPORT_READABLE = frozenset({
     "GET /api/admin/tenants/{tenant_id}/usage",
 })
 
+
+# --- Vier-Augen (RBAC Phase 1 Paket RB3, Register TM-05, Entscheid R3 vom 29.12.2026) ---
+# Gruppen unumkehrbarer bzw. abflussrelevanter Aktionen. Jede Route hier braucht zusätzlich zur
+# Passkey-Bestätigung die Freigabe eines anderen Owners (Panel) oder des Betreibers (admin_cli approve);
+# geprüft in core/admin_step_up.py (StepUpProof.verify) über services/admin_approval_service.py.
+FOUR_EYES_GROUPS: dict[str, str] = {
+    "tenant_delete": "Organisation bereinigen oder zur Löschung vormerken",
+    "tenant_export": "Organisation exportieren oder klonen",
+    "backup_restore": "Aus Backup wiederherstellen",
+    "admin_rights": "Admin anlegen, zum Owner machen, Passwort setzen",
+    "security_data": "Pseudonym auflösen, Sicherheitsdaten exportieren",
+    "storage_destructive": "Speicher endgültig löschen (Purge, Cutover, Profil, fehlende Objekte)",
+    "backup_settings": "Backup-Einstellungen ändern, Schutz verkürzen",
+    "alarm_channels": "Alarmkanäle ändern (Plattform-Mail, ntfy)",
+}
+# "METHODE /api/admin/pfad" -> Gruppe. Bedingte Einträge (nur bestimmte Bodies) in FOUR_EYES_CONDITIONAL.
+FOUR_EYES: dict[str, str] = {
+    "DELETE /api/admin/tenants/{tenant_id}": "tenant_delete",
+    "POST /api/admin/tenants/{tenant_id}/cleanup": "tenant_delete",
+    "POST /api/admin/tenants/{tenant_id}/export": "tenant_export",
+    "POST /api/admin/tenants/{tenant_id}/clone": "tenant_export",
+    "POST /api/admin/restores": "backup_restore",
+    "POST /api/admin/admins": "admin_rights",
+    "PATCH /api/admin/admins/{admin_id}": "admin_rights",
+    "POST /api/admin/auth-security/events/{event_id}/resolve-subject": "security_data",
+    "POST /api/admin/auth-security/export": "security_data",
+    "DELETE /api/admin/storage/profiles/{profile_id}": "storage_destructive",
+    "POST /api/admin/storage/migrations/{migration_id}/accept-missing": "storage_destructive",
+    "POST /api/admin/storage/migrations/{migration_id}/confirm-cutover": "storage_destructive",
+    "POST /api/admin/storage/generations/{generation_id}/purge": "storage_destructive",
+    "PUT /api/admin/backups/settings": "backup_settings",
+    "PUT /api/admin/backups/sets/{set_id}/protection/reduce": "backup_settings",
+    "PUT /api/admin/notifications": "alarm_channels",
+    "PUT /api/admin/notifications/email": "alarm_channels",
+}
+# Nur mit diesen Body-Feldern Vier-Augen (Herabstufen/Deaktivieren/Anzeigename macht nichts mächtiger):
+# PATCH /admins: neues Passwort oder Rolle Owner.
+FOUR_EYES_CONDITIONAL = frozenset({"PATCH /api/admin/admins/{admin_id}"})
 
 # --- Rollen (RBAC Phase 1, Entscheid R1/R9 vom 29.12.2026: fünf feste Rollen, keine eigenen im Panel) ---
 # Rolle = feste Liste von Rechten; ohne Rolle kein Recht. Owner hat jedes Recht des Katalogs.

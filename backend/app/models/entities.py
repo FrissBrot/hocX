@@ -716,6 +716,31 @@ class PlatformAdminRoleAssignment(Base):
     granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
+class PlatformAdminApproval(Base):
+    """Vier-Augen-Antrag (1.20, RBAC Phase 1 Paket RB3, Migration 3070). Gebunden an genau eine Anfrage
+    (``binding``); freigeben darf nur ein anderer Owner oder der Betreiber per ``admin_cli approve``.
+    Schreiben nur über services/admin_approval_service.py."""
+
+    __tablename__ = "platform_admin_approval"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()"))
+    code: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    group_code: Mapped[str] = mapped_column(Text, nullable=False)
+    route_key: Mapped[str] = mapped_column(Text, nullable=False)
+    binding: Mapped[str] = mapped_column(Text, nullable=False)
+    requested_by_admin_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="CASCADE"), nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"))
+    decided_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    decided_via: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)
+
+
 class GroupEntity(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "group_entity"
     __table_args__ = (Index("idx_group_entity_tenant_active", "tenant_id", "is_active"),)

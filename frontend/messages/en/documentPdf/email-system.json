@@ -200,7 +200,8 @@
         "area": "Area: {area}",
         "credentials": "Contains the password hashes of all accounts of the organisation",
         "deletionDue": "Final deletion no earlier than: {at}",
-        "backupTarget": "Backup target {id} “{name}”: {change}"
+        "backupTarget": "Backup target {id} “{name}”: {change}",
+        "approval": "Request {code}: {group}"
       },
       "status": {
         "active": "active",
@@ -232,7 +233,10 @@
         "recovery_kit_script": "Recovery kit script retrieved",
         "tenant_deletion_scheduled": "Organisation scheduled for deletion",
         "tenant_deletion_cancelled": "Deletion of an organisation cancelled",
-        "backup_targets_changed": "Backup targets changed"
+        "backup_targets_changed": "Backup targets changed",
+        "approval_requested": "Second confirmation requested (four eyes)",
+        "approval_approved": "Four-eyes request approved",
+        "approval_rejected": "Four-eyes request rejected"
       },
       "areas": {
         "ntfy": "Alert channel (ntfy)",
@@ -250,6 +254,16 @@
         "added": "added",
         "changed": "changed (address, pinned identity or “immutable”)",
         "removed": "removed"
+      },
+      "approvalGroups": {
+        "tenant_delete": "Clean up an organisation or schedule its deletion",
+        "tenant_export": "Export or clone an organisation",
+        "backup_restore": "Restore from backup",
+        "admin_rights": "Create an admin, make an owner or set a password",
+        "security_data": "Resolve a pseudonym or export security data",
+        "storage_destructive": "Permanently delete storage",
+        "backup_settings": "Change backup settings or shorten protection",
+        "alarm_channels": "Change alarm channels"
       }
     },
     "nonprofit": {

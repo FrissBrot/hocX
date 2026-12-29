@@ -484,6 +484,10 @@
       "log_offsite_export": {
         "title": "Copy seals off-site",
         "description": "Copies new seals of the hash chain, signed, to the off-site target from .env and compares the copy with the database daily. Without a target it does nothing."
+      },
+      "admin_approval_expiry": {
+        "title": "Expire four-eyes requests",
+        "description": "Marks open four-eyes requests of platform admins as expired after 24 hours and approved but unused ones after 60 minutes (every 5 minutes)."
       }
     },
     "kpis": {

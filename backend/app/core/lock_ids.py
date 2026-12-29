@@ -274,6 +274,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "event_reminders": 202602250,
     # Ereignis-Outbox (1.20 K12, app/events/dispatch.py). 202603000 nach der Migrationsnummer.
     "domain_event_dispatch": 202603000,
+    # Vier-Augen-Anträge der Plattform-Admins verfallen lassen (1.20 RB3, Migration 3070)
+    "admin_approval_expiry": 202603070,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

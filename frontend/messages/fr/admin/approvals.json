@@ -1,0 +1,64 @@
+{
+  "approvals": {
+    "title": "Validations (quatre yeux)",
+    "intro": "Les actions irréversibles ou qui font sortir des données exigent une deuxième confirmation : un autre owner valide ici, ou l’exploitant sur le serveur avec « admin_cli approve <code> ». La personne demandeuse relance ensuite l’action dans les 60 minutes.",
+    "ownerOnly": "Seuls les comptes owner voient et accordent les validations.",
+    "loadFailed": "Impossible de charger les validations.",
+    "filterLabel": "Filtrer les validations",
+    "filterOpen": "Ouvertes",
+    "filterAll": "Toutes",
+    "empty": "Aucune demande pour l’instant.",
+    "emptyOpen": "Aucune demande ouverte.",
+    "columns": {
+      "code": "Code",
+      "action": "Action",
+      "requestedBy": "Demandée par",
+      "requestedAt": "Demandée",
+      "status": "Statut",
+      "decision": "Décision"
+    },
+    "statuses": {
+      "pending": "Ouverte",
+      "approved": "Validée",
+      "rejected": "Refusée",
+      "expired": "Expirée",
+      "executed": "Exécutée",
+      "cancelled": "Retirée"
+    },
+    "groups": {
+      "tenant_delete": "Nettoyer une organisation ou planifier sa suppression",
+      "tenant_export": "Exporter ou cloner une organisation",
+      "backup_restore": "Restaurer depuis une sauvegarde",
+      "admin_rights": "Créer un admin, nommer un owner ou définir un mot de passe",
+      "security_data": "Résoudre un pseudonyme ou exporter des données de sécurité",
+      "storage_destructive": "Supprimer définitivement du stockage",
+      "backup_settings": "Modifier les réglages de sauvegarde ou réduire la protection",
+      "alarm_channels": "Modifier les canaux d’alarme"
+    },
+    "approve": "Valider",
+    "reject": "Refuser",
+    "cancel": "Retirer",
+    "approveConfirm": "Valider la demande {code} : « {action} » de {name} ? La personne pourra ensuite exécuter l’action une fois dans les 60 minutes.",
+    "rejectConfirm": "Refuser la demande {code} ?",
+    "cancelConfirm": "Retirer votre demande {code} ?",
+    "approved": "Demande validée.",
+    "rejected": "Demande refusée.",
+    "cancelled": "Demande retirée.",
+    "failed": "L’action a échoué.",
+    "own": "Votre demande",
+    "expiresAt": "Ouverte jusqu’au {at}",
+    "executeUntil": "Relancez maintenant l’action, jusqu’au {at}",
+    "viaCli": "Console serveur",
+    "unknownAdmin": "Inconnu",
+    "singleOwner": "Il n’y a qu’un seul compte owner actif : l’exploitant accorde les validations sur le serveur avec « admin_cli approve <code> ».",
+    "dialog": {
+      "title": "Deuxième confirmation nécessaire",
+      "body": "Cette action relève du principe des quatre yeux. La demande {code} a été créée (« {action} »).",
+      "otherOwner": "Un autre owner la valide sous « Validations », ou l’exploitant sur le serveur avec « admin_cli approve {code} ».",
+      "singleOwner": "Il n’y a pas d’autre compte owner actif : l’exploitant valide la demande sur le serveur avec « admin_cli approve {code} ».",
+      "then": "Après la validation, relancez la même action avec les mêmes indications dans les 60 minutes. La demande expire le {at}.",
+      "open": "Ouvrir les validations",
+      "close": "Fermer"
+    }
+  }
+}

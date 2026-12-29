@@ -89,10 +89,18 @@ def test_create_admin_requires_bound_step_up(db):
 
     headers = step_up_header(db, admin.id, passkey, purpose="admin-manage", method="POST", path="/api/admin/admins",
                              body=json.dumps(body).encode(), rp_id=RP_ID, origin=ORIGIN)
-    created = _post_admin(client, body, headers)
-    assert created.status_code == 201, created.text
+    # Vier-Augen (1.20 RB3): die gültige Bestätigung legt erst einen Antrag an
+    pending = _post_admin(client, body, headers)
+    assert pending.status_code == 409 and pending.json()["detail"]["code"] == "admin_approval_required", pending.text
     # Einmalig: dieselbe Bestätigung ein zweites Mal
     assert _post_admin(client, body, headers).status_code == 401
+    from app.services import admin_approval_service
+
+    admin_approval_service.decide_on_console(db, pending.json()["detail"]["approval"]["code"], approve=True)
+    headers = step_up_header(db, admin.id, passkey, purpose="admin-manage", method="POST", path="/api/admin/admins",
+                             body=json.dumps(body).encode(), rp_id=RP_ID, origin=ORIGIN)
+    created = _post_admin(client, body, headers)
+    assert created.status_code == 201, created.text
 
 
 def test_passkey_management_requires_step_up(db):
@@ -215,6 +223,8 @@ STEP_UP = {
     ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/approve"): "tenant-verification",
     ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/revoke"): "tenant-verification",
     ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/extend"): "tenant-verification",
+    # 1.20 (RB3): Vier-Augen-Antrag eines anderen Owners freigeben
+    ("POST", "/api/admin/approvals/{approval_id}/approve"): "approval-decide",
 }
 
 # Mutierende Admin-Routen ohne Passkey-Bestätigung - jede mit Begründung (Review-Inventar).
@@ -225,6 +235,8 @@ _COMMERCIAL = "kaufmännisch (Abo, Preise, Forderungen), kein Zugang zu Daten od
 EXEMPT = {
     ("POST", "/api/admin/auth/login"): _LOGIN,
     ("POST", "/api/admin/auth/logout"): "beendet nur die eigene Session",
+    ("POST", "/api/admin/approvals/{approval_id}/reject"): "Ablehnen erteilt nichts (wie Verifizierung ablehnen); Owner, Audit, Alarm",
+    ("POST", "/api/admin/approvals/{approval_id}/cancel"): "zieht nur den eigenen Antrag zurück, erteilt nichts; Audit",
     ("POST", "/api/admin/auth/mfa/passkey/start"): _LOGIN,
     ("POST", "/api/admin/auth/mfa/passkey/verify"): _LOGIN,
     ("POST", "/api/admin/auth/mfa/passkey/setup/start"): _LOGIN,
