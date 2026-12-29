@@ -46,8 +46,8 @@ function problemAction(t: TFunc, problem: BackupProblem, navigate: BackupNavigat
   return null;
 }
 
-export function Overview({ t, locale, status, settings, isOwner, onChanged, navigate, actions }: {
-  t: TFunc; locale: string; status: BackupStatus; settings: BackupSettings; isOwner: boolean; onChanged: () => Promise<void>;
+export function Overview({ t, locale, status, settings, isOwner, canSettings = isOwner, onChanged, navigate, actions }: {
+  t: TFunc; locale: string; status: BackupStatus; settings: BackupSettings; isOwner: boolean; canSettings?: boolean; onChanged: () => Promise<void>;
   navigate: BackupNavigate; actions: BackupActions;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -86,7 +86,7 @@ export function Overview({ t, locale, status, settings, isOwner, onChanged, navi
 
       {/* Ohne eingerichtetes Backup-System gibt es nichts nachzuweisen - nur Hero, Banner und Infrastruktur. */}
       {status.enabled ? (<>
-      <TargetCards t={t} locale={locale} status={status} isOwner={isOwner} onChanged={onChanged} />
+      <TargetCards t={t} locale={locale} status={status} isOwner={isOwner} canProbe={canSettings} onChanged={onChanged} />
       <section className="backup-levels-section" aria-labelledby="backup-levels-title">
         <div className="backup-section-head">
           <h2 id="backup-levels-title" className="backup-section-title">{t("levels.title")}</h2>

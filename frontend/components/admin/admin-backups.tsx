@@ -146,9 +146,9 @@ export function AdminBackups({ initialStatus, initialSettings, permissions }: { 
         onChange={(id) => navigate({ tab: id, job: null })}
         tabs={[
           { id: "overview", label: t("tabs.overview"), count: status.problems.length || null, countTone: status.overall === "critical" ? "danger" : undefined,
-            content: <Overview t={t} locale={locale} status={status} settings={settings} isOwner={isOwner} onChanged={reload} navigate={navigate} actions={actions} /> },
+            content: <Overview t={t} locale={locale} status={status} settings={settings} isOwner={isOwner} canSettings={canSettings} onChanged={reload} navigate={navigate} actions={actions} /> },
           { id: "history", label: t("tabs.history"),
-            content: <History t={t} locale={locale} isOwner={isOwner} status={status} params={{ state: historyState, kind: historyKind, offset, job }} navigate={navigate} actions={actions} version={historyVersion} /> },
+            content: <History t={t} locale={locale} isOwner={isOwner} canSettings={canSettings} status={status} params={{ state: historyState, kind: historyKind, offset, job }} navigate={navigate} actions={actions} version={historyVersion} /> },
           { id: "restore", label: t("tabs.restore"), content: <Restore t={t} locale={locale} isOwner={canRestore} status={status} onChanged={reload} /> },
           { id: "settings", label: t("tabs.settings"), content: <Settings t={t} locale={locale} settings={settings} isOwner={canSettings} onSaved={setSettings} /> },
           ...(canSettings ? [{ id: "recoveryKit", label: t("tabs.recoveryKit"), content: <RecoveryKit t={t} locale={locale} /> }] : []),

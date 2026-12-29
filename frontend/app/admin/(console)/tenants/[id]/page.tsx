@@ -22,9 +22,11 @@ export default async function AdminTenantOverviewPage({ params }: { params: Prom
   const t = await getTranslations("adminTenantDetail.overview");
   const tActions = await getTranslations("common.auditActions");
   const [charges, audit, notes] = await Promise.all([
-    backendFetchWithSession<TenantChargePage>(`/api/admin/cashflow/charges?tenant_id=${tenant.id}&status=open&limit=1&offset=0`),
+    adminCan(session, "finance.billing.read")
+      ? backendFetchWithSession<TenantChargePage>(`/api/admin/cashflow/charges?tenant_id=${tenant.id}&status=open&limit=1&offset=0`)
+      : Promise.resolve(null),
     seesAudit ? backendFetchWithSession<AuditLogPage>(`/api/admin/audit-log?tenant_id=${tenant.id}&limit=10&offset=0`) : Promise.resolve(null),
-    backendFetchWithSession<TenantAdminNote[]>(`/api/admin/tenants/${tenant.id}/notes`),
+    adminCan(session, "tenants.notes.read") ? backendFetchWithSession<TenantAdminNote[]>(`/api/admin/tenants/${tenant.id}/notes`) : Promise.resolve(null),
   ]);
   const quota = tenant.storage_quota_bytes;
   const storageRatio = quota ? tenant.storage_used_bytes / quota : null;
@@ -75,7 +77,9 @@ export default async function AdminTenantOverviewPage({ params }: { params: Prom
         ))}
       </div>
       <TenantSubscriptionFacts tenant={tenant} />
-      <TenantAdminNotes tenantId={tenant.id} initialNotes={notes ?? []} canWrite={adminCan(session, "tenants.notes.manage")} />
+      {adminCan(session, "tenants.notes.read") ? (
+        <TenantAdminNotes tenantId={tenant.id} initialNotes={notes ?? []} canWrite={adminCan(session, "tenants.notes.manage")} />
+      ) : null}
       {seesAudit ? (
         <section className="panel admin-tenant-detail-panel">
           <div className="admin-tenant-detail-section-head">

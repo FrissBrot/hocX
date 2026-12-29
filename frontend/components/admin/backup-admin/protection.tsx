@@ -17,8 +17,9 @@ import type { TFunc } from "./shared";
  * Owner setzen oder verlängern ihn mit einem Pflichtdatum; verkürzen und aufheben nur nach Rückfrage
  * und mit Passkey-Bestätigung (wie das Ändern der Aufbewahrungsregeln). Alle anderen
  * sehen nur den Stand. Steht in der Detail-Schublade - bewusst kein weiteres Modal. */
-export function ProtectionPanel({ t, set, isOwner, onChanged }: {
-  t: TFunc; set: BackupSet; isOwner: boolean; onChanged: (set: BackupSet) => void;
+export function ProtectionPanel({ t, set, isOwner, canReduce = isOwner, onChanged }: {
+  /** canReduce: Aufheben/Verkürzen (Recht backups.settings, 1.20); Schützen/Verlängern mit isOwner (backups.manage) */
+  t: TFunc; set: BackupSet; isOwner: boolean; canReduce?: boolean; onChanged: (set: BackupSet) => void;
 }) {
   const confirm = useConfirm();
   const showToast = useToast();
@@ -79,11 +80,11 @@ export function ProtectionPanel({ t, set, isOwner, onChanged }: {
             <span className="field-help">{t("protection.hint")} {t("protection.passkeyHint")}</span>
           </label>
           <div className="backup-protection-actions">
-            <button type="button" className="button-secondary" disabled={busy || !valid || until === current}
+            <button type="button" className="button-secondary" disabled={busy || !valid || until === current || (shortens && !canReduce)}
               onClick={() => void protect()}>
               {!set.protected ? t("protection.protect") : shortens ? t("protection.shortenWithPasskey") : t("protection.change")}
             </button>
-            {set.protected ? <button type="button" className="button-ghost" disabled={busy} onClick={() => void lift()}>{t("protection.lift")}</button> : null}
+            {set.protected && canReduce ? <button type="button" className="button-ghost" disabled={busy} onClick={() => void lift()}>{t("protection.lift")}</button> : null}
           </div>
         </div>
       ) : null}

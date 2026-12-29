@@ -24,8 +24,9 @@ export function targetName(t: TFunc, target: Pick<BackupTarget, "id" | "name">):
   return target.id === 1 ? t("targets.primary") : t("targets.numbered", { id: target.id });
 }
 
-export function TargetCards({ t, locale, status, isOwner, onChanged }: {
-  t: TFunc; locale: string; status: BackupStatus; isOwner: boolean; onChanged: () => Promise<void>;
+export function TargetCards({ t, locale, status, isOwner, canProbe = isOwner, onChanged }: {
+  /** canProbe: «Verbindung jetzt prüfen» (Recht backups.settings, 1.20) */
+  t: TFunc; locale: string; status: BackupStatus; isOwner: boolean; canProbe?: boolean; onChanged: () => Promise<void>;
 }) {
   const showToast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,8 +100,8 @@ export function TargetCards({ t, locale, status, isOwner, onChanged }: {
               ) : null}
               {isOwner && target.configured ? (
                 <div className="table-actions backup-target-actions">
-                  <button type="button" className="button-secondary" disabled={disabled || target.probe.state === "pending"}
-                    onClick={() => void run(target, "probe")}>{t("probe.run")}</button>
+                  {canProbe ? <button type="button" className="button-secondary" disabled={disabled || target.probe.state === "pending"}
+                    onClick={() => void run(target, "probe")}>{t("probe.run")}</button> : null}
                   <button type="button" className="button-secondary" disabled={disabled}
                     onClick={() => void run(target, "backup")}>{t("targets.backupNow")}</button>
                 </div>
