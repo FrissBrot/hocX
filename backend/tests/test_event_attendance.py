@@ -577,3 +577,20 @@ def test_protocol_for_closed_event_reopens_attendance(db):
     entries = db.get(type(block), block.id).configuration_snapshot_json["attendance_entries"]
     assert [(entry["participant_id"], entry.get("status")) for entry in entries] == [(anna.id, "present")]
     assert svc.own_row(db, event, anna.id).status == "present"
+
+
+def test_deadline_is_returned_as_swiss_wall_clock(db):
+    """Die Oberfläche schneidet Datum und Uhrzeit aus dem ISO-Text des Anmeldeschlusses (slice): der Text muss
+    die Schweizer Wanduhrzeit tragen, nicht UTC - sonst zeigt das Formular nach dem Neuladen 16:30 statt 17:30
+    und jedes erneute Speichern schiebt den Schluss um eine Stunde (Sommer: zwei)."""
+    import json
+
+    tenant, circle, event, anna, beat, carla = _org(db)
+    for naive in (datetime(2027, 1, 20, 17, 30), datetime(2027, 7, 20, 17, 30)):
+        routes.put_attendance_settings(
+            event.public_id, AttendanceSettingsUpdate(rsvp_deadline_at=naive), db=db, user=_user(beat, "writer"),
+        )
+        db.refresh(event)  # wie ein späterer Abruf: Wert kommt aus der Datenbank
+        view = routes.get_event_attendance(event.public_id, db=db, user=_user(beat, "writer"))
+        shown = json.loads(view.model_dump_json())["rsvp_deadline_at"]
+        assert shown[:16] == naive.strftime("%Y-%m-%dT%H:%M"), shown
