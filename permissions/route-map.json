@@ -8999,8 +8999,20 @@
     },
     "PATCH /api/tag-config": {
       "handler": "tag_config.patch_tag_config",
-      "requires": [
-        "templates.manage"
+      "requires_any": [
+        [
+          "settings.manage",
+          "templates.manage"
+        ]
+      ]
+    },
+    "GET /api/tag-config/tags": {
+      "handler": "tag_config.list_tag_config_tags",
+      "requires_any": [
+        [
+          "settings.manage",
+          "templates.manage"
+        ]
       ]
     },
     "GET /api/task-packages": {

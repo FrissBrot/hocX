@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { EventFieldSettings } from "@/components/settings/event-field-settings";
 import { EventReminderSettings } from "@/components/settings/event-reminder-settings";
+import { EventTagSettings } from "@/components/settings/event-tag-settings";
 import { AppShell } from "@/components/ui/app-shell";
 import { requireSession } from "@/lib/api/server";
 import { can } from "@/lib/permissions";
@@ -21,7 +22,7 @@ export default async function EventSettingsPage() {
   return (
     <AppShell initialSession={session}>
       <ResponsiveView
-        mobile={<MobileTenantSettings title={tTenant("pageTitle")}><div className="mobile-section"><EventFieldSettings /><EventReminderSettings /></div></MobileTenantSettings>}
+        mobile={<MobileTenantSettings title={tTenant("pageTitle")}><div className="mobile-section"><EventFieldSettings /><EventReminderSettings /><EventTagSettings /></div></MobileTenantSettings>}
         desktop={
           <div className="tenant-profile-page">
             <div className="page-header">
@@ -32,6 +33,7 @@ export default async function EventSettingsPage() {
             </div>
             <EventFieldSettings />
             <EventReminderSettings />
+            <EventTagSettings />
           </div>
         }
       />

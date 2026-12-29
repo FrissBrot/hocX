@@ -6554,6 +6554,12 @@
         "admin"
       ]
     },
+    "GET /api/tag-config/tags": {
+      "handler": "tag_config.list_tag_config_tags",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/task-packages": {
       "handler": "task_packages.list_task_packages",
       "allowed": [

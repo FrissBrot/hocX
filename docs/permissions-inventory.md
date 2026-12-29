@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1417 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 996
+- Routen gesamt: 1418 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 997
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 57
@@ -1227,7 +1227,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | history.edit, templates.manage |
 | `PUT /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | history.edit, templates.manage |
 | `GET /api/tag-config` | meetings.read |
-| `PATCH /api/tag-config` | templates.manage |
+| `PATCH /api/tag-config` | settings.manage oder templates.manage |
+| `GET /api/tag-config/tags` | settings.manage oder templates.manage |
 | `GET /api/task-packages` | templates.manage · Feature task_packages (lesen) |
 | `POST /api/task-packages` | templates.manage · Feature task_packages |
 | `GET /api/task-packages/event-tags` | templates.manage · Feature task_packages (lesen) |
