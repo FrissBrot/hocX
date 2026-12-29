@@ -109,7 +109,8 @@ describe("FinishProtocolDialog (Design 1.17 «Protokoll abschliessen»)", () => 
     expect(within(done).getByText("PDF erstellt")).toBeTruthy();
     expect(within(done).getByRole("button", { name: "PDF öffnen" })).toBeTruthy();
     const finished = within(done).getByRole("button", { name: "Fertig" });
-    expect(document.activeElement).toBe(finished);
+    // Fokus setzt ein Effekt nach dem Phasenwechsel - unter Last erst nach dem Rendern des Titels
+    await waitFor(() => expect(document.activeElement).toBe(finished));
     fireEvent.click(finished);
     expect(props.onDone).toHaveBeenCalledTimes(1);
   });
