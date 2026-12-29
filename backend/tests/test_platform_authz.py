@@ -415,6 +415,7 @@ def test_creating_an_admin_needs_the_right_to_grant_the_role(db, monkeypatch):
 
 
 @pytest.mark.serial
+@pytest.mark.owner_setup(reason="legt Admin-Konten mit eigenen Verbindungen an (nicht unter hocx_app)")
 def test_two_sessions_cannot_remove_both_owners():
     """Zwei Transaktionen nehmen je einem von zwei Ownern die Rolle: die zweite scheitert beim Commit."""
     from app.core.db import engine

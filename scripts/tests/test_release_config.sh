@@ -551,6 +551,11 @@ grep -q 'write_secret_file "$secrets_dir" geo_database_url' scripts/deploy.sh
 grep -q 'CONNECTOR_DB_PASSWORD_FILE: /run/secrets/connector_db_password' docker-compose.release.yml
 # shellcheck disable=SC2016  # literales Suchmuster
 grep -q 'write_secret_file "$secrets_dir" connector_database_url' scripts/deploy.sh
+# 1.20: Rolle hocx_platform_admin (Migration 3080) - Passwort für die Migration, URL nur im Backend
+grep -q 'PLATFORM_ADMIN_DB_PASSWORD_FILE: /run/secrets/platform_admin_db_password' docker-compose.release.yml
+grep -q 'PLATFORM_ADMIN_DATABASE_URL_FILE: /run/secrets/platform_admin_database_url' docker-compose.release.yml
+# shellcheck disable=SC2016  # literales Suchmuster
+grep -q 'write_secret_file "$secrets_dir" platform_admin_database_url' scripts/deploy.sh
 
 # Keine Dokumentsignatur mehr: weder Zertifikate noch Signatur-Konfiguration im Release.
 if grep -q 'DOCUMENT_SIGNING\|hocx-signing' docker-compose.release.yml scripts/deploy.sh; then

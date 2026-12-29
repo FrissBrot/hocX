@@ -58,7 +58,10 @@ def ensure_platform_admin_bootstrap() -> None:
     """
     if not settings.initial_admin_email or not settings.initial_admin_password:
         return
-    with system_session("startup:platform_admin") as db:
+    from app.core.db import admin_system_session
+
+    # Eigene Rolle der Plattform-Konsole (1.20, A-10): hocx_app legt keine Admin-Konten an
+    with admin_system_session("startup:platform_admin") as db:
         if db.query(PlatformAdmin).first() is not None:
             return
         db.add(

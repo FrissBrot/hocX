@@ -486,6 +486,8 @@ jobs:
       PHOTO_WORKER_DB_PASSWORD: ci-rls-pr-dummy-photo-worker-password
       GEO_DB_PASSWORD: ci-rls-pr-dummy-geo-password
       CONNECTOR_DB_PASSWORD: ci-rls-pr-dummy-connector-password
+      # Migration 3080: Rolle der Plattform-Konsole mit Login (RLS-Testmodus, tests/conftest.py)
+      PLATFORM_ADMIN_DB_PASSWORD: ci-rls-pr-dummy-platform-admin-password
       AUTH_SECRET: ci-backend-tests-dummy-secret-0123456789
       ADMIN_AUTH_SECRET: ci-backend-tests-dummy-admin-secret-0123456789
       # STORAGE_CREDENTIALS_KEY, LOCAL_S3_* und TEST_S3_* kommen aus dem Garage-Schritt (GITHUB_ENV).
@@ -589,6 +591,7 @@ jobs:
         env:
           HOCX_TEST_RLS: "1"
           APP_DATABASE_URL: postgresql+psycopg://hocx_app:ci-rls-pr-dummy-app-password@localhost:5432/hocx_ci
+          PLATFORM_ADMIN_DATABASE_URL: postgresql+psycopg://hocx_platform_admin:ci-rls-pr-dummy-platform-admin-password@localhost:5432/hocx_ci
           HOCX_TEST_WORKERS: "4"
         run: scripts/pytest-parallel.sh $RLS_PR_TESTS -q -rfEs -p no:cacheprovider
 

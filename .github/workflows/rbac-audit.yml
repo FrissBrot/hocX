@@ -82,6 +82,8 @@ jobs:
       PHOTO_WORKER_DB_PASSWORD: ci-rbac-audit-dummy-photo-worker-password
       GEO_DB_PASSWORD: ci-rbac-audit-dummy-geo-password
       CONNECTOR_DB_PASSWORD: ci-rbac-audit-dummy-connector-password
+      # Migration 3080: Rolle der Plattform-Konsole mit Login (RLS-Testmodus, tests/conftest.py)
+      PLATFORM_ADMIN_DB_PASSWORD: ci-rbac-audit-dummy-platform-admin-password
       AUTH_SECRET: ci-rbac-audit-dummy-secret-0123456789
       ADMIN_AUTH_SECRET: ci-rbac-audit-dummy-admin-secret-0123456789
       # STORAGE_CREDENTIALS_KEY, LOCAL_S3_* und TEST_S3_* kommen aus dem Garage-Schritt (GITHUB_ENV).
@@ -138,6 +140,7 @@ jobs:
         env:
           HOCX_TEST_RLS: "1"
           APP_DATABASE_URL: postgresql+psycopg://hocx_app:ci-rbac-audit-dummy-app-password@localhost:5432/hocx_ci
+          PLATFORM_ADMIN_DATABASE_URL: postgresql+psycopg://hocx_platform_admin:ci-rbac-audit-dummy-platform-admin-password@localhost:5432/hocx_ci
         run: python3 -m pytest $RBAC_TESTS -q
 
   # Security-Audit 2026-11-28, M9 / A-08: die GANZE Backend-Suite unter der Laufzeitrolle hocx_app
@@ -185,6 +188,8 @@ jobs:
       PHOTO_WORKER_DB_PASSWORD: ci-rls-full-dummy-photo-worker-password
       GEO_DB_PASSWORD: ci-rls-full-dummy-geo-password
       CONNECTOR_DB_PASSWORD: ci-rls-full-dummy-connector-password
+      # Migration 3080: Rolle der Plattform-Konsole mit Login (RLS-Testmodus, tests/conftest.py)
+      PLATFORM_ADMIN_DB_PASSWORD: ci-rls-full-dummy-platform-admin-password
       AUTH_SECRET: ci-rls-full-dummy-secret-0123456789
       ADMIN_AUTH_SECRET: ci-rls-full-dummy-admin-secret-0123456789
       # STORAGE_CREDENTIALS_KEY, LOCAL_S3_* und TEST_S3_* kommen aus dem Garage-Schritt (GITHUB_ENV).
@@ -268,6 +273,7 @@ jobs:
         env:
           HOCX_TEST_RLS: "1"
           APP_DATABASE_URL: postgresql+psycopg://hocx_app:ci-rls-full-dummy-app-password@localhost:5432/hocx_ci
+          PLATFORM_ADMIN_DATABASE_URL: postgresql+psycopg://hocx_platform_admin:ci-rls-full-dummy-platform-admin-password@localhost:5432/hocx_ci
           HOCX_TEST_WORKERS: "4"
         run: scripts/pytest-parallel.sh tests/ -q -rs -p no:cacheprovider --junitxml="${{ runner.temp }}/rls-full.xml" 2>&1 | tee "${{ runner.temp }}/rls-full.log"; exit "${PIPESTATUS[0]}"
 

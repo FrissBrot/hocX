@@ -82,7 +82,8 @@ from datetime import UTC, datetime
 
 from app.auth_security import admin_action_alert
 from app.auth_security import events as auth_events
-from app.core.db import SessionLocal
+# Plattform-Admin-Konten nur über die eigene Rolle (1.20, A-10); ohne PLATFORM_ADMIN_DATABASE_URL wie bisher
+from app.core.db import AdminSessionLocal as SessionLocal
 from app.core.tenant_scope import bind_system_scope
 from app.core.security import hash_password
 from app.models import PlatformAdmin

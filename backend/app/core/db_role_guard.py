@@ -63,7 +63,7 @@ def _fatal(message: str) -> None:
 # Werte, die nur der Migrationsdienst braucht (docker-compose.release.yml, Dienst migrate).
 MIGRATION_ONLY_VARIABLES = (
     "DATABASE_URL", "APP_DB_PASSWORD", "ABGABEBOX_DB_PASSWORD", "PHOTO_WORKER_DB_PASSWORD", "GEO_DB_PASSWORD",
-    "CONNECTOR_DB_PASSWORD",
+    "CONNECTOR_DB_PASSWORD", "PLATFORM_ADMIN_DB_PASSWORD",
     "POSTGRES_PASSWORD",
 )
 SECRETS_DIR = "/run/secrets"
@@ -96,6 +96,12 @@ def validate_startup(engine=None) -> None:
             "APP_DATABASE_URL is not set - the backend would connect with the owner role and "
             "row-level security would be ineffective. Run scripts/deploy.sh (creates the role hocx_app)."
         )
+    # Plattform-Konsole (1.20, A-10): eigener Pool Pflicht - ohne ihn arbeitete sie mit der Owner-URL
+    if settings.is_production and not (settings.platform_admin_database_url or "").strip():
+        _fatal(
+            "PLATFORM_ADMIN_DATABASE_URL is not set - the admin console needs its own database role "
+            "hocx_platform_admin (Migration 3080). Run scripts/deploy.sh (creates the role password and URL)."
+        )
     # Im Release-Stack in jeder Umgebung hart (auch Test-Host, HOCX_ENVIRONMENT=test), sonst nur in
     # Produktion als Warnung.
     exposed = exposed_migration_secrets() if (settings.is_production or is_release_stack()) else []
@@ -113,9 +119,19 @@ def validate_startup(engine=None) -> None:
             ", ".join(exposed),
         )
     if engine is None:
-        from app.core.db import engine as default_engine
+        from app.core.db import admin_engine, engine as default_engine
 
         engine = default_engine
+        # Pool der Plattform-Konsole (1.20, A-10): dieselbe Prüfung, eigene Rolle hocx_platform_admin
+        if admin_engine is not default_engine:
+            with admin_engine.connect() as connection:
+                admin_role, admin_problems = role_problems(connection)
+            if admin_problems or admin_role != "hocx_platform_admin":
+                message = (f"The admin console database role '{admin_role}' must be hocx_platform_admin without "
+                           f"{' and '.join(admin_problems) or 'other privileges'} (PLATFORM_ADMIN_DATABASE_URL).")
+                if settings.is_production:
+                    _fatal(message)
+                logger.warning(message)
     with engine.connect() as connection:
         role, problems = role_problems(connection)
     if not problems:
