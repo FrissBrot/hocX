@@ -22,6 +22,8 @@ const HOCX_LANDING_URL = "https://hocx.ch";
 // Videos, deren Fassung ohne Metadaten noch entsteht: Seite so oft neu laden (alle 10 s, max. 10 min)
 const PREPARING_POLL_MS = 10_000;
 const PREPARING_POLL_MAX = 60;
+// Ab so vielen gewählten Dateien kann der Auswahl-Link die Abgewählten statt der Gewählten nennen
+const MAX_LISTED_IDS = 100;
 
 function PlayBadge({ durationMs }: { durationMs: number | null | undefined }) {
   const duration = formatDuration(durationMs);
@@ -173,6 +175,14 @@ export function PublicShareGallery({ share: initialShare, token }: { share: Publ
     if (selected.size === files.length) return share.download_all_url;
     // Reihenfolge des Links beibehalten, nicht die Klick-Reihenfolge.
     const ids = files.filter((file) => selected.has(file.id)).map((file) => file.id);
+    // Grosse Alben: die Adresse darf nicht mit hunderten UUIDs wachsen (Query-/Header-Grenzen) -
+    // ist die Abwahl kürzer als die Auswahl, schickt der Link stattdessen die Abgewählten.
+    const excludedCount = files.length - ids.length;
+    const preferExclude = ids.length > MAX_LISTED_IDS && ids.length > excludedCount;
+    if (preferExclude) {
+      const excluded = files.filter((file) => !selected.has(file.id)).map((file) => file.id);
+      return `${share.download_all_url}?exclude=${excluded.join(",")}`;
+    }
     return `${share.download_all_url}?ids=${ids.join(",")}`;
   }, [selected, share.download_all_url, files]);
 

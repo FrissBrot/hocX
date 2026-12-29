@@ -175,4 +175,13 @@ describe("PublicShareGallery", () => {
     expect(screen.getByText(/lässt sich hier nicht abspielen/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Herunterladen/ }).some((link) => link.getAttribute("href") === "/api/public/share/tok/files/u/download")).toBe(true);
   });
+
+  it("nennt bei grossen Alben die Abgewählten statt hunderter gewählter IDs", () => {
+    const files = Array.from({ length: 300 }, (_, index) => makeFile(`f${index}`));
+    render(<PublicShareGallery share={makeShare({ files })} token="tok" />);
+    fireEvent.click(screen.getByRole("button", { name: "Auswählen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Alle" }));
+    fireEvent.click(screen.getByRole("button", { name: /f7\.jpg/ }));
+    expect(screen.getByRole("link", { name: /Auswahl herunterladen/ })).toHaveAttribute("href", "/api/public/share/tok/download?exclude=f7");
+  });
 });
