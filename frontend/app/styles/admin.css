@@ -2544,3 +2544,7 @@
 .admin-approval-dialog { gap: var(--space-3); }
 .admin-approval-code { font-size: var(--text-2xl); font-weight: 700; letter-spacing: 0.08em; user-select: all; }
 .admin-approval-path { font-size: var(--text-xs); word-break: break-all; }
+.admin-approval-summary { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); margin: var(--space-1) 0 0; font-size: var(--text-xs); }
+.admin-approval-summary dt { color: var(--muted); }
+.admin-approval-summary dd { margin: 0; word-break: break-word; }
+.admin-approval-summary-row { display: contents; }

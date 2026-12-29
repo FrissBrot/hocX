@@ -59,6 +59,10 @@
       "then": "Nach der Freigabe dieselbe Aktion mit denselben Angaben innerhalb von 60 Minuten erneut auslösen. Der Antrag verfällt am {at}.",
       "open": "Freigaben öffnen",
       "close": "Schliessen"
+    },
+    "summary": {
+      "tenant": "Organisation",
+      "admin": "Admin-Konto"
     }
   }
 }

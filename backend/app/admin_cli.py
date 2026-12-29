@@ -479,9 +479,16 @@ def approvals(code: str | None, *, approve: bool, note: str | None) -> int:
             rows = [row for row in service.list_recent(db) if row["status"] == "pending"]
             if not rows:
                 print("Keine offenen Anträge.")
+            safe = service.safe_text
             for row in rows:
-                print(f"{row['code']}  {row['group']:<20} {row['method']} {row['path']}  von {row['requested_by']['name'] or '-'}"
+                print(f"{row['code']}  {row['group']:<20} {safe(row['method'])} {safe(row['path'])}  von {safe(row['requested_by']['name'] or '-')}"
                       f"  bis {row['expires_at']:%d.%m.%Y %H:%M} UTC")
+                summary = row.get("summary") or {}
+                for label in ("tenant", "admin"):
+                    if summary.get(label):
+                        print(f"    {label}: {safe(summary[label])}")
+                for key, value in (summary.get("fields") or {}).items():
+                    print(f"    {safe(key)}: {safe(value)}")
             return 0
         try:
             row = service.decide_on_console(db, code, approve=approve, note=note)

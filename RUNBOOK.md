@@ -1677,8 +1677,8 @@ Datenbank-Trigger. **Rückweg für eine Version:** `PLATFORM_RBAC_ENFORCE=false`
 ### Vier-Augen-Prinzip (1.20, RBAC Phase 1)
 
 Unumkehrbare und abflussrelevante Aktionen (Liste `FOUR_EYES` in `backend/app/core/platform_admin_catalog.py`:
-Organisation bereinigen/zur Löschung vormerken, exportieren/klonen, Wiederherstellen, Admin anlegen/zum Owner
-machen/Passwort setzen, Pseudonym auflösen/Sicherheitsexport, Speicher endgültig löschen, Backup-Einstellungen/Schutz
+Organisation bereinigen/zur Löschung vormerken, exportieren/klonen/Finanzarchiv, Wiederherstellen, Admin anlegen/zum Owner
+machen/Passwort setzen/Owner reaktivieren, Pseudonym auflösen/Sicherheitsexport, Speicher migrieren oder endgültig löschen, Backup-Einstellungen/Schutz
 verkürzen, Alarmkanäle) laufen in drei Schritten: Owner A löst aus und bestätigt mit Passkey → es entsteht ein
 Antrag mit 8-stelligem Code (Alarm an die anderen Owner und ntfy) → eine **andere** Owner-Person gibt unter
 Adminportal › Freigaben frei (eigener Passkey) **oder** der Betreiber auf dem Server → A löst dieselbe Aktion mit

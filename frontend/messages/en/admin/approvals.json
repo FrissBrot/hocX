@@ -59,6 +59,10 @@
       "then": "After approval, trigger the same action with the same details again within 60 minutes. The request expires on {at}.",
       "open": "Open approvals",
       "close": "Close"
+    },
+    "summary": {
+      "tenant": "Organisation",
+      "admin": "Admin account"
     }
   }
 }
