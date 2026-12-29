@@ -1,7 +1,7 @@
 """Persönlicher Auslagen-Link (1.20 K13 FU5)
 
-Revision ID: 3050_expense_link
-Revises: 3040_expense_claim
+Revision ID: 3060_expense_link
+Revises: 3050_expense_claim
 Create Date: 2026-12-28
 
 Auslagen ohne Login (Entscheid E3 a, Bau-Prüfung ``release-1.20/fundament-BAU-PRUEFUNG.md`` §4/§11): die Kasse stellt
@@ -18,8 +18,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "3050_expense_link"
-down_revision = "3040_expense_claim"
+revision = "3060_expense_link"
+down_revision = "3050_expense_claim"
 branch_labels = None
 depends_on = None
 
@@ -38,14 +38,14 @@ def _load(filename: str):
     return module
 
 
-_M3030 = _load("3030_approval_request.py")
+_M3040 = _load("3040_approval_request.py")
 _OLD_CHECK = "IF NEW.decided_by = NEW.requester_user_id OR NEW.decided_by = NEW.submitted_by THEN"
 # Vier-Augen auch gegen die Person, die den Link ausgestellt hat (Security-Review FU5 Fund 1): sie kennt das Token und
 # könnte sonst im Namen der Person einreichen und selbst freigeben
-GUARD = _M3030.GUARD.replace(_OLD_CHECK, _OLD_CHECK.replace(" THEN", " OR NEW.decided_by = NEW.excluded_decider_id THEN"))
+GUARD = _M3040.GUARD.replace(_OLD_CHECK, _OLD_CHECK.replace(" THEN", " OR NEW.decided_by = NEW.excluded_decider_id THEN"))
 _OLD_FIXED = "OR NEW.requester_user_id IS DISTINCT FROM OLD.requester_user_id"
 GUARD = GUARD.replace(_OLD_FIXED, _OLD_FIXED + " OR NEW.excluded_decider_id IS DISTINCT FROM OLD.excluded_decider_id")
-assert GUARD != _M3030.GUARD and GUARD.count("excluded_decider_id") == 3
+assert GUARD != _M3040.GUARD and GUARD.count("excluded_decider_id") == 3
 
 
 def upgrade() -> None:
@@ -81,7 +81,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(_M3030.GUARD)
+    op.execute(_M3040.GUARD)
     op.execute("ALTER TABLE public.expense_claim DROP COLUMN IF EXISTS via_link_id")
     op.execute("ALTER TABLE public.approval_request DROP COLUMN IF EXISTS excluded_decider_id")
     op.execute("DROP TABLE IF EXISTS public.expense_link_token")
