@@ -152,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22}  # 22: Positionen von Hand (project_charge); 21: Zahler-Zuordnungen; 20: Zeiterfassung; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23}  # 23: Notizen der Projektakte (project_note); 22: Positionen von Hand (project_charge); 21: Zahler-Zuordnungen; 20: Zeiterfassung; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -1151,6 +1151,28 @@ class TenantImportService:
                 self.warnings.append("project: Zeile übersprungen (ungültige oder doppelte Angaben).")
                 continue
             project_map[row.get("id")] = project.id
+        # Notizen der Akte (ab Format 23): nur zu Projekten dieses Imports, Text mit derselben Prüfung wie in der App
+        from app.models.project_entities import ProjectNote
+
+        note_columns = ProjectNote.__table__.c
+        for row in self._t("project_note"):
+            project_id = project_map.get(row.get("project_id"))
+            if project_id is None:
+                continue
+            try:
+                body = project_service.clean_text("body", row.get("body"), limit_key="note", required=True, multiline=True)
+            except project_service.ProjectError:
+                self.warnings.append("project_note: Zeile übersprungen (ungültige Angaben).")
+                continue
+            note = ProjectNote(tenant_id=new_tenant_id, project_id=project_id, body=body, author_user_id=person(row.get("author_user_id")))
+            if row.get("created_at") is not None:
+                note.created_at = coerce_value(note_columns["created_at"], row.get("created_at"))
+            try:
+                with self.db.begin_nested():
+                    self.db.add(note)
+                    self.db.flush()
+            except IntegrityError:
+                self.warnings.append("project_note: Zeile übersprungen (ungültige Angaben).")
         self.db.commit()
         return project_map
 
@@ -1187,7 +1209,7 @@ class TenantImportService:
 
         for row in self._t("time_settings")[:1]:
             unit = row.get("rounding_unit") if row.get("rounding_unit") in time_math.ROUNDING_UNITS else time_math.DEFAULT_ROUNDING_UNIT
-            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2450; ältere Exporte: Vorgaben
+            # «Text ist Pflicht»/Wochen-Erinnerung ab Migration 2470; ältere Exporte: Vorgaben
             save(TimeSettings(tenant_id=new_tenant_id, rounding_unit=unit, text_required=row.get("text_required") is True,
                               week_reminder=row.get("week_reminder") is not False), "time_settings")
         projects = getattr(self, "_project_map", {})
@@ -1230,7 +1252,7 @@ class TenantImportService:
         for row in self._t("time_entry"):
             project_id = projects.get(row.get("project_id"))
             if project_id in closed_projects and row.get("status") in ("draft", "submitted", "rejected"):
-                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2450, entstand nur vor dem Fix)
+                # Offene Zeit an einem abgeschlossenen Projekt ist ungültig (Migration 2470, entstand nur vor dem Fix)
                 self.warnings.append("time_entry: offener Eintrag an abgeschlossenem Projekt übersprungen.")
                 continue
             activity_id = activity_map.get(row.get("activity_type_id"))

@@ -436,6 +436,7 @@
       "payer_links": "Zahler-Zuordnungen",
       "person": "Person",
       "place_changes": "Ortsänderungen",
+      "project_notes": "Projektnotizen",
       "projects": "Projekte",
       "protocol_changes": "Protokoll-Änderungen",
       "protocol_writers": "Bei diesen Protokollen als schreibend erfasst",

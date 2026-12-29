@@ -1770,7 +1770,11 @@
     "empty": "Vous n'avez aucune facture.",
     "downloadPdf": "Facture QR (PDF)",
     "payerInvoice": "Facture à la personne qui paie",
-    "payerInvoiceHint": "Cette facture est adressée à la personne qui paie pour vous. Vous voyez seulement si elle est ouverte ou payée."
+    "payerInvoiceHint": "Cette facture est adressée à la personne qui paie pour vous. Vous voyez seulement si elle est ouverte ou payée.",
+    "emptyOwn": "Tu n’as pas de factures à ton nom.",
+    "paidForTitle": "Payé pour toi",
+    "paidForItem": "Facture du {date}",
+    "paidForHint": "Cette facture a été envoyée à la personne qui paie pour toi. La caisse répond à tes questions."
   },
   "dues": {
     "lead": "Gérer les types de cotisation et émettre les cotisations des membres comme factures avec une série de facturation.",

@@ -18,12 +18,14 @@ export const platformAdminPasskeyFile = "e2e/.auth/platform-admin-passkey.json";
 // Review L8), und alle weiteren Bestätigungen scheitern mit passkey_not_registered.
 // Innerhalb einer Datei laufen die Tests nacheinander (fullyParallel: false).
 export const platformAdminSpecPasskeys = [
-  "admin-passkey", "security-admin", "admin-backups", "storage-quota", "cloud-imports", "security-incidents", "backup-probe", "incident-actions",
+  "admin-passkey", "security-admin", "admin-backups", "cloud-imports", "security-incidents", "backup-probe", "incident-actions",
   "claude-access", "recovery-kit", "privacy-breaches", "tenant-deletion",
   // 1.19 (B-08): Verifizierung und Nonprofit-Zulassung bestätigen/entziehen (tenant-verification)
   "nonprofit", "org-settings",
   // isolated-tenant.ts: je Spec-Datei mit eigenem Mandanten ein eigener Passkey
   "isolated-dashboard-widgets", "isolated-kasse", "isolated-permission-display", "isolated-setup-wizard", "isolated-storage-usage",
+  // 1.19 Geschäftspartner (eigener Mandant mit Features Geschäftspartner + Rechnungen)
+  "isolated-partners",
   // 1.19 P2/P4: Projekte (Feature projects nur im eigenen Mandanten)
   "isolated-projects",
 ] as const;

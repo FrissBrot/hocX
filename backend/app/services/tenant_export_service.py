@@ -148,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 22  # 22: Positionen von Hand (project_charge, nur im vollen Export; verrechnete Zeit/Positionen kommen beim Import als nicht verrechenbar, Rechnungen reisen nicht mit); 21: Zahler-Zuordnungen (partner_payer_link, nur im vollen Export); 20: Zeiterfassung (time_settings, activity_type, Grundsätze immer; Projekt-/Partner-Sätze, time_entry, time_period_lock nur im vollen Export); 19: Projekte (project_type immer, project nur im vollen Export; project_id an Termin/Protokoll/Vorlage/Pendenz/Abgabe/Album/Datei); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 23  # 23: Notizen der Projektakte (project_note, nur im vollen Export; protocol_todo.is_milestone); 22: Positionen von Hand (project_charge, nur im vollen Export; verrechnete Zeit/Positionen kommen beim Import als nicht verrechenbar, Rechnungen reisen nicht mit); 21: Zahler-Zuordnungen (partner_payer_link, nur im vollen Export); 20: Zeiterfassung (time_settings, activity_type, Grundsätze immer; Projekt-/Partner-Sätze, time_entry, time_period_lock nur im vollen Export); 19: Projekte (project_type immer, project nur im vollen Export; project_id an Termin/Protokoll/Vorlage/Pendenz/Abgabe/Album/Datei); 18: Geschäftspartner (business_partner mit Rollen, nur im vollen Export); 17: Klassifizierung der Listen (list_definition.classification/classification_min); 16: Kontenrahmen (ledger_account aller Arten mit Gruppen/parent_id, Geldkonten-Nummern, tenant_finance_settings); 15: Profil aus Listen (Profil-Felder an list_definition, Zuweisungs-Journal list_assignment nur im vollen Export); 14: Kontaktdaten (person_contact und Verlauf person_contact_change nur im vollen Export, app_user.nickname); 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -396,6 +396,16 @@ class TenantExportService:
                 data[column] = self._user_cache.reference_for(getattr(row, column))
             rows.append(data)
         tables["project"] = rows
+        # Notizen der Akte (ab Format 23, Migration 2470): Verfasser als Verweis
+        from app.models.project_entities import ProjectNote
+
+        notes = []
+        for row in db.scalars(select(ProjectNote).where(ProjectNote.tenant_id == tenant_id).order_by(ProjectNote.id)):
+            data = row_to_dict(row)
+            data.pop("tenant_id", None)
+            data["author_user_id"] = self._user_cache.reference_for(row.author_user_id)
+            notes.append(data)
+        tables["project_note"] = notes
 
     def _export_time(self, db: Session, tenant_id: int, tables: dict[str, Any], *, include_entries: bool) -> None:
         """Zeiterfassung (1.19 P6, ab Format 20). Personen als Verweis; Projekt, Partner und Tätigkeit als interne

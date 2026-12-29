@@ -1,0 +1,339 @@
+{
+  "title": "Geschäftspartner",
+  "lead": "Firmen und Personen ausserhalb der Mitgliederliste: Zahler, Kunden, Lieferanten.",
+  "numberLabel": "P-{number}",
+  "anonymizedName": "Anonymisierter Partner",
+  "memberBadge": "Mitglied",
+  "moreHint": "{shown} von {total} angezeigt. Grenze die Suche ein, um weitere zu finden.",
+  "openInvoicesShort": "{count, plural, one {# offene Rechnung} other {# offene Rechnungen}}",
+  "view": {
+    "label": "Ansicht",
+    "partners": "Geschäftspartner",
+    "payers": "Zahler"
+  },
+  "kind": {
+    "organization": "Firma",
+    "person": "Person"
+  },
+  "roles": {
+    "none": "Keine Rolle",
+    "debtor": "Debitor",
+    "creditor": "Kreditor",
+    "customer": "Kunde",
+    "supplier": "Lieferant",
+    "debtorHelp": "Erhält Rechnungen, z. B. als Zahler für Mitglieder.",
+    "creditorHelp": "Stellt der Organisation Rechnungen; mit IBAN für Zahlungen.",
+    "customerHelp": "Am Projekt wählbar und in der Verrechnung.",
+    "supplierHelp": "Bei Lieferantenrechnungen wählbar; mit IBAN für Zahlungen."
+  },
+  "source": {
+    "manual": "Von Hand",
+    "hitobito": "Aus Mitgliederdatenbank",
+    "invoice_history": "Aus Rechnung"
+  },
+  "status": {
+    "active": "Aktiv",
+    "archived": "Archiviert",
+    "anonymized": "Anonymisiert"
+  },
+  "protected": {
+    "present": "Adresse vorhanden ✓",
+    "absent": "Keine Adresse",
+    "hint": "Privatadressen sind nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor sichtbar.",
+    "noRight": "Privatadressen siehst du nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor.",
+    "mfaTitle": "Geschützt mit zweitem Faktor",
+    "mfaHint": "Bestätige deine Anmeldung mit dem zweiten Faktor, um die Adresse zu sehen.",
+    "mfaStillMissing": "Die Sitzung ist noch nicht mit dem zweiten Faktor bestätigt.",
+    "mfaConfirm": "Mit zweitem Faktor bestätigen",
+    "stepUpDescription": "Bestätige mit deinem zweiten Faktor, um die Privatadresse zu sehen."
+  },
+  "filter": {
+    "rolesLabel": "Nach Rolle filtern",
+    "all": "Alle",
+    "debtor": "Debitoren",
+    "creditor": "Kreditoren",
+    "customer": "Kunden",
+    "supplier": "Lieferanten",
+    "search": "Name oder Nummer suchen",
+    "clearSearch": "Suche leeren",
+    "kind": "Art",
+    "kindAll": "Alle Arten",
+    "source": "Herkunft",
+    "sourceAll": "Alle Herkünfte",
+    "archived": "Archivierte zeigen",
+    "reset": "Filter zurücksetzen"
+  },
+  "columns": {
+    "number": "Nummer",
+    "name": "Name",
+    "roles": "Rollen",
+    "place": "Ort",
+    "source": "Herkunft",
+    "openInvoices": "Offene Rechnungen",
+    "status": "Status",
+    "actions": "Aktionen"
+  },
+  "empty": {
+    "title": "Noch keine Geschäftspartner",
+    "description": "Geschäftspartner sind Firmen und Personen, mit denen die Organisation Geld oder Aufträge teilt: Eltern als Zahler, Kunden und Lieferanten.",
+    "filtered": "Keine Geschäftspartner für diese Auswahl."
+  },
+  "actions": {
+    "new": "Neuer Geschäftspartner",
+    "open": "Öffnen",
+    "edit": "Bearbeiten",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "export": "Auskunft exportieren",
+    "anonymize": "Anonymisieren",
+    "delete": "Löschen",
+    "more": "Weitere Aktionen",
+    "menuFor": "Aktionen für {name}"
+  },
+  "fields": {
+    "name": "Name",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "address": "Adresse",
+    "addressExtra": "Zusatz",
+    "street": "Strasse",
+    "buildingNumber": "Nr.",
+    "postalCode": "PLZ",
+    "town": "Ort",
+    "country": "Land",
+    "email": "E-Mail",
+    "language": "Sprache",
+    "languageNone": "Keine Angabe",
+    "iban": "IBAN",
+    "ibanHelp": "Für Zahlungen an diesen Partner (Zahlungsauftrag).",
+    "note": "Notiz",
+    "noteHelp": "Nur intern sichtbar, geht nie an den Assistenten."
+  },
+  "languages": {
+    "de": "Deutsch",
+    "fr": "Französisch",
+    "it": "Italienisch",
+    "en": "Englisch"
+  },
+  "form": {
+    "newTitle": "Neuer Geschäftspartner",
+    "editTitle": "{name} bearbeiten",
+    "lead": "Stammsatz mit Adresse und Rollen. Ausgestellte Rechnungen behalten die Adresse vom Ausstelltag.",
+    "kindLabel": "Art des Partners",
+    "isMember": "Ist bereits Mitglied",
+    "member": "Mitglied",
+    "memberPlaceholder": "Mitglied suchen",
+    "memberHint": "Name und Adresse kommen aus der Person und werden dort gepflegt.",
+    "loading": "Wird geladen …",
+    "sectionName": "Name",
+    "sectionAddress": "Adresse und Kontakt",
+    "sectionRoles": "Rollen",
+    "managedHint": "Dieser Partner kommt aus der Mitgliederdatenbank; Änderungen dort gehen beim nächsten Abgleich vor.",
+    "nameRequired": "Name fehlt.",
+    "similarTitle": "Ähnlicher Partner vorhanden",
+    "similarItemTown": "{name}, {town}",
+    "similarOpen": "Öffnen",
+    "similarCreateAnyway": "Trotzdem anlegen",
+    "cancel": "Abbrechen",
+    "create": "Anlegen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert …",
+    "reload": "Neu laden",
+    "created": "Geschäftspartner angelegt.",
+    "saved": "Änderungen gespeichert."
+  },
+  "archive": {
+    "title": "{name} archivieren?",
+    "keeps": "Alte Rechnungen und der Verlauf bleiben erhalten.",
+    "ends": "Der Partner ist danach nicht mehr wählbar. Du kannst ihn jederzeit wiederherstellen.",
+    "confirm": "Archivieren",
+    "blockedPayer": "Dieser Partner zahlt bestätigt für Mitglieder. Beende zuerst die Zahler-Zuordnung.",
+    "done": "Geschäftspartner archiviert.",
+    "restored": "Geschäftspartner wiederhergestellt."
+  },
+  "anonymize": {
+    "question": "{name} unwiderruflich anonymisieren? Name, Adresse und IBAN werden gelöscht; Rechnungen behalten die damalige Adresse.",
+    "confirm": "Anonymisieren",
+    "stepUp": "Bestätige das Anonymisieren mit deiner Anmeldung.",
+    "done": "Geschäftspartner anonymisiert."
+  },
+  "delete": {
+    "question": "{name} endgültig löschen?",
+    "done": "Geschäftspartner gelöscht."
+  },
+  "export": {
+    "title": "Auskunft über {name}",
+    "description": "Alle gespeicherten Daten zu diesem Partner als passwortgeschütztes ZIP."
+  },
+  "detail": {
+    "back": "Zurück zu den Geschäftspartnern",
+    "addressTitle": "Adresse und Kontakt",
+    "memberHint": "Name und Adresse kommen aus der Person.",
+    "memberLink": "Person öffnen",
+    "managedHint": "Verwaltet über die Mitgliederdatenbank: Änderungen dort gehen beim nächsten Abgleich vor.",
+    "archivedBanner": "Archiviert am {date}. Nur lesen; über «Wiederherstellen» wieder wählbar.",
+    "anonymizedBanner": "Anonymisiert am {date}. Rechnungen behalten die damalige Adresse.",
+    "createdAt": "Angelegt am {date}",
+    "updatedAt": "geändert am {date}"
+  },
+  "rolesCard": {
+    "title": "Rollen",
+    "saved": "Rollen gespeichert.",
+    "ibanMissing": "Für Zahlungen an diesen Partner fehlt noch die IBAN (Bearbeiten).",
+    "ibanRemoved": "Ohne Kreditor- oder Lieferanten-Rolle wird die gespeicherte IBAN entfernt.",
+    "removeRole": "Rolle entfernen"
+  },
+  "invoices": {
+    "title": "Rechnungen",
+    "empty": "Noch keine Rechnungen an diesen Partner.",
+    "openSummary": "{count, plural, one {offen in # Rechnung} other {offen in # Rechnungen}}",
+    "draft": "Entwurf",
+    "showAll": "Alle anzeigen ({count})"
+  },
+  "credits": {
+    "title": "Guthaben",
+    "lead": "{count, plural, one {aus # Überzahlung} other {aus # Überzahlungen}}",
+    "manage": "In der Kasse verrechnen oder zurückzahlen",
+    "status": {
+      "open": "Offen",
+      "refund_pending": "Rückzahlung vorgesehen"
+    }
+  },
+  "reminderBlock": {
+    "title": "Mahnsperre",
+    "none": "Keine Mahnsperre: Erinnerungen und Mahnungen laufen wie eingestellt.",
+    "set": "Mahnsperre setzen",
+    "clear": "Mahnsperre aufheben",
+    "save": "Sperre setzen",
+    "reason": "Grund",
+    "reasonHelp": "Z. B. Ratenzahlung vereinbart. Sichtbar für die Kasse.",
+    "until": "Bis und mit (optional)",
+    "untilHelp": "Leer lassen für eine unbefristete Sperre.",
+    "active": "Keine Erinnerungen und Mahnungen an diesen Zahler. Grund: {reason}",
+    "activeUntil": "Keine Erinnerungen und Mahnungen an diesen Zahler bis und mit {date}. Grund: {reason}",
+    "hint": "Gilt für alle Rechnungen an diesen Partner.",
+    "saved": "Mahnsperre gesetzt.",
+    "cleared": "Mahnsperre aufgehoben."
+  },
+  "suppliers": {
+    "title": "Lieferantenrechnungen",
+    "summary": "{open, plural, one {# offen} other {# offen}} von {total}",
+    "open": "Lieferantenrechnungen öffnen"
+  },
+  "projects": {
+    "title": "Projekte",
+    "empty": "Noch keine Projekte für diesen Partner.",
+    "status": {
+      "planned": "Geplant",
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "closed": "Abgeschlossen",
+      "cancelled": "Abgebrochen"
+    }
+  },
+  "payer": {
+    "memberCardTitle": "Rechnungen gehen an",
+    "partnerCardTitle": "Zahlt für",
+    "goesTo": "Rechnungen gehen an",
+    "since": "(bestätigt, seit {date})",
+    "self": "Rechnungen gehen an das Mitglied selbst.",
+    "nobody": "Zahlt für kein Mitglied.",
+    "change": "Zahler ändern",
+    "addMember": "Mitglied hinzufügen",
+    "dialogTitleMember": "Zahler für {name}",
+    "dialogTitlePartner": "{name} zahlt für",
+    "dialogLead": "Wer die Beitragsrechnungen erhält. Ohne Zuordnung zahlt das Mitglied selbst.",
+    "payerLabel": "Zahler",
+    "payerHelp": "Geschäftspartner mit der Rolle Debitor.",
+    "memberLabel": "Mitglied",
+    "choose": "Auswählen",
+    "noDebtors": "Keine Geschäftspartner mit Rolle Debitor.",
+    "noMembers": "Keine Mitglieder gefunden.",
+    "validFrom": "Gültig ab",
+    "validFromHelp": "Leer = ab heute.",
+    "validFromShort": "ab {date}",
+    "futureOnly": "Gilt für künftige Rechnungen. Ausgestellte Rechnungen bleiben unverändert.",
+    "assign": "Zahler festlegen",
+    "saved": "Zahler festgelegt.",
+    "replaceQuestion": "Das Mitglied hat schon einen bestätigten Zahler. Ab heute durch den neuen ersetzen?",
+    "replaceConfirm": "Ersetzen",
+    "confirm": "Bestätigen",
+    "reject": "Ablehnen",
+    "end": "Beenden",
+    "endQuestion": "Zuordnung beenden? Ab heute zahlt {name} wieder selbst.",
+    "otherAssigned": "{name} hat schon einen bestätigten Zahler.",
+    "done": {
+      "confirm": "{count, plural, one {Zuordnung bestätigt.} other {# Zuordnungen bestätigt.}}",
+      "reject": "{count, plural, one {Vorschlag abgelehnt.} other {# Vorschläge abgelehnt.}}",
+      "end": "Zuordnung beendet."
+    },
+    "showAll": "Alle anzeigen ({count})",
+    "endedCount": "{count, plural, one {# beendete Zuordnung} other {# beendete Zuordnungen}}",
+    "overviewTitle": "Zahler",
+    "overviewLead": "Wer die Rechnungen eines Mitglieds erhält. Vorschläge wirken erst, wenn die Kasse sie bestätigt; abgelehnte kommen nicht wieder.",
+    "filter": {
+      "label": "Zuordnungen filtern",
+      "suggested": "Vorschläge",
+      "confirmed": "Bestätigt",
+      "open": "Alle offenen"
+    },
+    "empty": {
+      "suggested": "Keine offenen Vorschläge.",
+      "confirmed": "Alle Mitglieder zahlen selbst.",
+      "open": "Alle Mitglieder zahlen selbst."
+    },
+    "columns": {
+      "member": "Mitglied",
+      "payer": "Zahler",
+      "status": "Status",
+      "source": "Herkunft",
+      "validFrom": "Gültig ab"
+    },
+    "status": {
+      "suggested": "Vorgeschlagen",
+      "confirmed": "Bestätigt",
+      "rejected": "Abgelehnt",
+      "ended": "Beendet"
+    },
+    "source": {
+      "manual": "Von Hand",
+      "hitobito": "Mitgliederdatenbank"
+    },
+    "selectAll": "Alle Vorschläge wählen",
+    "selectRow": "{name} wählen",
+    "selected": "{count, plural, one {# gewählt} other {# gewählt}}",
+    "bulkLabel": "Auswahl"
+  },
+  "errors": {
+    "generic": "Das hat nicht geklappt. Bitte erneut versuchen.",
+    "partner_name_required": "Name fehlt.",
+    "partner_iban_invalid": "IBAN ungültig.",
+    "partner_iban_needs_creditor": "Eine IBAN braucht die Rolle Kreditor oder Lieferant.",
+    "partner_email_invalid": "E-Mail-Adresse ungültig.",
+    "partner_country_invalid": "Land als zweistelliger Code angeben, z. B. CH.",
+    "partner_too_long": "Ein Feld ist zu lang.",
+    "partner_invalid_characters": "Ein Feld enthält ungültige Zeichen.",
+    "partner_conflict": "Wurde inzwischen geändert – bitte neu laden.",
+    "partner_payer_links_active": "Dieser Partner zahlt bestätigt für Mitglieder. Beende zuerst die Zahler-Zuordnung.",
+    "partner_contact_details_required": "Dafür brauchst du das Recht «Kontaktdaten ansehen» und den zweiten Faktor.",
+    "contact_details_mfa_required": "Bestätige zuerst deinen zweiten Faktor.",
+    "partner_anonymized": "Dieser Partner ist anonymisiert und lässt sich nicht mehr ändern.",
+    "partner_referenced": "An diesem Partner hängen Rechnungen, Projekte oder Zuordnungen. Archiviere ihn stattdessen.",
+    "partner_member_exists": "Für dieses Mitglied gibt es schon einen Geschäftspartner.",
+    "partner_member_not_found": "Mitglied nicht gefunden.",
+    "partner_member_has_no_own_data": "Name und Adresse eines Mitglieds werden an der Person gepflegt.",
+    "partner_member_use_person_export": "Die Auskunft für ein Mitglied gibt es auf der Personenseite.",
+    "partner_db_conflict": "Konnte nicht gespeichert werden. Bitte neu laden.",
+    "payer_already_assigned": "Dieser Zahler ist schon bestätigt.",
+    "payer_other_assigned": "Das Mitglied hat schon einen bestätigten Zahler.",
+    "payer_partner_inactive": "Der Zahler ist archiviert oder anonymisiert.",
+    "payer_self": "Ein Mitglied kann nicht für sich selbst als Zahler eingetragen werden.",
+    "payer_conflict": "Wurde inzwischen geändert – bitte neu laden.",
+    "payer_replace_future": "Beim Ersetzen muss der neue Zahler ab heute gelten.",
+    "payer_not_suggested": "Dieser Vorschlag ist nicht mehr offen.",
+    "payer_not_confirmed": "Diese Zuordnung ist nicht mehr bestätigt.",
+    "payer_member_not_found": "Mitglied nicht gefunden.",
+    "payer_db_conflict": "Konnte nicht gespeichert werden. Bitte neu laden.",
+    "until_past": "Das Datum liegt in der Vergangenheit."
+  }
+}

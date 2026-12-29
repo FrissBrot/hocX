@@ -239,7 +239,8 @@
       "payer_links": "Attributions de payeur",
       "time_entries": "Saisies de temps",
       "supplier_invoices": "Factures fournisseurs",
-      "finance_archive_imports": "Archive financière – propres imports"
+      "finance_archive_imports": "Archive financière – propres imports",
+      "project_notes": "Notes de projet"
     },
     "col": {
       "first_name": "Prénom",
