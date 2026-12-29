@@ -77,6 +77,7 @@ _ADMIN_ROUTE_MODULES = (
     ("admin_analytics", "/api/admin"),
     ("admin_overview", "/api/admin"),
     ("admin_console", "/api/admin"),
+    ("admin_approvals", "/api/admin"),
 )
 
 
