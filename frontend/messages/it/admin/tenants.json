@@ -36,7 +36,36 @@
       "deactivateConfirm": "Disattivare \"{name}\"? L'account perde immediatamente l'accesso alla Console hocX."
     },
     "passkeyCount": "{count, plural, =0 {Nessuna passkey} one {# passkey} other {# passkey}}",
-    "neverLoggedIn": "Mai"
+    "neverLoggedIn": "Mai",
+    "platformRoles": {
+      "owner": {
+        "label": "Owner",
+        "description": "Tutto, anche gestire gli admin. Le azioni irreversibili richiedono una seconda conferma."
+      },
+      "technical": {
+        "label": "Tecnica",
+        "description": "Esercizio: stato, job, errori, manutenzione, archiviazione, backup (senza ripristino); organizzazioni solo come elenco."
+      },
+      "customer_support": {
+        "label": "Supporto",
+        "description": "Leggere e seguire le organizzazioni, leggere gli account, inviare link di accesso; nessuna eliminazione o esportazione."
+      },
+      "billing": {
+        "label": "Fatturazione",
+        "description": "Flusso di cassa, crediti, abbonamenti e pacchetti, richieste di pacchetti; niente persone né esercizio."
+      },
+      "readonly": {
+        "label": "Sola lettura",
+        "description": "Legge ciò che finora vedeva un admin in lettura; non modifica nulla."
+      }
+    },
+    "changeRole": "Cambia ruolo",
+    "changeRoleTitle": "Ruolo di {name}",
+    "changeRoleDescription": "I ruoli sono fissi; ognuno vale per tutte le organizzazioni. La modifica vale subito ed è registrata nel registro di audit.",
+    "saveRole": "Salva ruolo",
+    "ownRole": "Il tuo ruolo lo cambia un altro owner.",
+    "roleOnlyDownwards": "Puoi assegnare solo ruoli di cui hai tu stesso i diritti.",
+    "roleLabel": "Ruolo"
   },
   "userRemoval": {
     "removeButton": "Rimuovi",

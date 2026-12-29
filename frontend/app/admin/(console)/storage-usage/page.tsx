@@ -1,3 +1,4 @@
+import { adminCan } from "@/lib/admin/permissions";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -11,7 +12,7 @@ import type { PlatformStorageOverview } from "@/types/api";
 // täglichen Messung (Job storage_usage_sample). Werte ändern darf nur owner (Backend prüft).
 export default async function AdminStorageUsagePage() {
   const session = await requireAdminSession();
-  const isOwner = session.admin?.role === "owner"; // rbac-ok: Plattform-Admin-Rolle (owner/support), nur Benutzerführung - Backend prüft require_admin_write
+  const isOwner = adminCan(session, "storage.manage");
   const t = await getTranslations("admin.storageUsage");
   const overview = await backendFetchWithSession<PlatformStorageOverview>("/api/admin/storage/usage-overview");
   return (

@@ -102,7 +102,7 @@
   "breadcrumbNav": "Percorso",
   "mainNav": "Navigazione admin",
   "accountMenu": "Menu del profilo",
-  "readOnlyBanner": "Accesso in sola lettura (support): questo account non può apportare modifiche.",
+  "readOnlyBanner": "Sola lettura: con questo account non si possono fare modifiche.",
   "accountSettings": "Profilo e passkey",
   "accountSettingsLoadFailed": "Non è stato possibile caricare le impostazioni dell’account.",
   "navWithCount": "{label} ({count})",
@@ -117,7 +117,11 @@
   "detail": "Dettaglio",
   "roles": {
     "owner": "Owner",
-    "support": "Support (sola lettura)"
+    "support": "Support (sola lettura)",
+    "technical": "Tecnica",
+    "customer_support": "Supporto",
+    "billing": "Fatturazione",
+    "readonly": "Sola lettura"
   },
   "environments": {
     "test": "Test",

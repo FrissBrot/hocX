@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { requireAdminSession } from "@/lib/api/admin-server";
 import { backendFetchWithSession } from "@/lib/api/server";
+import { adminCan, type PermissionRequirement } from "@/lib/admin/permissions";
 import { AdminTenantSummary } from "@/types/api";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,8 +16,8 @@ export const loadAdminTenant = cache(async function loadAdminTenant(id: string):
   return tenant;
 });
 
-/** Sensible Lesezugriffe (Benutzer, Audit, Fehler) sind im Backend nur für owner (require_admin_owner). */
-export async function adminIsOwner(): Promise<boolean> {
-  const session = await requireAdminSession();
-  return session.admin?.role === "owner"; // rbac-ok: Plattform-Admin-Rolle (owner/support), kein Mandanten-Rollen-Code
+/** Recht der angemeldeten Plattform-Admin-Person (1.20, RBAC Phase 1) - nur Benutzerführung, das Backend
+ * prüft jede Route selbst. ``requirement``: ein Recht oder eines aus einer Liste. */
+export async function adminCanServer(requirement: PermissionRequirement): Promise<boolean> {
+  return adminCan(await requireAdminSession(), requirement);
 }

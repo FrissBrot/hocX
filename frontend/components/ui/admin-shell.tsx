@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { browserApiFetch } from "@/lib/api/client";
 import { registerAdminStepUp } from "@/lib/admin-step-up";
 import { AdminApprovalDialog } from "@/components/admin/admin-approval-dialog";
+import { isReadOnlyAdmin, primaryRole } from "@/lib/admin/permissions";
 import { ToastProvider } from "@/contexts/toast-context";
 import { ConfirmProvider } from "@/contexts/confirm-context";
 import type { AdminSessionInfo } from "@/types/api";
@@ -78,8 +79,10 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
   const shortcut = useShortcutLabel();
   const pathname = usePathname();
   const router = useRouter();
-  const role = session.admin?.role ?? null;
-  const navGroups = useMemo(() => buildAdminNav(role), [role]);
+  // Rechte aus der Sitzung (1.20, RBAC Phase 1): Navigation, Glocke und Hinweis «nur lesen»
+  const permissions = useMemo(() => session.admin?.permissions ?? [], [session.admin?.permissions]);
+  const navGroups = useMemo(() => buildAdminNav(permissions), [permissions]);
+  const currentRole = primaryRole(session.admin?.roles);
   const breadcrumb = adminBreadcrumb(navGroups, pathname);
 
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
@@ -186,7 +189,7 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
   }, []);
   useEffect(() => loadCounts(), [loadCounts]);
   useVisibleInterval(loadCounts, COUNTS_INTERVAL_MS);
-  const attention = attentionItems(counts, role);
+  const attention = attentionItems(counts, permissions);
   const attentionTotal = attention.reduce((sum, item) => sum + item.count, 0);
 
   const avatarTriggerRef = useRef<HTMLButtonElement>(null);
@@ -194,7 +197,7 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const isReadOnlyAdmin = role === "support";
+  const readOnlyAdmin = isReadOnlyAdmin(permissions);
   const isProduction = environment === "production";
 
   function selectTheme(next: ThemePreference) {
@@ -320,7 +323,7 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
               </button>
               <div className="admin-identity-copy">
                 <strong>{session.admin?.display_name ?? "..."}</strong>
-                <div className="identity-subtle">{role ? t(`roles.${role}`) : null}</div>
+                <div className="identity-subtle">{currentRole ? t(`roles.${currentRole}`) : null}</div>
               </div>
             </div>
             <button type="button" className="button-icon admin-compact-toggle" onClick={toggleCompact} aria-pressed={compact} aria-label={compact ? t("expandSidebar") : t("compactSidebar")} title={compact ? t("expandSidebar") : t("compactSidebar")}>
@@ -385,7 +388,7 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
               ) : null}
             </div>
           </header>
-          {isReadOnlyAdmin && <div className="admin-readonly-banner">{t("readOnlyBanner")}</div>}
+          {readOnlyAdmin && <div className="admin-readonly-banner">{t("readOnlyBanner")}</div>}
           <main id={MAIN_CONTENT_ID} tabIndex={-1} className="shell-content">
             <PasswordBreachedBanner breached={session.password_breached} />
             {children}

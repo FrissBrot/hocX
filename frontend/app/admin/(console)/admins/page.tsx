@@ -10,7 +10,7 @@ export default async function AdminAccountsPage() {
   return (
     <>
       <section className="panel">
-        <AdminAccountManagement initialAdmins={admins ?? []} currentAdminId={session.admin?.id ?? ""} />
+        <AdminAccountManagement initialAdmins={admins ?? []} currentAdminId={session.admin?.id ?? ""} permissions={session.admin?.permissions ?? []} />
       </section>
     </>
   );

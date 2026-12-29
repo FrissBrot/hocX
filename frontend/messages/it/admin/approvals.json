@@ -1,7 +1,7 @@
 {
   "approvals": {
     "title": "Approvazioni (quattro occhi)",
-    "intro": "Le azioni irreversibili o che fanno uscire dati richiedono una seconda conferma: un altro owner approva qui, oppure il gestore sul server con «admin_cli approve <codice>». Poi chi ha fatto la richiesta ripete l’azione entro 60 minuti.",
+    "intro": "Le azioni irreversibili o che fanno uscire dati richiedono una seconda conferma: un altro owner approva qui, oppure il gestore sul server con «admin_cli approve CODICE». Poi chi ha fatto la richiesta ripete l’azione entro 60 minuti.",
     "ownerOnly": "Solo gli account owner vedono e concedono le approvazioni.",
     "loadFailed": "Impossibile caricare le approvazioni.",
     "filterLabel": "Filtra approvazioni",
@@ -50,7 +50,7 @@
     "executeUntil": "Ripeti ora l’azione, fino al {at}",
     "viaCli": "Console del server",
     "unknownAdmin": "Sconosciuto",
-    "singleOwner": "C’è un solo account owner attivo: il gestore concede le approvazioni sul server con «admin_cli approve <codice>».",
+    "singleOwner": "C’è un solo account owner attivo: il gestore concede le approvazioni sul server con «admin_cli approve CODICE».",
     "dialog": {
       "title": "Serve una seconda conferma",
       "body": "Questa azione rientra nel principio dei quattro occhi. La richiesta {code} è stata creata («{action}»).",

@@ -1,7 +1,7 @@
 {
   "approvals": {
     "title": "Freigaben (Vier-Augen)",
-    "intro": "Unumkehrbare und abflussrelevante Aktionen brauchen eine zweite Bestätigung: eine andere Owner-Person gibt hier frei, oder der Betreiber auf dem Server mit «admin_cli approve <Code>». Danach löst die antragstellende Person die Aktion innerhalb von 60 Minuten erneut aus.",
+    "intro": "Unumkehrbare und abflussrelevante Aktionen brauchen eine zweite Bestätigung: eine andere Owner-Person gibt hier frei, oder der Betreiber auf dem Server mit «admin_cli approve CODE». Danach löst die antragstellende Person die Aktion innerhalb von 60 Minuten erneut aus.",
     "ownerOnly": "Freigaben sehen und erteilen nur Owner-Konten.",
     "loadFailed": "Freigaben konnten nicht geladen werden.",
     "filterLabel": "Freigaben filtern",
@@ -50,7 +50,7 @@
     "executeUntil": "Jetzt die Aktion erneut auslösen, bis {at}",
     "viaCli": "Server-Konsole",
     "unknownAdmin": "Unbekannt",
-    "singleOwner": "Es gibt nur ein aktives Owner-Konto: Freigaben erteilt der Betreiber auf dem Server mit «admin_cli approve <Code>».",
+    "singleOwner": "Es gibt nur ein aktives Owner-Konto: Freigaben erteilt der Betreiber auf dem Server mit «admin_cli approve CODE».",
     "dialog": {
       "title": "Zweite Bestätigung nötig",
       "body": "Diese Aktion gehört zum Vier-Augen-Prinzip. Der Antrag {code} ist angelegt («{action}»).",

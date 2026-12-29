@@ -2544,6 +2544,13 @@
 .admin-approval-dialog { gap: var(--space-3); }
 .admin-approval-code { font-size: var(--text-2xl); font-weight: 700; letter-spacing: 0.08em; user-select: all; }
 .admin-approval-path { font-size: var(--text-xs); word-break: break-all; }
+
+/* Rollenwahl Plattform-Admins (1.20, RBAC Phase 1 RB2): Radio mit Kurzbeschreibung je Rolle */
+.admin-role-options { border: 0; padding: 0; margin: 0; gap: var(--space-2); }
+.admin-role-option { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.admin-role-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.admin-role-option:has(input:disabled) { opacity: 0.6; }
+.admin-role-option-text { display: block; font-size: var(--text-sm); }
 .admin-approval-summary { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); margin: var(--space-1) 0 0; font-size: var(--text-xs); }
 .admin-approval-summary dt { color: var(--muted); }
 .admin-approval-summary dd { margin: 0; word-break: break-word; }

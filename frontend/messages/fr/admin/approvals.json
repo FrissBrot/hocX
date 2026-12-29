@@ -1,7 +1,7 @@
 {
   "approvals": {
     "title": "Validations (quatre yeux)",
-    "intro": "Les actions irréversibles ou qui font sortir des données exigent une deuxième confirmation : un autre owner valide ici, ou l’exploitant sur le serveur avec « admin_cli approve <code> ». La personne demandeuse relance ensuite l’action dans les 60 minutes.",
+    "intro": "Les actions irréversibles ou qui font sortir des données exigent une deuxième confirmation : un autre owner valide ici, ou l’exploitant sur le serveur avec « admin_cli approve CODE ». La personne demandeuse relance ensuite l’action dans les 60 minutes.",
     "ownerOnly": "Seuls les comptes owner voient et accordent les validations.",
     "loadFailed": "Impossible de charger les validations.",
     "filterLabel": "Filtrer les validations",
@@ -50,7 +50,7 @@
     "executeUntil": "Relancez maintenant l’action, jusqu’au {at}",
     "viaCli": "Console serveur",
     "unknownAdmin": "Inconnu",
-    "singleOwner": "Il n’y a qu’un seul compte owner actif : l’exploitant accorde les validations sur le serveur avec « admin_cli approve <code> ».",
+    "singleOwner": "Il n’y a qu’un seul compte owner actif : l’exploitant accorde les validations sur le serveur avec « admin_cli approve CODE ».",
     "dialog": {
       "title": "Deuxième confirmation nécessaire",
       "body": "Cette action relève du principe des quatre yeux. La demande {code} a été créée (« {action} »).",

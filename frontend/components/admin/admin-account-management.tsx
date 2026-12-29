@@ -14,13 +14,26 @@ import { useToast } from "@/contexts/toast-context";
 import { useConfirm } from "@/contexts/confirm-context";
 import { PlatformAdminSummary } from "@/types/api";
 import { Select } from "@/components/ui/select";
+import { adminCan, PLATFORM_ROLES, primaryRole, type PlatformRole } from "@/lib/admin/permissions";
+import { PLATFORM_ROLE_PERMISSIONS } from "@/lib/admin/platform-roles.generated";
 
 type Props = {
   initialAdmins: PlatformAdminSummary[];
   currentAdminId: string;
+  /** Rechte der angemeldeten Person (Sitzung); Vergabe nur nach unten (Backend platform_authz.can_grant) */
+  permissions: readonly string[];
 };
 
-export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props) {
+const ROLE_BADGE: Record<PlatformRole, "info" | "success" | "warning" | "neutral"> = {
+  owner: "info", technical: "neutral", customer_support: "neutral", billing: "neutral", readonly: "neutral",
+};
+
+/** Rolle eines Kontos; ältere Antworten ohne roles: aus dem Wert bis 1.19. */
+function roleOf(admin: PlatformAdminSummary): PlatformRole {
+  return primaryRole(admin.roles) ?? (admin.role === "owner" ? "owner" : "readonly");
+}
+
+export function AdminAccountManagement({ initialAdmins, currentAdminId, permissions }: Props) {
   const t = useTranslations("admin.accountManagement");
   const locale = useLocale();
   // Passwortregel/Leak-Prüfung (password_weak, password_leaked) übersetzt aus security.apiErrors
@@ -32,7 +45,12 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"owner" | "support">("support");
+  const [role, setRole] = useState<PlatformRole>("readonly");
+  const [roleTarget, setRoleTarget] = useState<PlatformAdminSummary | null>(null);
+  const [nextRole, setNextRole] = useState<PlatformRole>("readonly");
+  const canManage = adminCan(permissions, "platform.admins.manage");
+  // Vergabe nur nach unten: alle Rechte der Rolle muss die Person selbst haben
+  const grantable = PLATFORM_ROLES.filter((code) => PLATFORM_ROLE_PERMISSIONS[code].every((permission) => permissions.includes(permission)));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,33 +64,28 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
       setEmail("");
       setDisplayName("");
       setPassword("");
-      setRole("support");
+      setRole("readonly");
       showToast(t("toasts.created"), "success");
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("toasts.createFailed")), "error");
     }
   }
 
-  async function toggleRole(admin: PlatformAdminSummary) {
-    const nextRole = admin.role === "owner" ? "support" : "owner";
-    // Downgrading the OWN account had neither a confirmation nor a self-protection guard
-    // (unlike the Deaktivieren button right next to it) - a misclick here instantly loses
-    // write access to this whole panel, recoverable only by asking another owner to
-    // restore it (audit A3, 2026-08-16).
-    if (admin.id === currentAdminId && nextRole === "support") {
-      const ok = await confirm({
-        message: t("toasts.selfDowngradeConfirm"),
-        tone: "danger",
-        confirmLabel: t("setReadOnly"),
-      });
-      if (!ok) return;
-    }
+  function openRole(admin: PlatformAdminSummary) {
+    setRoleTarget(admin);
+    setNextRole(roleOf(admin));
+  }
+
+  async function saveRole(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!roleTarget) return;
     try {
-      const updated = await stepUpFetch<PlatformAdminSummary>("admin-manage", `/api/admin/admins/${admin.id}`, {
+      const updated = await stepUpFetch<PlatformAdminSummary>("admin-manage", `/api/admin/admins/${roleTarget.id}`, {
         method: "PATCH",
         body: JSON.stringify({ role: nextRole }),
       });
       setAdmins((current) => current.map((item) => (item.id === updated.id ? { ...updated, passkey_count: item.passkey_count, last_login_at: item.last_login_at } : item)));
+      setRoleTarget(null);
       showToast(t("toasts.updated"), "success");
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("toasts.updateFailed")), "error");
@@ -106,7 +119,7 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
         title={t("title")}
         description={t("description")}
         actions={
-          <button type="button" className="button-secondary" onClick={() => setModalOpen(true)}>
+          <button type="button" className="button-secondary" onClick={() => setModalOpen(true)} disabled={!canManage}>
             {t("newAdmin")}
           </button>
         }
@@ -121,7 +134,7 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
               <div className="muted admin-cell-sub">{admin.email}</div>
             </td>
             <td>
-              <Badge variant={admin.role === "owner" ? "info" : "neutral"}>{admin.role === "owner" ? t("fullAccess") : t("readOnlyAccess")}</Badge>
+              <Badge variant={ROLE_BADGE[roleOf(admin)]}>{t(`platformRoles.${roleOf(admin)}.label`)}</Badge>
             </td>
             <td>
               {/* Ohne Passkey kann sich ein Admin nicht anmelden (Passkey-Pflicht) - als Warnung zeigen */}
@@ -133,14 +146,20 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
             </td>
             <td>
               <div className="table-actions table-actions-start">
-                <button type="button" className="button-secondary" onClick={() => void toggleRole(admin)}>
-                  {admin.role === "owner" ? t("setReadOnly") : t("setFullAccess")}
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => openRole(admin)}
+                  disabled={!canManage || admin.id === currentAdminId}
+                  title={admin.id === currentAdminId ? t("ownRole") : undefined}
+                >
+                  {t("changeRole")}
                 </button>
                 <button
                   type="button"
                   className={`button-secondary${admin.is_active ? " button-danger" : ""}`}
                   onClick={() => void toggleActive(admin)}
-                  disabled={admin.id === currentAdminId && admin.is_active}
+                  disabled={!canManage || (admin.id === currentAdminId && admin.is_active)}
                 >
                   {admin.is_active ? t("deactivate") : t("activate")}
                 </button>
@@ -166,14 +185,49 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
           </label>
           <label className="field-stack">
             <span className="field-label">{t("columns.role")}</span>
-            <Select value={role} onChange={(event) => setRole(event.target.value as "owner" | "support")}>
-              <option value="owner">{t("fullAccess")}</option>
-              <option value="support">{t("readOnlyAccess")}</option>
+            <Select value={role} onChange={(event) => setRole(event.target.value as PlatformRole)}>
+              {grantable.map((code) => <option key={code} value={code}>{t(`platformRoles.${code}.label`)}</option>)}
             </Select>
+            <span className="field-hint">{t(`platformRoles.${role}.description`)}</span>
           </label>
           <div className="table-actions table-actions-start">
             <button data-modal-save type="submit" className="button-secondary">
               {t("create")}
+            </button>
+          </div>
+        </ModalSaveForm>
+      </Modal>
+
+      <Modal
+        open={roleTarget !== null}
+        onClose={() => setRoleTarget(null)}
+        title={roleTarget ? t("changeRoleTitle", { name: roleTarget.display_name }) : t("changeRole")}
+        description={t("changeRoleDescription")}
+      >
+        <ModalSaveForm className="grid" onSubmit={saveRole}>
+          <fieldset className="field-stack admin-role-options">
+            <legend className="field-label">{t("roleLabel")}</legend>
+            {PLATFORM_ROLES.map((code) => (
+              <label key={code} className="admin-role-option">
+                <input
+                  type="radio"
+                  name="platform-role"
+                  value={code}
+                  checked={nextRole === code}
+                  disabled={!grantable.includes(code)}
+                  onChange={() => setNextRole(code)}
+                />
+                <span>
+                  <strong>{t(`platformRoles.${code}.label`)}</strong>
+                  <span className="muted admin-role-option-text">{t(`platformRoles.${code}.description`)}</span>
+                </span>
+              </label>
+            ))}
+            {grantable.length < PLATFORM_ROLES.length ? <span className="field-hint">{t("roleOnlyDownwards")}</span> : null}
+          </fieldset>
+          <div className="table-actions table-actions-start">
+            <button data-modal-save type="submit" className="button-secondary" disabled={!roleTarget || nextRole === roleOf(roleTarget)}>
+              {t("saveRole")}
             </button>
           </div>
         </ModalSaveForm>
