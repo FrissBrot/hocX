@@ -39,6 +39,9 @@ questions:
    search_de: "Pendenz erfassen neu"}
 - {id: en-help-40, lang: en, q: "How do I create a new task?", kind: help, group: hilfe, ci: true, route: data,
    search_de: "Pendenz erfassen neu"}
+# 1.20 (Todo-Übernahme): Hilfe findet den neuen Abschnitt
+- {id: de-help-50, q: "Wie übernehme ich die Pendenzen vom letzten Leiteranlass?", kind: help, group: hilfe, ci: true,
+   search_de: "Pendenzen übernehmen früherer Termin", doc: "benutzer/termine/|Pendenzen aus früherem Termin übernehmen"}
 - {id: de-help-04, q: "Wie lade ich ein Dokument hoch?", kind: help, group: hilfe, search_de: "Dokument Datei hochladen Dateien", doc: "benutzer/dateien/|Dokument hochladen"}
 - {id: de-help-05, q: "Wie exportiere ich eine Liste?", kind: help, group: hilfe}
 - {id: de-help-06, q: "Wie richte ich einen Passkey ein?", kind: help, group: hilfe, ci: true}
@@ -143,6 +146,9 @@ questions:
    steps: [{tool: todos_list, args: {status: done}}], sources: ["todos:Kassenübergabe"]}
 - {id: de-todo-25, q: "Was ist für die Waldweihnacht noch zu tun?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {status: open}}], sources: ["todos:Fackeln"]}
+# 1.20 (Todo-Übernahme): Feld uebernommen_aus nennt den früheren Termin (seed.TAKEOVER_TODO)
+- {id: de-todo-50, q: "Wurde die Reservation vom Lagerhaus aus dem Sommerlager 2026 übernommen?", kind: data, group: pendenzen, ci: true,
+   steps: [{tool: todos_list, args: {query: "Lagerhaus"}}], sources: ["todos:Lagerhaus Lauenen"]}
 # 1.18 (Mangel «wurde die Hütte reserviert»): Textsuche query trifft die offene Pendenz
 - {id: de-todo-26, q: "Wurde das Lagerhaus Lauenen reserviert?", kind: data, group: pendenzen,
    steps: [{tool: todos_list, args: {query: "Lauenen"}}], sources: ["todos:Lagerhaus Lauenen"]}

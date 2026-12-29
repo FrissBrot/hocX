@@ -1,7 +1,7 @@
 """Anfrage mit Entscheid (1.20 K12 FU2)
 
-Revision ID: 3040_approval_request
-Revises: 3030_assistant_topic
+Revision ID: 3050_approval_request
+Revises: 3040_todo_takeover_origin
 Create Date: 2026-12-28
 
 Gemeinsames Objekt «Anfrage mit Entscheid» (Bau-Prüfung ``release-1.20/fundament-BAU-PRUEFUNG.md`` §3, Entscheide
@@ -21,8 +21,8 @@ Beide mit ``tenant_id`` und RLS ``tenant_isolation``; externe Rollen ohne Rechte
 
 from alembic import op
 
-revision = "3040_approval_request"
-down_revision = "3030_assistant_topic"
+revision = "3050_approval_request"
+down_revision = "3040_todo_takeover_origin"
 branch_labels = None
 depends_on = None
 

@@ -414,6 +414,51 @@ Antworten «per Link».
 - Den Schalter und «Links zurückziehen» bedienen Konten mit «Anwesenheit erfassen» und die
   Leitung des Termins.
 
+## Pendenzen aus früherem Termin übernehmen {#pendenzen-uebernehmen}
+
+Wiederholt sich ein Anlass (Leiteranlass, Sommerlager, Hauptversammlung), übernimmst du die Pendenzen
+des letzten Mals, statt sie neu zu erfassen. Im Termin öffnet **Pendenzen aus früherem Termin
+übernehmen …** (Menü «⋯») den Dialog **Pendenzen übernehmen**. Findet hocX einen passenden früheren
+Termin, steht oben im Termin zusätzlich ein dezenter Hinweis «N Pendenzen aus ‹…› übernehmen?» mit
+**Ansehen**; du kannst ihn ausblenden.
+
+**Früherer Termin.** hocX schlägt Termine vor, die vor diesem Termin liegen und Pendenzen haben, die
+du sehen darfst: zuerst solche mit **gleichem Tag**, dann mit **ähnlichem Titel** (Jahreszahlen zählen
+nicht, «Leiteranlass 2025» passt zu «Leiteranlass 2027»), bei Gleichstand gleiche Kategorie und
+Gruppe, der neueste zuerst. Jeden anderen früheren Termin wählst du über die Suche.
+
+**Welche Pendenzen.** Pendenzen, die zum früheren Termin gehören (Frist «am Termin» oder selbst schon
+übernommen), sind vorausgewählt. Pendenzen aus dem Protokoll des Termins, aus einem Aufgabenpaket oder
+aus einer Abgabe erscheinen mit Hinweis («aus Protokoll», «aus Aufgabenpaket», «aus Abgabe») und sind
+abgewählt, weil sie ihre eigene Quelle haben. Abgebrochene Pendenzen erscheinen nicht. Eine
+**Sammelpendenz** bleibt eine Sammelpendenz (je Person eine eigene Pendenz). Bereits übernommene
+Pendenzen sind als «bereits übernommen» markiert und lassen sich nicht ein zweites Mal übernehmen.
+
+**Verantwortliche.** hocX schlägt vor, wer heute zuständig ist, und nennt den Grund:
+
+- Hatte die frühere Person **zum Datum des früheren Termins** genau eine Funktion (Liste
+  «Funktionen»), bekommt die Pendenz die **heutigen** Inhaber dieser Funktion («weil Funktion …»; ist
+  die Funktion mehrfach besetzt, alle: «aktuelle …»).
+- Hatte sie mehrere oder keine Funktion, oder ist die Funktion heute unbesetzt, bleibt es dieselbe
+  Person, sofern sie noch aktiv ist («wie beim früheren Termin»).
+- Sonst bleibt die Pendenz **offen** – hocX rät nie.
+
+Den Namen der Funktion siehst du nur, wenn du die Funktions-Liste sehen darfst. Ohne das Recht, Personen
+zu sehen, bleiben die übernommenen Pendenzen offen.
+
+**Frist.** Die Frist wandert mit dem Termin: «am Termin» bleibt «am Termin», ein Datum behält den
+Abstand zum Termin («21 Tage vor dem Termin»), «nächste Sitzung» bleibt. Liegt die neue Frist in der
+Vergangenheit, steht «Frist in der Vergangenheit» dabei – hocX korrigiert sie nicht selbst.
+
+Text, Verantwortliche und Frist änderst du je Zeile vor dem Übernehmen. **N Pendenzen übernehmen**
+legt alle gewählten Pendenzen auf einmal an, immer mit Status «offen». Dateien der früheren Pendenz
+werden nicht kopiert; die neue Pendenz zeigt unter «Herkunft» «Übernommen aus ‹…›». Notizen, Bussen
+und Abgaben kommen nicht mit.
+
+!!! info "Wer darf was?"
+    Übernehmen darf, wer Pendenzen erfassen darf («Sitzungen bearbeiten»). Vorgeschlagen werden nur
+    Termine und Pendenzen, die du selbst sehen darfst.
+
 ## Ferien & Feiertage {#ferien-feiertage}
 
 Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) tragen das Kennzeichen

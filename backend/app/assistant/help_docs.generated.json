@@ -5798,7 +5798,34 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#30",
+   "id": "termine#pendenzen-uebernehmen#30",
+   "page": "benutzer/termine/",
+   "anchor": "pendenzen-uebernehmen",
+   "page_title": "Termine",
+   "heading": "Pendenzen aus früherem Termin übernehmen",
+   "text": "Wiederholt sich ein Anlass (Leiteranlass, Sommerlager, Hauptversammlung), übernimmst du die Pendenzen\ndes letzten Mals, statt sie neu zu erfassen. Im Termin öffnet Pendenzen aus früherem Termin\nübernehmen … (Menü «⋯») den Dialog Pendenzen übernehmen. Findet hocX einen passenden früheren\nTermin, steht oben im Termin zusätzlich ein dezenter Hinweis «N Pendenzen aus ‹…› übernehmen?» mit\nAnsehen; du kannst ihn ausblenden.\nFrüherer Termin. hocX schlägt Termine vor, die vor diesem Termin liegen und Pendenzen haben, die\ndu sehen darfst: zuerst solche mit gleichem Tag, dann mit ähnlichem Titel (Jahreszahlen zählen\nnicht, «Leiteranlass 2025» passt zu «Leiteranlass 2027»), bei Gleichstand gleiche Kategorie und\nGruppe, der neueste zuerst. Jeden anderen früheren Termin wählst du über die Suche.\nWelche Pendenzen. Pendenzen, die zum früheren Termin gehören (Frist «am Termin» oder selbst schon\nübernommen), sind vorausgewählt. Pendenzen aus dem Protokoll des Termins, aus einem Aufgabenpaket oder\naus einer Abgabe erscheinen mit Hinweis («aus Protokoll», «aus Aufgabenpaket», «aus Abgabe») und sind\nabgewählt, weil sie ihre eigene Quelle haben. Abgebrochene Pendenzen erscheinen nicht. Eine\nSammelpende",
+   "part": 0
+  },
+  {
+   "id": "termine#pendenzen-uebernehmen#31",
+   "page": "benutzer/termine/",
+   "anchor": "pendenzen-uebernehmen",
+   "page_title": "Termine",
+   "heading": "Pendenzen aus früherem Termin übernehmen",
+   "text": "nz bleibt eine Sammelpendenz (je Person eine eigene Pendenz). Bereits übernommene\nPendenzen sind als «bereits übernommen» markiert und lassen sich nicht ein zweites Mal übernehmen.\nVerantwortliche. hocX schlägt vor, wer heute zuständig ist, und nennt den Grund:\n- Hatte die frühere Person zum Datum des früheren Termins genau eine Funktion (Liste\n «Funktionen»), bekommt die Pendenz die heutigen Inhaber dieser Funktion («weil Funktion …»; ist\n die Funktion mehrfach besetzt, alle: «aktuelle …»).\n- Hatte sie mehrere oder keine Funktion, oder ist die Funktion heute unbesetzt, bleibt es dieselbe\n Person, sofern sie noch aktiv ist («wie beim früheren Termin»).\n- Sonst bleibt die Pendenz offen – hocX rät nie.\nDen Namen der Funktion siehst du nur, wenn du die Funktions-Liste sehen darfst. Ohne das Recht, Personen\nzu sehen, bleiben die übernommenen Pendenzen offen.\nFrist. Die Frist wandert mit dem Termin: «am Termin» bleibt «am Termin», ein Datum behält den\nAbstand zum Termin («21 Tage vor dem Termin»), «nächste Sitzung» bleibt. Liegt die neue Frist in der\nVergangenheit, steht «Frist in der Vergangenheit» dabei – hocX korrigiert sie nicht selbst.\nText, Verantwortliche und Frist änderst du je ",
+   "part": 1
+  },
+  {
+   "id": "termine#pendenzen-uebernehmen#32",
+   "page": "benutzer/termine/",
+   "anchor": "pendenzen-uebernehmen",
+   "page_title": "Termine",
+   "heading": "Pendenzen aus früherem Termin übernehmen",
+   "text": "Zeile vor dem Übernehmen. N Pendenzen übernehmen\nlegt alle gewählten Pendenzen auf einmal an, immer mit Status «offen». Dateien der früheren Pendenz\nwerden nicht kopiert; die neue Pendenz zeigt unter «Herkunft» «Übernommen aus ‹…›». Notizen, Bussen\nund Abgaben kommen nicht mit.\n Übernehmen darf, wer Pendenzen erfassen darf («Sitzungen bearbeiten»). Vorgeschlagen werden nur\n Termine und Pendenzen, die du selbst sehen darfst.",
+   "part": 2
+  },
+  {
+   "id": "termine#ferien-feiertage#33",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -5807,7 +5834,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#31",
+   "id": "termine#mobil#34",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

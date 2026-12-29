@@ -2354,6 +2354,13 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     due_is_own: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Projekt (1.19 P1, Migration 2000_project_core): typisierte Verknüpfung, mandantengleicher FK, ON DELETE SET NULL
     project_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Übernahme aus einem früheren Termin (1.20, Migration 3040, services/todo_takeover_service.py):
+    # Termin, in den übernommen wurde (Pendenz gehört dazu, auch mit eigener Frist), früherer Termin
+    # und frühere Pendenz (Verweis statt Dateikopie, Schutz vor doppelter Übernahme). Mandantengleiche
+    # FKs, ON DELETE SET NULL nur für die eigene Spalte.
+    takeover_event_id: Mapped[int | None] = mapped_column(BigInteger)
+    takeover_source_event_id: Mapped[int | None] = mapped_column(BigInteger)
+    takeover_source_todo_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class ProtocolTodoAssignee(Base):

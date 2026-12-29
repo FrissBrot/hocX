@@ -99,6 +99,8 @@ type Props = {
   canSeeSettlement?: boolean;
   /** meetings.edit: «Einladung senden» im Termin-Dialog (1.19 D3) */
   canSendInvitation?: boolean;
+  /** meetings.edit: Pendenzen aus früherem Termin übernehmen (1.20) */
+  canTakeOverTodos?: boolean;
 };
 
 export function EventManager({
@@ -113,6 +115,7 @@ export function EventManager({
   canPickPeople = true,
   canSeeSettlement = false,
   canSendInvitation = false,
+  canTakeOverTodos = false,
 }: Props) {
   const t = useTranslations("events");
   const eventSourceName = useEventSourceName();
@@ -1086,6 +1089,7 @@ export function EventManager({
           canManageActivities={canManageActivities}
           canSeeSettlement={canSeeSettlement}
           canSendInvitation={canSendInvitation}
+          canTakeOverTodos={canTakeOverTodos}
           onCreated={(saved) => {
             setEvents((current) => [saved, ...current]);
             // Derselbe Dialog arbeitet mit dem neuen Termin weiter (Autosave).

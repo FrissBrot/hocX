@@ -100,7 +100,8 @@ export const AREA_NAMESPACES = {
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
   elements: ["documentStudio", "files", "photos", "protocols", "sharedLinks", "submissionAssignments", "templates", "uploads"],
   // importFormat: «Beispiel anzeigen» im Tabellen-Import (components/import/import-format-example.tsx)
-  events: ["connections", "documentStudio", "events", "files", "importFormat", "meetingDispatch"],
+  // todoTakeover: «Pendenzen aus früherem Termin übernehmen» im Termin-Dialog (1.20)
+  events: ["connections", "documentStudio", "events", "files", "importFormat", "meetingDispatch", "todoTakeover"],
   // Termine › Aktivitäten (app/events/activities, 1.12): Liste aus dem Fotobereich
   eventActivities: ["connections", "documentStudio", "events", "files", "photos", "sharedLinks", "uploads"],
   files: ["files", "sharedLinks", "uploads"],
@@ -131,6 +132,8 @@ export const AREA_NAMESPACES = {
     "protocols",
     "submissionAssignments",
     "templates",
+    // Termin-Dialog (Übernahme, 1.20) und «Übernommen aus …» im Pendenz-Popup
+    "todoTakeover",
     "todos",
   ],
   // Mein Profil › Einrichtung (app/profile/setup): persönliche Schritte (1.11)
@@ -149,9 +152,10 @@ export const AREA_NAMESPACES = {
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "eventReminders", "finances", "protocols", "submissionAssignments", "templates"],
   tenantSettings: ["claudeAccess", "cycles", "documents", "eventReminders", "files", "finances", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "time", "users"],
-  todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
+  // todoTakeover: «Übernommen aus …» im Pendenz-Popup (1.20)
+  todos: ["connections", "documentStudio", "finances", "protocols", "todoTakeover", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
-  myTasks: ["approvals", "connections", "expenses", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
+  myTasks: ["approvals", "connections", "expenses", "documentStudio", "finances", "protocols", "todoTakeover", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
   myInvoices: ["finances"],
   // Zeiterfassung (1.19 P7, app/time): «Meine Zeit», Freigaben, Auswertung. Der Reiter «Zeit» der Projektakte
