@@ -353,3 +353,94 @@ def test_catalog_module_has_no_imports():
     source = (BACKEND / "app/core/platform_admin_catalog.py").read_text(encoding="utf-8")
     assert not re.search(r"^(?:from|import) (?!__future__)", source, re.M)
     importlib.import_module("app.core.platform_admin_catalog")
+
+
+# ── Sichten je Rolle (Security-Review RB1) ─────────────────────────────────────────────
+
+
+def test_overview_access_per_role():
+    from app.services.admin_overview_service import OverviewAccess
+
+    technical = OverviewAccess.from_permissions(ROLES[TECHNICAL])
+    assert technical.status and technical.errors and technical.jobs and technical.backups
+    assert not (technical.finance or technical.domains or technical.users or technical.audit or technical.security)
+    support = OverviewAccess.from_permissions(ROLES[CUSTOMER_SUPPORT])
+    assert support.users and support.domains and not (support.finance or support.status or support.errors)
+    billing = OverviewAccess.from_permissions(ROLES[BILLING])
+    assert billing.finance and not (billing.users or billing.domains or billing.status)
+    # «Nur lesen» sieht in der Übersicht, was «support» bis 1.19 sah
+    assert OverviewAccess.from_permissions(ROLES[READONLY]) == OverviewAccess.legacy(False)
+    assert OverviewAccess.from_permissions(ROLES[OWNER]) == OverviewAccess.legacy(True)
+
+
+def test_overview_hides_revenue_without_billing_permission(db):
+    from app.services import admin_overview_service as svc
+
+    technical = svc.build_overview(db, access=svc.OverviewAccess.from_permissions(ROLES[TECHNICAL]))
+    assert technical["kpis"]["mrr"] is None
+    assert all(todo["key"] not in ("overdueCharges", "unhealthyDomains") for todo in technical["todos"])
+    assert svc.build_overview(db, access=svc.OverviewAccess.from_permissions(ROLES[BILLING]))["kpis"]["mrr"] is not None
+
+
+def test_technical_error_log_and_uploads_are_redacted(db):
+    from app.api.routes.admin import _masked_file_name, _redact_error_page
+    from app.schemas.admin import SystemErrorLogPage
+
+    page = SystemErrorLogPage.model_validate({"items": [{
+        "id": str(uuid.uuid4()), "created_at": "2026-12-29T10:00:00Z", "source": "backend", "tenant_name": "Muster Organisation",
+        "actor_email": "anna.beispiel@example.com", "error_type": "ValueError", "error_message": "x",
+    }], "total": 1})
+    item = _redact_error_page(page).items[0]
+    assert item.tenant_name is None and item.actor_email == "a***@example.com"
+    assert _masked_file_name("Anna Beispiel Lebenslauf.pdf") == "….pdf"
+    assert "storage.reports.read" not in ROLES[TECHNICAL]
+
+
+def test_backups_redacted_unless_operating_them():
+    from app.api.routes.admin_backups import _support as redacted
+
+    assert redacted(_admin(READONLY)) and redacted(_admin(BILLING))
+    assert not redacted(_admin(TECHNICAL)) and not redacted(_admin(OWNER))
+
+
+def test_creating_an_admin_needs_the_right_to_grant_the_role(db, monkeypatch):
+    monkeypatch.setattr("app.services.admin_user_service.ensure_password_acceptable", lambda *args, **kwargs: None)
+    technical = _db_admin(db, TECHNICAL)
+    with pytest.raises(HTTPException) as caught:
+        PlatformAdminService().create_admin(
+            db, PlatformAdminCreate(email=f"rb1-x-{uuid.uuid4().hex[:6]}@example.com", display_name="X", password=secrets.token_urlsafe(18)),
+            actor_email=technical.email, actor_admin_id=technical.admin_id,
+        )
+    assert caught.value.status_code == 403
+
+
+@pytest.mark.serial
+def test_two_sessions_cannot_remove_both_owners():
+    """Zwei Transaktionen nehmen je einem von zwei Ownern die Rolle: die zweite scheitert beim Commit."""
+    from app.core.db import engine
+
+    emails = [f"rb1-race-{key}-{uuid.uuid4().hex[:6]}@example.com" for key in ("a", "b", "c")]
+    with engine.begin() as conn:
+        ids = [conn.execute(text(
+            "INSERT INTO platform_admin (email, password_hash, display_name, role) VALUES (:email, 'x', 'R', :role) RETURNING id"),
+            {"email": email, "role": role}).scalar_one() for email, role in zip(emails, ("owner", "owner", "support"), strict=True)]
+        # andere aktive Owner (Altbestand der Test-Datenbank) für die Dauer des Tests ruhen lassen
+        others = conn.execute(text(
+            "SELECT a.id FROM platform_admin a JOIN platform_admin_role_assignment r ON r.platform_admin_id = a.id AND r.role_code = 'owner' "
+            "WHERE a.is_active AND NOT (a.id = ANY(:ids))"), {"ids": ids}).scalars().all()
+        conn.execute(text("UPDATE platform_admin SET is_active = false WHERE id = ANY(:others)"), {"others": list(others)})
+    first, second = engine.connect(), engine.connect()
+    try:
+        tx1, tx2 = first.begin(), second.begin()
+        first.execute(text("UPDATE platform_admin SET role = 'support' WHERE id = :id"), {"id": ids[0]})
+        second.execute(text("UPDATE platform_admin SET role = 'support' WHERE id = :id"), {"id": ids[1]})
+        tx1.commit()
+        with pytest.raises(DBAPIError):
+            tx2.commit()
+    finally:
+        first.close()
+        second.close()
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE platform_admin SET is_active = true WHERE id = ANY(:others)"), {"others": list(others)})
+            conn.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+            conn.execute(text("DELETE FROM platform_admin WHERE id = ANY(:ids)"), {"ids": ids})

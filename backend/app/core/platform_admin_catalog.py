@@ -468,7 +468,8 @@ ROLES: dict[str, frozenset[str]] = {
         "operations.maintenance.manage", "operations.maintenance.read",
         "operations.status.read", "operations.uploads.read",
         "platform.connector.read", "platform.settings.read",
-        "storage.manage", "storage.read", "storage.reports.read",
+        # storage.reports.read (Objektpfade der Migrationen) bleibt vorerst Owner: noch ohne Schwärzung
+        "storage.manage", "storage.read",
         "tenants.list",
     },
     # Kundenhilfe: Organisationen lesen und betreuen, Konten lesen, Zugangslink senden.

@@ -254,6 +254,11 @@ class PlatformAdminService:
         from app.services.admin_mfa_service import default_passkey_setup_until
 
         role = platform_authz.normalize_role(payload.role)
+        if actor_admin_id is not None:
+            actor_row = db.get(PlatformAdmin, actor_admin_id)
+            actor_permissions = platform_authz.effective_permissions(platform_authz.load_roles(db, actor_admin_id), actor_row.role if actor_row else None)
+            if not platform_authz.can_grant(actor_permissions, role):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Role exceeds your own permissions")
         admin = PlatformAdmin(
             email=payload.email,
             display_name=payload.display_name,
@@ -297,6 +302,9 @@ class PlatformAdminService:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner role required")
         new_role = platform_authz.normalize_role(payload.role) if payload.role is not None else None
         target_roles = platform_authz.load_roles(db, admin_id)
+        # Nur Konten mit höchstens den eigenen Rechten verwalten (Passwort, Status, Rolle)
+        if not platform_authz.permissions_for_roles(target_roles) <= actor_permissions:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Target account has more permissions than you")
         if new_role is not None and target_roles != (new_role,):
             # Niemand ändert die eigene Rolle; vergeben wird nur nach unten (Rechte der Rolle ⊆ eigene Rechte)
             if admin_id == current_admin_id:

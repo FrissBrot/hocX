@@ -253,10 +253,36 @@ def list_error_logs(
     # Lesezugriff auf mandantenübergreifende Fehlerdaten nachvollziehbar machen (PRIV-013).
     audit.log(db, action="admin.error_logs_viewed", actor_email=current_admin.email, tenant_id=internal_tenant_id,
               details={"offset": offset, "search": bool(q and q.strip())})
-    return error_log_service.list_errors(
+    page = error_log_service.list_errors(
         db, tenant_id=internal_tenant_id, error_type=error_type, source=source, date_from=date_from, date_to=date_to, q=q,
         limit=min(limit, 200), offset=offset,
     )
+    return _redact_error_page(page) if not current_admin.can("tenants.read") else page
+
+
+def _masked_file_name(name: str | None) -> str:
+    """Dateiname ohne Inhalt (kann Personennamen tragen): nur die Endung bleibt."""
+    suffix = Path(name or "").suffix[:12]
+    return f"…{suffix}" if suffix else "…"
+
+
+def _redact_error_page(page):
+    """Technische Sicht ohne Zugriff auf Organisationen (RBAC Phase 1, REDACTED_WITHOUT_TENANT_ACCESS):
+    kein Organisationsname, E-Mail nur maskiert. Meldung und Pfad sind bereits redigiert gespeichert."""
+    from app.services.admin_overview_service import mask_email
+
+    return page.model_copy(update={"items": [
+        item.model_copy(update={"tenant_name": None, "actor_email": mask_email(item.actor_email)}) for item in page.items
+    ]})
+
+
+def _redact_upload_overview(overview):
+    files = overview.files.model_copy(update={"items": [
+        item.model_copy(update={"tenant_name": "…", "original_name": _masked_file_name(item.original_name)}) for item in overview.files.items
+    ]})
+    quarantine = [entry.model_copy(update={"tenant_name": None, "file_name": _masked_file_name(entry.file_name)})
+                  for entry in overview.abgabebox_quarantine]
+    return overview.model_copy(update={"files": files, "abgabebox_quarantine": quarantine})
 
 
 @router.get("/error-logs/summary", response_model=SystemErrorLogSummary)
@@ -829,7 +855,7 @@ def get_upload_pipeline_status(
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
-    return upload_pipeline_status_service.get_overview(
+    overview = upload_pipeline_status_service.get_overview(
         db,
         tenant_id=internal_tenant_id,
         source=source,
@@ -837,6 +863,7 @@ def get_upload_pipeline_status(
         limit=min(limit, 200),
         offset=offset,
     )
+    return _redact_upload_overview(overview) if not current_admin.can("tenants.read") else overview
 
 
 @router.post("/tenants", response_model=AdminTenantRead, status_code=201)

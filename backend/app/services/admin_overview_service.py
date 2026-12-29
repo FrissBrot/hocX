@@ -165,6 +165,8 @@ class OverviewAccess:
     audit: bool = False       # security.audit.read: Aktivitäten, Audit-Suche
     users: bool = False       # users.read: Personen in der Suche
     assistant: bool = False   # platform.settings.read: Abgleich mit dem KI-Anbieter
+    finance: bool = False     # finance.billing.read: Umsatz (MRR), überfällige Forderungen
+    domains: bool = False     # tenants.domains.read: Domains (Aufgabe, Suche)
     owner: bool = False       # platform.admins.manage (Feld «role» der Übersicht, bis 1.19 owner/support)
 
     @classmethod
@@ -174,12 +176,16 @@ class OverviewAccess:
             status=has("operations.status.read"), errors=has("operations.errors.read"), jobs=has("operations.jobs.read"),
             backups=has("backups.manage"), security=has("security.events.read"), incidents=has("security.incidents.read"),
             audit=has("security.audit.read"), users=has("users.read"), assistant=has("platform.settings.read"),
+            finance=has("finance.billing.read"), domains=has("tenants.domains.read"),
             owner=has("platform.admins.manage"),
         )
 
     @classmethod
     def legacy(cls, owner: bool) -> "OverviewAccess":
-        return cls(**{name: True for name in cls.__dataclass_fields__}) if owner else cls()
+        """owner = alles; sonst wie die Rolle «Nur lesen» (bis 1.19 «support»)."""
+        from app.core.platform_admin_catalog import READONLY, ROLES
+
+        return cls(**{name: True for name in cls.__dataclass_fields__}) if owner else cls.from_permissions(ROLES[READONLY])
 
     def key(self) -> str:
         return "".join("1" if getattr(self, name) else "0" for name in self.__dataclass_fields__)
@@ -213,12 +219,14 @@ def _todos(db: Session, *, access: OverviewAccess, jobs_problem: int | None, bac
         "/admin/plans",
         "info",
     )
-    add(
-        "overdueCharges",
-        _scalar(db, "SELECT count(*) FROM tenant_charge WHERE status = 'open' AND period_start < :limit", {"limit": today - timedelta(days=PAYMENT_TERM_DAYS)}),
-        "/admin/cashflow",
-    )
-    add("unhealthyDomains", _scalar(db, "SELECT count(*) FROM tenant_domain WHERE status = 'verified' AND NOT is_healthy"), "/admin/domains")
+    if access.finance:
+        add(
+            "overdueCharges",
+            _scalar(db, "SELECT count(*) FROM tenant_charge WHERE status = 'open' AND period_start < :limit", {"limit": today - timedelta(days=PAYMENT_TERM_DAYS)}),
+            "/admin/cashflow",
+        )
+    if access.domains:
+        add("unhealthyDomains", _scalar(db, "SELECT count(*) FROM tenant_domain WHERE status = 'verified' AND NOT is_healthy"), "/admin/domains")
     add("storageHot", _storage_hot_tenants(db), "/admin/tenants?storage_min_ratio=0.85&sort=storage&dir=desc")
     if access.jobs:
         add("jobs", jobs_problem, "/admin/jobs", "critical" if jobs_problem and jobs_problem > 2 else "warning")
@@ -317,7 +325,7 @@ def build_overview(db: Session, *, access: OverviewAccess | None = None, owner: 
         from app.services import backup_admin_service
 
         backup_overall = backup_admin_service.evaluate_all(db, now)
-    mrr = _mrr(db, today)
+    mrr = _mrr(db, today) if access.finance else None
     return {
         "generated_at": now,
         "role": "owner" if access.owner else "support",
@@ -490,7 +498,7 @@ def search(db: Session, q: str, *, access: OverviewAccess | None = None, owner: 
         {"id": str(row.public_id), "label": row.name, "sublabel": row.plan_code, "href": f"/admin/tenants/{row.public_id}"} for row in tenants
     ]})
 
-    domains = db.execute(
+    domains = [] if not access.domains else db.execute(
         text(
             "SELECT d.public_id, d.domain, d.status, t.public_id AS tenant_public_id, t.name AS tenant_name "
             "FROM tenant_domain d JOIN tenant t ON t.id = d.tenant_id WHERE d.domain ILIKE :pattern ESCAPE :esc ORDER BY d.domain LIMIT :limit"

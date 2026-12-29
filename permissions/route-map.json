@@ -752,6 +752,9 @@
     },
     "GET /api/admin/error-logs": {
       "handler": "admin.list_error_logs",
+      "branches": [
+        "tenants.read"
+      ],
       "platform": true,
       "platform_permission": "operations.errors.read",
       "platform_roles": "owner, technical"
@@ -1003,7 +1006,7 @@
     "GET /api/admin/overview/series": {
       "handler": "admin_overview.get_overview_series",
       "branches": [
-        "security.events.read"
+        "<needed>"
       ],
       "platform": true,
       "platform_permission": "operations.status.read",
@@ -1253,7 +1256,7 @@
       "handler": "admin_storage.list_migration_objects",
       "platform": true,
       "platform_permission": "storage.reports.read",
-      "platform_roles": "owner, technical"
+      "platform_roles": "owner"
     },
     "POST /api/admin/storage/migrations/{migration_id}/pause": {
       "handler": "admin_storage.pause_migration",
@@ -1265,7 +1268,7 @@
       "handler": "admin_storage.download_report",
       "platform": true,
       "platform_permission": "storage.reports.read",
-      "platform_roles": "owner, technical",
+      "platform_roles": "owner",
       "serves_files": true
     },
     "POST /api/admin/storage/migrations/{migration_id}/resume": {
@@ -1690,6 +1693,9 @@
     },
     "GET /api/admin/upload-pipeline-status": {
       "handler": "admin.get_upload_pipeline_status",
+      "branches": [
+        "tenants.read"
+      ],
       "platform": true,
       "platform_permission": "operations.uploads.read",
       "platform_roles": "owner, technical"

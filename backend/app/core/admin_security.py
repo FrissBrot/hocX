@@ -209,24 +209,28 @@ def get_current_admin(admin: CurrentAdmin | None = Depends(get_optional_current_
 AUTHZ_DENIED_AUDIT_MINUTES = 10
 
 
+def _first_denial_in_window(admin_id: int, permission: str | None) -> bool:
+    """Drosselung über Redis (SET NX mit Ablauf): ohne Datenbankabfrage je Ablehnung. Redis weg: jede
+    Ablehnung schreibt (lieber zu viel Nachweis als keiner)."""
+    from app.core.redis_client import get_redis_sync
+
+    try:
+        return bool(get_redis_sync().set(
+            f"admin-authz-denied:{admin_id}:{permission or '-'}", "1", nx=True, ex=AUTHZ_DENIED_AUDIT_MINUTES * 60,
+        ))
+    except Exception:  # noqa: BLE001 - Drosselung ist Zusatz
+        return True
+
+
 def _audit_denied(db: Session, admin: CurrentAdmin, key: str, permission: str | None) -> None:
     """``admin.authz_denied`` (RBAC Phase 1): wer versuchte was ohne Recht. Keine Werte, nur Route und Recht."""
-    from sqlalchemy import text
 
     from app.services.audit_service import AuditService
 
     if db is None:  # Prüfung ohne Datenbank (Werkzeuge, Unit-Tests)
         return
     try:
-        recent = db.scalar(
-            text(
-                "SELECT 1 FROM audit_log WHERE action = 'admin.authz_denied' AND entity_type = 'platform_admin' "
-                "AND entity_id = :admin_id AND details_json->>'permission' IS NOT DISTINCT FROM :permission "
-                "AND created_at > now() - make_interval(mins => :minutes) LIMIT 1"
-            ),
-            {"admin_id": admin.admin_id, "permission": permission, "minutes": AUTHZ_DENIED_AUDIT_MINUTES},
-        )
-        if recent is None:
+        if _first_denial_in_window(admin.admin_id, permission):
             AuditService().log(
                 db, action="admin.authz_denied", actor_email=admin.email, entity_type="platform_admin", entity_id=admin.admin_id,
                 details={"route": key, "permission": permission, "roles": list(admin.roles or ())}, outcome="failure",

@@ -47,8 +47,9 @@ def get_overview_series(
     admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     # Recht der Route: operations.status.read; Anmeldungen zusätzlich nur mit Sicht auf Anmeldeereignisse
-    if kind == "logins" and not admin.can("security.events.read"):
-        raise HTTPException(status_code=403, detail={"code": "admin_permission_required", "permission": "security.events.read"})
+    needed = "security.events.read" if kind == "logins" else "operations.errors.read"
+    if not admin.can(needed):
+        raise HTTPException(status_code=403, detail={"code": "admin_permission_required", "permission": needed})
     return admin_overview_service.series(db, kind=kind, range_=range)
 
 
