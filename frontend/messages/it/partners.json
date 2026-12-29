@@ -88,7 +88,9 @@
     "anonymize": "Anonimizza",
     "delete": "Elimina",
     "more": "Altre azioni",
-    "menuFor": "Azioni per {name}"
+    "menuFor": "Azioni per {name}",
+    "fromInvoices": "Riprendi da fatture precedenti",
+    "import": "Importazione CSV"
   },
   "fields": {
     "name": "Nome",
@@ -334,6 +336,90 @@
     "payer_not_confirmed": "Questa assegnazione non è più confermata.",
     "payer_member_not_found": "Membro non trovato.",
     "payer_db_conflict": "Impossibile salvare. Ricarica.",
-    "until_past": "La data è nel passato."
+    "until_past": "La data è nel passato.",
+    "partner_phone_invalid": "Numero di telefono non valido.",
+    "partner_contacts_only_organization": "Le persone di contatto esistono solo per le aziende.",
+    "partner_contact_anonymized": "Questa persona di contatto è anonimizzata.",
+    "partner_archived": "Il partner è archiviato.",
+    "partner_note_required": "Manca il testo.",
+    "partner_unknown_field": "Campo sconosciuto."
+  },
+  "contacts": {
+    "title": "Persone di contatto",
+    "add": "Aggiungi persona di contatto",
+    "empty": "Ancora nessuna persona di contatto.",
+    "primary": "Contatto principale",
+    "primaryHelp": "Al massimo una persona di contatto è il contatto principale.",
+    "function": "Funzione",
+    "phone": "Telefono",
+    "newTitle": "Nuova persona di contatto",
+    "editTitle": "Modifica {name}",
+    "lead": "Terzi senza account: solo nome, funzione, e-mail, telefono e nota.",
+    "saved": "Persona di contatto salvata.",
+    "anonymize": "Anonimizza",
+    "anonymizeQuestion": "Anonimizzare {name} in modo irreversibile? Nome, e-mail e telefono vengono eliminati.",
+    "anonymized": "Anonimizzata il {date}",
+    "showArchived": "{count, plural, one {Mostra # archiviata} other {Mostra # archiviate}}",
+    "done": {
+      "archive": "Persona di contatto archiviata.",
+      "restore": "Persona di contatto ripristinata.",
+      "anonymize": "Persona di contatto anonimizzata."
+    },
+    "exportTitle": "Informazioni su {name}",
+    "exportDescription": "I dati salvati su questa persona di contatto e il nome dell’azienda in uno ZIP protetto da password – senza note né altre persone di contatto."
+  },
+  "history": {
+    "title": "Cronologia",
+    "newNote": "Aggiungi nota",
+    "noteHelp": "Visibile solo internamente, mai inviata all’assistente.",
+    "addNote": "Salva nota",
+    "empty": "Ancora nessuna voce.",
+    "invoiceIssued": "Fattura {number} emessa",
+    "delete": "Elimina",
+    "deleteQuestion": "Eliminare questa nota?"
+  },
+  "suggestions": {
+    "title": "Riprendi da fatture precedenti",
+    "lead": "Creare partner commerciali dai destinatari digitati a mano nelle fatture – solo quelli che spunti.",
+    "unchanged": "Le vecchie fatture restano invariate e non vengono collegate.",
+    "needsRight": "Per riprendere ti servono il diritto «Vedere i dati di contatto» e il secondo fattore.",
+    "empty": "Nessun destinatario digitato a mano trovato.",
+    "count": "{count, plural, one {# fattura} other {# fatture}}, l’ultima il {date}",
+    "variants": "{count} grafie riunite",
+    "similar": "Esiste un partner simile:",
+    "dismiss": "Non proporre più",
+    "later": "Più tardi",
+    "selected": "{count} selezionati",
+    "adopt": "{count, plural, one {Crea # partner commerciale} other {Crea # partner commerciali}}",
+    "adopted": "{count, plural, one {# partner commerciale creato.} other {# partner commerciali creati.}}"
+  },
+  "import": {
+    "title": "Importa clienti da CSV",
+    "lead": "Scegli un file, assegna le colonne, verifica l’anteprima. I partner simili non sono preselezionati.",
+    "file": "File CSV",
+    "fileHelp": "Separatore punto e virgola o virgola, prima riga con i nomi delle colonne, al massimo {max} righe. Vengono importate aziende.",
+    "tooLarge": "Il file è troppo grande.",
+    "empty": "Il file non contiene righe.",
+    "tooMany": "Al massimo {max} righe per importazione.",
+    "mapping": "Assegna le colonne",
+    "none": "– non importare –",
+    "column": "Colonna {n}",
+    "role": "Ruolo",
+    "nameRequired": "Assegna la colonna «Nome».",
+    "preview": "Anteprima",
+    "previewLabel": "Anteprima delle righe",
+    "similar": "simile: {name}",
+    "run": "{count, plural, one {Crea #} other {Crea #}}",
+    "created": "Creato",
+    "done": "{count, plural, one {# partner commerciale importato.} other {# partner commerciali importati.}}",
+    "fields": {
+      "name": "Nome",
+      "street": "Via",
+      "building_number": "N.",
+      "postal_code": "NPA",
+      "town": "Località",
+      "country": "Paese",
+      "email": "E-mail"
+    }
   }
 }

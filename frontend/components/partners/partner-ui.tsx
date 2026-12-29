@@ -17,6 +17,8 @@ const KNOWN_CODES = new Set([
   "contact_details_mfa_required", "payer_already_assigned", "payer_other_assigned", "payer_partner_inactive", "payer_self",
   "payer_conflict", "payer_replace_future", "payer_not_suggested", "payer_not_confirmed", "payer_member_not_found",
   "payer_db_conflict", "until_past", "partner_member_use_person_export",
+  "partner_phone_invalid", "partner_contacts_only_organization", "partner_contact_anonymized", "partner_archived",
+  "partner_note_required", "partner_unknown_field",
 ]);
 
 function errorCode(error: unknown): string | null {

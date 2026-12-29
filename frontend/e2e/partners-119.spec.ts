@@ -2,7 +2,8 @@ import { expect, APIRequestContext, Page, TestInfo } from "@playwright/test";
 import { isolatedTest } from "./isolated-tenant";
 
 // Geschäftspartner (1.19, Briefs 51-55): Liste, Neu mit Dubletten-Hinweis, Detailseite, Mahnsperre,
-// Zahler-Zuordnung (Partner ↔ Mitglied) und Personenseite «Rechnungen gehen an». Desktop und 390 px.
+// Zahler-Zuordnung (Partner ↔ Mitglied), Personenseite «Rechnungen gehen an» und Kundenakte (Brief 71).
+// Desktop und 390 px.
 // Eigener Mandant mit den Features Geschäftspartner und Rechnungen (beim Demo-Mandanten nicht gebucht).
 const test = isolatedTest("isolated-partners", { features: ["business_partners", "invoicing"] });
 
@@ -115,5 +116,46 @@ test.describe("Geschäftspartner", () => {
     await page.getByRole("tab", { name: "Bestätigt" }).click();
     await expect(page.getByTestId("payer-row").filter({ hasText: child })).toBeVisible();
     await screenshots(page, testInfo, "zahler-sammelansicht");
+  });
+
+  // Kundenakte (Brief 71): Ansprechperson (Hauptkontakt), Auskunft je Ansprechperson, Notiz im Verlauf
+  test("Ansprechperson, Notiz und Auskunft je Ansprechperson", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const created = await json(api, "post", "/api/partners", { kind: "organization", name: `E2E Kundenakte ${suffix} AG`, roles: ["customer"] });
+    await page.goto(`/partners/${created.id}`, { timeout: 30_000 });
+    const contacts = page.getByTestId("partner-contacts");
+    await contacts.getByRole("button", { name: "Ansprechperson hinzufügen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Neue Ansprechperson" });
+    await dialog.getByRole("textbox", { name: "Vorname" }).fill("Lea");
+    await dialog.getByRole("textbox", { name: "Nachname" }).fill(`Muster ${suffix}`);
+    await dialog.getByRole("textbox", { name: "Funktion" }).fill("Bauleitung");
+    // Schalter per Tastatur (das sichtbare Label liegt über dem Eingabefeld)
+    const primary = dialog.getByRole("switch", { name: /Hauptkontakt/ });
+    await primary.focus();
+    await page.keyboard.press("Space");
+    await expect(primary).toBeChecked();
+    await dialog.getByTestId("partner-contact-submit").click();
+    const row = contacts.getByTestId("partner-contact").filter({ hasText: `Lea Muster ${suffix}` });
+    await expect(row).toContainText("Bauleitung");
+    await expect(row).toContainText("Hauptkontakt");
+
+    // Auskunft je Ansprechperson: Dialog mit Passwortfeld (Download selbst prüft das Backend)
+    await row.getByRole("button", { name: /Aktionen|Menü/ }).click();
+    await page.getByRole("menuitem", { name: "Auskunft exportieren" }).click();
+    const exportDialog = page.getByRole("dialog", { name: `Auskunft über Lea Muster ${suffix}` });
+    await expect(exportDialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(exportDialog).toBeHidden();
+
+    // Notiz im Verlauf
+    const history = page.getByTestId("partner-history");
+    await history.getByRole("textbox", { name: "Notiz hinzufügen" }).fill("Offerte besprochen");
+    await history.getByTestId("partner-note-add").click();
+    await expect(history.getByTestId("partner-history-entry").filter({ hasText: "Offerte besprochen" })).toBeVisible();
+    await screenshots(page, testInfo, "kundenakte");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(row).toBeVisible();
+    await expect(history.getByTestId("partner-history-entry").first()).toBeVisible();
   });
 });

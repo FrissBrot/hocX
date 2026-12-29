@@ -88,7 +88,9 @@
     "anonymize": "Anonymise",
     "delete": "Delete",
     "more": "More actions",
-    "menuFor": "Actions for {name}"
+    "menuFor": "Actions for {name}",
+    "fromInvoices": "Adopt from previous invoices",
+    "import": "CSV import"
   },
   "fields": {
     "name": "Name",
@@ -334,6 +336,90 @@
     "payer_not_confirmed": "This assignment is no longer confirmed.",
     "payer_member_not_found": "Member not found.",
     "payer_db_conflict": "Could not be saved. Please reload.",
-    "until_past": "The date is in the past."
+    "until_past": "The date is in the past.",
+    "partner_phone_invalid": "Invalid phone number.",
+    "partner_contacts_only_organization": "Contact persons exist only for companies.",
+    "partner_contact_anonymized": "This contact person is anonymised.",
+    "partner_archived": "The partner is archived.",
+    "partner_note_required": "Text is missing.",
+    "partner_unknown_field": "Unknown field."
+  },
+  "contacts": {
+    "title": "Contact persons",
+    "add": "Add contact person",
+    "empty": "No contact person yet.",
+    "primary": "Main contact",
+    "primaryHelp": "At most one contact person is the main contact.",
+    "function": "Role",
+    "phone": "Phone",
+    "newTitle": "New contact person",
+    "editTitle": "Edit {name}",
+    "lead": "Third parties without an account: only name, role, email, phone and note.",
+    "saved": "Contact person saved.",
+    "anonymize": "Anonymise",
+    "anonymizeQuestion": "Anonymise {name} irreversibly? Name, email and phone are deleted.",
+    "anonymized": "Anonymised on {date}",
+    "showArchived": "{count, plural, one {Show # archived} other {Show # archived}}",
+    "done": {
+      "archive": "Contact person archived.",
+      "restore": "Contact person restored.",
+      "anonymize": "Contact person anonymised."
+    },
+    "exportTitle": "Data report for {name}",
+    "exportDescription": "The data stored about this contact person and the company name as a password-protected ZIP – without notes or other contact persons."
+  },
+  "history": {
+    "title": "History",
+    "newNote": "Add note",
+    "noteHelp": "Internal only, never sent to the assistant.",
+    "addNote": "Save note",
+    "empty": "No entries yet.",
+    "invoiceIssued": "Invoice {number} issued",
+    "delete": "Delete",
+    "deleteQuestion": "Delete this note?"
+  },
+  "suggestions": {
+    "title": "Adopt from previous invoices",
+    "lead": "Create business partners from recipients typed into invoices by hand – only what you tick.",
+    "unchanged": "Old invoices remain unchanged and are not linked.",
+    "needsRight": "To adopt you need the “View contact details” permission and a second factor.",
+    "empty": "No hand-typed recipients found.",
+    "count": "{count, plural, one {# invoice} other {# invoices}}, last {date}",
+    "variants": "{count} spellings merged",
+    "similar": "Similar partner exists:",
+    "dismiss": "Don’t suggest again",
+    "later": "Later",
+    "selected": "{count} selected",
+    "adopt": "{count, plural, one {Create # business partner} other {Create # business partners}}",
+    "adopted": "{count, plural, one {# business partner created.} other {# business partners created.}}"
+  },
+  "import": {
+    "title": "Import customers from CSV",
+    "lead": "Choose a file, map the columns, check the preview. Similar partners are not preselected.",
+    "file": "CSV file",
+    "fileHelp": "Semicolon or comma separated, first row with column names, at most {max} rows. Companies are imported.",
+    "tooLarge": "The file is too large.",
+    "empty": "The file contains no rows.",
+    "tooMany": "At most {max} rows per import.",
+    "mapping": "Map columns",
+    "none": "– do not import –",
+    "column": "Column {n}",
+    "role": "Role",
+    "nameRequired": "Map the “Name” column.",
+    "preview": "Preview",
+    "previewLabel": "Preview of the rows",
+    "similar": "similar: {name}",
+    "run": "{count, plural, one {Create #} other {Create #}}",
+    "created": "Created",
+    "done": "{count, plural, one {# business partner imported.} other {# business partners imported.}}",
+    "fields": {
+      "name": "Name",
+      "street": "Street",
+      "building_number": "No.",
+      "postal_code": "Postcode",
+      "town": "Town",
+      "country": "Country",
+      "email": "Email"
+    }
   }
 }

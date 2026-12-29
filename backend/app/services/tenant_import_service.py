@@ -152,7 +152,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23}  # 23: Notizen der Projektakte (project_note); 22: Positionen von Hand (project_charge); 21: Zahler-Zuordnungen; 20: Zeiterfassung; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24}  # 24: Kundenakte (partner_contact, partner_note); 23: Notizen der Projektakte (project_note); 22: Positionen von Hand (project_charge); 21: Zahler-Zuordnungen; 20: Zeiterfassung; 19: Projekte; 18: Geschäftspartner; 17: Klassifizierung der Listen; 16: Kontenrahmen (alle Kontoarten, Gruppen, tenant_finance_settings); 15: Profil aus Listen (list_definition.show_in_profile/profile_label/profile_config/system_key, list_assignment nur im vollen Export); 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard: a full-tenant export can legitimately contain many files (every
 # stored_file/protocol_image/abgabebox upload the tenant has) and be large, but it still
@@ -978,6 +978,76 @@ class TenantImportService:
                 self.warnings.append("business_partner: Zeile übersprungen (ungültige oder doppelte Angaben).")
         self.db.commit()
         self._import_payer_links(new_tenant_id, person)
+        self._import_partner_crm(new_tenant_id, person)
+
+    def _import_partner_crm(self, new_tenant_id: int, person) -> None:
+        """Kundenakte (1.19 P5, ab Format 24): Ansprechpersonen nur an Firmen, Notizen an jedem Partner, beide
+        über die Partnernummer im neuen Mandanten. Texte durch dieselbe Prüfung wie in der App; ein zweiter
+        aktiver Hauptkontakt verliert die Markierung (nie still ein anderer). Unstimmige Zeilen mit Warnung."""
+        from datetime import datetime as datetime_type
+
+        from sqlalchemy import select as sa_select
+
+        from app.models.partner_entities import BusinessPartner, PartnerContact, PartnerNote
+        from app.services import partner_crm_service as crm
+
+        # Anonymisierte Partner tragen keine Kundenakte (wie on_partner_anonymized): ein gebasteltes Archiv
+        # darf ihnen keine Klartext-Kontakte oder Notizen anhängen (Security-Review P5)
+        partners_by_number = {
+            number: (partner_id, kind) for number, partner_id, kind in self.db.execute(
+                sa_select(BusinessPartner.number, BusinessPartner.id, BusinessPartner.kind)
+                .where(BusinessPartner.tenant_id == new_tenant_id, BusinessPartner.anonymized_at.is_(None))
+            ).all()
+        }
+
+        def moment(value) -> datetime_type | None:
+            try:
+                return datetime_type.fromisoformat(str(value)) if value else None
+            except ValueError:
+                return None
+
+        primary_seen: set[int] = set()
+        for row in self._t("partner_contact"):
+            target = partners_by_number.get(row.get("partner_number")) if isinstance(row, dict) and isinstance(row.get("partner_number"), int) else None
+            if target is None or target[1] != "organization":
+                self.warnings.append("partner_contact: Zeile übersprungen (Firma fehlt oder anonymisiert).")
+                continue
+            anonymized_at = moment(row.get("anonymized_at"))
+            try:
+                values = {} if anonymized_at else crm._clean_contact(
+                    {key: row.get(key) for key in crm.CONTACT_LIMITS if row.get(key) is not None}
+                )
+            except crm.CrmError:
+                self.warnings.append("partner_contact: Zeile übersprungen (ungültige Angaben).")
+                continue
+            if not anonymized_at and not (values.get("first_name") or values.get("last_name")):
+                self.warnings.append("partner_contact: Zeile übersprungen (ungültige Angaben).")
+                continue
+            archived_at = moment(row.get("archived_at")) or anonymized_at
+            primary = bool(row.get("is_primary")) and archived_at is None and target[0] not in primary_seen
+            if primary:
+                primary_seen.add(target[0])
+            extra = {"created_at": created} if (created := moment(row.get("created_at"))) else {}
+            # Alle Bedingungen der Tabelle (Längen, Name, ein Hauptkontakt) sind oben geprüft
+            self.db.add(PartnerContact(
+                tenant_id=new_tenant_id, partner_id=target[0], is_primary=primary, archived_at=archived_at,
+                anonymized_at=anonymized_at, **values, **extra,
+            ))
+        for row in self._t("partner_note"):
+            target = partners_by_number.get(row.get("partner_number")) if isinstance(row, dict) and isinstance(row.get("partner_number"), int) else None
+            if target is None:
+                self.warnings.append("partner_note: Zeile übersprungen (Partner fehlt oder anonymisiert).")
+                continue
+            try:
+                body = crm.clean_note_body(row.get("body"))
+            except crm.CrmError:
+                self.warnings.append("partner_note: Zeile übersprungen (ungültige Angaben).")
+                continue
+            created_by = row.get("created_by")
+            extra = {"created_at": created} if (created := moment(row.get("created_at"))) else {}
+            self.db.add(PartnerNote(tenant_id=new_tenant_id, partner_id=target[0], body=body,
+                                    created_by=person(created_by) if isinstance(created_by, str) else None, **extra))
+        self.db.commit()
 
     def _import_payer_links(self, new_tenant_id: int, person) -> None:
         """Zahler-Zuordnungen (1.19 GP4, ab Format 21). Partner über die Nummer im neuen Mandanten,

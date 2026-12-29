@@ -3170,6 +3170,78 @@
       }
     },
     {
+      "id": "partners.from_invoices",
+      "kind": "action",
+      "route": "/partners",
+      "title_key": "partners.actions.fromInvoices",
+      "permission": "partners.manage",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "aus-rechnungen"
+      },
+      "hint": {
+        "de": "Von Hand in Rechnungen eingetippte Empfänger zum Anhaken als Geschäftspartner anlegen; alte Rechnungen bleiben unverändert.",
+        "en": "Create business partners from recipients typed into invoices by hand, by ticking them; old invoices remain unchanged.",
+        "fr": "Créer des partenaires commerciaux à partir des destinataires saisis à la main dans les factures, en les cochant ; les anciennes factures restent inchangées.",
+        "it": "Creare partner commerciali dai destinatari digitati a mano nelle fatture, spuntandoli; le vecchie fatture restano invariate."
+      },
+      "keywords": {
+        "de": "rechnungen übernehmen empfänger dritt-adresse geschäftspartner anlegen",
+        "en": "adopt invoices recipients typed address business partner",
+        "fr": "reprendre factures destinataires adresse saisie partenaire",
+        "it": "riprendere fatture destinatari indirizzo partner"
+      }
+    },
+    {
+      "id": "partners.import",
+      "kind": "action",
+      "route": "/partners",
+      "title_key": "partners.actions.import",
+      "permission": "partners.manage",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "import"
+      },
+      "hint": {
+        "de": "Kunden aus einer CSV-Datei importieren, mit Spaltenzuordnung und Hinweis auf ähnliche Partner.",
+        "en": "Import customers from a CSV file, with column mapping and a hint about similar partners.",
+        "fr": "Importer des clients depuis un fichier CSV, avec attribution des colonnes et signalement des partenaires similaires.",
+        "it": "Importare clienti da un file CSV, con assegnazione delle colonne e segnalazione dei partner simili."
+      },
+      "keywords": {
+        "de": "csv import kunden einlesen datei",
+        "en": "csv import customers file",
+        "fr": "import csv clients fichier",
+        "it": "importazione csv clienti file"
+      }
+    },
+    {
+      "id": "partners.contact_new",
+      "kind": "action",
+      "route": "/partners",
+      "title_key": "partners.contacts.add",
+      "permission": "partners.manage",
+      "feature": "business_partners",
+      "docs": {
+        "page": "benutzer/geschaeftspartner/",
+        "anchor": "kundenakte"
+      },
+      "hint": {
+        "de": "Ansprechperson einer Firma mit Funktion, E-Mail, Telefon und Hauptkontakt erfassen.",
+        "en": "Record a company’s contact person with role, email, phone and main contact.",
+        "fr": "Saisir l’interlocuteur d’une entreprise avec fonction, e-mail, téléphone et contact principal.",
+        "it": "Registrare la persona di contatto di un’azienda con funzione, e-mail, telefono e contatto principale."
+      },
+      "keywords": {
+        "de": "ansprechperson kontakt kunde hauptkontakt telefon",
+        "en": "contact person customer main contact phone",
+        "fr": "interlocuteur contact client contact principal téléphone",
+        "it": "persona di contatto cliente contatto principale telefono"
+      }
+    },
+    {
       "id": "participants.payer",
       "kind": "action",
       "route": "/participants",

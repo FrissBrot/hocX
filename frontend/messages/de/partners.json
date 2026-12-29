@@ -88,7 +88,9 @@
     "anonymize": "Anonymisieren",
     "delete": "Löschen",
     "more": "Weitere Aktionen",
-    "menuFor": "Aktionen für {name}"
+    "menuFor": "Aktionen für {name}",
+    "fromInvoices": "Aus bisherigen Rechnungen übernehmen",
+    "import": "CSV-Import"
   },
   "fields": {
     "name": "Name",
@@ -334,6 +336,90 @@
     "payer_not_confirmed": "Diese Zuordnung ist nicht mehr bestätigt.",
     "payer_member_not_found": "Mitglied nicht gefunden.",
     "payer_db_conflict": "Konnte nicht gespeichert werden. Bitte neu laden.",
-    "until_past": "Das Datum liegt in der Vergangenheit."
+    "until_past": "Das Datum liegt in der Vergangenheit.",
+    "partner_phone_invalid": "Telefonnummer ungültig.",
+    "partner_contacts_only_organization": "Ansprechpersonen gibt es nur bei Firmen.",
+    "partner_contact_anonymized": "Diese Ansprechperson ist anonymisiert.",
+    "partner_archived": "Der Partner ist archiviert.",
+    "partner_note_required": "Text fehlt.",
+    "partner_unknown_field": "Unbekanntes Feld."
+  },
+  "contacts": {
+    "title": "Ansprechpersonen",
+    "add": "Ansprechperson hinzufügen",
+    "empty": "Noch keine Ansprechperson.",
+    "primary": "Hauptkontakt",
+    "primaryHelp": "Höchstens eine Ansprechperson ist Hauptkontakt.",
+    "function": "Funktion",
+    "phone": "Telefon",
+    "newTitle": "Neue Ansprechperson",
+    "editTitle": "{name} bearbeiten",
+    "lead": "Dritte ohne Konto: nur Name, Funktion, E-Mail, Telefon und Notiz.",
+    "saved": "Ansprechperson gespeichert.",
+    "anonymize": "Anonymisieren",
+    "anonymizeQuestion": "{name} unwiderruflich anonymisieren? Name, E-Mail und Telefon werden gelöscht.",
+    "anonymized": "Anonymisiert am {date}",
+    "showArchived": "{count, plural, one {# archivierte zeigen} other {# archivierte zeigen}}",
+    "done": {
+      "archive": "Ansprechperson archiviert.",
+      "restore": "Ansprechperson wiederhergestellt.",
+      "anonymize": "Ansprechperson anonymisiert."
+    },
+    "exportTitle": "Auskunft über {name}",
+    "exportDescription": "Die zu dieser Ansprechperson gespeicherten Daten und der Name der Firma als passwortgeschütztes ZIP – ohne Notizen und andere Ansprechpersonen."
+  },
+  "history": {
+    "title": "Verlauf",
+    "newNote": "Notiz hinzufügen",
+    "noteHelp": "Nur intern sichtbar, geht nie an den Assistenten.",
+    "addNote": "Notiz speichern",
+    "empty": "Noch keine Einträge.",
+    "invoiceIssued": "Rechnung {number} ausgestellt",
+    "delete": "Löschen",
+    "deleteQuestion": "Diese Notiz löschen?"
+  },
+  "suggestions": {
+    "title": "Aus bisherigen Rechnungen übernehmen",
+    "lead": "Von Hand in Rechnungen eingetippte Empfänger als Geschäftspartner anlegen – nur, was du anhakst.",
+    "unchanged": "Alte Rechnungen bleiben unverändert und werden nicht verknüpft.",
+    "needsRight": "Zum Übernehmen brauchst du das Recht «Kontaktdaten ansehen» und den zweiten Faktor.",
+    "empty": "Keine von Hand eingetippten Empfänger gefunden.",
+    "count": "{count, plural, one {# Rechnung} other {# Rechnungen}}, zuletzt {date}",
+    "variants": "{count} Schreibweisen zusammengefasst",
+    "similar": "Ähnlicher Partner vorhanden:",
+    "dismiss": "Nicht mehr vorschlagen",
+    "later": "Später",
+    "selected": "{count} gewählt",
+    "adopt": "{count, plural, one {# Geschäftspartner anlegen} other {# Geschäftspartner anlegen}}",
+    "adopted": "{count, plural, one {# Geschäftspartner angelegt.} other {# Geschäftspartner angelegt.}}"
+  },
+  "import": {
+    "title": "Kunden aus CSV importieren",
+    "lead": "Datei wählen, Spalten zuordnen, Vorschau prüfen. Ähnliche Partner sind nicht vorgewählt.",
+    "file": "CSV-Datei",
+    "fileHelp": "Trennzeichen Semikolon oder Komma, erste Zeile mit Spaltennamen, höchstens {max} Zeilen. Importiert werden Firmen.",
+    "tooLarge": "Die Datei ist zu gross.",
+    "empty": "Die Datei enthält keine Zeilen.",
+    "tooMany": "Höchstens {max} Zeilen je Import.",
+    "mapping": "Spalten zuordnen",
+    "none": "– nicht importieren –",
+    "column": "Spalte {n}",
+    "role": "Rolle",
+    "nameRequired": "Ordne die Spalte «Name» zu.",
+    "preview": "Vorschau",
+    "previewLabel": "Vorschau der Zeilen",
+    "similar": "ähnlich: {name}",
+    "run": "{count, plural, one {# anlegen} other {# anlegen}}",
+    "created": "Angelegt",
+    "done": "{count, plural, one {# Geschäftspartner importiert.} other {# Geschäftspartner importiert.}}",
+    "fields": {
+      "name": "Name",
+      "street": "Strasse",
+      "building_number": "Nr.",
+      "postal_code": "PLZ",
+      "town": "Ort",
+      "country": "Land",
+      "email": "E-Mail"
+    }
   }
 }

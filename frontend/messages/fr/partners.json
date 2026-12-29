@@ -88,7 +88,9 @@
     "anonymize": "Anonymiser",
     "delete": "Supprimer",
     "more": "Autres actions",
-    "menuFor": "Actions pour {name}"
+    "menuFor": "Actions pour {name}",
+    "fromInvoices": "Reprendre des factures précédentes",
+    "import": "Import CSV"
   },
   "fields": {
     "name": "Nom",
@@ -334,6 +336,90 @@
     "payer_not_confirmed": "Cette attribution n’est plus confirmée.",
     "payer_member_not_found": "Membre introuvable.",
     "payer_db_conflict": "Impossible d’enregistrer. Merci de recharger.",
-    "until_past": "La date est dans le passé."
+    "until_past": "La date est dans le passé.",
+    "partner_phone_invalid": "Numéro de téléphone non valable.",
+    "partner_contacts_only_organization": "Les interlocuteurs n’existent que pour les entreprises.",
+    "partner_contact_anonymized": "Cet interlocuteur est anonymisé.",
+    "partner_archived": "Le partenaire est archivé.",
+    "partner_note_required": "Le texte manque.",
+    "partner_unknown_field": "Champ inconnu."
+  },
+  "contacts": {
+    "title": "Interlocuteurs",
+    "add": "Ajouter un interlocuteur",
+    "empty": "Pas encore d’interlocuteur.",
+    "primary": "Contact principal",
+    "primaryHelp": "Au plus un interlocuteur est le contact principal.",
+    "function": "Fonction",
+    "phone": "Téléphone",
+    "newTitle": "Nouvel interlocuteur",
+    "editTitle": "Modifier {name}",
+    "lead": "Tiers sans compte : seulement nom, fonction, e-mail, téléphone et note.",
+    "saved": "Interlocuteur enregistré.",
+    "anonymize": "Anonymiser",
+    "anonymizeQuestion": "Anonymiser {name} de façon irréversible ? Le nom, l’e-mail et le téléphone sont supprimés.",
+    "anonymized": "Anonymisé le {date}",
+    "showArchived": "{count, plural, one {Afficher # archivé} other {Afficher # archivés}}",
+    "done": {
+      "archive": "Interlocuteur archivé.",
+      "restore": "Interlocuteur restauré.",
+      "anonymize": "Interlocuteur anonymisé."
+    },
+    "exportTitle": "Renseignements sur {name}",
+    "exportDescription": "Les données enregistrées sur cette personne de contact et le nom de l’entreprise dans un ZIP protégé par mot de passe – sans les notes ni les autres personnes de contact."
+  },
+  "history": {
+    "title": "Historique",
+    "newNote": "Ajouter une note",
+    "noteHelp": "Visible uniquement en interne, jamais transmise à l’assistant.",
+    "addNote": "Enregistrer la note",
+    "empty": "Pas encore d’entrées.",
+    "invoiceIssued": "Facture {number} émise",
+    "delete": "Supprimer",
+    "deleteQuestion": "Supprimer cette note ?"
+  },
+  "suggestions": {
+    "title": "Reprendre des factures précédentes",
+    "lead": "Créer des partenaires commerciaux à partir des destinataires saisis à la main dans les factures – seulement ceux que tu coches.",
+    "unchanged": "Les anciennes factures restent inchangées et ne sont pas liées.",
+    "needsRight": "Pour reprendre, il te faut le droit « Voir les coordonnées » et le second facteur.",
+    "empty": "Aucun destinataire saisi à la main trouvé.",
+    "count": "{count, plural, one {# facture} other {# factures}}, dernière le {date}",
+    "variants": "{count} orthographes regroupées",
+    "similar": "Partenaire similaire existant :",
+    "dismiss": "Ne plus proposer",
+    "later": "Plus tard",
+    "selected": "{count} sélectionnés",
+    "adopt": "{count, plural, one {Créer # partenaire commercial} other {Créer # partenaires commerciaux}}",
+    "adopted": "{count, plural, one {# partenaire commercial créé.} other {# partenaires commerciaux créés.}}"
+  },
+  "import": {
+    "title": "Importer des clients depuis un CSV",
+    "lead": "Choisis un fichier, attribue les colonnes, vérifie l’aperçu. Les partenaires similaires ne sont pas présélectionnés.",
+    "file": "Fichier CSV",
+    "fileHelp": "Séparateur point-virgule ou virgule, première ligne avec les noms de colonnes, au plus {max} lignes. Des entreprises sont importées.",
+    "tooLarge": "Le fichier est trop volumineux.",
+    "empty": "Le fichier ne contient aucune ligne.",
+    "tooMany": "Au plus {max} lignes par import.",
+    "mapping": "Attribuer les colonnes",
+    "none": "– ne pas importer –",
+    "column": "Colonne {n}",
+    "role": "Rôle",
+    "nameRequired": "Attribue la colonne « Nom ».",
+    "preview": "Aperçu",
+    "previewLabel": "Aperçu des lignes",
+    "similar": "similaire : {name}",
+    "run": "{count, plural, one {Créer #} other {Créer #}}",
+    "created": "Créé",
+    "done": "{count, plural, one {# partenaire commercial importé.} other {# partenaires commerciaux importés.}}",
+    "fields": {
+      "name": "Nom",
+      "street": "Rue",
+      "building_number": "N°",
+      "postal_code": "NPA",
+      "town": "Localité",
+      "country": "Pays",
+      "email": "E-mail"
+    }
   }
 }

@@ -17,7 +17,9 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 
+import { InvoiceSuggestionsModal } from "./invoice-suggestions-modal";
 import { PartnerArchiveDialog } from "./partner-archive-dialog";
+import { PartnerImportModal } from "./partner-import-modal";
 import { PartnerFormModal } from "./partner-form-modal";
 import { PayerOverview } from "./payer-overview";
 import type { PartnerAccess, PartnerListItem, PartnerListResponse, PartnerRead, PartnerRole } from "./partner-types";
@@ -55,6 +57,8 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PartnerRead | null>(null);
   const [archiving, setArchiving] = useState<PartnerListItem | null>(null);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const first = useRef(true);
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -150,9 +154,19 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
           <p className="muted">{t("lead")}</p>
         </div>
         {access.manage && view === "partners" ? (
-          <button type="button" className="button-primary partners-new" onClick={() => setFormOpen(true)} data-help-id="partners.new">
-            {t("actions.new")}
-          </button>
+          <div className="partners-header-actions">
+            {access.financeRead ? (
+              <button type="button" className="button-secondary button-ghost" onClick={() => setSuggestionsOpen(true)} data-help-id="partners.from_invoices">
+                {t("actions.fromInvoices")}
+              </button>
+            ) : null}
+            <button type="button" className="button-secondary button-ghost" onClick={() => setImportOpen(true)} data-help-id="partners.import">
+              {t("actions.import")}
+            </button>
+            <button type="button" className="button-primary partners-new" onClick={() => setFormOpen(true)} data-help-id="partners.new">
+              {t("actions.new")}
+            </button>
+          </div>
         ) : null}
       </div>
 
@@ -288,6 +302,12 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
           else void load();
         }}
       />
+      {suggestionsOpen ? (
+        <InvoiceSuggestionsModal onClose={() => setSuggestionsOpen(false)} onAdopted={() => { setSuggestionsOpen(false); void load(); }} />
+      ) : null}
+      {importOpen ? (
+        <PartnerImportModal onClose={() => { setImportOpen(false); void load(); }} onDone={() => { setImportOpen(false); void load(); }} />
+      ) : null}
       {archiving ? (
         <PartnerArchiveDialog
           partnerId={archiving.id}
