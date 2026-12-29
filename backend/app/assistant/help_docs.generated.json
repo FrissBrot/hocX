@@ -3683,6 +3683,78 @@
    "part": 0
   },
   {
+   "id": "geschaeftspartner##0",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": null,
+   "page_title": "Geschäftspartner",
+   "heading": "Geschäftspartner",
+   "text": "Unter Geschäftspartner (in der Navigation neben Mitglieder) führt die Organisation Firmen und\nPersonen ausserhalb der Mitgliederliste, mit denen sie Geld oder Aufträge teilt: Eltern als Zahler,\nKunden und Lieferanten. Ein Geschäftspartner ist ein Eintrag mit Rollen und gilt für die ganze\nOrganisation, nicht je Finanzbuch. Mitglieder erhalten keinen eigenen Partner-Eintrag, solange sie\nnicht selbst für andere zahlen oder liefern.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#rechte#1",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "rechte",
+   "page_title": "Geschäftspartner",
+   "heading": "Wer was darf",
+   "text": "- Ansehen: Recht Geschäftspartner ansehen (Standard für Kassier und Präsident).\n- Anlegen, ändern, archivieren: Recht Geschäftspartner verwalten (Standard für Kassier).\n- Adressen, E-Mail und IBAN von Privatpersonen (Eltern, Einzelkunden) sehen nur Personen mit dem\n Recht Kontaktdaten ansehen und einer Anmeldung mit zweitem Faktor. Ohne das Recht steht an ihrer\n Stelle Adresse vorhanden ✓ mit Schloss. Firmenadressen sind ohne Zusatz sichtbar. Das Ansehen\n einer Privatadresse wird protokolliert (nur dass, nicht was).\n- Rechnungen, Guthaben und Mahnsperre erscheinen nur mit dem Recht Finanzen ansehen bzw.\n Finanzen verwalten.\nDie Seite erscheint nur, wenn die Funktion Geschäftspartner im Abo enthalten ist.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#liste#2",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "liste",
+   "page_title": "Geschäftspartner",
+   "heading": "Liste",
+   "text": "Oben filtern Alle, Debitoren, Kreditoren, Kunden und Lieferanten nach Rolle. Dazu\nlassen sich Art (Firma oder Person) und Herkunft wählen, mit Archivierte zeigen auch\narchivierte Partner einblenden und über die Suche Name oder Nummer finden. Die Tabelle zeigt Nummer\n(z. B. «P-0042»), Name, Rollen, Ort, Herkunft und Status; mit Finanzrecht auch die Anzahl Offene\nRechnungen. Ist ein Partner selbst Mitglied, trägt er den Zusatz Mitglied mit Link zur Person.\nAm Smartphone erscheint die Liste als Karten.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#anlegen#3",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "anlegen",
+   "page_title": "Geschäftspartner",
+   "heading": "Geschäftspartner anlegen und bearbeiten",
+   "text": "1. Neuer Geschäftspartner wählen.\n2. Oben Firma, Person oder Ist bereits Mitglied wählen. Bei einem Mitglied kommen Name und\n Adresse aus der Person und werden dort gepflegt.\n3. Name bzw. Vorname und Nachname, Adresse (Zusatz, Strasse, Nr., PLZ, Ort, Land – Standard «CH»),\n E-Mail und Sprache erfassen.\n4. Unter Rollen ankreuzen, was der Partner ist: Debitor (erhält Rechnungen, z. B. als Zahler für\n Mitglieder), Kreditor und Lieferant (stellen der Organisation Rechnungen; dann erscheint das\n Feld IBAN), Kunde (am Projekt wählbar).\n5. Anlegen wählen.\nGibt es schon einen Partner mit gleichem Namen (und gleicher PLZ), erscheint Ähnlicher Partner\nvorhanden mit Öffnen. Erst nach Trotzdem anlegen lässt sich der neue Partner speichern. Die\nE-Mail allein zählt nie als Dublette.\nAusgestellte Rechnungen behalten die Adresse vom Ausstelltag; eine spätere Änderung am Partner ändert\nsie nicht.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#detail#4",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "detail",
+   "page_title": "Geschäftspartner",
+   "heading": "Detailseite",
+   "text": "Ein Klick auf den Namen öffnet die Detailseite mit den Karten:\n- Adresse und Kontakt – bei Privatpersonen geschützt (siehe Wer was darf). Fehlt nur der\n zweite Faktor, bestätigt Mit zweitem Faktor bestätigen die Anmeldung.\n- Rollen – Schalter je Rolle mit einer Zeile, was sie bewirkt.\n- Zahlt für (nur Rolle Debitor, mit Finanzrecht) – für welche Mitglieder der Partner die\n Beitragsrechnungen erhält (siehe Zahler).\n- Rechnungen – offene und bezahlte Rechnungen an den Partner über alle Bücher; ein Klick öffnet die\n Rechnung in der Kasse.\n- Guthaben – offene Guthaben aus Überzahlungen; verrechnen oder zurückzahlen in der Kasse unter\n Rechnungen › Guthaben.\n- Mahnsperre – siehe Mahnsperre.\n- Lieferantenrechnungen und Projekte des Partners, soweit die Funktionen gebucht sind.\nÜber Weitere Aktionen lassen sich Partner archivieren und wiederherstellen, eine\nAuskunft exportieren (passwortgeschütztes ZIP) und Personendaten anonymisieren. Ein Partner ohne\nRechnungen, Projekte und Zuordnungen lässt sich auch löschen.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#archivieren#5",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "archivieren",
+   "page_title": "Geschäftspartner",
+   "heading": "Archivieren",
+   "text": "Ein archivierter Partner ist nicht mehr wählbar; alte Rechnungen und der Verlauf bleiben erhalten.\nZahlt ein Partner bestätigt für Mitglieder, verlangt hocX zuerst das Beenden dieser Zuordnung.\nWiederherstellen macht ihn wieder wählbar.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#zahler#6",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "zahler",
+   "page_title": "Geschäftspartner",
+   "heading": "Zahler: wer zahlt für ein Mitglied",
+   "text": "Ein Mitglied zahlt seine Beiträge selbst, solange kein Zahler festgelegt ist. Auf der Personenseite\nzeigt die Karte Rechnungen gehen an, wer die Rechnungen erhält; Zahler ändern wählt einen\nGeschäftspartner mit der Rolle Debitor und das Datum Gültig ab. Auf der Partner-Detailseite fügt\nMitglied hinzufügen in der Karte Zahlt für ein Mitglied hinzu. Die Zuordnung gilt für künftige\nRechnungen; ausgestellte Rechnungen bleiben unverändert.\nDie Ansicht Zahler (oben auf der Seite Geschäftspartner, mit Finanzrecht) listet Vorschläge,\nBestätigt und Alle offenen. Vorschläge wirken erst, wenn die Kasse sie bestätigt; mehrere\nlassen sich ankreuzen und gemeinsam bestätigen oder ablehnen. Abgelehnte Vorschläge kommen für dieselbe\nPaarung nicht wieder. Beenden lässt das Mitglied ab heute wieder selbst zahlen.\nEin Mitglied, für das jemand zahlt, sieht unter Meine Rechnungen im Abschnitt Wird für dich\nbezahlt nur, ob die Rechnung offen oder bezahlt ist – ohne Betrag, PDF und Namen des Zahlers.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#mahnsperre#7",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "mahnsperre",
+   "page_title": "Geschäftspartner",
+   "heading": "Mahnsperre",
+   "text": "Mit Mahnsperre setzen auf der Detailseite erhält dieser Zahler keine Erinnerungen und Mahnungen\nmehr, für alle seine Rechnungen – etwa bei einer vereinbarten Ratenzahlung. Ein Grund ist Pflicht;\nBis und mit begrenzt die Sperre, leer bleibt sie unbefristet. Mahnsperre aufheben beendet sie.\nDafür braucht es Finanzen verwalten und Geschäftspartner verwalten. Eine Sperre für eine\neinzelne Rechnung wird in der Rechnung selbst gesetzt.",
+   "part": 0
+  },
+  {
    "id": "konto##0",
    "page": "benutzer/konto/",
    "anchor": null,
@@ -4385,16 +4457,25 @@
    "part": 0
   },
   {
-   "id": "projekte#verlauf#6",
+   "id": "projekte#meilensteine#6",
+   "page": "benutzer/projekte/",
+   "anchor": "meilensteine",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Meilensteine",
+   "text": "Im Reiter Pendenzen markierst du eine Pendenz im Zeilen-Menü mit Als Meilenstein markieren\n(mit Bearbeitungsrecht an der Pendenz und solange das Projekt offen ist); Meilenstein entfernen\nnimmt die Markierung weg. Gibt es Meilensteine, teilt sich die Liste in Meilensteine und\nÜbrige. Die Übersicht zeigt die Meilensteine nach Fälligkeit mit dem Stand Erledigt,\nÜberfällig, Fällig oder Offen. Wird eine Pendenz vom Projekt gelöst, verliert sie die\nMarkierung.",
+   "part": 0
+  },
+  {
+   "id": "projekte#verlauf#7",
    "page": "benutzer/projekte/",
    "anchor": "verlauf",
    "page_title": "Projekte und Anlässe",
    "heading": "Verlauf",
-   "text": "Der Verlauf zeigt, wer wann was am Projekt geändert hat: angelegt, geändert (mit den Feldnamen),\nStatus, abgeschlossen, wiedereröffnet sowie zugeordnete und gelöste Einträge – letztere nur, wenn du\nden Eintrag sehen darfst.",
+   "text": "Der Verlauf zeigt, wer wann was am Projekt geändert hat: angelegt, geändert (mit den Feldnamen),\nStatus, abgeschlossen, wiedereröffnet, gesetzte und entfernte Meilensteine sowie zugeordnete und\ngelöste Einträge – letztere nur, wenn du den Eintrag sehen darfst.\nDazu kommen Notizen: Wer das Projekt bearbeiten darf (Projekte verwalten, Leitung oder\nStellvertretung), hält oben unter Notiz fest, was besprochen wurde, und speichert mit\nNotiz hinzufügen. Notizen sieht, wer das Projekt sieht. Die eigene Notiz löschst du im Menü der\nZeile mit Notiz löschen (mit «Projekte verwalten» jede). Im abgeschlossenen Projekt bleiben\nNotizen nur lesbar. Mit Alles, Notizen und Änderungen filterst du die Zeitleiste.\nNotizen gehen nicht an den Assistenten.",
    "part": 0
   },
   {
-   "id": "projekte#finanzen#7",
+   "id": "projekte#finanzen#8",
    "page": "benutzer/projekte/",
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
@@ -4403,7 +4484,7 @@
    "part": 0
   },
   {
-   "id": "projekte#zeit#8",
+   "id": "projekte#zeit#9",
    "page": "benutzer/projekte/",
    "anchor": "zeit",
    "page_title": "Projekte und Anlässe",
@@ -4412,7 +4493,7 @@
    "part": 0
   },
   {
-   "id": "projekte#abschliessen#9",
+   "id": "projekte#abschliessen#10",
    "page": "benutzer/projekte/",
    "anchor": "abschliessen",
    "page_title": "Projekte und Anlässe",
@@ -4421,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "projekte#uebernahme#10",
+   "id": "projekte#uebernahme#11",
    "page": "benutzer/projekte/",
    "anchor": "uebernahme",
    "page_title": "Projekte und Anlässe",
@@ -4430,7 +4511,7 @@
    "part": 0
   },
   {
-   "id": "projekte#projektarten#11",
+   "id": "projekte#projektarten#12",
    "page": "benutzer/projekte/",
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
@@ -4439,7 +4520,7 @@
    "part": 0
   },
   {
-   "id": "projekte#feld-projekt#12",
+   "id": "projekte#feld-projekt#13",
    "page": "benutzer/projekte/",
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",

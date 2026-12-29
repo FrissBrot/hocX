@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1400 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 979
+- Routen gesamt: 1406 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 985
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 56
@@ -916,6 +916,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/participants/{participant_id}/templates` | participants.manage |
 | `GET /api/partners` | partners.read · Feature business_partners (lesen) |
 | `POST /api/partners` | partners.manage · Feature business_partners |
+| `POST /api/partners/similar` | partners.manage, partners.read · Feature business_partners (lesen) |
 | `DELETE /api/partners/{partner_id}` | partners.manage · Feature business_partners |
 | `GET /api/partners/{partner_id}` | partners.read · Feature business_partners (lesen) |
 | `PUT /api/partners/{partner_id}` | partners.manage · Feature business_partners |
@@ -924,6 +925,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/partners/{partner_id}/personal-data` | participants.export, partners.read · Feature business_partners (lesen) |
 | `POST /api/partners/{partner_id}/restore` | partners.manage · Feature business_partners |
 | `PUT /api/partners/{partner_id}/roles` | partners.manage · Feature business_partners |
+| `GET /api/partners/{partner_id}/summary` | partners.read · Feature business_partners (lesen) |
 | `GET /api/people-block-options` | meetings.edit |
 | `POST /api/photo-places/assign` | photos.manage |
 | `GET /api/place-changes` | photos.manage |
@@ -962,6 +964,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/projects/{project_id}/links` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/links` | projects.read · Feature projects |
 | `DELETE /api/projects/{project_id}/links/{kind}/{item_id}` | projects.read · Feature projects |
+| `PUT /api/projects/{project_id}/milestones/{todo_id}` | projects.read · Feature projects |
+| `GET /api/projects/{project_id}/notes` | projects.read · Feature projects (lesen) |
+| `POST /api/projects/{project_id}/notes` | projects.read · Feature projects |
+| `DELETE /api/projects/{project_id}/notes/{note_id}` | projects.read · Feature projects |
 | `GET /api/projects/{project_id}/overview` | projects.read · Feature projects (lesen) |
 | `POST /api/projects/{project_id}/reopen` | projects.read · Feature projects |
 | `POST /api/projects/{project_id}/restore` | projects.manage · Feature projects |

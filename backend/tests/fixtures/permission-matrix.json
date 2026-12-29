@@ -4411,6 +4411,13 @@
         "kassier"
       ]
     },
+    "POST /api/partners/similar": {
+      "handler": "business_partners.similar_business_partners",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "DELETE /api/partners/{partner_id}": {
       "handler": "business_partners.delete_business_partner",
       "allowed": [
@@ -4465,6 +4472,14 @@
       "handler": "business_partners.set_business_partner_roles",
       "allowed": [
         "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/partners/{partner_id}/summary": {
+      "handler": "business_partners.get_business_partner_summary",
+      "allowed": [
+        "admin",
+        "president",
         "kassier"
       ]
     },
@@ -4784,6 +4799,46 @@
     },
     "DELETE /api/projects/{project_id}/links/{kind}/{item_id}": {
       "handler": "projects.unlink_project_item",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PUT /api/projects/{project_id}/milestones/{todo_id}": {
+      "handler": "projects.set_project_milestone",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/projects/{project_id}/notes": {
+      "handler": "projects.list_project_notes",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/projects/{project_id}/notes": {
+      "handler": "projects.add_project_note",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/notes/{note_id}": {
+      "handler": "projects.delete_project_note",
       "allowed": [
         "admin",
         "president",

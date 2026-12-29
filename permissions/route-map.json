@@ -6595,6 +6595,9 @@
       ],
       "features": [
         "business_partners (lesen)"
+      ],
+      "branches": [
+        "finances.read"
       ]
     },
     "POST /api/partners": {
@@ -6604,6 +6607,16 @@
       ],
       "features": [
         "business_partners"
+      ]
+    },
+    "POST /api/partners/similar": {
+      "handler": "business_partners.similar_business_partners",
+      "requires": [
+        "partners.manage",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
       ]
     },
     "DELETE /api/partners/{partner_id}": {
@@ -6678,6 +6691,19 @@
       ],
       "features": [
         "business_partners"
+      ]
+    },
+    "GET /api/partners/{partner_id}/summary": {
+      "handler": "business_partners.get_business_partner_summary",
+      "requires": [
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ],
+      "branches": [
+        "finances.read",
+        "projects.read"
       ]
     },
     "GET /api/people-block-options": {
@@ -7044,6 +7070,42 @@
     },
     "DELETE /api/projects/{project_id}/links/{kind}/{item_id}": {
       "handler": "projects.unlink_project_item",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "PUT /api/projects/{project_id}/milestones/{todo_id}": {
+      "handler": "projects.set_project_milestone",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "GET /api/projects/{project_id}/notes": {
+      "handler": "projects.list_project_notes",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ]
+    },
+    "POST /api/projects/{project_id}/notes": {
+      "handler": "projects.add_project_note",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/notes/{note_id}": {
+      "handler": "projects.delete_project_note",
       "requires": [
         "projects.read"
       ],
