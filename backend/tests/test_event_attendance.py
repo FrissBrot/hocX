@@ -609,3 +609,23 @@ def test_reschedule_does_not_notify_people_no_longer_invited(db):
     moved = db.scalars(select(Notification).where(Notification.kind == "event.rescheduled", Notification.recipient_id == anna.id)).all()
     assert moved == []
     assert svc.own_row(db, event, anna.id).rsvp == "accepted"
+
+
+def test_my_upcoming_finds_invitations_behind_many_other_events(db):
+    """«Meine Termine»: das Limit von 200 Terminen gilt vor dem Einladungsfilter - bei vielen früheren
+    Terminen mit Anmeldung anderer Kreise fehlten spätere Einladungen der Person ganz."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    other = Circle(tenant_id=tenant.id, name="Andere Gruppe")
+    db.add(other)
+    db.flush()
+    db.add(CircleMember(tenant_id=tenant.id, circle_id=other.id, kind="user", user_id=beat.id))
+    for index in range(210):
+        filler = make_event(db, tenant.id, f"Training {index}", event_date=date.today() + timedelta(days=1), event_category_id=2)
+        filler.attendance_enabled = True
+        filler.invitation_circle_id = other.id
+    event.event_date = date.today() + timedelta(days=5)  # Annas Termin liegt hinter allen anderen
+    db.flush()
+
+    found = svc.my_upcoming(db, _user(anna, "reader"), today=date.today())
+
+    assert [item.id for item, _ in found] == [event.id]
