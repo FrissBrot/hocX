@@ -366,3 +366,23 @@ def submission_infos(db: Session, rows) -> dict[int, tuple[str, str]]:
             result[row.id] = (row.title or "", _SUBMISSION_KIND.get(row.source_type, "Abgabe"))
     return result
 
+
+
+def takeover_infos(db: Session, principal: ToolContext, rows) -> dict[int, tuple[str, date]]:
+    """«Übernommen aus Termin …» (1.20, Todo-Übernahme): Titel und Datum des früheren Termins je Pendenz, nur
+    wenn diese Verbindung den Termin zeigt (dieselbe Regel wie events_list: Freigabe, Zeitraum, Tags, Stufe)."""
+    from app.claude_access.sources import events as event_source
+    from app.models import Event
+
+    ids = {row.ProtocolTodo.takeover_source_event_id for row in rows if getattr(row.ProtocolTodo, "takeover_source_event_id", None)}
+    statement = event_source._query(principal) if ids else None
+    if statement is None:
+        return {}
+    shown = {
+        row.id: (row.title, row.event_date)
+        for row in db.execute(statement.with_only_columns(Event.id, Event.title, Event.event_date).where(Event.id.in_(sorted(ids))))
+    }
+    return {
+        row.ProtocolTodo.id: shown[row.ProtocolTodo.takeover_source_event_id]
+        for row in rows if getattr(row.ProtocolTodo, "takeover_source_event_id", None) in shown
+    }

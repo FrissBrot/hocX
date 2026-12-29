@@ -1640,6 +1640,27 @@
         "writer"
       ]
     },
+    "POST /api/events/{event_id}/todo-takeover": {
+      "handler": "todo_takeover.takeover_apply",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/events/{event_id}/todo-takeover/candidates": {
+      "handler": "todo_takeover.takeover_candidates",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/events/{event_id}/todo-takeover/proposal": {
+      "handler": "todo_takeover.takeover_proposal",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "allowed": [

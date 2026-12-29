@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1411 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 990
+- Routen gesamt: 1414 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 993
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 56
@@ -526,6 +526,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/events/{event_id}/origin` | meetings.read |
 | `DELETE /api/events/{event_id}/publication` | meetings.edit |
 | `POST /api/events/{event_id}/publication` | meetings.edit, sharing.public |
+| `POST /api/events/{event_id}/todo-takeover` | meetings.edit, meetings.read |
+| `GET /api/events/{event_id}/todo-takeover/candidates` | meetings.edit, meetings.read |
+| `GET /api/events/{event_id}/todo-takeover/proposal` | meetings.edit, meetings.read |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
 | `GET /api/files/album-pending-releases` | photos.read |
 | `GET /api/files/album-share-requests` | photos.read |

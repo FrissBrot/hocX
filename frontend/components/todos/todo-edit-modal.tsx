@@ -345,6 +345,8 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
             <span className="todo-edit-source-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 3h8l4 4v14H6zM14 3v5h4" /></svg></span>
             <span><strong>{todo.protocol_number}{todo.protocol_title ? ` · ${todo.protocol_title}` : ''}</strong>{todo.block_title && <small>{t("agendaItemNamed", { title: todo.block_title })}</small>}</span><span className="todo-edit-source-arrow" aria-hidden="true">↗</span>
           </a> : todo.reference_link && /^https?:\/\//i.test(todo.reference_link) ? <a className="todo-edit-source" href={todo.reference_link} target="_blank" rel="noreferrer">{t("submissionBoxLink")} <span aria-hidden="true">↗</span></a> : <span className="muted">{todo.submission_assignment_id ? t("submissionBoxLink") : t("manuallyCreated")}</span>} {/* i18n-ok: JS-Ausdruck, kein UI-Text */}
+          {/* 1.20: aus einem früheren Termin übernommen (Titel nur bei Sicht auf den Termin) */}
+          {todo.taken_over_from ? <TakenOverFrom origin={todo.taken_over_from} /> : null}
           {/* Protokoll-Pendenz, die eine Abgabe führt: Abgabe-Link zusätzlich zum Protokoll */}
           {!todo.task_package_name && todo.protocol_id && todo.submission_assignment_id && todo.reference_link && /^https?:\/\//i.test(todo.reference_link) && <a className="todo-edit-source" href={todo.reference_link} target="_blank" rel="noreferrer">{t("submissionBoxLink")} <span aria-hidden="true">↗</span></a>}
         </div>
@@ -393,4 +395,17 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
         {canMarkDone && <button type="button" className="button-primary" disabled={busy || uploading} onClick={markDone}>{tOwn("markDone")}</button>}</div>
     </footer>
   </Modal>;
+}
+
+
+/** «Übernommen aus ‹Termin› (Datum)» - Pendenz aus einem früheren Termin übernommen (1.20). */
+function TakenOverFrom({ origin }: { origin: NonNullable<TodoListItem["taken_over_from"]> }) {
+  const t = useTranslations("todoTakeover");
+  return (
+    <span className="muted">
+      {origin.visible && origin.title
+        ? t("takenOverFrom", { title: origin.title, date: origin.event_date ? formatDate(origin.event_date) : "" })
+        : t("takenOverFromHidden")}
+    </span>
+  );
 }

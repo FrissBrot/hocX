@@ -3125,6 +3125,8 @@ export type TodoListItem = ProtocolTodo & {
   submission_title?: string | null;
   /** 1.18: Termin dieser Pendenz (Gruppenkopf der Liste); nur über todoLinkedEvent lesen. */
   linked_event?: TodoLinkedEvent | null;
+  /** 1.20: aus einem früheren Termin übernommen (Titel nur bei Sicht auf den Termin) */
+  taken_over_from?: TodoLinkedEvent | null;
 };
 
 /** Termin einer Pendenz (backend services/todo_event_link.py). Titel/Datum nur, wenn sichtbar. */
