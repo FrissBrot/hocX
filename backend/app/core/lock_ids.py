@@ -297,6 +297,8 @@ RESERVED_LOCK_IDS: dict[str, int] = {
     "geo_import_apply": 202600063,  # SQL-Funktion hocx_geo_import_apply (Migration 0260)
     "cashflow_sync": 202600040,  # services/cashflow_service.py::SYNC_LOCK_ID
     "live_pair_check_report": 202600670,  # services/live_pair_check.py::REPORT_LOCK_ID (media-worker, 1.12)
+    # Letzter aktiver Owner der Plattform-Admins (1.20, Migration 3060, Trigger hocx_platform_admin_last_owner)
+    "platform_admin_last_owner": 202603060,
 }
 
 # Kopien in Diensten mit eigenem Build-Kontext (Datei -> {Konstante: Wert}); scripts/check-lock-ids.py

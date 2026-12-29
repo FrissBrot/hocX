@@ -1,4 +1,5 @@
 import tempfile
+from types import SimpleNamespace
 from dataclasses import dataclass
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -7,6 +8,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
+from app.core import platform_authz
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -251,10 +253,36 @@ def list_error_logs(
     # Lesezugriff auf mandantenübergreifende Fehlerdaten nachvollziehbar machen (PRIV-013).
     audit.log(db, action="admin.error_logs_viewed", actor_email=current_admin.email, tenant_id=internal_tenant_id,
               details={"offset": offset, "search": bool(q and q.strip())})
-    return error_log_service.list_errors(
+    page = error_log_service.list_errors(
         db, tenant_id=internal_tenant_id, error_type=error_type, source=source, date_from=date_from, date_to=date_to, q=q,
         limit=min(limit, 200), offset=offset,
     )
+    return _redact_error_page(page) if not current_admin.can("tenants.read") else page
+
+
+def _masked_file_name(name: str | None) -> str:
+    """Dateiname ohne Inhalt (kann Personennamen tragen): nur die Endung bleibt."""
+    suffix = Path(name or "").suffix[:12]
+    return f"…{suffix}" if suffix else "…"
+
+
+def _redact_error_page(page):
+    """Technische Sicht ohne Zugriff auf Organisationen (RBAC Phase 1, REDACTED_WITHOUT_TENANT_ACCESS):
+    kein Organisationsname, E-Mail nur maskiert. Meldung und Pfad sind bereits redigiert gespeichert."""
+    from app.services.admin_overview_service import mask_email
+
+    return page.model_copy(update={"items": [
+        item.model_copy(update={"tenant_name": None, "actor_email": mask_email(item.actor_email)}) for item in page.items
+    ]})
+
+
+def _redact_upload_overview(overview):
+    files = overview.files.model_copy(update={"items": [
+        item.model_copy(update={"tenant_name": "…", "original_name": _masked_file_name(item.original_name)}) for item in overview.files.items
+    ]})
+    quarantine = [entry.model_copy(update={"tenant_name": None, "file_name": _masked_file_name(entry.file_name)})
+                  for entry in overview.abgabebox_quarantine]
+    return overview.model_copy(update={"files": files, "abgabebox_quarantine": quarantine})
 
 
 @router.get("/error-logs/summary", response_model=SystemErrorLogSummary)
@@ -827,7 +855,7 @@ def get_upload_pipeline_status(
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     internal_tenant_id = _resolve_tenant_id(db, tenant_id) if tenant_id is not None else None
-    return upload_pipeline_status_service.get_overview(
+    overview = upload_pipeline_status_service.get_overview(
         db,
         tenant_id=internal_tenant_id,
         source=source,
@@ -835,6 +863,7 @@ def get_upload_pipeline_status(
         limit=min(limit, 200),
         offset=offset,
     )
+    return _redact_upload_overview(overview) if not current_admin.can("tenants.read") else overview
 
 
 @router.post("/tenants", response_model=AdminTenantRead, status_code=201)
@@ -2079,25 +2108,30 @@ def create_admin(
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
     try:
-        result = admin_account_service.create_admin(db, payload)
+        result = admin_account_service.create_admin(db, payload, actor_email=current_admin.email, actor_admin_id=current_admin.admin_id)
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Admin account could not be created (email already in use?)") from exc
     audit.log(
         db, action="admin.admin_created", actor_email=current_admin.email,
         entity_type="platform_admin", entity_id=public_id_service.resolve_internal_id(db, PlatformAdmin, result.id),
-        details={"email": payload.email, "role": result.role},
+        details={"email": payload.email, "role": result.role, "roles": result.roles},
     )
-    admin_action_alert.alert(db, "admin_created", actor=current_admin, target_admin=payload.display_name, role=payload.role)
+    admin_action_alert.alert(db, "admin_created", actor=current_admin, target_admin=payload.display_name, role=_role_label(result.roles))
     return result
+
+
+def _role_label(roles) -> str:
+    """Rollen-Code(s) für Audit und Alarm (Phase 1: genau eine Rolle)."""
+    return ",".join(roles) if roles else "-"
 
 
 def _admin_update_details(previous, admin: PlatformAdminRead, *, password_changed: bool, is_active: bool | None) -> dict:
     """Audit-Detail einer Admin-Änderung mit Vorher/Nachher von Rolle und Status (RBAC Phase 1, Befund B-6):
     «wer hatte wann welche Rolle» bleibt aus dem Audit-Log beantwortbar. Keine Passwörter, keine E-Mail."""
     details: dict = {"password_changed": password_changed, "is_active": is_active}
-    if previous is not None and previous.role != admin.role:
-        details["role_from"], details["role_to"] = previous.role, admin.role
+    if previous is not None and list(previous.roles) != list(admin.roles):
+        details["role_from"], details["role_to"] = _role_label(previous.roles), _role_label(admin.roles)
     if previous is not None and previous.is_active != admin.is_active:
         details["active_from"], details["active_to"] = previous.is_active, admin.is_active
     return details
@@ -2113,7 +2147,10 @@ def update_admin(
     internal_admin_id = public_id_service.resolve_internal_id(db, PlatformAdmin, admin_id)
     if internal_admin_id is None:
         raise HTTPException(status_code=404, detail="Admin account not found")
-    previous = db.execute(select(PlatformAdmin.role, PlatformAdmin.is_active).where(PlatformAdmin.id == internal_admin_id)).first()
+    previous_row = db.execute(select(PlatformAdmin.is_active).where(PlatformAdmin.id == internal_admin_id)).first()
+    previous = (
+        SimpleNamespace(is_active=previous_row.is_active, roles=platform_authz.load_roles(db, internal_admin_id)) if previous_row else None
+    )
     admin = admin_account_service.update_admin(db, internal_admin_id, payload, current_admin_id=current_admin.admin_id)
     if admin is None:
         raise HTTPException(status_code=404, detail="Admin account not found")
@@ -2123,8 +2160,8 @@ def update_admin(
         details=_admin_update_details(previous, admin, password_changed=bool(payload.password), is_active=payload.is_active),
     )
     # Admin-Alarm je geänderter sensibler Angabe (Anzeigename allein meldet nichts)
-    if previous is not None and admin.role != previous.role:
-        admin_action_alert.alert(db, "admin_role_changed", actor=current_admin, target_admin=admin.display_name, role=admin.role)
+    if previous is not None and list(admin.roles) != list(previous.roles):
+        admin_action_alert.alert(db, "admin_role_changed", actor=current_admin, target_admin=admin.display_name, role=_role_label(admin.roles))
     if previous is not None and admin.is_active != previous.is_active:
         admin_action_alert.alert(db, "admin_status_changed", actor=current_admin, target_admin=admin.display_name, active=admin.is_active)
     if payload.password:

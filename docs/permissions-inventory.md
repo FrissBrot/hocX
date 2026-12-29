@@ -41,13 +41,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 | Route | Handler | Prüfung |
 |---|---|---|
-| `GET /api/admin/assistant/export.csv` | admin_assistant.export_assistant_csv | Plattform-Admin (O) |
-| `POST /api/admin/auth-security/export` | admin_auth_security.export_security_data | Plattform-Admin (W), Step-up security-export |
-| `GET /api/admin/cashflow/export` | admin_cashflow.cashflow_export | Plattform-Admin (O) |
-| `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (O) |
-| `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (O) |
-| `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (W), Step-up tenant-export |
-| `GET /api/admin/tenants/{tenant_id}/finance-archives/{archive_id}/download` | admin.download_finance_archive | Plattform-Admin (W) |
+| `GET /api/admin/assistant/export.csv` | admin_assistant.export_assistant_csv | Plattform-Admin (analytics.tenant.read: owner) |
+| `POST /api/admin/auth-security/export` | admin_auth_security.export_security_data | Plattform-Admin (security.export: owner), Step-up security-export |
+| `GET /api/admin/cashflow/export` | admin_cashflow.cashflow_export | Plattform-Admin (finance.billing.export: owner, billing) |
+| `GET /api/admin/storage/migrations/{migration_id}/report` | admin_storage.download_report | Plattform-Admin (storage.reports.read: owner) |
+| `GET /api/admin/tenant-list/export` | admin.export_tenant_list | Plattform-Admin (tenants.list.export: owner, billing) |
+| `POST /api/admin/tenants/{tenant_id}/export` | admin.export_tenant | Plattform-Admin (tenants.export: owner), Step-up tenant-export |
+| `GET /api/admin/tenants/{tenant_id}/finance-archives/{archive_id}/download` | admin.download_finance_archive | Plattform-Admin (tenants.export: owner) |
 | `POST /api/assistant/ask/stream` | assistant.ask_assistant_stream | assistant.use |
 | `ANY /api/caldav` | caldav.caldav_root | meetings.read |
 | `ANY /api/caldav/{path:path}` | caldav.caldav_endpoint | meetings.read |

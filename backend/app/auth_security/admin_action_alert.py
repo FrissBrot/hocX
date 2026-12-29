@@ -182,7 +182,9 @@ def tenant_ref(db: Session, tenant_id: int | None) -> TenantRef | None:
 
 def recipients(db: Session, *, actor_admin_id: int | None) -> list[PlatformAdmin]:
     """Alle aktiven Owner ausser dem Akteur (CLI: alle aktiven Owner)."""
-    query = select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), PlatformAdmin.role == "owner")  # rbac-ok: Plattform-Admin-Rolle, kein Mandanten-Rollencode
+    from app.core import platform_authz
+
+    query = select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), platform_authz.owner_condition())
     if actor_admin_id is not None:
         query = query.where(PlatformAdmin.id != actor_admin_id)
     return list(db.scalars(query.order_by(PlatformAdmin.id)))

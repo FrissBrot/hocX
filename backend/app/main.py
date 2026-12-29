@@ -2,7 +2,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,7 +27,7 @@ from app.documents.locking import RowGoneError
 from app.core import admin_gate as admin_gate_module
 from app.core import db_role_guard
 from app.core.admin_gate import AdminGateMiddleware, log_gate_configuration
-from app.core.admin_security import parse_admin_session_token
+from app.core.admin_security import parse_admin_session_token, require_platform_route_permission
 from app.core.audit_context import AuditContextMiddleware
 from app.core.db_admission import (
     PRIORITY_LOW,
@@ -600,14 +600,17 @@ def health() -> dict[str, str]:
     return {"status": "ok", "service": settings.app_name}
 
 
+# Plattform-Admin (RBAC Phase 1, 1.20): jede Route unter /api/admin prüft vor allem anderen das Recht
+# der Route aus core/platform_admin_catalog.py (Anmeldung admin_auth ausgenommen).
+_PLATFORM_ADMIN_GUARD = [Depends(require_platform_route_permission)]
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(admin_auth.router, prefix="/api/admin/auth", tags=["admin-auth"])
-app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_identity_verification.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_nonprofit.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_document_templates.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_identity_verification.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_nonprofit.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_document_templates.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
 # Datei-Importe aller Mandanten (nur Zähler) und Notfall-Abbruch
-app.include_router(admin_cloud_import.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_cloud_import.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
 app.include_router(tenants.router, prefix="/api", tags=["tenants"])
 app.include_router(organization_details.router, prefix="/api", tags=["tenants"])
 # Vor users: /api/users/me/dashboard
@@ -630,12 +633,12 @@ app.include_router(nonprofit.router, prefix="/api", tags=["nonprofit"])
 app.include_router(privacy_settings.router, prefix="/api", tags=["privacy"])
 app.include_router(media_settings.router, prefix="/api", tags=["media"])
 app.include_router(dpa.router, prefix="/api", tags=["privacy"])
-app.include_router(admin_dpa.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_subprocessors.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_privacy_breaches.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_claude_access.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_assistant.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_package_requests.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_dpa.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_subprocessors.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_privacy_breaches.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_claude_access.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_assistant.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_package_requests.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
 # Claude-Zugriff (1.8): nur Einstellungen, Verbindungen und Zustimmung - OAuth/MCP im eigenen Container
 app.include_router(claude_access.router, prefix="/api", tags=["claude-access"])
 app.include_router(assistant.router, prefix="/api", tags=["assistant"])
@@ -734,14 +737,14 @@ app.include_router(system_status.router, prefix="/api", tags=["system-status"])
 app.include_router(submission_assignments.router, prefix="/api", tags=["submission-assignments"])
 app.include_router(collaboration_ws.router, tags=["collaboration"])
 app.include_router(maintenance_public.router, prefix="/api", tags=["maintenance"])
-app.include_router(admin_storage.router, prefix="/api/admin", tags=["admin-storage"])
-app.include_router(admin_maintenance.router, prefix="/api/admin", tags=["admin-maintenance"])
-app.include_router(admin_backups.router, prefix="/api/admin", tags=["admin-backups"])
-app.include_router(admin_cashflow.router, prefix="/api/admin", tags=["admin-cashflow"])
+app.include_router(admin_storage.router, prefix="/api/admin", tags=["admin-storage"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_maintenance.router, prefix="/api/admin", tags=["admin-maintenance"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_backups.router, prefix="/api/admin", tags=["admin-backups"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_cashflow.router, prefix="/api/admin", tags=["admin-cashflow"], dependencies=_PLATFORM_ADMIN_GUARD)
 # Handaktionen 1.10 (Sammelaktionen, Notizen, Fehlergruppen, Job ausführen, Domains prüfen)
-app.include_router(admin_actions.router, prefix="/api/admin", tags=["admin-actions"])
-app.include_router(admin_auth_security.router, prefix="/api/admin", tags=["admin-auth-security"])
-app.include_router(admin_analytics.router, prefix="/api/admin", tags=["admin-analytics"])
-app.include_router(admin_overview.router, prefix="/api/admin", tags=["admin-overview"])
-app.include_router(admin_console.router, prefix="/api/admin", tags=["admin-console"])
+app.include_router(admin_actions.router, prefix="/api/admin", tags=["admin-actions"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_auth_security.router, prefix="/api/admin", tags=["admin-auth-security"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_analytics.router, prefix="/api/admin", tags=["admin-analytics"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_overview.router, prefix="/api/admin", tags=["admin-overview"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_console.router, prefix="/api/admin", tags=["admin-console"], dependencies=_PLATFORM_ADMIN_GUARD)
 app.include_router(auth_security.router, prefix="/api", tags=["auth-security"])

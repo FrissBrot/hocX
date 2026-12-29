@@ -14,7 +14,7 @@ from app.schemas.admin import PlatformAdminCreate
 
 def test_new_admins_default_to_read_only():
     payload = PlatformAdminCreate(email="neu@example.com", display_name="Neu", password="x" * 16)
-    assert payload.role == "support"
+    assert payload.role == "readonly"  # seit RB1 der Rollen-Code (Entscheid R8)
 
 
 @pytest.mark.parametrize("role", ["Owner", "owner ", "admin", ""])
@@ -34,12 +34,12 @@ def test_known_roles_pass_and_constraint_is_validated(db):
 
 class _Row:
     def __init__(self, role, is_active):
-        self.role, self.is_active = role, is_active
+        self.roles, self.is_active = (role,), is_active
 
 
 def test_role_change_is_audited_with_before_and_after():
-    details = _admin_update_details(_Row("support", True), _Row("owner", True), password_changed=False, is_active=None)
-    assert details == {"password_changed": False, "is_active": None, "role_from": "support", "role_to": "owner"}
+    details = _admin_update_details(_Row("readonly", True), _Row("owner", True), password_changed=False, is_active=None)
+    assert details == {"password_changed": False, "is_active": None, "role_from": "readonly", "role_to": "owner"}
     details = _admin_update_details(_Row("owner", True), _Row("owner", False), password_changed=True, is_active=False)
     assert details == {"password_changed": True, "is_active": False, "active_from": True, "active_to": False}
     assert _admin_update_details(None, _Row("owner", True), password_changed=False, is_active=None) == {"password_changed": False, "is_active": None}

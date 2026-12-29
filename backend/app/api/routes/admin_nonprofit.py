@@ -117,8 +117,9 @@ def _email(db: Session, model: type, row_id: int | None) -> str | None:
     return getattr(row, "email", None) if row is not None else None
 
 
-def _is_owner(admin: CurrentAdmin) -> bool:
-    return admin.role == "owner"  # rbac-ok: Plattform-Admin-Rolle (owner/support), kein Mandanten-Rollencode
+def _sees_people(admin: CurrentAdmin) -> bool:
+    """Personendaten eines fremden Mandanten (Kontakt, E-Mail) nur mit ``users.read``."""
+    return admin.can("users.read")
 
 
 def _application_read(db: Session, row: NonprofitApplication, tenant: Tenant, *, owner: bool) -> AdminNonprofitApplicationRead:
@@ -214,7 +215,7 @@ def list_nonprofit_applications(
     db: Session = Depends(get_db),
     admin: CurrentAdmin = Depends(get_current_admin),
 ):
-    owner = _is_owner(admin)
+    owner = _sees_people(admin)
     query = select(NonprofitApplication, Tenant).join(Tenant, Tenant.id == NonprofitApplication.tenant_id)
     if status != "all":
         query = query.where(NonprofitApplication.status == status)
@@ -253,7 +254,7 @@ def count_nonprofit_applications(db: Session = Depends(get_db), _: CurrentAdmin 
 
 @router.get("/tenants/{tenant_id}/nonprofit", response_model=AdminTenantNonprofitRead)
 def get_tenant_nonprofit(tenant_id: uuid.UUID, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(get_current_admin)):
-    return _tenant_read(db, _tenant_or_404(db, tenant_id), owner=_is_owner(admin))
+    return _tenant_read(db, _tenant_or_404(db, tenant_id), owner=_sees_people(admin))
 
 
 def _decide(db: Session, tenant_id: uuid.UUID, action) -> AdminTenantNonprofitRead:
@@ -264,7 +265,7 @@ def _decide(db: Session, tenant_id: uuid.UUID, action) -> AdminTenantNonprofitRe
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from None
     db.commit()
-    return _tenant_read(db, tenant, owner=True)  # Entscheidungen nur mit require_admin_write (owner)
+    return _tenant_read(db, tenant, owner=True)  # Entscheiden (tenants.verification.manage) setzt users.read voraus (test_platform_authz)
 
 
 @router.post("/tenants/{tenant_id}/nonprofit/approve", dependencies=[Depends(require_step_up("tenant-verification"))], response_model=AdminTenantNonprofitRead)
@@ -306,7 +307,7 @@ class AdminNonprofitFollowupRead(BaseModel):
 
 @router.get("/nonprofit-followup", response_model=AdminNonprofitFollowupRead)
 def list_nonprofit_followup(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(get_current_admin)):
-    owner = _is_owner(admin)
+    owner = _sees_people(admin)
     confirmations = db.execute(
         select(NonprofitConfirmation, Tenant)
         .join(Tenant, Tenant.id == NonprofitConfirmation.tenant_id)
@@ -344,4 +345,4 @@ def acknowledge_nonprofit_confirmation(
 
     invalidate_nav_counts()
     tenant = db.get(Tenant, row.tenant_id)
-    return _confirmation_read(db, row, tenant, owner=True)
+    return _confirmation_read(db, row, tenant, owner=True)  # wie _decide: Entscheiden setzt users.read voraus

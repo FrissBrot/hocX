@@ -65,8 +65,9 @@ def _email(db: Session, model: type, row_id: int | None) -> str | None:
     return getattr(row, "email", None) if row is not None else None
 
 
-def _is_owner(admin: CurrentAdmin) -> bool:
-    return admin.role == "owner"  # rbac-ok: Plattform-Admin-Rolle (owner/support), kein Mandanten-Rollencode
+def _sees_people(admin: CurrentAdmin) -> bool:
+    """Personendaten eines fremden Mandanten (E-Mail der antragstellenden Person) nur mit ``users.read``."""
+    return admin.can("users.read")
 
 
 def _request_read(db: Session, row: IdentityVerificationRequest, tenant: Tenant, *, owner: bool) -> AdminVerificationRequestRead:
@@ -120,7 +121,7 @@ def list_identity_verification_requests(
     db: Session = Depends(get_db),
     _: CurrentAdmin = Depends(get_current_admin),
 ):
-    owner = _is_owner(_)
+    owner = _sees_people(_)
     query = select(IdentityVerificationRequest, Tenant).join(Tenant, Tenant.id == IdentityVerificationRequest.tenant_id)
     if status != "all":
         query = query.where(IdentityVerificationRequest.status == status)
@@ -153,7 +154,7 @@ def count_identity_verification_requests(
 
 @router.get("/tenants/{tenant_id}/identity-verification", response_model=AdminTenantVerificationRead)
 def get_tenant_identity_verification(tenant_id: uuid.UUID, db: Session = Depends(get_db), _: CurrentAdmin = Depends(get_current_admin)):
-    return _tenant_read(db, _tenant_or_404(db, tenant_id), owner=_is_owner(_))
+    return _tenant_read(db, _tenant_or_404(db, tenant_id), owner=_sees_people(_))
 
 
 def _decide(db: Session, tenant_id: uuid.UUID, action) -> AdminTenantVerificationRead:
@@ -164,7 +165,7 @@ def _decide(db: Session, tenant_id: uuid.UUID, action) -> AdminTenantVerificatio
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from None
     db.commit()
-    return _tenant_read(db, tenant, owner=True)  # Entscheidungen nur mit require_admin_write (owner)
+    return _tenant_read(db, tenant, owner=True)  # Entscheiden (tenants.verification.manage) setzt users.read voraus (test_platform_authz)
 
 
 @router.post("/tenants/{tenant_id}/identity-verification/approve", dependencies=[Depends(require_step_up("tenant-verification"))], response_model=AdminTenantVerificationRead)

@@ -2,9 +2,9 @@
 
 Grundsätze:
 - Nur Aggregate. Kein Endpunkt hier liefert Mandantenbenutzer-Daten ausser der Suche (Gruppe
-  ``users``, nur owner, E-Mail maskiert).
-- Felder aus Quellen, die heute nur ``owner`` lesen darf (Systemstatus, Fehlerprotokoll, Audit-Log,
-  Jobs, Anmeldeereignisse), sind für ``support`` ``None``.
+  ``users``, nur mit ``users.read``, E-Mail maskiert).
+- Felder aus Quellen, für die ein Admin kein Recht hat (Systemstatus, Fehlerprotokoll, Audit-Log,
+  Jobs, Anmeldeereignisse), sind ``None`` (``OverviewAccess``, RBAC Phase 1).
 - Redis-Cache je Rolle (60 s), teure Kennzahlen (aktive Benutzer 30 T) 15 min. Redis weg: es wird
   direkt gerechnet (Cache ist reine Entlastung).
 """
@@ -12,6 +12,7 @@ Grundsätze:
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 import logging
 import re
 from datetime import UTC, date, datetime, timedelta
@@ -28,6 +29,8 @@ _logger = logging.getLogger(__name__)
 
 OVERVIEW_TTL_SECONDS = 60
 NAV_COUNTS_TTL_SECONDS = 60
+# Zähler je Rechte-Sicht (OverviewAccess.key), v7 seit RBAC Phase 1
+NAV_COUNTS_PREFIX = "admin-nav-counts:v7:"
 ACTIVE_USERS_TTL_SECONDS = 15 * 60
 STORAGE_WARN_RATIO = 0.85
 FEED_LIMIT = 20
@@ -148,7 +151,51 @@ def _storage_hot_tenants(db: Session) -> int:
     return hot
 
 
-def _todos(db: Session, *, owner: bool, jobs_problem: int | None, backup_overall: str | None, today: date) -> list[dict]:
+@dataclass(frozen=True)
+class OverviewAccess:
+    """Welche Quellen ein Admin in Übersicht, Zählern und Suche sieht (RBAC Phase 1: aus seinen Rechten
+    statt «owner»). Felder ohne Recht bleiben ``None`` bzw. die Gruppe fehlt."""
+
+    status: bool = False      # operations.status.read: Systemstatus, Betriebsprobleme, Prüfungen
+    errors: bool = False      # operations.errors.read
+    jobs: bool = False        # operations.jobs.read
+    backups: bool = False     # backups.manage: Backup-Lage als Aufgabe
+    security: bool = False    # security.events.read: Anmeldefehler
+    incidents: bool = False   # security.incidents.read
+    audit: bool = False       # security.audit.read: Aktivitäten, Audit-Suche
+    users: bool = False       # users.read: Personen in der Suche
+    assistant: bool = False   # platform.settings.read: Abgleich mit dem KI-Anbieter
+    finance: bool = False     # finance.billing.read: Umsatz (MRR), überfällige Forderungen
+    domains: bool = False     # tenants.domains.read: Domains (Aufgabe, Suche)
+    owner: bool = False       # platform.admins.manage (Feld «role» der Übersicht, bis 1.19 owner/support)
+
+    @classmethod
+    def from_permissions(cls, permissions) -> "OverviewAccess":
+        has = set(permissions).__contains__
+        return cls(
+            status=has("operations.status.read"), errors=has("operations.errors.read"), jobs=has("operations.jobs.read"),
+            backups=has("backups.manage"), security=has("security.events.read"), incidents=has("security.incidents.read"),
+            audit=has("security.audit.read"), users=has("users.read"), assistant=has("platform.settings.read"),
+            finance=has("finance.billing.read"), domains=has("tenants.domains.read"),
+            owner=has("platform.admins.manage"),
+        )
+
+    @classmethod
+    def legacy(cls, owner: bool) -> "OverviewAccess":
+        """owner = alles; sonst wie die Rolle «Nur lesen» (bis 1.19 «support»)."""
+        from app.core.platform_admin_catalog import READONLY, ROLES
+
+        return cls(**{name: True for name in cls.__dataclass_fields__}) if owner else cls.from_permissions(ROLES[READONLY])
+
+    def key(self) -> str:
+        return "".join("1" if getattr(self, name) else "0" for name in self.__dataclass_fields__)
+
+
+def _access(access: OverviewAccess | None, owner: bool | None) -> OverviewAccess:
+    return access if access is not None else OverviewAccess.legacy(bool(owner))
+
+
+def _todos(db: Session, *, access: OverviewAccess, jobs_problem: int | None, backup_overall: str | None, today: date) -> list[dict]:
     from app.services.cashflow_service import PAYMENT_TERM_DAYS
 
     todos: list[dict] = []
@@ -172,15 +219,18 @@ def _todos(db: Session, *, owner: bool, jobs_problem: int | None, backup_overall
         "/admin/plans",
         "info",
     )
-    add(
-        "overdueCharges",
-        _scalar(db, "SELECT count(*) FROM tenant_charge WHERE status = 'open' AND period_start < :limit", {"limit": today - timedelta(days=PAYMENT_TERM_DAYS)}),
-        "/admin/cashflow",
-    )
-    add("unhealthyDomains", _scalar(db, "SELECT count(*) FROM tenant_domain WHERE status = 'verified' AND NOT is_healthy"), "/admin/domains")
+    if access.finance:
+        add(
+            "overdueCharges",
+            _scalar(db, "SELECT count(*) FROM tenant_charge WHERE status = 'open' AND period_start < :limit", {"limit": today - timedelta(days=PAYMENT_TERM_DAYS)}),
+            "/admin/cashflow",
+        )
+    if access.domains:
+        add("unhealthyDomains", _scalar(db, "SELECT count(*) FROM tenant_domain WHERE status = 'verified' AND NOT is_healthy"), "/admin/domains")
     add("storageHot", _storage_hot_tenants(db), "/admin/tenants?storage_min_ratio=0.85&sort=storage&dir=desc")
-    if owner:
+    if access.jobs:
         add("jobs", jobs_problem, "/admin/jobs", "critical" if jobs_problem and jobs_problem > 2 else "warning")
+    if access.backups:
         if backup_overall in ("warning", "critical"):
             todos.append({"key": "backups", "count": 1, "href": "/admin/backups", "severity": backup_overall, "params": {}})
     return todos
@@ -244,7 +294,8 @@ def _mrr(db: Session, today: date) -> dict:
     }
 
 
-def build_overview(db: Session, *, owner: bool, now: datetime | None = None) -> dict:
+def build_overview(db: Session, *, access: OverviewAccess | None = None, owner: bool | None = None, now: datetime | None = None) -> dict:
+    access = _access(access, owner)
     now = now or datetime.now(UTC)
     from app.services.cashflow_service import today_local
 
@@ -257,21 +308,27 @@ def build_overview(db: Session, *, owner: bool, now: datetime | None = None) -> 
     feed = None
     jobs_problem = None
     backup_overall = None
-    if owner:
-        from app.services import backup_admin_service
+    if access.status:
+        status = _system_status(db, now)
+    if access.errors:
+        errors = _count_with_previous(db, "system_error_log", "created_at", "TRUE", 24)
+    if access.security:
+        login_failures = _count_with_previous(db, "auth_event", "ts", _LOGIN_FAILURE_SQL, 24)
+    if access.audit:
+        feed = _feed(db)
+    if access.jobs:
         from app.services.admin_job_status_service import AdminJobStatusService
 
-        status = _system_status(db, now)
-        errors = _count_with_previous(db, "system_error_log", "created_at", "TRUE", 24)
-        login_failures = _count_with_previous(db, "auth_event", "ts", _LOGIN_FAILURE_SQL, 24)
-        feed = _feed(db)
         jobs = AdminJobStatusService().get_overview(db, now=now)
         jobs_problem = sum(1 for job in jobs.items if job.state in ("failing", "overdue"))
+    if access.backups:
+        from app.services import backup_admin_service
+
         backup_overall = backup_admin_service.evaluate_all(db, now)
-    mrr = _mrr(db, today)
+    mrr = _mrr(db, today) if access.finance else None
     return {
         "generated_at": now,
-        "role": "owner" if owner else "support",
+        "role": "owner" if access.owner else "support",
         "status": status,
         "kpis": {
             "tenants": {"value": tenants_total, "new_30d": tenants_new},
@@ -280,13 +337,14 @@ def build_overview(db: Session, *, owner: bool, now: datetime | None = None) -> 
             "errors_24h": errors,
             "login_failures_24h": login_failures,
         },
-        "todos": _todos(db, owner=owner, jobs_problem=jobs_problem, backup_overall=backup_overall, today=today),
+        "todos": _todos(db, access=access, jobs_problem=jobs_problem, backup_overall=backup_overall, today=today),
         "feed": feed,
     }
 
 
-def overview(db: Session, *, owner: bool) -> dict:
-    return _cached(f"admin-overview:v1:{'owner' if owner else 'support'}", OVERVIEW_TTL_SECONDS, lambda: build_overview(db, owner=owner))
+def overview(db: Session, *, access: OverviewAccess | None = None, owner: bool | None = None) -> dict:
+    access = _access(access, owner)
+    return _cached(f"admin-overview:v2:{access.key()}", OVERVIEW_TTL_SECONDS, lambda: build_overview(db, access=access))
 
 
 def series(db: Session, *, kind: Literal["logins", "errors"], range_: str) -> dict:
@@ -349,7 +407,9 @@ def _backup_status(db: Session) -> str | None:
     return "running" if running is not None else None
 
 
-def nav_counts(db: Session, *, owner: bool) -> dict:
+def nav_counts(db: Session, *, access: OverviewAccess | None = None, owner: bool | None = None) -> dict:
+    access = _access(access, owner)
+
     def compute() -> dict:
         result: dict[str, int | None] = {
             "tenants": _scalar(db, "SELECT count(*) FROM tenant"),
@@ -375,28 +435,34 @@ def nav_counts(db: Session, *, owner: bool) -> dict:
             "error_groups_open": None,
             "backup_status": _backup_status(db),
         }
-        if owner:
+        if access.status:
             from app.services import system_alert_service, system_health_service
 
             now = datetime.now(UTC)
             problems = system_alert_service.current_problems(db, system_health_service.load_snapshot(), now=now)
+            result["operations_problems"] = sum(1 for problem in problems if problem.source != "auth")
+        if access.incidents:
             # 1.6: Vorfälle im Status «Neu» (noch niemand hat übernommen) statt nicht quittierter Warnungen
             from app.auth_security import incidents
 
             result["security_alerts"] = incidents.open_new_count(db)
-            result["operations_problems"] = sum(1 for problem in problems if problem.source != "auth")
+        if access.errors:
             result["error_groups_open"] = _scalar(db, "SELECT count(*) FROM system_error_group WHERE status = 'open'")
+        if access.assistant:
             result["assistant_checks"] = _scalar(db, "SELECT count(*) FROM assistant_check WHERE attention AND acknowledged_at IS NULL")
         return result
 
-    return _cached(f"admin-nav-counts:v6:{'owner' if owner else 'support'}", NAV_COUNTS_TTL_SECONDS, compute)
+    return _cached(f"{NAV_COUNTS_PREFIX}{access.key()}", NAV_COUNTS_TTL_SECONDS, compute)
 
 
 def invalidate_nav_counts() -> None:
     """Nach einer Änderung an einem Vorfall (bzw. einer Nonprofit-Meldung): Zähler sofort neu rechnen
     statt bis zu 60 s alt zeigen. Schlüssel wie in nav_counts (gleiche Version)."""
     try:
-        get_redis_sync().delete("admin-nav-counts:v6:owner", "admin-nav-counts:v6:support")
+        redis = get_redis_sync()
+        keys = list(redis.scan_iter(match=f"{NAV_COUNTS_PREFIX}*", count=100))
+        if keys:
+            redis.delete(*keys)
     except Exception:  # noqa: BLE001 - Cache ist optional
         _logger.warning("Admin-Übersicht: Zähler-Cache nicht löschbar", exc_info=True)
 
@@ -414,8 +480,9 @@ def mask_email(email: str | None) -> str | None:
 _JOB_OR_CHECK = re.compile(r"^[a-z0-9_.:-]+$")
 
 
-def search(db: Session, q: str, *, owner: bool) -> tuple[list[dict], bool]:
+def search(db: Session, q: str, *, access: OverviewAccess | None = None, owner: bool | None = None) -> tuple[list[dict], bool]:
     """Liefert (Gruppen, users_abgefragt). Höchstens SEARCH_GROUP_LIMIT Treffer pro Gruppe."""
+    access = _access(access, owner)
     term = q.strip()
     groups: list[dict] = []
     contains = contains_pattern(term)
@@ -431,7 +498,7 @@ def search(db: Session, q: str, *, owner: bool) -> tuple[list[dict], bool]:
         {"id": str(row.public_id), "label": row.name, "sublabel": row.plan_code, "href": f"/admin/tenants/{row.public_id}"} for row in tenants
     ]})
 
-    domains = db.execute(
+    domains = [] if not access.domains else db.execute(
         text(
             "SELECT d.public_id, d.domain, d.status, t.public_id AS tenant_public_id, t.name AS tenant_name "
             "FROM tenant_domain d JOIN tenant t ON t.id = d.tenant_id WHERE d.domain ILIKE :pattern ESCAPE :esc ORDER BY d.domain LIMIT :limit"
@@ -444,7 +511,7 @@ def search(db: Session, q: str, *, owner: bool) -> tuple[list[dict], bool]:
     ]})
 
     users_queried = False
-    if owner and len(term) >= 3:
+    if access.users and len(term) >= 3:
         users_queried = True
         users = db.execute(
             text(
@@ -467,14 +534,15 @@ def search(db: Session, q: str, *, owner: bool) -> tuple[list[dict], bool]:
             for row in users
         ]})
 
-    if owner:
-        lowered = term.lower()
-        if _JOB_OR_CHECK.match(lowered):
+    lowered = term.lower()
+    if (access.jobs or access.status or access.audit) and _JOB_OR_CHECK.match(lowered):
+        if access.jobs:
             job_names = sorted({definition.name for definition in JOB_DEFINITIONS})
             jobs = [name for name in job_names if name.startswith(lowered)] + [name for name in job_names if lowered in name and not name.startswith(lowered)]
             groups.append({"group": "jobs", "items": [
                 {"id": name, "label": name, "sublabel": None, "href": f"/admin/jobs?job={name}"} for name in jobs[:SEARCH_GROUP_LIMIT]
             ]})
+        if access.status:
             from app.services import system_health_service
 
             snapshot = system_health_service.load_snapshot()
@@ -483,6 +551,7 @@ def search(db: Session, q: str, *, owner: bool) -> tuple[list[dict], bool]:
             groups.append({"group": "checks", "items": [
                 {"id": key, "label": key, "sublabel": None, "href": f"/admin/system?check=check:{key}"} for key in checks[:SEARCH_GROUP_LIMIT]
             ]})
+        if access.audit:
             # Audit nur über Aktions-Code-Präfix (kein Freitext in Details) oder numerische ID.
             if lowered.isdigit():
                 audit_rows = db.execute(text("SELECT id, action, created_at FROM audit_log WHERE id = :id"), {"id": int(lowered)}).all()

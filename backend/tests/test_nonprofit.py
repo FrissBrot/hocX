@@ -13,7 +13,7 @@ from app.api.routes import admin as admin_routes
 from app.api.routes import admin_actions
 from app.api.routes import admin_nonprofit as np_admin
 from app.api.routes import nonprofit as np_routes
-from app.core.admin_security import CurrentAdmin, require_admin_write
+from app.core.admin_security import CurrentAdmin
 from app.models import NonprofitApplication, Plan, Tenant, TenantCharge
 from app.models.entities import PlatformAdmin
 from app.schemas.admin import AdminPlanWrite, AdminTenantCreate, AdminTenantSubscriptionUpdate
@@ -238,8 +238,10 @@ def test_rejection_of_unverified_tenant_does_not_verify(db, setup):
 
 def test_support_admin_cannot_decide(db, setup):
     support = CurrentAdmin(admin_id=1, admin_public_id=setup[3].admin_public_id, email="s@hocx.example", display_name="S", role="support")
+    from tests.platform_admin_support import check_route
+
     with pytest.raises(HTTPException) as exc:
-        require_admin_write(support)
+        check_route(support, "POST /api/admin/tenants/{tenant_id}/nonprofit/approve")
     assert exc.value.status_code == 403
     tenant, _, user, _ = setup
     np_routes.submit_nonprofit_application(_application(), db=db, user=user)
