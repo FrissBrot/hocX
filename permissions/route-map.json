@@ -7193,6 +7193,42 @@
         "projects"
       ]
     },
+    "PUT /api/projects/{project_id}/milestones/{todo_id}": {
+      "handler": "projects.set_project_milestone",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "GET /api/projects/{project_id}/notes": {
+      "handler": "projects.list_project_notes",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects (lesen)"
+      ]
+    },
+    "POST /api/projects/{project_id}/notes": {
+      "handler": "projects.add_project_note",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
+    "DELETE /api/projects/{project_id}/notes/{note_id}": {
+      "handler": "projects.delete_project_note",
+      "requires": [
+        "projects.read"
+      ],
+      "features": [
+        "projects"
+      ]
+    },
     "GET /api/projects/{project_id}/overview": {
       "handler": "projects.project_overview",
       "requires": [

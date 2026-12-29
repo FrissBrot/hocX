@@ -197,7 +197,15 @@
       "todos": "Collega compiti",
       "files": "Collega file"
     },
-    "truncated": "Moltissime voci: i numeri contano al massimo 500 per area."
+    "truncated": "Moltissime voci: i numeri contano al massimo 500 per area.",
+    "milestones": "Traguardi",
+    "milestoneState": {
+      "done": "Completato",
+      "cancelled": "Annullato",
+      "overdue": "In ritardo",
+      "due": "In scadenza",
+      "open": "Aperto"
+    }
   },
   "links": {
     "title": {
@@ -272,7 +280,15 @@
       "vorbereitet": "Preparato",
       "durchgeführt": "Svolto",
       "abgeschlossen": "Concluso"
-    }
+    },
+    "milestone": "Traguardo",
+    "milestoneOn": "Segna come traguardo",
+    "milestoneOff": "Rimuovi traguardo",
+    "milestoneSet": "Segnato come traguardo",
+    "milestoneCleared": "Traguardo rimosso",
+    "groupMilestones": "Traguardi",
+    "groupOthers": "Altre",
+    "noOthers": "Nessun’altra attività."
   },
   "history": {
     "title": "Cronologia",
@@ -291,7 +307,9 @@
       "archived": "Archiviato",
       "restored": "Ripristinato",
       "linked": "{kind} collegato:",
-      "unlinked": "{kind} scollegato:"
+      "unlinked": "{kind} scollegato:",
+      "milestone_set": "Segnato come traguardo:",
+      "milestone_cleared": "Traguardo rimosso:"
     },
     "kind": {
       "event": "Appuntamento",
@@ -318,7 +336,24 @@
       "billing_mode": "Fatturazione",
       "budget_minutes": "Budget di ore",
       "budget_rappen": "Obiettivo di costo"
-    }
+    },
+    "noteLabel": "Nota",
+    "notePlaceholder": "Cosa è successo? Per esempio una telefonata o una decisione.",
+    "noteAdd": "Aggiungi nota",
+    "noteAdded": "Nota aggiunta",
+    "noteDelete": "Elimina nota",
+    "noteDeleteTitle": "Eliminare la nota?",
+    "noteDeleteMessage": "La nota verrà eliminata definitivamente.",
+    "noteDeleted": "Nota eliminata",
+    "noteBadge": "Nota",
+    "noteActions": "Azioni per la nota",
+    "filterLabel": "Filtra cronologia",
+    "filterAll": "Tutto",
+    "filterNotes": "Note",
+    "filterChanges": "Modifiche",
+    "noNotes": "Ancora nessuna nota.",
+    "noChanges": "Ancora nessuna modifica.",
+    "emptyTextNotes": "Le modifiche al progetto e le note compaiono qui. Annota sopra ciò che è stato discusso."
   },
   "close": {
     "title": "Concludi progetto",
@@ -407,7 +442,8 @@
     "project_linked_elsewhere_ended": "L’elemento appartiene a un progetto terminato.",
     "project_link_item_frozen": "I compiti di un verbale concluso non si possono più collegare.",
     "project_link_item_not_found": "Elemento non trovato o non modificabile.",
-    "project_time_open": "Prima invia e approva il tempo: bozze e tempo inviato bloccano la conclusione."
+    "project_time_open": "Prima invia e approva il tempo: bozze e tempo inviato bloccano la conclusione.",
+    "project_note_not_found": "La nota non esiste più."
   },
   "typeSettings": {
     "title": "Tipi di progetto",

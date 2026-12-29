@@ -197,7 +197,15 @@
       "todos": "Pendenzen zuordnen",
       "files": "Dateien zuordnen"
     },
-    "truncated": "Sehr viele Einträge: die Zahlen zählen höchstens 500 je Bereich."
+    "truncated": "Sehr viele Einträge: die Zahlen zählen höchstens 500 je Bereich.",
+    "milestones": "Meilensteine",
+    "milestoneState": {
+      "done": "Erledigt",
+      "cancelled": "Abgebrochen",
+      "overdue": "Überfällig",
+      "due": "Fällig",
+      "open": "Offen"
+    }
   },
   "links": {
     "title": {
@@ -272,7 +280,15 @@
       "vorbereitet": "Vorbereitet",
       "durchgeführt": "Durchgeführt",
       "abgeschlossen": "Abgeschlossen"
-    }
+    },
+    "milestone": "Meilenstein",
+    "milestoneOn": "Als Meilenstein markieren",
+    "milestoneOff": "Meilenstein entfernen",
+    "milestoneSet": "Als Meilenstein markiert",
+    "milestoneCleared": "Meilenstein entfernt",
+    "groupMilestones": "Meilensteine",
+    "groupOthers": "Übrige",
+    "noOthers": "Keine weiteren Pendenzen."
   },
   "history": {
     "title": "Verlauf",
@@ -291,7 +307,9 @@
       "archived": "Archiviert",
       "restored": "Aus dem Archiv geholt",
       "linked": "{kind} zugeordnet:",
-      "unlinked": "{kind} gelöst:"
+      "unlinked": "{kind} gelöst:",
+      "milestone_set": "Als Meilenstein markiert:",
+      "milestone_cleared": "Meilenstein entfernt:"
     },
     "kind": {
       "event": "Termin",
@@ -318,7 +336,24 @@
       "billing_mode": "Verrechnung",
       "budget_minutes": "Stundenbudget",
       "budget_rappen": "Kostenziel"
-    }
+    },
+    "noteLabel": "Notiz",
+    "notePlaceholder": "Was ist passiert? Zum Beispiel ein Telefonat oder ein Entscheid.",
+    "noteAdd": "Notiz hinzufügen",
+    "noteAdded": "Notiz hinzugefügt",
+    "noteDelete": "Notiz löschen",
+    "noteDeleteTitle": "Notiz löschen?",
+    "noteDeleteMessage": "Die Notiz wird endgültig gelöscht.",
+    "noteDeleted": "Notiz gelöscht",
+    "noteBadge": "Notiz",
+    "noteActions": "Aktionen für die Notiz",
+    "filterLabel": "Verlauf filtern",
+    "filterAll": "Alles",
+    "filterNotes": "Notizen",
+    "filterChanges": "Änderungen",
+    "noNotes": "Noch keine Notizen.",
+    "noChanges": "Noch keine Änderungen.",
+    "emptyTextNotes": "Änderungen am Projekt und Notizen erscheinen hier. Halte oben fest, was besprochen wurde."
   },
   "close": {
     "title": "Projekt abschliessen",
@@ -407,7 +442,8 @@
     "project_linked_elsewhere_ended": "Der Eintrag gehört zu einem beendeten Projekt.",
     "project_link_item_frozen": "Pendenzen eines abgeschlossenen Protokolls lassen sich nicht mehr zuordnen.",
     "project_link_item_not_found": "Eintrag nicht gefunden oder nicht bearbeitbar.",
-    "project_time_open": "Zuerst die Zeit einreichen und freigeben: Entwürfe und eingereichte Zeit sperren den Abschluss."
+    "project_time_open": "Zuerst die Zeit einreichen und freigeben: Entwürfe und eingereichte Zeit sperren den Abschluss.",
+    "project_note_not_found": "Die Notiz gibt es nicht mehr."
   },
   "typeSettings": {
     "title": "Projektarten",

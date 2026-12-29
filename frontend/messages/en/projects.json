@@ -197,7 +197,15 @@
       "todos": "Link tasks",
       "files": "Link files"
     },
-    "truncated": "Very many entries: the numbers count at most 500 per area."
+    "truncated": "Very many entries: the numbers count at most 500 per area.",
+    "milestones": "Milestones",
+    "milestoneState": {
+      "done": "Done",
+      "cancelled": "Cancelled",
+      "overdue": "Overdue",
+      "due": "Due",
+      "open": "Open"
+    }
   },
   "links": {
     "title": {
@@ -272,7 +280,15 @@
       "vorbereitet": "Prepared",
       "durchgeführt": "Held",
       "abgeschlossen": "Closed"
-    }
+    },
+    "milestone": "Milestone",
+    "milestoneOn": "Mark as milestone",
+    "milestoneOff": "Remove milestone",
+    "milestoneSet": "Marked as milestone",
+    "milestoneCleared": "Milestone removed",
+    "groupMilestones": "Milestones",
+    "groupOthers": "Other",
+    "noOthers": "No other tasks."
   },
   "history": {
     "title": "History",
@@ -291,7 +307,9 @@
       "archived": "Archived",
       "restored": "Restored",
       "linked": "{kind} linked:",
-      "unlinked": "{kind} unlinked:"
+      "unlinked": "{kind} unlinked:",
+      "milestone_set": "Marked as milestone:",
+      "milestone_cleared": "Milestone removed:"
     },
     "kind": {
       "event": "Event",
@@ -318,7 +336,24 @@
       "billing_mode": "Billing",
       "budget_minutes": "Hour budget",
       "budget_rappen": "Cost target"
-    }
+    },
+    "noteLabel": "Note",
+    "notePlaceholder": "What happened? For example a phone call or a decision.",
+    "noteAdd": "Add note",
+    "noteAdded": "Note added",
+    "noteDelete": "Delete note",
+    "noteDeleteTitle": "Delete note?",
+    "noteDeleteMessage": "The note will be deleted permanently.",
+    "noteDeleted": "Note deleted",
+    "noteBadge": "Note",
+    "noteActions": "Note actions",
+    "filterLabel": "Filter history",
+    "filterAll": "All",
+    "filterNotes": "Notes",
+    "filterChanges": "Changes",
+    "noNotes": "No notes yet.",
+    "noChanges": "No changes yet.",
+    "emptyTextNotes": "Changes to the project and notes appear here. Record above what was discussed."
   },
   "close": {
     "title": "Close project",
@@ -407,7 +442,8 @@
     "project_linked_elsewhere_ended": "The item belongs to an ended project.",
     "project_link_item_frozen": "Tasks of a closed meeting can no longer be linked.",
     "project_link_item_not_found": "Item not found or not editable.",
-    "project_time_open": "Submit and approve the time first: drafts and submitted time block closing."
+    "project_time_open": "Submit and approve the time first: drafts and submitted time block closing.",
+    "project_note_not_found": "The note no longer exists."
   },
   "typeSettings": {
     "title": "Project types",

@@ -197,7 +197,7 @@ class PartnerPayerLink(Base):
 
 
 class PartnerContact(Base):
-    """Ansprechperson eines Geschäftspartners (1.19 P5, Migration 2470): Dritte ohne Konto."""
+    """Ansprechperson eines Geschäftspartners (1.19 P5, Migration 2480): Dritte ohne Konto."""
 
     __tablename__ = "partner_contact"
     __table_args__ = (
@@ -227,7 +227,7 @@ class PartnerContact(Base):
 
 
 class PartnerNote(Base):
-    """Verlauf der Kundenakte (1.19 P5, Migration 2470). Geht nie an Assistent/Connector."""
+    """Verlauf der Kundenakte (1.19 P5, Migration 2480). Geht nie an Assistent/Connector."""
 
     __tablename__ = "partner_note"
     __table_args__ = (

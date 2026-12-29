@@ -239,7 +239,8 @@
       "payer_links": "Payer assignments",
       "time_entries": "Time entries",
       "supplier_invoices": "Supplier invoices",
-      "finance_archive_imports": "Finance archive – own imports"
+      "finance_archive_imports": "Finance archive – own imports",
+      "project_notes": "Project notes"
     },
     "col": {
       "first_name": "First name",
