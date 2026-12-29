@@ -1655,6 +1655,25 @@ derselben Transaktion. Nach `reset-passkeys` richtet das Konto beim nächsten Lo
 einen neuen Passkey ein - wer in diesem Moment das Passwort kennt, kann das tun. Deshalb sofort
 selbst anmelden (bei Verdacht vorher `reset-password`).
 
+### Plattform-Admin-Rollen (1.20, RBAC Phase 1)
+
+Fünf feste Rollen (`backend/app/core/platform_admin_catalog.py`, `ROLES`): `owner` (alles, auch Admins
+verwalten), `technical` (Betrieb: Status, Jobs, Fehler, Wartung, Speicher, Backups ohne Wiederherstellen
+und ohne Einstellungen), `customer_support` (Organisationen betreuen, Konten lesen, Zugangslink senden),
+`billing` (Cashflow, Abo/Pakete, Paketanfragen) und `readonly` (genau der Lesestand der früheren Rolle
+`support`). Beim Update auf 1.20 wird `owner` zu Owner und `support` zu «Nur lesen» (Migration 3060),
+niemand gewinnt oder verliert etwas; danach gezielt vergeben:
+
+```bash
+docker compose -p <projekt> exec backend python -m app.admin_cli set-role --email <admin-email> --role technical
+```
+
+Jede Route der Admin-Konsole prüft ihr Recht zentral (`core/admin_security.py::require_platform_route_permission`);
+ohne Recht antwortet sie 403 und schreibt gedrosselt `admin.authz_denied` ins Audit-Log. Vergeben werden
+Rollen nur von Owner-Konten, nie an sich selbst; den letzten aktiven Owner hält zusätzlich ein
+Datenbank-Trigger. **Rückweg für eine Version:** `PLATFORM_RBAC_ENFORCE=false` in `.env` und
+`scripts/deploy.sh` - dann gilt wieder das Modell bis 1.19 (Owner = alles, alle anderen nur lesen).
+
 **Benutzerkonto mit Login anlegen** (seit 1.5.1 setzt das Admin-Panel keine Passwörter mehr, dort
 gibt es «Einladung senden» bzw. «Zurücksetzungslink senden»; die CLI ist für Testumgebungen wie
 `scripts/e2e.sh` und Notfälle ohne Mailversand). Passwort nur über stdin, nie als Argument:

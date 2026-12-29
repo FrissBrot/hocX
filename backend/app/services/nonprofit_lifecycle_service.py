@@ -118,6 +118,12 @@ class OwnerNotice:
         return bool(self.lapsed or self.expired)
 
 
+
+def _owner_condition():
+    from app.core import platform_authz
+
+    return platform_authz.owner_condition()
+
 def _send_owner_notice(db: Session, notice: OwnerNotice) -> None:
     """Mail an alle aktiven Owner (Plattform-Mail), ohne Mail ersatzweise ntfy. Wirft nie."""
     from app.models import PlatformAdmin, PlatformNotificationSettings
@@ -127,7 +133,7 @@ def _send_owner_notice(db: Session, notice: OwnerNotice) -> None:
     try:
         owners = [
             owner for owner in db.scalars(
-                select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), PlatformAdmin.role == "owner").order_by(PlatformAdmin.id)  # rbac-ok: Plattform-Admin-Rolle, kein Mandanten-Rollencode
+                select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), _owner_condition()).order_by(PlatformAdmin.id)
             )
             if (owner.email or "").strip()
         ]

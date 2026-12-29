@@ -22,7 +22,8 @@ gibt es dafür die Einladung. Existiert ein Konto mit Login unter der Adresse, �
 allow-passkey-setup (1.9.1): gibt die Ersteinrichtung des Passkeys für ein Konto ohne Passkey erneut
 frei (Frist ADMIN_PASSKEY_SETUP_HOURS ab jetzt, Audit B-02). Konten mit Passkey: nichts zu tun.
 set-role / activate / deactivate (1.9.1, Audit B-07): Notausgang, falls kein aktives Owner-Konto mehr
-übrig ist. Dieselben Schutzregeln wie im Panel (mindestens ein aktives Konto bzw. ein aktiver Owner),
+übrig ist. Rollen seit 1.20 (RBAC Phase 1): owner, technical, customer_support, billing, readonly
+(«support» gilt eine Version lang weiter als readonly). Dieselben Schutzregeln wie im Panel (mindestens ein aktives Konto bzw. ein aktiver Owner),
 unter einer Sperre aller Admin-Zeilen; deactivate beendet die Sessions des Kontos.
 
     docker compose -p <projekt> exec backend python -m app.admin_cli set-role --email admin@example.ch --role owner
@@ -174,8 +175,16 @@ def allow_passkey_setup(email: str) -> int:
 def _remaining(db, admin_id: int, *, owners: bool) -> int:
     query = db.query(PlatformAdmin).filter(PlatformAdmin.id != admin_id, PlatformAdmin.is_active.is_(True))
     if owners:
-        query = query.filter(PlatformAdmin.role == "owner")
+        from app.core import platform_authz
+
+        query = query.filter(platform_authz.owner_condition())
     return query.count()
+
+
+def _is_owner_account(db, admin_id: int) -> bool:
+    from app.core import platform_authz
+
+    return platform_authz.OWNER in platform_authz.load_roles(db, admin_id)
 
 
 def set_role(email: str, role: str) -> int:
@@ -185,20 +194,22 @@ def set_role(email: str, role: str) -> int:
         admin = _admin(db, email)
         if admin is None:
             return 1
-        if role == "support" and admin.role == "owner" and _remaining(db, admin.id, owners=True) == 0:
+        from app.core import platform_authz
+
+        role = platform_authz.normalize_role(role)
+        if role != platform_authz.OWNER and _is_owner_account(db, admin.id) and _remaining(db, admin.id, owners=True) == 0:
             print("Mindestens ein aktives Owner-Konto ist nötig - zuerst ein anderes Konto zum Owner machen.", file=sys.stderr)
             return 1
-        previous = admin.role
-        admin.role = role
-        db.add(admin)
+        before, after = platform_authz.set_admin_role(db, admin.id, role, actor_email=CLI_ACTOR, actor_admin_id=None)
+        previous, current = ",".join(before) or "-", ",".join(after)
         AuditService().log(
             db, action="admin.role_changed", actor_email=CLI_ACTOR, entity_type="platform_admin", entity_id=admin.id,
-            details={"admin_email": admin.email, "from": previous, "to": role}, commit=False,
+            details={"admin_email": admin.email, "from": previous, "to": current}, commit=False,
         )
         db.commit()
-        if previous != role:
-            _alert(db, "admin_role_changed", admin, role=role)
-        print(f"Rolle von {admin.email}: {previous} → {role}.")
+        if before != after:
+            _alert(db, "admin_role_changed", admin, role=current)
+        print(f"Rolle von {admin.email}: {previous} → {current}.")
         return 0
 
 
@@ -215,7 +226,7 @@ def set_active(email: str, active: bool) -> int:
             if _remaining(db, admin.id, owners=False) == 0:
                 print("Mindestens ein aktives Admin-Konto ist nötig.", file=sys.stderr)
                 return 1
-            if admin.role == "owner" and _remaining(db, admin.id, owners=True) == 0:
+            if _is_owner_account(db, admin.id) and _remaining(db, admin.id, owners=True) == 0:
                 print("Mindestens ein aktives Owner-Konto ist nötig.", file=sys.stderr)
                 return 1
             admin.session_revoke_at = datetime.now(UTC)
@@ -445,9 +456,10 @@ def main(argv: list[str] | None = None) -> int:
     ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--email", required=True, help="E-Mail des Plattform-Admins")
-    role = commands.add_parser("set-role", help="Rolle eines Admin-Kontos setzen (owner/support)")
+    role = commands.add_parser("set-role", help="Rolle eines Admin-Kontos setzen (owner, technical, customer_support, billing, readonly)")
     role.add_argument("--email", required=True, help="E-Mail des Plattform-Admins")
-    role.add_argument("--role", required=True, choices=["owner", "support"])
+    # «support» (bis 1.19 = nur lesen) bleibt eine Version lang als Eingabe für «readonly»
+    role.add_argument("--role", required=True, choices=["owner", "technical", "customer_support", "billing", "readonly", "support"])
     create = commands.add_parser("create-user", help="Benutzerkonto mit Login anlegen (Passwort von stdin)")
     create.add_argument("--tenant-name", required=True)
     create.add_argument("--email", required=True)

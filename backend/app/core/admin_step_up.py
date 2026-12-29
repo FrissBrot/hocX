@@ -68,7 +68,7 @@ PURPOSES = frozenset({
 })
 
 
-# Alle Zwecke ausser der eigenen Passkey-Verwaltung gehören zu Owner-Aktionen: die Rolle wird geprüft,
+# Alle Zwecke ausser der eigenen Passkey-Verwaltung gehören zu Aktionen mit Recht aus dem Katalog: das Recht der Route wird geprüft,
 # BEVOR die Bestätigung verbraucht wird (ein Support-Admin verbraucht so nichts).
 SELF_SERVICE_PURPOSES = frozenset({"passkey-manage"})
 

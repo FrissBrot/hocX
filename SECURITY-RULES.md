@@ -98,8 +98,10 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    (`participant.contact_viewed`, `person_contact_service.audit_view`; Privatadressen von
    Geschäftspartnern `business_partner.address_viewed`; geschützte Empfängeradressen auf Rechnungen
    über dieselben Wege bzw. `finance_invoice.address_viewed` für eingetippte Adressen), sowie die CSV-Exporte der
-   Plattform-Konsole (nur Owner, gedrosselt, ohne Personendaten: `admin.cashflow_exported`,
-   `admin.assistant_exported`). Weitere nur mit Begründung hier.
+   Plattform-Konsole (nur mit dem Recht des Exports - Owner, Cashflow und Organisationsliste auch
+   Rolle «Abrechnung» -, gedrosselt, ohne Personendaten: `admin.cashflow_exported`,
+   `admin.assistant_exported`) und abgelehnte Zugriffe auf die Plattform-Konsole ohne Recht
+   (`admin.authz_denied`, je Konto und Recht gedrosselt, 1.20). Weitere nur mit Begründung hier.
 2. **Geheimnisse nie in URLs** (Query-Parameter landen in Logs, Verlauf und Referer): Tokens und
    Passwörter in Body oder Header, Einmal-Links per URL-Fragment (vgl. Domain-Bridge).
 3. Konten prüfen wie `get_optional_current_user`: aktiv, Login erlaubt, `session_revoke_at`, MFA.

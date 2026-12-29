@@ -58,6 +58,12 @@ _LIMIT_LAYERS = ("attempt_rate", "account_source", "source", "account")
 _SEVERITY_RANK = {"warning": 1, "critical": 2}
 
 
+
+def _owner_sql() -> str:
+    from app.core import platform_authz
+
+    return platform_authz.owner_sql()
+
 def group_key_for(rule: str, subject: str | None, rule_key: str) -> str:
     """Bündelungsschlüssel (gleiche Fallunterscheidung wie Migration 0292)."""
     if rule in NET_RULES and _is_hex(subject):
@@ -699,7 +705,8 @@ def detail(db: Session, incident_id: int) -> dict:
     facts = _facts(db, row, start, end, scope)
     assignees = [
         {"id": item.public_id, "name": item.display_name}
-        for item in db.execute(text("SELECT public_id, display_name FROM platform_admin WHERE role = 'owner' AND is_active ORDER BY display_name"))  # rbac-ok: Plattform-Admin-Rolle (Zuständige nur owner, wie require_admin_owner)
+        # Zuständig sein kann, wer Vorfälle bearbeiten darf: in Phase 1 nur Owner (core/platform_authz.py)
+        for item in db.execute(text(f"SELECT public_id, display_name FROM platform_admin WHERE {_owner_sql()} AND is_active ORDER BY display_name"))  # sql-ok: feste Bedingung aus platform_authz
     ]
     return {
         **_item(db, row, with_spark=True),
@@ -766,7 +773,7 @@ def assign(db: Session, incident_id: int, assignee_public_id: uuid.UUID | None, 
     target_name = None
     if assignee_public_id is not None:
         found = db.execute(
-            text("SELECT id, display_name FROM platform_admin WHERE public_id = :id AND role = 'owner' AND is_active"),  # rbac-ok: Plattform-Admin-Rolle, zuständig nur owner
+            text(f"SELECT id, display_name FROM platform_admin WHERE public_id = :id AND {_owner_sql()} AND is_active"),  # sql-ok: feste Bedingung aus platform_authz
             {"id": assignee_public_id},
         ).first()
         if found is None:

@@ -37,6 +37,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTES = ROOT / "backend/app/api/routes"
+PLATFORM_CATALOG = ROOT / "backend/app/core/platform_admin_catalog.py"
+
+
+def _platform_catalog():
+    """Rechte und Rollen der Plattform-Admins (RBAC Phase 1, reine Daten ohne Importe)."""
+    spec = importlib.util.spec_from_file_location("platform_admin_catalog", PLATFORM_CATALOG)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 MAIN = ROOT / "backend/app/main.py"
 GENERATED = ROOT / "backend/app/core/permissions_generated.py"
 DOCUMENT_PERMISSIONS = ROOT / "backend/app/documents/permissions.py"
@@ -272,6 +281,7 @@ def build() -> dict[str, dict]:
     allowed = _allowed()
     external = _document_helpers()
     routes: dict[str, dict] = {}
+    platform = _platform_catalog()
     for path in sorted(ROUTES.glob("*.py")):
         module = path.stem
         if module == "__init__" or module not in prefixes:
@@ -304,14 +314,17 @@ def build() -> dict[str, dict]:
                     defaults = " ".join(ast.unparse(value) for value in node.args.defaults + node.args.kw_defaults if value is not None)
                     if module_admin or any(name in defaults for name in ADMIN_DEPENDENCIES):
                         entry["platform"] = True
-                        # Stufe der Admin-Prüfung (Admin-Redesign §8.1 Nr. 2): A = jeder Admin,
-                        # W = require_admin_write, O = require_admin_owner, dazu der Step-up-Zweck -
-                        # damit eine abgeschwächte Prüfung im Diff dieser Datei auffällt.
+                        # Recht der Route aus dem Plattform-Katalog (RBAC Phase 1, 1.20) und die Rollen,
+                        # die es haben, dazu der Step-up-Zweck - damit eine abgeschwächte Prüfung im Diff
+                        # dieser Datei auffällt.
                         whole = ast.unparse(node)
-                        # nur echte Abhängigkeiten zählen (Depends(...)), keine Erwähnung in Docstrings
-                        owner = re.search(r"Depends\(\s*require_admin_owner\s*\)", whole) is not None
-                        write = re.search(r"Depends\(\s*require_admin_write\s*\)", whole) is not None
-                        entry["admin_level"] = "O+W" if owner and write else "O" if owner else "W" if write else "A"
+                        key_here = f"{method} {prefixes[module]}{route_path}"
+                        permission = platform.ROUTES.get(key_here, (None,))[0]
+                        entry["platform_permission"] = permission or "FEHLT (gesperrt)"
+                        if permission == platform.SELF:
+                            entry["platform_roles"] = "alle (eigenes Konto)"
+                        elif permission:
+                            entry["platform_roles"] = ", ".join(r for r in platform.ROLE_ORDER if permission in platform.ROLES[r])
                         purposes = sorted(set(re.findall(r"(?:require_step_up|step_up_proof)\(['\"]([\w-]+)['\"]\)", whole)))
                         if purposes:
                             entry["step_up"] = ", ".join(purposes)
@@ -391,7 +404,7 @@ def render_inventory(routes: dict[str, dict]) -> str:
         if entry.get("requires_if"):
             text += (" · " if text else "") + "je nach Fall: " + ", ".join(entry["requires_if"])
         if entry.get("platform"):
-            text = f"Plattform-Admin ({entry.get('admin_level', 'A')})" + (f", Step-up {entry['step_up']}" if entry.get("step_up") else "")
+            text = f"Plattform-Admin ({entry.get('platform_permission', '?')}: {entry.get('platform_roles', '-')})" + (f", Step-up {entry['step_up']}" if entry.get("step_up") else "")
         if entry.get("note"):
             text = (text + " · " if text else "") + entry["note"]
         if entry.get("features"):

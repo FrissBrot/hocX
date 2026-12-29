@@ -70,9 +70,11 @@ def _first_notice(incident_id: int, status: str, change_id: int | None) -> bool:
 
 def recipients(db: Session, *, actor_admin_id: int) -> list[PlatformAdmin]:
     """Alle aktiven Owner ausser dem Akteur."""
+    from app.core import platform_authz
+
     return list(db.scalars(
         select(PlatformAdmin)
-        .where(PlatformAdmin.is_active.is_(True), PlatformAdmin.role == "owner", PlatformAdmin.id != actor_admin_id)  # rbac-ok: Plattform-Admin-Rolle, kein Mandanten-Rollencode
+        .where(PlatformAdmin.is_active.is_(True), platform_authz.owner_condition(), PlatformAdmin.id != actor_admin_id)
         .order_by(PlatformAdmin.id)
     ))
 

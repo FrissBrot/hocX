@@ -466,6 +466,9 @@ class Settings(BaseSettings):
     geo_database_url: str = ""
 
     admin_auth_secret: str = "hocx-local-dev-admin-secret"
+    # Plattform-Admin-Rollen (1.20, RBAC Phase 1): Rechte aus den Rollenzuweisungen. false = Rückweg für
+    # eine Version auf das Modell bis 1.19 (owner = alles, sonst nur lesen), core/platform_authz.py.
+    platform_rbac_enforce: bool = True
     # Rotation (RUNBOOK «Secrets rotieren»): bisheriger Wert, Admin-Sitzungen damit bleiben bis
     # ADMIN_SESSION_TTL_HOURS gültig. Leer = keine Rotation im Gang.
     admin_auth_secret_previous: str = ""

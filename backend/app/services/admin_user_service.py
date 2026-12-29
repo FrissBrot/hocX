@@ -196,8 +196,12 @@ def _has_passkey(db: Session, admin_id: int) -> bool:
 class PlatformAdminService:
     """Manages the platform-admin accounts themselves (self-service within /admin)."""
 
-    def _read_model(self, admin: PlatformAdmin) -> PlatformAdminRead:
-        return PlatformAdminRead.model_validate(admin)
+    def _read_model(self, admin: PlatformAdmin, roles: tuple[str, ...] | None = None, db: Session | None = None) -> PlatformAdminRead:
+        from app.core import platform_authz
+
+        if roles is None and db is not None:
+            roles = platform_authz.load_roles(db, admin.id)
+        return PlatformAdminRead.model_validate(admin).model_copy(update={"roles": list(roles or ())})
 
     def list_admins(self, db: Session) -> list[PlatformAdminRead]:
         """Mit Passkey-Anzahl und letzter Anmeldung (1.5.1). Letzte Anmeldung aus auth_event
@@ -207,6 +211,9 @@ class PlatformAdminService:
         if not admins:
             return []
         ids = [admin.id for admin in admins]
+        from app.core import platform_authz
+
+        roles = platform_authz.load_roles_for(db, ids)
         passkeys = dict(db.execute(
             text(
                 "SELECT platform_admin_id, count(*) FROM user_mfa_factor WHERE platform_admin_id = ANY(:ids) "
@@ -232,31 +239,37 @@ class PlatformAdminService:
                 {"emails": missing},
             ).all())
         return [
-            self._read_model(admin).model_copy(update={
+            self._read_model(admin, roles.get(admin.id, ())).model_copy(update={
                 "passkey_count": int(passkeys.get(admin.id, 0)),
                 "last_login_at": last_event.get(admin.id) or last_audit.get(admin.email),
             })
             for admin in admins
         ]
 
-    def create_admin(self, db: Session, payload: PlatformAdminCreate) -> PlatformAdminRead:
+    def create_admin(self, db: Session, payload: PlatformAdminCreate, *, actor_email: str = "system", actor_admin_id: int | None = None) -> PlatformAdminRead:
+        from app.core import platform_authz
+
         # Dieselbe Passwortregel wie für Konten, inkl. Leak-Prüfung (SEC-AUTH-015)
         ensure_password_acceptable(payload.password, personal=(payload.email, payload.display_name))
         from app.services.admin_mfa_service import default_passkey_setup_until
 
+        role = platform_authz.normalize_role(payload.role)
         admin = PlatformAdmin(
             email=payload.email,
             display_name=payload.display_name,
             password_hash=hash_password(payload.password),
             is_active=payload.is_active,
-            role=payload.role,
+            # Spalte bis 1.19 zuerst «nur lesen»; die Rolle setzt die Zuweisung (Trigger hält die Spalte gleich)
+            role="support",
             # Frist für die Ersteinrichtung des Passkeys (Audit B-02): die Person meldet sich rasch an
             passkey_setup_until=default_passkey_setup_until(),
         )
         db.add(admin)
+        db.flush()
+        platform_authz.set_admin_role(db, admin.id, role, actor_email=actor_email, actor_admin_id=actor_admin_id)
         db.commit()
         db.refresh(admin)
-        return self._read_model(admin)
+        return self._read_model(admin, db=db)
 
     def update_admin(self, db: Session, admin_id: int, payload: PlatformAdminUpdate, *, current_admin_id: int) -> PlatformAdminRead | None:
         # Passwort vor der Sperre prüfen und hashen (Leak-Prüfung per HTTP, PBKDF2): die Sperre
@@ -277,17 +290,33 @@ class PlatformAdminService:
         # Handelnde Person nach der Sperre neu lesen: wurde sie inzwischen deaktiviert oder
         # herabgestuft, darf sie nichts mehr ändern
         actor = db.get(PlatformAdmin, current_admin_id, populate_existing=True)
-        if actor is None or not actor.is_active or actor.role != "owner":  # rbac-ok: Plattform-Admin-Rolle, kein Mandanten-Rollencode
+        from app.core import platform_authz
+
+        actor_permissions = platform_authz.effective_permissions(platform_authz.load_roles(db, current_admin_id), actor.role if actor else None)
+        if actor is None or not actor.is_active or "platform.admins.manage" not in actor_permissions:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner role required")
+        new_role = platform_authz.normalize_role(payload.role) if payload.role is not None else None
+        target_roles = platform_authz.load_roles(db, admin_id)
+        if new_role is not None and target_roles != (new_role,):
+            # Niemand ändert die eigene Rolle; vergeben wird nur nach unten (Rechte der Rolle ⊆ eigene Rechte)
+            if admin_id == current_admin_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot change your own admin role")
+            if not platform_authz.can_grant(actor_permissions, new_role):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Role exceeds your own permissions")
+        else:
+            new_role = None
         if payload.is_active is False and admin_id == current_admin_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot deactivate your own admin account")
         if payload.is_active is False:
             remaining_active = db.query(PlatformAdmin).filter(PlatformAdmin.id != admin_id, PlatformAdmin.is_active.is_(True)).count()
             if remaining_active == 0:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one active admin account is required")
-        if payload.role == "support" or (payload.is_active is False and admin.role == "owner"):  # rbac-ok: Plattform-Admin-Rolle
+        loses_owner = platform_authz.OWNER in target_roles and (
+            (new_role is not None and new_role != platform_authz.OWNER) or payload.is_active is False
+        )
+        if loses_owner:
             remaining_owners = db.query(PlatformAdmin).filter(
-                PlatformAdmin.id != admin_id, PlatformAdmin.role == "owner", PlatformAdmin.is_active.is_(True)
+                PlatformAdmin.id != admin_id, platform_authz.owner_condition(), PlatformAdmin.is_active.is_(True)
             ).count()
             if remaining_owners == 0:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one active owner admin account is required")
@@ -310,9 +339,11 @@ class PlatformAdminService:
             reopened_setup = True
         if payload.is_active is not None:
             admin.is_active = payload.is_active
-        if payload.role is not None:
-            admin.role = payload.role
         db.add(admin)
+        if new_role is not None:
+            platform_authz.set_admin_role(
+                db, admin.id, new_role, actor_email=actor.email, actor_admin_id=current_admin_id,
+            )
         if reopened_setup:
             # Neue Frist (TOFU) sichtbar machen: Check «Sicherheitsereignisse» (Security-Review H2)
             from app.services.audit_service import AuditService
@@ -324,4 +355,4 @@ class PlatformAdminService:
             )
         db.commit()
         db.refresh(admin)
-        return self._read_model(admin)
+        return self._read_model(admin, db=db)
