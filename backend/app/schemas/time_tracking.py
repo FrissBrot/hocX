@@ -44,7 +44,7 @@ class ActivityFields(Changes):
     billable_default: bool | None = None
     rate_rappen: int | None = Field(default=None, ge=0, le=_MAX_RATE)
     sort_index: int | None = Field(default=None, ge=0, le=10000)
-    # Ertragskonto der Rechnungszeilen (None = Konto der Verrechnung); ändern nur mit Leserecht Finanzen
+    # Ertragskonto der Rechnungszeilen (None = Konto der Verrechnung); ändern nur mit «Finanzen verwalten»
     income_account_id: uuid.UUID | None = None
 
 

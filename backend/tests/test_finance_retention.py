@@ -126,7 +126,7 @@ def test_finance_retention_counts_match_independent_recount(db):
     tenant, book_id, account, year, _r, _s = _setup_tenant_with_old_year(db, "Nachrechnung")
     counts = fr.preview_counts(db, tenant.id, year.id)
     # Unabhängige Herleitung: genau eine Rechnung, eine Zahlung, eine Bankzeile, ein Beleg im alten Jahr.
-    assert counts == {"invoices": 1, "payments": 1, "bank_lines": 1, "receipts": 1}
+    assert counts == {"invoices": 1, "payments": 1, "bank_lines": 1, "receipts": 1, "billing_drafts": 0}
 
 
 def test_finance_retention_deletes_year_data_keeps_journal_and_recent(db):

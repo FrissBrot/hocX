@@ -9453,9 +9453,10 @@
         "time.manage"
       ],
       "requires_if": [
-        "finances.read"
+        "finances.manage"
       ],
       "features": [
+        "finance",
         "time_tracking"
       ],
       "branches": [
@@ -9477,9 +9478,10 @@
         "time.manage"
       ],
       "requires_if": [
-        "finances.read"
+        "finances.manage"
       ],
       "features": [
+        "finance",
         "time_tracking"
       ],
       "branches": [

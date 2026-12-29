@@ -519,7 +519,8 @@
       "vat_rate_change_in_selection": "Le taux de TVA a changé entre la première et la dernière prestation. Facturez les prestations par période de taux (date limite).",
       "too_many_items": "Au maximum {max} prestations par brouillon - choisissez une date limite antérieure.",
       "charge_has_history": "La position figurait dans une facture annulée. Rendez-la « non facturable » au lieu de la supprimer."
-    }
+    },
+    "activity_account_in_use": "Ce compte est le compte de produits d’une activité (Paramètres › Temps). Choisis d’abord un autre compte à cet endroit."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -980,7 +981,8 @@
       "parent_kind_mismatch": "Le groupe appartient à un autre type de compte.",
       "parent_not_group": "La cible n’est pas un groupe.",
       "group_not_empty": "Le groupe contient encore des comptes.",
-      "account_in_use": "Ce compte a déjà des écritures – archiver seulement."
+      "account_in_use": "Ce compte a déjà des écritures – archiver seulement.",
+      "activity_account_in_use": "Ce compte est le compte de produits d’une activité (Paramètres › Temps). Choisis d’abord un autre compte à cet endroit."
     }
   },
   "books": {
@@ -3151,6 +3153,7 @@
     "billedRetainedHint": "{hours} · dont {amount} de factures supprimées",
     "retainedInvoices": "Factures après le délai de conservation",
     "notAvailable": "plus disponible",
-    "retainedHint": "Ces factures ont été supprimées après le délai de conservation. Le montant facturé reste visible grâce aux données de facturation ; numéro, date et paiements ne sont plus disponibles."
+    "retainedHint": "Ces factures ont été supprimées après le délai de conservation. Le montant facturé reste visible grâce aux données de facturation ; numéro, date et paiements ne sont plus disponibles.",
+    "accountOtherBook": "Pour {activities}, un compte de produits d’un autre livre est défini. Ces lignes sont comptabilisées sur le compte de produits choisi ici."
   }
 }

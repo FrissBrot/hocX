@@ -9,6 +9,7 @@ Mandanten-Admin ihn bestätigt, löscht ``delete_fiscal_year_data`` die Finanzda
 
 * **Rechnungen** (``invoice`` mit ``issue_date`` im Jahr, dieses Buch) samt Positionen, Zahlungen,
   Versand, Erinnerungen (FK-Kaskade).
+  Entwürfe mit Leistungen aus der Projekt-Verrechnung werden vorher wie «Entwurf löschen» freigegeben.
 * **Kontoauszugzeilen** (``bank_statement_line`` mit Buchungs-/Valutadatum im Jahr, dieses Buch).
 * **Belege** (``finance_receipt`` an Buchungen/Journalbuchungen im Jahr, dieses Buch) samt Datei.
 
@@ -89,11 +90,21 @@ def _counts(db: Session, tenant_id: int, book_id: int, start: date, end: date) -
         params,
     )
     receipts = db.scalar(sql(_RECEIPT_IDS_SQL.replace("r.id, r.stored_file_id", "count(*)")), params)
+    # Entwürfe mit aktiven Leistungen der Projekt-Verrechnung: werden freigegeben (Leistungen wieder offen), dann gelöscht
+    billing_drafts = db.scalar(
+        sql(
+            "SELECT count(DISTINCT b.invoice_id) FROM billing_item b JOIN invoice i ON i.id = b.invoice_id "
+            "WHERE b.tenant_id = :t AND b.released_at IS NULL AND i.tenant_id = :t AND i.book_id = :b "
+            "AND i.status = 'draft' AND i.issue_date BETWEEN :s AND :e"
+        ),
+        params,
+    )
     return {
         "invoices": int(invoices or 0),
         "payments": int(payments or 0),
         "bank_lines": int(bank_lines or 0),
         "receipts": int(receipts or 0),
+        "billing_drafts": int(billing_drafts or 0),
     }
 
 
@@ -108,6 +119,25 @@ _RECEIPT_IDS_SQL = """
          OR (e.book_id = :b AND e.entry_date BETWEEN :s AND :e)
       )
 """
+
+
+def _release_billing_drafts(db: Session, params: dict[str, Any]) -> int:
+    """Entwürfe des Jahres mit aktiven Leistungen freigeben (``project_billing_service.release_for_delete``, mit Spur
+    im Audit); Rückgabe: Anzahl solcher Entwürfe. Die Rechnung selbst löscht danach der gemeinsame DELETE."""
+    from app.models.entities import Invoice
+    from app.services import project_billing_service
+
+    ids = list(db.execute(sql(
+        "SELECT i.id FROM invoice i WHERE i.tenant_id = :t AND i.book_id = :b AND i.issue_date BETWEEN :s AND :e "
+        "AND i.status = 'draft' AND EXISTS (SELECT 1 FROM billing_item bi WHERE bi.tenant_id = i.tenant_id "
+        "AND bi.invoice_id = i.id AND bi.released_at IS NULL) ORDER BY i.id FOR UPDATE OF i"
+    ), params).scalars())
+    released = 0
+    for invoice_id in ids:
+        invoice = db.scalar(select(Invoice).where(Invoice.id == invoice_id, Invoice.tenant_id == params["t"]))
+        if invoice is not None and project_billing_service.release_for_delete(db, invoice, reason="retention"):
+            released += 1
+    return released
 
 
 def preview_counts(db: Session, tenant_id: int, fiscal_year_id: int) -> dict[str, int] | None:
@@ -168,6 +198,12 @@ def delete_fiscal_year_data(db: Session, tenant_id: int, fiscal_year_id: int) ->
     ), params)
     supplier_deleted = db.execute(sql("DELETE FROM supplier_invoice WHERE " + supplier_where), params).rowcount  # sql-ok: feste Bedingung
 
+    # Entwürfe mit Leistungen aus der Verrechnung (Rechnungsdatum im Jahr, z. B. Altbestand/Import): wie «Entwurf
+    # löschen» erst die Leistungen freigeben (Zeit wieder «freigegeben», Position wieder offen), sonst bricht der
+    # Trigger hocx_invoice_billing_delete (HX006) die ganze Löschung ab (Finanz-Review K8). Ein Entwurf ist nie
+    # verrechnet - die Leistungen gelten danach wieder als offen, ausgestellte Rechnungen behalten ihre (E13).
+    drafts_released = _release_billing_drafts(db, params)
+
     # Rechnungen (Kaskade: Positionen, Zahlungen, Versand, Erinnerungen).
     invoices_deleted = db.execute(
         sql("DELETE FROM invoice WHERE tenant_id = :t AND book_id = :b AND issue_date BETWEEN :s AND :e"), params
@@ -204,6 +240,7 @@ def delete_fiscal_year_data(db: Session, tenant_id: int, fiscal_year_id: int) ->
         "bank_lines": int(bank_deleted or 0),
         "receipts": erased,
         "supplier_invoices": int(supplier_deleted or 0),
+        "drafts_released": drafts_released,
     }
     _logger.info(
         "Finanz-Aufbewahrung: Mandant %s, Geschäftsjahr %s (Buch %s) gelöscht: %s",

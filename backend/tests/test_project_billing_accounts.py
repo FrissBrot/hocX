@@ -2,7 +2,7 @@
 28.12.2026) - Qualitätsregel Finanzen.
 
 * Ertragskonto: Auswahlregeln (nur Ertrags-/Durchlaufkonto des Mandanten, keine Gruppe/Archiv/Rundung/Mahngebühren,
-  Datenbank-Guard HX006), Recht (Leserecht Finanzen), Wirkung in der Verrechnung von Hand nachgerechnet
+  Datenbank-Guard HX006), Recht (ändern: «Finanzen verwalten», sehen: Leserecht Finanzen), Wirkung in der Verrechnung von Hand nachgerechnet
   (Rechnungszeilen und Journal je Konto), Konto eines anderen Buchs = Konto der Verrechnung, archiviertes Konto im
   selben Buch lehnt ab, Vorschau veraltet bei Kontowechsel.
 * E13: nach dem Löschen ausgestellter Rechnungen durch die Aufbewahrung bleibt «verrechnet» in Franken sichtbar
@@ -15,13 +15,14 @@ Nur erfundene Testdaten. Läuft in der äusseren Testtransaktion (conftest.db).
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from fractions import Fraction
 
 import pytest
 from fastapi import HTTPException
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app.api.routes import project_billing as routes
 from app.api.routes import time_tracking as time_routes
@@ -110,6 +111,22 @@ def test_activity_account_rules_and_rights(db):
     with pytest.raises(HTTPException) as denied:
         _set_account(db, org, "planung", "donations", user=no_finance)
     assert denied.value.status_code == 403
+    # Nur Leserecht Finanzen: Konto sehen ja, ändern nein (Entscheid K3: «Finanzen verwalten»)
+    read_only = _user(org["tenant"].id, org["lead"].id, ALL - {P.FINANCES_MANAGE.value})
+    with pytest.raises(HTTPException) as denied_read:
+        _set_account(db, org, "planung", "donations", user=read_only)
+    assert denied_read.value.status_code == 403
+    seen = {row.id: row for row in time_routes.list_activities(include_archived=False, db=db, user=read_only)}
+    assert seen[org["montage"].id].income_account is not None
+    with pytest.raises(HTTPException) as denied_create:
+        time_routes.create_activity(time_sch.ActivityCreate(name="Neu mit Konto", income_account_id=_income_pid(db, org["book"].id, "donations")),
+                                    db=db, user=read_only)
+    assert denied_create.value.status_code == 403
+    # Satz/Name ohne Kontofeld bleiben mit Leserecht möglich
+    planung = db.scalar(select(ActivityType).where(ActivityType.public_id == org["planung"].id))
+    renamed = time_routes.update_activity(org["planung"].id, time_sch.ActivityUpdate(name="Planung neu", lock_version=planung.lock_version),
+                                          db=db, user=read_only)
+    assert renamed.name == "Planung neu"
     # Zurück auf die Vorgabe
     assert _set_account(db, org, "montage", None).income_account is None
 
@@ -189,8 +206,12 @@ def test_account_of_other_book_uses_billing_account(db):
     a = _entry(db, org, 60)
     preview = _preview(db, org, [a])  # Verrechnung im Standard-Buch
     (line,) = preview.lines
-    assert line.income_account_source == "billing" and line.income_account_id == _income_pid(db, org["book"].id, "member_fees")
+    # Konto der Verrechnung, gekennzeichnet für den Hinweis in der Vorschau (Finanz-Review K1); Betrag unverändert
+    assert line.income_account_source == "other_book" and line.income_account_id == _income_pid(db, org["book"].id, "member_fees")
     assert line.amount_rappen == 12000
+    invoice = _draft(db, org, [a])
+    (drafted,) = db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == invoice.id)).all()
+    assert drafted.income_account_id == _account_id(db, org["book"].id, "member_fees") and drafted.amount_rappen == 12000
 
 
 def test_archived_activity_account_in_same_book_is_rejected_not_replaced(db):
@@ -461,3 +482,143 @@ def test_clone_drops_and_import_maps_activity_account(db):
     db.expire_all()
     assert db.get(ActivityType, activity.id).income_account_id == _account_id(db, target["book"].id, "donations")
     assert any("Ertragskonto nicht übernommen" in warning for warning in importer.warnings)
+
+
+# ── Finanz-Review K6: verwendetes Tätigkeitskonto nicht archivieren/löschen ───
+
+
+def test_activity_account_cannot_be_archived_or_deleted(db):
+    from app.services import accounting_service
+
+    org = _org(db, "Konto Verwendet")
+    _set_account(db, org, "montage", "donations")
+    donations = db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == org["book"].id, LedgerAccount.template_key == "donations"))
+    with pytest.raises(ledger_service.LedgerError) as archived:
+        accounting_service.update_account(db, donations, fields={"is_archived"}, name=None, number=None, parent_id=None,
+                                          description=None, is_archived=True)
+    assert archived.value.code == "activity_account_in_use" and "Montage" in str(archived.value)
+    with pytest.raises(ledger_service.LedgerError) as deleted:
+        accounting_service.delete_account(db, donations)
+    assert deleted.value.code == "activity_account_in_use"
+    # Kassenbuch-Weg (Kategorien) prüft dasselbe
+    with pytest.raises(ledger_service.LedgerError) as category_archived:
+        ledger_service.update_category(db, donations, fields={"is_archived"}, name=None, number=None, is_archived=True)
+    assert category_archived.value.code == "activity_account_in_use"
+    with pytest.raises(ledger_service.LedgerError) as category_deleted:
+        ledger_service.delete_category(db, donations)
+    assert category_deleted.value.code == "activity_account_in_use"
+    db.refresh(donations)
+    assert donations.is_archived is False
+    # Auch eine archivierte Tätigkeit hält das Konto (ihre freigegebene Zeit lässt sich noch verrechnen)
+    montage = db.scalar(select(ActivityType).where(ActivityType.public_id == org["montage"].id))
+    montage.archived_at = db.scalar(text("SELECT now()"))
+    db.flush()
+    with pytest.raises(ledger_service.LedgerError):
+        accounting_service.delete_account(db, donations)
+    # Konto der Tätigkeit zurück auf die Vorgabe: Archivieren wieder möglich
+    montage.archived_at = None
+    db.flush()
+    _set_account(db, org, "montage", None)
+    accounting_service.update_account(db, donations, fields={"is_archived"}, name=None, number=None, parent_id=None,
+                                      description=None, is_archived=True)
+    assert donations.is_archived is True
+
+
+# ── Finanz-Review K8: Aufbewahrung mit altem Verrechnungs-Entwurf ─────────
+
+
+def test_retention_deletes_old_billing_draft_and_releases_its_items(db):
+    """Ein Entwurf mit Leistungen, dessen Rechnungsdatum in einem fälligen Geschäftsjahr liegt (> 10 Jahre), brach die
+    Aufbewahrungs-Löschung ab (Trigger ``hocx_invoice_billing_delete``, HX006). Jetzt wird er wie «Entwurf löschen»
+    behandelt: Leistungen frei (Zeit wieder «freigegeben», Position wieder offen), dann gelöscht. Nachgerechnet:
+    Montage 60 Min. × 120.00 = 120.00 und Position 1 × 10.00 sind wieder offen (130.00), verrechnet 0.00."""
+    from app.models.billing_entities import ProjectCharge
+    from app.models.project_entities import Project
+    from app.models.time_entities import TimeEntry
+    from app.services import finance_retention_service as fr, tenant_retention_service as retention
+    from tests.test_finance_retention import OLD, _closed_year
+
+    org = _org(db, "K8 Alter Entwurf")
+    a = _entry(db, org, 60)
+    c = _charge(db, org, 100, 1000)
+    draft = _draft(db, org, [a], [c])
+    draft_id = draft.id
+    # Entwurf mit Rechnungsdatum im alten Jahr (Altbestand, Import, Beitragslauf-Muster)
+    db.execute(text("UPDATE invoice SET issue_date = :d WHERE id = :i"), {"d": date(OLD, 6, 1), "i": draft_id})
+    year = _closed_year(db, org["tenant"].id, org["book"].id, OLD)
+    retention.save_policy(db, org["tenant"].id, {"finance_years": 10})
+    db.commit()
+    assert fr.preview_counts(db, org["tenant"].id, year.id)["billing_drafts"] == 1
+    result = fr.delete_fiscal_year_data(db, org["tenant"].id, year.id)
+    assert result["invoices"] == 1 and result["drafts_released"] == 1
+    db.expire_all()
+    assert db.get(Invoice, draft_id) is None
+    assert db.scalar(select(func.count()).select_from(BillingItem).where(BillingItem.tenant_id == org["tenant"].id)) == 0
+    entry = db.get(TimeEntry, a.id)
+    assert entry.status == "approved" and entry.billed_at is None
+    assert db.get(ProjectCharge, c.id).billed_at is None
+    project_row = db.scalar(select(Project).where(Project.public_id == org["project"].id))
+    after = svc.summary(db, project_row)
+    assert (after.billed_rappen, after.billed_retained_rappen, after.in_draft_rappen) == (0, 0, 0)
+    assert after.open_time_rappen == 12000 and after.charges_open_rappen == 1000
+    assert svc.check_tenant(db, org["tenant"].id) == 0
+    # Zweiter Lauf: nichts mehr zu tun (idempotent)
+    assert fr.delete_fiscal_year_data(db, org["tenant"].id, year.id)["invoices"] == 0
+
+
+def test_retention_mixed_year_locked_month_closed_project(db, monkeypatch):
+    """Gemischtes Jahr: ausgestellte Rechnung (Montage 60 Min. × 120.00 = 120.00) und Entwurf (Planung 30 Min. →
+    0.50 h × 140.00 = 70.00, Position 2 × 15.00 = 30.00) im selben Jahr, Monat der Zeit gesperrt, Projekt
+    abgeschlossen. Nach der Löschung: verrechnet 120.00 (ganz aus gelöschter Rechnung, E13), offen wieder 70.00 Zeit
+    und 30.00 Position, nichts im Entwurf; Prüflauf ohne Abweichung."""
+    from app.models.billing_entities import ProjectCharge
+    from app.models.project_entities import Project
+    from app.models.time_entities import TimeEntry, TimePeriodLock
+    from app.services import finance_retention_service as fr, project_service
+    from tests.test_finance_retention import _closed_year
+
+    org = _org(db, "K8 Gemischt")
+    a = _entry(db, org, 60)
+    b = _entry(db, org, 30, activity="planung")
+    c = _charge(db, org, 200, 1500)
+    issued = _issue(db, org, _draft(db, org, [a]))
+    draft = _draft(db, org, [b], [c])
+    year_of = issued.issue_date.year
+    db.execute(text("UPDATE invoice SET issue_date = :d WHERE id = :i"), {"d": issued.issue_date, "i": draft.id})
+    db.add(TimePeriodLock(tenant_id=org["tenant"].id, month=b.work_date.replace(day=1)))
+    project_row = db.scalar(select(Project).where(Project.public_id == org["project"].id))
+    project_service.close(db, org["user"], project_row, cancel=False, reason=None, lock_version=project_row.lock_version)
+    year = _closed_year(db, org["tenant"].id, org["book"].id, year_of)
+    db.commit()
+    counts = fr.preview_counts(db, org["tenant"].id, year.id)
+    assert (counts["invoices"], counts["billing_drafts"]) == (2, 1)
+    # Frist simuliert (das Jahr ist das laufende): Pflichtprüfung des Aufrufers durchlassen
+    monkeypatch.setattr(fr, "due_fiscal_years", lambda *args, **kwargs: [{"subject_id": year.id}])
+    result = fr.delete_fiscal_year_data(db, org["tenant"].id, year.id)
+    assert (result["invoices"], result["drafts_released"]) == (2, 1)
+    db.expire_all()
+    assert db.get(TimeEntry, a.id).status == "billed"
+    released = db.get(TimeEntry, b.id)
+    assert released.status == "approved" and released.billed_at is None
+    assert db.get(ProjectCharge, c.id).billed_at is None
+    project_row = db.scalar(select(Project).where(Project.public_id == org["project"].id))
+    after = svc.summary(db, project_row)
+    assert (after.billed_rappen, after.billed_retained_rappen, after.in_draft_rappen) == (12000, 12000, 0)
+    assert (after.open_time_rappen, after.charges_open_rappen) == (7000, 3000)
+    assert svc.check_tenant(db, org["tenant"].id) == 0
+
+
+def test_activity_account_routes_answer_409(db):
+    """K6 über die Routen: Kontenplan (Archivieren, Löschen) antwortet 409 ``activity_account_in_use``."""
+    from app.api.routes import finance_accounting as accounting_routes
+    from app.schemas.accounting import AccountUpdate
+
+    org = _org(db, "Konto Route")
+    _set_account(db, org, "montage", "donations")
+    account_pid = _income_pid(db, org["book"].id, "donations")
+    with pytest.raises(HTTPException) as archived:
+        accounting_routes.update_account(account_pid, AccountUpdate(is_archived=True), book=None, db=db, user=org["user"])
+    assert archived.value.status_code == 409 and archived.value.detail["code"] == "activity_account_in_use"
+    with pytest.raises(HTTPException) as deleted:
+        accounting_routes.delete_account(account_pid, book=None, db=db, user=org["user"])
+    assert deleted.value.status_code == 409 and deleted.value.detail["code"] == "activity_account_in_use"
