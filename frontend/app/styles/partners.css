@@ -278,6 +278,58 @@
   min-width: 0;
 }
 
+/* Kundenakte (1.19 P5): Ansprechpersonen, Verlauf, Import, Übernahme aus Rechnungen */
+.partners-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.partner-contact-row {
+  align-items: flex-start;
+}
+
+.partner-contact-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.partner-timeline {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  list-style: none;
+  border-left: 2px solid var(--border);
+}
+
+.partner-timeline-item {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.partner-timeline-invoice > .partner-note {
+  color: var(--muted);
+}
+
+.partner-import-mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.partner-import-similar {
+  color: var(--warning-fg);
+}
+
+.partner-suggestion details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 @media (max-width: 640px) {
   .partners-table {
     display: none;

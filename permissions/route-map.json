@@ -6609,6 +6609,39 @@
         "business_partners"
       ]
     },
+    "GET /api/partners/invoice-suggestions": {
+      "handler": "partner_crm.list_invoice_suggestions",
+      "requires": [
+        "finances.read",
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/partners/invoice-suggestions/adopt": {
+      "handler": "partner_crm.adopt_invoice_suggestions",
+      "requires": [
+        "finances.read",
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing (lesen)"
+      ]
+    },
+    "POST /api/partners/invoice-suggestions/dismiss": {
+      "handler": "partner_crm.dismiss_invoice_suggestions",
+      "requires": [
+        "finances.read",
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners",
+        "invoicing (lesen)"
+      ]
+    },
     "POST /api/partners/similar": {
       "handler": "business_partners.similar_business_partners",
       "requires": [
@@ -6657,6 +6690,89 @@
     },
     "POST /api/partners/{partner_id}/archive": {
       "handler": "business_partners.archive_business_partner",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "GET /api/partners/{partner_id}/contacts": {
+      "handler": "partner_crm.list_contacts",
+      "requires": [
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ]
+    },
+    "POST /api/partners/{partner_id}/contacts": {
+      "handler": "partner_crm.create_contact",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "PUT /api/partners/{partner_id}/contacts/{contact_id}": {
+      "handler": "partner_crm.update_contact",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "POST /api/partners/{partner_id}/contacts/{contact_id}/anonymize": {
+      "handler": "partner_crm.anonymize_contact",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "POST /api/partners/{partner_id}/contacts/{contact_id}/archive": {
+      "handler": "partner_crm.archive_contact",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "POST /api/partners/{partner_id}/contacts/{contact_id}/personal-data": {
+      "handler": "partner_crm.export_contact_data",
+      "requires": [
+        "participants.export",
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ],
+      "serves_files": true
+    },
+    "GET /api/partners/{partner_id}/notes": {
+      "handler": "partner_crm.list_notes",
+      "requires": [
+        "partners.read"
+      ],
+      "features": [
+        "business_partners (lesen)"
+      ]
+    },
+    "POST /api/partners/{partner_id}/notes": {
+      "handler": "partner_crm.add_note",
+      "requires": [
+        "partners.manage"
+      ],
+      "features": [
+        "business_partners"
+      ]
+    },
+    "DELETE /api/partners/{partner_id}/notes/{note_id}": {
+      "handler": "partner_crm.delete_note",
       "requires": [
         "partners.manage"
       ],
