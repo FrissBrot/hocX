@@ -201,6 +201,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Versiegeln und Prüfen mit eigenen IDs (eine volle Prüfung blockiert das Versiegeln nicht).
     "log_chain_seal": 202600950,
     "log_chain_verify": 202600951,
+    # Offsite-Kopie der Siegel (1.20, Register TM-06, services/log_offsite_service.py): eigene ID,
+    # damit ein langsames Ziel Versiegeln und Prüfen nicht aufhält. 202600952 neben den Ketten-IDs.
+    "log_offsite_export": 202600952,
     # Prüfung «Mail-Domain» (1.15, services/mail_domain_check.py), ohne Migration: 202601150 nach der Version.
     "mail_domain_check": 202601150,
     # Rücksetzung durch den hocX-Support nach der Wartefrist (1.15, Migration 1090,

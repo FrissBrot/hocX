@@ -1083,7 +1083,23 @@ ein geschütztes Backup an und bricht bei Fehlschlag ab (bewusst überspringen:
 Ausführlich: `docs-site/docs/technik/backup/betrieb.md`, Abschnitt «Wiederherstellungsziele und
 Notfallmappe» (Security-Audit 2026-11-28, H-01/H-02). Kurzfassung, **festgelegt (vom Betreiber
 bestätigt am 30.11./1.12.2026)**: RPO = Backup-Intervall (Standard 6 h), RTO = 8 h für Neuaufbau auf neuem Server inkl.
-Restore. Die Warnung «überfällig» (Intervall + 90 min) und der kritische Alarm (2 × Intervall + 1 h)
+Restore.
+
+**Wiederherstellungsdauer (1.20, H-01):** System › Backups zeigt die Karte «Wiederherstellungsdauer»: letzte
+Notfallübung, letzter Restore-Test, letzte vollständige Wiederherstellung und letzte Wiederherstellung als
+Kopie (je Dauer und Zeitpunkt), dazu eine Hochrechnung für den Neuaufbau aus dem letzten Restore-Test über
+alle Dateien. Zustand «im Ziel», «nicht geübt», «Übung fällig» (älter als 365 Tage) oder «über dem Ziel»
+(Übung bzw. Hochrechnung länger als das RTO). Kein Alarm - ein Betriebstermin. Gemessen wird:
+`./scripts/deploy.sh <env> --restore-from-backup` hält die Dauer vom Start bis «Fertig» (auch über
+Fortsetzungen) selbst fest (Szenario `new_server`). Andere Übungen von Hand:
+
+    docker compose -p hocx run --rm --no-deps --entrypoint python backup-worker -m app.backup.cli record-drill \
+      --scenario database --started 2027-03-02T09:00:00+01:00 --finished 2027-03-02T11:40:00+01:00 --by "<Kürzel>"
+
+Szenarien: `new_server`, `database`, `full_restore`, `tenant_copy`; `--failed` für eine gescheiterte Übung,
+`--archive` für den Sicherungspunkt, `--note` (ohne Secrets). Einträge sind Verlauf (die Laufzeitrolle darf
+sie nicht ändern oder löschen). Die Übung selbst gehört auf einen **leeren Server** (Test-Host oder neue VM),
+nie auf Prod. Die Warnung «überfällig» (Intervall + 90 min) und der kritische Alarm (2 × Intervall + 1 h)
 leiten sich daraus ab. Die Notfallmappe (`.env` mit allen Secrets, `STORAGE_CREDENTIALS_KEY`,
 Borg-Passphrase und Schlüssel-Export, Zugänge Storage Box/DNS/Registry/OpenZiti) wird nach jedem
 Deploy aktualisiert, dessen Ausgabe «.env auf aktuelles Schema migriert … (neu erzeugt)» zeigt,
@@ -2974,8 +2990,9 @@ Security-Audit 2026-11-28, F-03/F-05/F-06 (Massnahme M5). Grundsätze:
 | `CLOUD_IMPORT_TOKEN_KEY` | wie in Abschnitt 27 (`_PREVIOUS`, nach 7 Tagen leeren) | keiner |
 | `CONNECTIONS_SECRET_KEY` | bisherigen Wert in `CONNECTIONS_SECRET_KEY_PREVIOUS`, neuen setzen, deployen; der Abgleich schlüsselt gespeicherte Zugänge selbst um (`connections/sync.py::reencrypt_pending`), danach `_PREVIOUS` leeren | ohne `_PREVIOUS`: eCamp-Verbindungen pausieren, Passwort neu eingeben |
 | `ABGABEBOX_CAPTCHA_SESSION_SECRET`, `INITIAL_ADMIN_PASSWORD` | neuen Wert setzen, deployen | laufende Captcha-Sitzungen der Abgabebox enden; das Initialpasswort wirkt nur bei leerer Admin-Tabelle |
-| `EXPORT_ENCRYPTION_KEY` | erst rotieren, wenn keine ohne Passwort erstellten Exporte mehr offen sind (`EXPORT_RETENTION_DAYS`), dann neuen Wert (64 Hex) setzen, deployen | ältere Exporte ohne Passwort lassen sich danach nicht mehr öffnen |
-| `STORAGE_CREDENTIALS_KEY` | noch ohne Übergangsschlüssel (offen, F-05): neuen Wert setzen, deployen; das eingebaute lokale Profil verschlüsselt das Backend beim Start neu (`ensure_local_profile`), die Zugangsdaten externer Storage-Profile im Admin-Portal neu eintragen. Nur mit Wartungsfenster | bis zum Neueintragen kein Zugriff auf externe Profile |
+| `EXPORT_ENCRYPTION_KEY` | ab 1.20: bisherigen Wert in `EXPORT_ENCRYPTION_KEY_PREVIOUS`, neuen (64 Hex, `openssl rand -hex 32`) in `EXPORT_ENCRYPTION_KEY`, deployen. Neue Exporte nutzen den neuen Schlüssel, ältere ohne Passwort öffnet der bisherige (erkannt am `key_id`). Nach `EXPORT_RETENTION_DAYS` (keine alten Exporte mehr offen) `_PREVIOUS` leeren, erneut deployen | keiner; ohne `_PREVIOUS` lassen sich ältere Exporte ohne Passwort nicht mehr öffnen |
+| `STORAGE_CREDENTIALS_KEY` | ab 1.20 (F-05): bisherigen Wert in `STORAGE_CREDENTIALS_KEY_PREVIOUS`, neuen (`openssl rand -hex 32`) in `STORAGE_CREDENTIALS_KEY`, deployen. Alle Dienste mit Objektspeicher lesen mit beiden Schlüsseln; sobald das Release läuft, schlüsselt `deploy.sh` im Dienst `migrate` die Zugangsdaten aller Speicherprofile um (`python -m app.secret_rotation_cli rekey-storage`, nur Anzahlen). Prüfen: `$DC run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-storage --check` meldet «Alle Zugangsdaten … verschlüsselt» (Exit 0); erst dann `_PREVIOUS` leeren und erneut deployen. Rotation erst, wenn 1.20 oder neuer läuft; bis zum Umschlüsseln kein Rollback auf ein älteres Release (es kennt `_PREVIOUS` nicht) | keiner; «unlesbar > 0» = Wert passt zu keinem Schlüssel → `_PREVIOUS` nicht leeren, Ursache klären |
+| `LOG_SIGNING_KEY` (1.20, TM-06) | neuen Wert (`openssl rand -hex 32`) setzen, deployen; danach den neuen öffentlichen Schlüssel notieren (`docker compose -p hocx exec job-worker python -m app.log_offsite_cli public-key`). Den alten öffentlichen Schlüssel aufbewahren - ältere Objekte im Offsite-Ziel prüft `verify` nur damit | keiner; ältere Objekte bleiben mit dem alten Schlüssel prüfbar |
 | `LOCAL_S3_ACCESS_KEY` + `LOCAL_S3_SECRET_KEY`, `LOCAL_S3_ABGABEBOX_ACCESS_KEY` + `LOCAL_S3_ABGABEBOX_SECRET_KEY`, `LOCAL_S3_PHOTO_WORKER_ACCESS_KEY` + `LOCAL_S3_PHOTO_WORKER_SECRET_KEY` | neues **Paar** (Access Key `GK` + 24 Hex, Secret 64 Hex) in `.env`, deployen: `storage-init` importiert einen noch unbekannten Schlüssel und gibt ihn für den Bucket frei (`infra/garage/bootstrap.py`); das Backend trägt ihn beim Start ins eingebaute Profil ein. Nur das Secret bei gleichem Access Key zu ändern wirkt **nicht**. Alten Schlüssel in Garage löschen: manuell (kein Skript). Nur mit Wartungsfenster und Objekt-Backup (Abschnitt 14) | ungetestet; vor dem Ernstfall auf dem Test-Host üben |
 | `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN` | manuell (kein Skript): Wert ersetzen, deployen, `local-s3` neu erstellen | ungetestet; Garage-Admin-API lauscht nur im Container |
 | `CF_DNS_API_TOKEN`, `CLOUD_IMPORT_*_CLIENT_SECRET`, `CLOUD_IMPORT_GOOGLE_API_KEY`, `CLOUD_IMPORT_DROPBOX_APP_SECRET`, `FRIENDLY_CAPTCHA_API_KEY` | beim Anbieter neu ausstellen, in `.env` setzen (bei Cloud-Import auch `_EXPIRES`), deployen, alten Wert beim Anbieter widerrufen (Abschnitt 27.1–27.3); bei `CF_DNS_API_TOKEN` wird `traefik` neu erstellt | bis zum Deploy scheitern neue Anmeldungen beim Anbieter bzw. die Zertifikatserneuerung per DNS-01 |
@@ -3346,9 +3363,12 @@ Letzte Übung: `[Datum]`.
 ### 33.10 Offene Punkte (Stand 1.9.1)
 
 - Kein Skript für `POSTGRES_PASSWORD` (Owner) – Vorgehen in Abschnitt 31.
-- Kein Übergangsschlüssel für `STORAGE_CREDENTIALS_KEY` und `EXPORT_ENCRYPTION_KEY` (F-05);
-  `ADMIN_AUTH_SECRET` und `DATA_ENCRYPTION_KEY` haben seit 1.9.1 je einen `_PREVIOUS`-Wert und sind
-  getrennt (M5/F-03).
+- Nach dem Leeren von `STORAGE_CREDENTIALS_KEY_PREVIOUS` bzw. `EXPORT_ENCRYPTION_KEY_PREVIOUS` sind
+  Speicherprofile aus **älteren Backups** bzw. ältere Exporte nur noch mit dem alten Schlüssel lesbar: alten
+  Wert in der Notfallmappe (als «alt, bis …») aufbewahren, bis diese Backups abgelaufen sind.
+- `STORAGE_CREDENTIALS_KEY` und `EXPORT_ENCRYPTION_KEY` haben seit 1.20 einen Übergangsschlüssel
+  (`_PREVIOUS`, F-05); `ADMIN_AUTH_SECRET` und `DATA_ENCRYPTION_KEY` seit 1.9.1 (M5/F-03). Bei einer
+  Kompromittierung ohne `_PREVIOUS` rotieren (Abschnitt 33.5).
 - Rotation von `LOCAL_S3_*` und `GARAGE_*` ist ungetestet – auf dem Test-Host üben.
 - Kein manuell anlegbarer Vorfall für Ereignisse ausserhalb des Anmeldeschutzes und keine Aktion
   «alle Sessions eines Mandanten beenden» (D-04, Produktergänzung).
@@ -4024,6 +4044,12 @@ ihre Sitzungen laufen wie bisher (Sitzungsüberwachung Abschnitt 38, Inaktivitä
 
 ### Messung und Umschalten auf `enforce`
 
+Auswertung (1.20): `/admin/system` zeigt zusätzlich die Auswertung der Messphase über 14 Tage - «bereit zum
+Erzwingen», «läuft (n von 14 Tagen)», «zu wenige gebundene Sitzungen» oder «noch nicht bereit» (zu viele
+«wäre abgewiesen» bzw. gescheiterte Erneuerungen gemessen an den Erneuerungen). Dieselbe Auswertung auf dem
+Host: `docker compose -p hocx exec backend python -m app.admin_cli dbsc-readiness` (Exit 0 = bereit oder
+schon erzwungen). Umgeschaltet wird nie automatisch - der Entscheid bleibt beim Betreiber.
+
 `/admin/system` → «Gerätegebundene Sitzungen (DBSC)»: Modus, aktive gebundene Sitzungen und für die
 letzten 7 Tage gebunden / erneuert / Erneuerungen gescheitert / «wäre abgewiesen» / abgewiesen
 (Tageszähler in Redis `dbsc:metric:*`, 15 Tage). Nach rund **zwei Wochen** `monitor`:
@@ -4225,12 +4251,58 @@ bleiben auch dann rot. Nach der Klärung (Vorfall dokumentiert) quittiert die Ei
 
 Ist die Kette weiterhin gebrochen, meldet die nächste volle Prüfung sofort wieder.
 
+**Offsite-Kopie der Siegel (1.20)**
+
+Job `log_offsite_export` (job-worker, alle 15 min, `app/services/log_offsite_service.py`): jedes neue Siegel
+geht als signiertes JSON-Objekt an ein S3-kompatibles Ziel ausserhalb des Servers
+(`<prefix>/<tabelle>/<bis>-<von>-<hash>.json`, Ed25519, Schlüssel `LOG_SIGNING_KEY`). Im Objekt stehen nur
+Siegel-Felder (Bereich, Anzahl, Digest, Vorgänger- und Siegel-Hash, Zeitpunkte) - keine Protokollinhalte
+und keine Personendaten; die Inhalte liegen in den Backups. Vorhandene Objekte werden nie überschrieben.
+Vor jedem Export liest der Job das zuletzt kopierte Objekt aus dem Ziel zurück, prüft die Signatur und
+verlangt, dass die Datenbank dieses Siegel unverändert hat und die neuen Siegel daran anschliessen;
+sonst kopiert er nichts und meldet (Systemstatus `log_offsite` rot, Vorfall und Meldung wie oben). Eine
+neu berechnete Kette fällt so beim nächsten Lauf auf; zusätzlich gleicht er einmal täglich ab. Ein
+Restore dazwischen erscheint gelb als «Zweig» (nach Klärung: `verify` ausführen). Systemstatus gelb
+bei Fehlern, fehlendem Objekt oder Rückstand über 2 h; ohne Ziel nur der Hinweis «nicht eingerichtet».
+Grenze: wer den Server übernimmt, kann Job, Zustand und Meldungen unterdrücken - der eigentliche Anker
+ist die Prüfung mit dem notierten Schlüssel (unten).
+
+Einrichten (Betreiber):
+1. Bucket bei einem Anbieter ausserhalb des Servers anlegen, **mit Versionierung und Object Lock
+   (Compliance-Modus)**, Aufbewahrung mindestens so lange wie die Protokolle (Audit-Log). Zugang (Access Key)
+   nur mit `PutObject`, `GetObject`, `ListBucket`, `ListBucketVersions`, **ohne Löschrecht**; wenn der Anbieter
+   es kann, eine Bucket-Policy, die Überschreiben verbietet (Bedingung `s3:if-none-match`). hocX schreibt nur
+   mit `If-None-Match: *`; `verify` meldet Objekte mit mehr als einer Version als überschrieben.
+2. In `.env`: `LOG_OFFSITE_ENDPOINT` (https), `LOG_OFFSITE_BUCKET`, `LOG_OFFSITE_ACCESS_KEY`,
+   `LOG_OFFSITE_SECRET_KEY`, optional `LOG_OFFSITE_REGION`, `LOG_OFFSITE_PREFIX`,
+   `LOG_OFFSITE_ADDRESSING_STYLE` (path/virtual). `LOG_SIGNING_KEY` erzeugt `deploy.sh` selbst.
+   `./scripts/deploy.sh prod`.
+3. Öffentlichen Schlüssel notieren (Notfallmappe **und** getrennt, z. B. Passwortmanager):
+   `docker compose -p hocx exec job-worker python -m app.log_offsite_cli public-key`.
+4. Ersten Lauf auslösen und prüfen: `… exec job-worker python -m app.log_offsite_cli export`, danach
+   `/admin/system` «Offsite-Kopie der Siegel» grün.
+
+Prüfen mit dem **notierten** Schlüssel (quartalsweise und bei jedem Verdacht) - nicht dem Wert aus der
+laufenden Installation; nach einer Rotation von `LOG_SIGNING_KEY` alle früheren Schlüssel mitgeben
+(`--public-key` mehrfach; einen `LOG_SIGNING_KEY_PREVIOUS` gibt es bewusst nicht, signiert wird nur mit
+dem aktuellen):
+
+    docker compose -p hocx exec job-worker python -m app.log_offsite_cli verify --public-key <64 hex> [--public-key <alt>]
+
+Prüft alle Objekte (Signatur, Verkettung `prev_hash`, Lücken, überschriebene Versionen, Abgleich mit der
+Datenbank). Exit 2 = Abweichung: nicht übergehen, wie bei einer gebrochenen Kette vorgehen. Exit 4 = Zweige,
+Lücken oder Unterschiede nach einem Restore: von Hand bestätigen (Restore-Zeitpunkt mit dem Zweig
+vergleichen). Der Befehl läuft auf dem Server selbst; bei Verdacht auf eine Übernahme des Servers zusätzlich
+die Objekte mit einer Kopie des Repositorys auf einem anderen Rechner prüfen.
+
 **Grenzen**
 - Wer das Backend kontrolliert, kann weiterhin falsche Einträge anfügen; sie werden mitversiegelt.
 - Einträge der letzten Minuten sind bis zur nächsten Versiegelung nicht geschützt (gelb ab 30 min Rückstand).
 - Wer die Datenbank als Eigentümerin übernimmt, kann die Kette neu berechnen - das zeigt erst der Abgleich
-  mit einer Anker-Mail oder einem Backup-Manifest. Keine Signatur der Siegel, keine laufende Offsite-Kopie
-  der Protokolle (TM-06 «teilweise»).
+  mit einer Anker-Mail, einem Backup-Manifest oder der Offsite-Kopie (1.20). Der Signaturschlüssel liegt
+  auf dem Server: wer ihn übernimmt, kann ab dann falsch signieren; bereits kopierte Objekte schützt nur ein
+  unveränderliches Ziel (Object Lock, Zugang ohne Löschrecht). Die Offsite-Kopie enthält die Siegel, nicht
+  die Protokollinhalte.
 - `security_incident` (bearbeitbar), `system_error_log` und `system_health_event` sind nicht versiegelt.
 - Neue Spalten in den drei Tabellen müssen in der Migration der Kette eingeordnet werden
   (`tests/test_log_chain.py::test_all_columns_classified`).

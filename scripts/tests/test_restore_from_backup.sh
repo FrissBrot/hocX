@@ -56,6 +56,7 @@ fake_dc() {
     *"SELECT 1 FROM pg_database WHERE datname = 'hocx_leer_vor_restore'"*) echo 1 ;;
     *"information_schema.tables"*) echo "$EMPTY_TABLES" ;;
     *"DROP DATABASE"*) return 0 ;;
+    *"app.backup.cli record-drill "*) return "${DRILL_RC:-0}" ;;
     *) echo "unerwarteter Aufruf: $args" >&2; return 1 ;;
   esac
 }
@@ -152,5 +153,28 @@ grep -q 'restrict-to-repository /home/backups/hocx-borg",restrict ssh-ed25519' "
 restore_print_authorized_key "$TEST_DIR/ak_key" $'repo",restrict\nssh-ed25519 AAAA evil' 2> "$TEST_DIR/ak_bad" && fail "Pfad mit Anführungszeichen akzeptiert"
 grep -q 'ssh-ed25519' "$TEST_DIR/ak_bad" && fail "Zeile trotz ungültigem Pfad ausgegeben"
 restore_print_authorized_key "$TEST_DIR/ak_key" "../x" 2> /dev/null && fail "Pfad mit .. akzeptiert"
+
+# Wiederherstellungsdauer (H-01): Beginn bleibt über Fortsetzungen gleich, am Ende als Übung gespeichert
+reset_scenario
+restore_mark_start
+first="$(cat "$(restore_started_file)")"
+printf 'ARCHIVE=hocx-rp-neu\n' > "$(restore_marker_file)"
+restore_mark_start
+[ "$(cat "$(restore_started_file)")" = "$first" ] || fail "Beginn darf bei Fortsetzung nicht neu gesetzt werden"
+RESTORE_ARCHIVE=hocx-rp-neu
+restore_finish 2> /dev/null
+grep -q "record-drill --scenario new_server --started $first --archive hocx-rp-neu --source deploy_restore" "$TEST_DIR/calls.log" || fail "Übung nicht gespeichert"
+[ -f "$(restore_started_file)" ] && fail "Beginn muss nach dem Speichern entfernt sein"
+reset_scenario
+restore_mark_start
+DRILL_RC=1
+restore_finish 2> /dev/null
+[ -f "$(restore_started_file)" ] || fail "bei Fehler muss der Beginn zum Nachtragen bleiben"
+DRILL_RC=0
+# Liegengebliebener Beginn ohne Vormerkung: neuer Lauf beginnt neu
+reset_scenario
+echo "2026-01-01T00:00:00+00:00" > "$(restore_started_file)"
+restore_mark_start
+[ "$(cat "$(restore_started_file)")" != "2026-01-01T00:00:00+00:00" ] || fail "alter Beginn ohne Vormerkung darf nicht bleiben"
 
 echo "restore_from_backup: ok"

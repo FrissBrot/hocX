@@ -60,11 +60,16 @@ def _key() -> str:
     return settings.storage_credentials_key
 
 
+def _previous_key() -> str | None:
+    """Übergangsschlüssel einer Rotation (STORAGE_CREDENTIALS_KEY_PREVIOUS, Register F-05)."""
+    return settings.storage_credentials_key_previous or None
+
+
 def mask(value_enc: str | None) -> str | None:
     if not value_enc:
         return None
     try:
-        plain = decrypt_credential(value_enc, _key()) or ""
+        plain = decrypt_credential(value_enc, _key(), _previous_key()) or ""
     except (StorageConfigError, StorageProfileError):
         return "••••"
     return "••••" + plain[-4:] if len(plain) > 4 else "••••"
@@ -86,8 +91,8 @@ def profile_config(profile: StorageProfile, generation: int, *, restricted: bool
         abgabebox_bucket=profile.abgabebox_bucket,
         prefix=profile.prefix or "",
         addressing_style=profile.addressing_style,
-        access_key=decrypt_credential(access_enc, _key()),
-        secret_key=decrypt_credential(secret_enc, _key()),
+        access_key=decrypt_credential(access_enc, _key(), _previous_key()),
+        secret_key=decrypt_credential(secret_enc, _key(), _previous_key()),
         tls_verify=profile.tls_verify,
         ca_bundle_pem=profile.ca_bundle_pem,
         config_version=profile.config_version,
@@ -489,7 +494,7 @@ def _local_credentials() -> tuple[tuple[str, str | None], ...]:
 
 def _same_credential(enc: str | None, plain: str | None) -> bool:
     try:
-        return (decrypt_credential(enc, _key()) or "") == (plain or "")
+        return (decrypt_credential(enc, _key(), _previous_key()) or "") == (plain or "")
     except StorageConfigError:
         return False
 

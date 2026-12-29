@@ -287,7 +287,7 @@
       },
       "session_binding": {
         "title": "Device-bound sessions (DBSC)",
-        "detail": "{mode, select, off {Switched off: sessions are not bound to devices.} enforce {Enforced: bound sessions are only valid with a valid device proof.} other {Measuring phase: bind and measure, nobody is signed out.}} {bound, number} active bound sessions (Chrome and compatible browsers). 7 days: {registered, number} bound, {refreshed, number} refreshed, {refreshFailed, number} refreshes failed, {wouldReject, number} would have been rejected, {rejected, number} rejected.",
+        "detail": "{mode, select, off {Switched off: sessions are not bound to devices.} enforce {Enforced: bound sessions are only valid with a valid device proof.} other {Measuring phase: bind and measure, nobody is signed out.}} {bound, number} active bound sessions (Chrome and compatible browsers). 7 days: {registered, number} bound, {refreshed, number} refreshed, {refreshFailed, number} refreshes failed, {wouldReject, number} would have been rejected, {rejected, number} rejected. Evaluation of the measuring phase: {readiness, select, ready {ready to enforce (operator decision: AUTH_DBSC=enforce).} collecting {running ({measuredDays, number} of {requiredDays, number} days).} too_little_data {too few bound sessions for a conclusion.} not_ready {not ready yet – too many «would be rejected» or failed refreshes.} enforced {binding is enforced.} other {no measurement.}}",
         "problem": "Session device binding switched off or measurement failed"
       },
       "log_chain": {
@@ -299,6 +299,11 @@
         "title": "Mail domain (SPF, DKIM, DMARC, CAA)",
         "detail": "{state, select, not_configured {Not set up – no sender address or MAIL_DOMAIN_CHECK_DOMAIN} pending {{domain}: not checked yet (job mail_domain_check)} stale {{domain}: last check is out of date} dns_error {{domain}: DNS could not be resolved last time} warning {{domain}: {missing} missing or invalid} other {{domain}: SPF, CAA and DMARC present}}{dmarc, select, none { · DMARC in monitoring mode (p=none)} quarantine { · DMARC quarantine} reject { · DMARC reject} other {}}{dkim, select, ok { · DKIM ok} not_configured { · DKIM selector not configured} other {}}{mtaSts, select, present { · MTA-STS present} absent { · no MTA-STS} other {}}{tlsRpt, select, present { · TLS-RPT present} absent { · no TLS-RPT} other {}}",
         "problem": "Mail domain DNS records incomplete"
+      },
+      "log_offsite": {
+        "title": "Off-site copy of the seals",
+        "detail": "{state, select, not_configured {Not set up: the seals of the security logs are not continuously copied off the server (RUNBOOK «Hash-Kette»).} pending {Set up, nothing copied yet – the next run of log_offsite_export copies the seals.} mismatch {Mismatch: the off-site copy does not match the database or its signature is invalid. Check the incident and run log_offsite_cli verify.} missing {The most recently copied object is missing at the target – check target and retention.} error {Copy failed ({error}) – check target and access in .env.} branch {After a restore the chain differs from the copy (branch) – once clarified, run log_offsite_cli verify.} behind {Seals not copied for {behindMinutes, number} minutes – check the job log_offsite_export.} other {{seals, number} seals copied off the server, signed.}}",
+        "problem": "Off-site copy of the seals: mismatch, error or backlog"
       }
     },
     "problems": {

@@ -170,6 +170,64 @@ def metric_totals(days: int = 7) -> dict[str, int]:
     return totals
 
 
+# Auswertung der Messphase (1.20, Register TM-17): Grundlage für den Betreiberentscheid «erzwingen».
+# Zwei volle Wochen Messung, genug gebundene Sitzungen und nur Einzelfälle bei «wäre abgewiesen» bzw.
+# gescheiterten Erneuerungen. Die Werte sind bewusst vorsichtig; umgeschaltet wird nie automatisch.
+READINESS_DAYS = 14
+READINESS_MIN_REGISTERED = 5
+READINESS_MIN_REFRESHED = 50
+READINESS_MAX_WOULD_REJECT_RATE = 0.01
+READINESS_MAX_REFRESH_FAILED_RATE = 0.02
+READINESS_ABSOLUTE_ALLOWANCE = 3
+
+
+def daily_metrics(days: int = READINESS_DAYS) -> list[dict[str, int]]:
+    """Tageszähler der letzten ``days`` Tage (heute zuerst)."""
+    today = _now().date()
+    keys = [f"{_METRIC_PREFIX}{metric}:{(today - timedelta(days=offset)).isoformat()}" for offset in range(days) for metric in METRICS]
+    values = _redis().mget(keys)
+    result: list[dict[str, int]] = []
+    for offset in range(days):
+        chunk = values[offset * len(METRICS):(offset + 1) * len(METRICS)]
+        result.append({metric: int(value or 0) for metric, value in zip(METRICS, chunk, strict=True)})
+    return result
+
+
+def readiness(days: list[dict[str, int]] | None = None, *, current_mode: str | None = None) -> dict[str, int | str]:
+    """Ist die Messphase so weit, dass der Betreiber ``AUTH_DBSC=enforce`` setzen kann?
+
+    ``verdict``: ``enforced`` (läuft schon), ``off`` (keine Messung), ``collecting`` (noch nicht an
+    jedem der 14 Tage Messwerte; die Zähler kann jeder Dienst mit Redis-Zugang verändern - darum nur eine
+    Empfehlung), ``too_little_data`` (zu wenige gebundene Sitzungen),
+    ``not_ready`` (zu viele «wäre abgewiesen» bzw. gescheiterte Erneuerungen - erst klären),
+    ``ready`` (Umschalten empfohlen, RUNBOOK «Gerätegebundene Sitzungen»)."""
+    current_mode = current_mode or mode()
+    days = daily_metrics() if days is None else days
+    totals = {metric: sum(day.get(metric, 0) for day in days) for metric in METRICS}
+    # Tage mit Messwerten (nicht der Abstand zum ersten Tag: eine einzelne alte Messung genügt nicht)
+    measured_days = sum(1 for day in days if day.get("registered", 0) or day.get("refreshed", 0))
+    refreshed = totals["refreshed"]
+    would_reject_limit = max(READINESS_ABSOLUTE_ALLOWANCE, int(refreshed * READINESS_MAX_WOULD_REJECT_RATE))
+    failed_limit = max(READINESS_ABSOLUTE_ALLOWANCE, int(refreshed * READINESS_MAX_REFRESH_FAILED_RATE))
+    if current_mode == ENFORCE:
+        verdict = "enforced"
+    elif current_mode == OFF:
+        verdict = "off"
+    elif measured_days < READINESS_DAYS:
+        verdict = "collecting"
+    elif totals["registered"] < READINESS_MIN_REGISTERED or refreshed < READINESS_MIN_REFRESHED:
+        verdict = "too_little_data"
+    elif totals["would_reject"] > would_reject_limit or totals["refresh_failed"] > failed_limit:
+        verdict = "not_ready"
+    else:
+        verdict = "ready"
+    return {
+        "verdict": verdict, "measuredDays": measured_days, "requiredDays": READINESS_DAYS,
+        "registered": totals["registered"], "refreshed": refreshed, "refreshFailed": totals["refresh_failed"],
+        "wouldReject": totals["would_reject"],
+    }
+
+
 def bound_session_count(db: Session) -> int:
     """Aktive gebundene Sitzungen (Systemkontext des Systemstatus; liefert nur eine Anzahl)."""
     from app.models import AuthSession

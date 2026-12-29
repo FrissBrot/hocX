@@ -10,6 +10,9 @@ verlässt den Server deshalb nie unverschlüsselt:
 - **Passwort (optional):** Setzt der Admin beim Export ein Passwort, wird der Datenschlüssel
   stattdessen per scrypt aus dem Passwort abgeleitet. So lässt sich ein Mandant auf einen
   anderen Server umziehen; beim Import muss das Passwort angegeben werden.
+- **Rotation (Register F-05):** der bisherige Server-Schlüssel steht während einer Rotation in
+  `EXPORT_ENCRYPTION_KEY_PREVIOUS` und öffnet weiterhin die mit ihm verschlüsselten Exporte (erkannt
+  am `key_id` im Header); neue Exporte nutzen nur den aktuellen Schlüssel.
 
 Format: `MAGIC`, 4 Byte Headerlänge, Header (JSON), danach der Inhalt in Blöcken zu `CHUNK_SIZE`
 Byte, jeder einzeln mit AES-256-GCM verschlüsselt. Die Nonce eines Blocks besteht aus einem
@@ -64,34 +67,60 @@ def _unb64(value: str) -> bytes:
     return base64.b64decode(value.encode("ascii"))
 
 
+def _parse_server_key(raw: str, name: str) -> X25519PrivateKey:
+    try:
+        key_bytes = bytes.fromhex(raw)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} muss 64 Hex-Zeichen enthalten") from exc
+    if len(key_bytes) != 32:
+        raise RuntimeError(f"{name} muss 64 Hex-Zeichen enthalten")
+    return X25519PrivateKey.from_private_bytes(key_bytes)
+
+
 def _server_private_key() -> X25519PrivateKey:
     raw = settings.export_encryption_key.strip()
     if raw:
-        try:
-            key_bytes = bytes.fromhex(raw)
-        except ValueError as exc:
-            raise RuntimeError("EXPORT_ENCRYPTION_KEY muss 64 Hex-Zeichen enthalten") from exc
-        if len(key_bytes) != 32:
-            raise RuntimeError("EXPORT_ENCRYPTION_KEY muss 64 Hex-Zeichen enthalten")
-    elif settings.is_production:
+        return _parse_server_key(raw, "EXPORT_ENCRYPTION_KEY")
+    if settings.is_production:
         raise RuntimeError("EXPORT_ENCRYPTION_KEY fehlt - deploy.sh erzeugt ihn (scripts/lib/env_migrate.sh)")
-    else:
-        # Nur ausserhalb der Produktion: stabil aus
-        # AUTH_SECRET abgeleitet, damit Entwicklungs- und Teststacks ohne eigenes Secret laufen.
-        key_bytes = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"hocx export key (dev)").derive(
-            settings.auth_secret.encode("utf-8")
-        )
+    # Nur ausserhalb der Produktion: stabil aus
+    # AUTH_SECRET abgeleitet, damit Entwicklungs- und Teststacks ohne eigenes Secret laufen.
+    key_bytes = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"hocx export key (dev)").derive(
+        settings.auth_secret.encode("utf-8")
+    )
     return X25519PrivateKey.from_private_bytes(key_bytes)
+
+
+def _previous_server_key() -> X25519PrivateKey | None:
+    """Übergangsschlüssel einer Rotation (Register F-05): öffnet Exporte ohne Passwort, die mit dem
+    bisherigen EXPORT_ENCRYPTION_KEY verschlüsselt wurden. Neue Exporte nutzen immer den aktuellen."""
+    raw = settings.export_encryption_key_previous.strip()
+    return _parse_server_key(raw, "EXPORT_ENCRYPTION_KEY_PREVIOUS") if raw else None
 
 
 def _public_bytes(key: X25519PublicKey) -> bytes:
     return key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 
 
+def _key_id(key: X25519PrivateKey) -> str:
+    return hashlib.sha256(_public_bytes(key.public_key())).hexdigest()[:16]
+
+
 def server_key_id() -> str:
     """Kurzer Fingerabdruck des Server-Schlüssels: erkennt beim Import, ob die Datei für diesen
     Server verschlüsselt wurde."""
-    return hashlib.sha256(_public_bytes(_server_private_key().public_key())).hexdigest()[:16]
+    return _key_id(_server_private_key())
+
+
+def _server_key_for(key_id: object) -> X25519PrivateKey | None:
+    """Aktueller oder (während einer Rotation) bisheriger Server-Schlüssel zum key_id im Header."""
+    current = _server_private_key()
+    if key_id == _key_id(current):
+        return current
+    previous = _previous_server_key()
+    if previous is not None and key_id == _key_id(previous):
+        return previous
+    return None
 
 
 def _wrap_key_for_server(data_key: bytes) -> dict:
@@ -201,12 +230,13 @@ def _unwrap_data_key(header: dict, password: str | None) -> bytes:
         wrapped = _unb64(header["wrapped_key"])
         nonce, ciphertext = wrapped[:12], wrapped[12:]
         if header.get("mode") == "server":
-            if header.get("key_id") != server_key_id():
+            server_key = _server_key_for(header.get("key_id"))
+            if server_key is None:
                 raise ExportDecryptionError(
                     "Dieser Export wurde für einen anderen Server verschlüsselt. Für einen Umzug beim Export ein Passwort setzen."
                 )
             ephemeral_public = _unb64(header["ephemeral_public_key"])
-            shared = _server_private_key().exchange(X25519PublicKey.from_public_bytes(ephemeral_public))
+            shared = server_key.exchange(X25519PublicKey.from_public_bytes(ephemeral_public))
             kek = HKDF(algorithm=hashes.SHA256(), length=32, salt=ephemeral_public, info=_HKDF_INFO).derive(shared)
             return AESGCM(kek).decrypt(nonce, ciphertext, b"server")
         if header.get("mode") == "password":

@@ -48,12 +48,21 @@ MODEL_PATH = os.environ.get("PHOTO_WORKER_MODEL_PATH", "/app/models/face_detecti
 # Dateien liest der Worker nur über das aktive S3-Speicherprofil (objstore_client.py, nur lesend).
 
 
-def _credentials_key() -> str:
-    value = os.environ.get("STORAGE_CREDENTIALS_KEY", "")
-    path = os.environ.get("STORAGE_CREDENTIALS_KEY_FILE")
+def _env_secret(name: str) -> str:
+    value = os.environ.get(name, "")
+    path = os.environ.get(f"{name}_FILE")
     if not value and path:
         value = Path(path).read_text(encoding="utf-8").strip()
     return value
+
+
+def _credentials_key() -> str:
+    return _env_secret("STORAGE_CREDENTIALS_KEY")
+
+
+def _previous_credentials_key() -> str:
+    """Übergangsschlüssel während einer Rotation (Register F-05)."""
+    return _env_secret("STORAGE_CREDENTIALS_KEY_PREVIOUS")
 
 
 def build_store(engine) -> ObjectStore:
@@ -61,6 +70,7 @@ def build_store(engine) -> ObjectStore:
         service="photo-worker",
         connect=engine.connect,
         credentials_key=_credentials_key,
+        previous_credentials_key=_previous_credentials_key,
     )
 
 

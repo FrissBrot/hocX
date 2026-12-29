@@ -6,7 +6,7 @@ import { Badge, BadgeVariant } from "@/components/ui/badge";
 import { HealthBadge } from "@/components/ui/health-badge";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDateTime, formatFileSize, formatTime, formatWeekdayDate, toIntlLocale } from "@/lib/utils/format";
-import type { BackupJobPage, BackupProblem, BackupSettings, BackupStatus } from "@/types/api";
+import type { BackupJobPage, BackupProblem, BackupSettings, BackupStatus, RecoveryMeasure } from "@/types/api";
 
 import { buildTimeline, levelDue, savingsPercent, type SlotState, type TimelineDay } from "./backup-utils";
 import { ageText, durationText, JobPanel, RestorePanel, untilText, type TFunc } from "./shared";
@@ -123,6 +123,7 @@ export function Overview({ t, locale, status, settings, isOwner, onChanged, navi
         <StorageCard t={t} status={status} />
         <InfraCard t={t} locale={locale} status={status} settings={settings} navigate={navigate} />
       </div>
+      <RecoveryTimeCard t={t} locale={locale} status={status} />
       </>) : <InfraCard t={t} locale={locale} status={status} settings={settings} navigate={navigate} />}
 
       {status.last_failure && status.overall !== "ok" ? (
@@ -310,6 +311,44 @@ function Timeline({ t, locale, settings, now, version }: { t: TFunc; locale: str
           </div>
         </details>
       ) : null}
+    </section>
+  );
+}
+
+const RECOVERY_VARIANT: Record<string, BadgeVariant> = { ok: "success", no_drill: "warning", drill_overdue: "warning", over_target: "danger" };
+
+/** Wiederherstellungsdauer (1.20, Register H-01): gemessene Dauern gegen das Ziel (RTO), Notfallübung. */
+function RecoveryTimeCard({ t, locale, status }: { t: TFunc; locale: string; status: BackupStatus }) {
+  const recovery = status.recovery_time;
+  if (!recovery) return null;
+  const rows: { key: string; measure: RecoveryMeasure | null }[] = [
+    { key: "drill", measure: recovery.last_drill },
+    { key: "restoreTest", measure: recovery.last_restore_test },
+    { key: "fullRestore", measure: recovery.last_full_restore },
+    { key: "tenantCopy", measure: recovery.last_tenant_copy },
+  ];
+  return (
+    <section className="card backup-card" aria-labelledby="backup-recovery-title">
+      <div className="backup-card-head">
+        <h2 id="backup-recovery-title" className="backup-section-title">{t("recoveryTime.title")}</h2>
+        <Badge variant={RECOVERY_VARIANT[recovery.state] ?? "neutral"}>{t(`recoveryTime.state.${recovery.state}`)}</Badge>
+      </div>
+      <p className="muted">{t("recoveryTime.target", { duration: durationText(t, recovery.rto_seconds), days: recovery.drill_interval_days })}</p>
+      <dl className="backup-stack">
+        {rows.map(({ key, measure }) => (
+          <div key={key} className="backup-row-between">
+            <dt className="muted">{t(`recoveryTime.rows.${key}`)}</dt>
+            <dd>{measure ? t("recoveryTime.measured", { duration: durationText(t, measure.duration_seconds), time: formatDateTime(measure.at, locale) }) : t("recoveryTime.notMeasured")}
+              {key === "drill" && recovery.last_drill && !recovery.last_drill.succeeded ? <> <Badge variant="danger">{t("recoveryTime.failed")}</Badge></> : null}
+            </dd>
+          </div>
+        ))}
+        <div className="backup-row-between">
+          <dt className="muted">{t("recoveryTime.rows.estimate")}</dt>
+          <dd>{recovery.estimate_seconds !== null ? t("recoveryTime.estimate", { duration: durationText(t, recovery.estimate_seconds) }) : t("recoveryTime.noEstimate")}</dd>
+        </div>
+      </dl>
+      <p className="muted backup-small">{t(`recoveryTime.hint.${recovery.state}`)}</p>
     </section>
   );
 }

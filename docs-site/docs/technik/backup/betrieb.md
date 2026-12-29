@@ -240,6 +240,21 @@ am 30.11./1.12.2026).
   Datenverlust bei Serververlust.
 - Wer das Intervall ändert, ändert damit RPO und beide Schwellen.
 
+### Wiederherstellungsdauer messen (1.20)
+
+System → Backups zeigt die Karte **Wiederherstellungsdauer**: letzte Notfallübung, letzter
+Restore-Test, letzte vollständige Wiederherstellung und letzte Wiederherstellung als Kopie, je mit
+Dauer, dazu eine Hochrechnung für den Neuaufbau aus dem letzten Restore-Test über alle Dateien
+(`backend/app/services/recovery_time_service.py`). Der Zustand vergleicht mit dem RTO und der
+jährlichen Notfallübung; es gibt keinen Alarm.
+
+- `./scripts/deploy.sh <env> --restore-from-backup` misst die Dauer vom Start bis zum Ende selbst
+  (auch über Fortsetzungen) und hält sie als Übung `new_server` fest.
+- Andere Übungen: `python -m app.backup.cli record-drill --scenario <new_server|database|full_restore|tenant_copy>
+  --started <ISO mit Zeitzone> [--finished …] [--failed] [--archive …] [--by …]` im `backup-worker`.
+- Übungen nur auf einem leeren Server (Test-Host oder neue VM), nie auf Prod (RUNBOOK
+  «Wiederherstellungsziele»).
+
 **Kein PITR nötig**, solange das beschlossene RPO nicht kleiner ist als das Backup-Intervall. Wird
 ein kleineres RPO verlangt, zuerst das Intervall verkürzen; WAL-Archivierung erst darunter.
 

@@ -287,7 +287,7 @@
       },
       "session_binding": {
         "title": "Gerätegebundene Sitzungen (DBSC)",
-        "detail": "{mode, select, off {Ausgeschaltet: Sitzungen werden nicht an Geräte gebunden.} enforce {Erzwungen: gebundene Sitzungen gelten nur mit gültigem Gerätenachweis.} other {Messphase: binden und messen, niemand wird abgemeldet.}} {bound, number} aktive gebundene Sitzungen (Chrome und kompatible Browser). 7 Tage: {registered, number} gebunden, {refreshed, number} erneuert, {refreshFailed, number} Erneuerungen gescheitert, {wouldReject, number} wären abgewiesen, {rejected, number} abgewiesen.",
+        "detail": "{mode, select, off {Ausgeschaltet: Sitzungen werden nicht an Geräte gebunden.} enforce {Erzwungen: gebundene Sitzungen gelten nur mit gültigem Gerätenachweis.} other {Messphase: binden und messen, niemand wird abgemeldet.}} {bound, number} aktive gebundene Sitzungen (Chrome und kompatible Browser). 7 Tage: {registered, number} gebunden, {refreshed, number} erneuert, {refreshFailed, number} Erneuerungen gescheitert, {wouldReject, number} wären abgewiesen, {rejected, number} abgewiesen. Auswertung der Messphase: {readiness, select, ready {bereit zum Erzwingen (Betreiberentscheid: AUTH_DBSC=enforce).} collecting {läuft ({measuredDays, number} von {requiredDays, number} Tagen).} too_little_data {zu wenige gebundene Sitzungen für eine Aussage.} not_ready {noch nicht bereit – zu viele «wäre abgewiesen» bzw. gescheiterte Erneuerungen.} enforced {Bindung wird erzwungen.} other {keine Messung.}}",
         "problem": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört"
       },
       "log_chain": {
@@ -299,6 +299,11 @@
         "title": "Mail-Domain (SPF, DKIM, DMARC, CAA)",
         "detail": "{state, select, not_configured {Nicht eingerichtet – keine Absenderadresse bzw. MAIL_DOMAIN_CHECK_DOMAIN} pending {{domain}: noch nicht geprüft (Job mail_domain_check)} stale {{domain}: letzte Prüfung veraltet} dns_error {{domain}: DNS zuletzt nicht beantwortbar} warning {{domain}: {missing} fehlt oder ungültig} other {{domain}: SPF, CAA und DMARC vorhanden}}{dmarc, select, none { · DMARC im Beobachtungsmodus (p=none)} quarantine { · DMARC quarantine} reject { · DMARC reject} other {}}{dkim, select, ok { · DKIM ok} not_configured { · DKIM-Selektor nicht konfiguriert} other {}}{mtaSts, select, present { · MTA-STS vorhanden} absent { · ohne MTA-STS} other {}}{tlsRpt, select, present { · TLS-RPT vorhanden} absent { · ohne TLS-RPT} other {}}",
         "problem": "DNS-Einträge der Mail-Domain unvollständig"
+      },
+      "log_offsite": {
+        "title": "Offsite-Kopie der Siegel",
+        "detail": "{state, select, not_configured {Nicht eingerichtet: die Siegel der Sicherheitsprotokolle werden nicht laufend ausserhalb des Servers kopiert (RUNBOOK «Hash-Kette»).} pending {Eingerichtet, noch nichts kopiert – der nächste Lauf von log_offsite_export kopiert die Siegel.} mismatch {Abweichung: die Offsite-Kopie passt nicht zur Datenbank oder ihre Signatur ist ungültig. Vorfall prüfen, log_offsite_cli verify ausführen.} missing {Das zuletzt kopierte Objekt fehlt im Ziel – Ziel und Aufbewahrung prüfen.} error {Kopie fehlgeschlagen ({error}) – Ziel und Zugang in .env prüfen.} branch {Nach einer Wiederherstellung weicht die Kette von der Kopie ab (Zweig) – nach Klärung log_offsite_cli verify ausführen.} behind {Siegel seit {behindMinutes, number} Minuten nicht kopiert – Job log_offsite_export prüfen.} other {{seals, number} Siegel signiert ausserhalb des Servers kopiert.}}",
+        "problem": "Offsite-Kopie der Siegel: Abweichung, Fehler oder Rückstand"
       }
     },
     "problems": {

@@ -875,5 +875,33 @@
     "probeOk": "Dernier contrôle de connexion réussi.",
     "probeFailed": "Dernier contrôle de connexion échoué.",
     "setupHint": "Les destinations supplémentaires sont configurées par l’exploitant sur le serveur (deploy.sh --add-backup-target). Elles ne peuvent être ni créées ni redirigées dans le portail d’administration ; hocX signale chaque modification à tous les owners."
+  },
+  "recoveryTime": {
+    "title": "Durée de restauration",
+    "target": "Objectif : reconstruction sur un nouveau serveur en {duration} au plus ; exercice d’urgence tous les {days, number} jours.",
+    "state": {
+      "ok": "dans l’objectif",
+      "no_drill": "pas exercé",
+      "drill_overdue": "exercice à faire",
+      "over_target": "au-dessus de l’objectif"
+    },
+    "rows": {
+      "drill": "Dernier exercice d’urgence",
+      "restoreTest": "Dernier test de restauration",
+      "fullRestore": "Dernière restauration complète",
+      "tenantCopy": "Dernière restauration en copie",
+      "estimate": "Estimation de la reconstruction"
+    },
+    "measured": "{duration} ({time})",
+    "notMeasured": "pas encore mesuré",
+    "failed": "échoué",
+    "estimate": "environ {duration} (estimation d’après le dernier test de restauration complet)",
+    "noEstimate": "pas d’estimation (il faut un test de restauration portant sur tous les fichiers)",
+    "hint": {
+      "ok": "Le dernier exercice d’urgence était dans l’objectif.",
+      "no_drill": "Aucun exercice d’urgence mesuré. Une restauration sur un nouveau serveur avec deploy.sh --restore-from-backup mesure elle-même la durée (RUNBOOK «Wiederherstellungsziele»).",
+      "drill_overdue": "Le dernier exercice d’urgence est plus ancien que prévu – planifier le prochain.",
+      "over_target": "L’exercice ou l’estimation dépasse l’objectif – revoir la procédure ou fixer un nouvel objectif."
+    }
   }
 }

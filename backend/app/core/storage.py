@@ -61,6 +61,7 @@ def get_object_store() -> ObjectStore:
         service=service,
         connect=engine.connect,
         credentials_key=lambda: settings.storage_credentials_key,
+        previous_credentials_key=lambda: settings.storage_credentials_key_previous,
     )
 
 

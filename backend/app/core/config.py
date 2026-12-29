@@ -22,8 +22,10 @@ def _load_file_secrets() -> None:
     """Resolve Docker-style VAR_FILE inputs without exposing values in Config.Env."""
     for variable in (
         "DATABASE_URL", "APP_DATABASE_URL", "AUTH_SECRET", "AUTH_SECRET_PREVIOUS", "ADMIN_AUTH_SECRET", "INITIAL_ADMIN_PASSWORD",
-        "STORAGE_CREDENTIALS_KEY", "LOCAL_S3_SECRET_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY", "REDIS_PASSWORD",
-        "EXPORT_ENCRYPTION_KEY", "ADMIN_GATE_SECRET", "GEO_DATABASE_URL",
+        "STORAGE_CREDENTIALS_KEY", "STORAGE_CREDENTIALS_KEY_PREVIOUS", "LOCAL_S3_SECRET_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY", "REDIS_PASSWORD",
+        "EXPORT_ENCRYPTION_KEY", "EXPORT_ENCRYPTION_KEY_PREVIOUS", "ADMIN_GATE_SECRET", "GEO_DATABASE_URL",
+        # Offsite-Kopie der Siegel (1.20, TM-06): Zugang zum Ziel und Signaturschlüssel, nur job-worker
+        "LOG_OFFSITE_SECRET_KEY", "LOG_SIGNING_KEY",
         # Datei-Import aus der Cloud (services/cloud_import, Plan 2026-11-21 §12.1)
         "CLOUD_IMPORT_TOKEN_KEY", "CLOUD_IMPORT_TOKEN_KEY_PREVIOUS", "CLOUD_IMPORT_MS_CLIENT_SECRET",
         "CLOUD_IMPORT_GOOGLE_CLIENT_SECRET",
@@ -169,6 +171,26 @@ class Settings(BaseSettings):
     log_chain_full_verify_days: int = 7
     log_chain_anchor_hours: int = 24
     log_chain_unsealed_warning_minutes: int = 30
+    # Laufende, signierte Kopie der Siegel ausserhalb des Servers (1.20, Register TM-06,
+    # services/log_offsite_service.py): S3-kompatibles Ziel, das der Betreiber einrichtet (am besten
+    # mit Object Lock bzw. Zugang ohne Löschrecht). Leer = keine Kopie (Systemstatus «nicht eingerichtet»).
+    # LOG_SIGNING_KEY: Ed25519-Seed (64 Hex), erzeugt deploy.sh (env_migrate); signiert jedes Objekt.
+    log_offsite_endpoint: str = ""
+    log_offsite_region: str = "us-east-1"
+    log_offsite_bucket: str = ""
+    log_offsite_prefix: str = "hocx-log-seals"
+    log_offsite_addressing_style: Literal["path", "virtual", "auto"] = "path"
+    log_offsite_access_key: str = ""
+    log_offsite_secret_key: str = ""
+    log_signing_key: str = ""
+    log_offsite_interval_minutes: int = 15
+    log_offsite_compare_hours: int = 24
+    # Warnung, wenn das älteste noch nicht kopierte Siegel älter ist als die Schwelle
+    log_offsite_warning_minutes: int = 120
+    # Wiederherstellungsziele (1.20, Register H-01, services/recovery_time_service.py): RTO für den
+    # Neuaufbau (RUNBOOK «Wiederherstellungsziele», vom Betreiber festgelegt) und Takt der Notfallübung
+    backup_rto_hours: float = 8
+    backup_drill_interval_days: int = 365
     # Systemmonitoring (/admin/system, ntfy-Alarme). docker_api_url zeigt auf den
     # docker-socket-proxy (nur Container-Lesezugriff, eigenes internes Netz - siehe Compose);
     # leer = keine Container-Übersicht, die übrigen Prüfungen laufen trotzdem.
@@ -654,12 +676,17 @@ class Settings(BaseSettings):
     # Schlüssel für die Verschlüsselung der S3-Zugangsdaten in storage_profile. Gemeinsam mit
     # abgabebox-backend, photo-analysis-worker und storage-worker; nie im Frontend/Log.
     storage_credentials_key: str = ""
+    # Übergangsschlüssel einer Rotation (Register F-05, RUNBOOK «Secrets rotieren»): bisheriger Wert;
+    # gelesen wird mit beiden, geschrieben mit dem neuen, rekey-storage schlüsselt den Bestand um
+    storage_credentials_key_previous: str = ""
     # X25519-Schlüssel des Servers (64 Hex-Zeichen) für die Verschlüsselung der Mandanten-Exporte
     # (app/services/export_crypto.py). deploy.sh erzeugt ihn einmalig (scripts/lib/env_migrate.sh);
     # zusammen mit .env sichern, sonst sind ohne Passwort erstellte Exporte nicht mehr lesbar.
     # Ausserhalb der Produktion darf er fehlen (Ableitung aus AUTH_SECRET); in Produktion verweigert
     # export_crypto ohne ihn jeden Export/Import (deploy.sh prüft ihn vor dem Start).
     export_encryption_key: str = ""
+    # Übergangsschlüssel (F-05): bisheriger X25519-Schlüssel, öffnet ältere Exporte ohne Passwort
+    export_encryption_key_previous: str = ""
     # Lokales Garage-S3 aus docker-compose (Profil "Lokales S3" wird beim Start angelegt bzw.
     # aktualisiert, solange die Variablen gesetzt sind). Leer = kein lokales S3 bereitgestellt.
     local_s3_endpoint: str = ""
@@ -841,6 +868,10 @@ class Settings(BaseSettings):
         if self.normalized_process_kind != "backend":
             # Least Privilege: den Schlüssel des KI-Anbieters braucht nur das Backend
             self.assistant_api_key = ""
+        if self.normalized_process_kind != "job-worker":
+            # Least Privilege (1.20, TM-06): Signaturschlüssel und Zugang zum Offsite-Ziel nur im job-worker
+            self.log_signing_key = ""
+            self.log_offsite_secret_key = ""
         if not self.uses_data_keys:
             # Least Privilege: auch wenn die Umgebung sie enthält (Quellcode-Instanz mit env_file)
             self.data_encryption_key = ""
@@ -914,6 +945,15 @@ class Settings(BaseSettings):
             sys.exit(1)
         if self.connections_fake_providers and self.environment.strip().lower() != "development":
             print("FATAL: CONNECTIONS_FAKE_PROVIDERS is only allowed in test stacks (HOCX_ENVIRONMENT=development).", file=sys.stderr)
+            sys.exit(1)
+        prev_storage = self.storage_credentials_key_previous
+        if prev_storage and (prev_storage in _INSECURE_DEFAULTS or len(prev_storage) < 32 or prev_storage == self.storage_credentials_key):
+            print("FATAL: STORAGE_CREDENTIALS_KEY_PREVIOUS must be empty or the previous value (at least 32 characters).", file=sys.stderr)
+            sys.exit(1)
+        prev_export = self.export_encryption_key_previous.strip()
+        if prev_export and (len(prev_export) != 64 or any(c not in "0123456789abcdefABCDEF" for c in prev_export)
+                            or prev_export.lower() == self.export_encryption_key.strip().lower()):
+            print("FATAL: EXPORT_ENCRYPTION_KEY_PREVIOUS must be empty or the previous value (64 hex characters).", file=sys.stderr)
             sys.exit(1)
         for name, value in (
             ("CONNECTIONS_SECRET_KEY", self.connections_secret_key),

@@ -875,5 +875,33 @@
     "probeOk": "Letzte Verbindungsprüfung erfolgreich.",
     "probeFailed": "Letzte Verbindungsprüfung fehlgeschlagen.",
     "setupHint": "Weitere Ziele richtet der Betreiber auf dem Server ein (deploy.sh --add-backup-target). Im Adminportal lassen sie sich weder anlegen noch umleiten; jede Änderung meldet hocX allen Owners."
+  },
+  "recoveryTime": {
+    "title": "Wiederherstellungsdauer",
+    "target": "Ziel: Neuaufbau auf neuem Server in höchstens {duration}; Notfallübung alle {days, number} Tage.",
+    "state": {
+      "ok": "im Ziel",
+      "no_drill": "nicht geübt",
+      "drill_overdue": "Übung fällig",
+      "over_target": "über dem Ziel"
+    },
+    "rows": {
+      "drill": "Letzte Notfallübung",
+      "restoreTest": "Letzter Restore-Test",
+      "fullRestore": "Letzte vollständige Wiederherstellung",
+      "tenantCopy": "Letzte Wiederherstellung als Kopie",
+      "estimate": "Hochrechnung Neuaufbau"
+    },
+    "measured": "{duration} ({time})",
+    "notMeasured": "noch nicht gemessen",
+    "failed": "gescheitert",
+    "estimate": "etwa {duration} (Schätzung aus dem letzten vollständigen Restore-Test)",
+    "noEstimate": "keine Schätzung (es braucht einen Restore-Test über alle Dateien)",
+    "hint": {
+      "ok": "Die letzte Notfallübung lag im Ziel.",
+      "no_drill": "Noch keine Notfallübung gemessen. Eine Wiederherstellung auf einem neuen Server mit deploy.sh --restore-from-backup misst die Dauer selbst (RUNBOOK «Wiederherstellungsziele»).",
+      "drill_overdue": "Die letzte Notfallübung ist älter als vorgesehen – nächste Übung planen.",
+      "over_target": "Übung oder Hochrechnung liegt über dem Ziel – Ablauf prüfen oder das Ziel neu festlegen."
+    }
   }
 }
