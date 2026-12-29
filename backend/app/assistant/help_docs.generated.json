@@ -3755,6 +3755,33 @@
    "part": 0
   },
   {
+   "id": "geschaeftspartner#kundenakte#8",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "kundenakte",
+   "page_title": "Geschäftspartner",
+   "heading": "Kundenakte: Ansprechpersonen und Verlauf",
+   "text": "Bei Firmen zeigt die Detailseite zusätzlich die Karte Ansprechpersonen. Ansprechperson hinzufügen\nerfasst Vorname, Nachname, Funktion, E-Mail, Telefon und eine Notiz; mit Hauptkontakt wird eine\nPerson hervorgehoben (höchstens eine je Firma). Ansprechpersonen sind Dritte ohne Konto. Über das\nDreipunkt-Menü lassen sie sich bearbeiten, archivieren und – bei einem Löschbegehren – anonymisieren.\nFragt eine Ansprechperson, was über sie gespeichert ist, erstellt Auskunft exportieren im selben Menü ein\npasswortgeschütztes ZIP nur mit ihren Angaben und dem Namen der Firma (gleiche Rechte wie die Auskunft über einen Partner).\nDie Auskunft über die Firma enthält zusätzlich alle Ansprechpersonen und Notizen.\nDie Karte Verlauf zeigt Notizen und, mit Finanzrecht, ausgestellte Rechnungen in zeitlicher Reihenfolge.\nNotiz hinzufügen hält fest, was besprochen wurde; eigene Notizen lassen sich wieder löschen. Notizen\nsind nur intern sichtbar und gehen nie an den KI-Assistenten. Ansprechpersonen und Notizen reisen im vollständigen\nOrganisations-Export und beim Klonen mit; wird ein Partner anonymisiert, werden seine Ansprechpersonen anonymisiert\nund seine Notizen gelöscht.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#aus-rechnungen#9",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "aus-rechnungen",
+   "page_title": "Geschäftspartner",
+   "heading": "Aus bisherigen Rechnungen übernehmen",
+   "text": "Wurden Empfänger bisher von Hand in Rechnungen eingetippt, schlägt Aus bisherigen Rechnungen übernehmen\nsie als Geschäftspartner vor – gruppiert nach Name und PLZ, mit Anzahl Rechnungen und letztem Datum.\nÄhnliche Schreibweisen sind zusammengefasst. Gewählt ist nur, was keinem bestehenden Partner ähnelt;\nFirma oder Person lässt sich je Zeile wählen. Nicht mehr vorschlagen blendet einen Eintrag\ndauerhaft aus. Alte Rechnungen bleiben unverändert und werden nicht verknüpft. Adressen sieht und\nübernimmt nur, wer das Recht Kontaktdaten ansehen und den zweiten Faktor hat.",
+   "part": 0
+  },
+  {
+   "id": "geschaeftspartner#import#10",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "import",
+   "page_title": "Geschäftspartner",
+   "heading": "Kunden aus CSV importieren",
+   "text": "CSV-Import liest eine CSV-Datei (Semikolon oder Komma, erste Zeile mit Spaltennamen). hocX ordnet die\nSpalten Name, Strasse, Nr., PLZ, Ort, Land und E-Mail vor; die Zuordnung lässt sich ändern. Die Vorschau\nzeigt je Zeile, ob ein ähnlicher Partner besteht – solche Zeilen sind nicht angehakt. Importiert werden\nFirmen mit der gewählten Rolle.",
+   "part": 0
+  },
+  {
    "id": "konto##0",
    "page": "benutzer/konto/",
    "anchor": null,
