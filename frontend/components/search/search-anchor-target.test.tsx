@@ -40,6 +40,36 @@ describe("Sprung zu einer Einstellung (Ctrl+K)", () => {
     expect(input.closest("label")).not.toHaveClass("search-anchor-highlight");
   });
 
+  it("wartet, bis ein noch gesperrtes Feld (Formular lädt) frei ist, und fokussiert dann das Feld", () => {
+    const field = (disabled: boolean) => (
+      <>
+        <SearchAnchorTarget />
+        <label className="field-stack">IBAN<input data-search-anchor="org-iban" disabled={disabled} /></label>
+      </>
+    );
+    const { rerender } = render(field(true));
+    act(() => requestSearchAnchor({ path: "/tenant-settings", anchor: "org-iban" }));
+    act(() => { vi.advanceTimersByTime(1000); });
+    const input = screen.getByRole("textbox", { name: "IBAN" });
+    expect(input.closest("label")).not.toHaveClass("search-anchor-highlight");
+    rerender(field(false));
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(input).toHaveFocus();
+    expect(input.closest("label")).toHaveClass("search-anchor-highlight");
+  });
+
+  it("fokussiert ein dauerhaft gesperrtes Feld nach der Frist über die Feldzeile", () => {
+    render(
+      <>
+        <SearchAnchorTarget />
+        <label className="field-stack">IBAN<input data-search-anchor="org-iban" disabled /></label>
+      </>,
+    );
+    act(() => requestSearchAnchor({ path: "/tenant-settings", anchor: "org-iban" }));
+    act(() => { vi.advanceTimersByTime(6000); });
+    expect(screen.getByRole("textbox", { name: "IBAN" }).closest("label")).toHaveFocus();
+  });
+
   it("öffnet zuerst den Dialog über den Öffner, dann das Feld", () => {
     function Page() {
       return (
