@@ -283,7 +283,8 @@ class Built:
     minutes_recorded: int = 0
     minutes_billed: int = 0
     extras: dict = field(default_factory=dict)
-    # Ertragskonto je Zeile (öffentliche ID) und Herkunft: «activity» (Konto der Tätigkeit) oder «billing» (gewählt)
+    # Ertragskonto je Zeile (öffentliche ID) und Herkunft: «activity» (Konto der Tätigkeit), «billing» (gewählt) oder
+    # «other_book» (gewählt, weil das Konto der Tätigkeit zu einem anderen Buch gehört)
     line_accounts: list[tuple[uuid.UUID, str]] = field(default_factory=list)
 
 
@@ -406,6 +407,10 @@ def build(db: Session, project: Project, request: BillingRequest, *, lock: bool 
             if line.activity in own_accounts:
                 # Ertragskonto der Tätigkeit (Migration 2460); ohne eigenes Konto im Buch: Konto der Verrechnung
                 account, account_source = own_accounts[line.activity], "activity"
+            elif activities[line.activity].income_account_id is not None:
+                # Konto der Tätigkeit gehört zu einem anderen Buch: Konto der Verrechnung, die Vorschau weist darauf
+                # hin (Finanz-Review K1) - der Betrag bleibt gleich, nur das Konto ist ein anderes
+                account_source = "other_book"
         else:
             charge = charge_by_id[line.items[0]]
             description = charge.description
@@ -565,8 +570,9 @@ def _items(db: Session, invoice: Invoice, *, key: uuid.UUID | None = None, activ
     return list(db.scalars(statement.order_by(BillingItem.id)))
 
 
-def release_for_delete(db: Session, invoice: Invoice) -> int:
-    """Entwurf wird gelöscht: Leistungen frei, ihre Zeilen weg (der Aufrufer löscht danach die Rechnung)."""
+def release_for_delete(db: Session, invoice: Invoice, *, reason: str = "draft_deleted") -> int:
+    """Entwurf wird gelöscht: Leistungen frei, ihre Zeilen weg (der Aufrufer löscht danach die Rechnung). ``reason``
+    «retention»: die Aufbewahrungs-Löschung entfernt einen alten Entwurf (finance_retention_service)."""
     items = _items(db, invoice)
     if not items:
         return 0
@@ -575,7 +581,7 @@ def release_for_delete(db: Session, invoice: Invoice) -> int:
         db.delete(item)
     db.flush()
     _audit(db, "project_billing.items_released", None, tenant_id=invoice.tenant_id, entity_type="invoice", entity_id=invoice.id,
-           details={"reason": "draft_deleted", "items": len(items)})
+           details={"reason": reason, "items": len(items)})
     return len(items)
 
 

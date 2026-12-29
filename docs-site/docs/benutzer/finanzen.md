@@ -454,7 +454,7 @@ Mit dem Feature **Projekt-Verrechnung** verrechnest du freigegebene Zeit und Pos
 
 **Storno und Gutschrift.** Ein **Storno** der Rechnung gibt die Leistungen wieder zur Verrechnung frei. Eine **Gutschrift** (auch über den ganzen Betrag) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal verrechnet wird.
 
-**Nach der Aufbewahrungsfrist.** Löscht hocX ausgestellte Rechnungen nach Ablauf der Aufbewahrungsfrist, bleiben die Leistungen verrechnet. Die Kachel **Verrechnet** zeigt den Betrag weiterhin (aus der Verrechnung, mit dem Hinweis «davon … aus gelöschten Rechnungen»); in den Rechnungen des Projekts stehen sie als **Rechnungen nach Ablauf der Aufbewahrungsfrist** mit «nicht mehr vorhanden» – Nummer, Datum und Zahlungen gibt es dann nicht mehr.
+**Nach der Aufbewahrungsfrist.** Löscht hocX ausgestellte Rechnungen nach Ablauf der Aufbewahrungsfrist, bleiben die Leistungen verrechnet. Die Kachel **Verrechnet** zeigt den Betrag weiterhin (aus der Verrechnung, mit dem Hinweis «davon … aus gelöschten Rechnungen»); in den Rechnungen des Projekts stehen sie als **Rechnungen nach Ablauf der Aufbewahrungsfrist** mit «nicht mehr vorhanden» – Nummer, Datum und Zahlungen gibt es dann nicht mehr. Entwürfe ohne Rechnungsdatum (das geplante Datum im Editor zählt nicht) löscht die Aufbewahrung nicht. Trägt ein älterer Entwurf (etwa aus einem Import) ein Rechnungsdatum im gelöschten Geschäftsjahr, wird er mitgelöscht; seine Leistungen werden dabei wie bei **Entwurf löschen** wieder zur Verrechnung frei. Die Löschvorschau zählt solche Entwürfe mit.
 
 ## Rechnungen {#rechnungen}
 

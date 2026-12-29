@@ -340,3 +340,37 @@ def test_clone_skips_legacy_open_time_on_closed_project(db, org):
         clone._PROJECT_MAP.reset(token)
     statuses = sorted(db.scalars(select(TimeEntry.status).where(TimeEntry.tenant_id == target.id)))
     assert statuses == ["approved"] and _row(db, draft.id).status == "draft"
+
+
+# ── Review N1: Trigger HX006 als 409 statt 500 ───────────────────────────
+
+
+def test_close_trigger_answers_409_not_500(db, org, monkeypatch):
+    """Weg ohne die Prüfung im Dienst (simuliert: ``_has_open_time`` sieht den Entwurf nicht): der Trigger lehnt ab,
+    die Route antwortet wie die Dienstprüfung (409 ``project_time_open``), die Sitzung bleibt nutzbar."""
+    from app.services import project_service
+
+    carla, anna = _carla(org), _anna(org)
+    draft = _entry(db, carla, org, description="Entwurf")
+    monkeypatch.setattr(project_service, "_has_open_time", lambda _db, _project: False)
+    current = project_routes.get_project(org["project"].id, db=db, user=anna)
+    with pytest.raises(HTTPException) as rejected:
+        project_routes.close_project(org["project"].id, project_sch.ProjectClose(reason=None, lock_version=current.lock_version),
+                                     db=db, user=anna)
+    assert rejected.value.status_code == 409 and _code(rejected) == "project_time_open"
+    assert _project_row(db, org).status != "closed" and _row(db, draft.id).status == "draft"
+
+
+def test_entry_trigger_answers_409_not_500(db, org, monkeypatch):
+    """Erfassen an einem abgeschlossenen Projekt an der Dienstprüfung vorbei (simuliert): Trigger ``time_project_ended``
+    → 409 ``time_project_not_open`` wie die Prüfung im Dienst; nichts gespeichert, Sitzung nutzbar."""
+    carla, anna = _carla(org), _anna(org)
+    current = project_routes.get_project(org["project"].id, db=db, user=anna)
+    project_routes.close_project(org["project"].id, project_sch.ProjectClose(reason=None, lock_version=current.lock_version), db=db, user=anna)
+    before = db.scalar(text("SELECT count(*) FROM time_entry WHERE tenant_id = :t"), {"t": org["tenant"].id})
+    monkeypatch.setattr(svc, "TRACKABLE_PROJECT_STATUSES", (*svc.TRACKABLE_PROJECT_STATUSES, "closed"))
+    with pytest.raises(HTTPException) as rejected:
+        _entry(db, carla, org, description="Nachtrag")
+    assert rejected.value.status_code == 409 and _code(rejected) == "time_project_not_open"
+    assert db.scalar(text("SELECT count(*) FROM time_entry WHERE tenant_id = :t"), {"t": org["tenant"].id}) == before
+

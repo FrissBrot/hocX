@@ -118,7 +118,8 @@ class PreviewLineRead(BaseModel):
     vat_rate_bp: int | None
     minutes: int | None = None
     entries: int = 0
-    # Ertragskonto der Zeile: «activity» = Konto der Tätigkeit, «billing» = in der Verrechnung gewählt
+    # Ertragskonto der Zeile: «activity» = Konto der Tätigkeit, «billing» = in der Verrechnung gewählt, «other_book» =
+    # gewählt, weil das Konto der Tätigkeit zu einem anderen Buch gehört (Hinweis in der Vorschau)
     income_account_id: uuid.UUID | None = None
     income_account_source: str | None = None
 

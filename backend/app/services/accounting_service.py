@@ -487,6 +487,7 @@ def update_account(
                 raise LedgerError("Geldkonten werden im Kassenbuch verwaltet.", code="money_account")
             if _is_vat_account(db, account, include_invoices=False):
                 raise LedgerError("Das Konto ist das Steuerkonto der MWST.", code="vat_account_in_use")
+            ledger_service.ensure_not_activity_account(db, account)
             if account.is_group and db.scalar(
                 select(LedgerAccount.id).where(LedgerAccount.parent_id == account.id, LedgerAccount.is_archived.is_(False)).limit(1)
             ) is not None:
@@ -526,5 +527,6 @@ def delete_account(db: Session, account: LedgerAccount) -> None:
         raise LedgerError("Das Konto hat Buchungen; archivieren statt löschen.", code="account_in_use")
     if _is_vat_account(db, account, include_invoices=True):
         raise LedgerError("Das Konto ist das Steuerkonto der MWST.", code="vat_account_in_use")
+    ledger_service.ensure_not_activity_account(db, account)
     db.delete(account)
     db.flush()

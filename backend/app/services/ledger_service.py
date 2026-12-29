@@ -30,6 +30,20 @@ class LedgerError(ValueError):
         self.code = code
 
 
+def ensure_not_activity_account(db: Session, account: LedgerAccount) -> None:
+    """Ertragskonto einer Tätigkeit (Zeiterfassung, Migration 2460) weder archivieren noch löschen (Finanz-Review K6):
+    archiviert lehnte die Verrechnung jede Zeile der Tätigkeit ab, gelöscht fiele die Tätigkeit still auf das Konto
+    der Verrechnung zurück (``ON DELETE SET NULL``). Zuerst unter Einstellungen › Zeit ein anderes Konto wählen."""
+    from app.models.time_entities import ActivityType
+
+    names = list(db.scalars(select(ActivityType.name).where(ActivityType.tenant_id == account.tenant_id,
+                                                             ActivityType.income_account_id == account.id)
+                            .order_by(ActivityType.sort_index, ActivityType.name).limit(4)))
+    if names:
+        shown = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
+        raise LedgerError(f"Das Konto ist Ertragskonto der Tätigkeit {shown} (Einstellungen › Zeit).", code="activity_account_in_use")
+
+
 def ensure_chart(db: Session, book_id: int) -> None:
     """Minimalvorlage (Systemkonten + Grundkategorien) des Buchs sicherstellen (DB-Funktion, FB/1730
     je Buch statt je Mandant)."""
@@ -164,6 +178,8 @@ def update_category(
         raise LedgerError("Name fehlt", code="name_required")
     if "is_archived" in fields and is_archived and (account.is_system or account.template_key in SYSTEM_KEYS):
         raise LedgerError("Systemkategorien lassen sich nicht archivieren.", code="system_category")
+    if "is_archived" in fields and is_archived and not account.is_archived:
+        ensure_not_activity_account(db, account)
     if "number" in fields and number and number != account.number:
         validate_number(number)
         ensure_number_free(db, account.book_id, number, exclude_id=account.id)
@@ -192,6 +208,7 @@ def delete_category(db: Session, account: LedgerAccount) -> None:
     used = used or db.scalar(select(SupplierInvoice.id).where(SupplierInvoice.input_vat_account_id == account.id).limit(1))
     if used is not None:
         raise LedgerError("Die Kategorie hat Buchungen; archivieren statt löschen.", code="category_in_use")
+    ensure_not_activity_account(db, account)
     db.delete(account)
     db.flush()
 

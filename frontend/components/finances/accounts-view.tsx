@@ -55,6 +55,8 @@ const EMPTY_DRAFT: Draft = { kind: "expense", name: "", number: "", parent_id: n
 
 const ACCOUNT_ERRORS = new Set([
   "number_taken", "invalid_number", "group_depth", "parent_kind_mismatch", "parent_not_group", "group_not_empty", "account_in_use",
+  // 1.19 (Finanz-Review K6): Ertragskonto einer Tätigkeit (Einstellungen › Zeit)
+  "activity_account_in_use",
 ]);
 
 function accountErrorCode(error: unknown): string {

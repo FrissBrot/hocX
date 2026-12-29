@@ -28,6 +28,8 @@ const CONFLICT_CODES = new Set([
   "credit_balance",
   // 1.19 (2230): MWST-Periode schon abgerechnet (Datenbank-Prüfung)
   "vat_period_settled",
+  // 1.19 (Finanz-Review K6): Kategorie ist Ertragskonto einer Tätigkeit (Einstellungen › Zeit)
+  "activity_account_in_use",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set([
