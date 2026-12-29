@@ -239,7 +239,7 @@ def _resolve_account(db: Session, tenant_id: int, values: dict[str, Any], *, cur
     if account is None:
         raise TimeError("income_account_not_found", field="income_account_id", status=404)
     if current is not None and account.id == current:
-        # Unverändert (die Oberfläche sendet das Feld immer mit): ein inzwischen archiviertes Konto sperrt das Ändern
+        # Unverändert (die Oberfläche sendet das Feld mit, wer «Finanzen verwalten» hat): ein inzwischen archiviertes Konto sperrt das Ändern
         # von Name oder Satz nicht - die Verrechnung lehnt es weiterhin ab (Finanz-Review S4)
         return {**values, "income_account_id": account.id}
     if account.kind not in ("income", "clearing") or account.is_group or account.is_archived or account.template_key in _fixed_account_keys():

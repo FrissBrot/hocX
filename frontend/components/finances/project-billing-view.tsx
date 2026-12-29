@@ -649,6 +649,11 @@ export function ProjectBillingView({
                 </tr>
               ))}
             </DataTable>
+            {(() => {
+              // Konto der Tätigkeit aus einem anderen Buch: hier gilt das gewählte Konto (Finanz-Review K1)
+              const names = [...new Set(preview.lines.filter((line) => line.income_account_source === "other_book").map((line) => line.description))];
+              return names.length > 0 ? <StatusBanner tone="info" message={t("projectBilling.accountOtherBook", { activities: names.join(", ") })} /> : null;
+            })()}
             <dl className="invoice-vat-summary num">
               <dt>{t("projectBilling.net")}</dt>
               <dd className="num-end">{money(preview.net_rappen)}</dd>

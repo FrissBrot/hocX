@@ -73,7 +73,9 @@ export function monthList(locks: TimeLock[], today: string): string[] {
  * Rundung (Viertelstunde / 6 Minuten, kaufmännisch je Eintrag) und Monatssperre. Nur «Zeiterfassung einrichten»
  * (mit zweitem Faktor). Keine Sätze je Person, keine internen Kostensätze (Entscheid 8).
  */
-export function TimeSettingsView({ currency, seesPartners, seesAccounts = false }: { currency: string; seesPartners: boolean; seesAccounts?: boolean }) {
+export function TimeSettingsView({ currency, seesPartners, editsAccounts = false }: {
+  currency: string; seesPartners: boolean; editsAccounts?: boolean;
+}) {
   const t = useTranslations("time");
   const locale = useLocale();
   const showToast = useToast();
@@ -277,7 +279,7 @@ export function TimeSettingsView({ currency, seesPartners, seesAccounts = false 
         <ActivityDialog
           activity={editing === "new" ? null : editing}
           currency={currency}
-          seesAccounts={seesAccounts}
+          editsAccounts={editsAccounts}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
@@ -290,8 +292,8 @@ export function TimeSettingsView({ currency, seesPartners, seesAccounts = false 
   );
 }
 
-function ActivityDialog({ activity, currency, seesAccounts, onClose, onSaved }: {
-  activity: TimeActivity | null; currency: string; seesAccounts: boolean; onClose: () => void; onSaved: () => void;
+function ActivityDialog({ activity, currency, editsAccounts, onClose, onSaved }: {
+  activity: TimeActivity | null; currency: string; editsAccounts: boolean; onClose: () => void; onSaved: () => void;
 }) {
   const t = useTranslations("time");
   const tCommon = useTranslations("common");
@@ -307,13 +309,13 @@ function ActivityDialog({ activity, currency, seesAccounts, onClose, onSaved }: 
   const valid = name.trim().length > 0 && rappen !== null;
 
   useEffect(() => {
-    if (!seesAccounts) return;
+    if (!editsAccounts) return;
     let alive = true;
     loadAccountOptions().then((rows) => alive && setAccounts(rows)).catch(() => alive && setAccounts([]));
     return () => {
       alive = false;
     };
-  }, [seesAccounts]);
+  }, [editsAccounts]);
 
   async function save() {
     if (!valid) return;
@@ -321,8 +323,8 @@ function ActivityDialog({ activity, currency, seesAccounts, onClose, onSaved }: 
     try {
       const body = {
         name: name.trim(), billable_default: billable, rate_rappen: rappen,
-        // Konto nur senden, wer den Kontenplan sieht (der Server verlangt dafür das Leserecht Finanzen)
-        ...(seesAccounts ? { income_account_id: accountId } : {}),
+        // Konto nur senden, wer es wählen darf (der Server verlangt dafür «Finanzen verwalten», Entscheid K3)
+        ...(editsAccounts ? { income_account_id: accountId } : {}),
       };
       if (activity) await browserApiFetch(`/api/time/activities/${activity.id}`, { method: "PUT", body: JSON.stringify({ ...body, lock_version: activity.lock_version }) });
       else await browserApiFetch("/api/time/activities", { method: "POST", body: JSON.stringify(body) });
@@ -359,7 +361,7 @@ function ActivityDialog({ activity, currency, seesAccounts, onClose, onSaved }: 
           <input inputMode="decimal" value={rate} onChange={(event) => setRate(event.target.value)} aria-invalid={rappen === null} />
           <span className="field-help">{activity?.rate_rappen === null ? t("settings.rateHiddenHelp") : t("settings.baseRateHelp")}</span>
         </label>
-        {seesAccounts ? (
+        {editsAccounts ? (
           <label className="field-stack">
             <span className="field-label">{t("settings.incomeAccount")}</span>
             <SearchableSelect

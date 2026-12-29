@@ -519,7 +519,8 @@
       "vat_rate_change_in_selection": "Zwischen der frühesten und der spätesten Leistung hat der MWST-Satz gewechselt. Verrechne die Leistungen je Satzperiode (Stichtag «bis und mit»).",
       "too_many_items": "Höchstens {max} Leistungen je Entwurf - wähle einen früheren Stichtag.",
       "charge_has_history": "Die Position war in einer stornierten Rechnung. Setze sie auf «nicht verrechenbar», statt sie zu löschen."
-    }
+    },
+    "activity_account_in_use": "Das Konto ist Ertragskonto einer Tätigkeit (Einstellungen › Zeit). Wähle dort zuerst ein anderes Konto."
   },
   "locked": {
     "label": "Gesperrte Buchung",
@@ -980,7 +981,8 @@
       "parent_kind_mismatch": "Die Gruppe gehört zu einer anderen Kontoart.",
       "parent_not_group": "Das Ziel ist keine Gruppe.",
       "group_not_empty": "Die Gruppe enthält noch Konten.",
-      "account_in_use": "Auf dieses Konto wurde schon gebucht – nur archivieren."
+      "account_in_use": "Auf dieses Konto wurde schon gebucht – nur archivieren.",
+      "activity_account_in_use": "Das Konto ist Ertragskonto einer Tätigkeit (Einstellungen › Zeit). Wähle dort zuerst ein anderes Konto."
     }
   },
   "books": {
@@ -3151,6 +3153,7 @@
     "billedRetainedHint": "{hours} · davon {amount} aus gelöschten Rechnungen",
     "retainedInvoices": "Rechnungen nach Ablauf der Aufbewahrungsfrist",
     "notAvailable": "nicht mehr vorhanden",
-    "retainedHint": "Diese Rechnungen sind nach Ablauf der Aufbewahrungsfrist gelöscht. Der verrechnete Betrag bleibt aus der Verrechnung sichtbar; Nummer, Datum und Zahlungen sind nicht mehr vorhanden."
+    "retainedHint": "Diese Rechnungen sind nach Ablauf der Aufbewahrungsfrist gelöscht. Der verrechnete Betrag bleibt aus der Verrechnung sichtbar; Nummer, Datum und Zahlungen sind nicht mehr vorhanden.",
+    "accountOtherBook": "Für {activities} ist ein Ertragskonto aus einem anderen Buch hinterlegt. Diese Zeilen buchen auf das hier gewählte Ertragskonto."
   }
 }
