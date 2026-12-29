@@ -280,3 +280,72 @@ def test_cli_creates_an_admin_without_panel_approval(db, monkeypatch):
     assert platform_authz.load_roles(db, created.id) == (OWNER,)
     monkeypatch.setattr("sys.stdin", io.StringIO("x"))
     assert admin_cli.main(["create-admin", "--email", email, "--display-name", "Zweite", "--role", "owner"]) == 0  # schon da
+
+
+# ── Security-Review RB3 ─────────────────────────────────────────────────────────────────
+
+
+def test_summary_shows_what_is_approved_without_secrets(db):
+    from tests.factories import make_tenant
+
+    tenant = make_tenant(db, "Muster Organisation VA")
+    binding = f"POST /api/admin/tenants/{tenant.public_id}/export {uuid.uuid4().hex}"
+    export_password = uuid.uuid4().hex
+    body = json.dumps({"scope": "full", "password": export_password, "include_credentials": True, "note": "x" * 500}).encode()
+    summary = service.summarize(db, binding=binding, body=body)
+    assert summary["tenant"] == "Muster Organisation VA"
+    assert summary["fields"]["password"] == "•••" and export_password not in json.dumps(summary)
+    assert summary["fields"]["scope"] == "full" and len(summary["fields"]["note"]) == service.SUMMARY_MAX_TEXT
+    requester = _owner(db)
+    _, approval = _request(db, requester, route="POST /api/admin/tenants/{tenant_id}/export", binding=binding, body=body)
+    stored = db.scalar(select(PlatformAdminApproval.summary).where(PlatformAdminApproval.code == approval["code"]))
+    assert stored["fields"]["password"] == "•••"
+
+
+def test_reactivating_an_owner_needs_four_eyes(db):
+    key = "PATCH /api/admin/admins/{admin_id}"
+    owner, reader = _owner(db), _owner(db, READONLY)
+    db.execute(text("UPDATE platform_admin SET is_active = false WHERE id = ANY(:ids)"), {"ids": [owner.admin_id, reader.admin_id]})
+    body = json.dumps({"is_active": True}).encode()
+    assert service.group_for(key, body, db=db, binding=f"PATCH /api/admin/admins/{owner.admin_public_id} h") == "admin_rights"
+    assert service.group_for(key, body, db=db, binding=f"PATCH /api/admin/admins/{reader.admin_public_id} h") is None
+
+
+@pytest.mark.parametrize("role", ["OWNER", " owner", ["owner"], "superuser"])
+def test_role_values_outside_the_codes_are_rejected(role):
+    from pydantic import ValidationError
+
+    from app.schemas.admin import PlatformAdminUpdate
+
+    with pytest.raises(ValidationError):
+        PlatformAdminUpdate.model_validate({"role": role})
+
+
+def test_demoting_an_owner_ends_their_requests(db, monkeypatch):
+    from app.schemas.admin import PlatformAdminUpdate
+    from app.services.admin_user_service import PlatformAdminService
+
+    actor, requester = _owner(db), _owner(db)
+    _, approval = _request(db, requester)
+    PlatformAdminService().update_admin(db, requester.admin_id, PlatformAdminUpdate(role="readonly"), current_admin_id=actor.admin_id)
+    assert db.scalar(select(PlatformAdminApproval.status).where(PlatformAdminApproval.code == approval["code"])) == "expired"
+
+
+def test_approve_route_needs_a_passkey_in_the_real_app(monkeypatch):
+    from app.core import admin_security
+    from app.main import app
+
+    monkeypatch.setattr(admin_security, "_audit_denied", lambda *args, **kwargs: None)
+    owner = CurrentAdmin(admin_id=0, admin_public_id=uuid.uuid4(), email="o@example.com", display_name="O", role=OWNER)
+    app.dependency_overrides[get_current_admin] = lambda: owner
+    try:
+        response = TestClient(app).post(f"/api/admin/approvals/{uuid.uuid4()}/approve", json={})
+        assert response.status_code == 403 and response.json()["detail"]["code"] == "admin_step_up_required"
+    finally:
+        app.dependency_overrides.pop(get_current_admin, None)
+
+
+def test_terminal_output_is_neutralised_and_new_exfiltration_routes_are_listed():
+    assert service.safe_text("a\x1b[2Kb‮c") == "a?[2Kb?c"
+    assert FOUR_EYES["POST /api/admin/storage/migrations"] == "storage_destructive"
+    assert FOUR_EYES["POST /api/admin/tenants/{tenant_id}/finance-archive"] == "tenant_export"

@@ -739,6 +739,7 @@ class PlatformAdminApproval(Base):
     approved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     note: Mapped[str | None] = mapped_column(Text)
+    summary: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
 
 
 class GroupEntity(Base, TimestampMixin, UpdatedAtMixin):

@@ -470,12 +470,16 @@ FOUR_EYES: dict[str, str] = {
     "POST /api/admin/tenants/{tenant_id}/cleanup": "tenant_delete",
     "POST /api/admin/tenants/{tenant_id}/export": "tenant_export",
     "POST /api/admin/tenants/{tenant_id}/clone": "tenant_export",
+    # Finanzarchiv anfordern (verschlüsselt, Download alarmiert): Datenabfluss wie ein Export
+    "POST /api/admin/tenants/{tenant_id}/finance-archive": "tenant_export",
     "POST /api/admin/restores": "backup_restore",
     "POST /api/admin/admins": "admin_rights",
     "PATCH /api/admin/admins/{admin_id}": "admin_rights",
     "POST /api/admin/auth-security/events/{event_id}/resolve-subject": "security_data",
     "POST /api/admin/auth-security/export": "security_data",
     "DELETE /api/admin/storage/profiles/{profile_id}": "storage_destructive",
+    # Migration auf ein anderes Speicherprofil kopiert alle Objekte aller Organisationen (Abfluss)
+    "POST /api/admin/storage/migrations": "storage_destructive",
     "POST /api/admin/storage/migrations/{migration_id}/accept-missing": "storage_destructive",
     "POST /api/admin/storage/migrations/{migration_id}/confirm-cutover": "storage_destructive",
     "POST /api/admin/storage/generations/{generation_id}/purge": "storage_destructive",
@@ -485,7 +489,7 @@ FOUR_EYES: dict[str, str] = {
     "PUT /api/admin/notifications/email": "alarm_channels",
 }
 # Nur mit diesen Body-Feldern Vier-Augen (Herabstufen/Deaktivieren/Anzeigename macht nichts mächtiger):
-# PATCH /admins: neues Passwort oder Rolle Owner.
+# PATCH /admins: neues Passwort, Rolle Owner oder ein deaktiviertes Owner-Konto wieder aktivieren.
 FOUR_EYES_CONDITIONAL = frozenset({"PATCH /api/admin/admins/{admin_id}"})
 
 # --- Rollen (RBAC Phase 1, Entscheid R1/R9 vom 29.12.2026: fünf feste Rollen, keine eigenen im Panel) ---

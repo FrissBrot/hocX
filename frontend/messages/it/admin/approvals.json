@@ -59,6 +59,10 @@
       "then": "Dopo l’approvazione ripeti la stessa azione con gli stessi dati entro 60 minuti. La richiesta scade il {at}.",
       "open": "Apri approvazioni",
       "close": "Chiudi"
+    },
+    "summary": {
+      "tenant": "Organizzazione",
+      "admin": "Account admin"
     }
   }
 }

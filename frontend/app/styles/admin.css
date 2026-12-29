@@ -2551,3 +2551,7 @@
 .admin-role-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .admin-role-option:has(input:disabled) { opacity: 0.6; }
 .admin-role-option-text { display: block; font-size: var(--text-sm); }
+.admin-approval-summary { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); margin: var(--space-1) 0 0; font-size: var(--text-xs); }
+.admin-approval-summary dt { color: var(--muted); }
+.admin-approval-summary dd { margin: 0; word-break: break-word; }
+.admin-approval-summary-row { display: contents; }

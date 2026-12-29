@@ -59,6 +59,10 @@
       "then": "Après la validation, relancez la même action avec les mêmes indications dans les 60 minutes. La demande expire le {at}.",
       "open": "Ouvrir les validations",
       "close": "Fermer"
+    },
+    "summary": {
+      "tenant": "Organisation",
+      "admin": "Compte admin"
     }
   }
 }

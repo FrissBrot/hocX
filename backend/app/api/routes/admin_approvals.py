@@ -46,6 +46,8 @@ class ApprovalRead(BaseModel):
     approved_until: datetime | None = None
     executed_at: datetime | None = None
     note: str | None = None
+    # geheimnisfreie Zusammenfassung der Anfrage (Felder, Organisation, Zielkonto)
+    summary: dict = Field(default_factory=dict)
     # mindestens zwei aktive Owner: Freigabe im Panel möglich (sonst nur admin_cli approve)
     second_owner: bool = False
     own: bool = False
@@ -100,6 +102,7 @@ def reject(approval_id: uuid.UUID, body: ApprovalDecision, db: Session = Depends
 
 @router.post("/approvals/{approval_id}/cancel", response_model=ApprovalRead)
 def cancel(approval_id: uuid.UUID, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)):
+    enforce_rate_limit(f"admin-approval-cancel:{admin.admin_id}", limit=30, period_seconds=3600)
     try:
         service.cancel(db, approval_id, admin_id=admin.admin_id)
     except service.ApprovalError as exc:

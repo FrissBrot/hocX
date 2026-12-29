@@ -37,6 +37,7 @@ REQUEST_TTL = timedelta(hours=24)
 EXECUTE_WINDOW = timedelta(minutes=60)
 # Gegen Fluten von Alarmen: offene Anträge je Konto
 MAX_OPEN_PER_ADMIN = 10
+REQUESTS_PER_HOUR = 20
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 8
 OPEN = ("pending", "approved")
@@ -64,10 +65,29 @@ def normalize_code(value: str) -> str:
     return "".join(ch for ch in (value or "").upper() if ch.isalnum())
 
 
-def group_for(route_key: str, body: bytes) -> str | None:
+def _reactivates_owner(db: Session | None, binding: str | None) -> bool:
+    """PATCH /admins/{id} mit is_active=true auf ein deaktiviertes Owner-Konto (Security-Review RB3)."""
+    if db is None or not binding:
+        return True  # ohne Zustand vorsichtshalber Vier-Augen
+    import uuid as _uuid
+
+    from app.core import platform_authz
+
+    path = binding.split(" ", 2)[1] if binding.count(" ") >= 2 else ""
+    try:
+        admin_public_id = _uuid.UUID(path.rstrip("/").rsplit("/", 1)[-1])
+    except ValueError:
+        return True
+    target = db.scalar(select(PlatformAdmin).where(PlatformAdmin.public_id == admin_public_id))
+    if target is None:
+        return False
+    return not target.is_active and platform_authz.OWNER in platform_authz.load_roles(db, target.id)
+
+
+def group_for(route_key: str, body: bytes, *, db: Session | None = None, binding: str | None = None) -> str | None:
     """Vier-Augen-Gruppe dieser Anfrage oder None. Bedingte Routen nur mit bestimmten Feldern:
-    PATCH /admins verlangt die zweite Bestätigung nur für ein neues Passwort oder die Rolle Owner.
-    Ein unlesbarer Body gilt vorsichtshalber als Vier-Augen-pflichtig."""
+    PATCH /admins verlangt die zweite Bestätigung für ein neues Passwort, die Rolle Owner oder das
+    Wiederaktivieren eines Owner-Kontos. Ein unlesbarer Body gilt vorsichtshalber als Vier-Augen-pflichtig."""
     group = FOUR_EYES.get(route_key)
     if group is None or route_key not in FOUR_EYES_CONDITIONAL:
         return group
@@ -84,7 +104,70 @@ def group_for(route_key: str, body: bytes) -> str | None:
         becomes_owner = role is not None and platform_authz.normalize_role(str(role)) == OWNER
     except ValueError:
         becomes_owner = False
-    return group if data.get("password") or becomes_owner else None
+    if data.get("password") or becomes_owner:
+        return group
+    if data.get("is_active") is True and _reactivates_owner(db, binding):
+        return group
+    return None
+
+
+# Schlüssel, deren Werte nie in einer Zusammenfassung stehen (nur «gesetzt»)
+_SECRET_HINTS = ("password", "passphrase", "secret", "token", "key", "credential")
+SUMMARY_MAX_FIELDS = 12
+SUMMARY_MAX_TEXT = 120
+
+
+def summarize(db: Session, *, binding: str, body: bytes) -> dict:
+    """Geheimnisfreie Zusammenfassung für die zweite Person (Security-Review RB3): einfache Felder des
+    Bodys (Geheimnisse nur als «gesetzt»), dazu die betroffene Organisation bzw. das Admin-Konto aus dem
+    Pfad. Nie Passwörter, Passphrasen oder Tokens."""
+    import uuid as _uuid
+
+    from app.models import Tenant
+
+    summary: dict = {"fields": {}}
+    path = binding.split(" ", 2)[1] if binding.count(" ") >= 2 else ""
+    parts = path.strip("/").split("/")
+    for index, part in enumerate(parts[:-1]):
+        try:
+            value = _uuid.UUID(parts[index + 1])
+        except ValueError:
+            continue
+        if part == "tenants":
+            tenant = db.scalar(select(Tenant.name).where(Tenant.public_id == value))
+            if tenant:
+                summary["tenant"] = str(tenant)[:SUMMARY_MAX_TEXT]
+        elif part == "admins":
+            target = db.scalar(select(PlatformAdmin).where(PlatformAdmin.public_id == value))
+            if target is not None:
+                summary["admin"] = f"{target.display_name} <{target.email}>"[:SUMMARY_MAX_TEXT]
+    try:
+        data = json.loads(body or b"{}")
+    except (ValueError, UnicodeDecodeError):
+        data = None
+    if isinstance(data, dict):
+        for key, value in list(data.items())[:SUMMARY_MAX_FIELDS]:
+            name = str(key)[:60]
+            if any(hint in name.lower() for hint in _SECRET_HINTS):
+                summary["fields"][name] = "•••" if value not in (None, "", False) else None
+            elif isinstance(value, (bool, int, float)) or value is None:
+                summary["fields"][name] = value
+            elif isinstance(value, str):
+                summary["fields"][name] = value[:SUMMARY_MAX_TEXT]
+            elif isinstance(value, list):
+                summary["fields"][name] = f"[{len(value)}]"
+            else:
+                summary["fields"][name] = "{…}"
+    elif data is not None:
+        summary["fields"]["body"] = type(data).__name__
+    return summary
+
+
+def safe_text(value: object) -> str:
+    """Für Terminal und Anzeige: Steuer- und Richtungszeichen ersetzen (Security-Review RB3)."""
+    import unicodedata
+
+    return "".join("?" if unicodedata.category(ch) in ("Cc", "Cf") else ch for ch in str(value))
 
 
 def _active_owner_count(db: Session, *, excluding: int | None = None) -> int:
@@ -128,7 +211,7 @@ def _alert(db: Session, action: str, row: PlatformAdminApproval, *, actor) -> No
 def enforce(db: Session, *, admin_id: int, route_key: str, binding: str, body: bytes) -> None:
     """Nach erfolgreicher Passkey-Bestätigung: Vier-Augen-Aktion nur mit gültiger Freigabe derselben
     Anfrage, sonst Antrag anlegen (bzw. den offenen zeigen) und 409. Ausserhalb der Liste: nichts."""
-    group = group_for(route_key, body)
+    group = group_for(route_key, body, db=db, binding=binding)
     if group is None:
         return
     now = _now()
@@ -163,9 +246,13 @@ def enforce(db: Session, *, admin_id: int, route_key: str, binding: str, body: b
     if int(open_count or 0) >= MAX_OPEN_PER_ADMIN:
         db.commit()
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many open approval requests")
+    # Gegen Alarmfluten über Zurückziehen und neu Beantragen (Security-Review RB3)
+    from app.core.rate_limit import enforce_rate_limit
+
+    enforce_rate_limit(f"admin-approval-request:{admin_id}", limit=REQUESTS_PER_HOUR, period_seconds=3600, fail_open=True)
     row = PlatformAdminApproval(
         code=new_code(), group_code=group, route_key=route_key, binding=binding, requested_by_admin_id=admin_id,
-        requested_at=now, expires_at=now + REQUEST_TTL, status="pending",
+        requested_at=now, expires_at=now + REQUEST_TTL, status="pending", summary=summarize(db, binding=binding, body=body),
     )
     db.add(row)
     db.flush()
@@ -311,7 +398,7 @@ def list_recent(db: Session, *, limit: int = 100) -> list[dict]:
             "requested_at": row.requested_at, "expires_at": row.expires_at,
             "decided_by": {"id": public(row.decided_by_admin_id), "name": name(row.decided_by_admin_id)} if row.decided_by_admin_id else None,
             "decided_via": row.decided_via, "decided_at": row.decided_at, "approved_until": row.approved_until,
-            "executed_at": row.executed_at, "note": row.note, "second_owner": second_owner,
+            "executed_at": row.executed_at, "note": row.note, "second_owner": second_owner, "summary": row.summary or {},
         }
         for row, mp in zip(rows, method_path, strict=True)
     ]

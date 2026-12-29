@@ -28,6 +28,8 @@ export type AdminApproval = {
   approved_until: string | null;
   executed_at: string | null;
   note: string | null;
+  /** geheimnisfreie Zusammenfassung der Anfrage (Backend summarize) */
+  summary?: { tenant?: string; admin?: string; fields?: Record<string, string | number | boolean | null> };
   second_owner: boolean;
   own: boolean;
 };
@@ -106,6 +108,7 @@ export function AdminApprovals({ initial }: { initial: AdminApproval[] }) {
             <td>
               <div>{t(`groups.${item.group}`)}</div>
               <div className="muted admin-approval-path">{item.method} {item.path}</div>
+              <ApprovalSummary summary={item.summary} />
             </td>
             <td>{item.own ? t("own") : item.requested_by.name ?? t("unknownAdmin")}</td>
             <td className="num">{formatDateTime(item.requested_at, locale)}</td>
@@ -128,5 +131,22 @@ export function AdminApprovals({ initial }: { initial: AdminApproval[] }) {
         ))}
       </DataTable>
     </div>
+  );
+}
+
+/** Was genau freigegeben wird (Organisation, Zielkonto, Felder ohne Geheimnisse) - ohne das wäre die
+ * zweite Bestätigung blind (Security-Review RB3). */
+function ApprovalSummary({ summary }: { summary?: AdminApproval["summary"] }) {
+  const t = useTranslations("admin.approvals");
+  const entries = Object.entries(summary?.fields ?? {});
+  if (!summary?.tenant && !summary?.admin && entries.length === 0) return null;
+  return (
+    <dl className="admin-approval-summary">
+      {summary?.tenant ? <><dt>{t("summary.tenant")}</dt><dd>{summary.tenant}</dd></> : null}
+      {summary?.admin ? <><dt>{t("summary.admin")}</dt><dd>{summary.admin}</dd></> : null}
+      {entries.map(([key, value]) => (
+        <div key={key} className="admin-approval-summary-row"><dt>{key}</dt><dd>{value === null ? "–" : String(value)}</dd></div>
+      ))}
+    </dl>
   );
 }

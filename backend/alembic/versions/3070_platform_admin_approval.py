@@ -50,6 +50,8 @@ def upgrade() -> None:
             approved_until timestamptz,
             executed_at timestamptz,
             note text CHECK (note IS NULL OR length(note) <= 500),
+            -- geheimnisfreie Zusammenfassung für die zweite Person (Felder, Organisation, Zielkonto)
+            summary jsonb NOT NULL DEFAULT '{{}}'::jsonb CHECK (octet_length(summary::text) <= 4000),
             CONSTRAINT ck_platform_admin_approval_not_self
                 CHECK (decided_by_admin_id IS NULL OR decided_by_admin_id <> requested_by_admin_id),
             CONSTRAINT ck_platform_admin_approval_decision
