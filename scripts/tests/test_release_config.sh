@@ -55,6 +55,9 @@ for name, service in services.items():
         else:
             processes = 1
         per_process = int(env["DB_POOL_SIZE"]) + int(env.get("DB_MAX_OVERFLOW") or 10)
+        # Plattform-Konsole (1.20, backend/app/core/db.py::admin_engine): eigener kleiner Pool je Prozess
+        if "PLATFORM_ADMIN_DATABASE_URL_FILE" in env:
+            per_process += max(2, int(env["DB_POOL_SIZE"]) // 4) + max(2, int(env.get("DB_MAX_OVERFLOW") or 10) // 4)
     elif name in FIXED:
         per_process, processes = FIXED[name]
     else:
