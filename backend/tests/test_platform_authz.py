@@ -448,7 +448,7 @@ def test_two_sessions_cannot_remove_both_owners():
 
 
 def test_audit_entries_name_the_admin_by_id(db):
-    """Register B-7 (1.20): Audit-Einträge der Plattform-Konsole tragen die ID der Admin-Person."""
+    """Plan RBAC Phase 1, B-7 (1.20): Audit-Einträge angemeldeter Anfragen der Konsole tragen die ID der Admin-Person."""
     from app.services.audit_service import PLATFORM_ADMIN_ACTOR_KEY, AuditService
 
     admin = _db_admin(db, OWNER)

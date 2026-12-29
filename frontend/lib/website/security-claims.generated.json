@@ -4465,10 +4465,10 @@
         "it": "Ruoli degli admin della piattaforma"
       },
       "text": {
-        "de": "Plattform-Admins haben feste Rollen (Owner, Technik, Support, Abrechnung, Nur lesen); jede Aktion der Verwaltung prüft das Recht ihrer Rolle, ein abgelehnter Zugriff steht im Audit-Log. Nur Owner verwalten Admin-Konten, nie die eigene Rolle.",
-        "en": "Platform admins have fixed roles (owner, technical, support, billing, read only); every administrative action checks the permission of its role, and a denied access is recorded in the audit log. Only owners manage admin accounts, never their own role.",
-        "fr": "Les admins de la plateforme ont des rôles fixes (owner, technique, support, facturation, lecture seule) ; chaque action d’administration vérifie le droit de son rôle, un accès refusé figure dans le journal d’audit. Seuls les owners gèrent les comptes admin, jamais leur propre rôle.",
-        "it": "Gli admin della piattaforma hanno ruoli fissi (owner, tecnica, supporto, fatturazione, sola lettura); ogni azione di amministrazione verifica il diritto del suo ruolo e un accesso negato è registrato nel registro di audit. Solo gli owner gestiscono gli account admin, mai il proprio ruolo."
+        "de": "Plattform-Admins haben feste Rollen (Owner, Technik, Support, Abrechnung, Nur lesen); jede Aktion der Verwaltung prüft das Recht ihrer Rolle, abgelehnte Zugriffe werden im Audit-Log festgehalten. Nur Owner verwalten Admin-Konten, nie die eigene Rolle.",
+        "en": "Platform admins have fixed roles (owner, technical, support, billing, read only); every administrative action checks the permission of its role, and denied accesses are recorded in the audit log. Only owners manage admin accounts, never their own role.",
+        "fr": "Les admins de la plateforme ont des rôles fixes (owner, technique, support, facturation, lecture seule) ; chaque action d’administration vérifie le droit de son rôle, les accès refusés sont consignés dans le journal d’audit. Seuls les owners gèrent les comptes admin, jamais leur propre rôle.",
+        "it": "Gli admin della piattaforma hanno ruoli fissi (owner, tecnica, supporto, fatturazione, sola lettura); ogni azione di amministrazione verifica il diritto del suo ruolo e gli accessi negati sono registrati nel registro di audit. Solo gli owner gestiscono gli account admin, mai il proprio ruolo."
       },
       "evidence": [
         {
@@ -4505,10 +4505,10 @@
         "it": "Principio dei quattro occhi"
       },
       "text": {
-        "de": "Unumkehrbare und abflussrelevante Aktionen der Plattform-Verwaltung – etwa eine Organisation löschen oder exportieren, aus einem Backup wiederherstellen, Admin-Rechte vergeben oder Alarmkanäle ändern – brauchen nach dem Passkey eine zweite Bestätigung: durch eine andere Owner-Person oder den Betreiber auf dem Server. Eine Freigabe gilt einmal und nur kurz; Antrag und Entscheid lösen einen Alarm aus.",
-        "en": "Irreversible actions and actions that move data out of the platform administration – such as deleting or exporting an organisation, restoring from a backup, granting admin rights or changing alarm channels – need a second confirmation after the passkey: by another owner or by the operator on the server. An approval is valid once and only briefly; request and decision trigger an alarm.",
-        "fr": "Les actions irréversibles ou qui font sortir des données de l’administration de la plateforme – par exemple supprimer ou exporter une organisation, restaurer une sauvegarde, attribuer des droits admin ou modifier les canaux d’alarme – exigent après la passkey une deuxième confirmation : par un autre owner ou par l’exploitant sur le serveur. Une validation vaut une seule fois et brièvement ; la demande et la décision déclenchent une alarme.",
-        "it": "Le azioni irreversibili o che fanno uscire dati dall’amministrazione della piattaforma – ad esempio eliminare o esportare un’organizzazione, ripristinare da un backup, assegnare diritti admin o modificare i canali di allarme – richiedono dopo la passkey una seconda conferma: da un altro owner o dal gestore sul server. Un’approvazione vale una sola volta e per poco tempo; richiesta e decisione attivano un allarme."
+        "de": "Ausgewählte, besonders folgenreiche Aktionen der Plattform-Verwaltung – etwa eine Organisation löschen oder exportieren, aus einem Backup wiederherstellen, Admin-Konten anlegen oder zum Owner machen und Alarmkanäle ändern – brauchen nach dem Passkey eine zweite Bestätigung: durch eine andere Owner-Person oder den Betreiber auf dem Server. Eine Freigabe gilt einmal und nur kurz; Antrag und Entscheid lösen einen Alarm aus.",
+        "en": "Selected actions of the platform administration with particularly serious consequences – such as deleting or exporting an organisation, restoring from a backup, creating admin accounts or making someone an owner, and changing alarm channels – need a second confirmation after the passkey: by another owner or by the operator on the server. An approval is valid once and only briefly; request and decision trigger an alarm.",
+        "fr": "Certaines actions de l’administration de la plateforme aux conséquences particulièrement lourdes – par exemple supprimer ou exporter une organisation, restaurer une sauvegarde, créer des comptes admin ou nommer un owner, et modifier les canaux d’alarme – exigent après la passkey une deuxième confirmation : par un autre owner ou par l’exploitant sur le serveur. Une validation vaut une seule fois et brièvement ; la demande et la décision déclenchent une alarme.",
+        "it": "Determinate azioni dell’amministrazione della piattaforma con conseguenze particolarmente gravi – ad esempio eliminare o esportare un’organizzazione, ripristinare da un backup, creare account admin o nominare un owner e modificare i canali di allarme – richiedono dopo la passkey una seconda conferma: da un altro owner o dal gestore sul server. Un’approvazione vale una sola volta e per poco tempo; richiesta e decisione attivano un allarme."
       },
       "evidence": [
         {
@@ -4535,6 +4535,11 @@
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "TM-05"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/admin_approval_service.py",
+          "label": "def decide_on_console"
         }
       ]
     },
@@ -4550,10 +4555,10 @@
         "it": "Ruolo di database proprio dell’amministrazione"
       },
       "text": {
-        "de": "Die Plattform-Verwaltung verbindet sich mit einer eigenen Datenbankrolle über einen eigenen Verbindungspool. Die Anwendung der Organisationen kann die Konten der Plattform-Admins, ihre Rollen und Freigaben nicht ändern und ihre Passwort-Hashes nicht lesen. Beide Rollen laufen im selben Serverprozess.",
-        "en": "The platform administration connects with its own database role through its own connection pool. The organisations’ application cannot change platform admin accounts, their roles or approvals and cannot read their password hashes. Both roles run in the same server process.",
-        "fr": "L’administration de la plateforme se connecte avec son propre rôle de base de données via son propre pool de connexions. L’application des organisations ne peut ni modifier les comptes des admins de la plateforme, leurs rôles ou validations, ni lire leurs hachages de mot de passe. Les deux rôles tournent dans le même processus serveur.",
-        "it": "L’amministrazione della piattaforma si collega con un proprio ruolo di database tramite un proprio pool di connessioni. L’applicazione delle organizzazioni non può modificare gli account degli admin della piattaforma, i loro ruoli o approvazioni e non può leggere i loro hash delle password. Entrambi i ruoli girano nello stesso processo server."
+        "de": "Die Plattform-Verwaltung verbindet sich mit einer eigenen Datenbankrolle über einen eigenen Verbindungspool. Die Anwendung der Organisationen kann Konten und Rollen der Plattform-Admins nicht ändern, keine Freigaben erteilen und ihre Passwort-Hashes nicht lesen. Beide Rollen laufen im selben Serverprozess.",
+        "en": "The platform administration connects with its own database role through its own connection pool. The organisations’ application cannot change platform admin accounts or roles, cannot grant approvals and cannot read their password hashes. Both roles run in the same server process.",
+        "fr": "L’administration de la plateforme se connecte avec son propre rôle de base de données via son propre pool de connexions. L’application des organisations ne peut ni modifier les comptes ou rôles des admins de la plateforme, ni accorder de validations, ni lire leurs hachages de mot de passe. Les deux rôles tournent dans le même processus serveur.",
+        "it": "L’amministrazione della piattaforma si collega con un proprio ruolo di database tramite un proprio pool di connessioni. L’applicazione delle organizzazioni non può modificare account o ruoli degli admin della piattaforma, non può concedere approvazioni e non può leggere i loro hash delle password. Entrambi i ruoli girano nello stesso processo server."
       },
       "evidence": [
         {
@@ -4664,6 +4669,11 @@
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "H-07"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/admin_approval_service.py",
+          "label": "def decide_on_console"
         }
       ]
     },
@@ -6093,10 +6103,10 @@
         "it": "Chi può accedere ai miei dati come amministratore?"
       },
       "text": {
-        "de": "Die Admins Ihrer Organisation im Rahmen ihrer Rolle. Technisch auch die Plattform-Admins von hocX: über einen privaten Zugang, je nach ihrer festen Rolle, mit Passkey-Bestätigung für heikle Aktionen, zweiter Bestätigung für unumkehrbare oder abflussrelevante Aktionen und Audit-Log; ausgewählte zerstörerische Aktionen werden sofort den anderen Plattform-Ownern gemeldet.",
-        "en": "Your organisation’s admins within their role. Technically also the platform admins of hocX: via private access, according to their fixed role, with passkey confirmation for sensitive actions, a second confirmation for irreversible actions or actions that move data out, and an audit log; selected destructive actions are reported immediately to the other platform owners.",
-        "fr": "Les admins de votre organisation dans le cadre de leur rôle. Techniquement aussi les admins de la plateforme hocX : via un accès privé, selon leur rôle fixe, avec confirmation par passkey pour les actions sensibles, une deuxième confirmation pour les actions irréversibles ou qui font sortir des données, et journal d’audit ; certaines actions destructrices sont signalées immédiatement aux autres propriétaires de la plateforme.",
-        "it": "Gli admin della vostra organizzazione nell’ambito del loro ruolo. Tecnicamente anche gli admin della piattaforma hocX: tramite accesso privato, secondo il loro ruolo fisso, con conferma tramite passkey per le azioni delicate, una seconda conferma per le azioni irreversibili o che fanno uscire dati, e registro di audit; determinate azioni distruttive vengono segnalate subito agli altri owner della piattaforma."
+        "de": "Die Admins Ihrer Organisation im Rahmen ihrer Rolle. Technisch auch die Plattform-Admins von hocX: über einen privaten Zugang, je nach ihrer festen Rolle, mit Passkey-Bestätigung für heikle Aktionen, zweiter Bestätigung für ausgewählte, besonders folgenreiche Aktionen und Audit-Log; ausgewählte zerstörerische Aktionen werden sofort den anderen Plattform-Ownern gemeldet.",
+        "en": "Your organisation’s admins within their role. Technically also the platform admins of hocX: via private access, according to their fixed role, with passkey confirmation for sensitive actions, a second confirmation for selected actions with particularly serious consequences, and an audit log; selected destructive actions are reported immediately to the other platform owners.",
+        "fr": "Les admins de votre organisation dans le cadre de leur rôle. Techniquement aussi les admins de la plateforme hocX : via un accès privé, selon leur rôle fixe, avec confirmation par passkey pour les actions sensibles, une deuxième confirmation pour certaines actions aux conséquences particulièrement lourdes, et journal d’audit ; certaines actions destructrices sont signalées immédiatement aux autres propriétaires de la plateforme.",
+        "it": "Gli admin della vostra organizzazione nell’ambito del loro ruolo. Tecnicamente anche gli admin della piattaforma hocX: tramite accesso privato, secondo il loro ruolo fisso, con conferma tramite passkey per le azioni delicate, una seconda conferma per determinate azioni con conseguenze particolarmente gravi, e registro di audit; determinate azioni distruttive vengono segnalate subito agli altri owner della piattaforma."
       },
       "evidence": [
         {
@@ -6108,6 +6118,16 @@
           "type": "test",
           "path": "backend/tests/test_admin_action_alert.py",
           "label": "test_other_owners_get_mail_not_actor_support_or_inactive"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_security.py",
+          "label": "def require_platform_route_permission"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/admin_approval_service.py",
+          "label": "def enforce"
         }
       ]
     },

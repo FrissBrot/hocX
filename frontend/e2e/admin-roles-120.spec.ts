@@ -83,8 +83,13 @@ test.describe("Plattform-Admin-Rollen 1.20", () => {
       // Aufräumen: deaktivieren (kein Vier-Augen nötig), Passkey wie oben
       for (const id of created) {
         const body = JSON.stringify({ is_active: false });
-        const headers = await stepUpHeaders(owner, passkey!, origin, "admin-manage", "PATCH", `/api/admin/admins/${id}`, body, 0).catch(() => null);
-        if (headers) await owner.patch(`/api/admin/admins/${id}`, { data: body, headers: { "Content-Type": "application/json", ...headers } }).catch(() => undefined);
+        try {
+          const headers = await stepUpHeaders(owner, passkey!, origin, "admin-manage", "PATCH", `/api/admin/admins/${id}`, body, 0);
+          const done = await owner.patch(`/api/admin/admins/${id}`, { data: body, headers: { "Content-Type": "application/json", ...headers } });
+          if (!done.ok()) console.warn(`[admin-roles] Deaktivieren ${id}: HTTP ${done.status()}`);
+        } catch (error) {
+          console.warn(`[admin-roles] Deaktivieren ${id} fehlgeschlagen: ${(error as Error).message.slice(0, 120)}`);
+        }
         await passkey!.save(passkeyFile);
       }
       await owner.dispose();
