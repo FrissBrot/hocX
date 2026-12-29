@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Pendenzen aus früherem Termin übernehmen (1.20).** Im Termin übernimmt «Pendenzen aus früherem Termin übernehmen …» die Pendenzen eines ähnlichen früheren Termins (gleicher Tag, ähnlicher Titel ohne Jahreszahl, gleiche Kategorie); ein dezenter Hinweis schlägt den passenden Termin vor. Zugehörige Pendenzen sind vorausgewählt, solche aus Protokoll, Aufgabenpaket oder Abgabe abgewählt. Verantwortliche schlägt hocX nach der Funktion zum Datum des früheren Termins vor (heutige Inhaber, mehrfach besetzt alle), sonst dieselbe aktive Person, sonst offen. Fristen wandern relativ zum neuen Termin, Status immer offen, Sammelpendenzen bleiben Sammelpendenzen, Dateien bleiben bei der früheren Pendenz. hocX merkt sich die Herkunft («Übernommen aus …») und übernimmt dieselbe Pendenz nicht zweimal. Der Assistent nennt bei Pendenzen den Herkunftstermin.

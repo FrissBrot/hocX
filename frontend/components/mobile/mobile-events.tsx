@@ -194,6 +194,7 @@ export function MobileEvents({
           availableParticipants={participants}
           canPickPeople={canPickPeople}
           canSeeSettlement={canSeeSettlement}
+          canTakeOverTodos={canEdit}
           knownEventTags={tags}
           tagConfig={tagConfig}
           onTagColorChange={updateTagColor}

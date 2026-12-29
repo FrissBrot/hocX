@@ -1,4 +1,4 @@
-"""Auslagen (1.20 K13 FU4, Migration 3050_expense_claim, ``services/expense_service.py``).
+"""Auslagen (1.20 K13 FU4, Migration 3060_expense_claim, ``services/expense_service.py``).
 
 ``expense_claim`` = eigene Ausgaben einer Person zur Rückerstattung; ``expense_claim_line`` = Positionen;
 ``expense_claim_file`` = Belege. Entschieden wird über «Anfrage mit Entscheid» (``approval_request``, Art

@@ -702,6 +702,42 @@
    }
   },
   {
+   "id": "events.todo_takeover",
+   "kind": "action",
+   "route": "/events",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Pendenzen aus früherem Termin übernehmen …",
+    "en": "Take over tasks from an earlier event …",
+    "fr": "Reprendre les tâches d'un rendez-vous précédent …",
+    "it": "Riprendi compiti da un appuntamento precedente …"
+   },
+   "hint": {
+    "de": "Im Termin «Pendenzen aus früherem Termin übernehmen»: Pendenzen eines ähnlichen früheren Termins als Vorschlag übernehmen, mit neuen Verantwortlichen nach Funktion und verschobenen Fristen.",
+    "en": "In the event, “Take over tasks from an earlier event”: take over tasks of a similar earlier event as a suggestion, with people reassigned by role and shifted due dates.",
+    "fr": "Dans le rendez-vous, « Reprendre les tâches d'un rendez-vous précédent » : reprendre comme proposition les tâches d'un rendez-vous similaire, avec responsables selon la fonction et échéances décalées.",
+    "it": "Nell'appuntamento, «Riprendi compiti da un appuntamento precedente»: riprendere come proposta i compiti di un appuntamento simile, con responsabili secondo la funzione e scadenze spostate."
+   },
+   "keywords": {
+    "de": "pendenzen übernehmen kopieren vorjahr letztes jahr ähnlicher termin funktion",
+    "en": "take over copy tasks last year similar event role",
+    "fr": "reprendre copier tâches année précédente rendez-vous similaire fonction",
+    "it": "riprendere copiare compiti anno scorso appuntamento simile funzione"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": "pendenzen-uebernehmen",
+    "title": "Termine"
+   }
+  },
+  {
    "id": "protocols.dispatch",
    "kind": "action",
    "route": "/protocols",

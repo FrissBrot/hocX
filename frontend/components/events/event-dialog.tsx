@@ -8,6 +8,7 @@ import Link from "next/link";
 import { EventActivitiesTab, useEventActivities } from "@/components/events/event-activities-tab";
 import { attendancePresentCount, attendanceTabCount, useEventAttendance } from "@/components/events/event-attendance-data";
 import { EventIcon } from "@/components/events/event-icons";
+import { TodoTakeoverDialog, TodoTakeoverHint, useTakeoverCandidates } from "@/components/events/event-todo-takeover";
 import { EventClassificationDialog } from "@/components/events/event-classification-dialog";
 import { eventLevel, fallbackTagColor } from "@/components/events/event-utils";
 import { EventUpdateHandler, useEventAutosave } from "@/components/events/use-event-autosave";
@@ -201,6 +202,8 @@ export type EventDialogProps = {
   canSeeSettlement?: boolean;
   /** «Einladung senden» (1.19 D3, meetings.edit; der Server prüft zusätzlich die Leitung) */
   canSendInvitation?: boolean;
+  /** «Pendenzen aus früherem Termin übernehmen» (1.20, meetings.edit wie Pendenz erfassen) */
+  canTakeOverTodos?: boolean;
 };
 
 const NOOP_UPDATE: EventUpdateHandler = () => true;
@@ -236,10 +239,13 @@ export function EventDialog({
   canPickPeople = true,
   canSeeSettlement = false,
   canSendInvitation = false,
+  canTakeOverTodos = false,
 }: EventDialogProps) {
   const [dispatchOpen, setDispatchOpen] = useState(false);
+  const [takeoverOpen, setTakeoverOpen] = useState(false);
   const t = useTranslations("events");
   const tDispatch = useTranslations("meetingDispatch");
+  const tTakeover = useTranslations("todoTakeover");
   const tLevel = useTranslations("common.classification");
   const locale = useLocale();
   const showToast = useToast();
@@ -441,6 +447,9 @@ export function EventDialog({
       cancelled = true;
     };
   }, [showAttendance, AttendanceTab]);
+  // Pendenzen aus früherem Termin übernehmen (1.20): dezenter Hinweis + Menüpunkt, nur bestehende Termine
+  const showTakeover = !creating && !readOnly && canTakeOverTodos && !!event;
+  const takeover = useTakeoverCandidates(showTakeover && open ? current.id : null, showTakeover && open);
   const levelKey = !creating && event ? classificationKey(eventLevel(event)) : null;
   const levelName = levelKey ? tLevel(levelKey) : "";
 
@@ -453,6 +462,9 @@ export function EventDialog({
   const canChangeLevel = !creating && !readOnly && !!event && !!onClassificationChanged;
   if (canChangeLevel) {
     menuItems.push({ label: t("classification.change"), onClick: () => setClassificationOpen(true) });
+  }
+  if (showTakeover) {
+    menuItems.push({ label: tTakeover("menuItem"), onClick: () => setTakeoverOpen(true) });
   }
   if (!creating && onDelete) {
     menuItems.push({ label: t("dialog.deleteEvent"), danger: true, separatorBefore: true, onClick: () => void Promise.resolve(onDelete()).catch(() => undefined) });
@@ -584,6 +596,7 @@ export function EventDialog({
     <fieldset className="event-detail-fieldset" disabled={readOnly}>
       <div className="event-dialog-notices">
         <EventSourceNotice source={current.integration_source ?? null} />
+        {showTakeover ? <TodoTakeoverHint hint={takeover.data?.hint ?? null} onOpen={() => setTakeoverOpen(true)} /> : null}
         {!creating && source?.provider === "hitobito" ? (
           <HitobitoEventNotice
             eventId={current.id}
@@ -1033,6 +1046,17 @@ export function EventDialog({
           event={event}
           onClose={() => setClassificationOpen(false)}
           onDone={(saved) => onClassificationChanged(saved)}
+        />
+      ) : null}
+      {takeoverOpen && event ? (
+        <TodoTakeoverDialog
+          eventId={event.id}
+          eventTitle={current.title}
+          candidates={takeover.data}
+          participants={availableParticipants}
+          initialSourceId={takeover.data?.hint?.id ?? null}
+          onClose={() => setTakeoverOpen(false)}
+          onDone={() => takeover.reload()}
         />
       ) : null}
       {dispatchOpen && event ? <DispatchDialog kind="invitation" targetId={event.id} open onClose={() => setDispatchOpen(false)} /> : null}

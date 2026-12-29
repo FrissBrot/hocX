@@ -1614,12 +1614,17 @@ class TenantCloneService:
                 # Regel des Quellmandanten - todo_fine_transfer.clone trägt die neue nach
                 "fine_rule_id": None,
                 "parent_id": collective_parents.get(row.parent_id) if row.parent_id is not None else None,
+                # Todo-Übernahme (1.20, Migration 3040): Termine abbilden, frühere Pendenz erst danach
+                "takeover_event_id": event_map.get(row.takeover_event_id) if row.takeover_event_id else None,
+                "takeover_source_event_id": event_map.get(row.takeover_source_event_id) if row.takeover_source_event_id else None,
+                "takeover_source_todo_id": None,
             })
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
             if new_row.completion_mode == "individual" and new_row.parent_id is None:
                 collective_parents[row.id] = new_row.id
+        _remap_takeover_sources(db, [(id_map[row.id], row.takeover_source_todo_id) for row in rows if row.takeover_source_todo_id], id_map)
         db.commit()
         return id_map
 
@@ -1734,3 +1739,12 @@ class TenantCloneService:
 # Registriert den Session-Hook überall, wo Personen-Blöcke geschrieben werden (nicht in app/core/db.py:
 # der storage-worker bleibt ohne Protokoll-Dienste, tests/test_process_kind_secrets.py)
 from app.services import protocol_contact_level as _protocol_contact_level  # noqa: F401,E402  Session-Hook: Kontaktdaten im Personen-Block stufen das offene Protokoll sofort
+
+
+def _remap_takeover_sources(db: Session, pairs: list[tuple[int, int]], id_map: dict[int, int]) -> None:
+    """Frühere Pendenz einer übernommenen Pendenz (1.20) nach dem Kopieren aller Pendenzen abbilden; fehlt
+    sie im Ziel, bleibt der Verweis leer (wie ON DELETE SET NULL)."""
+    for new_id, old_source in pairs:
+        target = id_map.get(old_source)
+        if target is not None:
+            db.execute(update(ProtocolTodo).where(ProtocolTodo.id == new_id).values(takeover_source_todo_id=target))

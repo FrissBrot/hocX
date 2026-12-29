@@ -22,6 +22,7 @@ export const HELP_TARGETS = {
   "events.reminder": { kind: "action", route: "/events" },
   "events.attendance.rsvp_link": { kind: "action", route: "/events" },
   "events.dispatch": { kind: "action", route: "/events" },
+  "events.todo_takeover": { kind: "action", route: "/events" },
   "protocols.dispatch": { kind: "action", route: "/protocols" },
   "protocols.dispatch_offer": { kind: "action", route: "/protocols" },
   "agenda": { kind: "page", route: "/agenda" },
