@@ -105,7 +105,8 @@
         "data_off": "Domande sui dati non attivate",
         "data_unfinished": "Domanda sui dati non completata",
         "cancelled": "Annullata",
-        "error": "Errore"
+        "error": "Errore",
+        "clarify": "Domanda di chiarimento"
       },
       "areas": "Area della pagina alla domanda (tutte le organizzazioni)",
       "area": "Area",
@@ -134,6 +135,21 @@
         "incomplete": "Incompleto",
         "nothing_found": "Nulla trovato",
         "slow": "Troppo lento"
+      },
+      "quality": "Indicatori (30 giorni)",
+      "qualityMetric": "Indicatore",
+      "qualityValue": "Valore",
+      "qualityWarn": "sopra la soglia",
+      "topics": "Domande per tema (30 giorni)",
+      "topic": "Tema",
+      "qualityKey": {
+        "dataQuestions": "Domande sui dati",
+        "noSourcePercent": "Quota «nulla trovato»",
+        "deepPercent": "Quota «più approfondito»",
+        "creditsPerAnswer": "Domande per risposta",
+        "avgMs": "Durata media (ms)",
+        "clarify": "Domande di chiarimento",
+        "myWeek": "«La mia settimana» consultata"
       }
     },
     "budget": {

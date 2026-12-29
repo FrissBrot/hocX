@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { askMock, statusMock, historyMock, feedbackMock } = vi.hoisted(() => ({
+const { askMock, statusMock, historyMock, feedbackMock, weekMock } = vi.hoisted(() => ({
+  weekMock: vi.fn(async () => ({ available: false, week: null })),
   askMock: vi.fn(),
   statusMock: vi.fn(),
   historyMock: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("@/lib/assistant/api", () => ({
   docsUrlForPath: (page: string) => `https://docs.example/${page}`,
   loadAssistantConversation: vi.fn(),
   loadAssistantHistory: historyMock,
+  loadAssistantMyWeek: weekMock,
   safeAppPath: (path: string) => path,
   sendAssistantFeedback: feedbackMock,
   ASSISTANT_FEEDBACK_REASONS: ["wrong", "incomplete", "nothing_found", "slow"],
@@ -57,6 +59,18 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     askMock.mockReset();
     statusMock.mockReset().mockResolvedValue({ available: true, quota: null });
     historyMock.mockReset().mockResolvedValue({ days: 30, conversations: [] });
+  });
+
+  it("1.20: «Meine Woche» beim Öffnen ohne Frage", async () => {
+    weekMock.mockResolvedValueOnce({ available: true, week: {
+      from: "2026-12-28", to: "2027-01-04", empty: false, counts: {},
+      todos: [{ title: "Jahresbericht", due: "2026-12-30", overdue: false, path: "/todos?todo=t9" }],
+      submissions: [], invites: [], events: [],
+    } });
+    renderPanel({ dataAvailable: true });
+    await waitFor(() => expect(screen.getByText("Meine Woche")).toBeTruthy());
+    expect(screen.getByRole("link", { name: "Jahresbericht" }).getAttribute("href")).toBe("/todos?todo=t9");
+    expect(askMock).not.toHaveBeenCalled();
   });
 
   it("zeigt Kopf mit dezenten Symbolknöpfen, Verlauf nur mit Verlauf der Organisation", () => {
@@ -110,6 +124,28 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     expect(screen.getByRole("link", { name: /Pendenzen/ }).getAttribute("target")).toBe("_blank");
     expect(screen.getByText(/Markierte Stellen hat hocX nach der Antwort eingesetzt/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hilfreich" })).toBeTruthy();
+  });
+
+  it("1.20: Listenkarte von hocX, Folgefragen und Rückfrage als Knöpfe", async () => {
+    askMock.mockResolvedValueOnce({
+      ...answer, follow_ups: ["overdue"],
+      list_card: { tool: "todos_list", rows: [{ title: "Hütte reservieren", date: "2026-12-01", path: "/todos?todo=t1" },
+        { title: "Car buchen", date: null, path: "/todos?todo=t2" }], total: 40, path: "/todos" },
+    });
+    renderPanel({ dataAvailable: true });
+    const input = screen.getAllByRole("textbox", { name: "Deine Frage" }).at(-1)!;
+    fireEvent.change(input, { target: { value: "Welche Pendenzen sind offen?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    await waitFor(() => expect(screen.getByRole("link", { name: "Hütte reservieren" }).getAttribute("href")).toBe("/todos?todo=t1"));
+    expect(screen.getByRole("link", { name: "Alle in hocX anzeigen" }).getAttribute("href")).toBe("/todos");
+    expect(screen.getByText("2 von 40 angezeigt")).toBeTruthy();
+    askMock.mockResolvedValueOnce({ ...answer, kind: "clarify", segments: [], data_sources: [], sources: [], clarify: ["todos", "help"] });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Welche sind überfällig?" })); });
+    expect(askMock.mock.calls[1][0]).toMatchObject({ question: "Welche sind überfällig?", group: null });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pendenzen" })).toBeTruthy());
+    askMock.mockResolvedValueOnce(answer);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Pendenzen" })); });
+    expect(askMock.mock.calls[2][0]).toMatchObject({ question: "Welche sind überfällig?", group: "todos" });
   });
 
   it("«nichts gefunden» erklärt, wo gesucht wurde, und nennt Nicht-Durchsuchtes mit Grund", async () => {
