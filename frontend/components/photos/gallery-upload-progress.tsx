@@ -36,6 +36,7 @@ export function GalleryUploadProgress({
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     async function poll() {
+      timer = null;
       try {
         const jobs = (await browserApiFetch<GalleryUploadJob[]>("/api/files/gallery-upload-jobs")) ?? [];
         if (cancelled) return;
@@ -48,8 +49,10 @@ export function GalleryUploadProgress({
               if (detail) onJobDoneRef.current?.(detail);
             })
             .catch(() => {
-              // Transient - the job already left the active list either way, nothing more
-              // to poll for it.
+              // Transient (Netzabbruch): Ergebnis beim nächsten Durchgang erneut holen, sonst gingen
+              // Fehler- und Duplikat-Hinweise des Uploads verloren.
+              previouslyActiveRef.current.add(id);
+              if (!cancelled && !timer) timer = setTimeout(poll, POLL_INTERVAL_MS);
             });
         }
         previouslyActiveRef.current = stillActiveIds;
@@ -59,8 +62,9 @@ export function GalleryUploadProgress({
           timer = setTimeout(poll, POLL_INTERVAL_MS);
         }
       } catch {
-        // Transient - the next mount/manual refresh will try again; no error UI for a
-        // background progress indicator.
+        // Transient: solange ein Job lief, weiter abfragen (sonst bliebe die Anzeige «läuft» hängen
+        // und das Ergebnis käme nie); kein Fehler-UI für einen Hintergrund-Fortschritt.
+        if (!cancelled && previouslyActiveRef.current.size > 0) timer = setTimeout(poll, POLL_INTERVAL_MS);
       }
     }
 
