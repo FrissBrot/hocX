@@ -38,7 +38,7 @@ if [[ "${1:-}" == "--all" ]]; then
 elif (( $# > 0 )); then
   files=("$@")
 else
-  mapfile -t files < <(cd "$REPO_DIR/backend" && ls tests/test_*.py | grep -E "^tests/test_.*($AREAS)" | grep -v '^tests/test_migration')
+  mapfile -t files < <(cd "$REPO_DIR/backend" && printf "%s\n" tests/test_*.py | grep -E "^tests/test_.*($AREAS)" | grep -v '^tests/test_migration')
 fi
 
 # Gleitende Aufnahmezeiten (Konvention 0083: exif_taken_at/capture_corrected_at halten die Kamerazeit als UTC-Wert,
@@ -47,7 +47,7 @@ fi
 # zweiten Durchgang nur mit verschobener Prozesszone (date.today(), naive Zeiten), die DB-Sitzung bleibt UTC.
 FLOATING_RE='tests/test_(capture_date_file|photo_capture_correction|capture_shift_autoalbums|files_overview|gallery_videos|submission_display_date|upload_history_channels|upload_precheck|cloud_import_jobs)\.py'
 if [[ "${1:-}" == "--all" ]]; then
-  mapfile -t floating < <(cd "$REPO_DIR/backend" && ls tests/test_*.py | grep -E "^($FLOATING_RE)$")
+  mapfile -t floating < <(cd "$REPO_DIR/backend" && printf "%s\n" tests/test_*.py | grep -E "^($FLOATING_RE)$")
   files=(tests/)
   for f in "${floating[@]}"; do files+=("--ignore=$f"); done
 else
@@ -56,6 +56,7 @@ else
 fi
 
 echo "Mitternachtsfenster: Zone $zone ($(TZ="$zone" date '+%F %H:%M')) gegen Zürich ($(TZ=Europe/Zurich date '+%F %H:%M')), ${#files[@]} Pfad(e)"
+# shellcheck disable=SC2329 # über trap EXIT aufgerufen
 cleanup() { "${DC[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
