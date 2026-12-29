@@ -839,6 +839,8 @@ class TodoListItem(ProtocolTodoRead):
     submission_title: str | None = None
     # 1.18: Termin dieser Pendenz (Gruppierung wie Sammelpendenzen); nur in Listen mit Sicht der Person
     linked_event: TodoLinkedEvent | None = None
+    # 1.20: aus einem früheren Termin übernommen (Anzeige «übernommen aus …», services/todo_event_link.py)
+    taken_over_from: TodoLinkedEvent | None = None
 
 
 class TodoDetailFile(BaseModel):

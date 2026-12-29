@@ -458,6 +458,7 @@ def seed(db, *, today: date | None = None) -> World:
     _sponsoring(db, world, people)
     _files(db, world)
     _projects(db, world, people)
+    _takeover(db, world)
     _suppliers(db, world, people)
     _foreign(db, world, foreign.id, fritz)
     _event_truth(db, world)
@@ -831,6 +832,21 @@ def _lists(db, world: World, people) -> None:
     world.ids["list:Mitglieder"] = str(members.public_id)
     world.truth["lists.mitglieder.eintraege"] = len(KIDS)
     world.truth["lists.mitglieder.fuechse"] = sum(1 for index in range(len(KIDS)) if member_group(index) == "Füchse")
+    db.flush()
+
+
+# Todo-Übernahme (1.20): diese Pendenz wurde aus dem Sommerlager 2026 übernommen (nur die Herkunft gesetzt,
+# Zuordnung und Fristen bleiben - keine Zahl der übrigen Fälle ändert sich)
+TAKEOVER_TODO = "Lagerhaus Lauenen reservieren"
+TAKEOVER_SOURCE = "Sommerlager 2026"
+
+
+def _takeover(db, world: World) -> None:
+    from app.models import ProtocolTodo
+
+    source_id = db.scalar(select_event(world.tenant_id, TAKEOVER_SOURCE))
+    todo = db.scalar(select(ProtocolTodo).where(ProtocolTodo.tenant_id == world.tenant_id, ProtocolTodo.task == TAKEOVER_TODO))
+    todo.takeover_source_event_id = source_id
     db.flush()
 
 

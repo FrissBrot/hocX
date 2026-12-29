@@ -221,9 +221,13 @@ class ProtocolTodoService:
             return items
         from app.services import todo_event_link
 
-        linked = todo_event_link.linked_events(db, event_scope, [row.ProtocolTodo for row in rows])
+        todos = [row.ProtocolTodo for row in rows]
+        linked = todo_event_link.linked_events(db, event_scope, todos)
+        # «Übernommen aus …» (1.20, Todo-Übernahme): früherer Termin, Titel nur bei Sicht
+        sources = todo_event_link.takeover_sources(db, event_scope, todos)
         for row, item in zip(rows, items):
             item.linked_event = linked.get(row.ProtocolTodo.id)
+            item.taken_over_from = sources.get(row.ProtocolTodo.id)
         return items
 
     def list_pending_for_protocol(

@@ -2887,12 +2887,30 @@ class TenantImportService:
                 "fine_rule_id": None,
                 # Eltern-Pendenz fehlt im Archiv (beschädigt): das Kind wird eine gewöhnliche Pendenz
                 "parent_id": collective_parents.get(data["parent_id"]) if data.get("parent_id") else None,
+                # Todo-Übernahme (1.20, Migration 3040): Termine abbilden, frühere Pendenz erst danach
+                "takeover_event_id": event_map.get(data["takeover_event_id"]) if data.get("takeover_event_id") else None,
+                "takeover_source_event_id": event_map.get(data["takeover_source_event_id"]) if data.get("takeover_source_event_id") else None,
+                "takeover_source_todo_id": None,
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
             if new_row.completion_mode == "individual" and new_row.parent_id is None:
                 collective_parents[row["id"]] = new_row.id
+        # Ein manipuliertes Archiv kann dasselbe Paar (Termin, frühere Pendenz) doppelt tragen: nur das erste
+        # setzen (uq_protocol_todo_takeover), die übrigen bleiben ohne Verweis
+        seen_pairs: set[tuple] = set()
+        for row in self._t("protocol_todo"):
+            source = row.get("takeover_source_todo_id")
+            pair = (event_map.get(row.get("takeover_event_id")), id_map.get(source)) if source else None
+            if pair is not None and not row.get("parent_id") and pair in seen_pairs:
+                continue
+            if source and row.get("id") in id_map and id_map.get(source) is not None:
+                if pair is not None and not row.get("parent_id"):
+                    seen_pairs.add(pair)
+                self.db.execute(
+                    update(ProtocolTodo).where(ProtocolTodo.id == id_map[row["id"]]).values(takeover_source_todo_id=id_map[source])
+                )
         self.db.commit()
         return id_map
 
