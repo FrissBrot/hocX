@@ -10,6 +10,15 @@ const WAIT_MS = 10000;
 const POLL_MS = 120;
 const HIGHLIGHT_MS = 2400;
 const HIGHLIGHT_CLASS = "search-anchor-highlight";
+// Formulare sperren ihre Felder, bis die Daten geladen sind (z. B. Einstellungen › Organisation): ein
+// gesperrtes Feld so lange abwarten, erst danach als «nur lesend» behandeln (Fokus auf die Feldzeile).
+// Vorher sprang der Fokus auf die Feldzeile des noch gesperrten Felds und blieb dort (E2E global-search).
+const DISABLED_GRACE_MS = 5000;
+
+function disabledControl(element: HTMLElement): boolean {
+  // :disabled gilt auch für Felder in einem gesperrten <fieldset>
+  return element.matches(":disabled");
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -107,6 +116,7 @@ export function SearchAnchorTarget() {
         return;
       }
       const anchor = find(`[data-search-anchor="${CSS.escape(target.anchor)}"]`);
+      if (anchor && disabledControl(anchor) && Date.now() - started < DISABLED_GRACE_MS) return;
       if (anchor) {
         window.clearInterval(timer);
         requestSearchAnchor(null);
