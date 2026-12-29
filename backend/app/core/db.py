@@ -4,6 +4,7 @@ import logging
 from typing import TypeVar
 
 from fastapi import Depends
+from starlette.requests import HTTPConnection
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -48,10 +49,58 @@ engine = create_engine(
 rls_unscoped_monitor.install(engine)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
 
+# Plattform-Konsole (1.20, RBAC Phase 1 RB4, Register A-10): eigene Login-Rolle hocx_platform_admin mit
+# eigenem, kleinem Pool. Nur /api/admin/* (get_db nach Pfad), admin_cli und der Start-Admin nutzen ihn;
+# hocx_app darf die Admin-Konten (Passwort-Hash), Rollen und Vier-Augen-Anträge nicht ändern
+# (Migration 3080). Ohne PLATFORM_ADMIN_DATABASE_URL: in der Produktion bricht der Start des Backends ab
+# (db_role_guard.validate_startup); sonst (Quellcode-Instanz, ältere .env, CLIs im Dienst migrate) die
+# Owner-URL mit Warnung - Tests/CI laufen ohnehin mit der Owner-URL.
+ADMIN_PATH_PREFIX = "/api/admin"
+_admin_url = settings.platform_admin_database_url.strip()
+# Owner-Rückfall nur in der Entwicklung (Security-Review RB4): sonst bliebe die Konsole bei hocx_app
+# (Schreiben auf Admin-Konten scheitert sichtbar) statt still mit Superuser-Rechten zu laufen.
+if not _admin_url and settings.app_database_url.strip() and settings.environment.strip().lower() == "development":
+    logging.getLogger(__name__).warning(
+        "PLATFORM_ADMIN_DATABASE_URL fehlt: die Plattform-Konsole nutzt die Owner-URL (nur ausserhalb der Produktion). "
+        "scripts/deploy.sh bzw. .env ergänzen (Migration 3080)."
+    )
+    _admin_url = settings.database_url
+if _admin_url and _admin_url != (settings.app_database_url or settings.database_url):
+    admin_engine = create_engine(
+        _admin_url,
+        future=True,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        pool_size=max(2, settings.db_pool_size // 4),
+        max_overflow=max(2, settings.db_max_overflow // 4),
+        pool_timeout=settings.db_pool_timeout_seconds,
+        connect_args={"application_name": f"hocx-{settings.process_kind}-admin", "options": APP_CONNECTION_OPTIONS},
+    )
+    rls_unscoped_monitor.install(admin_engine)
+else:
+    admin_engine = engine
+AdminSessionLocal = sessionmaker(bind=admin_engine, autoflush=False, autocommit=False, future=True)
 
-def get_db():
-    db = SessionLocal()
+
+def is_admin_path(path: str) -> bool:
+    return path == ADMIN_PATH_PREFIX or path.startswith(ADMIN_PATH_PREFIX + "/")
+
+
+def get_db(connection: HTTPConnection):
+    """Session der Anfrage: Plattform-Konsole (/api/admin/*) über den eigenen Pool, sonst hocx_app."""
+    db = AdminSessionLocal() if is_admin_path(connection.url.path) else SessionLocal()
     try:
+        yield db
+    finally:
+        db.close()
+
+
+@contextmanager
+def admin_system_session(reason: str) -> Iterator[Session]:
+    """Systempfad der Plattform-Konsole ausserhalb einer Anfrage (Start-Admin, admin_cli)."""
+    db = AdminSessionLocal()
+    try:
+        tenant_scope.bind_system_scope(db, reason)
         yield db
     finally:
         db.close()

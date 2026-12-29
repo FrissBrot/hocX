@@ -677,7 +677,9 @@ class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     email: Mapped[str] = mapped_column(Text, nullable=False)
-    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # Nur auf Zugriff geladen (deferred): hocx_app darf die Spalte nicht lesen (Migration 3080, A-10) -
+    # Jobs laden Admin-Konten (Alarm-Empfänger) so ohne Hash; Anmeldung und Passwort laufen im Admin-Pool.
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False, deferred=True)
     display_name: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     session_revoke_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -55,6 +55,9 @@ for name, service in services.items():
         else:
             processes = 1
         per_process = int(env["DB_POOL_SIZE"]) + int(env.get("DB_MAX_OVERFLOW") or 10)
+        # Plattform-Konsole (1.20, backend/app/core/db.py::admin_engine): eigener kleiner Pool je Prozess
+        if "PLATFORM_ADMIN_DATABASE_URL_FILE" in env:
+            per_process += max(2, int(env["DB_POOL_SIZE"]) // 4) + max(2, int(env.get("DB_MAX_OVERFLOW") or 10) // 4)
     elif name in FIXED:
         per_process, processes = FIXED[name]
     else:
@@ -551,6 +554,11 @@ grep -q 'write_secret_file "$secrets_dir" geo_database_url' scripts/deploy.sh
 grep -q 'CONNECTOR_DB_PASSWORD_FILE: /run/secrets/connector_db_password' docker-compose.release.yml
 # shellcheck disable=SC2016  # literales Suchmuster
 grep -q 'write_secret_file "$secrets_dir" connector_database_url' scripts/deploy.sh
+# 1.20: Rolle hocx_platform_admin (Migration 3080) - Passwort für die Migration, URL nur im Backend
+grep -q 'PLATFORM_ADMIN_DB_PASSWORD_FILE: /run/secrets/platform_admin_db_password' docker-compose.release.yml
+grep -q 'PLATFORM_ADMIN_DATABASE_URL_FILE: /run/secrets/platform_admin_database_url' docker-compose.release.yml
+# shellcheck disable=SC2016  # literales Suchmuster
+grep -q 'write_secret_file "$secrets_dir" platform_admin_database_url' scripts/deploy.sh
 
 # Keine Dokumentsignatur mehr: weder Zertifikate noch Signatur-Konfiguration im Release.
 if grep -q 'DOCUMENT_SIGNING\|hocx-signing' docker-compose.release.yml scripts/deploy.sh; then

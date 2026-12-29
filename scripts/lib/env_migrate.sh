@@ -151,6 +151,33 @@ migrate_env_file() {
     changed=true
   fi
 
+  # 1.20: eigene DB-Rolle hocx_platform_admin fuer die Plattform-Konsole (Migration 3080, A-10).
+  local platform_admin_password platform_admin_url
+  platform_admin_password="$(env_file_value "$env_file" PLATFORM_ADMIN_DB_PASSWORD)"
+  if [ -z "$platform_admin_password" ]; then
+    command -v openssl > /dev/null 2>&1 || {
+      rm -f "$tmp_file"
+      umask "$umask_before"
+      echo "openssl wird zum sicheren Erzeugen der Secrets benoetigt." >&2
+      return 1
+    }
+    platform_admin_password="$(openssl rand -hex 32)"
+    grep -Ev "^[[:space:]]*(export[[:space:]]+)?PLATFORM_ADMIN_DB_PASSWORD=" "$tmp_file" > "$tmp_file.next" || true
+    mv "$tmp_file.next" "$tmp_file"
+    printf "PLATFORM_ADMIN_DB_PASSWORD='%s'\n" "$platform_admin_password" >> "$tmp_file"
+    notes+=("ergaenzt: PLATFORM_ADMIN_DB_PASSWORD (neu erzeugt)")
+    changed=true
+  fi
+  platform_admin_url="$(env_file_value "$env_file" PLATFORM_ADMIN_DATABASE_URL)"
+  if [ -z "$platform_admin_url" ]; then
+    grep -Ev "^[[:space:]]*(export[[:space:]]+)?PLATFORM_ADMIN_DATABASE_URL=" "$tmp_file" > "$tmp_file.next" || true
+    mv "$tmp_file.next" "$tmp_file"
+    printf "PLATFORM_ADMIN_DATABASE_URL='postgresql+psycopg://hocx_platform_admin:%s@db:5432/%s'\n" \
+      "$platform_admin_password" "$(env_file_value "$env_file" POSTGRES_DB)" >> "$tmp_file"
+    notes+=("ergaenzt: PLATFORM_ADMIN_DATABASE_URL")
+    changed=true
+  fi
+
   # 1.2.0: Objektspeicher (lokales Garage-S3, verschluesselte Profil-Zugangsdaten). Fehlende
   # Werte werden einmalig erzeugt; vorhandene bleiben unveraendert (sonst waeren gespeicherte
   # Zugangsdaten nicht mehr entschluesselbar bzw. das lokale S3 nicht mehr erreichbar).

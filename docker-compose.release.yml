@@ -247,6 +247,8 @@ services:
       # Migration 0371 legt die Rolle des Claude-Connectors an (hocx_connector, 1.9.1); auch für den
       # Rollenpasswort-Abgleich (app.db_role_passwords).
       CONNECTOR_DB_PASSWORD_FILE: /run/secrets/connector_db_password
+      # Migration 3080 (1.20): eigene Rolle der Plattform-Konsole (hocx_platform_admin), auch für den Abgleich
+      PLATFORM_ADMIN_DB_PASSWORD_FILE: /run/secrets/platform_admin_db_password
       # Migration 0168 (Neuinstallation): eingebautes Profil «lokales S3» mit verschlüsselten Schlüsseln.
       HOCX_SERVER_LOCATION: ${HOCX_SERVER_LOCATION:-ch}
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
@@ -269,6 +271,7 @@ services:
       - photo_worker_db_password
       - geo_db_password
       - connector_db_password
+      - platform_admin_db_password
       - storage_credentials_key
       - storage_credentials_key_previous
       - local_s3_secret_key
@@ -309,6 +312,8 @@ services:
       # Nur die eingeschränkte Rolle hocx_app. Owner-URL und Rollenpasswörter hat ab 1.9.1 allein
       # der Einmal-Dienst migrate (Security-Audit 2026-11-28, M1; scripts/tests/test_release_config.sh).
       APP_DATABASE_URL_FILE: /run/secrets/app_database_url
+      # Plattform-Konsole (1.20, A-10): eigener Pool mit der Rolle hocx_platform_admin (nur /api/admin/*)
+      PLATFORM_ADMIN_DATABASE_URL_FILE: /run/secrets/platform_admin_database_url
       # Kennung des Release-Stacks (1.9.1): sieht das Backend hier trotzdem Owner-URL oder
       # Rollenpasswörter (z. B. über docker-compose.local.yml), bricht es den Start ab
       # (app/core/db_role_guard.py). Nur hier gesetzt, nie in der Quellcode-Instanz.
@@ -545,6 +550,7 @@ services:
       LOCAL_S3_PHOTO_WORKER_SECRET_KEY_FILE: /run/secrets/local_s3_photo_worker_secret_key
     secrets:
       - app_database_url
+      - platform_admin_database_url
       - auth_secret
       - auth_secret_previous
       - admin_auth_secret
@@ -2021,6 +2027,10 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_db_password
   connector_database_url:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/connector_database_url
+  platform_admin_db_password:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/platform_admin_db_password
+  platform_admin_database_url:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/platform_admin_database_url
   friendly_captcha_api_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/friendly_captcha_api_key
   abgabebox_captcha_session_secret:

@@ -142,8 +142,28 @@ def _document_studio_like_app_start():
     yield
 
 
+_ADMIN_CONSOLE_MARKERS = ("PlatformAdmin", "CurrentAdmin", "/api/admin")
+
+
+def _session_engine(request):
+    """RLS-Testmodus (1.20, A-10): Tests der Plattform-Konsole laufen wie in Produktion unter der Rolle
+    hocx_platform_admin (eigener Pool, PLATFORM_ADMIN_DATABASE_URL), alle anderen unter hocx_app. Beide
+    Rollen haben dieselben Policies; nur die Admin-Rolle darf Admin-Konten anlegen und ändern."""
+    if os.environ.get("HOCX_TEST_RLS") != "1":
+        return engine
+    from app.core.db import admin_engine
+
+    module = getattr(request, "module", None)
+    source = getattr(module, "__file__", None)
+    try:
+        text_of_module = open(source, encoding="utf-8").read() if source else ""
+    except OSError:
+        text_of_module = ""
+    return admin_engine if any(marker in text_of_module for marker in _ADMIN_CONSOLE_MARKERS) else engine
+
+
 @pytest.fixture
-def db():
+def db(request):
     """A session bound to a connection wrapped in an outer transaction that's always
     rolled back at teardown. This runs against the same database the app itself uses
     (no separate test DB/container - see project decision to not stand up new test
@@ -152,7 +172,7 @@ def db():
     reopened below), while the real COMMIT never happens until the outer transaction
     is rolled back here.
     """
-    connection = engine.connect()
+    connection = _session_engine(request).connect()
     outer_transaction = connection.begin()
     session = Session(bind=connection, autoflush=False, future=True)
     session.begin_nested()

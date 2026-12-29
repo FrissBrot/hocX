@@ -30,7 +30,7 @@ import tempfile
 
 WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
 
-_DB_URL_VARS = ("DATABASE_URL", "APP_DATABASE_URL", "GEO_DATABASE_URL")
+_DB_URL_VARS = ("DATABASE_URL", "APP_DATABASE_URL", "PLATFORM_ADMIN_DATABASE_URL", "GEO_DATABASE_URL")
 _REDIS_URL_VARS = ("REDIS_URL", "RATELIMIT_REDIS_URL")
 # Umgebungsvariable -> Standardwert aus app/core/config.py (für nicht gesetzte Variablen)
 _PATH_VARS = {

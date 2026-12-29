@@ -458,7 +458,7 @@ restore_cli() {
   local target_args=()
   [ "${RESTORE_BACKUP_TARGET:-1}" = 1 ] || target_args=(--target "$RESTORE_BACKUP_TARGET")
   "${DC[@]}" run --rm --no-deps -T \
-    -e APP_DB_PASSWORD -e ABGABEBOX_DB_PASSWORD -e PHOTO_WORKER_DB_PASSWORD -e GEO_DB_PASSWORD -e CONNECTOR_DB_PASSWORD \
+    -e APP_DB_PASSWORD -e ABGABEBOX_DB_PASSWORD -e PHOTO_WORKER_DB_PASSWORD -e GEO_DB_PASSWORD -e CONNECTOR_DB_PASSWORD -e PLATFORM_ADMIN_DB_PASSWORD \
     -e LOCAL_S3_ACCESS_KEY -e LOCAL_S3_SECRET_KEY -e LOCAL_S3_ABGABEBOX_ACCESS_KEY -e LOCAL_S3_ABGABEBOX_SECRET_KEY \
     -e LOCAL_S3_PHOTO_WORKER_ACCESS_KEY -e LOCAL_S3_PHOTO_WORKER_SECRET_KEY \
     --entrypoint python backup-worker -m app.backup.cli ${target_args[@]+"${target_args[@]}"} "$@"

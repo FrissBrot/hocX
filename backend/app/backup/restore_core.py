@@ -127,7 +127,9 @@ def restore_database(view: RepositoryView, archive: str, metadata: dict[str, Any
 # Teil von pg_dump - auf einem neuen Server müssen sie vor dem Restore existieren.
 APP_ROLE_PASSWORD_ENV = {"hocx_app": "APP_DB_PASSWORD", "hocx_abgabebox": "ABGABEBOX_DB_PASSWORD",
                          "hocx_photo_worker": "PHOTO_WORKER_DB_PASSWORD", "hocx_geo": "GEO_DB_PASSWORD",
-                         "hocx_connector": "CONNECTOR_DB_PASSWORD"}
+                         "hocx_connector": "CONNECTOR_DB_PASSWORD",
+                         # Plattform-Konsole (1.20, Migration 3080)
+                         "hocx_platform_admin": "PLATFORM_ADMIN_DB_PASSWORD"}
 
 
 def _env_secret(name: str) -> str | None:
@@ -153,7 +155,7 @@ APP_ROLE_SETTINGS = {
 # Werkzeug-Rolle des KI-Assistenten (Migration 1620, NOLOGIN, kein Passwort)
 ASSISTANT_TOOL_ROLE = "hocx_assistant"
 # Verbindungsgrenzen wie in der anlegenden Migration
-APP_ROLE_CONNECTION_LIMIT = {"hocx_geo": 4, "hocx_connector": 8}
+APP_ROLE_CONNECTION_LIMIT = {"hocx_geo": 4, "hocx_connector": 8, "hocx_platform_admin": 20}
 
 
 def ensure_app_roles(pg: PgTools, *, statement_timeout: str = "30s") -> dict[str, str]:

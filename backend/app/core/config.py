@@ -21,7 +21,7 @@ _INSECURE_DEFAULTS = {
 def _load_file_secrets() -> None:
     """Resolve Docker-style VAR_FILE inputs without exposing values in Config.Env."""
     for variable in (
-        "DATABASE_URL", "APP_DATABASE_URL", "AUTH_SECRET", "AUTH_SECRET_PREVIOUS", "ADMIN_AUTH_SECRET", "INITIAL_ADMIN_PASSWORD",
+        "DATABASE_URL", "APP_DATABASE_URL", "PLATFORM_ADMIN_DATABASE_URL", "AUTH_SECRET", "AUTH_SECRET_PREVIOUS", "ADMIN_AUTH_SECRET", "INITIAL_ADMIN_PASSWORD",
         "STORAGE_CREDENTIALS_KEY", "STORAGE_CREDENTIALS_KEY_PREVIOUS", "LOCAL_S3_SECRET_KEY", "LOCAL_S3_ABGABEBOX_SECRET_KEY", "LOCAL_S3_PHOTO_WORKER_SECRET_KEY", "REDIS_PASSWORD",
         "EXPORT_ENCRYPTION_KEY", "EXPORT_ENCRYPTION_KEY_PREVIOUS", "ADMIN_GATE_SECRET", "GEO_DATABASE_URL",
         # Offsite-Kopie der Siegel (1.20, TM-06): Zugang zum Ziel und Signaturschlüssel, nur job-worker
@@ -112,6 +112,10 @@ class Settings(BaseSettings):
     # database_url when unset so existing local/CI setups that only define DATABASE_URL
     # keep working unchanged.
     app_database_url: str = ""
+    # Plattform-Konsole (1.20, RBAC Phase 1 RB4, A-10): eigene Login-Rolle hocx_platform_admin, eigener Pool
+    # nur für /api/admin/*, admin_cli und den Start-Admin (app/core/db.py::admin_engine). Leer: wie bisher
+    # APP_DATABASE_URL (Entwicklung, Tests); in der Produktion Pflicht für das Backend.
+    platform_admin_database_url: str = ""
     storage_root: str = "/app/storage"
     export_root: str = "/app/storage/exports"
     upload_root: str = "/app/storage/uploads"

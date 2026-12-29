@@ -290,7 +290,7 @@ $DC run --rm --no-deps migrate                 # = alembic upgrade head
 
 `verify_release.sh` liest den Stand ohne Owner-URL direkt aus `alembic_version` (psql im
 `db`-Container) und vergleicht mit `alembic heads` aus dem Backend-Image. Die CLIs im Backend
-(`maintenance_cli`, `admin_cli`, `seed_test_tenant.py`) laufen wie bisher als `hocx_app`.
+(`maintenance_cli`, `seed_test_tenant.py`) laufen wie bisher als `hocx_app`, `admin_cli` seit 1.20 als `hocx_platform_admin` (eigene Rolle der Plattform-Konsole).
 
 Ein Backend-Image **vor 1.9.1** kennt die Prozessart `migrate` nicht und verlangt
 `AUTH_SECRET`/`ADMIN_AUTH_SECRET`. `deploy.sh` reicht dafür je Lauf Wegwerfwerte durch (keine
@@ -1674,6 +1674,18 @@ Rollen nur von Owner-Konten, nie an sich selbst; den letzten aktiven Owner hält
 Datenbank-Trigger. **Rückweg für eine Version:** `PLATFORM_RBAC_ENFORCE=false` in `.env` und
 `scripts/deploy.sh` - dann gilt wieder das Modell bis 1.19 (Owner = alles, alle anderen nur lesen).
 
+### Eigene Datenbankrolle der Plattform-Konsole (1.20, A-10)
+
+Die Plattform-Konsole (`/api/admin/*`, `admin_cli`, Start-Admin) verbindet sich mit der eigenen Rolle
+`hocx_platform_admin` über einen eigenen Pool (`PLATFORM_ADMIN_DATABASE_URL`, Migration 3080); die
+Mandanten-API bleibt bei `hocx_app`. `hocx_app` darf Admin-Konten nur lesen (ohne Passwort-Hash), Rollen
+nur lesen und bei Vier-Augen-Anträgen nur den Status ändern. Beim Update erzeugt `deploy.sh`
+(`env_migrate.sh`) `PLATFORM_ADMIN_DB_PASSWORD` und `PLATFORM_ADMIN_DATABASE_URL` selbst und gleicht das
+Rollenpasswort ab - kein Schritt von Hand. In der Produktion startet das Backend ohne die URL nicht;
+nur in der Entwicklung (`HOCX_ENVIRONMENT=development`) nutzt die Konsole ohne sie mit Warnung die Owner-URL,
+sonst bleibt sie bei `hocx_app` und Änderungen an Admin-Konten scheitern (Quellcode-Instanz mit älterer
+`.env`: beide Werte ergänzen). Grenze: beide Passwörter liegen im selben Backend-Prozess.
+
 ### Vier-Augen-Prinzip (1.20, RBAC Phase 1)
 
 Unumkehrbare und abflussrelevante Aktionen (Liste `FOUR_EYES` in `backend/app/core/platform_admin_catalog.py`:
@@ -3030,7 +3042,7 @@ Security-Audit 2026-11-28, F-03/F-05/F-06 (Massnahme M5). Grundsätze:
 | `DATA_ENCRYPTION_KEY` | bisherigen Wert in `DATA_ENCRYPTION_KEY_PREVIOUS`, neuen Fernet-Schlüssel in `DATA_ENCRYPTION_KEY`, deployen. `deploy.sh` schlüsselt, sobald das Release läuft, im Dienst `migrate` alle gespeicherten Geheimnisse um (`python -m app.secret_rotation_cli rekey-data`, nur Anzahlen in der Ausgabe). Prüfen: `$DC run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-data --check` meldet «Alle … verschlüsselt» (Exit 0); erst dann `_PREVIOUS` leeren und erneut deployen | keiner; während der Rotation lesen alle Dienste mit beiden Schlüsseln. «unlesbar > 0» = Wert passt zu keinem Schlüssel → `_PREVIOUS` nicht leeren, Ursache klären. Nach der Rotation kein Zurückgehen auf Releases vor 1.9.1 |
 | `CAMERA_SERIAL_KEY` | neuen Wert (64 Hex) setzen, deployen | neue Fotos derselben Kamera erscheinen als neues Gerät (Abschnitt 25) |
 | `CLIENT_IP_SIGNING_SECRET` (1.13) | neuen Wert (64 Hex) setzen, deployen (backend und frontend werden neu erstellt) | keiner; bis beide neu laufen gilt kurz die Adresse des Frontends (Abschnitt 38) |
-| `APP_DB_PASSWORD`, `ABGABEBOX_DB_PASSWORD`, `PHOTO_WORKER_DB_PASSWORD`, `GEO_DB_PASSWORD`, `CONNECTOR_DB_PASSWORD` | neues Passwort **sowohl** im `*_DB_PASSWORD` **als auch** in der zugehörigen `*_DATABASE_URL` eintragen, deployen. `deploy.sh` prüft, dass beide übereinstimmen, setzt das Rollenpasswort nach der Migration selbst (`python -m app.db_role_passwords sync`: SCRAM-Verifier, kein Klartext an den Server, «Passwort neu gesetzt»/«unverändert» je Rolle) und erstellt die Dienste mit der neuen URL neu | im Wartungsfenster: zwischen Abgleich und Neuerstellung können sich alte Container nicht neu anmelden (bestehende Verbindungen bleiben) |
+| `APP_DB_PASSWORD`, `ABGABEBOX_DB_PASSWORD`, `PHOTO_WORKER_DB_PASSWORD`, `GEO_DB_PASSWORD`, `CONNECTOR_DB_PASSWORD`, `PLATFORM_ADMIN_DB_PASSWORD` | neues Passwort **sowohl** im `*_DB_PASSWORD` **als auch** in der zugehörigen `*_DATABASE_URL` eintragen, deployen. `deploy.sh` prüft, dass beide übereinstimmen, setzt das Rollenpasswort nach der Migration selbst (`python -m app.db_role_passwords sync`: SCRAM-Verifier, kein Klartext an den Server, «Passwort neu gesetzt»/«unverändert» je Rolle) und erstellt die Dienste mit der neuen URL neu | im Wartungsfenster: zwischen Abgleich und Neuerstellung können sich alte Container nicht neu anmelden (bestehende Verbindungen bleiben) |
 | `POSTGRES_PASSWORD` (Owner `hocx`, in `DATABASE_URL`) | `$DC exec -T db psql -U hocx -d hocx` → `\password hocx` (neues Passwort), dann `POSTGRES_PASSWORD` und das Passwort in `DATABASE_URL` in `.env` ändern, deployen | kurz: backup-worker wird neu erstellt; `db` läuft weiter (der Wert wirkt nur bei der Erstinitialisierung) |
 | `ADMIN_GATE_SECRET` | neuen Wert setzen, deployen (schreibt `admin-gate.yml`, Abschnitt 21) | Admin-API wenige Sekunden 404, bis Traefik die Datei neu liest |
 | `REDIS_PASSWORD` | neuen Wert setzen, deployen (`redis` und alle Dienste mit `redis_password` werden neu erstellt) | Redis wenige Sekunden nicht erreichbar (im Wartungsfenster) |

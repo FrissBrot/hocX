@@ -225,6 +225,8 @@ services:
       GEO_DB_PASSWORD: ${GEO_DB_PASSWORD}
       # Migration 0371: Rolle hocx_connector des Claude-Connectors (ohne Passwort NOLOGIN)
       CONNECTOR_DB_PASSWORD: ${CONNECTOR_DB_PASSWORD:-}
+      # Migration 3080: Rolle hocx_platform_admin der Plattform-Konsole (ohne Passwort NOLOGIN)
+      PLATFORM_ADMIN_DB_PASSWORD: ${PLATFORM_ADMIN_DB_PASSWORD:-}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_DB: ${POSTGRES_DB}
       STORAGE_ROOT: /app/storage
@@ -286,6 +288,8 @@ services:
       # gilt streng nur im Release-Stack; ohne .env (E2E aus einem Worktree) läuft das Backend so
       # wirklich ohne Owner-URL.
       APP_DATABASE_URL: ${APP_DATABASE_URL}
+      # Plattform-Konsole (1.20, A-10): eigener Pool; ohne Wert ausserhalb der Produktion die Owner-URL
+      PLATFORM_ADMIN_DATABASE_URL: ${PLATFORM_ADMIN_DATABASE_URL:-}
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
       EXPORT_ROOT: /app/storage/exports
