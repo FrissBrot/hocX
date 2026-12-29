@@ -577,3 +577,19 @@ def test_protocol_for_closed_event_reopens_attendance(db):
     entries = db.get(type(block), block.id).configuration_snapshot_json["attendance_entries"]
     assert [(entry["participant_id"], entry.get("status")) for entry in entries] == [(anna.id, "present")]
     assert svc.own_row(db, event, anna.id).status == "present"
+
+
+def test_reschedule_does_not_notify_people_no_longer_invited(db):
+    """Wer nach der Zusage aus dem Einladungskreis gefallen ist (Zeile «nicht mehr eingeladen»), bekommt
+    zur Verschiebung keine Mitteilung mehr und seine Rückmeldung bleibt als Nachweis stehen."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
+    db.query(CircleMember).filter(CircleMember.user_id == anna.id).delete()
+    db.flush()
+    assert {row.participant_id: row for row in svc.sync_rows(db, event)}[anna.id].no_longer_invited is True
+
+    EventService().update_event(db, event.id, EventUpdate(event_date=_future(30)))
+
+    moved = db.scalars(select(Notification).where(Notification.kind == "event.rescheduled", Notification.recipient_id == anna.id)).all()
+    assert moved == []
+    assert svc.own_row(db, event, anna.id).rsvp == "accepted"
