@@ -127,6 +127,7 @@ start_stack() {
   wait_for_clamav
   seed_tenant_two_reader
   seed_platform_approver
+  seed_platform_role_admins
   echo "E2E-Stack $PROJECT bereit nach $((SECONDS - started))s ($FRONTEND_URL)"
 }
 
@@ -160,14 +161,31 @@ seed_tenant_two_reader() {
 # Zweiter Owner für Vier-Augen-Freigaben (1.20, frontend/e2e/four-eyes.ts): Anlegen im Panel braucht
 # selbst eine Freigabe, darum über die Admin-CLI (Server-Zugang). Passwort wie oben zur Laufzeit.
 seed_platform_approver() {
-  local file="$REPO_DIR/frontend/e2e/.auth/platform-approver-password" attempt output
+  seed_platform_admin platform-approver owner "E2E Approver"
+}
+
+# Je ein Konto der Rollen Technik, Abrechnung und Support (1.20, frontend/e2e/admin-roles-120.spec.ts):
+# über die Admin-CLI statt über das Panel, damit die Spec das Passkey-Budget des Owners nicht aufbraucht.
+seed_platform_role_admins() {
+  local role
+  for role in technical billing customer_support; do
+    seed_platform_admin "platform-${role//_/-}" "$role" "E2E ${role}" || return 1
+  done
+}
+
+# seed_platform_admin <name> <rolle> <anzeigename>: Konto <name>@hocx.local, Passwort zur Laufzeit in
+# frontend/e2e/.auth/<name>-password (gitignored); ein Zufallswert, der an der Passwortregel scheitert,
+# wird neu gewürfelt.
+seed_platform_admin() {
+  local name="$1" role="$2" display="$3" file attempt output
+  file="$REPO_DIR/frontend/e2e/.auth/${name}-password"
   mkdir -p "$(dirname "$file")"
   for attempt in 1 2 3 4 5; do
     if [[ ! -s "$file" ]]; then
       printf 'Ap-%s-7k' "$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)" > "$file"
     fi
-    if output="$("${DC[@]}" exec -T backend python -m app.admin_cli create-admin --email platform-approver@hocx.local \
-      --display-name "E2E Approver" --role owner < "$file" 2>&1)"; then
+    if output="$("${DC[@]}" exec -T backend python -m app.admin_cli create-admin --email "${name}@hocx.local" \
+      --display-name "$display" --role "$role" < "$file" 2>&1)"; then
       printf '%s\n' "$output"
       return 0
     fi
