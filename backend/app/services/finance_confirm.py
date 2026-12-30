@@ -1,6 +1,6 @@
 """Zusätzliche Bestätigung (Step-up) für Finanzaktionen (P4-O1, 1.17; Entscheid E7/F-160 b).
 
-Buchungen ändern, löschen oder stornieren, ein Konto bzw. einen Beleg löschen, ein abgeschlossenes
+Buchungen ändern, löschen oder stornieren (auch Journal-Storno, Bankzeile rückgängig, Abschreibung stornieren), ein Konto bzw. einen Beleg löschen, ein abgeschlossenes
 Geschäftsjahr wiedereröffnen, kassierte Bussen wieder öffnen und Bussen zurückerstatten verlangen eine frische Anmeldung bzw.
 Bestätigung mit dem Faktor (``step_up.require_recent_auth``, Fenster für Verwaltungsaktionen) -
 nach dem Muster der bestätigten Finanzaktionen (Herabstufen eines Belegs,
@@ -22,6 +22,11 @@ ACTIONS = frozenset({
     "finance.transfer_reverse",
     # Kassenübergabe bestätigen (Paket 6): friert den Stand je Geldkonto fälschungssicher ein
     "finance.handover_confirm",
+    # Doppelte Buchhaltung: Storno einer Journalbuchung bzw. einer Abschreibung und Rückgängig einer
+    # gebuchten Bankzeile stornieren Buchungen wie ``transaction_reverse``
+    "finance.journal_reverse",
+    "finance.depreciation_reverse",
+    "finance.bank_line_undo",
     "finance.account_delete",
     "finance.receipt_delete",
     "finance.fiscal_year_reopen",
