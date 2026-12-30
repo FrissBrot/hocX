@@ -26,6 +26,20 @@
 .todo-coll-rem-icon { flex: none; }
 .todo-coll-status { display: inline-flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
 .todo-coll-actions { width: 1%; text-align: right; }
+.todo-coll-actions-row { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: nowrap; }
+.todo-coll-people-tools { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+/* Leerzustand «Noch niemand zugewiesen» (Design 1.19 Nr. 120) */
+.todo-coll-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+.todo-coll-empty p { margin: 0; }
 
 .todo-coll-fine {
   display: grid;

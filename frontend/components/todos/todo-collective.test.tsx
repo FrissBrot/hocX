@@ -130,8 +130,11 @@ describe("Detail der Sammelpendenz (1.15, Paket C)", () => {
   it("shows figures, occasion and the filters overdue and opens later", () => {
     render(<TodoCollectiveModal todo={submissionParent} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
     expect(screen.getByText("Nächste Frist")).toBeInTheDocument();
-    expect(screen.getByText("Herbstwanderung")).toBeInTheDocument();
-    expect(screen.getByText("seit 48 Tagen überfällig")).toBeInTheDocument();
+    expect(screen.getByText(/^Herbstwanderung, /)).toBeInTheDocument();
+    expect(screen.getByText("seit 48 Tagen fällig")).toBeInTheDocument();
+    expect(screen.getAllByText("Überfällig").length).toBeGreaterThan(1); // Filter und Badge
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Abgegeben/ })).toBeInTheDocument();
     // ohne Betrag (kein Kassen-/Berichtsrecht): nur das Badge, keine Spalte «Busse»
     expect(screen.getByText("Busse läuft")).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Busse" })).toBeNull();
@@ -149,6 +152,28 @@ describe("Detail der Sammelpendenz (1.15, Paket C)", () => {
     const labelled = fromSubmission.map((member) => member.todo_id === "s1" ? { ...member, occasion_title: null, element_label: "Inserattext" } : member);
     render(<TodoCollectiveModal todo={{ ...submissionParent, collective_members: labelled } as TodoListItem} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
     expect(screen.getByText("Inserattext")).toBeInTheDocument();
+    expect(screen.getByText("Abgegeben", { selector: ".badge, .badge *" })).toBeInTheDocument();
+  });
+
+  it("groups the fields of one person and hides a field named like the task", () => {
+    const fields = [
+      { todo_id: "f1", participant_id: "p1", name: "Lea Huber", todo_status_code: "done", completed_at: null, element_label: "Inserattext" },
+      { todo_id: "f2", participant_id: "p2", name: "Nico Bär", todo_status_code: "open", completed_at: null, element_label: "Erste-Hilfe-Kurs besuchen" },
+      { todo_id: "f3", participant_id: "p1", name: "Lea Huber", todo_status_code: "open", completed_at: null, element_label: "Foto" },
+    ];
+    render(<TodoCollectiveModal todo={{ ...submissionParent, collective_members: fields } as unknown as TodoListItem} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
+    expect(rows[0]).toMatch(/Lea Huber.*Inserattext/);
+    expect(rows[1]).toMatch(/Lea Huber.*Foto/);
+    expect(rows[2]).toMatch(/Nico Bär/);
+    expect(rows[2]).not.toMatch(/Erste-Hilfe-Kurs besuchen/);
+  });
+
+  it("explains an empty collective task and focuses the person picker", () => {
+    render(<TodoCollectiveModal todo={{ ...parent, collective_members: [], collective_total: 0, collective_done: 0 } as TodoListItem} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    expect(screen.getByText("Noch niemand zugewiesen")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Personen wählen" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Person hinzufügen" }));
   });
 
   it("shows amounts in the fine column only when the backend sends them", () => {
@@ -202,14 +227,13 @@ describe("Erinnern und Frist je Person (1.16 T1)", () => {
     return onUpdated;
   }
 
-  it("reminds one open person from the actions menu and shows the result", async () => {
+  it("reminds one open person from the row and shows the result", async () => {
     api.mockImplementation((url: string, init?: { method?: string }) => Promise.resolve(
       url.endsWith("/remind") ? { reminded: 1, too_soon: 0, limited: 0, retry_at: null, todo: parent }
         : url.endsWith("/details") && !init?.method ? { notes: "", files: [] } : parent,
     ));
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Mia Frei" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Erinnern" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mia Frei erinnern" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/protocol-todos/c3/remind", expect.objectContaining({ method: "POST" })));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("1 Person erinnert", "success"));
   });
@@ -218,6 +242,7 @@ describe("Erinnern und Frist je Person (1.16 T1)", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Aktionen für Lea Huber" }));
     expect(screen.queryByRole("menuitem", { name: "Erinnern" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lea Huber erinnern" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Frist ändern" })).toBeNull();
   });
 

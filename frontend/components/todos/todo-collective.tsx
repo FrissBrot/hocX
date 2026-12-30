@@ -2,7 +2,7 @@
 
 import "@/app/styles/todos-dialogs.css";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
@@ -124,6 +124,9 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
   // «Als Abgabe einsammeln» (P5): nur eine laufende, noch nicht eingesammelte Sammelpendenz
   const offerCollect = !submissionParent && canCollectSubmission && canEdit && openCount > 0 && !CLOSED.has(current.todo_status_code ?? "");
   const emptyText = members.length === 0 ? tc("noMembers") : visibleMembers.length === 0 ? tc("noneMatching") : null;
+  const canAddPeople = editable && !submissionParent && !participantsHidden && (!submission || canCollectSubmission);
+  const addRef = useRef<HTMLDivElement>(null);
+  const submissionView = submissionParent || !!submission;
 
   // Aktionen je Person (Entscheid 3): «Pendenz öffnen», «Entfernen» nur bei manuellen Sammelpendenzen,
   // bei Abgaben «Abgabefeld öffnen». Keine Bussen-Aktion. 1.16 T1: «Erinnern» für offene Personen und
@@ -141,7 +144,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
       });
     }
     if (canEdit && memberIsOpen(member)) {
-      items.push({ label: tcol("action.remind"), disabled: busy, onClick: () => void remindOne(member) });
+      // «Erinnern» steht direkt in der Zeile (Design 1.19 Nr. 120), nicht mehr im Menü
       if (!submissionParent && !submission) {
         items.push({ label: tcol("action.changeDue"), disabled: busy, onClick: () => setOwnDueMember(member) });
       }
@@ -331,25 +334,35 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
                 { value: "open", label: t("statusOpenLabel"), count: filterCounts.open },
                 { value: "overdue", label: tcol("filter.overdue"), count: filterCounts.overdue },
                 ...(filterCounts.later > 0 || filter === "later" ? [{ value: "later" as const, label: tcol("filter.later"), count: filterCounts.later }] : []),
-                { value: "done", label: t("statusDoneLabel"), count: filterCounts.done },
+                { value: "done", label: submissionView ? tcol("filter.submitted") : t("statusDoneLabel"), count: filterCounts.done },
               ]}
               value={filter}
               onChange={setFilter}
             />
+            {editable && openCount > 0 ? <button type="button" className="button-secondary" onClick={() => void remindAllOpen()}>{tcol("remind.all")}</button> : null}
           </div>
           <CollectiveMembersTable
             members={visibleMembers}
             today={today}
             fallbackDueLabel={dueLabel}
-            submission={submissionParent || !!submission}
+            submission={submissionView}
             showAmounts={showFineAmounts}
             currency={fineEvaluation?.currency ?? ""}
             actionsFor={actionsFor}
             emptyText={emptyText}
+            taskTitle={current.task}
+            onRemind={canEdit ? (member) => void remindOne(member) : undefined}
+            remindBusy={busy}
+            emptyAction={members.length === 0 ? <div className="todo-coll-empty" role="status">
+              <strong>{tcol("empty.title")}</strong>
+              <p className="muted">{tcol("empty.text")}</p>
+              {canAddPeople ? <button type="button" className="button-secondary" onClick={() => addRef.current?.querySelector<HTMLElement>("button, input")?.focus()}>{tcol("empty.choose")}</button> : null}
+            </div> : undefined}
           />
+          {editable && openCount > 0 ? <small className="field-help">{tcol("remind.hint")}</small> : null}
           {submissionParent ? <small className="field-help">{tcol("dueEachHint")}</small> : null}
-          {editable && !submissionParent && !participantsHidden && (!submission || canCollectSubmission) ? (
-            <div className="todo-collective-add">
+          {canAddPeople ? (
+            <div className="todo-collective-add" ref={addRef}>
               <SearchableSelect
                 options={addable}
                 getId={(person) => person.id}
@@ -398,10 +411,6 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
         {showFine && finesTracked && !fineSwitchChanged && (fineOn || !fineEvaluation) ? <TodoFineSection todoId={todo.id} assigneeCount={members.length} onDraftChange={canEdit ? setFineDraft : undefined} /> : null}
         {fineSwitchChanged ? <small className="field-help">{t("appliedOnSaveHint")}</small> : null}
         <p className="field-help">{tc("forAllHint", { count: members.length })}</p>
-        {editable && openCount > 0 ? <div className="field-stack">
-          <button type="button" className="button-secondary todo-collective-close" onClick={() => void remindAllOpen()}>{tcol("remind.all")}</button>
-          <small className="field-help">{tcol("remind.hint")}</small>
-        </div> : null}
         {editable && !submissionParent && openCount > 0 ? <button type="button" className="button-secondary todo-collective-close" onClick={() => void closeOpen()}>{tc("closeOpen")}</button> : null}
       </aside>
     </div>

@@ -10,12 +10,13 @@
   },
   "filter": {
     "overdue": "En retard",
-    "later": "Ouvre plus tard"
+    "later": "Ouvre plus tard",
+    "submitted": "Remis"
   },
   "col": {
     "person": "Personne",
     "occasion": "Occasion",
-    "status": "Tâche",
+    "status": "Statut",
     "due": "Échéance",
     "fine": "Amende",
     "actions": "Actions"
@@ -25,13 +26,16 @@
     "inProgress": "En cours",
     "done": "Terminé",
     "cancelled": "Annulé",
-    "later": "Ouvre plus tard"
+    "later": "Ouvre plus tard",
+    "submitted": "Remis",
+    "waived": "Dispensé",
+    "overdue": "En retard"
   },
   "due": {
     "doneOn": "terminé le {date}",
     "submittedOn": "remis le {date}",
     "opensOn": "ouvre le {date}",
-    "overdueSince": "en retard depuis {count, plural, one {# jour} other {# jours}}",
+    "overdueSince": "échu depuis {count, plural, one {# jour} other {# jours}}",
     "today": "échéance aujourd'hui",
     "inDays": "{count, plural, one {dans # jour} other {dans # jours}}",
     "own": "échéance propre"
@@ -119,5 +123,12 @@
     "todayLine": "Rappel envoyé aujourd’hui {time} · {names}",
     "todayLineNoNames": "Rappel envoyé aujourd’hui {time}",
     "lastLine": "Dernier rappel le {date}"
+  },
+  "remindPerson": "Rappeler {name}",
+  "occasionLine": "{title}, {date}",
+  "empty": {
+    "title": "Personne n’est encore assigné",
+    "text": "Choisis des personnes ou un groupe pour que hocX collecte les remises.",
+    "choose": "Choisir des personnes"
   }
 }
