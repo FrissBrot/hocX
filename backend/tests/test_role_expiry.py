@@ -242,3 +242,75 @@ def test_expiry_at_datetime_limit_with_offset_is_400_not_overflow(db):
             member.public_id, UserRolesUpdate(role_ids=[role.id], expirations={role.id: wanted}), db=db, user=actor,
         )
     assert exc.value.status_code == 400
+
+
+def _lesser_admin(db, tenant, admin_actor):
+    """Konto mit nur access.manage (eigene Rolle «Zugangsverwaltung»), ohne Finanzrechte."""
+    role = role_routes.create_role(RoleCreate(name="Zugangsverwaltung", permissions=["access.manage"]), db=db, user=admin_actor)
+    user = make_app_user(db, email=f"zv-{uuid.uuid4().hex[:8]}@expiry.example", tenant_id=tenant.id)
+    role_routes.set_user_roles(user.public_id, UserRolesUpdate(role_ids=[role.id]), db=db, user=admin_actor)
+    db.commit()
+    return user, role
+
+
+def _expire(db, user, role_public_id):
+    db.execute(
+        UserRole.__table__.update()
+        .where(UserRole.user_id == user.id, UserRole.role_id == _internal_role_id(db, role_public_id))
+        .values(expires_at=datetime.now(UTC) - timedelta(hours=1))
+    )
+    db.commit()
+
+
+def test_renewing_expiry_requires_holding_the_roles_permissions(db):
+    """Schutzregel 1 gilt auch beim Verlängern einer abgelaufenen Befristung."""
+    tenant, admin, member = _setup(db, "Expiry Renew Org")
+    admin_actor = _actor(db, admin)
+    revisor = _revisor_role(db, admin_actor)
+    role_routes.set_user_roles(
+        member.public_id,
+        UserRolesUpdate(role_ids=[revisor.id], expirations={revisor.id: datetime.now(UTC) + timedelta(days=5)}),
+        db=db, user=admin_actor,
+    )
+    db.commit()
+    _expire(db, member, revisor.id)
+    assert "finances.read" not in build_current_user(db, member).permissions
+
+    lesser, _ = _lesser_admin(db, tenant, admin_actor)
+    lesser_actor = _actor(db, lesser)
+    assert "finances.read" not in lesser_actor.permissions
+    with pytest.raises(HTTPException) as exc:
+        role_routes.set_user_roles(
+            member.public_id,
+            UserRolesUpdate(role_ids=[revisor.id], expirations={revisor.id: datetime.now(UTC) + timedelta(days=365)}),
+            db=db, user=lesser_actor,
+        )
+    assert exc.value.status_code == 403
+    assert exc.value.detail["code"] == "permission_not_held"
+    assert "finances.read" not in build_current_user(db, member).permissions
+
+
+def test_own_expiry_change_follows_protection_rule(db):
+    """Schutzregel 1 gilt auch für die eigene, abgelaufene Befristung."""
+    tenant, admin, _member = _setup(db, "Expiry Self Org")
+    admin_actor = _actor(db, admin)
+    revisor = _revisor_role(db, admin_actor)
+    lesser, zv_role = _lesser_admin(db, tenant, admin_actor)
+    role_routes.set_user_roles(
+        lesser.public_id,
+        UserRolesUpdate(role_ids=[zv_role.id, revisor.id], expirations={revisor.id: datetime.now(UTC) + timedelta(days=5)}),
+        db=db, user=admin_actor,
+    )
+    db.commit()
+    _expire(db, lesser, revisor.id)
+    lesser_actor = _actor(db, lesser)
+    assert "finances.read" not in lesser_actor.permissions
+    with pytest.raises(HTTPException) as exc:
+        role_routes.set_user_roles(
+            lesser.public_id,
+            UserRolesUpdate(role_ids=[zv_role.id, revisor.id], expirations={revisor.id: datetime.now(UTC) + timedelta(days=365)}),
+            db=db, user=lesser_actor,
+        )
+    assert exc.value.status_code == 403
+    assert exc.value.detail["code"] == "permission_not_held"
+    assert "finances.read" not in build_current_user(db, lesser).permissions
