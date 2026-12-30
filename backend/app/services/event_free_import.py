@@ -11,7 +11,7 @@ Ablauf, ganz lokal und ohne Modell (Konzept «Import über den Assistenten» 2.4
 4. **Zeilen** deuten: Monats-Überschriften («März», «mars 2027») ergänzen Tage ohne Monat; Datum/Zeit
    nach ``event_free_parse``; Wiederholungen («jeden Dienstag bis 30.6.») werden zu Einzelterminen.
 5. **Jahr** für die ganze Liste in fester Reihenfolge: Hinweis in Überschrift/Dateiname → Wochentag passt
-   nur zu einem Jahr → nächstes Vorkommen ab heute (liegt es weniger als 60 Tage zurück: Rückfrage);
+   eindeutig zu einem nahen Jahr → sonst Rückfrage in der Vorschau (gemeinsame Regel `app/year_guess.py`);
    Jahreswechsel innerhalb der Liste (Monat fällt) zählt hoch.
 
 Ergebnis ist ein **Vorschlag** (``Proposal``): eine Tabelle mit hocX-Feldern (ISO-Datum, HH:MM), dazu je
@@ -25,6 +25,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 
+from app import year_guess
 from app.services import event_free_parse as fp
 
 # Grenzen (zusätzlich zu den Tabellen-Grenzen 2000 Zeilen / 50 Spalten / 1000 Zeichen)
@@ -40,7 +41,6 @@ MAX_GRID_CELL_CHARS = 1000
 HEADER_SCAN_ROWS = 20
 RAW_PREVIEW_CHARS = 300
 # Rückfrage statt Annahme, wenn das nächste Vorkommen erst kürzlich war (Konzept 3.2, Regel 3)
-RECENT_PAST_DAYS = 60
 # «unsicher», wenn ein Termin so weit weg liegt (meist falsches Jahr)
 FAR_PAST_DAYS = 365
 FAR_FUTURE_DAYS = 3 * 366
@@ -624,21 +624,18 @@ def _resolve_years(proposal: Proposal, rows: list[ProposalRow], hints: list[int]
         if distinct and (len(distinct) == 1 or (len(distinct) == 2 and distinct[1] == distinct[0] + 1)):
             base, source = distinct[0], "heading"
         else:
-            candidates = [today.year - 1, today.year, today.year + 1, today.year + 2]
+            # Gemeinsame Regel (app/year_guess.py): nur ein eindeutiger Wochentag legt das Jahr fest,
+            # sonst wählt die Person in der Vorschau – nie still ein Jahr annehmen.
+            first = yearless[0].start
+            candidates = year_guess.near_years(first.day, first.month, today)
             fits = {year: _weekday_fit(_assign(rows, year)) for year in candidates}
             perfect = [year for year, (matches, mismatches) in fits.items() if matches > 0 and mismatches == 0]
             if len(perfect) == 1:
                 base, source = perfect[0], "weekday"
             else:
-                first = yearless[0].start
-                this_year = first.resolve(today.year) or first.resolve(today.year + 1)
-                if this_year is not None and this_year >= today:
-                    base, source = today.year, "next"
-                elif this_year is not None and (today - this_year).days < RECENT_PAST_DAYS:
-                    proposal.questions.append({"kind": "year", "options": [today.year, today.year + 1], "rows": len(yearless)})
-                    source = "question"
-                else:
-                    base, source = today.year + 1, "next"
+                options = list(year_guess.year_options(first.day, first.month, today))
+                proposal.questions.append({"kind": "year", "options": options, "rows": len(yearless)})
+                source = "question"
     proposal.year, proposal.year_source = base, source
     if base is not None and yearless:
         proposal.assumptions.append(Note(f"year.{source}", {"year": base}))
