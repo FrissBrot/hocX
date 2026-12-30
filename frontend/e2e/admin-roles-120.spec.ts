@@ -1,17 +1,14 @@
-import { randomBytes } from "node:crypto";
+import fs from "node:fs/promises";
 import { test, expect, request, type APIRequestContext } from "@playwright/test";
 
-import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
-import { withFourEyes } from "./four-eyes";
-import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
+import { SoftPasskey } from "./soft-passkey";
 
 // Plattform-Admin-Rollen (1.20, RBAC Phase 1): Technik, Abrechnung und Support erreichen genau ihre
 // Bereiche, alles andere antwortet 403 (backend core/admin_security.py, require_platform_route_permission).
-// Das Anlegen läuft wie im Betrieb: Passkey des Owners, Vier-Augen-Freigabe durch den zweiten Owner
-// (four-eyes.ts), erste Anmeldung des neuen Kontos mit eigenem Software-Passkey.
+// Die Konten legt scripts/e2e.sh über die Admin-CLI an (seed_platform_role_admins): so verbraucht die
+// Spec kein Passkey-Budget des Owners. Das Anlegen mit Vier-Augen-Freigabe prüft admin-passkey.spec.ts.
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
 const origin = new URL(baseURL).origin;
-const passkeyFile = platformAdminSpecPasskeyFile("admin-roles");
 
 const ROLES = {
   technical: { allowed: ["/api/admin/system-status", "/api/admin/jobs", "/api/admin/tenants"], denied: ["/api/admin/cashflow/overview", "/api/admin/users", "/api/admin/admins"] },
@@ -19,80 +16,56 @@ const ROLES = {
   customer_support: { allowed: ["/api/admin/users", "/api/admin/identity-verification-requests", "/api/admin/tenants"], denied: ["/api/admin/cashflow/overview", "/api/admin/system-status", "/api/admin/admins"] },
 } as const;
 
-async function signIn(email: string, password: string): Promise<APIRequestContext> {
+/** Anmeldung mit Passwort und Software-Passkey: beim ersten Lauf Ersteinrichtung, danach Bestätigung. */
+async function signIn(name: string): Promise<APIRequestContext> {
+  const password = (await fs.readFile(`e2e/.auth/${name}-password`, "utf-8")).trim();
+  const passkeyFile = `e2e/.auth/${name}-passkey.json`;
   const context = await request.newContext({ baseURL, extraHTTPHeaders: { Origin: origin } });
-  const login = await context.post("/api/admin/auth/login", { data: { email, password } });
+  const login = await context.post("/api/admin/auth/login", { data: { email: `${name}@hocx.local`, password } });
   expect(login.ok(), await login.text()).toBeTruthy();
   const body = await login.json();
-  expect(body.mfa?.status).toBe("setup_required");
-  const passkey = SoftPasskey.create();
-  const start = await context.post("/api/admin/auth/mfa/passkey/setup/start", { data: { ticket: body.mfa.ticket } });
-  expect(start.ok(), await start.text()).toBeTruthy();
-  const { flow_token, public_key } = await start.json();
-  const complete = await context.post("/api/admin/auth/mfa/passkey/setup/complete", {
-    data: { flow_token, label: "E2E Rolle", credential: passkey.registration(public_key, origin) },
-  });
-  expect(complete.ok(), await complete.text()).toBeTruthy();
+  if (body.mfa?.status === "setup_required") {
+    const passkey = SoftPasskey.create();
+    const start = await context.post("/api/admin/auth/mfa/passkey/setup/start", { data: { ticket: body.mfa.ticket } });
+    expect(start.ok(), await start.text()).toBeTruthy();
+    const { flow_token, public_key } = await start.json();
+    const complete = await context.post("/api/admin/auth/mfa/passkey/setup/complete", {
+      data: { flow_token, label: "E2E Rolle", credential: passkey.registration(public_key, origin) },
+    });
+    expect(complete.ok(), await complete.text()).toBeTruthy();
+    await passkey.save(passkeyFile);
+  } else {
+    expect(body.mfa?.status).toBe("verification_required");
+    const passkey = await SoftPasskey.load(passkeyFile);
+    expect(passkey, `${passkeyFile} fehlt (E2E-Stack neu aufsetzen)`).toBeTruthy();
+    const start = await context.post("/api/admin/auth/mfa/passkey/start", { data: { ticket: body.mfa.ticket } });
+    expect(start.ok(), await start.text()).toBeTruthy();
+    const { flow_token, public_key } = await start.json();
+    const verify = await context.post("/api/admin/auth/mfa/passkey/verify", { data: { flow_token, credential: passkey!.assertion(public_key, origin) } });
+    expect(verify.ok(), await verify.text()).toBeTruthy();
+    await passkey!.save(passkeyFile);
+  }
   return context;
 }
 
 test.describe("Plattform-Admin-Rollen 1.20", () => {
-  test.setTimeout(240_000);
-
-  test("Technik, Abrechnung und Support sehen nur ihre Bereiche", async () => {
-    const owner = await request.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
-    const passkey = await SoftPasskey.load(passkeyFile);
-    expect(passkey, "Software-Passkey aus auth.setup.ts fehlt").toBeTruthy();
-    const created: string[] = [];
-    try {
-      for (const [role, expectation] of Object.entries(ROLES)) {
-        const email = `rolle-${role}-${Date.now()}@hocx.local`;
-        const password = `Rl-${randomBytes(12).toString("base64url")}-7q`;
-        const body = JSON.stringify({ email, display_name: `E2E ${role}`, password, role });
-        const response = await withFourEyes(
-          "admin-roles",
-          (headers) => owner.post("/api/admin/admins", { data: body, headers: { "Content-Type": "application/json", ...headers } }),
-          async () => {
-            const headers = await stepUpHeaders(owner, passkey!, origin, "admin-manage", "POST", "/api/admin/admins", body);
-            await passkey!.save(passkeyFile);
-            return headers;
-          },
-        );
-        expect(response.ok(), await response.text()).toBeTruthy();
-        const admin = await response.json();
-        created.push(admin.id);
-        expect(admin.roles).toEqual([role]);
-
-        const session = await signIn(email, password);
-        try {
-          const me = await (await session.get("/api/admin/auth/session")).json();
-          expect(me.admin.roles).toEqual([role]);
-          for (const path of expectation.allowed) {
-            expect((await session.get(path)).status(), `${role} ${path}`).toBe(200);
-          }
-          for (const path of expectation.denied) {
-            const denied = await session.get(path);
-            expect(denied.status(), `${role} ${path}`).toBe(403);
-            expect((await denied.json()).detail.code).toBe("admin_permission_required");
-          }
-        } finally {
-          await session.dispose();
+  for (const [role, expectation] of Object.entries(ROLES)) {
+    test(`${role} sieht nur seine Bereiche`, async () => {
+      const session = await signIn(`platform-${role.replace(/_/g, "-")}`);
+      try {
+        const me = await (await session.get("/api/admin/auth/session")).json();
+        expect(me.admin.roles).toEqual([role]);
+        for (const path of expectation.allowed) {
+          expect((await session.get(path)).status(), `${role} ${path}`).toBe(200);
         }
-      }
-    } finally {
-      // Aufräumen: deaktivieren (kein Vier-Augen nötig), Passkey wie oben
-      for (const id of created) {
-        const body = JSON.stringify({ is_active: false });
-        try {
-          const headers = await stepUpHeaders(owner, passkey!, origin, "admin-manage", "PATCH", `/api/admin/admins/${id}`, body, 0);
-          const done = await owner.patch(`/api/admin/admins/${id}`, { data: body, headers: { "Content-Type": "application/json", ...headers } });
-          if (!done.ok()) console.warn(`[admin-roles] Deaktivieren ${id}: HTTP ${done.status()}`);
-        } catch (error) {
-          console.warn(`[admin-roles] Deaktivieren ${id} fehlgeschlagen: ${(error as Error).message.slice(0, 120)}`);
+        for (const path of expectation.denied) {
+          const denied = await session.get(path);
+          expect(denied.status(), `${role} ${path}`).toBe(403);
+          expect((await denied.json()).detail.code).toBe("admin_permission_required");
         }
-        await passkey!.save(passkeyFile);
+      } finally {
+        await session.dispose();
       }
-      await owner.dispose();
-    }
-  });
+    });
+  }
 });

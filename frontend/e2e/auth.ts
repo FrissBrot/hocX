@@ -33,8 +33,6 @@ export const platformAdminSpecPasskeys = [
   "isolated-dashboard-widgets", "isolated-kasse", "isolated-permission-display", "isolated-setup-wizard", "isolated-storage-usage",
   // 1.19 P2/P4: Projekte (Feature projects nur im eigenen Mandanten)
   "isolated-projects",
-  // 1.20 RBAC Phase 1: Admin-Konten je Rolle anlegen (admin-roles-120.spec.ts)
-  "admin-roles",
 ] as const;
 export type PlatformAdminSpecPasskey = (typeof platformAdminSpecPasskeys)[number];
 export function platformAdminSpecPasskeyFile(spec: PlatformAdminSpecPasskey): string {
@@ -46,7 +44,7 @@ export function platformAdminSpecPasskeyFile(spec: PlatformAdminSpecPasskey): st
 export const platformApproverSpecPasskeys = [
   "admin-passkey", "admin-backups", "tenant-deletion",
   "isolated-dashboard-widgets", "isolated-kasse", "isolated-permission-display", "isolated-setup-wizard", "isolated-storage-usage",
-  "isolated-projects", "admin-roles",
+  "isolated-projects",
 ] as const satisfies readonly PlatformAdminSpecPasskey[];
 export type PlatformApproverSpecPasskey = (typeof platformApproverSpecPasskeys)[number];
 export function platformApproverSpecPasskeyFile(spec: PlatformApproverSpecPasskey): string {
