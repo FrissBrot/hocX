@@ -3,9 +3,13 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import Link from "next/link";
+
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { Switch } from "@/components/ui/switch";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { browserApiFetch } from "@/lib/api/client";
 import { parseAmountInput } from "@/lib/utils/amount";
@@ -50,6 +54,29 @@ export function DuesRunWizard({
   const [run, setRun] = useState<DuesRunRead | null>(null);
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
+  // Prüfen (Mockup Nr. 56): Pflicht-Häkchen bei Umleitungen, Filter «Nur umgeleitete», offene Zahler-Vorschläge
+  const [routedChecked, setRoutedChecked] = useState(false);
+  const [onlyRouted, setOnlyRouted] = useState(false);
+  const [openSuggestions, setOpenSuggestions] = useState(0);
+
+  useEffect(() => {
+    if (step !== "review") return;
+    const controller = new AbortController();
+    browserApiFetch<{ items: unknown[] }>("/api/finance/payers?status=suggested", { signal: controller.signal })
+      .then((result) => setOpenSuggestions(result.items.length))
+      .catch(() => setOpenSuggestions(0));
+    return () => controller.abort();
+  }, [step]);
+
+  async function reloadRun() {
+    if (!run) return;
+    const fresh = await browserApiFetch<DuesRunRead>(`/api/finance/dues/runs/${run.id}`).catch(() => null);
+    if (fresh) {
+      setRun(fresh);
+      setStale(false);
+      setRoutedChecked(false);
+    }
+  }
 
   useEffect(() => {
     browserApiFetch<FiscalYear[]>(bk("/api/finance/fiscal-years"))
@@ -144,14 +171,17 @@ export function DuesRunWizard({
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (step === "what") void createRun();
-    else if (step === "who") setStep("review");
-    else if (step === "review") setStep("issue");
+    else if (step === "who") { setRoutedChecked(false); setStep("review"); }
+    else if (step === "review" && (routedCount === 0 || routedChecked)) setStep("issue");
   }
 
   const stepIndex = STEPS.indexOf(step);
   const preview = run?.preview ?? null;
   const items = run?.items ?? [];
   const issuingDone = run?.status === "issued";
+  const included = items.filter((item) => !item.excluded);
+  const routedCount = included.filter((item) => item.bill_to_payer).length;
+  const reviewRows = onlyRouted ? included.filter((item) => item.bill_to_payer) : included;
 
   return (
     <Modal open title={t("dues.wizardTitle")} className="dues-wizard-modal dues-wizard-modal-wizard" hideCloseButton onClose={onClose}>
@@ -168,7 +198,14 @@ export function DuesRunWizard({
             ))}
           </ol>
 
-          {stale ? <StatusBanner tone="warning" message={t("dues.stale")} /> : null}
+          {stale ? (
+            <StatusBanner
+              tone="warning"
+              title={t("dues.staleTitle")}
+              message={t("dues.stale")}
+              actions={<button type="button" className="button-secondary" onClick={() => void reloadRun()}>{t("dues.staleReload")}</button>}
+            />
+          ) : null}
 
           {step === "what" ? (
             <div className="dues-wizard-body">
@@ -281,15 +318,67 @@ export function DuesRunWizard({
 
           {step === "review" && preview ? (
             <div className="dues-wizard-body">
-              <dl className="dues-review">
-                <div><dt>{t("dues.reviewCount")}</dt><dd className="num">{preview.count}</dd></div>
-                <div><dt>{t("dues.reviewSum")}</dt><dd className="num">{money(preview.sum_rappen)}</dd></div>
-                <div><dt>{t("dues.reviewEmail")}</dt><dd className="num">{preview.email}</dd></div>
-                <div><dt>{t("dues.reviewPrint")}</dt><dd className="num">{preview.print}</dd></div>
-                <div><dt>{t("dues.reviewNoContact")}</dt><dd className="num">{preview.without_address_email}</dd></div>
-                <div><dt>{t("dues.reviewPayerRouted")}</dt><dd className="num">{preview.payer_routed ?? 0}</dd></div>
-                <div><dt>{t("dues.reviewExcluded")}</dt><dd className="num">{preview.excluded}</dd></div>
-              </dl>
+              {openSuggestions > 0 ? (
+                <StatusBanner
+                  tone="warning"
+                  title={t("dues.reviewSuggestionsTitle", { count: openSuggestions })}
+                  message={t("dues.reviewSuggestionsBody")}
+                  actions={<Link href="/partners?view=payers" className="button-secondary">{t("dues.reviewSuggestionsOpen")}</Link>}
+                  testId="dues-review-suggestions"
+                />
+              ) : null}
+              <section className="dues-review-kpis" aria-label={t("dues.step.review")}>
+                <StatTile label={t("dues.reviewCount")} value={<span className="num">{preview.count}</span>}
+                  hint={t("dues.reviewRoutedHint", { count: preview.payer_routed ?? 0 })} />
+                <StatTile label={t("dues.reviewSum")} value={<span className="num">{money(preview.sum_rappen)}</span>} />
+                <StatTile label={t("dues.reviewDelivery")} value={<span className="num">{`${preview.email} · ${preview.print}`}</span>}
+                  hint={t("dues.reviewDeliveryHint")} />
+              </section>
+              {preview.without_address_email || preview.excluded ? (
+                <p className="muted">{t("dues.reviewRest", { noContact: preview.without_address_email, excluded: preview.excluded })}</p>
+              ) : null}
+              <div className="dues-review-head">
+                <h3 className="dues-review-title">{t("dues.reviewRoutedTitle", { routed: routedCount, count: included.length })}</h3>
+                {routedCount > 0 ? <Switch checked={onlyRouted} onChange={setOnlyRouted} label={t("dues.reviewOnlyRouted")} /> : null}
+              </div>
+              <table className="data-table dues-member-table" data-testid="dues-review-table">
+                <thead>
+                  <tr>
+                    <th>{t("dues.colMember")}</th>
+                    <th>{t("dues.colBillTo")}</th>
+                    <th>{t("dues.colDelivery")}</th>
+                    <th className="num num-end">{t("dues.colMemberAmount", { currency })}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reviewRows.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.member_name}</td>
+                      <td>
+                        {item.bill_to_payer ? (
+                          <strong className="dues-bill-to-payer">
+                            <span aria-hidden="true">↪ </span>{item.bill_to_name ?? t("dues.billToPayer")}
+                          </strong>
+                        ) : <span className="muted">{t("dues.billToSelfShort")}</span>}
+                      </td>
+                      <td>
+                        {item.delivery ? t(`dues.delivery.${item.delivery}`) : "–"}
+                        {item.bill_to_payer && !item.has_email ? <span className="field-help dues-delivery-note">{t("dues.reviewNoPayerEmail")}</span> : null}
+                      </td>
+                      <td className="num num-end">{money(item.amount_rappen)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {routedCount > 0 ? (
+                <label className="checkbox-row dues-routed-check">
+                  <input type="checkbox" checked={routedChecked} onChange={(e) => setRoutedChecked(e.target.checked)} data-testid="dues-routed-check" />
+                  <span>
+                    <strong>{t("dues.reviewRoutedCheck", { count: routedCount })}</strong>
+                    <span className="field-help">{t("dues.reviewRoutedCheckHelp")}</span>
+                  </span>
+                </label>
+              ) : null}
               <p className="muted">{t("dues.reviewHint")}</p>
             </div>
           ) : null}
@@ -346,7 +435,7 @@ export function DuesRunWizard({
               </button>
             )
           ) : (
-            <button type="submit" className="button-primary" disabled={busy || (step === "what" && !whatValid)}>
+            <button type="submit" className="button-primary" disabled={busy || (step === "what" && !whatValid) || (step === "review" && routedCount > 0 && !routedChecked)}>
               {step === "review" ? t("dues.toIssue") : t("dues.continue")}
             </button>
           )}

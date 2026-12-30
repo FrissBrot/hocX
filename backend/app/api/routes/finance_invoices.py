@@ -34,6 +34,7 @@ from app.core.swiss_date import swiss_today
 from app.documents import invoice_pdf
 from app.models.project_entities import Project
 from app.models.entities import (
+    DuesRun,
     Event,
     FinanceBook,
     Invoice,
@@ -1273,13 +1274,14 @@ def my_invoices(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
         )
     )
     own_ids = set(db.scalars(select(Invoice.id).where(addressed, Invoice.id.in_([i.id for i in invoices])))) if invoices else set()
+    labels = _my_invoice_labels(db, tenant_id, invoices)
     out = []
     for inv in invoices:
         if inv.id not in own_ids:
             out.append(sch.MyInvoiceRead(
                 id=inv.public_id, number=None, status=("paid" if inv.status == "paid" else "issued"), currency=inv.currency,
                 total_rappen=None, open_rappen=None, issue_date=inv.issue_date, due_date=None, paid_on=None,
-                concerns_only=True,
+                concerns_only=True, label=labels.get(inv.id),
             ))
             continue
         paid_on = None
@@ -1292,10 +1294,89 @@ def my_invoices(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
             sch.MyInvoiceRead(
                 id=inv.public_id, number=inv.number, status=inv.status, currency=inv.currency,
                 total_rappen=inv.total_rappen, open_rappen=invoice_service.open_from_columns(inv),
-                issue_date=inv.issue_date, due_date=inv.due_date, paid_on=paid_on,
+                issue_date=inv.issue_date, due_date=inv.due_date, paid_on=paid_on, label=labels.get(inv.id),
             )
         )
     return out
+
+
+MY_INVOICE_LABEL_MAX = 120
+MEMBER_INVOICE_LIMIT = 200
+
+
+@router.get("/finance/members/{member_id}/invoices", response_model=sch.MemberInvoiceList)
+def member_invoices(member_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Rechnungen, die ein Mitglied betreffen (Personenseite, Mockup Nr. 96): ``subject_user`` = Mitglied, also auch
+    die an seinen Zahler gestellten; über alle Bücher, ohne Entwürfe, neuste zuerst. Name des Zahlers nur mit
+    ``partners.read``. Gleiche Rechte wie die Rechnungsliste."""
+    require_permission(user, P.FINANCES_READ)
+    require_feature(user, F.INVOICING, write=False)
+    tenant_id = user.current_tenant_id
+    from app.models import AppUser
+
+    member = public_id_service.get_by_public_id(db, AppUser, member_id, tenant_id=tenant_id)
+    if member is None:
+        raise HTTPException(status_code=404, detail="Member not found")
+    invoices = list(db.scalars(
+        select(Invoice).where(Invoice.tenant_id == tenant_id, Invoice.status != "draft", invoice_service.subject_user() == member.id)
+        .order_by(Invoice.issue_date.desc().nulls_last(), Invoice.id.desc()).limit(MEMBER_INVOICE_LIMIT)
+    ))
+    labels = _my_invoice_labels(db, tenant_id, invoices)
+    books = dict(db.execute(select(FinanceBook.id, FinanceBook.public_id).where(
+        FinanceBook.tenant_id == tenant_id, FinanceBook.id.in_({inv.book_id for inv in invoices}))).all()) if invoices else {}
+    paid_on = dict(db.execute(
+        select(InvoicePayment.invoice_id, func.max(InvoicePayment.paid_on))
+        .where(InvoicePayment.invoice_id.in_([inv.id for inv in invoices if inv.status == "paid"])).group_by(InvoicePayment.invoice_id)
+    ).all()) if invoices else {}
+    from app.models.partner_entities import BusinessPartner
+
+    partner_names: dict[int, str] = {}
+    partner_ids = {inv.partner_id for inv in invoices if inv.partner_id is not None}
+    if partner_ids and user.can(P.PARTNERS_READ):
+        from app.services import business_partner_service
+
+        for partner in db.scalars(select(BusinessPartner).where(BusinessPartner.tenant_id == tenant_id, BusinessPartner.id.in_(partner_ids))):
+            member_row = business_partner_service.member_names(db, tenant_id, {partner.member_user_id}).get(partner.member_user_id) \
+                if partner.member_user_id is not None else None
+            partner_names[partner.id] = business_partner_service.display_name(partner, member_row)
+    items = []
+    open_total = 0
+    for inv in invoices:
+        open_rappen = invoice_service.open_from_columns(inv) if inv.status in ("issued", "partially_paid") else 0
+        open_total += max(0, open_rappen)
+        items.append(sch.MemberInvoiceRead(
+            id=inv.public_id, book_id=books.get(inv.book_id), number=inv.number, label=labels.get(inv.id), status=inv.status,
+            currency=inv.currency, total_rappen=inv.total_rappen, open_rappen=max(0, open_rappen), issue_date=inv.issue_date,
+            due_date=inv.due_date, paid_on=paid_on.get(inv.id), to_payer=inv.partner_id is not None and inv.recipient_user_id != member.id,
+            payer_name=partner_names.get(inv.partner_id) if inv.partner_id is not None else None,
+        ))
+    currency = invoices[0].currency if invoices else "CHF"
+    return sch.MemberInvoiceList(items=items, open_rappen=open_total, currency=currency)
+
+
+def _my_invoice_labels(db: Session, tenant_id: int, invoices: list[Invoice]) -> dict[int, str]:
+    """Bezeichnung je Rechnung für «Meine Rechnungen» (Mockup Nr. 57): Titel des Beitragslaufs, sonst die
+    erste Position. Nie Name oder Adresse des Zahlers (die stehen nur im Empfänger-Snapshot)."""
+    if not invoices:
+        return {}
+    labels: dict[int, str] = {}
+    run_ids = {inv.dues_run_id for inv in invoices if inv.dues_run_id is not None}
+    if run_ids:
+        titles = dict(db.execute(select(DuesRun.id, DuesRun.title).where(DuesRun.tenant_id == tenant_id, DuesRun.id.in_(run_ids))).all())
+        for inv in invoices:
+            if inv.dues_run_id in titles:
+                labels[inv.id] = titles[inv.dues_run_id]
+    rest = [inv.id for inv in invoices if inv.id not in labels]
+    if rest:
+        rows = db.execute(
+            select(InvoiceLine.invoice_id, InvoiceLine.description)
+            .where(InvoiceLine.tenant_id == tenant_id, InvoiceLine.invoice_id.in_(rest))
+            .order_by(InvoiceLine.invoice_id, InvoiceLine.position)
+        ).all()
+        for invoice_id, description in rows:
+            if invoice_id not in labels and description and description.strip():
+                labels[invoice_id] = description.strip()[:MY_INVOICE_LABEL_MAX]
+    return labels
 
 
 @me_router.get("/me/invoices/{invoice_id}/pdf")

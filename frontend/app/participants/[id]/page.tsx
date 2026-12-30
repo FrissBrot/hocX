@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { PersonAssignmentsSection } from "@/components/participants/person-assignments-section";
 import { PersonPage } from "@/components/participants/person-page";
-import { PayerLinksCard } from "@/components/partners/payer-links-card";
+import { MemberBillingCard } from "@/components/partners/member-billing-card";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can, featureAccess } from "@/lib/permissions";
@@ -45,6 +45,8 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
   const payerRead = can(session, "finances.read") && can(session, "partners.read") && featureAccess(session, "invoicing") !== "none";
   const payerWrite = payerRead && can(session, "finances.manage") && featureAccess(session, "invoicing") === "full"
     && featureAccess(session, "business_partners") === "full";
+  // Karte «Beiträge und Rechnungen» (Mockup Nr. 96): Rechnungen mit finances.read + invoicing, Zahler-Zeile zusätzlich partners.read
+  const billingRead = can(session, "finances.read") && featureAccess(session, "invoicing") !== "none";
   // MFA-Status nur für Konten mit Login (Höherberechtigte liefern 403 -> kein Status)
   const mfa = access && person.login_enabled
     ? await backendFetchWithSession<UserMfaOverview>(`/api/users/${encoded}/mfa`)
@@ -72,8 +74,8 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
         enabledFeatures={session.current_tenant?.enabled_features ?? []}
         ownUserId={session.user?.id ?? null}
         tenantRequiresMfa={Boolean(session.current_tenant?.require_mfa)}
-        payerSection={payerRead ? (
-          <PayerLinksCard member={{ id: person.id, name: person.display_name }} canWrite={payerWrite} />
+        payerSection={billingRead ? (
+          <MemberBillingCard member={{ id: person.id, name: person.display_name }} payerRead={payerRead} payerWrite={payerWrite} />
         ) : null}
         assignmentsSection={assignments ? (
           <PersonAssignmentsSection rows={assignments} canEdit={can(session, "meetings.edit")} personId={id} />

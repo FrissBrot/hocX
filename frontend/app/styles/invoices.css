@@ -851,3 +851,9 @@
 .my-invoices-paid-for-list li:first-child {
   border-top: 0;
 }
+
+/* Bezeichnung in «Meine Rechnungen» (1.19, Mockup Nr. 57) */
+.my-invoice-label {
+  display: grid;
+  gap: 2px;
+}

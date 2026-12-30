@@ -1776,7 +1776,12 @@
     "emptyOwn": "Non hai fatture a tuo nome.",
     "paidForTitle": "Pagato per te",
     "paidForItem": "Fattura del {date}",
-    "paidForHint": "Questa fattura è stata inviata alla persona che paga per te. Per domande rivolgiti alla cassa."
+    "paidForHint": "Questa fattura è stata inviata alla persona che paga per te. Per domande rivolgiti alla cassa.",
+    "loadErrorTitle": "Non è stato possibile caricare le tue fatture",
+    "loadErrorBody": "Riprova.",
+    "reload": "Ricarica",
+    "emptyTitle": "Non hai fatture",
+    "emptyDescription": "Appena la cassa ti invia una fattura, la trovi qui."
   },
   "dues": {
     "lead": "Gestire i tipi di contributo ed emettere i contributi dei membri come fatture con una serie di fatturazione.",
@@ -1794,7 +1799,7 @@
     "finish": "Fatto",
     "back": "Indietro",
     "continue": "Avanti",
-    "toIssue": "All'emissione",
+    "toIssue": "Continua all’emissione",
     "closeProgress": "Chiudi",
     "issueNow": "Emetti e invia ora",
     "summaryAria": "Contributi in sintesi",
@@ -1910,7 +1915,22 @@
     "printOnlyWithoutEmail": "Stampa solo le fatture senza e-mail",
     "printDownload": "Crea PDF",
     "printStarted": "La stampa collettiva è stata creata.",
-    "pageTitle": "Contributi"
+    "pageTitle": "Contributi",
+    "staleTitle": "Anteprima non aggiornata",
+    "staleReload": "Ricarica anteprima",
+    "reviewSuggestionsTitle": "{count, plural, one {# proposta di pagatore non è ancora confermata} other {# proposte di pagatore non sono ancora confermate}}",
+    "reviewSuggestionsBody": "Questi membri ricevono la fattura direttamente.",
+    "reviewSuggestionsOpen": "Verifica le proposte",
+    "reviewRoutedHint": "{count} a un pagatore",
+    "reviewDelivery": "Invio",
+    "reviewDeliveryHint": "E-mail · stampa",
+    "reviewRest": "Senza indirizzo ed e-mail: {noContact} · esclusi: {excluded}",
+    "reviewRoutedTitle": "{routed} fatture su {count} vanno a un pagatore",
+    "reviewOnlyRouted": "Solo reindirizzate",
+    "billToSelfShort": "se stesso",
+    "reviewNoPayerEmail": "nessuna e-mail del pagatore",
+    "reviewRoutedCheck": "Ho verificato i {count} destinatari reindirizzati",
+    "reviewRoutedCheckHelp": "Obbligatorio prima dell’emissione"
   },
   "bank": {
     "lead": "Importare estratti conto (camt.053/054), abbinare i pagamenti alle fatture e preparare i solleciti.",

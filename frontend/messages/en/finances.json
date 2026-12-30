@@ -1776,7 +1776,12 @@
     "emptyOwn": "You have no invoices of your own.",
     "paidForTitle": "Paid for you",
     "paidForItem": "Invoice of {date}",
-    "paidForHint": "This invoice went to the person who pays for you. The treasurer can answer questions about it."
+    "paidForHint": "This invoice went to the person who pays for you. The treasurer can answer questions about it.",
+    "loadErrorTitle": "Your invoices could not be loaded",
+    "loadErrorBody": "Please try again.",
+    "reload": "Load again",
+    "emptyTitle": "You have no invoices",
+    "emptyDescription": "As soon as the treasurer sends you an invoice, you find it here."
   },
   "dues": {
     "lead": "Manage dues types and issue membership dues as invoices with a billing run.",
@@ -1794,7 +1799,7 @@
     "finish": "Done",
     "back": "Back",
     "continue": "Continue",
-    "toIssue": "To issuing",
+    "toIssue": "Continue to issuing",
     "closeProgress": "Close",
     "issueNow": "Issue and send now",
     "summaryAria": "Dues at a glance",
@@ -1910,7 +1915,22 @@
     "printOnlyWithoutEmail": "Print only invoices without e-mail",
     "printDownload": "Create PDF",
     "printStarted": "The batch print was created.",
-    "pageTitle": "Dues"
+    "pageTitle": "Dues",
+    "staleTitle": "Preview out of date",
+    "staleReload": "Reload preview",
+    "reviewSuggestionsTitle": "{count, plural, one {# payer suggestion is not confirmed yet} other {# payer suggestions are not confirmed yet}}",
+    "reviewSuggestionsBody": "These members receive the invoice themselves.",
+    "reviewSuggestionsOpen": "Review suggestions",
+    "reviewRoutedHint": "{count} to a payer",
+    "reviewDelivery": "Delivery",
+    "reviewDeliveryHint": "Email · print",
+    "reviewRest": "Without address and email: {noContact} · excluded: {excluded}",
+    "reviewRoutedTitle": "{routed} of {count} invoices go to a payer",
+    "reviewOnlyRouted": "Redirected only",
+    "billToSelfShort": "self",
+    "reviewNoPayerEmail": "no email for the payer",
+    "reviewRoutedCheck": "I have checked the {count} redirected recipients",
+    "reviewRoutedCheckHelp": "Required before issuing"
   },
   "bank": {
     "lead": "Import bank statements (camt.053/054), match payments to invoices and prepare reminders.",

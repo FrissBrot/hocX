@@ -1776,7 +1776,12 @@
     "emptyOwn": "Tu n’as pas de factures à ton nom.",
     "paidForTitle": "Payé pour toi",
     "paidForItem": "Facture du {date}",
-    "paidForHint": "Cette facture a été envoyée à la personne qui paie pour toi. La caisse répond à tes questions."
+    "paidForHint": "Cette facture a été envoyée à la personne qui paie pour toi. La caisse répond à tes questions.",
+    "loadErrorTitle": "Tes factures n’ont pas pu être chargées",
+    "loadErrorBody": "Réessaie.",
+    "reload": "Recharger",
+    "emptyTitle": "Tu n’as aucune facture",
+    "emptyDescription": "Dès que la caisse t’envoie une facture, tu la trouves ici."
   },
   "dues": {
     "lead": "Gérer les types de cotisation et émettre les cotisations des membres comme factures avec une série de facturation.",
@@ -1794,7 +1799,7 @@
     "finish": "Terminé",
     "back": "Retour",
     "continue": "Continuer",
-    "toIssue": "Vers l'émission",
+    "toIssue": "Continuer vers l’émission",
     "closeProgress": "Fermer",
     "issueNow": "Émettre et envoyer maintenant",
     "summaryAria": "Cotisations en un coup d'œil",
@@ -1910,7 +1915,22 @@
     "printOnlyWithoutEmail": "Imprimer uniquement les factures sans e-mail",
     "printDownload": "Créer le PDF",
     "printStarted": "L'impression groupée a été créée.",
-    "pageTitle": "Cotisations"
+    "pageTitle": "Cotisations",
+    "staleTitle": "Aperçu obsolète",
+    "staleReload": "Recharger l’aperçu",
+    "reviewSuggestionsTitle": "{count, plural, one {# proposition de payeur n’est pas encore confirmée} other {# propositions de payeur ne sont pas encore confirmées}}",
+    "reviewSuggestionsBody": "Ces membres reçoivent eux-mêmes la facture.",
+    "reviewSuggestionsOpen": "Vérifier les propositions",
+    "reviewRoutedHint": "{count} à un payeur",
+    "reviewDelivery": "Envoi",
+    "reviewDeliveryHint": "E-mail · impression",
+    "reviewRest": "Sans adresse ni e-mail : {noContact} · exclus : {excluded}",
+    "reviewRoutedTitle": "{routed} factures sur {count} vont à un payeur",
+    "reviewOnlyRouted": "Seulement redirigées",
+    "billToSelfShort": "soi-même",
+    "reviewNoPayerEmail": "pas d’e-mail chez le payeur",
+    "reviewRoutedCheck": "J’ai vérifié les {count} destinataires redirigés",
+    "reviewRoutedCheckHelp": "Obligatoire avant l’émission"
   },
   "bank": {
     "lead": "Importer des relevés bancaires (camt.053/054), rapprocher les paiements des factures et préparer des rappels.",

@@ -33,7 +33,7 @@ from app.api.routes import finance_dues as dues_routes
 from app.api.routes import finance_invoices as invoice_routes
 from app.api.routes import finance_payers as payer_routes
 from app.documents import invoice_pdf
-from app.models import PersonContact
+from app.models import AppUser, PersonContact
 from app.models.entities import DuesRun, DuesRunItem, Invoice, InvoiceDelivery, LedgerAccount, LedgerLine
 from app.models.partner_entities import BusinessPartner, PartnerPayerLink
 from app.schemas import business_partner as partner_sch
@@ -550,6 +550,9 @@ def test_my_invoices_child_sees_only_state_parent_member_sees_invoice(db):
     row = rows[0]
     assert row.concerns_only and row.status == "issued" and row.number is None and row.total_rappen is None and row.open_rappen is None
     assert "Paul" not in row.model_dump_json()
+    # Bezeichnung (Mockup 57): Titel des Beitragslaufs, für Kind und zahlenden Elternteil gleich
+    run_title = db.scalar(text("SELECT r.title FROM dues_run r JOIN invoice i ON i.dues_run_id = r.id WHERE i.id = :i"), {"i": invoice.id})
+    assert run_title and row.label == run_title
     with pytest.raises(HTTPException) as exc:
         invoice_routes.my_invoice_pdf(invoice.public_id, db=db, user=kid_user)
     assert exc.value.status_code == 404
@@ -557,6 +560,7 @@ def test_my_invoices_child_sees_only_state_parent_member_sees_invoice(db):
     parent_user = make_current_user(tenant.id, role="reader", user_id=parent_member.id, features=FEATURES)
     rows = invoice_routes.my_invoices(db=db, user=parent_user)
     assert len(rows) == 1 and not rows[0].concerns_only and rows[0].number == invoice.number and rows[0].total_rappen == 5000
+    assert rows[0].label == run_title
     response = invoice_routes.my_invoice_pdf(invoice.public_id, db=db, user=parent_user)
     assert response.media_type == "application/pdf"
     # bezahlt -> Kind sieht «bezahlt», storniert -> nichts
@@ -890,3 +894,31 @@ def test_resolution_ignores_inactive_partner_even_if_link_survived(db):
     _backdate(db, "UPDATE business_partner SET status = 'archived', archived_at = now() WHERE id = :p", p=parent.id)
     assert db.scalar(select(PartnerPayerLink.status).where(PartnerPayerLink.partner_id == parent.id)) == "confirmed"
     assert partner_payer_service.resolve_payers(db, tenant.id, {kid.id}, TODAY) == {}
+
+
+def test_member_invoices_lists_what_concerns_the_member_with_payer_name_only_with_right(db):
+    """Personenseite «Beiträge und Rechnungen» (1.19, Mockup Nr. 96): auch Rechnungen an den Zahler zählen;
+    Name des Zahlers nur mit partners.read; fremde Mandanten 404; ohne Finanzrecht 403."""
+    tenant, book, admin = _org(db, "GP4 Personenseite")
+    kid = _member(db, tenant.id, "Lena", email="lena-ps@example.com", role="president")
+    parent = partners.create(db, tenant_id=tenant.id, kind="person", values={"first_name": "Familie", "last_name": "Beispiel"},
+                             roles={"debtor"}, actor=None)
+    _assign(db, tenant.id, kid, parent)
+    dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=8000)
+    _issue(db, _run(db, tenant, book, admin, dues_type, title="Mitgliederbeitrag 2027"), admin)
+    kid_row = db.get(AppUser, kid.id)
+    reader = make_current_user(tenant.id, permissions=frozenset({"finances.read"}), features=FEATURES)
+    listed = invoice_routes.member_invoices(kid_row.public_id, db=db, user=reader)
+    assert len(listed.items) == 1 and listed.open_rappen == 8000
+    row = listed.items[0]
+    assert row.to_payer and row.payer_name is None and row.label == "Mitgliederbeitrag 2027" and row.open_rappen == 8000
+    with_partners = make_current_user(tenant.id, permissions=frozenset({"finances.read", "partners.read"}), features=FEATURES)
+    assert invoice_routes.member_invoices(kid_row.public_id, db=db, user=with_partners).items[0].payer_name == "Familie Beispiel"
+    other, _book2, _admin2 = _org(db, "GP4 Personenseite fremd")
+    intruder = make_current_user(other.id, permissions=frozenset({"finances.read"}), features=FEATURES)
+    with pytest.raises(HTTPException) as foreign:
+        invoice_routes.member_invoices(kid_row.public_id, db=db, user=intruder)
+    assert foreign.value.status_code == 404
+    with pytest.raises(HTTPException) as denied:
+        invoice_routes.member_invoices(kid_row.public_id, db=db, user=make_current_user(tenant.id, permissions=frozenset(), features=FEATURES))
+    assert denied.value.status_code == 403

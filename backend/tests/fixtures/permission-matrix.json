@@ -3072,6 +3072,15 @@
         "kassier"
       ]
     },
+    "GET /api/finance/members/{member_id}/invoices": {
+      "handler": "finance_invoices.member_invoices",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "DELETE /api/finance/partners/{partner_id}/reminder-block": {
       "handler": "finance_bank.clear_partner_reminder_block",
       "allowed": [

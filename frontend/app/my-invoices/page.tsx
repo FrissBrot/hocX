@@ -13,10 +13,12 @@ import type { MyInvoice } from "@/types/api";
 export default async function MyInvoicesPage() {
   const session = await requireSession();
   if (featureAccess(session, "invoicing") === "none") redirect("/");
-  const invoices = (await backendFetchWithSession<MyInvoice[]>("/api/me/invoices")) ?? [];
+  const loaded = await backendFetchWithSession<MyInvoice[]>("/api/me/invoices");
+  const invoices = loaded ?? [];
+  const failed = loaded === null;
   return (
     <AppShell initialSession={session}>
-      <ResponsiveView mobile={<MyInvoicesCards invoices={invoices} />} desktop={<MyInvoicesTable invoices={invoices} />} />
+      <ResponsiveView mobile={<MyInvoicesCards invoices={invoices} failed={failed} />} desktop={<MyInvoicesTable invoices={invoices} failed={failed} />} />
     </AppShell>
   );
 }

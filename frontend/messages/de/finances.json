@@ -1776,7 +1776,12 @@
     "emptyOwn": "Du hast keine eigenen Rechnungen.",
     "paidForTitle": "Wird für dich bezahlt",
     "paidForItem": "Rechnung vom {date}",
-    "paidForHint": "Diese Rechnung ging an die Person, die für dich zahlt. Fragen dazu beantwortet die Kasse."
+    "paidForHint": "Diese Rechnung ging an die Person, die für dich zahlt. Fragen dazu beantwortet die Kasse.",
+    "loadErrorTitle": "Deine Rechnungen liessen sich nicht laden",
+    "loadErrorBody": "Versuche es nochmals.",
+    "reload": "Nochmals laden",
+    "emptyTitle": "Du hast keine Rechnungen",
+    "emptyDescription": "Sobald die Kasse dir eine Rechnung stellt, findest du sie hier."
   },
   "dues": {
     "lead": "Beitragsarten verwalten und mit dem Rechnungslauf Mitgliederbeiträge als Rechnungen ausstellen.",
@@ -1794,7 +1799,7 @@
     "finish": "Fertig",
     "back": "Zurück",
     "continue": "Weiter",
-    "toIssue": "Zum Ausstellen",
+    "toIssue": "Weiter zum Ausstellen",
     "closeProgress": "Schliessen",
     "issueNow": "Jetzt ausstellen und senden",
     "summaryAria": "Beiträge auf einen Blick",
@@ -1910,7 +1915,22 @@
     "printOnlyWithoutEmail": "Nur Rechnungen ohne E-Mail drucken",
     "printDownload": "PDF erstellen",
     "printStarted": "Der Sammeldruck wurde erstellt.",
-    "pageTitle": "Beiträge"
+    "pageTitle": "Beiträge",
+    "staleTitle": "Vorschau veraltet",
+    "staleReload": "Vorschau neu laden",
+    "reviewSuggestionsTitle": "{count, plural, one {# Zahler-Vorschlag ist noch nicht bestätigt} other {# Zahler-Vorschläge sind noch nicht bestätigt}}",
+    "reviewSuggestionsBody": "Diese Mitglieder erhalten die Rechnung selbst.",
+    "reviewSuggestionsOpen": "Vorschläge prüfen",
+    "reviewRoutedHint": "{count} an einen Zahler",
+    "reviewDelivery": "Versand",
+    "reviewDeliveryHint": "E-Mail · Druck",
+    "reviewRest": "Ohne Adresse und E-Mail: {noContact} · ausgeschlossen: {excluded}",
+    "reviewRoutedTitle": "{routed} von {count} Rechnungen gehen an einen Zahler",
+    "reviewOnlyRouted": "Nur umgeleitete",
+    "billToSelfShort": "selbst",
+    "reviewNoPayerEmail": "keine E-Mail beim Zahler",
+    "reviewRoutedCheck": "Ich habe die {count} umgeleiteten Empfänger geprüft",
+    "reviewRoutedCheckHelp": "Pflicht vor dem Ausstellen"
   },
   "bank": {
     "lead": "Kontoauszüge (camt.053/054) importieren, Zahlungen Rechnungen zuordnen und Erinnerungen vorbereiten.",

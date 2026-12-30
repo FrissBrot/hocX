@@ -353,7 +353,19 @@
     "selectAll": "Select all suggestions",
     "selectRow": "Select {name}",
     "selected": "{count, plural, one {# selected} other {# selected}}",
-    "bulkLabel": "Selection"
+    "bulkLabel": "Selection",
+    "goesToLabel": "Invoices go to:",
+    "selfName": "{name} themselves",
+    "confirmedSince": "confirmed, since {date}",
+    "withoutPayer": "no payer",
+    "perChild": "Each child gets a separate invoice.",
+    "dialogLeadMember": "Who receives the invoices for this member",
+    "paysSelf": "{name} pays again themselves",
+    "save": "Save payer",
+    "futureTitle": "Applies to future invoices",
+    "futureBody": "Issued invoices remain unchanged.",
+    "emptyAllSelfTitle": "All members pay themselves",
+    "emptyAllSelfDescription": "If parents or companies get the invoice, assign them as payer on the person page."
   },
   "errors": {
     "generic": "That did not work. Please try again.",
@@ -511,5 +523,23 @@
     "message": "Create them once as business partners and you never have to type the address again.",
     "view": "View",
     "dismiss": "Don’t show again"
+  },
+  "billing": {
+    "title": "Fees and invoices",
+    "emptyTitle": "There are no fees for this person",
+    "emptyDescription": "Create an invoice or include the person in the next invoicing run.",
+    "toPayer": "to the payer",
+    "toPayerName": "to {name}",
+    "paidOn": "on {date}",
+    "openTotal": "Open in total:",
+    "status": {
+      "issued": "Open",
+      "partially_paid": "Partly paid",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "credited": "Credited",
+      "written_off": "Written off",
+      "draft": "Draft"
+    }
   }
 }
