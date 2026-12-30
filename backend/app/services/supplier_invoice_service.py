@@ -806,21 +806,31 @@ def _cashbook_rebalance(
     return tx_ids, _split_to_json(total_parts, delta_vat + extra_vat, positions)
 
 
-def _require_cashbook_vat_open(db: Session, invoice: SupplierInvoice, *, money_after: int, on: date) -> None:
-    """Kassenbuch (Produktentscheid 30.12.2026): eine Ausgabe, die Vorsteuer bucht, darf nicht in eine MWST-Periode
-    fallen, die schon abgerechnet ist («MWST abgerechnet bis»). Prüft vor jedem Schreiben, ob die Zahlung einen
-    Vorsteueranteil bucht (Sollwert nach der Zahlung − bisher gebucht), und lehnt sie dann mit
-    ``cashbook_vat_period_settled`` ab (Datum in einer offenen Periode wählen oder die Korrektur in der nächsten
-    Abrechnung erfassen). Ohne Vorsteuer (Rechnung ohne MWST) bleibt die Zahlung erlaubt."""
+def cashbook_vat_blocked(db: Session, invoice: SupplierInvoice, *, amount_rappen: int, on: date) -> date | None:
+    """Sperrdatum «MWST abgerechnet bis», wenn eine Zahlung von ``amount_rappen`` am ``on`` im Kassenbuch Vorsteuer in
+    eine schon abgerechnete Periode buchen würde (Produktentscheid 30.12.2026), sonst None. Nur lesend: Sollwert nach der
+    Zahlung − bisher gebucht, wie ``_cashbook_rebalance``. Nur Bücher im Kassenbuch (nach einem Wechsel auf doppelte
+    Buchhaltung bucht die Zahlung keine Vorsteuer)."""
     from app.services import fiscal_year_service
 
+    book = db.get(FinanceBook, invoice.book_id)
+    if book is None or book.method != "cashbook" or ledger.is_double(invoice):
+        return None
     until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
     if until is None:
-        return
-    reduced = amounts_by_kind(db, invoice.id)[1]
-    _target_parts, target_vat = cashbook_target(db, invoice, money_after, reduced)
+        return None
+    money, reduced = amounts_by_kind(db, invoice.id)
+    _target_parts, target_vat = cashbook_target(db, invoice, money + amount_rappen, reduced)
     _booked_parts, booked_vat = booked_split(db, invoice)
-    if target_vat - booked_vat == 0:
+    return until if target_vat - booked_vat != 0 else None
+
+
+def _require_cashbook_vat_open(db: Session, invoice: SupplierInvoice, *, amount_rappen: int, on: date) -> None:
+    """Kassenbuch: eine Ausgabe, die Vorsteuer bucht, darf nicht in eine abgerechnete MWST-Periode fallen. Vor jedem
+    Schreiben; Code ``cashbook_vat_period_settled`` (Datum in offener Periode wählen oder die Korrektur in der nächsten
+    Abrechnung erfassen). Ohne Vorsteuer (Rechnung ohne MWST) bleibt die Zahlung erlaubt."""
+    until = cashbook_vat_blocked(db, invoice, amount_rappen=amount_rappen, on=on)
+    if until is None:
         return
     raise SupplierInvoiceError(
         f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet. Wähle ein Zahlungsdatum ab "
@@ -853,8 +863,7 @@ def add_payment(
     if finance_account.book_id != invoice.book_id or finance_account.tenant_id != invoice.tenant_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
     _require_open_year(db, invoice, paid_on)
-    if not ledger.is_double(invoice):
-        _require_cashbook_vat_open(db, invoice, money_after=amounts_by_kind(db, invoice.id)[0] + amount_rappen, on=paid_on)
+    _require_cashbook_vat_open(db, invoice, amount_rappen=amount_rappen, on=paid_on)
     _ensure_opened(db, invoice, actor_user_id, paid_on)
     split_json = None
     if ledger.is_double(invoice):
@@ -1082,8 +1091,18 @@ def reverse_payment(
     original_entry = db.get(LedgerEntry, payment.ledger_entry_id) if payment.ledger_entry_id else None
     if original_entry is not None and fiscal_year_service.closed_year_for(db, invoice.book_id, original_entry.entry_date) is not None:
         raise SupplierInvoiceError("Das Geschäftsjahr der Buchung ist abgeschlossen.", code="year_closed")
-    if payment.kind == "payment":
+    cashbook_vat = (payment.kind == "payment" and not ledger.is_double(invoice)
+                    and _split_from_json(payment.booked_split, [line.position for line in lines_of(db, invoice.id)])[1] != 0)
+    if payment.kind == "payment" and not cashbook_vat:
         reverse_on = fiscal_year_service.booking_date_in_open_year(db, invoice.tenant_id, invoice.book_id, today)
+    elif cashbook_vat:
+        # Kassenbuch (Entscheid 30.12.2026): die Rückbuchung einer Zahlung mit Vorsteuer korrigiert die Vorsteuer - wie eine
+        # Minderung am ersten offenen Tag nach «MWST abgerechnet bis»; liegt der in der Zukunft, erst ab morgen möglich
+        reverse_on = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, today)
+        if reverse_on > today:
+            raise SupplierInvoiceError(f"Gesperrt bis {(reverse_on - timedelta(days=1)).strftime('%d.%m.%Y')}; "
+                                       "die Rückbuchung lässt sich erst ab morgen buchen.", code="vat_period_settled",
+                                       params={"date": reverse_on.isoformat()})
     else:  # Rückbuchung einer Minderung ändert die Vorsteuer: nie in eine abgerechnete MWST-Periode (2230)
         reverse_on = fiscal_year_service.booking_date_after_lock(db, invoice.tenant_id, invoice.book_id, today)
     clean = _clean_text(note, max_len=REASON_MAX, code="note")

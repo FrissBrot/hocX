@@ -457,6 +457,27 @@ def test_cashbook_vat_lock_on_all_payment_paths(db):
     assert exc.value.detail["params"]["next"] == (LOCK + timedelta(days=1)).isoformat()
 
 
+def test_cashbook_vat_predicate_for_auto_match_and_reversal_shift(db):
+    """Auto-Abgleich prüft vorab (Zeile bleibt Vorschlag statt Import-Abbruch); die Rückbuchung einer Kassenbuch-Zahlung
+    mit Vorsteuer bucht am ersten offenen Tag nach der Sperre, bei Sperre bis heute erst ab morgen."""
+    tenant, bank, book, admin, sup = _cashbook_scenario(db, "Praedikat", [(10_810, "normal")])
+    account = db.get(FinanceAccount, bank.id)
+    assert svc.cashbook_vat_blocked(db, sup, amount_rappen=10_810, on=LOCK) == LOCK
+    assert svc.cashbook_vat_blocked(db, sup, amount_rappen=10_810, on=LOCK + timedelta(days=1)) is None
+    payment, _tx = svc.add_payment(db, sup, actor_user_id=admin.user_id, amount_rappen=10_810, paid_on=LOCK + timedelta(days=1),
+                                   finance_account=account)
+    _settle(db, admin, LOCK + timedelta(days=2))
+    reversal = svc.reverse_payment(db, payment, actor_user_id=admin.user_id, today=TODAY, note="x")
+    assert reversal.paid_on == (TODAY if TODAY > LOCK + timedelta(days=2) else LOCK + timedelta(days=3))
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+    second = _invoice(db, book, admin, _partner(db, tenant.id, name="Praedikat Zwei AG"), [(10_810, "normal")], ref="K-P2",
+                      inv_date=EARLY, due=TODAY + timedelta(days=30))
+    paid, _tx = svc.add_payment(db, second, actor_user_id=admin.user_id, amount_rappen=10_810, paid_on=TODAY, finance_account=account)
+    _settle(db, admin, TODAY)
+    with _rejected("vat_period_settled", svc.SupplierInvoiceError):
+        svc.reverse_payment(db, paid, actor_user_id=admin.user_id, today=TODAY, note="x")
+
+
 def test_vat_report_shows_input_vat_and_hides_it_without_partners(db):
     """MWST-Auswertung (1.19 Design Nr. 126): Vorsteuer im Zeitraum = 108.10 × 8.1/108.1 = 8.10 + 54.05 × 8.1/108.1 = 4.05
     = 12.15 (von Hand); ohne Feature Geschäftspartner kein Wert (keine Lieferantenrechnungen)."""

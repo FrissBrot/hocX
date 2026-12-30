@@ -568,7 +568,7 @@ def _book_supplier_payment(
                     on=discount_on, source="bank",
                 )
             except supplier_invoice_service.SupplierInvoiceError as exc:
-                raise BankStatementError(str(exc), code=f"supplier_{exc.code}") from exc
+                raise BankStatementError(str(exc), code=f"supplier_{exc.code}", params=getattr(exc, "params", None)) from exc
             line.supplier_discount_payment_id = discount.id
             line.booked_transaction_ids = sorted(set(tx_ids) | set(discount.transaction_ids or []))
     _mark_booked(line, auto=auto, actor_user_id=actor_user_id)
@@ -712,6 +712,7 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
         if suggestion.get("confidence") == "exact" and suggestion.get("type") == "supplier_payment":
             # Lieferantenzahlung (1.19 GP6): nur der eindeutige Treffer, im Buch des Geldkontos, unter Zeilensperre neu geprüft
             from app.models.supplier_invoice_entities import SupplierInvoice
+            from app.services import supplier_invoice_service
 
             sup_pub = suggestion.get("supplier_invoice_public_id")
             invoice = public_id_service.get_by_public_id(db, SupplierInvoice, uuid.UUID(sup_pub), tenant_id=record.tenant_id) if sup_pub else None
@@ -724,6 +725,9 @@ def auto_book_exact(db: Session, record: BankStatementImport, *, actor_user_id: 
                 continue
             if discount > 0 and _discount_date(db, line, invoice) is None:
                 continue  # Skonto erst nach der abgerechneten MWST-Periode buchbar: Zeile bleibt Vorschlag
+            if supplier_invoice_service.cashbook_vat_blocked(db, invoice, amount_rappen=-int(line.amount_rappen),
+                                                             on=line.value_date or line.booking_date or swiss_today()):
+                continue  # Kassenbuch: Vorsteuer in abgerechneter MWST-Periode (Entscheid 30.12.) - Zeile bleibt Vorschlag
             _book_supplier_payment(db, line, invoice, auto=True, actor_user_id=actor_user_id, discount_rappen=discount)
             booked += 1
             continue
