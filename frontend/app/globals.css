@@ -10894,6 +10894,21 @@ a.export-step-meta {
   gap: var(--space-2) var(--space-3);
 }
 
+/* Texterkennung-Status einer Datei (1.19, Design Nr. 85): Badge, bei «nicht lesbar» der Grund darunter.
+   Dateien-Tabelle, Smartphone-Karte und Datei-Detail. */
+.file-text-status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.file-text-status-reason {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: normal;
+}
+
 /* Status-Badges einer Importzeile (Termin-Import, freie Liste, Assistent-Dock) */
 .event-import-status {
   display: flex;

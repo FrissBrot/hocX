@@ -36,14 +36,23 @@ Ein Klick auf die Zeile öffnet die Details mit:
 - den Reitern **Details & Tags** (Tags, Keywords, Status von Virenprüfung, PDF-Ansicht und Text,
   Details mit MIME-Typ hinter dem **?**, **Verknüpfungen** zu Protokoll, Abgabe, Termin und Projekt)
   und **Verlauf** mit allen Versionen,
-- im Fuss **In den Papierkorb**, **Link teilen**, **In neuem Tab** und **PDF herunterladen**; mit
-  **Originaldatei herunterladen** bekommst du die Datei, so wie sie hochgeladen wurde (sie bleibt
-  immer unverändert erhalten). Vertrauliche Dateien lassen sich nicht über Links teilen: **Link
-  teilen** ist dann gesperrt.
+- im Fuss **In den Papierkorb** (mit Rückfrage), **Link teilen**, **Herunterladen** und als
+  Hauptknopf **Öffnen** (das PDF bzw. das Bild in einem neuen Tab). Gibt es neben dem PDF ein anderes
+  Original (z. B. ein Word-Dokument), klappt **Herunterladen** eine Auswahl auf: **PDF** oder
+  **Original** – die Datei, so wie sie hochgeladen wurde (sie bleibt immer unverändert erhalten).
+  Reine PDFs und Bilder laden direkt. Wird das PDF noch erstellt, steht dort **PDF wird erstellt …**
+  und das Original lässt sich schon herunterladen; liess sich kein PDF erstellen, ist **Original
+  herunterladen** der Hauptknopf. Dateien ohne Vorschau (z. B. ZIP) zeigen **Keine Vorschau für
+  diesen Dateityp** und laden mit **Herunterladen**. Vertrauliche Dateien lassen sich nicht über
+  Links teilen: **Link teilen** ist dann gesperrt; Öffnen und Herunterladen gehen über den
+  geschützten Weg (Schloss).
+
+Solange die **Virenprüfung läuft**, wartet die Vorschau und Herunterladen ist gesperrt. Hat sie eine
+Bedrohung gefunden, ist die Datei für alle gesperrt (**Datei gesperrt**).
 
 Ohne Schreibrecht steht oben der Hinweis «Nur Lesen»: ansehen und herunterladen geht, ändern nicht.
-Auf dem Smartphone öffnen die Details als Vollbild; **Link teilen**, **In neuem Tab** und **In den
-Papierkorb** liegen dort im Menü **…** neben dem Hauptknopf.
+Auf dem Smartphone öffnen die Details als Vollbild; **Öffnen** und **Herunterladen** stehen
+nebeneinander, **Link teilen** und **In den Papierkorb** liegen im Menü **…**.
 
 Konnte ein Dokument nicht verarbeitet werden, zeigt der Status **Verarbeitung fehlgeschlagen**.
 Mit **Erneut verarbeiten** (Schreibrechte nötig) startet hocX einen neuen Versuch.
@@ -69,6 +78,12 @@ auch nach Wörtern im Inhalt suchen kannst (Gruppe **Im Dateiinhalt**):
 Die Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits
 vorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.
 Sehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.
+
+In der Dateiliste zeigt die Spalte **Text** (auf dem Smartphone eine Zeile in der Karte) den Stand:
+**durchsuchbar**, **wird gelesen**, **wartet**, **kein Text gefunden**, **nicht lesbar** (mit dem
+Grund darunter, z. B. «zu viele Seiten») oder **nicht vorgesehen**. In den Details zeigt der Reiter
+**Erkannter Text** während der Erkennung «Text wird erkannt …»; mit Schreibrecht liest **Nochmals
+lesen** die Datei erneut.
 
 **Zuschnitt-Vorschlag:** Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das
 Bild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der
