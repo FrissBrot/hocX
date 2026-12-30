@@ -6372,7 +6372,8 @@ export type SupplierInvoice = {
   payment_order: { id: string; title: string; status: PaymentOrderStatus } | null;
   receipt_count: number;
   lock_version: number;
-  duplicate_of: { id: string; number: string | null } | null;
+  /** Dublette (nur im Entwurf): erfasste Rechnung desselben Lieferanten, mit Erfassungstag (Schweizer Datum) */
+  duplicate_of: { id: string; number: string | null; captured_on?: string | null } | null;
   lines: SupplierInvoiceLine[];
   payments: SupplierInvoicePayment[];
 };
@@ -6410,6 +6411,8 @@ export type SupplierInvoiceListResponse = {
   summary: SupplierInvoiceSummary;
   four_eyes: boolean;
   total: number;
+  /** Anzahl je Reiter im Buch, ohne Suche (open, in_order, paid, draft, cancelled, all) */
+  filter_counts?: Partial<Record<"open" | "in_order" | "paid" | "draft" | "cancelled" | "all", number>>;
 };
 
 export type SupplierInvoiceScanResult = {
@@ -6434,6 +6437,8 @@ export type PaymentTakeoverCheck = {
   discount_rappen: number;
   number: string | null;
   partner_name: string | null;
+  /** Geschäftspartner (Weg «Partner ergänzen» bei fehlender IBAN/Adresse) */
+  partner_id?: string | null;
   due_date: string | null;
   open_rappen: number;
   issues: string[];

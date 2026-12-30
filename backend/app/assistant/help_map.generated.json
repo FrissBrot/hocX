@@ -4366,10 +4366,10 @@
     "it": "Gestire le finanze"
    },
    "title": {
-    "de": "Beleg wählen",
-    "en": "Choose receipt",
-    "fr": "Choisir un justificatif",
-    "it": "Scegliere giustificativo"
+    "de": "Datei wählen",
+    "en": "Choose file",
+    "fr": "Choisir un fichier",
+    "it": "Scegli file"
    },
    "hint": {
     "de": "Beleg wählen oder fotografieren; IBAN, Referenz und Betrag aus dem QR-Zahlteil werden vorgeschlagen.",
