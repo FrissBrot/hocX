@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import struct
 import zlib
 from pathlib import Path
 
@@ -32,20 +33,43 @@ def _clean_scan(monkeypatch):
 
 
 def _woff(*, padding: int = 0) -> bytes:
-    """Inter als WOFF; mit ``padding`` hängt an der «name»-Tabelle ein Block Nullen (entpackt
-    ``padding`` Bytes, gepackt fast nichts)."""
+    """Inter als WOFF. Mit ``padding`` wird die «name»-Tabelle durch einen zlib-Strom ersetzt, der
+    ``padding`` Nullbytes entpackt (gepackt fast nichts). Diese Datei baut der Test von Hand: fontTools
+    ab 4.69 verweigert das Schreiben einer WOFF mit Entpackungsverhältnis über 100."""
     from fontTools.ttLib import TTFont
-    from fontTools.ttLib.tables.DefaultTable import DefaultTable
 
     font = TTFont(str(FONT))
-    if padding:
-        raw = DefaultTable("name")
-        raw.data = font.reader["name"] + b"\x00" * padding
-        font["name"] = raw
     font.flavor = "woff"
     out = io.BytesIO()
     font.save(out)
-    return out.getvalue()
+    base = out.getvalue()
+    if not padding:
+        return base
+
+    # WOFF-Kopf (44 Byte) und Tabellenverzeichnis (je 20 Byte) lesen, nur «name» ersetzen.
+    sig, flavor, _length, num_tables, _reserved, total_sfnt, major, minor = struct.unpack(">4sIIHHIHH", base[:24])
+    entries = []
+    for i in range(num_tables):
+        tag, offset, comp_len, orig_len, checksum = struct.unpack(">4sIIII", base[44 + 20 * i : 64 + 20 * i])
+        data = base[offset : offset + comp_len]
+        if tag == b"name":
+            data = zlib.compress(b"\x00" * padding, 9)
+            orig_len, checksum = padding, 0
+        entries.append((tag, data, orig_len, checksum))
+
+    directory = b""
+    body = b""
+    table_offset = 44 + 20 * num_tables
+    for tag, data, orig_len, checksum in entries:
+        directory += struct.pack(">4sIIII", tag, table_offset, len(data), orig_len, checksum)
+        padded = data + b"\x00" * (-len(data) % 4)
+        body += padded
+        table_offset += len(padded)
+    length = 44 + len(directory) + len(body)
+    header = struct.pack(
+        ">4sIIHHIHHIIIII", sig, flavor, length, num_tables, 0, total_sfnt + padding, major, minor, 0, 0, 0, 0, 0
+    )
+    return header + directory + body
 
 
 def _upload(db, tenant_id: int, content: bytes, filename: str = "schrift.ttf"):
