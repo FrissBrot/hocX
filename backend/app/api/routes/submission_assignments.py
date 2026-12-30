@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.background import BackgroundTask
 
@@ -49,12 +49,12 @@ from app.services import submission_display_date_service as display_dates
 from app.notifications import submissions as submission_notifications
 from app.services.audit_service import AuditService
 from app.core.http_cache import revalidated_file_response
-from app.core.storage import ABGABEBOX, MAIN, get_object_store, object_response, write_object_to_zip
+from app.core.storage import ABGABEBOX, MAIN, get_object_store, object_response, read_bytes_or_404, write_object_to_zip
 from app.services.file_service import FileService
 from app.services.submission_link_service import SubmissionLinkService
 from app.services.stored_file_location import abgabebox_stored_file_ids
 from app.services.submission_service import SubmissionService
-from app.services.media_kind import is_video_mime
+from app.services.media_kind import is_photo_mime, is_video_mime
 from app.core.rate_limit import enforce_rate_limit
 
 router = APIRouter()
@@ -651,6 +651,22 @@ async def protected_download_submission_file(
     return response
 
 
+def _photo_without_location(db: Session, stored_file: StoredFile, no_store: bool) -> Response:
+    """Foto einer Abgabe ohne Standort (Personen ohne Standortrecht), als Anhang."""
+    from app.api.routes.files import _sanitized_or_422
+    from app.core.storage import _content_disposition
+
+    namespace = ABGABEBOX if stored_file.id in abgabebox_stored_file_ids(db, [stored_file.id]) else MAIN
+    content = _sanitized_or_422(
+        read_bytes_or_404(namespace, stored_file.storage_path, detail="Datei fehlt im Dateisystem"), stored_file.mime_type,
+    )
+    headers = {"X-Content-Type-Options": "nosniff", **({"Cache-Control": "private, no-store"} if no_store else {})}
+    return Response(
+        content=content, media_type=stored_file.mime_type or "application/octet-stream",
+        headers={**headers, **_content_disposition(stored_file.original_name, True)},
+    )
+
+
 def _submission_file_content(
     upload_id: uuid.UUID, file_id: uuid.UUID, request, db: Session, user: CurrentUser, *, protected: bool, force_attachment: bool = False,
 ):
@@ -689,6 +705,13 @@ def _submission_file_content(
         )
     if is_video_mime(stored_file.mime_type):
         return _submission_video_response(request, db, user, stored_file)
+    if is_photo_mime(stored_file.mime_type):
+        # Fotos (Entscheid 1.8): Personen ohne Standortrecht bekommen sie ohne Standort, wie im ZIP
+        # und in der Galerie; ein nicht bereinigbares Bild wird nie ungefiltert ausgeliefert.
+        from app.api.routes.files import _strips_location
+
+        if _strips_location(db, user, stored_file):
+            return _photo_without_location(db, stored_file, protected_download.requires_encryption(level))
     # SECURITY: only ever trust the stored mime_type, never the filename - abgabebox uploads now
     # derive mime_type server-side from verified file content (see _EXTENSION_MIME_MAP in
     # abgabebox-backend/app/routes/public.py), so this is safe to rely on. Everything that isn't
@@ -819,6 +842,11 @@ def get_submission_file_metadata(
     metadata = file_service.get_stored_file_metadata(db, stored_file, settings.abgabebox_storage_root, assignment.tenant_id)
     if metadata is None:
         raise HTTPException(status_code=404, detail="Keine Metadaten verfügbar")
+    from app.api.routes.files import _strips_location
+
+    if _strips_location(db, user, stored_file):
+        # dieselbe Standortregel wie bei der Auslieferung der Datei und in der Galerie
+        metadata = metadata.model_copy(update={"gps": None})
     return metadata
 
 
