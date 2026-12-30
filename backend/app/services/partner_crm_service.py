@@ -21,6 +21,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -37,6 +38,7 @@ NOTE_MAX = 4000
 NOTE_LIST_LIMIT = 200
 SUGGESTION_SCAN_LIMIT = 5000
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_SWISS_TZ = ZoneInfo("Europe/Zurich")
 _PHONE = re.compile(r"^[0-9+()./\s-]{3,40}$")
 
 
@@ -54,8 +56,11 @@ class CrmError(ValueError):
         return detail
 
 
-def _audit(db: Session, action: str, actor: CurrentUser | None, entity_type: str, entity_id: int, details: dict | None = None) -> None:
-    AuditService().log(db, action=action, actor=actor, entity_type=entity_type, entity_id=entity_id, details=details or {}, commit=False)
+def _audit(db: Session, action: str, actor: CurrentUser | None, entity_type: str, entity_id: int, details: dict | None = None,
+           *, tenant_id: int | None = None) -> None:
+    # tenant_id für Läufe ohne Person (Aufbewahrung), sonst aus dem Aufrufer
+    AuditService().log(db, action=action, actor=actor, tenant_id=tenant_id, entity_type=entity_type, entity_id=entity_id,
+                       details=details or {}, commit=False)
 
 
 # ── Ansprechpersonen ─────────────────────────────────────────────────────
@@ -184,7 +189,42 @@ def anonymize_contact(db: Session, contact: PartnerContact, *, actor: CurrentUse
     contact.lock_version = int(contact.lock_version) + 1
     contact.updated_by = actor.user_id if actor else None
     db.flush()
-    _audit(db, "partner_contact.anonymized", actor, "partner_contact", contact.id, {"reason": reason})
+    _audit(db, "partner_contact.anonymized", actor, "partner_contact", contact.id, {"reason": reason}, tenant_id=contact.tenant_id)
+
+
+# Entscheid Nutzer 30.12.2026: archivierte Ansprechpersonen werden zwei Jahre nach der Archivierung im
+# täglichen Aufbewahrungslauf anonymisiert; die Firma bleibt bestehen.
+CONTACT_RETENTION_YEARS = 2
+CONTACT_RETENTION_BATCH = 2000
+
+
+def due_contacts_for_retention(db: Session, tenant_id: int, *, today: date | None = None) -> list[PartnerContact]:
+    """Archivierte, noch nicht anonymisierte Ansprechpersonen nicht anonymisierter Firmen, deren Archivierung
+    mindestens ``CONTACT_RETENTION_YEARS`` Jahre zurückliegt (Stichtag Schweizer Kalendertag)."""
+    cutoff = partners._years_before(today or partners._swiss_today(), CONTACT_RETENTION_YEARS)
+    return list(db.scalars(
+        select(PartnerContact)
+        .join(BusinessPartner, (BusinessPartner.tenant_id == PartnerContact.tenant_id) & (BusinessPartner.id == PartnerContact.partner_id))
+        .where(
+            PartnerContact.tenant_id == tenant_id,
+            PartnerContact.archived_at.is_not(None),
+            PartnerContact.anonymized_at.is_(None),
+            # Archivierung vor dem Stichtag (Mitternacht Schweizer Zeit des Stichtags)
+            PartnerContact.archived_at < datetime(cutoff.year, cutoff.month, cutoff.day, tzinfo=_SWISS_TZ),
+            BusinessPartner.anonymized_at.is_(None),
+        )
+        .order_by(PartnerContact.id).limit(CONTACT_RETENTION_BATCH)
+    ))
+
+
+def apply_contact_retention(db: Session, tenant_id: int, *, today: date | None = None) -> int:
+    """Automatisch im Aufbewahrungslauf (keine Bereinigungsknöpfe): fällige archivierte Ansprechpersonen
+    anonymisieren (auditiert ``partner_contact.anonymized`` mit Grund ``retention``). Flush, kein Commit."""
+    count = 0
+    for contact in due_contacts_for_retention(db, tenant_id, today=today):
+        anonymize_contact(db, contact, actor=None, reason="retention")
+        count += 1
+    return count
 
 
 def on_partner_anonymized(db: Session, partner: BusinessPartner, *, actor: CurrentUser | None) -> None:
@@ -240,12 +280,17 @@ def delete_note(db: Session, note: PartnerNote, *, actor: CurrentUser) -> None:
 # ── Auskunft (DSG Art. 25, DSGVO Art. 15) ────────────────────────────────
 
 
-def contact_disclosure_row(contact: PartnerContact) -> dict[str, Any]:
-    return {
+def contact_disclosure_row(contact: PartnerContact, *, with_note: bool = True) -> dict[str, Any]:
+    """Zeile einer Ansprechperson für die Auskunft. Die persönliche Kontakt-Notiz steht nur in der Auskunft
+    der Ansprechperson selbst (``with_note=True``), nie in der Auskunft der Firma (Entscheid Nutzer 30.12.2026)."""
+    row: dict[str, Any] = {
         "first_name": contact.first_name, "last_name": contact.last_name, "function": contact.function,
-        "email": contact.email, "phone": contact.phone, "is_primary": contact.is_primary, "note": contact.note,
+        "email": contact.email, "phone": contact.phone, "is_primary": contact.is_primary,
         "created_at": contact.created_at, "archived_at": contact.archived_at, "anonymized_at": contact.anonymized_at,
     }
+    if with_note:
+        row["note"] = contact.note
+    return row
 
 
 def _note_rows(db: Session, tenant_id: int, partner_ids) -> list[dict[str, Any]]:
@@ -259,9 +304,10 @@ def _note_rows(db: Session, tenant_id: int, partner_ids) -> list[dict[str, Any]]
 
 
 def disclosure_rows(db: Session, partner: BusinessPartner) -> dict[str, list[dict[str, Any]]]:
-    """Für die Auskunft je Partner: Ansprechpersonen (auch archivierte) und alle Notizen (ohne Verfasser)."""
+    """Für die Auskunft je Partner: Ansprechpersonen (auch archivierte; Name, Funktion, Kontaktdaten, ohne ihre
+    persönliche Notiz) und alle Verlauf-Notizen der Firma (ohne Verfasser)."""
     return {
-        "partner_contacts": [contact_disclosure_row(contact) for contact in contacts_of(db, partner)],
+        "partner_contacts": [contact_disclosure_row(contact, with_note=False) for contact in contacts_of(db, partner)],
         "partner_notes": _note_rows(db, partner.tenant_id, [partner.id]),
     }
 
