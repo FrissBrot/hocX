@@ -745,3 +745,24 @@ def test_myfines_count_and_totals_cover_all_open_fines_not_just_first_page(db):
     assert data["count"] == 55
     assert data["totals"] == [{"currency_label": "CHF", "amount": 110.0}]
     assert len(data["items"]) == dashboard_service.LIST_LIMIT
+
+
+def test_todos_widget_open_count_covers_all_open_todos_beyond_first_200(db):
+    """Widget «Meine Pendenzen»: Anzahl offen und überfällig gelten für alle offenen Pendenzen der Person,
+    nicht nur für die ersten 200 der Liste."""
+    from app.models import ProtocolTodo, TodoStatus
+    from sqlalchemy import select as sa_select
+
+    tenant = make_tenant(db)
+    member = _account(db, tenant, "writer")
+    open_id = db.scalar(sa_select(TodoStatus.id).where(TodoStatus.code == "open"))
+    yesterday = date.today() - timedelta(days=2)
+    for index in range(205):
+        db.add(ProtocolTodo(
+            tenant_id=tenant.id, protocol_element_block_id=None, sort_index=index, task=f"Aufgabe {index}",
+            todo_status_id=open_id, assigned_user_id=member.user_id, due_date=yesterday,
+        ))
+    db.flush()
+    data = dashboard_service.build_widget(db, member, "todos").data
+    assert data["open"] == 205
+    assert data["overdue"] == 205

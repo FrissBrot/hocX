@@ -75,6 +75,7 @@ AGENDA_DAYS = 28
 # Widgets «Meine Pendenzen» / «Termine & Fristen» (Design 6accd39c2348, 1.13): die Grösse L/XL zeigt
 # mehr Zeilen als M, darum liefern beide etwas mehr als LIST_LIMIT; das Frontend kürzt je Grösse
 TODOS_LIMIT = 8
+TODOS_PAGE = 200  # Seitengrösse beim Lesen der eigenen Pendenzen (Zähler «offen»/«überfällig»)
 AGENDA_LIMIT = 10
 # «Einnahmen und Ausgaben»: aktuelles Geschäftsjahr (Periode des Hauptzyklus), ohne Hauptzyklus
 # die letzten CHART_FALLBACK_MONTHS Monate bis heute
@@ -306,7 +307,15 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     # das Recht brauchen (Nutzerentscheid 1.12.2)
     if not user.can(P.MEETINGS_READ) and not user.can(P.TODOS_COMPLETE_OWN):
         return {"items": [], "open": 0, "overdue": 0, "empty": True, "restricted": True}
-    rows = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=0, limit=200, db=db, user=user))
+    # Seitenweise lesen: die Liste ist nach Status sortiert (offene zuerst), «offen»/«überfällig»
+    # zählen alle offenen Pendenzen, nicht nur die ersten 200. Ende bei der ersten kurzen Seite oder
+    # sobald erledigte beginnen (Obergrenze 50 Seiten).
+    rows: list[dict[str, Any]] = []
+    for page_index in range(50):
+        page = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=page_index * TODOS_PAGE, limit=TODOS_PAGE, db=db, user=user))
+        rows.extend(page)
+        if len(page) < TODOS_PAGE or any(row.get("todo_status_code") in ("done", "cancelled") for row in page):
+            break
     today = swiss_today().isoformat()
     open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
