@@ -25,6 +25,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.services import finance_confirm
 from app.models.entities import FinanceTransaction, StoredFile
+from app.core.objstore_client import StorageUnavailable, StorageWriteFenced
 from app.core.storage import MAIN, get_object_store, object_response
 from app.schemas.files import ClassificationChange
 from app.schemas.finance import (
@@ -346,6 +347,10 @@ def export_event_receipts(
                 count += 1
         archive.add_bytes("belege.csv", ("﻿" + "\r\n".join(index) + "\r\n").encode("utf-8"))
         path = archive.close()
+    except (StorageUnavailable, StorageWriteFenced):
+        # Speicher kurz nicht erreichbar/gesperrt: durchreichen, die Handler in main.py antworten 503 mit Retry-After
+        archive.discard()
+        raise
     except Exception as exc:
         archive.discard()
         raise HTTPException(status_code=500, detail="Export failed") from exc
