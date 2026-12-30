@@ -14,6 +14,10 @@ from app.schemas.protocol import PgInteger
 ListValueType = Literal["text", "participant", "participants", "event", "number", "date", "choice", "boolean"]
 
 
+MAX_LIST_NAME = 200  # wie ListColumnCreate.title
+MAX_LIST_DESCRIPTION = 5000
+
+
 def _strip_not_blank(value: str | None) -> str | None:
     """Namen und Spaltentitel ohne Rand-Leerzeichen; nur Leerzeichen gilt als leer (F-392)."""
     if value is None:
@@ -120,6 +124,9 @@ class ListDefinitionCreate(ListDefinitionBase):
     model_config = ConfigDict(extra="forbid")
 
     _name_not_blank = field_validator("name")(_strip_not_blank)
+    # Auf (tenant_id, name) liegt ein Unique-Index: ein extrem langer Name sprengte dessen Zeilengrösse (500)
+    name: str = Field(max_length=MAX_LIST_NAME)
+    description: str | None = Field(default=None, max_length=MAX_LIST_DESCRIPTION)
 
     # Startspalten; ohne Angabe eine Text-Spalte (Titel aus der UI, z. B. «Name»)
     columns: list[ListColumnCreate] = Field(default_factory=list, max_length=20)
@@ -132,8 +139,8 @@ class ListDefinitionUpdate(BaseModel):
     # verwerfen - sonst gingen Daten alter Clients unbemerkt verloren (Migration 0186).
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = None
-    description: str | None = None
+    name: str | None = Field(default=None, max_length=MAX_LIST_NAME)
+    description: str | None = Field(default=None, max_length=MAX_LIST_DESCRIPTION)
     is_active: bool | None = None
     is_group_source: bool | None = None
     # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst IntegrityError im Fehlerprotokoll)
