@@ -3256,7 +3256,7 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Dasselbe gilt für eine frei erfasste Adresse, sobald die Rechnung gespeichert ist: Adresse, PDF und Sammeldruck zeigt hocX nur mit «Kontaktdaten ansehen» und zweitem Faktor (ausgenommen Firmen, die als Geschäftspartner erfasst sind); wer sie ansieht, wird ohne die Werte protokolliert. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplante",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger einen von drei Wegen: Mitglied (eine Person der Organisation), Geschäftspartner (nur mit dem Recht «Geschäftspartner sehen»; aktive Partner mit Ort und Rolle, darunter Partner öffnen; fehlt die Adresse, warnt hocX «Für den QR-Zahlteil fehlt die Adresse» mit Partner ergänzen) oder Adresse eingeben (eine freie Adresse). Zahlt der Geschäftspartner bestätigt für Mitglieder (Zahler-Zuordnung), wählst du darunter Betrifft Mitglied: Die Rechnung zählt dann zum Beitragsstand dieses Mitglieds, und das Rechnungs-Detail zeigt «Betrifft: …». Nach dem Ausstellen sind Empfänger und «Betrifft» unveränderlich; die Rechnung behält die Adresse vom Ausstelltag. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Dasselbe gilt für eine frei erfasste Adres",
    "part": 0
   },
   {
@@ -3265,7 +3265,7 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Fa",
+   "text": "se, sobald die Rechnung gespeichert ist: Adresse, PDF und Sammeldruck zeigt hocX nur mit «Kontaktdaten ansehen» und zweitem Faktor (ausgenommen Firmen, die als Geschäftspartner erfasst sind); wer sie ansieht, wird ohne die Werte protokolliert. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplanten Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt",
    "part": 1
   },
   {
@@ -3274,11 +3274,20 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "ktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile Rechnung an zahlende Person mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
+   "text": ", Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile Rechnung an zahlende Person mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt",
    "part": 2
   },
   {
-   "id": "finanzen#mwst#56",
+   "id": "finanzen#rechnungen#56",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": ", sieht diese Rechnungen vollständig.",
+   "part": 3
+  },
+  {
+   "id": "finanzen#mwst#57",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3287,7 +3296,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#mwst#57",
+   "id": "finanzen#mwst#58",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3296,7 +3305,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#mwst#58",
+   "id": "finanzen#mwst#59",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3305,7 +3314,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#59",
+   "id": "finanzen#mwst#60",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3314,7 +3323,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#mwst#60",
+   "id": "finanzen#mwst#61",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3323,7 +3332,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#mwst#61",
+   "id": "finanzen#mwst#62",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3332,7 +3341,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#beitraege#62",
+   "id": "finanzen#beitraege#63",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3341,7 +3350,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#63",
+   "id": "finanzen#beitraege#64",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3350,7 +3359,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#64",
+   "id": "finanzen#beitraege#65",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3359,7 +3368,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#65",
+   "id": "finanzen#bankabgleich#66",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3368,7 +3377,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bankabgleich#66",
+   "id": "finanzen#bankabgleich#67",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3377,7 +3386,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#67",
+   "id": "finanzen#bankabgleich#68",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3386,7 +3395,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#guthaben#68",
+   "id": "finanzen#guthaben#69",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3395,7 +3404,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#guthaben#69",
+   "id": "finanzen#guthaben#70",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3404,7 +3413,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#70",
+   "id": "finanzen#erinnerungen#71",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3413,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#71",
+   "id": "finanzen#erinnerungen#72",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3422,7 +3431,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#72",
+   "id": "finanzen#erinnerungen#73",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3431,7 +3440,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#erinnerungen#73",
+   "id": "finanzen#erinnerungen#74",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3440,7 +3449,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#erinnerungen#74",
+   "id": "finanzen#erinnerungen#75",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3449,7 +3458,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#kassenuebergabe#75",
+   "id": "finanzen#kassenuebergabe#76",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3458,7 +3467,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#76",
+   "id": "finanzen#lieferantenrechnungen#77",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3467,7 +3476,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#77",
+   "id": "finanzen#lieferantenrechnungen#78",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3476,7 +3485,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#78",
+   "id": "finanzen#lieferantenrechnungen#79",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3485,7 +3494,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#79",
+   "id": "finanzen#lieferantenrechnungen#80",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3494,7 +3503,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#80",
+   "id": "finanzen#lieferantenrechnungen#81",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3503,7 +3512,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#81",
+   "id": "finanzen#lieferantenrechnungen#82",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3512,7 +3521,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#zahlungsauftraege#82",
+   "id": "finanzen#zahlungsauftraege#83",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3521,7 +3530,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#83",
+   "id": "finanzen#zahlungsauftraege#84",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
