@@ -39,9 +39,10 @@ audit = AuditService()
 class BankStatementError(ValueError):
     """Fachlicher, kuratierter Fehler (Route: 409/422). ``code`` übersetzt das Frontend."""
 
-    def __init__(self, message: str, *, code: str) -> None:
+    def __init__(self, message: str, *, code: str, params: dict | None = None) -> None:
         super().__init__(message)
         self.code = code
+        self.params = params or {}
 
 
 def _now() -> datetime:
@@ -553,7 +554,7 @@ def _book_supplier_payment(
             paid_on=line.value_date or line.booking_date or swiss_today(), finance_account=account, source="bank",
         )
     except supplier_invoice_service.SupplierInvoiceError as exc:
-        raise BankStatementError(str(exc), code=f"supplier_{exc.code}") from exc
+        raise BankStatementError(str(exc), code=f"supplier_{exc.code}", params=getattr(exc, "params", None)) from exc
     line.supplier_invoice_payment_id = payment.id
     line.finance_transaction_id = tx_ids[0] if tx_ids else None
     line.booked_transaction_ids = sorted(tx_ids)

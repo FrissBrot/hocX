@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 
 import { BankCsvImport } from "@/components/finances/bank-csv-import";
 import { BankSettingsModal } from "@/components/finances/bank-settings-modal";
+import { cashbookVatSettledMessage } from "@/components/finances/finance-errors";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
@@ -89,6 +90,9 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
       // 1.19 C2: automatischer Innentransfer beim buchübergreifenden Zahlungseingang
       "cross_book_fiscal_year_closed", "cross_book_cross_currency", "cross_book_book_archived", "cross_book_already_reversed", "cross_book_same_book",
     ]);
+    // Kassenbuch: Zahlung mit Vorsteuer in abgerechneter MWST-Periode (Entscheid 30.12.) - Hinweis mit Sperrdatum
+    const cashbookVat = cashbookVatSettledMessage(error, t);
+    if (cashbookVat) return cashbookVat;
     return known.has(code) ? t(`bank.errors.${code}`) : t(fallbackKey);
   }
 

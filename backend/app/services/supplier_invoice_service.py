@@ -806,6 +806,30 @@ def _cashbook_rebalance(
     return tx_ids, _split_to_json(total_parts, delta_vat + extra_vat, positions)
 
 
+def _require_cashbook_vat_open(db: Session, invoice: SupplierInvoice, *, money_after: int, on: date) -> None:
+    """Kassenbuch (Produktentscheid 30.12.2026): eine Ausgabe, die Vorsteuer bucht, darf nicht in eine MWST-Periode
+    fallen, die schon abgerechnet ist («MWST abgerechnet bis»). Prüft vor jedem Schreiben, ob die Zahlung einen
+    Vorsteueranteil bucht (Sollwert nach der Zahlung − bisher gebucht), und lehnt sie dann mit
+    ``cashbook_vat_period_settled`` ab (Datum in einer offenen Periode wählen oder die Korrektur in der nächsten
+    Abrechnung erfassen). Ohne Vorsteuer (Rechnung ohne MWST) bleibt die Zahlung erlaubt."""
+    from app.services import fiscal_year_service
+
+    until = fiscal_year_service.vat_settled_for(db, invoice.book_id, on)
+    if until is None:
+        return
+    reduced = amounts_by_kind(db, invoice.id)[1]
+    _target_parts, target_vat = cashbook_target(db, invoice, money_after, reduced)
+    _booked_parts, booked_vat = booked_split(db, invoice)
+    if target_vat - booked_vat == 0:
+        return
+    raise SupplierInvoiceError(
+        f"Die MWST ist bis {until.strftime('%d.%m.%Y')} abgerechnet. Wähle ein Zahlungsdatum ab "
+        f"{(until + timedelta(days=1)).strftime('%d.%m.%Y')} oder erfasse die Korrektur in der nächsten Abrechnung.",
+        code="cashbook_vat_period_settled",
+        params={"date": until.isoformat(), "next": (until + timedelta(days=1)).isoformat()},
+    )
+
+
 def _last_money_account(db: Session, invoice: SupplierInvoice) -> int | None:
     for payment in reversed(payments_of(db, invoice.id)):
         if payment.kind == "payment" and payment.finance_account_id is not None:
@@ -829,6 +853,8 @@ def add_payment(
     if finance_account.book_id != invoice.book_id or finance_account.tenant_id != invoice.tenant_id:
         raise SupplierInvoiceError("Geldkonto nicht gefunden (anderes Buch?).", code="finance_account_not_found")
     _require_open_year(db, invoice, paid_on)
+    if not ledger.is_double(invoice):
+        _require_cashbook_vat_open(db, invoice, money_after=amounts_by_kind(db, invoice.id)[0] + amount_rappen, on=paid_on)
     _ensure_opened(db, invoice, actor_user_id, paid_on)
     split_json = None
     if ledger.is_double(invoice):

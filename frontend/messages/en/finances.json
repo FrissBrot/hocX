@@ -520,7 +520,9 @@
       "too_many_items": "At most {max} items per draft - choose an earlier cut-off date.",
       "charge_has_history": "The item was in a cancelled invoice. Set it to «not billable» instead of deleting it."
     },
-    "activity_account_in_use": "This account is the income account of an activity (Settings › Time). Choose a different account there first."
+    "activity_account_in_use": "This account is the income account of an activity (Settings › Time). Choose a different account there first.",
+    "cashbook_vat_period_settled": "VAT is settled up to {date}, and this payment books input VAT in the cash book. Choose a date from {next} or record the correction in the next VAT return.",
+    "cashbook_vat_period_settled_generic": "The VAT period of this date is already settled, and this payment books input VAT in the cash book. Choose a date in an open period or record the correction in the next VAT return."
   },
   "locked": {
     "label": "Locked entry",
@@ -1600,8 +1602,7 @@
     "vat": {
       "sectionTitle": "VAT",
       "enabled": "VAT registered: show VAT on invoices",
-      "enabledHelp": "Prices are entered without VAT. hocX calculates the tax per rate on the total, shows it on the invoice and books it to the tax account.",
-      "noReturnHint": "hocX only shows and books the VAT. It does not prepare a VAT return for the tax authority.",
+      "enabledHelp": "Invoices show rate, amount and VAT number. Prices are entered without VAT; hocX calculates the tax per rate and books it to the tax account.",
       "number": "VAT number",
       "numberHelp": "Format CHE-123.456.789 MWST. It appears on every invoice of this book.",
       "account": "Tax account",
@@ -1642,24 +1643,28 @@
       "rateOptionNone": "{label} – no rate on this date",
       "rateDateHint": "Rate as of {date} (date of supply, otherwise invoice date).",
       "settledUntil": "VAT settled until",
-      "settledUntilHelp": "Up to this day you have settled VAT with the tax authority. Invoices, credit notes, supplier invoices, discounts and write-offs dated up to this day are then locked; hocX books cancellations and reversals on the first day after it. An earlier date or an empty field needs a fresh confirmation.",
+      "settledUntilHelp": "Up to this day you have settled VAT with the FTA. hocX rejects invoices, credit notes, discounts and write-downs and, in the cash book, payments with input VAT dated up to then. Supplier invoices count from the next day; hocX books cancellations and reversals on the first day after.",
       "settledUntilFuture": "The date must not be in the future.",
-      "settledUntilLowered": "You are loosening the lock of a VAT period that has already been settled. You will confirm this again when saving."
+      "noReturnTitle": "hocX shows VAT but does not prepare a VAT return",
+      "noReturnText": "You prepare the return for the tax administration outside hocX.",
+      "settledUntilLoweredTitle": "You are loosening the lock",
+      "settledUntilLoweredRange": "Documents from {from} to {to} can then be changed again. When saving you confirm this with the second factor.",
+      "settledUntilLoweredAll": "All documents up to {to} can then be changed again. When saving you confirm this with the second factor."
     },
     "serviceDate": "Date of supply",
     "serviceDateHint": "Optional. Shown on the invoice when set.",
     "serviceDateVatHint": "Optional. The VAT rate follows the date of supply, otherwise the invoice date.",
     "vatReport": {
-      "tab": "VAT",
+      "tab": "VAT report",
       "title": "VAT by rate",
       "lead": "Net revenue and VAT of customer invoices by rate in the selected period.",
       "quarter": "Quarter",
       "semester": "Half-year",
-      "free": "Custom",
+      "free": "Period",
       "periodAria": "Period of the VAT summary",
       "year": "Year",
       "quarterOption": "Q{n}",
-      "semesterOption": "H{n}",
+      "semesterOption": "Half-year {n}",
       "from": "From",
       "to": "To",
       "rangeLine": "Period {from} to {to}",
@@ -1681,7 +1686,13 @@
       "rules": "Invoices count by invoice date, credit notes and cancellations by their date (deducted). Rounding to 5 centimes is not revenue.",
       "noFiling": "hocX shows VAT on invoices but does not prepare a return for the tax administration.",
       "loadFailed": "The VAT summary could not be loaded.",
-      "settledUntil": "VAT settled until {date}: no new VAT documents arise in this period any more."
+      "vatOwed": "VAT owed",
+      "inputVat": "Input VAT",
+      "difference": "Difference",
+      "differenceHint": "VAT owed minus input VAT, not a return",
+      "settledUntilTitle": "VAT settled up to {date}",
+      "settledUntilInRange": "No new VAT documents arise in this period any more.",
+      "settledUntilBefore": "The selected period lies after this day and is open."
     },
     "linesTotal": "Total of items",
     "reminderBlock": {

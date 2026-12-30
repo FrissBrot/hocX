@@ -520,7 +520,9 @@
       "too_many_items": "Al massimo {max} prestazioni per bozza - scegli una data limite anteriore.",
       "charge_has_history": "La posizione era in una fattura stornata. Rendila «non fatturabile» invece di eliminarla."
     },
-    "activity_account_in_use": "Questo conto è il conto ricavi di un’attività (Impostazioni › Tempo). Scegli prima un altro conto lì."
+    "activity_account_in_use": "Questo conto è il conto ricavi di un’attività (Impostazioni › Tempo). Scegli prima un altro conto lì.",
+    "cashbook_vat_period_settled": "L’IVA è conteggiata fino al {date} e questo pagamento registra imposta precedente nel libro cassa. Scegli una data dal {next} o registra la correzione nel prossimo rendiconto IVA.",
+    "cashbook_vat_period_settled_generic": "Il periodo IVA di questa data è già conteggiato e questo pagamento registra imposta precedente nel libro cassa. Scegli una data in un periodo aperto o registra la correzione nel prossimo rendiconto IVA."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -1600,8 +1602,7 @@
     "vat": {
       "sectionTitle": "IVA",
       "enabled": "Assoggettato all’IVA: indicare l’IVA sulle fatture",
-      "enabledHelp": "I prezzi si inseriscono senza IVA. hocX calcola l’imposta per aliquota sul totale, la indica sulla fattura e la registra sul conto d’imposta.",
-      "noReturnHint": "hocX indica e registra soltanto l’IVA. Non allestisce un rendiconto IVA per l’amministrazione fiscale.",
+      "enabledHelp": "Le fatture mostrano aliquota, importo e numero IVA. I prezzi si inseriscono senza IVA; hocX calcola l’imposta per aliquota e la registra sul conto fiscale.",
       "number": "Numero IVA",
       "numberHelp": "Formato CHE-123.456.789 IVA. Figura su ogni fattura di questo libro.",
       "account": "Conto d’imposta",
@@ -1642,20 +1643,24 @@
       "rateOptionNone": "{label} – nessuna aliquota a questa data",
       "rateDateHint": "Aliquota determinante al {date} (data della prestazione, altrimenti data della fattura).",
       "settledUntil": "IVA conteggiata fino al",
-      "settledUntilHelp": "Fino a questo giorno hai conteggiato l’IVA con l’AFC. Fatture, note di credito, fatture dei fornitori nonché sconti e ammortamenti con data fino a questo giorno sono quindi bloccati; hocX registra storni e riaccrediti il primo giorno successivo. Una data precedente o un campo vuoto richiede una nuova conferma.",
+      "settledUntilHelp": "Fino a questo giorno hai conteggiato l’IVA con l’AFC. hocX rifiuta fatture, note di credito, sconti e ammortamenti e, nel libro cassa, pagamenti con imposta precedente datati fino ad allora. Le fatture fornitori contano dal giorno dopo; hocX registra storni e contropartite il primo giorno successivo.",
       "settledUntilFuture": "La data non può essere nel futuro.",
-      "settledUntilLowered": "Stai allentando il blocco di un periodo IVA già conteggiato. Lo confermerai di nuovo al salvataggio."
+      "noReturnTitle": "hocX indica l’IVA, ma non allestisce il rendiconto",
+      "noReturnText": "Il rendiconto per l’amministrazione fiscale lo fai al di fuori di hocX.",
+      "settledUntilLoweredTitle": "Stai allentando il blocco",
+      "settledUntilLoweredRange": "I documenti dal {from} al {to} tornano modificabili. Al salvataggio lo confermi con il secondo fattore.",
+      "settledUntilLoweredAll": "Tutti i documenti fino al {to} tornano modificabili. Al salvataggio lo confermi con il secondo fattore."
     },
     "serviceDate": "Data della prestazione",
     "serviceDateHint": "Facoltativo. Appare sulla fattura se indicato.",
     "serviceDateVatHint": "Facoltativo. L’aliquota IVA dipende dalla data della prestazione, altrimenti dalla data della fattura.",
     "vatReport": {
-      "tab": "IVA",
+      "tab": "Analisi IVA",
       "title": "IVA per aliquota",
       "lead": "Cifra d’affari netta e IVA delle fatture ai clienti per aliquota nel periodo scelto.",
       "quarter": "Trimestre",
       "semester": "Semestre",
-      "free": "Libero",
+      "free": "Periodo",
       "periodAria": "Periodo della valutazione IVA",
       "year": "Anno",
       "quarterOption": "{n}° trimestre",
@@ -1681,7 +1686,13 @@
       "rules": "Le fatture contano secondo la data della fattura, note di credito e annullamenti secondo la loro data (dedotti). Gli arrotondamenti a 5 centesimi non sono cifra d’affari.",
       "noFiling": "hocX indica l’IVA ma non allestisce un rendiconto per l’amministrazione fiscale.",
       "loadFailed": "Non è stato possibile caricare la valutazione IVA.",
-      "settledUntil": "IVA conteggiata fino al {date}: in questo periodo non nascono più nuovi documenti IVA."
+      "vatOwed": "IVA dovuta",
+      "inputVat": "Imposta precedente",
+      "difference": "Differenza",
+      "differenceHint": "IVA dovuta meno imposta precedente, nessun rendiconto",
+      "settledUntilTitle": "IVA conteggiata fino al {date}",
+      "settledUntilInRange": "In questo periodo non nascono più nuovi documenti IVA.",
+      "settledUntilBefore": "Il periodo scelto è successivo a questo giorno ed è aperto."
     },
     "linesTotal": "Totale posizioni",
     "reminderBlock": {

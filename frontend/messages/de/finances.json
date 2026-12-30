@@ -520,7 +520,9 @@
       "too_many_items": "Höchstens {max} Leistungen je Entwurf - wähle einen früheren Stichtag.",
       "charge_has_history": "Die Position war in einer stornierten Rechnung. Setze sie auf «nicht verrechenbar», statt sie zu löschen."
     },
-    "activity_account_in_use": "Das Konto ist Ertragskonto einer Tätigkeit (Einstellungen › Zeit). Wähle dort zuerst ein anderes Konto."
+    "activity_account_in_use": "Das Konto ist Ertragskonto einer Tätigkeit (Einstellungen › Zeit). Wähle dort zuerst ein anderes Konto.",
+    "cashbook_vat_period_settled": "Die MWST ist bis {date} abgerechnet, und diese Zahlung bucht Vorsteuer im Kassenbuch. Wähle ein Datum ab {next} oder erfasse die Korrektur in der nächsten MWST-Abrechnung.",
+    "cashbook_vat_period_settled_generic": "Die MWST-Periode dieses Datums ist schon abgerechnet, und diese Zahlung bucht Vorsteuer im Kassenbuch. Wähle ein Datum in einer offenen Periode oder erfasse die Korrektur in der nächsten MWST-Abrechnung."
   },
   "locked": {
     "label": "Gesperrte Buchung",
@@ -1600,8 +1602,7 @@
     "vat": {
       "sectionTitle": "Mehrwertsteuer",
       "enabled": "MWST-pflichtig: MWST auf Rechnungen ausweisen",
-      "enabledHelp": "Preise werden ohne MWST erfasst. hocX rechnet die Steuer je Satz auf das Total, weist sie auf der Rechnung aus und bucht sie auf das Steuerkonto.",
-      "noReturnHint": "hocX weist die MWST nur aus und bucht sie. Eine MWST-Abrechnung mit der Steuerverwaltung erstellt hocX nicht.",
+      "enabledHelp": "Rechnungen zeigen Satz, Betrag und MWST-Nummer. Preise werden ohne MWST erfasst; hocX rechnet die Steuer je Satz und bucht sie auf das Steuerkonto.",
       "number": "MWST-Nummer",
       "numberHelp": "Format CHE-123.456.789 MWST. Sie steht auf jeder Rechnung dieses Buchs.",
       "account": "Steuerkonto",
@@ -1642,24 +1643,28 @@
       "rateOptionNone": "{label} – an diesem Datum kein Satz",
       "rateDateHint": "Satz massgebend am {date} (Leistungsdatum, sonst Rechnungsdatum).",
       "settledUntil": "MWST abgerechnet bis",
-      "settledUntilHelp": "Bis zu diesem Tag hast du die MWST mit der ESTV abgerechnet. Rechnungen, Gutschriften, Lieferantenrechnungen sowie Skonto und Abschreibungen mit einem Datum bis zu diesem Tag sind dann gesperrt; Storno und Rückbuchungen bucht hocX am ersten Tag danach. Ein früheres Datum oder ein leeres Feld verlangt eine erneute Bestätigung.",
+      "settledUntilHelp": "Bis zu diesem Tag hast du die MWST mit der ESTV abgerechnet. Rechnungen, Gutschriften, Skonto und Abschreibungen sowie im Kassenbuch Zahlungen mit Vorsteuer mit einem Datum bis dann lehnt hocX ab. Lieferantenrechnungen zählen ab dem Tag danach; Storno und Rückbuchungen bucht hocX am ersten Tag danach.",
       "settledUntilFuture": "Das Datum darf nicht in der Zukunft liegen.",
-      "settledUntilLowered": "Du lockerst die Sperre einer schon abgerechneten MWST-Periode. Beim Speichern bestätigst du das erneut."
+      "noReturnTitle": "hocX weist die MWST aus, erstellt aber keine Abrechnung",
+      "noReturnText": "Die Abrechnung für die Steuerverwaltung machst du ausserhalb von hocX.",
+      "settledUntilLoweredTitle": "Du lockerst die Sperre",
+      "settledUntilLoweredRange": "Belege vom {from} bis {to} lassen sich dann wieder ändern. Beim Speichern bestätigst du das mit dem zweiten Faktor.",
+      "settledUntilLoweredAll": "Alle Belege bis {to} lassen sich dann wieder ändern. Beim Speichern bestätigst du das mit dem zweiten Faktor."
     },
     "serviceDate": "Leistungsdatum",
     "serviceDateHint": "Optional. Erscheint auf der Rechnung, wenn gesetzt.",
     "serviceDateVatHint": "Optional. Der MWST-Satz richtet sich nach dem Leistungsdatum, ohne Angabe nach dem Rechnungsdatum.",
     "vatReport": {
-      "tab": "MWST",
+      "tab": "MWST-Auswertung",
       "title": "MWST je Satz",
       "lead": "Umsatz netto und Mehrwertsteuer der Kundenrechnungen je Satz im gewählten Zeitraum.",
       "quarter": "Quartal",
-      "semester": "Semester",
-      "free": "Frei",
+      "semester": "Halbjahr",
+      "free": "Zeitraum",
       "periodAria": "Zeitraum der MWST-Auswertung",
       "year": "Jahr",
       "quarterOption": "{n}. Quartal",
-      "semesterOption": "{n}. Semester",
+      "semesterOption": "{n}. Halbjahr",
       "from": "Von",
       "to": "Bis",
       "rangeLine": "Zeitraum {from} bis {to}",
@@ -1681,7 +1686,13 @@
       "rules": "Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum (abgezogen). Rundungen auf 5 Rappen sind kein Umsatz.",
       "noFiling": "hocX weist die MWST aus, erstellt aber keine Abrechnung für die Steuerverwaltung.",
       "loadFailed": "Die MWST-Auswertung konnte nicht geladen werden.",
-      "settledUntil": "MWST abgerechnet bis {date}: in diesem Zeitraum entstehen keine neuen MWST-Belege mehr."
+      "vatOwed": "Geschuldete MWST",
+      "inputVat": "Vorsteuer",
+      "difference": "Differenz",
+      "differenceHint": "Geschuldete MWST minus Vorsteuer, keine Abrechnung",
+      "settledUntilTitle": "MWST abgerechnet bis {date}",
+      "settledUntilInRange": "In diesem Zeitraum entstehen keine neuen MWST-Belege mehr.",
+      "settledUntilBefore": "Der gewählte Zeitraum liegt nach diesem Tag und ist offen."
     },
     "linesTotal": "Total Positionen",
     "reminderBlock": {

@@ -3347,6 +3347,8 @@ export type VatReport = {
   credit_count: number;
   /** «MWST abgerechnet bis» des Buchs (2230). */
   settled_until?: string | null;
+  /** Vorsteuer aus Lieferantenrechnungen im Zeitraum; null ohne Feature Geschäftspartner (1.19 Design Nr. 126). */
+  input_vat_rappen?: number | null;
 };
 
 /** Wählbare Empfängerperson im Rechnungs-Editor (nur Name + Ja/Nein-Merkmale, keine Kontaktdaten). */

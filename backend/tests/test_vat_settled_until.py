@@ -18,7 +18,7 @@ import pytest
 from fastapi import HTTPException
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
 from app.api.routes import finance_invoices as routes
@@ -367,6 +367,108 @@ def test_bank_discount_date_and_dues_run_check(db):
     dues_service._require_vat_open(db, book.id, LOCK + timedelta(days=1))
     _settle(db, admin, TODAY)
     assert bank_statement_service._discount_date(db, SimpleNamespace(value_date=TODAY, booking_date=None), sup) is None
+
+
+# --- Kassenbuch: Ausgabe mit Vorsteuer in abgerechneter Periode (Produktentscheid 30.12.2026) -----------------------
+
+
+def _cashbook_scenario(db, prefix, lines):
+    tenant, bank, book, admin = _book(db, _name(prefix), method="cashbook")
+    firm = _partner(db, tenant.id, name=f"Kassenbuch {prefix} AG")
+    sup = _invoice(db, book, admin, firm, lines, ref=f"K-{_RUN[0]}", inv_date=EARLY, due=TODAY + timedelta(days=30))
+    _settle(db, admin, LOCK)
+    return tenant, bank, book, admin, sup
+
+
+def _counts(db, sup):
+    from app.models.entities import FinanceTransaction
+    from app.models.supplier_invoice_entities import SupplierInvoicePayment
+
+    payments = db.scalar(select(func.count()).select_from(SupplierInvoicePayment).where(SupplierInvoicePayment.invoice_id == sup.id))
+    txs = db.scalar(select(func.count()).select_from(FinanceTransaction).where(FinanceTransaction.book_id == sup.book_id))
+    return payments, txs
+
+
+def test_cashbook_payment_with_input_vat_in_settled_period_is_rejected(db):
+    """Kassenbuch, Rechnung brutto 108.10 zum Normalsatz: Vorsteuer 108.10 × 8.1/108.1 = 8.10. Zahlung mit Datum in der
+    abgerechneten Periode (≤ LOCK) bucht Vorsteuer -> abgelehnt mit ``cashbook_vat_period_settled`` und Sperrdatum, nichts
+    geschrieben. Am Tag nach der Sperre geht sie durch; gebucht werden Aufwand 100.00 und Vorsteuer 8.10 (von Hand)."""
+    tenant, bank, book, admin, sup = _cashbook_scenario(db, "Vorsteuer", [(10_810, "normal")])
+    account = db.get(FinanceAccount, bank.id)
+    before = _counts(db, sup)
+    with _rejected("cashbook_vat_period_settled", svc.SupplierInvoiceError):
+        svc.add_payment(db, sup, actor_user_id=admin.user_id, amount_rappen=10_810, paid_on=LOCK, finance_account=account)
+    assert _counts(db, sup) == before
+    try:
+        svc.add_payment(db, sup, actor_user_id=admin.user_id, amount_rappen=5_000, paid_on=EARLY, finance_account=account)
+    except svc.SupplierInvoiceError as exc:
+        assert exc.code == "cashbook_vat_period_settled"
+        assert exc.params == {"date": LOCK.isoformat(), "next": (LOCK + timedelta(days=1)).isoformat()}
+    else:
+        raise AssertionError("Zahlung in der abgerechneten Periode wurde gebucht")
+    after = LOCK + timedelta(days=1)
+    payment, tx_ids = svc.add_payment(db, sup, actor_user_id=admin.user_id, amount_rappen=10_810, paid_on=after, finance_account=account)
+    assert payment.paid_on == after and len(tx_ids) == 2
+    parts, vat = svc.booked_split(db, sup)
+    assert (sum(parts), vat) == (10_810 - 810, 810)
+    assert supplier_invoice_integrity.check_tenant(db, tenant.id) == 0
+
+
+def test_cashbook_payment_without_input_vat_and_double_entry_stay_allowed(db):
+    """Ohne Vorsteuer (Position ohne Satz) bucht die Zahlung keine MWST und bleibt in der Sperre erlaubt; doppelte
+    Buchhaltung bucht bei der Zahlung nie Vorsteuer (die zählt am MWST-Datum der Erfassung)."""
+    tenant, bank, book, admin, sup = _cashbook_scenario(db, "OhneSatz", [(5_000, None)])
+    payment, _tx = svc.add_payment(db, sup, actor_user_id=admin.user_id, amount_rappen=5_000, paid_on=LOCK,
+                                   finance_account=db.get(FinanceAccount, bank.id))
+    assert payment.paid_on == LOCK and svc.booked_split(db, sup)[1] == 0
+    tenant2, bank2, book2, admin2 = _book(db, _name("Doppelt"))
+    firm = _partner(db, tenant2.id, name="Doppelt Sperre AG")
+    double = _invoice(db, book2, admin2, firm, [(10_810, "normal")], ref="D-1", inv_date=EARLY, due=TODAY + timedelta(days=30))
+    _settle(db, admin2, LOCK)
+    paid, _tx = svc.add_payment(db, double, actor_user_id=admin2.user_id, amount_rappen=10_810, paid_on=LOCK,
+                                finance_account=db.get(FinanceAccount, bank2.id))
+    assert paid.paid_on == LOCK
+
+
+def test_cashbook_vat_lock_on_all_payment_paths(db):
+    """Alle Wege, über die eine Kassenbuch-Zahlung entsteht: Route «Zahlung erfassen» (422 mit Code und Sperrdatum),
+    Kontoauszug (Code ``supplier_cashbook_vat_period_settled`` samt Sperrdatum). Storno/Minderung verschieben weiterhin
+    auf den Tag nach der Sperre (eigene Tests oben)."""
+    from types import SimpleNamespace
+
+    from app.api.routes import finance_supplier_invoices as sup_routes
+    from app.schemas import supplier_invoice as sup_sch
+    from app.services import bank_statement_service
+
+    tenant, bank, book, admin, sup = _cashbook_scenario(db, "Wege", [(10_810, "normal")])
+    account = db.get(FinanceAccount, bank.id)
+    line = SimpleNamespace(amount_rappen=-10_810, currency="CHF", book_id=book.id, finance_account_id=account.id,
+                           value_date=LOCK, booking_date=LOCK)
+    with pytest.raises(bank_statement_service.BankStatementError) as bank_exc:
+        bank_statement_service._book_supplier_payment(db, line, sup, auto=False, actor_user_id=admin.user_id)
+    assert bank_exc.value.code == "supplier_cashbook_vat_period_settled"
+    assert bank_exc.value.params["date"] == LOCK.isoformat()
+    assert int(sup.paid_rappen) == 0
+    # Route zuletzt: sie rollt bei einem Fehler die Sitzung zurück
+    with pytest.raises(HTTPException) as exc:
+        sup_routes.add_supplier_payment(sup.public_id, sup_sch.SupplierInvoicePaymentWrite(
+            amount_rappen=10_810, paid_on=LOCK, finance_account_id=account.public_id), db=db, user=admin)
+    assert exc.value.status_code == 422 and exc.value.detail["code"] == "cashbook_vat_period_settled"
+    assert exc.value.detail["params"]["next"] == (LOCK + timedelta(days=1)).isoformat()
+
+
+def test_vat_report_shows_input_vat_and_hides_it_without_partners(db):
+    """MWST-Auswertung (1.19 Design Nr. 126): Vorsteuer im Zeitraum = 108.10 × 8.1/108.1 = 8.10 + 54.05 × 8.1/108.1 = 4.05
+    = 12.15 (von Hand); ohne Feature Geschäftspartner kein Wert (keine Lieferantenrechnungen)."""
+    tenant, bank, book, admin = _book(db, _name("Auswertung"))
+    firm = _partner(db, tenant.id, name="Auswertung Vorsteuer AG")
+    _invoice(db, book, admin, firm, [(10_810, "normal")], ref="A-1", inv_date=EARLY, due=TODAY + timedelta(days=30))
+    _invoice(db, book, admin, firm, [(5_405, "normal")], ref="A-2", inv_date=EARLY, due=TODAY + timedelta(days=30))
+    read = routes.get_vat_report(date_from=EARLY - timedelta(days=1), date_to=EARLY + timedelta(days=1), book=None, db=db, user=admin)
+    assert read.input_vat_rappen == 810 + 405 == 1_215
+    without = replace(admin, current_tenant_features=frozenset(admin.current_tenant_features - {"business_partners"}),
+                      current_tenant_read_only_features=frozenset())
+    assert routes.get_vat_report(date_from=EARLY, date_to=EARLY, book=None, db=db, user=without).input_vat_rappen is None
 
 
 # --- Eröffnung (Regel aus PR #697) mit MWST-Sperre ---------------------------------------------------------------------
