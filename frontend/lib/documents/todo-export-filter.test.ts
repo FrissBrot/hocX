@@ -7,6 +7,7 @@ import {
   endOfMonth,
   initialTodoExportFilter,
   isOverdue,
+  localIsoDate,
   matchesTodoFilter,
   nextSessionDate,
   todoExportParams,
@@ -81,5 +82,15 @@ describe("Pendenzen-Exportfilter", () => {
   it("übernimmt die Filter der Seite", () => {
     expect(initialTodoExportFilter({ status: "all", tag: "Material" })).toMatchObject({ status: "all", tag: "Material" });
     expect(initialTodoExportFilter({ status: "unbekannt" }).status).toBe("open");
+  });
+});
+
+describe("localIsoDate", () => {
+  // Der Server rechnet «heute» als Schweizer Kalendertag (documents/context.py::swiss_today);
+  // ein Gerät in anderer Zeitzone darf Zähler und Vorbelegungen nicht um einen Tag verschieben.
+  it("liefert den Schweizer Kalendertag, nicht den des Geräts", () => {
+    expect(localIsoDate(new Date("2026-12-30T23:30:00Z"))).toBe("2026-12-31");
+    expect(localIsoDate(new Date("2026-07-01T22:30:00Z"))).toBe("2026-07-02");
+    expect(localIsoDate(new Date("2026-12-30T10:00:00Z"))).toBe("2026-12-30");
   });
 });
