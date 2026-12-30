@@ -218,11 +218,12 @@ die Liste dabei selbst, ohne KI, und legt noch nichts an.
 - **Spalten:** In einer Tabelle erkennt hocX die Kopfzeile auch unter Titelzeilen und ordnet
   Spalten nach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,
   Leitung).
-- **Jahr:** Fehlt es, nimmt hocX in dieser Reihenfolge: das Jahr aus einer Überschrift oder dem
-  Dateinamen («Jahresprogramm 2027», «2026/27»), das Jahr, zu dem alle Wochentage passen, sonst das
-  nächste Vorkommen ab heute. Lag dieses erst vor Kurzem, fragt hocX nach («Welches Jahr?»). Fällt
-  der Monat in der Liste (Dezember → Januar), zählt das Jahr hoch. Das Jahr steht über der
-  Vorschau und lässt sich für alle Zeilen ändern.
+- **Jahr:** Fehlt es, nimmt hocX das Jahr aus einer Überschrift oder dem Dateinamen
+  («Jahresprogramm 2027», «2026/27») oder das Jahr, auf das die genannten Wochentage eindeutig
+  passen («Sa 3.1.»; nur ein Jahr nah an heute). Sonst wählst du das Jahr in der Vorschau («Welches
+  Jahr ist gemeint?»), etwa ohne Wochentag oder beim 29.2. ohne nahes Schaltjahr. hocX legt nie still
+  ein Jahr fest und bricht deswegen nie ab. Fällt der Monat in der Liste (Dezember → Januar), zählt
+  das Jahr hoch. Das Jahr steht über der Vorschau und lässt sich für alle Zeilen ändern.
 - **Wiederholungen:** «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten
   Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis
   zum Ende (höchstens 60). In der Vorschau stehen sie als **Wiederholung** beisammen; jeder Termin
