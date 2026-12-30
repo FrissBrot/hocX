@@ -132,14 +132,7 @@
     "onlyOwn": "Du siehst nur deine eigene Zeit in diesem Projekt.",
     "noApproval": "Für diese Projektart gilt eingereichte Zeit als freigegeben.",
     "truncated": "Es werden nur die neusten 2000 Einträge gezeigt. Die vollständigen Summen stehen in der Auswertung.",
-    "tileAll": "Erfasst",
-    "tileBillable": "Verrechenbar",
-    "tileWaiting": "Wartet auf Freigabe",
-    "tileApproved": "Freigegeben",
     "colActivity": "Tätigkeit",
-    "colEntries": "Einträge",
-    "colBillable": "Verrechenbar (h)",
-    "colHours": "Stunden",
     "colDate": "Datum",
     "colPerson": "Person",
     "colText": "Text",
@@ -147,7 +140,10 @@
     "empty": "Noch keine Zeit erfasst.",
     "roundedTitle": "Erfasst: {typed} h",
     "roundedNote": "Stunden gerundet je Eintrag, wie in der Rechnung. Zurückgewiesene Einträge zählen nicht.",
-    "titleWith": "Zeit · {project}"
+    "titleWith": "Zeit · {project}",
+    "noApprovalTitle": "Keine Freigabe nötig",
+    "byActivity": "Stunden je Tätigkeit",
+    "billableHint": "davon verrechenbar {hours} h"
   },
   "errors": {
     "generic": "Das hat nicht geklappt. Bitte versuche es nochmals.",
@@ -227,9 +223,8 @@
     "approved": "{count, plural, one {# Eintrag freigegeben.} other {# Einträge freigegeben.}}",
     "rejected": "{count, plural, one {# Eintrag zurückgewiesen.} other {# Einträge zurückgewiesen.}}",
     "selection": "Auswahl",
-    "selected": "{count, plural, one {# Eintrag gewählt} other {# Einträge gewählt}}",
     "selectEntry": "Eintrag vom {date} ({hours} h) wählen",
-    "notBillable": "Nicht verrechenbar",
+    "notBillable": "nicht verrechenbar",
     "flag": {
       "long": "Mehr als 10 h an einem Tag",
       "sunday": "Eintrag am Sonntag",
@@ -243,7 +238,17 @@
     "correctTitle": "Freigegebenen Eintrag korrigieren",
     "correctReason": "Begründung",
     "correctHelp": "Pflicht. Die Person sieht die Begründung am Eintrag; der Eintrag bleibt freigegeben.",
-    "corrected": "Eintrag korrigiert."
+    "corrected": "Eintrag korrigiert.",
+    "rejectHelp": "{name} sieht den Grund und kann den Eintrag korrigieren.",
+    "budgetUsed": "{percent} % verbraucht",
+    "lockedText": "Freigeben und Zurückweisen gehen nicht mehr.",
+    "selectedHours": "{count} gewählt · {hours} h",
+    "rowActions": "Weitere Aktionen zum Eintrag vom {date}",
+    "correctWithReason": "Korrigieren mit Begründung",
+    "billable": "verrechenbar",
+    "selectAll": "Alle auswählen",
+    "actions": "Aktionen",
+    "approveCount": "{count} freigeben"
   },
   "settings": {
     "intro": "Tätigkeiten und Sätze, Rundung und Monatssperre der Zeiterfassung.",
@@ -321,10 +326,15 @@
     "incomeAccount": "Ertragskonto",
     "incomeAccountHelp": "Auf dieses Konto bucht die Rechnungszeile dieser Tätigkeit. Ohne Wahl gilt das Konto, das beim Verrechnen gewählt wird. Ein Konto gilt nur für sein Buch.",
     "incomeAccountReadOnly": "Ertragskonto: {account}",
-    "accountSet": "Eigenes Konto hinterlegt"
+    "accountSet": "Eigenes Konto hinterlegt",
+    "roundingConfirmTo": "Auf {unit} umstellen?",
+    "archiveTitle": "{name} archivieren?",
+    "archiveText": "Archiviert ist die Tätigkeit nicht mehr wählbar. Erfasste Zeit bleibt.",
+    "lockedBadge": "Gesperrt",
+    "lockedAtBy": "gesperrt am {at} von {name}"
   },
   "reports": {
-    "title": "Auswertung",
+    "title": "Zeit-Auswertung",
     "intro": "Stunden nach Projekt, Person, Tätigkeit oder Woche, als CSV oder Stundennachweis.",
     "introOwn": "Deine eigenen Stunden nach Projekt, Tätigkeit oder Woche, als Stundennachweis.",
     "csv": "CSV",
@@ -376,7 +386,10 @@
     "chartTitle": "Stunden je Woche",
     "chartLabel": "Balkendiagramm Stunden je Woche, {count} Wochen, höchstens {max} h",
     "chartTable": "Werte als Tabelle",
-    "roundedNote": "Stunden gerundet je Eintrag, wie auf der Rechnung. «Offen» ist freigegebene, verrechenbare und noch nicht verrechnete Zeit."
+    "roundedNote": "Stunden gerundet je Eintrag, wie auf der Rechnung. «Offen» ist freigegebene, verrechenbare und noch nicht verrechnete Zeit.",
+    "emptyTitle": "Keine Stunden in diesem Zeitraum",
+    "emptyText": "Wähle einen anderen Zeitraum oder entferne einen Filter.",
+    "resetFilters": "Filter zurücksetzen"
   },
   "suggestions": {
     "title": "Zeit aus Terminen übernehmen",
