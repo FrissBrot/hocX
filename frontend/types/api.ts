@@ -6223,6 +6223,9 @@ export type BankCsvPreview = {
   balance_check: "ok" | "mismatch" | "incomplete" | "unavailable";
   opening_rappen: number | null;
   closing_rappen: number | null;
+  /** Datum ohne Jahr ohne eindeutigen Wochentag: Jahr wählen (undated_options). */
+  undated_rows: number;
+  undated_options: number[];
 };
 
 export type BankActionResult = { booked: number; skipped: number; failed: number };

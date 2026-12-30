@@ -7,10 +7,12 @@ import { can, featureAccess } from "@/lib/permissions";
 import type { FinanceBook } from "@/types/api";
 import type { ArchiveBatchDetail } from "@/types/finance-archive";
 
-// Kasse › Archiv › Archivjahr (1.19 B0): alle Zeilen eines Imports mit Auffälligkeiten, nur lesen.
+// Kasse › Archiv › Archivjahr (1.19 B0): alle Zeilen eines Imports mit Auffälligkeiten;
+// Ersetzen/Löschen nur mit finances.manage (das Backend prüft alles).
 export default async function FinanceArchiveYearPage({ params }: { params: Promise<{ batchId: string }> }) {
   const session = await requireSession();
-  if (!can(session, "finances.read") || featureAccess(session, "finance") === "none") redirect("/");
+  const access = featureAccess(session, "finance");
+  if (!can(session, "finances.read") || access === "none") redirect("/");
   const { batchId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(batchId)) notFound();
   const [books, detail] = await Promise.all([
@@ -20,7 +22,11 @@ export default async function FinanceArchiveYearPage({ params }: { params: Promi
   if (!detail) notFound();
   return (
     <AppShell initialSession={session}>
-      <ArchiveYearView books={books ?? []} detail={detail} />
+      <ArchiveYearView
+        books={books ?? []}
+        detail={detail}
+        canManage={can(session, "finances.manage") && access === "full"}
+      />
     </AppShell>
   );
 }
