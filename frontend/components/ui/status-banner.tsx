@@ -43,13 +43,17 @@ export function StatusBanner({
   tone,
   message,
   title,
-  actions
+  actions,
+  action
 }: {
   tone: StatusBannerTone;
   message: string;
   title?: string;
   actions?: ReactNode;
+  /** Gleichbedeutend mit `actions` (eine einzelne Aktion); beide Schreibweisen sind in 1.19 im Gebrauch */
+  action?: ReactNode;
 }) {
+  actions = actions ?? action;
   const role = tone === "warning" || tone === "error" ? "alert" : undefined;
   if (!title && !actions) {
     return (
