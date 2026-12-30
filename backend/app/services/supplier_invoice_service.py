@@ -617,6 +617,12 @@ def capture(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
     if book.method == "double":
         invoice.ledger_entry_id = _book_capture(db, invoice, actor_user_id=actor_user_id)
         db.flush()
+    if invoice.approved_at is None:
+        # Vier-Augen (1.20 K12, E5 a): die Kasse ohne die erfassende Person erfährt, dass eine Freigabe wartet
+        from app.events import emit
+
+        emit(db, event_type="supplier_invoice.approval_requested", tenant_id=invoice.tenant_id, resource_id=str(invoice.public_id),
+             actor_user_id=actor_user_id)
     return invoice
 
 
@@ -671,6 +677,10 @@ def approve(db: Session, invoice: SupplierInvoice, *, actor_user_id: int) -> Sup
     invoice.approved_by = actor_user_id
     invoice.updated_by = actor_user_id
     db.flush()
+    from app.events import emit
+
+    emit(db, event_type="supplier_invoice.approved", tenant_id=invoice.tenant_id, resource_id=str(invoice.public_id),
+         actor_user_id=actor_user_id)
     return invoice
 
 
@@ -827,7 +837,19 @@ def add_payment(
     db.flush()
     _set_paid(invoice, int(invoice.paid_rappen) + amount_rappen, actor_user_id)
     db.flush()
+    if invoice.status == "paid":
+        _expense_paid(db, invoice, actor_user_id)
     return payment, tx_ids
+
+
+def _expense_paid(db: Session, invoice: SupplierInvoice, actor_user_id: int | None) -> None:
+    """Rechnung einer Auslage (1.20 K13) ganz bezahlt - bar, von Hand oder über den Kontoauszug: die Person erfährt es."""
+    from app.events import emit
+    from app.models.expense_entities import ExpenseClaim
+
+    claim = db.scalar(select(ExpenseClaim).where(ExpenseClaim.supplier_invoice_id == invoice.id, ExpenseClaim.tenant_id == invoice.tenant_id))
+    if claim is not None:
+        emit(db, event_type="expense_claim.paid", tenant_id=invoice.tenant_id, resource_id=str(claim.public_id), actor_user_id=actor_user_id)
 
 
 def _rate_groups(db: Session, invoice: SupplierInvoice) -> list[dict]:
@@ -1107,6 +1129,11 @@ def cancel(db: Session, invoice: SupplierInvoice, *, actor_user_id: int, reason:
 
     invoice = lock_row(db, invoice)
     _guard_double_era(db, invoice)
+    from app.models.expense_entities import ExpenseClaim
+
+    if db.scalar(select(ExpenseClaim.id).where(ExpenseClaim.supplier_invoice_id == invoice.id, ExpenseClaim.tenant_id == invoice.tenant_id)):
+        # Rechnung einer freigegebenen Auslage (1.20 K13): der Entscheid ist endgültig, sonst hinge die Auslage fest
+        raise SupplierInvoiceError("Die Rechnung gehört zu einer freigegebenen Auslage.", code="expense_invoice")
     if invoice.status != "open" or invoice.paid_rappen != 0:
         raise SupplierInvoiceError("Storno nur für offene Rechnungen ohne Zahlung.", code="not_cancellable")
     if order_line_of(db, invoice.id) is not None:

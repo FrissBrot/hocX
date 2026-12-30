@@ -274,6 +274,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "event_reminders": 202602250,
     # Ereignis-Outbox (1.20 K12, app/events/dispatch.py). 202603000 nach der Migrationsnummer.
     "domain_event_dispatch": 202603000,
+    # Erinnerungen an Anfragen mit Entscheid (1.20 K12, notifications/approvals.py). 202603010 nach der Migrationsnummer.
+    "approval_reminders": 202603010,
     # Vier-Augen-Anträge der Plattform-Admins verfallen lassen (1.20 RB3, Migration 3070)
     "admin_approval_expiry": 202603070,
 }

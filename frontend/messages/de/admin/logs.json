@@ -446,7 +446,12 @@
       "event_reminder": "Termin: Erinnerung",
       "event_invitation": "Termin: Einladung versendet",
       "protocol_sent": "Protokoll versendet",
-      "submission_received": "Neue Abgaben eingegangen"
+      "submission_received": "Neue Abgaben eingegangen",
+      "approval_requested": "Freigabe: neue Anfrage",
+      "approval_reminder": "Freigabe: Erinnerung",
+      "approval_supplier_invoice": "Freigabe: Lieferantenrechnung",
+      "approval_decided": "Freigabe: entschieden",
+      "expense_paid": "Auslage ausbezahlt"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

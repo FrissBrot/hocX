@@ -1,0 +1,42 @@
+{
+  "title": "Auslage einreichen",
+  "loading": "Wird geladen …",
+  "invalid": "Dieser Link ist nicht mehr gültig. Bitte die Kasse um einen neuen Link.",
+  "failed": "Das hat nicht geklappt. Bitte später erneut versuchen.",
+  "hello": "Reiche hier eigene Ausgaben mit Beleg zur Rückerstattung ein.",
+  "helloName": "Hallo {name} – reiche hier eigene Ausgaben mit Beleg zur Rückerstattung ein.",
+  "titleLabel": "Zweck",
+  "lineLegend": "Position {position}",
+  "dateLabel": "Datum",
+  "descriptionLabel": "Was",
+  "amountLabel": "Betrag CHF",
+  "addReceipt": "Beleg hinzufügen",
+  "removeLine": "Position entfernen",
+  "addLine": "Position hinzufügen",
+  "total": "Summe {amount}",
+  "ibanLabel": "IBAN für die Rückerstattung",
+  "ibanHelp": "Leer lassen, wenn du bar ausbezahlt wirst.",
+  "privacy": "Die Kasse sieht deine Angaben und Belege. Freigeben kann nur eine andere Person; du erfährst den Entscheid von der Kasse.",
+  "submit": "Einreichen",
+  "submitted": "Auslage eingereicht.",
+  "mineTitle": "Deine Auslagen",
+  "status": {
+    "submitted": "offen",
+    "changes_requested": "Rückfrage",
+    "approved": "freigegeben",
+    "rejected": "zurückgewiesen",
+    "withdrawn": "zurückgezogen",
+    "paid": "ausbezahlt"
+  },
+  "errors": {
+    "receipt_missing": "Jede Position braucht einen Beleg.",
+    "receipt_rejected": "Ein Beleg wurde nicht angenommen (nur PDF oder Bild).",
+    "receipt_duplicate": "Dieser Beleg wurde schon eingereicht.",
+    "line_dates_span_years": "Alle Positionen müssen im selben Geschäftsjahr liegen.",
+    "iban_invalid": "Die IBAN ist ungültig.",
+    "line_date_future": "Das Datum liegt in der Zukunft.",
+    "payload_invalid": "Bitte die Angaben prüfen.",
+    "link_invalid": "Dieser Link ist nicht mehr gültig.",
+    "generic": "Das hat nicht geklappt."
+  }
+}

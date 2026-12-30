@@ -281,7 +281,12 @@ def test_purge_keeps_open_and_recent_events(db, org, registered):
     assert db.get(DomainEvent, done_id) is None
 
 
-def test_catalog_and_registry_start_empty():
-    """Gerüst FU1: fachliche Ereignisse und Empfänger kommen erst mit ihren Paketen (Entscheide vor Bau)."""
-    assert catalog.EVENT_TYPES == {}
-    assert consumers.CONSUMERS == {}
+def test_catalog_holds_only_the_decided_events():
+    """Entscheid E1 a (28.12.2026): nur Anfragen, Auslagen und Lieferantenrechnung zur Freigabe; jeder Typ hat einen
+    Empfänger, jeder Empfänger nur bekannte Typen."""
+    consumers.ensure_loaded()
+    assert all(name.split(".")[0] in {"approval_request", "supplier_invoice", "expense_claim"} for name in catalog.EVENT_TYPES)
+    for consumer in consumers.CONSUMERS.values():
+        assert consumer.event_types <= set(catalog.EVENT_TYPES)
+    for name in catalog.EVENT_TYPES:
+        assert consumers.consumers_for(name), name

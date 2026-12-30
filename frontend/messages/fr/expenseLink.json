@@ -1,0 +1,42 @@
+{
+  "title": "Déposer des frais",
+  "loading": "Chargement …",
+  "invalid": "Ce lien n’est plus valable. Demande un nouveau lien à la caisse.",
+  "failed": "Cela n’a pas fonctionné. Réessaie plus tard.",
+  "hello": "Dépose ici tes propres dépenses avec justificatif pour remboursement.",
+  "helloName": "Bonjour {name} – dépose ici tes propres dépenses avec justificatif pour remboursement.",
+  "titleLabel": "Objet",
+  "lineLegend": "Position {position}",
+  "dateLabel": "Date",
+  "descriptionLabel": "Quoi",
+  "amountLabel": "Montant CHF",
+  "addReceipt": "Ajouter un justificatif",
+  "removeLine": "Supprimer la position",
+  "addLine": "Ajouter une position",
+  "total": "Total {amount}",
+  "ibanLabel": "IBAN pour le remboursement",
+  "ibanHelp": "Laisser vide si tu es remboursé·e en espèces.",
+  "privacy": "La caisse voit tes données et justificatifs. Seule une autre personne peut valider ; la caisse te communique la décision.",
+  "submit": "Déposer",
+  "submitted": "Frais déposés.",
+  "mineTitle": "Tes frais",
+  "status": {
+    "submitted": "ouverts",
+    "changes_requested": "question",
+    "approved": "validés",
+    "rejected": "refusés",
+    "withdrawn": "retirés",
+    "paid": "remboursés"
+  },
+  "errors": {
+    "receipt_missing": "Chaque position nécessite un justificatif.",
+    "receipt_rejected": "Un justificatif n’a pas été accepté (PDF ou image uniquement).",
+    "receipt_duplicate": "Ce justificatif a déjà été déposé.",
+    "line_dates_span_years": "Toutes les positions doivent appartenir au même exercice.",
+    "iban_invalid": "L’IBAN n’est pas valable.",
+    "line_date_future": "La date est dans le futur.",
+    "payload_invalid": "Merci de vérifier les données.",
+    "link_invalid": "Ce lien n’est plus valable.",
+    "generic": "Cela n’a pas fonctionné."
+  }
+}

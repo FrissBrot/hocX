@@ -338,6 +338,16 @@
         "label": "Gestire la fatturazione",
         "description": "Registrare posizioni manuali sui progetti, scegliere il tempo approvato e le posizioni e crearne una bozza di fattura. L’emissione resta a «Gestire le finanze»."
       }
+    },
+    "expenses": {
+      "submit": {
+        "label": "Inoltrare spese",
+        "description": "Inoltrare le proprie spese con giustificativi per il rimborso e seguirne lo stato."
+      },
+      "decide": {
+        "label": "Approvare spese",
+        "description": "Esaminare le spese inoltrate da altri, scegliere il conto di costo, approvare, respingere o fare una domanda e rimborsare (mai le proprie; approvare richiede il secondo fattore)."
+      }
     }
   },
   "permissionsHelp": "Un ruolo raggruppa autorizzazioni; un account riceve tutte le autorizzazioni dei suoi ruoli. «MFA»: chi la possiede accede con un secondo fattore. «Modulo non prenotato»: vale solo con quel modulo dell'abbonamento. In grigio: non la possiedi tu stesso oppure deriva da un'altra autorizzazione.",

@@ -26,6 +26,7 @@ const GROUP_OF: Record<string, GroupKey> = {
   meeting_mail: "tasks",
   submission_changes: "submissions",
   submission_arrivals: "submissions",
+  approvals: "tasks",
   exports: "submissions",
   imports: "submissions",
   integrations: "connections",

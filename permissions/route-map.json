@@ -1840,6 +1840,44 @@
         "meetings.edit"
       ]
     },
+    "GET /api/approvals/mine": {
+      "handler": "approvals.list_my_approvals",
+      "note": "eigene Anfragen mit Entscheid (nur anfragende Person im eigenen Mandanten, 1.20 K12)"
+    },
+    "GET /api/approvals/to-decide": {
+      "handler": "approvals.list_to_decide",
+      "requires_any": [
+        [
+          "<*svc.decide_permissions()>",
+          "finances.manage",
+          "time.approve"
+        ]
+      ],
+      "branches": [
+        "finances.manage",
+        "time.approve"
+      ]
+    },
+    "GET /api/approvals/{approval_id}": {
+      "handler": "approvals.get_approval",
+      "note": "Anfrage-Detail: nur anfragende Person oder wer sie nach dem Recht ihrer Art entscheiden darf, sonst 404 wie fremd (1.20 K12)"
+    },
+    "POST /api/approvals/{approval_id}/decide": {
+      "handler": "approvals.decide_approval",
+      "requires": [
+        "<spec.decide_permission>"
+      ]
+    },
+    "POST /api/approvals/{approval_id}/request-changes": {
+      "handler": "approvals.request_approval_changes",
+      "requires": [
+        "<svc.kind_of(request).decide_permission>"
+      ]
+    },
+    "POST /api/approvals/{approval_id}/withdraw": {
+      "handler": "approvals.withdraw_approval",
+      "note": "eigene Anfrage zurückziehen: nur die anfragende Person, sonst 404 wie fremd (1.20 K12)"
+    },
     "POST /api/assistant/ask": {
       "handler": "assistant.ask_assistant",
       "requires": [
@@ -3614,6 +3652,180 @@
       "requires": [
         "meetings.edit",
         "meetings.read"
+      ]
+    },
+    "POST /api/expenses": {
+      "handler": "expenses.create_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "GET /api/expenses/links": {
+      "handler": "expenses.list_expense_links",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "POST /api/expenses/links": {
+      "handler": "expenses.create_expense_link",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/expenses/links/{link_id}": {
+      "handler": "expenses.revoke_expense_link",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/expenses/mine": {
+      "handler": "expenses.list_my_expenses",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "DELETE /api/expenses/{claim_id}": {
+      "handler": "expenses.delete_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/expenses/{claim_id}": {
+      "handler": "expenses.get_expense",
+      "requires_any": [
+        [
+          "expenses.decide",
+          "expenses.submit",
+          "finances.manage"
+        ]
+      ],
+      "features": [
+        "finance (lesen)"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "PUT /api/expenses/{claim_id}": {
+      "handler": "expenses.update_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "PUT /api/expenses/{claim_id}/accounts": {
+      "handler": "expenses.set_expense_accounts",
+      "requires": [
+        "expenses.decide"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/files": {
+      "handler": "expenses.upload_expense_files",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
+      ]
+    },
+    "DELETE /api/expenses/{claim_id}/files/{file_id}": {
+      "handler": "expenses.delete_expense_file",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
+    "GET /api/expenses/{claim_id}/files/{file_id}/content": {
+      "handler": "expenses.get_expense_file",
+      "requires_any": [
+        [
+          "expenses.decide",
+          "expenses.submit",
+          "finances.manage"
+        ]
+      ],
+      "features": [
+        "finance (lesen)"
+      ],
+      "serves_files": true
+    },
+    "POST /api/expenses/{claim_id}/pay": {
+      "handler": "expenses.pay_expense",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.read"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/payment-order": {
+      "handler": "expenses.order_expense",
+      "requires": [
+        "finances.manage"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.read"
+      ]
+    },
+    "POST /api/expenses/{claim_id}/submit": {
+      "handler": "expenses.submit_expense",
+      "requires": [
+        "expenses.submit"
+      ],
+      "features": [
+        "finance"
+      ],
+      "branches": [
+        "finances.manage",
+        "finances.read"
       ]
     },
     "GET /api/files": {
@@ -8295,6 +8507,14 @@
     "POST /api/public/event-rsvp/view": {
       "handler": "public_event_rsvp.view_rsvp",
       "note": "persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service)"
+    },
+    "POST /api/public/expense-link/submit": {
+      "handler": "public_expense_link.submit_expense_link",
+      "note": "persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service)"
+    },
+    "POST /api/public/expense-link/view": {
+      "handler": "public_expense_link.view_expense_link",
+      "note": "persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service)"
     },
     "GET /api/public/mail-logo/{key}.png": {
       "handler": "public_catalog.get_mail_logo",

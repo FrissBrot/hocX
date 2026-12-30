@@ -471,6 +471,79 @@ def finance_payables(db, principal: ToolContext, args: FinancePayablesInput) -> 
 _PAYABLE_KEYS = ("offen", "ueberfaellig", "diese_woche_faellig", "zur_freigabe")
 
 
+# --- Auslagen (1.20 K13) ----------------------------------------------------------------------------------------
+
+class FinanceExpensesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Optional auf ein Finanzbuch bzw. ein Projekt begrenzen (öffentliche Kennung)
+    book: uuid.UUID | None = None
+    project: uuid.UUID | None = None
+    # Nur die eigenen Auslagen der fragenden Person («Ist meine Auslage durch?»)
+    mine: bool = False
+
+
+_EXPENSE_KEYS = ("offen", "rueckfrage", "freigegeben_unbezahlt", "ausbezahlt", "zurueckgewiesen")
+
+
+def _expense_key(row) -> str | None:
+    if row.status == "submitted":
+        return "offen"
+    if row.status == "changes_requested":
+        return "rueckfrage"
+    if row.status == "approved":
+        return "ausbezahlt" if row.paid else "freigegeben_unbezahlt"
+    if row.status == "rejected":
+        return "zurueckgewiesen"
+    return None  # zurückgezogen zählt nicht
+
+
+@tool(
+    name="finance_expenses", group="finance", channels=("assistant",), title="hocX: Auslagen (Summen)",
+    area="finance", permission=P.FINANCES_READ, input_model=FinanceExpensesInput,
+    description=(
+        "Von hocX gerechnete Auslagen (Rückerstattungen eigener Ausgaben) je Stand: offen zur Freigabe, mit Rückfrage, "
+        "freigegeben und noch nicht ausbezahlt, ausbezahlt, zurückgewiesen (Anzahl und Summe), optional je Projekt oder nur "
+        "die eigenen. Keine Personen, Texte, Belege oder IBAN. Beträge als Platzhalter [Betrag n]."
+    ),
+    assistant_description=(
+        "Auslagen als Summen (hocX rechnet): wie viele Auslagen auf Freigabe warten, was freigegeben aber noch nicht "
+        "ausbezahlt ist, was ausbezahlt wurde - je Stand Anzahl + Summe, optional project=<Projekt-ID> («Wie viel Auslagen "
+        "hatte das Sommerlager?») oder mine=true («Ist meine Auslage durch?», «Wurde mir schon ausbezahlt?»). Einzelne "
+        "Auslagen oder wer sie eingereicht hat gibt es nicht. Entscheiden geht nur in hocX unter «Meine Aufgaben». Beträge "
+        "kommen als [Betrag n] (unverändert übernehmen), Anzahlen in zahlen."
+    ),
+)
+def finance_expenses(db, principal: ToolContext, args: FinanceExpensesInput) -> Output:
+    masker = principal.masker(db)
+    counts = dict.fromkeys(_EXPENSE_KEYS, 0)
+    sums: dict[str, int] = dict.fromkeys(_EXPENSE_KEYS, 0)
+    currency = "CHF"
+    project = args.project
+    if project is not None:
+        from app.services import project_service
+
+        if project_service.get_visible(db, principal.user, project) is None:
+            project = uuid.UUID(int=0)  # unbekannt oder nicht sichtbar: keine Treffer statt fremder Summen
+    for row in source.expense_claims(db, principal, book=args.book, project=project):
+        if args.mine and row.requested_by != principal.user.user_id:
+            continue
+        key = _expense_key(row)
+        if key is None:
+            continue
+        currency = row.currency
+        counts[key] += 1
+        sums[key] += int(row.total_rappen)
+    data = {
+        "stand": swiss_today().isoformat(),
+        "grundlage": "von hocX gerechnete eingereichte Auslagen" + (" der fragenden Person" if args.mine else "")
+                     + " (keine Personen, Texte, Belege oder IBAN)",
+        "zahlen": counts,
+        **{f"{key}_summe": _amount(masker, sums[key], currency) for key in _EXPENSE_KEYS},
+    }
+    return Output(data=data, area="finance")
+
+
 # --- Lieferantenrechnungen einzeln (1.19, «KI-Werkzeuge für 1.19-Neuheiten») ------------------------------------
 
 # Filter wie die Liste der App (``finance_supplier_invoices.list_supplier_invoices``) plus Fälligkeit

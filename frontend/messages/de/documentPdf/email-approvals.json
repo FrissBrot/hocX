@@ -1,0 +1,30 @@
+{
+  "email": {
+    "approvals": {
+      "kicker": "Freigaben",
+      "requestedTitle": "Zu entscheiden",
+      "requestedIntro": "Bei {tenant} wartet etwas auf deinen Entscheid.",
+      "requestedSubjectOne": "{tenant}: eine Anfrage zu entscheiden",
+      "requestedSubjectOther": "{tenant}: {count} Anfragen zu entscheiden",
+      "reminderSub": "Wartet seit über einer Woche",
+      "submittedOn": "eingereicht am {date}",
+      "openButton": "In hocX entscheiden",
+      "decidedTitle": "Deine Anfrage wurde bearbeitet",
+      "decidedIntro": "Bei {tenant} wurde über deine Anfrage entschieden. Die Begründung siehst du in hocX.",
+      "decidedSubjectOne": "{tenant}: deine Anfrage wurde bearbeitet",
+      "decidedSubjectOther": "{tenant}: {count} Anfragen wurden bearbeitet",
+      "mineButton": "Meine Anfragen ansehen",
+      "typeSupplierInvoice": "Lieferantenrechnung {number}",
+      "typeOther": "Anfrage",
+      "type": {
+        "expense_claim": "Auslage"
+      },
+      "status": {
+        "approved": "freigegeben",
+        "rejected": "zurückgewiesen",
+        "changes_requested": "Rückfrage",
+        "paid": "ausbezahlt"
+      }
+    }
+  }
+}

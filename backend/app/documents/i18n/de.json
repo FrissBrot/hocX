@@ -261,6 +261,8 @@
       "date": "Datum",
       "days_late": "Tage zu spät",
       "debit": "Soll",
+      "decided_at": "Entschieden am",
+      "decision_reason": "Begründung des Entscheids",
       "delete_comment": "Löschgrund",
       "deny_reason": "Grund",
       "description": "Beschreibung",
@@ -299,6 +301,7 @@
       "leadership": "Leitung",
       "left_at": "Austritt",
       "level": "Stufe",
+      "lines": "Positionen",
       "linked_at": "Verknüpft seit",
       "list": "Liste",
       "location": "Ort",
@@ -419,6 +422,7 @@
       "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "event_attendance": "Anwesenheit an Terminen",
       "events": "Termine",
+      "expense_claims": "Auslagen – eigene Einreichungen",
       "external_links": "Externe Quellen (MiData, jubla.db, cevi.db)",
       "files": "Hochgeladene Dateien",
       "finance_archive_imports": "Finanz-Archiv – eigene Importe",
@@ -673,6 +677,32 @@
         "inactive": "deaktiviert"
       },
       "subject": "Sicherheitsalarm: {action} – {actor}"
+    },
+    "approvals": {
+      "decidedIntro": "Bei {tenant} wurde über deine Anfrage entschieden. Die Begründung siehst du in hocX.",
+      "decidedSubjectOne": "{tenant}: deine Anfrage wurde bearbeitet",
+      "decidedSubjectOther": "{tenant}: {count} Anfragen wurden bearbeitet",
+      "decidedTitle": "Deine Anfrage wurde bearbeitet",
+      "kicker": "Freigaben",
+      "mineButton": "Meine Anfragen ansehen",
+      "openButton": "In hocX entscheiden",
+      "reminderSub": "Wartet seit über einer Woche",
+      "requestedIntro": "Bei {tenant} wartet etwas auf deinen Entscheid.",
+      "requestedSubjectOne": "{tenant}: eine Anfrage zu entscheiden",
+      "requestedSubjectOther": "{tenant}: {count} Anfragen zu entscheiden",
+      "requestedTitle": "Zu entscheiden",
+      "status": {
+        "approved": "freigegeben",
+        "changes_requested": "Rückfrage",
+        "paid": "ausbezahlt",
+        "rejected": "zurückgewiesen"
+      },
+      "submittedOn": "eingereicht am {date}",
+      "type": {
+        "expense_claim": "Auslage"
+      },
+      "typeOther": "Anfrage",
+      "typeSupplierInvoice": "Lieferantenrechnung {number}"
     },
     "arrivals": {
       "countOne": "1 neue",

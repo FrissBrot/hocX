@@ -65,7 +65,7 @@ const SUPPLIER_CODES = new Set([
   "not_payable", "not_cancellable", "in_payment_order", "four_eyes_self", "already_approved", "order_exported",
   "issue_not_open", "issue_in_order", "issue_not_approved", "issue_iban_missing", "issue_address_incomplete",
   "issue_contact_details_required", "book_mismatch", "already_reversed", "year_closed", "bank_payment", "order_fields_required",
-  "fiscal_year_closed", "finance_account_not_found",
+  "fiscal_year_closed", "finance_account_not_found", "expense_invoice",
   // 1.19 GP6b: Vorsteuer laut Beleg, Skonto, Abschreibung
   "vat_declared_invalid", "vat_declared_out_of_range", "discount_terms_incomplete", "discount_invalid", "discount_not_rest",
   "write_off_not_rest", "reason_required", "date_in_future", "date_before_invoice",

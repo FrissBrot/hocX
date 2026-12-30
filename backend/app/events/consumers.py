@@ -10,7 +10,8 @@ markiert die Zeile im selben Commit als erledigt. Regeln für Handler:
 * den aktuellen Stand neu laden und Rechte/Module erneut prüfen; Veraltetes still als erledigt behandeln.
 * ein Fehler (Exception) führt zu Rollback und Wiederholung mit wachsendem Abstand.
 
-Das Gerüst (FU1) hat noch keine Empfänger.
+Die Empfänger selbst stehen in ``app/events/handlers.py`` (beim ersten Gebrauch geladen, damit Fachmodule ohne
+Import-Zyklus registrieren können).
 """
 from __future__ import annotations
 
@@ -42,5 +43,30 @@ class Consumer:
 CONSUMERS: dict[str, Consumer] = {}
 
 
+_LOADED = False
+
+
+def ensure_loaded() -> None:
+    global _LOADED
+    if not _LOADED:
+        _LOADED = True
+        from app.events import handlers  # noqa: F401 - registriert die Empfänger
+
+
+
+def register(consumer: Consumer) -> Consumer:
+    existing = CONSUMERS.get(consumer.name)
+    if existing is not None and existing != consumer:
+        raise ValueError(f"Empfänger doppelt registriert: {consumer.name}")
+    CONSUMERS[consumer.name] = consumer
+    return consumer
+
+
 def consumers_for(event_type: str) -> list[Consumer]:
+    ensure_loaded()
     return [c for c in CONSUMERS.values() if event_type in c.event_types]
+
+
+def get(name: str) -> Consumer | None:
+    ensure_loaded()
+    return CONSUMERS.get(name)

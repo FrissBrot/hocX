@@ -2899,6 +2899,7 @@
       "not_cancellable": "Cancellation only for open invoices without payment.",
       "in_payment_order": "The invoice is in a payment order.",
       "four_eyes_self": "Four-eyes principle: another person must approve.",
+      "expense_invoice": "This invoice belongs to an approved expense and cannot be cancelled.",
       "already_approved": "The invoice is already approved.",
       "order_exported": "The payment order has already been downloaded.",
       "issue_not_open": "A selected invoice is no longer open.",

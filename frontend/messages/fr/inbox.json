@@ -48,7 +48,8 @@
     "background": "Terminé en arrière-plan",
     "connections": "Connexions",
     "security": "Sécurité",
-    "org": "Organisation"
+    "org": "Organisation",
+    "approvals": "Validations"
   },
   "badge": {
     "resolved": "Réglé",
@@ -298,6 +299,26 @@
       "title": "{count, plural, one {Nouveau dépôt pour « {title} »} other {Nouveaux dépôts pour « {title} »}}",
       "confidential": "Nouveaux dépôts (confidentiel)",
       "sub": "À voir sous « Dépôts »."
+    },
+    "approval_requested": {
+      "title": "{type, select, expense_claim {Nouveaux frais à décider} other {Nouvelle demande à décider}}",
+      "sub": "CHF {amount} · décider dans « Mes tâches »"
+    },
+    "approval_reminder": {
+      "title": "{type, select, expense_claim {Des frais attendent ta décision} other {Une demande attend ta décision}}",
+      "sub": "CHF {amount} · ouverte depuis plus d’une semaine"
+    },
+    "approval_supplier_invoice": {
+      "title": "Facture fournisseur {title} à valider",
+      "sub": "CHF {amount} · validation à quatre yeux"
+    },
+    "approval_decided": {
+      "title": "{status, select, approved {Tes frais ont été validés} rejected {Tes frais ont été refusés} changes_requested {Question sur tes frais} other {Ta demande a été traitée}}",
+      "sub": "CHF {amount} · détails dans « Mes demandes »"
+    },
+    "expense_paid": {
+      "title": "Tes frais ont été remboursés",
+      "sub": "CHF {amount} · détails dans « Mes demandes »"
     }
   }
 }

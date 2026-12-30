@@ -39,6 +39,7 @@ from app.models.entities import (
     StoredFile,
     SubmissionUploadFile,
 )
+from app.models.expense_entities import ExpenseClaimFile
 from app.models.video_entities import VideoAsset
 from app.services import document_service
 
@@ -55,6 +56,8 @@ _REFERENCES = (
     VideoAsset.preview_stored_file_id,
     # Beleg einer Buchung (1.16, 1190)
     FinanceReceipt.stored_file_id,
+    # Beleg einer Auslage (1.20 K13, 3020); nach der Freigabe zusätzlich Beleg der Lieferantenrechnung
+    ExpenseClaimFile.stored_file_id,
 )
 
 

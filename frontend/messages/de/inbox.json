@@ -48,7 +48,8 @@
     "background": "Fertig im Hintergrund",
     "connections": "Verbindungen",
     "security": "Sicherheit",
-    "org": "Organisation"
+    "org": "Organisation",
+    "approvals": "Freigaben"
   },
   "badge": {
     "resolved": "Erledigt",
@@ -298,6 +299,26 @@
       "title": "{count, plural, one {Neue Abgabe zu «{title}»} other {Neue Abgaben zu «{title}»}}",
       "confidential": "Neue Abgaben (vertraulich)",
       "sub": "Ansehen unter «Abgaben»."
+    },
+    "approval_requested": {
+      "title": "{type, select, expense_claim {Neue Auslage zu entscheiden} other {Neue Anfrage zu entscheiden}}",
+      "sub": "CHF {amount} · in «Meine Aufgaben» entscheiden"
+    },
+    "approval_reminder": {
+      "title": "{type, select, expense_claim {Auslage wartet auf deinen Entscheid} other {Anfrage wartet auf deinen Entscheid}}",
+      "sub": "CHF {amount} · seit über einer Woche offen"
+    },
+    "approval_supplier_invoice": {
+      "title": "Lieferantenrechnung {title} zur Freigabe",
+      "sub": "CHF {amount} · Vier-Augen-Freigabe"
+    },
+    "approval_decided": {
+      "title": "{status, select, approved {Deine Auslage wurde freigegeben} rejected {Deine Auslage wurde zurückgewiesen} changes_requested {Rückfrage zu deiner Auslage} other {Deine Anfrage wurde bearbeitet}}",
+      "sub": "CHF {amount} · Details in «Meine Anfragen»"
+    },
+    "expense_paid": {
+      "title": "Deine Auslage wurde ausbezahlt",
+      "sub": "CHF {amount} · Details in «Meine Anfragen»"
     }
   }
 }

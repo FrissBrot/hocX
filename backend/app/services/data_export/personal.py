@@ -396,6 +396,18 @@ def collect(
          WHERE b.tenant_id = :tenant_id AND b.imported_by = :pid ORDER BY b.imported_at, b.id
     """, params)]
 
+    # Auslagen (1.20 K13): eigene Auslagen mit Positionen und Entscheid (ohne Belege und ohne Personen Dritter)
+    data["expense_claims"] = [dict(row) for row in _rows(db, """
+        SELECT c.created_at, c.title, c.status, c.total_rappen / 100.0 AS total, c.payee_iban AS iban,
+               (SELECT string_agg(to_char(l.spent_on, 'DD.MM.YYYY') || ' ' || l.description || ' ' || to_char(l.amount_rappen / 100.0, 'FM999999990.00'), '; '
+                                  ORDER BY l.position)
+                  FROM expense_claim_line l WHERE l.claim_id = c.id AND l.tenant_id = c.tenant_id) AS lines,
+               r.reason AS decision_reason, c.decided_at
+          FROM expense_claim c
+          LEFT JOIN approval_request r ON r.subject_id = c.id AND r.tenant_id = c.tenant_id AND r.kind = 'expense_claim'
+         WHERE c.tenant_id = :tenant_id AND c.requested_by = :pid ORDER BY c.created_at, c.id
+    """, params)]
+
     from app.services.data_export.tenant import place_change_rows
 
     data["place_changes"] = [
@@ -832,6 +844,8 @@ _SECTIONS: dict[str, list[str]] = {
     "assistant_history": ["at", "conversation", "question", "answer_kind", "answer", "confidential"],
     # Finanz-Archiv (1.19 B0): selbst ausgelöste Importe alter Buchhaltungen (ohne Inhalt der Zeilen)
     "finance_archive_imports": ["created_at", "book", "year", "name", "total"],
+    # Auslagen (1.20 K13): eigene Auslagen mit Positionen und Entscheid
+    "expense_claims": ["created_at", "title", "status", "total", "iban", "lines", "decision_reason", "decided_at"],
     "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides",
                        "roles", "applied_values", "open_decisions"],
 }

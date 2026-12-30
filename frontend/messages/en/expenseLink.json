@@ -1,0 +1,42 @@
+{
+  "title": "Submit expense",
+  "loading": "Loading …",
+  "invalid": "This link is no longer valid. Please ask the treasurer for a new link.",
+  "failed": "That did not work. Please try again later.",
+  "hello": "Submit your own expenses with a receipt for reimbursement here.",
+  "helloName": "Hello {name} – submit your own expenses with a receipt for reimbursement here.",
+  "titleLabel": "Purpose",
+  "lineLegend": "Item {position}",
+  "dateLabel": "Date",
+  "descriptionLabel": "What",
+  "amountLabel": "Amount CHF",
+  "addReceipt": "Add receipt",
+  "removeLine": "Remove item",
+  "addLine": "Add item",
+  "total": "Total {amount}",
+  "ibanLabel": "IBAN for the reimbursement",
+  "ibanHelp": "Leave empty if you are paid in cash.",
+  "privacy": "The treasurer sees your details and receipts. Only another person can approve; the treasurer will tell you the decision.",
+  "submit": "Submit",
+  "submitted": "Expense submitted.",
+  "mineTitle": "Your expenses",
+  "status": {
+    "submitted": "open",
+    "changes_requested": "question",
+    "approved": "approved",
+    "rejected": "rejected",
+    "withdrawn": "withdrawn",
+    "paid": "paid out"
+  },
+  "errors": {
+    "receipt_missing": "Every item needs a receipt.",
+    "receipt_rejected": "A receipt was not accepted (PDF or image only).",
+    "receipt_duplicate": "This receipt has already been submitted.",
+    "line_dates_span_years": "All items must be in the same fiscal year.",
+    "iban_invalid": "The IBAN is invalid.",
+    "line_date_future": "The date is in the future.",
+    "payload_invalid": "Please check your details.",
+    "link_invalid": "This link is no longer valid.",
+    "generic": "That did not work."
+  }
+}

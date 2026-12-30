@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1418 (Plattform-Admin: 271)
-- Mandanten-Routen mit Rechteprüfung: 993
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
+- Routen gesamt: 1441 (Plattform-Admin: 271)
+- Mandanten-Routen mit Rechteprüfung: 1011
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 148
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
-- Routen, die Dateiinhalt ausliefern: 56
+- Routen, die Dateiinhalt ausliefern: 57
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -60,6 +60,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/events/import-template` | events.download_event_import_template | meetings.edit |
+| `GET /api/expenses/{claim_id}/files/{file_id}/content` | expenses.get_expense_file | expenses.decide oder expenses.submit oder finances.manage · Feature finance (lesen) |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `POST /api/finance/events/{event_id}/receipts-export` | finance_receipts.export_event_receipts | finances.read |
 | `POST /api/finance/export/banana` | finance_reports.export_banana | finances.read · Feature accounting (lesen) |
@@ -110,6 +111,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/admin/auth/mfa/passkey/start` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `POST /api/admin/auth/mfa/passkey/verify` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `GET /api/admin/auth/session` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
+| `GET /api/approvals/mine` | eigene Anfragen mit Entscheid (nur anfragende Person im eigenen Mandanten, 1.20 K12) |
+| `GET /api/approvals/{approval_id}` | Anfrage-Detail: nur anfragende Person oder wer sie nach dem Recht ihrer Art entscheiden darf, sonst 404 wie fremd (1.20 K12) |
+| `POST /api/approvals/{approval_id}/withdraw` | eigene Anfrage zurückziehen: nur die anfragende Person, sonst 404 wie fremd (1.20 K12) |
 | `DELETE /api/assistant/history` | ganzen eigenen Verlauf löschen (nur eigene Person und Mandant; 1630) |
 | `DELETE /api/assistant/history/{conversation_id}` | eigene Unterhaltung im Verlauf löschen (nur eigene Person und Mandant, fremde 404; 1630) |
 | `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
@@ -176,6 +180,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `POST /api/public/event-rsvp/answer` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
 | `POST /api/public/event-rsvp/view` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
+| `POST /api/public/expense-link/submit` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
+| `POST /api/public/expense-link/view` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
 | `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -267,6 +273,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/agenda-items/{item_id}` | meetings.edit |
 | `PATCH /api/agenda-items/{item_id}` | meetings.edit |
 | `POST /api/agenda-items/{item_id}/postpone` | meetings.edit |
+| `GET /api/approvals/mine` | eigene Anfragen mit Entscheid (nur anfragende Person im eigenen Mandanten, 1.20 K12) |
+| `GET /api/approvals/to-decide` | <*svc.decide_permissions()> oder finances.manage oder time.approve |
+| `GET /api/approvals/{approval_id}` | Anfrage-Detail: nur anfragende Person oder wer sie nach dem Recht ihrer Art entscheiden darf, sonst 404 wie fremd (1.20 K12) |
+| `POST /api/approvals/{approval_id}/decide` | <spec.decide_permission> |
+| `POST /api/approvals/{approval_id}/request-changes` | <svc.kind_of(request).decide_permission> |
+| `POST /api/approvals/{approval_id}/withdraw` | eigene Anfrage zurückziehen: nur die anfragende Person, sonst 404 wie fremd (1.20 K12) |
 | `POST /api/assistant/ask` | assistant.use |
 | `POST /api/assistant/ask/stream` | assistant.use |
 | `POST /api/assistant/feedback` | assistant.use |
@@ -529,6 +541,21 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/events/{event_id}/todo-takeover` | meetings.edit, meetings.read |
 | `GET /api/events/{event_id}/todo-takeover/candidates` | meetings.edit, meetings.read |
 | `GET /api/events/{event_id}/todo-takeover/proposal` | meetings.edit, meetings.read |
+| `POST /api/expenses` | expenses.submit · Feature finance |
+| `GET /api/expenses/links` | expenses.decide · Feature finance |
+| `POST /api/expenses/links` | expenses.decide · Feature finance |
+| `DELETE /api/expenses/links/{link_id}` | expenses.decide · Feature finance |
+| `GET /api/expenses/mine` | expenses.submit · Feature finance |
+| `DELETE /api/expenses/{claim_id}` | expenses.submit · Feature finance |
+| `GET /api/expenses/{claim_id}` | expenses.decide oder expenses.submit oder finances.manage · Feature finance (lesen) |
+| `PUT /api/expenses/{claim_id}` | expenses.submit · Feature finance |
+| `PUT /api/expenses/{claim_id}/accounts` | expenses.decide · Feature finance |
+| `POST /api/expenses/{claim_id}/files` | expenses.submit · Feature finance |
+| `DELETE /api/expenses/{claim_id}/files/{file_id}` | expenses.submit · Feature finance |
+| `GET /api/expenses/{claim_id}/files/{file_id}/content` | expenses.decide oder expenses.submit oder finances.manage · Feature finance (lesen) |
+| `POST /api/expenses/{claim_id}/pay` | finances.manage · Feature finance |
+| `POST /api/expenses/{claim_id}/payment-order` | finances.manage · Feature finance |
+| `POST /api/expenses/{claim_id}/submit` | expenses.submit · Feature finance |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
 | `GET /api/files/album-pending-releases` | photos.read |
 | `GET /api/files/album-share-requests` | photos.read |
@@ -1086,6 +1113,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
 | `POST /api/public/event-rsvp/answer` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
 | `POST /api/public/event-rsvp/view` | persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service) |
+| `POST /api/public/expense-link/submit` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
+| `POST /api/public/expense-link/view` | persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service) |
 | `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |

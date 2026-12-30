@@ -52,6 +52,8 @@ ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats",
                    "finance_partners",
                    # 1.19 B0: Finanz-Archiv (nur Assistent)
                    "finance_archive",
+                   # 1.20 K13: Auslagen als Summen (nur Assistent)
+                   "finance_expenses",
                    # 1.19: Personen und Zugriffe (nur Assistent, Lesenachweise)
                    "person_get", "person_access", "access_who",
                    # 1.19 (P9): Projekte (nur Assistent)

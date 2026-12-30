@@ -64,6 +64,145 @@
    }
   },
   {
+   "id": "approvals.section",
+   "kind": "action",
+   "route": "/my-tasks",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Freigaben",
+    "en": "Approvals",
+    "fr": "Validations",
+    "it": "Approvazioni"
+   },
+   "hint": {
+    "de": "Anfragen, die auf deinen Entscheid warten (z. B. Auslagen), und der Stand deiner eigenen Anfragen.",
+    "en": "Requests waiting for your decision (e.g. expenses) and the status of your own requests.",
+    "fr": "Demandes qui attendent ta décision (p. ex. frais) et l'état de tes propres demandes.",
+    "it": "Richieste in attesa della tua decisione (ad es. spese) e lo stato delle tue richieste."
+   },
+   "keywords": {
+    "de": "freigaben zu entscheiden freigeben vier augen anfragen genehmigen",
+    "en": "approvals decide approve four eyes requests",
+    "fr": "validations décider valider quatre yeux demandes",
+    "it": "approvazioni decidere approvare quattro occhi richieste"
+   },
+   "docs": {
+    "page": "benutzer/freigaben/",
+    "anchor": null,
+    "title": "Freigaben"
+   }
+  },
+  {
+   "id": "expenses.new",
+   "kind": "action",
+   "route": "/my-tasks",
+   "permission": "expenses.submit",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Auslagen einreichen",
+    "en": "Submit expenses",
+    "fr": "Déposer des frais",
+    "it": "Inoltrare spese"
+   },
+   "title": {
+    "de": "Auslage einreichen",
+    "en": "Submit expense",
+    "fr": "Déposer des frais",
+    "it": "Inoltra spesa"
+   },
+   "hint": {
+    "de": "Eigene Ausgaben mit Beleg zur Rückerstattung einreichen; die Kasse gibt frei und zahlt aus.",
+    "en": "Submit your own expenses with a receipt for reimbursement; the treasurer approves and pays out.",
+    "fr": "Déposer ses propres frais avec justificatif ; la caisse valide et rembourse.",
+    "it": "Inoltrare le proprie spese con giustificativo; la cassa approva e rimborsa."
+   },
+   "keywords": {
+    "de": "auslage auslagen spesen rückerstattung quittung beleg einreichen",
+    "en": "expense expenses reimbursement receipt submit",
+    "fr": "frais remboursement justificatif quittance déposer",
+    "it": "spesa spese rimborso giustificativo scontrino inoltrare"
+   },
+   "docs": {
+    "page": "benutzer/freigaben/",
+    "anchor": "auslagen",
+    "title": "Freigaben"
+   }
+  },
+  {
+   "id": "expenses.payout",
+   "kind": "action",
+   "route": "/my-tasks",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Auszahlen",
+    "en": "Pay out",
+    "fr": "Rembourser",
+    "it": "Rimborsa"
+   },
+   "hint": {
+    "de": "Freigegebene Auslage bar bzw. von Hand ausbezahlt buchen oder in einen Zahlungsauftrag übernehmen.",
+    "en": "Book an approved expense as paid out (cash or manual) or add it to a payment order.",
+    "fr": "Comptabiliser des frais validés comme remboursés ou les reprendre dans un ordre de paiement.",
+    "it": "Registrare una spesa approvata come rimborsata o riprenderla in un ordine di pagamento."
+   },
+   "keywords": {
+    "de": "auslage auszahlen bar zahlungsauftrag rückerstatten",
+    "en": "expense pay out cash payment order",
+    "fr": "frais rembourser espèces ordre de paiement",
+    "it": "spesa rimborsare contanti ordine di pagamento"
+   },
+   "docs": {
+    "page": "benutzer/freigaben/",
+    "anchor": "auszahlen",
+    "title": "Freigaben"
+   }
+  },
+  {
+   "id": "expenses.links",
+   "kind": "action",
+   "route": "/my-tasks",
+   "permission": "expenses.decide",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Auslagen freigeben",
+    "en": "Approve expenses",
+    "fr": "Valider des frais",
+    "it": "Approvare spese"
+   },
+   "title": {
+    "de": "Auslagen-Links",
+    "en": "Expense links",
+    "fr": "Liens de frais",
+    "it": "Link per le spese"
+   },
+   "hint": {
+    "de": "Persönlichen Link ausstellen, mit dem eine Person ohne Login eigene Auslagen einreicht.",
+    "en": "Issue a personal link with which a person submits their own expenses without logging in.",
+    "fr": "Créer un lien personnel avec lequel une personne dépose ses frais sans connexion.",
+    "it": "Creare un link personale con cui una persona inoltra le proprie spese senza accesso."
+   },
+   "keywords": {
+    "de": "auslagen link ohne login quittung leiter",
+    "en": "expense link without login receipt",
+    "fr": "lien frais sans connexion justificatif",
+    "it": "link spese senza accesso giustificativo"
+   },
+   "docs": {
+    "page": "benutzer/freigaben/",
+    "anchor": "auslagen-link",
+    "title": "Freigaben"
+   }
+  },
+  {
    "id": "protocols",
    "kind": "page",
    "route": "/protocols",

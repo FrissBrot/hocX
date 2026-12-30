@@ -239,7 +239,8 @@
       "payer_links": "Assegnazioni del pagatore",
       "time_entries": "Registrazioni del tempo",
       "supplier_invoices": "Fatture fornitori",
-      "finance_archive_imports": "Archivio finanziario – propri import"
+      "finance_archive_imports": "Archivio finanziario – propri import",
+      "expense_claims": "Spese – proprie richieste"
     },
     "col": {
       "first_name": "Nome",
@@ -402,7 +403,10 @@
       "raw_value": "Valore grezzo",
       "balance": "Saldo",
       "receipt_number": "N. giustificativo",
-      "warnings": "Anomalie"
+      "warnings": "Anomalie",
+      "lines": "Posizioni",
+      "decision_reason": "Motivazione della decisione",
+      "decided_at": "Deciso il"
     },
     "file": {
       "workbook": "Rapporto dati",

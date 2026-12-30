@@ -2899,6 +2899,7 @@
       "not_cancellable": "Storno nur für offene Rechnungen ohne Zahlung.",
       "in_payment_order": "Die Rechnung steht in einem Zahlungsauftrag.",
       "four_eyes_self": "Vier-Augen-Prinzip: Eine andere Person muss freigeben.",
+      "expense_invoice": "Diese Rechnung gehört zu einer freigegebenen Auslage und lässt sich nicht stornieren.",
       "already_approved": "Die Rechnung ist schon freigegeben.",
       "order_exported": "Der Zahlungsauftrag ist schon heruntergeladen.",
       "issue_not_open": "Eine gewählte Rechnung ist nicht mehr offen.",

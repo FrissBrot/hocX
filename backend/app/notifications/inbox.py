@@ -52,7 +52,7 @@ OPEN_TODO_STATUS = ("open", "in_progress")
 # Subjekttypen, die ``POST /api/inbox/seen`` annimmt (Detailansichten im Frontend)
 SEEN_SUBJECT_TYPES = frozenset({
     "todo", "fine", "submission_assignment", "export", "import_job", "integration", "account", "claude_connection",
-    "dpa", "charge", "storage", "notice", "hitobito_events", "circle", "package_request",
+    "dpa", "charge", "storage", "notice", "hitobito_events", "circle", "package_request", "approval", "supplier_invoice",
 })
 
 
@@ -357,6 +357,37 @@ for _kind in KINDS:
 _RESOLVERS["security.incident_notice"] = _notice_subject
 
 
+def _approval_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Anfrage mit Entscheid (1.20 K12): nur Art, Betrag und Status - nie der Freitext des Antrags."""
+    from app.models import ApprovalRequest
+
+    request = db.get(ApprovalRequest, subject_id) if subject_id else None
+    if request is None or request.tenant_id != tenant_id:
+        return None
+    params: dict[str, Any] = {"type": request.kind, "status": str(payload.get("status") or request.status)}
+    if request.amount_rappen is not None:
+        params["amount_rp"] = int(request.amount_rappen)
+    return Subject("approval", str(request.public_id), "", params)
+
+
+def _supplier_invoice_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    from app.models.supplier_invoice_entities import SupplierInvoice
+
+    invoice = db.get(SupplierInvoice, subject_id) if subject_id else None
+    if invoice is None or invoice.tenant_id != tenant_id:
+        return None
+    return Subject("supplier_invoice", str(invoice.public_id), _short(invoice.number), {"amount_rp": int(invoice.total_rappen or 0)})
+
+
+_RESOLVERS.update({
+    "approval.requested": _approval_subject,
+    "approval.reminder": _approval_subject,
+    "approval.decided": _approval_subject,
+    "approval.supplier_invoice": _supplier_invoice_subject,
+    "expense.paid": _approval_subject,
+})
+
+
 def resolve(db: Session, kind: str, tenant_id: int, subject_id: int | None, payload: dict | None) -> Subject | None:
     return _RESOLVERS.get(kind, _notice_subject)(db, tenant_id, subject_id, payload or {})
 
@@ -582,9 +613,10 @@ def presented(db: Session, items: list[InboxItem]) -> dict[int, tuple[str, dict]
     """Titel und Parameter je Eintrag für die Antwort: Stufe des Objekts beim Lesen geprüft
     (K7, ``classification.mask_for_read``) - eine ältere Kopie mit Inhalt geht nie hinaus. Ohne
     Schreiben (GET)."""
+    from app.notifications import approvals
     from app.services import notification_classification as classification
 
-    return classification.mask_for_read(db, items)
+    return approvals.mask_for_reader(db, items, classification.mask_for_read(db, items))
 
 
 def get_item(db: Session, user, public_id: uuid.UUID) -> InboxItem | None:
@@ -637,6 +669,12 @@ _STILL_CURRENT = {
     "hitobito_events": """EXISTS (SELECT 1 FROM hitobito_event_link l WHERE l.connection_id::text = i.subject_ref AND l.tenant_id = i.tenant_id
                                  AND l.state = 'pending')""",
     "charge": """EXISTS (SELECT 1 FROM tenant_charge c WHERE c.id::text = i.subject_ref AND c.tenant_id = i.tenant_id AND c.status = 'open')""",
+    # Anfragen mit Entscheid (1.20 K12): «zu entscheiden» nur, solange offen; Entscheid-Meldungen bleiben
+    "approval": """(i.kind NOT IN ('approval.requested', 'approval.reminder')
+                    OR EXISTS (SELECT 1 FROM approval_request r WHERE r.public_id::text = i.subject_ref AND r.tenant_id = i.tenant_id
+                               AND r.status = 'open'))""",
+    "supplier_invoice": """EXISTS (SELECT 1 FROM supplier_invoice s WHERE s.public_id::text = i.subject_ref AND s.tenant_id = i.tenant_id
+                                  AND s.status IN ('open', 'partially_paid') AND s.approved_at IS NULL)""",
 }
 
 

@@ -50,6 +50,102 @@
       }
     },
     {
+      "id": "approvals.section",
+      "kind": "action",
+      "route": "/my-tasks",
+      "title_key": "approvals.title",
+      "permission": null,
+      "feature": null,
+      "docs": {
+        "page": "benutzer/freigaben/",
+        "anchor": null
+      },
+      "hint": {
+        "de": "Anfragen, die auf deinen Entscheid warten (z. B. Auslagen), und der Stand deiner eigenen Anfragen.",
+        "en": "Requests waiting for your decision (e.g. expenses) and the status of your own requests.",
+        "fr": "Demandes qui attendent ta décision (p. ex. frais) et l'état de tes propres demandes.",
+        "it": "Richieste in attesa della tua decisione (ad es. spese) e lo stato delle tue richieste."
+      },
+      "keywords": {
+        "de": "freigaben zu entscheiden freigeben vier augen anfragen genehmigen",
+        "en": "approvals decide approve four eyes requests",
+        "fr": "validations décider valider quatre yeux demandes",
+        "it": "approvazioni decidere approvare quattro occhi richieste"
+      }
+    },
+    {
+      "id": "expenses.new",
+      "kind": "action",
+      "route": "/my-tasks",
+      "title_key": "approvals.newExpense",
+      "permission": "expenses.submit",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/freigaben/",
+        "anchor": "auslagen"
+      },
+      "hint": {
+        "de": "Eigene Ausgaben mit Beleg zur Rückerstattung einreichen; die Kasse gibt frei und zahlt aus.",
+        "en": "Submit your own expenses with a receipt for reimbursement; the treasurer approves and pays out.",
+        "fr": "Déposer ses propres frais avec justificatif ; la caisse valide et rembourse.",
+        "it": "Inoltrare le proprie spese con giustificativo; la cassa approva e rimborsa."
+      },
+      "keywords": {
+        "de": "auslage auslagen spesen rückerstattung quittung beleg einreichen",
+        "en": "expense expenses reimbursement receipt submit",
+        "fr": "frais remboursement justificatif quittance déposer",
+        "it": "spesa spese rimborso giustificativo scontrino inoltrare"
+      }
+    },
+    {
+      "id": "expenses.payout",
+      "kind": "action",
+      "route": "/my-tasks",
+      "title_key": "expenses.payoutAction",
+      "permission": "finances.manage",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/freigaben/",
+        "anchor": "auszahlen"
+      },
+      "hint": {
+        "de": "Freigegebene Auslage bar bzw. von Hand ausbezahlt buchen oder in einen Zahlungsauftrag übernehmen.",
+        "en": "Book an approved expense as paid out (cash or manual) or add it to a payment order.",
+        "fr": "Comptabiliser des frais validés comme remboursés ou les reprendre dans un ordre de paiement.",
+        "it": "Registrare una spesa approvata come rimborsata o riprenderla in un ordine di pagamento."
+      },
+      "keywords": {
+        "de": "auslage auszahlen bar zahlungsauftrag rückerstatten",
+        "en": "expense pay out cash payment order",
+        "fr": "frais rembourser espèces ordre de paiement",
+        "it": "spesa rimborsare contanti ordine di pagamento"
+      }
+    },
+    {
+      "id": "expenses.links",
+      "kind": "action",
+      "route": "/my-tasks",
+      "title_key": "approvals.viewLinks",
+      "permission": "expenses.decide",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/freigaben/",
+        "anchor": "auslagen-link"
+      },
+      "hint": {
+        "de": "Persönlichen Link ausstellen, mit dem eine Person ohne Login eigene Auslagen einreicht.",
+        "en": "Issue a personal link with which a person submits their own expenses without logging in.",
+        "fr": "Créer un lien personnel avec lequel une personne dépose ses frais sans connexion.",
+        "it": "Creare un link personale con cui una persona inoltra le proprie spese senza accesso."
+      },
+      "keywords": {
+        "de": "auslagen link ohne login quittung leiter",
+        "en": "expense link without login receipt",
+        "fr": "lien frais sans connexion justificatif",
+        "it": "link spese senza accesso giustificativo"
+      }
+    },
+    {
       "id": "protocols",
       "kind": "page",
       "route": "/protocols",

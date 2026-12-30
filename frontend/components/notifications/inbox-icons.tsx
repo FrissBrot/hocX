@@ -24,6 +24,7 @@ export type InboxIconName = keyof typeof PATHS;
 
 const GROUP_ICON: Record<InboxGroup, InboxIconName> = {
   todos: "task",
+  approvals: "check",
   fines: "fine",
   submissions: "upload",
   background: "done",

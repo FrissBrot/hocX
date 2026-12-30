@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Auslagen.** Wer für die Organisation etwas mit eigenem Geld bezahlt hat, reicht in **Meine Aufgaben** mit **Auslage einreichen** die Ausgaben mit Beleg je Position ein (Recht «Auslagen einreichen», alle Standardrollen). Die Kasse (Recht «Auslagen freigeben») wählt je Position das Aufwandkonto und gibt frei, weist mit Begründung zurück oder stellt eine Rückfrage – nie die einreichende Person selbst, Freigeben mit zweitem Faktor. Freigegebene Auslagen bucht hocX als Lieferantenrechnung an die Person (doppelte Buchhaltung bzw. offener Posten im Kassenbuch) und zahlt sie bar/von Hand oder über einen Zahlungsauftrag aus. Die Person wird über Entscheid und Auszahlung benachrichtigt; der KI-Assistent beantwortet Fragen zu Anzahl und Summe der Auslagen (ohne Personen, Belege oder IBAN).

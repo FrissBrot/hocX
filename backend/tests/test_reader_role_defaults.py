@@ -26,6 +26,11 @@ PARTNER_KEYS = {"partners.read", "partners.manage", "projects.read", "projects.m
 LATER_2030 = {"kassier": {"participants.read", "participants.contact_details", "projects.read", "billing.manage"}, "reader": {"projects.read"},
               "president": {"billing.manage"}}  # 2030_kassier_reader_rights, 2390_project_billing (billing.manage)
 
+# 3100_expense_claim (1.20 K13): Auslagen einreichen für alle Standardrollen, freigeben für die Kasse
+for _role, _keys in {"president": {"expenses.submit"}, "writer": {"expenses.submit"}, "kassier": {"expenses.submit", "expenses.decide"},
+                     "reader": {"expenses.submit"}}.items():
+    LATER_2030[_role] = LATER_2030.get(_role, set()) | _keys
+
 
 def _migration():
     spec = importlib.util.spec_from_file_location("migration_0330", BACKEND_ROOT / "alembic/versions/0330_reader_role_defaults.py")
@@ -37,7 +42,8 @@ def _migration():
 def test_reader_of_new_tenants_reads_neither_ledger_nor_submissions():
     reader = {key.value for key in SYSTEM_ROLE_PERMISSIONS["reader"]}
     # projects.read kam mit 2030_kassier_reader_rights dazu (Entscheid 22.12.2026)
-    assert reader == {"meetings.read", "todos.complete_own", "projects.read"} | LATER_FOR_ALL
+    # expenses.submit kam mit 3100_expense_claim dazu (Entscheid E11 a, 28.12.2026): eigene Auslagen, liest keine Finanzen
+    assert reader == {"meetings.read", "todos.complete_own", "projects.read", "expenses.submit"} | LATER_FOR_ALL
     assert not reader & NO_LONGER_FOR_READERS
     # auch nicht über Implikationen
     assert not {key.value for key in expand(SYSTEM_ROLE_PERMISSIONS["reader"])} & NO_LONGER_FOR_READERS

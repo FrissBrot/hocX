@@ -147,6 +147,7 @@ export const AREA_NAMESPACES = {
   statistics: ["documentStudio", "statistics"],
   // Öffentliche Seite «An- oder abmelden» (app/termin, 1.19 D1): persönlicher Link ohne Login
   eventRsvp: ["eventRsvp"],
+  expenseLink: ["expenseLink"],
   submissionAccess: ["submissionAccess"],
   submissionAssignments: ["files", "sharedLinks", "submissionAssignments"],
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
@@ -155,7 +156,7 @@ export const AREA_NAMESPACES = {
   // todoTakeover: «Übernommen aus …» im Pendenz-Popup (1.20)
   todos: ["connections", "documentStudio", "finances", "protocols", "todoTakeover", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
-  myTasks: ["connections", "documentStudio", "finances", "protocols", "todoTakeover", "todos", "todosCollective", "todosOwn", "todosCreate"],
+  myTasks: ["approvals", "connections", "expenses", "documentStudio", "finances", "protocols", "todoTakeover", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Rechnungen» (F4, 1.18): Rechnungs-Texte liegen im Finanz-Namespace.
   myInvoices: ["finances"],
   // Zeiterfassung (1.19 P7, app/time): «Meine Zeit», Freigaben, Auswertung. Der Reiter «Zeit» der Projektakte

@@ -362,5 +362,7 @@ def test_connector_has_no_finance_access(db):
                      "supplier_invoice", "supplier_invoice_line", "supplier_invoice_payment", "invoice", "invoice_payment",
                      "ledger_line", "ledger_entry", "finance_book", "fiscal_year", "dues_run",
                      "bank_statement_line", "bank_statement_import",
-                     "v_assistant_finance_archive", "finance_archive_batch", "finance_archive_entry"):
+                     "v_assistant_finance_archive", "finance_archive_batch", "finance_archive_entry",
+                     "v_assistant_expense_claim", "expense_claim", "expense_claim_line", "expense_claim_file",
+                     "approval_request", "approval_request_entry", "domain_event", "domain_event_delivery"):
             _denied(db, f"SELECT count(*) FROM public.{name}")  # noqa: S608 - fester Name

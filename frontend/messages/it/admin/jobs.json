@@ -481,6 +481,10 @@
         "title": "Elaborazione degli eventi",
         "description": "Ogni 30 secondi: elabora gli eventi lasciati dalle modifiche (ad es. per le notifiche), con nuovi tentativi in caso di errore. Elimina gli eventi elaborati dopo 90 giorni."
       },
+      "approval_reminders": {
+        "title": "Promemoria delle approvazioni",
+        "description": "Ogni ora, di giorno: ricorda a chi decide le richieste (ad es. spese) in attesa da 7 giorni, poi ogni settimana. Le richieste non scadono mai da sole."
+      },
       "log_offsite_export": {
         "title": "Copiare i sigilli all’esterno",
         "description": "Copia i nuovi sigilli della catena di hash, firmati, nella destinazione esterna definita in .env e confronta ogni giorno la copia con la banca dati. Senza destinazione non ha effetto."

@@ -228,6 +228,8 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     rewrittenPathname === "/abgabe/verwalten" ||
     // Persönlicher Termin-Link «An- oder abmelden» (1.19 D1, Token im Fragment, backend public_event_rsvp.py)
     rewrittenPathname === "/termin" ||
+    // Persönlicher Auslagen-Link (1.20 K13 FU5, Token im Fragment, backend public_expense_link.py)
+    rewrittenPathname === "/auslage" ||
     // Zustimmung «Claude verbinden»: Anfrage-ID im Fragment; ohne Sitzung merkt sich die Seite die
     // ID und schickt selbst auf /login (Redirect hier verlöre den Rücksprung). Zeigt ohne Sitzung nichts.
     rewrittenPathname === "/claude-connect" ||

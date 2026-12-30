@@ -31,4 +31,18 @@ class EventType:
 
 
 # name -> EventType. Neue Einträge nur zusammen mit ihrem Fachpaket (Ereignis + Test im selben Change).
-EVENT_TYPES: dict[str, EventType] = {}
+# Entscheid E1 a (28.12.2026): nur die gebrauchten Ereignisse - Anfragen, Auslagen, Lieferantenrechnung zur Freigabe.
+_APPROVAL_KEYS = frozenset({"kind", "status"})
+EVENT_TYPES: dict[str, EventType] = {
+    spec.name: spec for spec in (
+        # Anfrage mit Entscheid (FU2): neu bzw. neue Fassung, entschieden (inkl. Rückfrage), zurückgezogen
+        EventType("approval_request.opened", "approval_request", _APPROVAL_KEYS),
+        EventType("approval_request.decided", "approval_request", _APPROVAL_KEYS),
+        EventType("approval_request.withdrawn", "approval_request", _APPROVAL_KEYS),
+        # Lieferantenrechnung mit Vier-Augen erfasst bzw. freigegeben (E5 a: anzeigen und benachrichtigen)
+        EventType("supplier_invoice.approval_requested", "supplier_invoice"),
+        EventType("supplier_invoice.approved", "supplier_invoice"),
+        # Auslage ausbezahlt (FU4): die Lieferantenrechnung der Auslage ist ganz bezahlt
+        EventType("expense_claim.paid", "expense_claim"),
+    )
+}

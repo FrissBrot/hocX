@@ -239,7 +239,8 @@
       "payer_links": "Attributions de payeur",
       "time_entries": "Saisies de temps",
       "supplier_invoices": "Factures fournisseurs",
-      "finance_archive_imports": "Archive financière – propres imports"
+      "finance_archive_imports": "Archive financière – propres imports",
+      "expense_claims": "Frais – propres dépôts"
     },
     "col": {
       "first_name": "Prénom",
@@ -402,7 +403,10 @@
       "raw_value": "Valeur brute",
       "balance": "Solde",
       "receipt_number": "N° de pièce",
-      "warnings": "Anomalies"
+      "warnings": "Anomalies",
+      "lines": "Positions",
+      "decision_reason": "Justification de la décision",
+      "decided_at": "Décidé le"
     },
     "file": {
       "workbook": "Rapport de données",

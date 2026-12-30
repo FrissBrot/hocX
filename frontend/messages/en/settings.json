@@ -99,6 +99,10 @@
         "submission_arrivals": {
           "label": "New submissions",
           "hint": "When new submissions arrive for a submission you review or manage – right away or collected at 18:00, depending on the submission. Only the number, never file names."
+        },
+        "approvals": {
+          "label": "Approvals",
+          "hint": "When a request (e.g. an expense) awaits your decision, after a week without a decision, and when your own request was decided. Only type and amount, never receipts or account details."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",

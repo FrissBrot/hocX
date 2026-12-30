@@ -159,6 +159,22 @@
       ]
     },
     {
+      "key": "expenses.submit",
+      "area": "finances",
+      "feature": "finance",
+      "requires_mfa": false,
+      "implies": []
+    },
+    {
+      "key": "expenses.decide",
+      "area": "finances",
+      "feature": "finance",
+      "requires_mfa": false,
+      "implies": [
+        "finances.read"
+      ]
+    },
+    {
       "key": "fines.manage",
       "area": "finances",
       "feature": "fines",
@@ -452,7 +468,8 @@
         "time.approve",
         "time.read_all",
         "time.manage",
-        "billing.manage"
+        "billing.manage",
+        "expenses.submit"
       ]
     },
     {
@@ -485,7 +502,8 @@
         "projects.read",
         "projects.manage",
         "time.track",
-        "time.approve"
+        "time.approve",
+        "expenses.submit"
       ],
       "max_classification": 1
     },
@@ -508,7 +526,9 @@
         "participants.read",
         "participants.contact_details",
         "projects.read",
-        "billing.manage"
+        "billing.manage",
+        "expenses.submit",
+        "expenses.decide"
       ],
       "max_classification": 2
     },
@@ -520,7 +540,8 @@
         "todos.complete_own",
         "assistant.use",
         "assistant.data",
-        "projects.read"
+        "projects.read",
+        "expenses.submit"
       ],
       "max_classification": 1
     }

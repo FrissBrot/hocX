@@ -364,8 +364,17 @@ async def notification_dispatch_loop() -> None:
 async def domain_event_dispatch_loop() -> None:
     """Verarbeitet die Ereignis-Outbox (1.20 K12, app/events/dispatch.py): Lease, Fencing, Wiederholung, Aufräumen."""
     from app.events import dispatch as event_dispatch
+    from app.services import approval_kinds  # noqa: F401 - Arten für die Empfänger (deciders)
 
     await run_advisory_locked_loop(name="domain_event_dispatch", interval_seconds=30, task=event_dispatch.run)
+
+
+async def approval_reminders_loop() -> None:
+    """Erinnert an Anfragen mit Entscheid, die seit 7 Tagen warten, danach wöchentlich (1.20 K12, notifications/approvals.py)."""
+    from app.notifications import approvals
+    from app.services import approval_kinds  # noqa: F401 - Arten für deciders()
+
+    await run_advisory_locked_loop(name="approval_reminders", interval_seconds=60 * 60, task=approvals.scan_reminders)
 
 
 async def finance_invoice_dispatch_loop() -> None:
@@ -939,6 +948,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     finance_archive_export_loop,
     notification_dispatch_loop,
     domain_event_dispatch_loop,
+    approval_reminders_loop,
     finance_invoice_dispatch_loop,
     finance_dues_issue_loop,
     finance_reminders_loop,

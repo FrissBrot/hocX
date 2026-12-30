@@ -99,6 +99,10 @@
         "submission_arrivals": {
           "label": "Nuove consegne",
           "hint": "Quando arrivano nuove consegne per una consegna che verifichi o gestisci – subito o raccolte alle 18:00, a seconda della consegna. Solo il numero, mai i nomi dei file."
+        },
+        "approvals": {
+          "label": "Approvazioni",
+          "hint": "Quando una richiesta (ad es. una spesa) attende la tua decisione, dopo una settimana senza decisione e quando è stata decisa la tua richiesta. Solo tipo e importo, mai giustificativi o dati bancari."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati via e-mail. I membri senza accesso non ricevono notifiche in hocX. Ciò che è già un’attività nella panoramica non compare una seconda volta.",

@@ -25,3 +25,7 @@ a44424b77659cbad9b0b54ee98410a51fb8dba0f:security-audit/ATTACK_SURFACE.md:generi
 # Fehlalarm (1.18 P5, Test): «secret» ist der Name einer Test-Liste, «k1» ein Spaltenschlüssel; der Scan der
 # Release-PRs liest alle Zweige (fetch-depth: 0) und sieht darum auch Commits aus release/1.18-int
 9b95051dc83a06d9663574afac03cc63c5c96fcb:backend/tests/test_list_classification.py:generic-api-key:407
+# Kein Secret (1.20 FU5): Rate-Limit-Schlüssel aus dem Hash-Präfix des Auslagen-Links, Zeile inzwischen umgeschrieben;
+# dazu der erste Wortlaut dieses Kommentars, der den Code zitierte:
+14daa15f77c9c8aec36df2384bcdcacec797dad1:backend/app/api/routes/public_expense_link.py:generic-api-key:74
+c08c7135fa3ab412935cea564614c14832463599:.gitleaksignore:generic-api-key:28

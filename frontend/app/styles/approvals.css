@@ -1,0 +1,36 @@
+/* Anfragen mit Entscheid (1.20 K12): «Zu entscheiden» und «Meine Anfragen» in «Meine Aufgaben», Seitenbereich */
+.approvals-section { display: grid; gap: var(--space-4); }
+.approvals-section .page-header { margin: 0; }
+.approvals-mine-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.approvals-mine-card {
+  display: grid; gap: var(--space-1); width: 100%; text-align: start; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); color: var(--text);
+}
+.approvals-mine-card:hover { border-color: var(--border-strong); }
+.approvals-mine-head { display: flex; align-items: center; gap: var(--space-2); }
+.approvals-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0; }
+.approvals-facts dt { color: var(--muted); }
+.approvals-facts dd { margin: 0; }
+.approvals-history { margin: 0; padding-inline-start: var(--space-4); display: grid; gap: var(--space-2); }
+.approvals-history p { margin: var(--space-1) 0 0; white-space: pre-wrap; }
+.approvals-draft { display: flex; align-items: center; gap: var(--space-2); }
+.approvals-draft .approvals-mine-card { flex: 1; }
+/* Auslagen (1.20 K13): Dialog «Auslage einreichen» und Gegenstand im Seitenbereich */
+.expense-dialog { gap: var(--space-4); }
+.expense-line { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); margin: 0; display: grid; gap: var(--space-2); }
+.expense-line legend { padding: 0 var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+.expense-line-fields { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(0, 8rem); gap: var(--space-2); }
+.expense-line-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.expense-files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.expense-files li { display: flex; align-items: center; gap: var(--space-2); }
+.expense-total { margin: 0; text-align: end; }
+.expense-subject { gap: var(--space-3); }
+.expense-lines-read { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.expense-lines-read > li { border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); display: grid; gap: var(--space-2); }
+.expense-line-head { display: flex; justify-content: space-between; gap: var(--space-2); }
+@media (max-width: 640px) {
+  .expense-line-fields { grid-template-columns: 1fr; }
+}
+/* Persönliche Auslagen-Links (1.20 K13 FU5) */
+.expense-links-new { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.expense-links-new .field-stack { flex: 1 1 16rem; }

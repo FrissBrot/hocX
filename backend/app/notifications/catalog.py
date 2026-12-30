@@ -92,6 +92,9 @@ CATEGORIES: dict[str, Category] = {
     # Roadmap D (1.19): neue Abgaben eingegangen (an Prüfer bzw. «Abgaben verwalten»; je Abgabe sofort
     # oder gesammelt um 18:00). Nur für Konten, die Abgaben lesen dürfen.
     "submission_arrivals": Category("submission_arrivals", permission="submissions.read"),
+    # Anfragen mit Entscheid (1.20 K12): «zu entscheiden» an die Entscheidenden, «entschieden» an die anfragende Person.
+    # Ohne Recht der Kategorie: wer anfragt, braucht kein Finanzrecht; wer entscheidet, wird je Anfrage geprüft.
+    "approvals": Category("approvals"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -218,6 +221,14 @@ KINDS: dict[str, Kind] = {
     # Roadmap D (1.19): neue (saubere) Abgaben seit der letzten Meldung - nur die Zahl, nie Dateinamen
     # oder Einreichende. «sofort» 10 min gebündelt (Art-Wartezeit), «täglich» per deliver_after 18:00.
     "submission.received": Kind("submission.received", "submission_arrivals", "submission.received", timedelta(minutes=10)),
+    # Anfragen mit Entscheid (1.20 K12, notifications/approvals.py): neue Anfrage, Erinnerung nach 7 Tagen und
+    # Lieferantenrechnung zur Freigabe in einer Sammelmail an die Entscheidenden; Entscheid an die anfragende Person.
+    "approval.requested": Kind("approval.requested", "approvals", "approval.requested", timedelta(minutes=2)),
+    "approval.reminder": Kind("approval.reminder", "approvals", "approval.requested"),
+    "approval.supplier_invoice": Kind("approval.supplier_invoice", "approvals", "approval.requested", timedelta(minutes=2)),
+    "approval.decided": Kind("approval.decided", "approvals", "approval.decided", timedelta(minutes=1)),
+    # Auslage ausbezahlt (1.20 K13): an die anfragende Person, in der Mail «entschieden»
+    "expense.paid": Kind("expense.paid", "approvals", "approval.decided", timedelta(minutes=1)),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

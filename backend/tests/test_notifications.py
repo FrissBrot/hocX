@@ -278,7 +278,7 @@ def test_preferences_default_on_and_scoped_to_own_account(db, club):
         # Termine und Anwesenheit (1.16): wie die übrigen Kategorien standardmässig an
         "events": True,
         # Roadmap D (1.19): Erinnerungen, Versand, neue Abgaben (submissions.read)
-        "event_reminders": True, "meeting_mail": True, "submission_arrivals": True}
+        "event_reminders": True, "meeting_mail": True, "submission_arrivals": True, "approvals": True}
     assert [p.category for p in result.preferences if p.mail_locked] == ["account"]
     notification_preferences.write(
         db, club["anna"].id, club["tenant"].id,

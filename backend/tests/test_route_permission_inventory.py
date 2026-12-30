@@ -32,6 +32,7 @@ ALLOWED = {
     "auth.*": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung",
     "public_share.*": "öffentliche Freigabelinks: Token + Rate-Limit (share_link_service)",
     "public_submission_access.*": "persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service)",
+    "public_expense_link.*": "persönlicher Auslagen-Link (1.20 K13): Token im Body + Rate-Limit, reicht nur als die Person des Links ein (expense_link_service)",
     "public_event_rsvp.*": "persönlicher Termin-Link (An-/Abmelden, 1.19 D1): Token im Body + Rate-Limit (event_rsvp_link_service)",
     "public_catalog.*": "öffentlicher Preis-/Kundenkatalog der Website",
     "public_catalog.get_public_customer_logo": "Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404",
@@ -47,6 +48,9 @@ ALLOWED = {
     "tenants.tenant_profile_image": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404",
     # Eigene Daten (Ressourcenregel R4): ohne Permission, nur das eigene Konto.
     "users.get_me": "eigenes Konto",
+    "approvals.list_my_approvals": "eigene Anfragen mit Entscheid (nur anfragende Person im eigenen Mandanten, 1.20 K12)",
+    "approvals.get_approval": "Anfrage-Detail: nur anfragende Person oder wer sie nach dem Recht ihrer Art entscheiden darf, sonst 404 wie fremd (1.20 K12)",
+    "approvals.withdraw_approval": "eigene Anfrage zurückziehen: nur die anfragende Person, sonst 404 wie fremd (1.20 K12)",
     "event_attendance.get_event_attendance": "Termin-Anwesenheit: meetings.read oder eingeladen (eigene Zeile, Ressourcenregel), sonst 404 wie fremd (_require_view, kein Orakel); Liste/Grund zusätzlich nach Leseregel bzw. attendance.manage (1.16)",
     "event_attendance.list_my_events": "eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16)",
     "event_attendance.set_my_rsvp": "eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16)",

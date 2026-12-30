@@ -2899,6 +2899,7 @@
       "not_cancellable": "Storno solo per fatture aperte senza pagamento.",
       "in_payment_order": "La fattura è in un ordine di pagamento.",
       "four_eyes_self": "Principio dei quattro occhi: un’altra persona deve approvare.",
+      "expense_invoice": "Questa fattura appartiene a una spesa approvata e non può essere stornata.",
       "already_approved": "La fattura è già approvata.",
       "order_exported": "L’ordine di pagamento è già stato scaricato.",
       "issue_not_open": "Una fattura scelta non è più aperta.",

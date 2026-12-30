@@ -338,6 +338,16 @@
         "label": "Gérer la facturation",
         "description": "Saisir des positions manuelles sur les projets, choisir le temps validé et les positions et en créer un brouillon de facture. L’émission reste réservée à « Gérer les finances »."
       }
+    },
+    "expenses": {
+      "submit": {
+        "label": "Déposer des frais",
+        "description": "Déposer ses propres frais avec justificatifs pour remboursement et suivre leur état."
+      },
+      "decide": {
+        "label": "Valider des frais",
+        "description": "Examiner les frais déposés par d’autres, choisir le compte de charges, valider, refuser ou poser une question et rembourser (jamais les siens ; valider exige le deuxième facteur)."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",

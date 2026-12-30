@@ -48,7 +48,8 @@
     "background": "Done in the background",
     "connections": "Connections",
     "security": "Security",
-    "org": "Organization"
+    "org": "Organization",
+    "approvals": "Approvals"
   },
   "badge": {
     "resolved": "Done",
@@ -298,6 +299,26 @@
       "title": "{count, plural, one {New submission for “{title}”} other {New submissions for “{title}”}}",
       "confidential": "New submissions (confidential)",
       "sub": "See them under “Submissions”."
+    },
+    "approval_requested": {
+      "title": "{type, select, expense_claim {New expense to decide} other {New request to decide}}",
+      "sub": "CHF {amount} · decide in «My tasks»"
+    },
+    "approval_reminder": {
+      "title": "{type, select, expense_claim {Expense awaits your decision} other {Request awaits your decision}}",
+      "sub": "CHF {amount} · open for more than a week"
+    },
+    "approval_supplier_invoice": {
+      "title": "Supplier invoice {title} awaits approval",
+      "sub": "CHF {amount} · four-eyes approval"
+    },
+    "approval_decided": {
+      "title": "{status, select, approved {Your expense was approved} rejected {Your expense was rejected} changes_requested {Question about your expense} other {Your request was handled}}",
+      "sub": "CHF {amount} · details in «My requests»"
+    },
+    "expense_paid": {
+      "title": "Your expense was paid out",
+      "sub": "CHF {amount} · details in «My requests»"
     }
   }
 }

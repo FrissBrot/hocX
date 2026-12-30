@@ -239,7 +239,8 @@
       "payer_links": "Payer assignments",
       "time_entries": "Time entries",
       "supplier_invoices": "Supplier invoices",
-      "finance_archive_imports": "Finance archive – own imports"
+      "finance_archive_imports": "Finance archive – own imports",
+      "expense_claims": "Expenses – own submissions"
     },
     "col": {
       "first_name": "First name",
@@ -402,7 +403,10 @@
       "raw_value": "Raw value",
       "balance": "Balance",
       "receipt_number": "Receipt no.",
-      "warnings": "Issues"
+      "warnings": "Issues",
+      "lines": "Items",
+      "decision_reason": "Reason for the decision",
+      "decided_at": "Decided on"
     },
     "file": {
       "workbook": "Data report",

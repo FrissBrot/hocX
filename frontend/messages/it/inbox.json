@@ -48,7 +48,8 @@
     "background": "Completato in background",
     "connections": "Connessioni",
     "security": "Sicurezza",
-    "org": "Organizzazione"
+    "org": "Organizzazione",
+    "approvals": "Approvazioni"
   },
   "badge": {
     "resolved": "Risolto",
@@ -298,6 +299,26 @@
       "title": "{count, plural, one {Nuova consegna per «{title}»} other {Nuove consegne per «{title}»}}",
       "confidential": "Nuove consegne (confidenziale)",
       "sub": "Vedile sotto «Consegne»."
+    },
+    "approval_requested": {
+      "title": "{type, select, expense_claim {Nuova spesa da decidere} other {Nuova richiesta da decidere}}",
+      "sub": "CHF {amount} · decidi in «I miei compiti»"
+    },
+    "approval_reminder": {
+      "title": "{type, select, expense_claim {Una spesa attende la tua decisione} other {Una richiesta attende la tua decisione}}",
+      "sub": "CHF {amount} · aperta da più di una settimana"
+    },
+    "approval_supplier_invoice": {
+      "title": "Fattura fornitore {title} da approvare",
+      "sub": "CHF {amount} · approvazione a quattro occhi"
+    },
+    "approval_decided": {
+      "title": "{status, select, approved {La tua spesa è stata approvata} rejected {La tua spesa è stata respinta} changes_requested {Domanda sulla tua spesa} other {La tua richiesta è stata trattata}}",
+      "sub": "CHF {amount} · dettagli in «Le mie richieste»"
+    },
+    "expense_paid": {
+      "title": "La tua spesa è stata rimborsata",
+      "sub": "CHF {amount} · dettagli in «Le mie richieste»"
     }
   }
 }

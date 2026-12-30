@@ -669,3 +669,39 @@ def finance_archive(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = N
         )
         for row in rows
     ]
+
+
+# --- Auslagen (1.20 K13, Sicht v_assistant_expense_claim aus Migration 3040) -------------------------------------
+
+@dataclass(frozen=True)
+class ExpenseClaimRow:
+    status: str
+    paid: bool
+    book_public_id: uuid.UUID
+    book_name: str
+    currency: str
+    total_rappen: int
+    line_count: int
+    submitted_on: date | None
+    decided_on: date | None
+    project_public_id: uuid.UUID | None
+    requested_by: int | None
+
+
+_EXPENSE_SQL = text(
+    """
+    SELECT status, COALESCE(paid, false) AS paid, book_public_id, book_name, currency, total_rappen, line_count,
+           submitted_on, decided_on, project_public_id, requested_by
+    FROM public.v_assistant_expense_claim
+    WHERE (CAST(:book AS uuid) IS NULL OR book_public_id = CAST(:book AS uuid))
+      AND (CAST(:project AS uuid) IS NULL OR project_public_id = CAST(:project AS uuid))
+    ORDER BY submitted_on NULLS LAST
+    LIMIT 5000
+    """
+)
+
+
+def expense_claims(db: Session, ctx: ToolContext, *, book: uuid.UUID | None = None, project: uuid.UUID | None = None) -> list[ExpenseClaimRow]:
+    """Eingereichte Auslagen (ohne Entwürfe, Texte, Belege, IBAN). Die Sicht scopt selbst auf den gebundenen Mandanten."""
+    rows = db.execute(_EXPENSE_SQL, {"book": book, "project": project}).mappings().all()
+    return [ExpenseClaimRow(**{key: row[key] for key in ExpenseClaimRow.__dataclass_fields__}) for row in rows]
