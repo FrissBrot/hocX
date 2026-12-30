@@ -111,7 +111,7 @@
     "otherInput": "Autre liste",
     "questions": {
       "yearTitle": "Quelle année ?",
-      "year": "Quelle année ? {count, plural, one {Un événement n'a} other {# événements n'ont}} pas d'année, et la prochaine occurrence était il y a peu."
+      "year": "Quelle année est concernée ? La liste n'indique aucune année."
     },
     "series": {
       "title": "Répétition",
