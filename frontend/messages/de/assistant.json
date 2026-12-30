@@ -90,7 +90,7 @@
       "slow": "Zu langsam"
     },
     "dataPaused": "Das Kontingent eurer Organisation reicht diesen Monat nicht für Fragen zu euren Daten. Hilfe-Fragen zur Bedienung gehen weiter. Bis dahin findest du die Inhalte hier:",
-    "deepQuota": "Für eine gründlichere Auswertung reicht das Kontingent nicht; die Antwort stammt aus der Standardstufe.",
+    "deepQuota": "Für eine gründlichere Auswertung reicht das Kontingent nicht. Die Antwort stammt aus der Standardstufe.",
     "inserted": "von hocX eingesetzt",
     "insertedHint": "Markierte Stellen hat hocX nach der Antwort eingesetzt (Namen, Beträge usw.); der KI-Anbieter hat sie nicht gesehen.",
     "helpSources": "Hilfe",
@@ -108,15 +108,13 @@
     "unavailable": "Diese Antwort ist nicht mehr verfügbar: Mindestens eine Quelle ist für dich nicht mehr sichtbar (z. B. höher eingestuft, Rechte geändert oder gelöscht).",
     "contextWithheld": "{count, plural, one {Eine frühere Antwort mit vertraulichen Inhalten ging nicht als Kontext mit.} other {# frühere Antworten mit vertraulichen Inhalten gingen nicht als Kontext mit.}}",
     "deepOffer": "Die Antwort stützt sich auf das, was die Standardstufe gefunden hat. Gründlicher liest der Assistent längere Listen und mehr Stellen.",
-    "deepOfferButton": "Gründlicher versuchen (zählt wie {tariff, plural, one {# Frage} other {# Fragen}})",
     "sourcePdf": "Öffnet das PDF in einem neuen Tab und sucht die Stelle",
     "sourceMarked": "Öffnet die Seite und markiert die Stelle",
-    "capabilities": "Das kann ich: Fragen zur Bedienung von hocX beantworten und in diesen Bereichen eurer Organisation nachlesen – immer mit deinen Rechten.",
-    "capabilitiesHelpOnly": "Ich beantworte Fragen zur Bedienung von hocX. Fragen zu euren Daten sind für dich nicht eingeschaltet.",
+    "capabilities": "Ich beantworte Fragen zur Bedienung von hocX und lese in diesen Bereichen eurer Organisation nach, immer mit deinen Rechten.",
+    "capabilitiesHelpOnly": "Ich beantworte Fragen zur Bedienung von hocX. Fragen zu euren Daten sind ausgeschaltet.",
     "capabilitiesAvailable": "Ich lese nach in",
-    "explainSearched": "Gesucht in",
-    "explainUnavailable": "{count, plural, one {# Bereich nicht durchsucht} other {# Bereiche nicht durchsucht}}",
-    "topicWithReason": "{topic}: {reason}",
+    "explainSearched": "Hier habe ich gesucht",
+    "explainUnavailable": "Nicht durchsucht",
     "fallbackHelp": "In euren Daten habe ich nichts gefunden – das steht in der hocX-Hilfe.",
     "fallbackData": "In der Hilfe stand nichts dazu – das habe ich in euren Daten gefunden.",
     "topic": {
@@ -141,7 +139,24 @@
       "no_permission": "dir fehlt das Recht dafür",
       "admin_only": "nur für Admins mit «Benutzer & Rollen verwalten»",
       "data_off": "Fragen zu Daten sind aus"
-    }
+    },
+    "topicReasonDash": "– {reason}",
+    "examplesLabel": "Zum Beispiel",
+    "refusal": {
+      "protected": {
+        "title": "Das gebe ich nicht heraus",
+        "text": "Kontaktangaben, Kennnummern und echte Namen hinter Übernamen nenne ich nie.",
+        "way": "Mit dem passenden Recht findest du sie auf der Personenseite."
+      },
+      "send": {
+        "title": "Nachrichten versende ich nicht",
+        "text": "Verschicken kannst nur du.",
+        "way": "Zum Beispiel öffnest du den Termin und wählst «Einladung senden»."
+      }
+    },
+    "free": "Verbraucht kein Kontingent.",
+    "deepOfferLabel": "Gründlicher versuchen",
+    "deepOfferTariff": "zählt wie {tariff, plural, one {# Frage} other {# Fragen}}"
   },
   "access": {
     "title": "Darum siehst du das nicht",
@@ -356,11 +371,11 @@
       "other": "Sucht in euren Daten …"
     },
     "toolCount": {
-      "todos": "Liest Pendenzen ({count, number})",
-      "protocols": "Sucht in Protokollen ({count, number})",
-      "events": "Liest Termine ({count, number})",
-      "files": "Sucht in Dateien ({count, number})",
-      "lists": "Liest Listen ({count, number})",
+      "todos": "Ich lese in {count, plural, one {# Pendenz} other {# Pendenzen}} nach …",
+      "protocols": "Ich lese in {count, plural, one {# Protokoll} other {# Protokollen}} nach …",
+      "events": "Ich lese in {count, plural, one {# Termin} other {# Terminen}} nach …",
+      "files": "Ich lese in {count, plural, one {# Datei} other {# Dateien}} nach …",
+      "lists": "Ich lese in {count, plural, one {# Liste} other {# Listen}} nach …",
       "stats": "Zählt nach ({count, number})",
       "other": "Sucht in euren Daten ({count, number})"
     }
@@ -438,7 +453,9 @@
     "nearlyEmpty": "Noch {remaining, number} von {quota, number} Fragen diesen Monat · bald aufgebraucht",
     "emptyTitle": "Kontingent aufgebraucht",
     "emptyText": "Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Hilfe-Fragen zur Bedienung gehen weiter, mit einem Tageslimit je Person.",
-    "requestPackage": "Paket anfragen"
+    "requestPackage": "Paket anfragen",
+    "emptyTitleMonth": "Das Kontingent für {month} ist aufgebraucht",
+    "emptyTextUntil": "Fragen zur Bedienung gehen weiterhin. Ab {date} steht es wieder zur Verfügung."
   },
   "import": {
     "attach": "Datei oder Text anhängen",
@@ -537,6 +554,8 @@
   "sourceMark": {
     "found": "Fundstelle markiert. Escape entfernt die Markierung.",
     "section": "Abschnitt der Fundstelle markiert. Escape entfernt die Markierung.",
-    "missing": "Die Fundstelle ist auf dieser Seite nicht sichtbar."
+    "missing": "Die Fundstelle ist auf dieser Seite nicht sichtbar.",
+    "remove": "Entfernen",
+    "missingHint": "Vielleicht wurde der Text seither geändert."
   }
 }

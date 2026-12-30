@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
+
+import { useToast } from "@/contexts/toast-context";
 
 import { isTabbable, TABBABLE_SELECTOR } from "@/lib/a11y/focus";
 import { isAnchorKnown } from "@/lib/search/setting-entries";
@@ -8,7 +11,8 @@ import { requestSearchAnchor, splitAnchorHref, useAnchorRequest, type AnchorRequ
 
 const WAIT_MS = 10000;
 const POLL_MS = 120;
-const HIGHLIGHT_MS = 2400;
+// Design Nr. 124: Hervorhebung verblasst nach 3 Sekunden (CSS-Animation search-anchor-fade)
+const HIGHLIGHT_MS = 3400;
 const HIGHLIGHT_CLASS = "search-anchor-highlight";
 // Formulare sperren ihre Felder, bis die Daten geladen sind (z. B. Einstellungen › Organisation): ein
 // gesperrtes Feld so lange abwarten, erst danach als «nur lesend» behandeln (Fokus auf die Feldzeile).
@@ -96,6 +100,11 @@ export function revealAnchor(anchor: HTMLElement): () => void {
  */
 export function SearchAnchorTarget() {
   const request = useAnchorRequest();
+  const t = useTranslations("search");
+  const showToast = useToast();
+  // Meldung «Feld gibt es nicht mehr» ohne die Abfrage bei jedem Rendern neu zu starten
+  const notify = useRef(() => {});
+  notify.current = () => showToast(t("anchorMissing"), "info");
 
   // Link mit Sprungmarke beim Öffnen der Seite (Neuladen, Lesezeichen)
   useEffect(() => {
@@ -133,6 +142,8 @@ export function SearchAnchorTarget() {
       if (Date.now() - started > WAIT_MS) {
         window.clearInterval(timer);
         requestSearchAnchor(null);
+        // Auf der Zielseite, aber das Feld fehlt (umgebaut, ohne Recht): ehrlich sagen statt still bleiben
+        notify.current();
       }
     }, POLL_MS);
     // Die Hervorhebung endet über ihren eigenen Timer, auch wenn die Shell inzwischen neu montiert ist

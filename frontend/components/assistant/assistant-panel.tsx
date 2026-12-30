@@ -633,17 +633,20 @@ export function AssistantPanel({
     return known ? t(`answer.topicReason.${known}`) : reason;
   }
 
+  // 1.19 (Design Nr. 118): «Nicht durchsucht» offen, je Bereich mit festem Grund
   function unavailableList(items: AssistantUnavailableTopic[]) {
     if (items.length === 0) return null;
     return (
-      <details className="assistant-explain-more">
-        <summary>{t("answer.explainUnavailable", { count: items.length })}</summary>
+      <div className="assistant-suggestions">
+        <span className="assistant-label">{t("answer.explainUnavailable")}</span>
         <ul className="assistant-explain-list">
           {items.map((item) => (
-            <li key={item.topic}>{t("answer.topicWithReason", { topic: topicLabel(item.topic), reason: reasonLabel(item.reason) })}</li>
+            <li key={item.topic}>
+              <strong>{topicLabel(item.topic)}</strong> <span className="muted">{t("answer.topicReasonDash", { reason: reasonLabel(item.reason) })}</span>
+            </li>
           ))}
         </ul>
-      </details>
+      </div>
     );
   }
 
@@ -671,18 +674,51 @@ export function AssistantPanel({
   }
 
   // 1.19 (QW1): «Das kann ich»
-  function capabilitiesCard(available: string[], unavailable: AssistantUnavailableTopic[]) {
+  function capabilitiesCard(available: string[], unavailable: AssistantUnavailableTopic[], data: boolean) {
+    // «Zum Beispiel»: ein Klick stellt die Frage (Design Nr. 118)
+    const samples = data ? DATA_EXAMPLES.map((key) => t(`panel.dataExamples.${key}`)) : EXAMPLES.slice(0, 2).map((key) => t(`panel.examples.${key}`));
     return (
       <div className="assistant-explain">
         {available.length > 0 ? (
           <div className="assistant-suggestions">
             <span className="assistant-label">{t("answer.capabilitiesAvailable")}</span>
             <ul className="assistant-chips">
-              {available.map((topic) => <li key={topic}><span className="assistant-chip">{topicLabel(topic)}</span></li>)}
+              {available.map((topic) => (
+                <li key={topic}>
+                  {TOPIC_PATHS[topic] ? (
+                    <Link href={TOPIC_PATHS[topic] as Route} className="assistant-chip" onClick={onClose}>{topicLabel(topic)}</Link>
+                  ) : <span className="assistant-chip">{topicLabel(topic)}</span>}
+                </li>
+              ))}
             </ul>
           </div>
         ) : null}
         {unavailableList(unavailable)}
+        <div className="assistant-suggestions">
+          <span className="assistant-label">{t("answer.examplesLabel")}</span>
+          <ul className="assistant-sample-list">
+            {samples.map((sample) => (
+              <li key={sample}>
+                <button type="button" className="assistant-sample" disabled={pending} onClick={() => void ask(sample)}>{sample}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
+  // Feste Ablehnung als ruhige Karte mit Schloss: ein Satz und ein Weg, der geht (Design Nr. 118)
+  function refusalCard(notice: string) {
+    const kind = notice === "send" ? "send" : "protected";
+    return (
+      <div className="assistant-refusal">
+        <span className="assistant-refusal-icon" aria-hidden="true"><ActionIcon name="lock" width={16} height={16} /></span>
+        <div>
+          <strong>{t(`answer.refusal.${kind}.title`)}</strong>
+          <p className="muted">{t(`answer.refusal.${kind}.text`)}</p>
+          <p className="muted">{t(`answer.refusal.${kind}.way`)}</p>
+        </div>
       </div>
     );
   }
@@ -702,6 +738,8 @@ export function AssistantPanel({
                     : answer.kind === "data_unfinished" ? t("answer.dataUnfinished")
                       : answer.kind === "unavailable" ? t("answer.unavailable")
                         : null;
+    // Ablehnung von Kontakt-/Kennangaben und Versand als Karte mit Schloss (Design Nr. 118)
+    const refusalCardKind = answer.kind === "refused" && (answer.notice === "protected" || answer.notice === "send") ? answer.notice : null;
     // Grenz-Antworten (nicht eingeschaltet, Recht fehlt, Kontingent, nicht mehr verfügbar) als ruhige Karte
     const limit = answer.kind === "data_off" || answer.kind === "data_paused" || answer.kind === "data_later";
     const dataSources = (answer.data_sources ?? []).filter((source) => source.title);
@@ -736,8 +774,8 @@ export function AssistantPanel({
             <p className="assistant-message-text">{fixed}</p>
             {suggestions}
           </div>
-        ) : fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
-        {answer.capabilities ? capabilitiesCard(answer.capabilities.available, answer.capabilities.unavailable) : null}
+        ) : refusalCardKind ? refusalCard(refusalCardKind) : fixed ? <p className="assistant-message-text">{fixed}</p> : answerText(answer, insertedHintId)}
+        {answer.capabilities ? capabilitiesCard(answer.capabilities.available, answer.capabilities.unavailable, Boolean(answer.capabilities.data)) : null}
         {answer.explain ? explainCard(answer.explain.searched, answer.explain.unavailable) : null}
         {answer.fallback ? <Note>{t(answer.fallback === "help" ? "answer.fallbackHelp" : "answer.fallbackData")}</Note> : null}
         {answer.number_card ? numberCard(answer.number_card) : null}
@@ -803,14 +841,15 @@ export function AssistantPanel({
         ) : null}
         {hasInserted ? <Note marker="inserted" id={insertedHintId}>{t("answer.insertedHint")}</Note> : null}
         {answer.context_withheld ? <Note>{t("answer.contextWithheld", { count: answer.context_withheld })}</Note> : null}
+        {(answer.kind === "capabilities" || answer.kind === "refused") && !answer.charged ? <p className="muted assistant-small">{t("answer.free")}</p> : null}
         {answer.notice === "deep_quota" ? <Note>{t("answer.deepQuota")}</Note> : null}
         {answer.notice === "deep_used" ? <Note>{t("answer.deepUsed", { tariff: answer.charged ?? 0 })}</Note> : null}
         {answer.notice === "deep_offer" ? (
           <div className="assistant-offer-action">
-            <Note>{t("answer.deepOffer")}</Note>
             {message.offerUsed ? null : (
-              <button type="button" className="button-secondary" disabled={pending} onClick={() => askDeep(message.key, message.question)}>
-                <span>{t("answer.deepOfferButton", { tariff: answer.deep_tariff ?? 0 })}</span>
+              <button type="button" className="assistant-chip" disabled={pending} title={t("answer.deepOffer")} onClick={() => askDeep(message.key, message.question)}>
+                <span>{t("answer.deepOfferLabel")}</span>
+                <small className="muted">{t("answer.deepOfferTariff", { tariff: answer.deep_tariff ?? 0 })}</small>
               </button>
             )}
           </div>
@@ -870,6 +909,11 @@ export function AssistantPanel({
   const quotaRemaining = quota?.remaining ?? 0;
   const quotaNearly = hasQuota && quotaShare >= 0.8 && quotaRemaining >= (quota?.help_tariff ?? 1);
   const quotaEmpty = quota !== null && (quota.limit_reached || (hasQuota && quotaRemaining < (quota?.help_tariff ?? 1)));
+  // Kontingent gilt je Kalendermonat: Titel mit Monat, «ab dem 1. des nächsten Monats»
+  const today = new Date();
+  const quotaMonth = new Intl.DateTimeFormat(locale, { month: "long" }).format(today);
+  const quotaReset = `${today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear()}-${String(((today.getMonth() + 1) % 12) + 1).padStart(2, "0")}-01`;
+  const quotaTitle = t("usage.emptyTitleMonth", { month: quotaMonth });
 
   // Kopf (Mockup): dezente Symbolknöpfe; Verlauf und «Neue Unterhaltung» nur mit Verlauf der Organisation
   const headerActions = (
@@ -1036,9 +1080,10 @@ export function AssistantPanel({
           )}
           {importBusy && view === "chat" ? <ImportPending>{t("import.reading")}</ImportPending> : null}
           {quotaEmpty ? (
-            <section className="assistant-limit" aria-label={t("usage.emptyTitle")}>
-              <strong>{t("usage.emptyTitle")}</strong>
-              <p>{quota?.limit_reached ? t("errors.costCap") : t("usage.emptyText")}</p>
+            <section className="assistant-limit assistant-limit-warning" role="status" aria-label={quotaTitle}>
+              {/* Design Nr. 118 «Kontingent erschöpft»: Monat und Datum, ab dem es wieder geht */}
+              <strong>{quotaTitle}</strong>
+              <p>{quota?.limit_reached ? t("errors.costCap") : t("usage.emptyTextUntil", { date: formatDate(quotaReset) })}</p>
               {quota?.can_request_package ? (
                 <Link href={"/tenant-settings/abo?tab=assistant" as Route} className="button-secondary assistant-goto" onClick={onClose}>
                   {t("usage.requestPackage")}

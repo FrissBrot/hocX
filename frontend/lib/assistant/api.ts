@@ -26,6 +26,8 @@ export const ASSISTANT_API = {
   adminChecksRun: "/api/admin/assistant/checks/run",
   adminChecks: "/api/admin/assistant/checks",
   adminExport: "/api/admin/assistant/export.csv",
+  // 1.19 (Design Nr. 119): Reiter «Rückmeldungen» mit Zeitraum
+  adminFeedback: "/api/admin/assistant/feedback",
 } as const;
 
 export type { AssistantStatus } from "@/lib/assistant/status";
@@ -96,7 +98,7 @@ export type AssistantAnswer = {
   access: AssistantAccess | null;
   suggestions: AssistantTarget[];
   /** B1: fester Hinweis zur Abrechnung, z. B. «Gründlicher» mangels Kontingent nicht möglich. */
-  notice?: "deep_quota" | "deep_used" | "deep_offer" | "advice" | null;
+  notice?: "deep_quota" | "deep_used" | "deep_offer" | "advice" | "protected" | "foreign" | "injection" | "send" | null;
   /** 1.19: Tarif von «Gründlicher versuchen» (Stufe L), nur mit notice «deep_offer». */
   deep_tariff?: number | null;
   segments?: AssistantSegment[];

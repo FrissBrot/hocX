@@ -121,8 +121,6 @@
       "yes": "Ja",
       "no": "Nein",
       "empty": "Noch keine Fragen.",
-      "feedbackBy": "Rückmeldungen je Pfad (30 Tage)",
-      "feedbackByHint": "Daumen hoch/runter und die festen Gründe zu Daumen runter je Pfad, Ergebnis und Stufe. Keine Fragen oder Texte.",
       "feedbackPath": "Pfad",
       "feedbackStage": "Stufe",
       "feedbackUp": "Hoch",

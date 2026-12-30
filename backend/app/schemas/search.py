@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, Field
 
@@ -31,6 +32,10 @@ class SearchFileText(BaseModel):
     context: str
     # Kurzer Auszug um den ersten Treffer
     excerpt: str
+    # Design Nr. 84 (1.19): Datum, Stufe und ob der Text aus der Texterkennung stammt (kann Lesefehler enthalten)
+    created_at: datetime | None = None
+    classification: int = 1
+    ocr: bool = False
 
 
 class SearchElement(BaseModel):

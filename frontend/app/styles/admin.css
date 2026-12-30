@@ -2539,3 +2539,21 @@
 .admin-assistant-savebar { display: flex; justify-content: flex-end; }
 .admin-assistant-assigned { display: block; font-size: var(--text-xs); }
 .admin-assistant-check-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+/* Konsole Assistent, Reiter «Rückmeldungen» (1.19, Design Nr. 119) */
+.admin-feedback-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.admin-feedback-head .section-title { margin: 0; }
+.admin-feedback-failed { display: grid; gap: var(--space-2); }
+.admin-feedback-empty { display: grid; gap: var(--space-1); padding: var(--space-5) 0; text-align: center; }
+.admin-feedback-empty .section-title { margin: 0; }
+.admin-feedback-skeleton { display: grid; gap: var(--space-2); }
+.admin-feedback-skeleton-row { display: block; height: 28px; border-radius: var(--radius-sm); background: var(--neutral-bg); }
+.admin-feedback-total td { font-weight: 600; border-top: 1px solid var(--border-strong); }
+.admin-feedback-cards { display: none; margin: 0; padding: 0; list-style: none; }
+.admin-feedback-card { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--text-sm); }
+
+@media (max-width: 640px) {
+  /* Smartphone: Karten statt waagrechtes Scrollen */
+  .admin-feedback-table { display: none; }
+  .admin-feedback-cards { display: grid; gap: var(--space-2); }
+}

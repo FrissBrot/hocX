@@ -387,5 +387,9 @@
   "settingSections": {
     "invoiceSettings": "Impostazioni delle fatture",
     "bankSettings": "Riconciliazione bancaria e solleciti"
-  }
+  },
+  "fromOcr": "da riconoscimento testo",
+  "noResultsFilesHint": "Viene cercato anche nel testo dei file. Controlla l’ortografia o usa una parola più corta.",
+  "anchorMissing": "Questo campo qui non esiste più",
+  "noResultsSettingsHint": "Controlla l’ortografia. Le impostazioni a cui non hai accesso non compaiono."
 }
