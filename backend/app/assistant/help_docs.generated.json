@@ -4453,7 +4453,7 @@
    "anchor": "projektliste",
    "page_title": "Projekte und Anlässe",
    "heading": "Projektliste",
-   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst. Standard ist der\nFilter Offen (geplant, aktiv, pausiert); daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
+   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst, mit ihrem Stand:\nAmpel (Kreis «Im Plan», Raute «Achtung», Quadrat «Kritisch», jeweils mit dem wichtigsten Grund),\noffene Pendenzen und Stunden bzw. bei Anlässen der Nächste Termin. Gezählt wird nur, was du\nselbst sehen darfst. Standard ist bei Projekten der Status Offen (geplant, aktiv, pausiert), bei\nAnlässen Alle; daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Passt nichts, setzt Filter zurücksetzen alle Filter zurück. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten, und Neues Projekt steht in der festen Leiste unten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
    "part": 0
   },
   {
@@ -4462,11 +4462,20 @@
    "anchor": "anlegen",
    "page_title": "Projekte und Anlässe",
    "heading": "Projekt anlegen",
-   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Unter Art die Projektart wählen.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung und Stufe (intern oder vertraulich)\n wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung «Nach Aufwand». Kostenziel und Verrechnung\n sieht und ändert nur, wer den Reiter Finanzen sieht (Leserecht Finanzen mit Buchhaltung) oder\n die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im\n Verlauf.\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten.",
+   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Zuerst die Art wählen (je Art steht, was sie mitbringt, z. B. Kunde, Zeiterfassung, Verrechnung)\n und Weiter klicken. Mit Ändern kommst du zur Auswahl zurück.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung, Kreis (wer es sieht; nur wer\n Projekte verwaltet) und Stufe (intern oder vertraulich) wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung Keine oder Nach Aufwand. Kostenziel und Verrechnung\n sieht und ändert nur, wer den Reiter Finanzen sieht (Leserecht Finanzen mit Buchhaltung) oder\n die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im\n Verlauf.\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten. Sobald Zeit, Rechnungen oder\nPositionen am Projekt hängen, ist die Art fix («Die Ar",
    "part": 0
   },
   {
-   "id": "projekte#projektakte#3",
+   "id": "projekte#anlegen#3",
+   "page": "benutzer/projekte/",
+   "anchor": "anlegen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projekt anlegen",
+   "text": "t ist fix»). Hat jemand das Projekt inzwischen\ngespeichert, lädt Neu laden den aktuellen Stand.",
+   "part": 1
+  },
+  {
+   "id": "projekte#projektakte#4",
    "page": "benutzer/projekte/",
    "anchor": "projektakte",
    "page_title": "Projekte und Anlässe",
@@ -4475,7 +4484,7 @@
    "part": 0
   },
   {
-   "id": "projekte#ampel#4",
+   "id": "projekte#ampel#5",
    "page": "benutzer/projekte/",
    "anchor": "ampel",
    "page_title": "Projekte und Anlässe",
@@ -4484,7 +4493,7 @@
    "part": 0
   },
   {
-   "id": "projekte#reiter#5",
+   "id": "projekte#reiter#6",
    "page": "benutzer/projekte/",
    "anchor": "reiter",
    "page_title": "Projekte und Anlässe",
@@ -4493,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "projekte#meilensteine#6",
+   "id": "projekte#meilensteine#7",
    "page": "benutzer/projekte/",
    "anchor": "meilensteine",
    "page_title": "Projekte und Anlässe",
@@ -4502,7 +4511,7 @@
    "part": 0
   },
   {
-   "id": "projekte#verlauf#7",
+   "id": "projekte#verlauf#8",
    "page": "benutzer/projekte/",
    "anchor": "verlauf",
    "page_title": "Projekte und Anlässe",
@@ -4511,7 +4520,7 @@
    "part": 0
   },
   {
-   "id": "projekte#finanzen#8",
+   "id": "projekte#finanzen#9",
    "page": "benutzer/projekte/",
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
@@ -4520,7 +4529,7 @@
    "part": 0
   },
   {
-   "id": "projekte#zeit#9",
+   "id": "projekte#zeit#10",
    "page": "benutzer/projekte/",
    "anchor": "zeit",
    "page_title": "Projekte und Anlässe",
@@ -4529,16 +4538,16 @@
    "part": 0
   },
   {
-   "id": "projekte#abschliessen#10",
+   "id": "projekte#abschliessen#11",
    "page": "benutzer/projekte/",
    "anchor": "abschliessen",
    "page_title": "Projekte und Anlässe",
    "heading": "Abschliessen, abbrechen, wiederöffnen",
-   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Abbrechen (Projekt) und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste: offene Pendenzen (dürfen offen\nbleiben), Zeit im Entwurf oder noch nicht freigegeben, noch nicht verrechnete Leistungen und offene\nRechnungen. Zeit, die noch nicht freigegeben ist, sperrt den Abschluss. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nWiederöffnen verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
+   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Projekt abbrechen und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste, je Punkt mit Zeichen und direktem Weg\n(Ansehen, Verrechnen, Öffnen): offene Pendenzen (dürfen offen bleiben), Zeit im Entwurf oder\nnoch nicht freigegeben, noch nicht verrechnete Leistungen, offene Rechnungen und Lieferantenrechnungen.\nZeit, die noch nicht freigegeben ist, sperrt den Abschluss («Abschliessen geht noch nicht»).\nProjekt abbrechen verlangt einen Grund; Zeit, Rechnungen und Dateien bleiben. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nEin beendetes Projekt zeigt oben, wann und von wem es abgeschlossen wurde. Wiederöffnen (Knopf im\nKopf der Akte) verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
    "part": 0
   },
   {
-   "id": "projekte#uebernahme#11",
+   "id": "projekte#uebernahme#12",
    "page": "benutzer/projekte/",
    "anchor": "uebernahme",
    "page_title": "Projekte und Anlässe",
@@ -4547,7 +4556,7 @@
    "part": 0
   },
   {
-   "id": "projekte#projektarten#12",
+   "id": "projekte#projektarten#13",
    "page": "benutzer/projekte/",
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
@@ -4556,7 +4565,7 @@
    "part": 0
   },
   {
-   "id": "projekte#feld-projekt#13",
+   "id": "projekte#feld-projekt#14",
    "page": "benutzer/projekte/",
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",
