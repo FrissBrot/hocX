@@ -184,12 +184,12 @@ export function ProjectLinksTab({
     <section className="project-links" aria-labelledby={`project-links-${kind}`}>
       <div className="project-links-head">
         <h2 className="project-section-title" id={`project-links-${kind}`}>
-          {t(`links.title.${kind}`)} {data ? <span className="muted num">({data.items.length})</span> : null}
+          {data ? t(`links.count.${kind}`, { count: data.items.length }) : t(`links.title.${kind}`)}
         </h2>
         <div className="u-flex u-wrap u-gap-2 project-links-actions">
-          {data && data.items.length > 5 ? <SearchInput value={query} onChange={setQuery} placeholder={t("links.search")} clearLabel={t("filter.clear")} /> : null}
+          {data && data.items.length > 0 ? <SearchInput value={query} onChange={setQuery} placeholder={t("links.search")} clearLabel={t("filter.clear")} /> : null}
           {canAssign ? (
-            <button type="button" className="button-secondary" onClick={() => setPicking(true)} data-help-id="projects.assign">
+            <button type="button" className="button-secondary projects-foot-dup" onClick={() => setPicking(true)} data-help-id="projects.assign">
               {t("links.assign")}
             </button>
           ) : null}
@@ -217,6 +217,12 @@ export function ProjectLinksTab({
         )
       )}
       {data?.truncated ? <p className="field-help">{t("links.truncated")}</p> : null}
+
+      {canAssign && data && data.items.length > 0 ? (
+        <div className="projects-mobile-foot">
+          <button type="button" className="button-secondary" onClick={() => setPicking(true)}>{t("links.assignShort")}</button>
+        </div>
+      ) : null}
 
       {picking ? (
         <AssignDialog

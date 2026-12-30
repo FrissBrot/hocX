@@ -195,7 +195,7 @@ export function ProjectFile({
     switch (tab) {
       case "overview":
         return overview
-          ? <ProjectOverviewTab project={project} overview={overview} tabs={tabs} onOpenTab={openTab} />
+          ? <ProjectOverviewTab project={project} overview={overview} tabs={tabs} onOpenTab={openTab} currency={currency} />
           : <LoadState failed={overviewFailed} onRetry={loadOverview} />;
       case "time":
         return <ProjectTimePanel projectId={project.id} session={session} />;
@@ -297,7 +297,7 @@ export function ProjectFile({
         />
       ) : null}
       {reasonDialog}
-      {trackTime ? (
+      {trackTime && !TAB_KIND[activeTab] ? (
         <div className="projects-mobile-foot">
           <Link className="button-primary" href={trackTime}>{t("file.trackTime")}</Link>
         </div>

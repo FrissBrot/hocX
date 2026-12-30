@@ -154,7 +154,7 @@ test.describe("Projekte 1.19", () => {
     await expect(page.getByRole("button", { name: `E2E Intern ${suffix}`, exact: true })).toBeVisible();
     await page.getByRole("button", { name: `Aktionen für E2E Intern ${suffix}` }).click();
     await page.getByRole("menuitem", { name: "Deaktivieren" }).click();
-    await expect(page.getByText("Deaktiviert", { exact: true })).toBeVisible();
+    await expect(page.getByRole("switch", { name: `«E2E Intern ${suffix}» aktiv` })).not.toBeChecked();
     await screenshots(page, testInfo, "projektarten");
   });
 });
