@@ -11,7 +11,6 @@ import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-mod
 import { InvoiceA4Preview, type A4Address, type A4Line } from "@/components/finances/invoice-a4-preview";
 import { Badge } from "@/components/ui/badge";
 import { ActionIcon } from "@/components/ui/action-icons";
-import { projectNumber } from "@/components/projects/project-labels";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -36,6 +35,11 @@ import type {
   LedgerAccountNode,
 } from "@/types/api";
 import { swissDateToday } from "@/lib/utils/participant-membership";
+
+/** Projektnummer wie «PR-14» (wie `projectNumber` in components/projects/project-labels.tsx, ohne dessen Namensraum). */
+function projectNumberLabel(number: number): string {
+  return `PR-${number}`;
+}
 
 // «partner» (1.19 GP3/P8): Rechnung an einen Geschäftspartner (z. B. Kunde des Projekts) - Empfänger fest, nur lesen
 type RecipientMode = "member" | "third_party" | "partner";
@@ -547,7 +551,7 @@ export function InvoiceEditor({
             <StatusBanner
               tone="info"
               title={billing?.project_title && billing.project_number !== null
-                ? t("invoices.billing.fromProjectTitle", { number: projectNumber(billing.project_number) })
+                ? t("invoices.billing.fromProjectTitle", { number: projectNumberLabel(billing.project_number) })
                 : t("invoices.billing.fromProjectHiddenTitle")}
               message={t("invoices.billing.fromProjectText", { hours: hoursText(billingMinutes), count: billingChargeCount })}
               action={billing?.project_id && billing.project_title ? (

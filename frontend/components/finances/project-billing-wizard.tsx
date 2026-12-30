@@ -6,7 +6,6 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { billingErrorOf, financeErrorMessage } from "@/components/finances/finance-errors";
-import { projectNumber } from "@/components/projects/project-labels";
 import type { ProjectPartnerRef } from "@/components/projects/types";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { DataTable } from "@/components/ui/data-table";
@@ -24,6 +23,11 @@ import { swissTodayIso } from "@/lib/submissions/outstanding";
 import { addDaysIso } from "@/lib/submissions/wizard";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceProjectOption, InvoiceSettings, LedgerAccountNode, ProjectBillingCandidates, ProjectBillingPreview } from "@/types/api";
+
+/** Projektnummer wie «PR-14» (wie `projectNumber` in components/projects/project-labels.tsx, ohne dessen Namensraum). */
+function projectNumberLabel(number: number): string {
+  return `PR-${number}`;
+}
 
 /** Gerundete Minuten als Stunden mit zwei Nachkommastellen (gleich wie die Rechnungsmenge). */
 function hoursText(minutes: number): string {
@@ -221,7 +225,7 @@ export function ProjectBillingWizard({
   const waiting = (candidates?.blocked ?? []).some((b) => b.reason === "waiting");
 
   const partnerName = partner?.display_name ?? preview?.recipient_name ?? "";
-  const description = [`${projectNumber(project.number)} · ${project.title}`, partnerName].filter(Boolean).join(" · ");
+  const description = [`${projectNumberLabel(project.number)} · ${project.title}`, partnerName].filter(Boolean).join(" · ");
   const dueIso = issueDate ? addDaysIso(issueDate, termsDays) : null;
   const hasTimeLines = Boolean(preview?.lines.some((line) => line.source === "time"));
   const chargeLines = preview ? preview.lines.filter((line) => line.source === "charge").length : 0;

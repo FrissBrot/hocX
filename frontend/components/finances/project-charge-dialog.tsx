@@ -4,7 +4,6 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { financeErrorMessage } from "@/components/finances/finance-errors";
-import { projectNumber } from "@/components/projects/project-labels";
 import { DateInput } from "@/components/ui/date-input";
 import { LockedField } from "@/components/ui/locked-field";
 import { Modal } from "@/components/ui/modal";
@@ -17,6 +16,11 @@ import { swissTodayIso } from "@/lib/submissions/outstanding";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatMoney } from "@/lib/utils/format";
 import type { FinanceProjectOption, InvoiceSettings, ProjectCharge, ProjectChargeKind, ProjectChargeUnit } from "@/types/api";
+
+/** Projektnummer wie «PR-14» (wie `projectNumber` in components/projects/project-labels.tsx, ohne dessen Namensraum). */
+function projectNumberLabel(number: number): string {
+  return `PR-${number}`;
+}
 
 const KINDS: ProjectChargeKind[] = ["material", "expense", "flat"];
 const UNITS: ProjectChargeUnit[] = ["piece", "meter", "kilometer", "hour", "day", "flat"];
@@ -117,7 +121,7 @@ export function ProjectChargeDialog({
 
   return (
     <Modal open size="m" className="billing-charge-dialog" title={charge ? t("projectBilling.chargeEditTitle") : t("projectBilling.chargeAddTitle")}
-      description={`${projectNumber(project.number)} · ${project.title}`} onClose={onClose}
+      description={`${projectNumberLabel(project.number)} · ${project.title}`} onClose={onClose}
       footer={
         <>
           <button type="button" className="button-ghost" onClick={onClose}>{t("projectBilling.cancel")}</button>

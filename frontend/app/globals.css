@@ -761,13 +761,6 @@ a.topbar-breadcrumb-link:hover {
 .status-banner.status-error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-fg); }
 .status-banner-icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
 .status-banner strong { font-weight: 600; }
-.status-banner-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-1); }
-.status-banner-title { color: inherit; }
-.status-banner-action { flex: none; align-self: center; }
-@media (max-width: 640px) {
-  .status-banner:has(.status-banner-action) { flex-wrap: wrap; }
-  .status-banner-action { flex-basis: 100%; }
-}
 
 /* Warnung beim Zuweisen (1.12.2): Person sieht die Pendenz bzw. Abgabe mit ihren Rollen nicht */
 .assignment-visibility-warning {

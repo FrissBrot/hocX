@@ -62,11 +62,11 @@ export function StatusBanner({
   return (
     <div className={`status-banner status-${tone}`} role={role}>
       <ToneIcon tone={tone} />
-      <span className="status-banner-body">
-        {title ? <strong className="status-banner-title">{title}</strong> : null}
+      <span className="u-grid u-gap-1 u-flex-1 u-minw-0">
+        {title ? <strong>{title}</strong> : null}
         {message ? <span>{message}</span> : null}
       </span>
-      {action ? <span className="status-banner-action">{action}</span> : null}
+      {action ? <span className="u-flex">{action}</span> : null}
     </div>
   );
 }
