@@ -43,6 +43,7 @@ export function InvoicesView({
   canWrite,
   openFineCount,
   showProjects = false,
+  showPartners = false,
 }: {
   books: FinanceBook[];
   initialList: InvoiceListResponse;
@@ -51,6 +52,8 @@ export function InvoicesView({
   openFineCount: number | null;
   /** Feld «Projekt» im Rechnungs-Editor (projects.read + Feature projects, 1.19 Brief 67) */
   showProjects?: boolean;
+  /** Empfängerweg «Geschäftspartner» im Editor (partners.read + Feature business_partners, 1.19 Brief 54) */
+  showPartners?: boolean;
 }) {
   const t = useTranslations("finances");
   const locale = useLocale();
@@ -149,6 +152,7 @@ export function InvoicesView({
           invoice={view.invoice}
           canWrite={canWrite}
           showProjects={showProjects}
+          showPartners={showPartners}
           onCancel={() => {
             setView({ kind: "list" });
             void reload();

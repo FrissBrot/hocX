@@ -520,7 +520,10 @@
       "too_many_items": "At most {max} items per draft - choose an earlier cut-off date.",
       "charge_has_history": "The item was in a cancelled invoice. Set it to «not billable» instead of deleting it."
     },
-    "activity_account_in_use": "This account is the income account of an activity (Settings › Time). Choose a different account there first."
+    "activity_account_in_use": "This account is the income account of an activity (Settings › Time). Choose a different account there first.",
+    "subject_not_payer": "The business partner does not pay for this member.",
+    "subject_not_found": "The member was not found.",
+    "subject_without_partner": "“Concerns member” is only available for an invoice to a business partner."
   },
   "locked": {
     "label": "Locked entry",
@@ -1429,7 +1432,7 @@
     "editorNumberHint": "hocX assigns the number and reference when issuing – sequential per year.",
     "recipient": "Recipient",
     "recipientMember": "Member",
-    "recipientThirdParty": "Other address",
+    "recipientThirdParty": "Enter address",
     "member": "Member",
     "memberPlaceholder": "Choose a member",
     "addressName": "Name",
@@ -1766,14 +1769,39 @@
       "timesheetDownload": "Timesheet",
       "timesheetFile": "Timesheet",
       "cancelledReleased": "Cancelled: the items are available for billing again.",
-      "creditedStays": "Credited: the items remain billed."
+      "creditedStays": "Credited: the items remain billed.",
+      "openProject": "Open project file"
     },
     "invoiceProject": "Project",
     "noProject": "No project",
     "projectHint": "Assigns the invoice to an open project. Once issued, the assignment is fixed.",
     "projectHidden": "Project not visible",
     "projectHiddenHint": "The invoice belongs to a project you cannot see; someone who can see it can change it.",
-    "projectFixedHint": "Drafts created from billing stay with their project."
+    "projectFixedHint": "Drafts created from billing stay with their project.",
+    "recipientPartner": "Business partner",
+    "recipientWay": "Recipient type",
+    "recipientPartnerSelect": "Business partner",
+    "partnerPlaceholder": "Search business partner",
+    "partnerRole": {
+      "debtor": "Debtor",
+      "creditor": "Creditor",
+      "customer": "Customer",
+      "supplier": "Supplier"
+    },
+    "partnerAddressPresent": "Address on file",
+    "partnerAddressMissing": "no address",
+    "openPartner": "Open partner",
+    "partnerNoAddressTitle": "The address for the QR payment part is missing",
+    "partnerNoAddressHint": "Add street and town to the business partner.",
+    "partnerComplete": "Complete partner",
+    "partnerArchivedTitle": "{name} is archived and can no longer be selected",
+    "partnerArchivedHint": "Choose another recipient or restore the partner.",
+    "subjectLabel": "Concerns member",
+    "subjectNone": "No member",
+    "subjectHelp": "The invoice counts towards this member’s dues status.",
+    "subjectLine": "Concerns: {name}",
+    "recipientFrozen": "Issued and locked. The invoice keeps the address from the issue date.",
+    "vatBlockedTitle": "The VAT period of this date is already settled"
   },
   "myInvoices": {
     "title": "My invoices",

@@ -520,7 +520,10 @@
       "too_many_items": "Al massimo {max} prestazioni per bozza - scegli una data limite anteriore.",
       "charge_has_history": "La posizione era in una fattura stornata. Rendila «non fatturabile» invece di eliminarla."
     },
-    "activity_account_in_use": "Questo conto è il conto ricavi di un’attività (Impostazioni › Tempo). Scegli prima un altro conto lì."
+    "activity_account_in_use": "Questo conto è il conto ricavi di un’attività (Impostazioni › Tempo). Scegli prima un altro conto lì.",
+    "subject_not_payer": "Il partner commerciale non paga per questo membro.",
+    "subject_not_found": "Il membro non è stato trovato.",
+    "subject_without_partner": "«Riguarda il membro» esiste solo per una fattura a un partner commerciale."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -1429,7 +1432,7 @@
     "editorNumberHint": "hocX assegna numero e riferimento all'emissione – progressivi per anno.",
     "recipient": "Destinatario",
     "recipientMember": "Membro",
-    "recipientThirdParty": "Altro indirizzo",
+    "recipientThirdParty": "Inserisci indirizzo",
     "member": "Membro",
     "memberPlaceholder": "Scegli un membro",
     "addressName": "Nome",
@@ -1766,14 +1769,39 @@
       "timesheetDownload": "Rapporto ore",
       "timesheetFile": "Rapporto-ore",
       "cancelledReleased": "Stornata: le prestazioni tornano fatturabili.",
-      "creditedStays": "Accreditata: le prestazioni restano fatturate."
+      "creditedStays": "Accreditata: le prestazioni restano fatturate.",
+      "openProject": "Apri la scheda del progetto"
     },
     "invoiceProject": "Progetto",
     "noProject": "Nessun progetto",
     "projectHint": "Assegna la fattura a un progetto aperto. Dopo l’emissione l’assegnazione resta fissa.",
     "projectHidden": "Progetto non visibile",
     "projectHiddenHint": "La fattura appartiene a un progetto che non vedi; può cambiarlo chi vede il progetto.",
-    "projectFixedHint": "Le bozze create dalla fatturazione restano legate al loro progetto."
+    "projectFixedHint": "Le bozze create dalla fatturazione restano legate al loro progetto.",
+    "recipientPartner": "Partner commerciale",
+    "recipientWay": "Tipo di destinatario",
+    "recipientPartnerSelect": "Partner commerciale",
+    "partnerPlaceholder": "Cerca partner commerciale",
+    "partnerRole": {
+      "debtor": "Debitore",
+      "creditor": "Creditore",
+      "customer": "Cliente",
+      "supplier": "Fornitore"
+    },
+    "partnerAddressPresent": "Indirizzo presente",
+    "partnerAddressMissing": "senza indirizzo",
+    "openPartner": "Apri il partner",
+    "partnerNoAddressTitle": "Manca l’indirizzo per la sezione di pagamento QR",
+    "partnerNoAddressHint": "Completa via e località presso il partner commerciale.",
+    "partnerComplete": "Completa il partner",
+    "partnerArchivedTitle": "{name} è archiviato e non è più selezionabile",
+    "partnerArchivedHint": "Scegli un altro destinatario o ripristina il partner.",
+    "subjectLabel": "Riguarda il membro",
+    "subjectNone": "Nessun membro",
+    "subjectHelp": "La fattura conta per lo stato delle quote di questo membro.",
+    "subjectLine": "Riguarda: {name}",
+    "recipientFrozen": "Emessa e bloccata. La fattura mantiene l’indirizzo del giorno di emissione.",
+    "vatBlockedTitle": "Il periodo IVA di questa data è già conteggiato"
   },
   "myInvoices": {
     "title": "Le mie fatture",

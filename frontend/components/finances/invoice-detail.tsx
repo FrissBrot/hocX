@@ -473,6 +473,13 @@ export function InvoiceDetail({
             ) : (
               <p className="muted">{address.name || t("invoices.addressHidden")}</p>
             )}
+            {invoice.subject_name ? (
+              <p className="invoice-detail-subject">{t("invoices.subjectLine", { name: invoice.subject_name })}</p>
+            ) : null}
+            {invoice.recipient_partner_id ? (
+              <Link className="invoice-detail-partner-link" href={`/partners/${invoice.recipient_partner_id}` as Route}>{t("invoices.openPartner")}</Link>
+            ) : null}
+            {status !== "draft" ? <p className="field-help">{t("invoices.recipientFrozen")}</p> : null}
           </div>
           <div>
             <h3 className="invoice-detail-subtitle">{t("invoices.details")}</h3>

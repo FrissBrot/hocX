@@ -520,7 +520,10 @@
       "too_many_items": "Au maximum {max} prestations par brouillon - choisissez une date limite antérieure.",
       "charge_has_history": "La position figurait dans une facture annulée. Rendez-la « non facturable » au lieu de la supprimer."
     },
-    "activity_account_in_use": "Ce compte est le compte de produits d’une activité (Paramètres › Temps). Choisis d’abord un autre compte à cet endroit."
+    "activity_account_in_use": "Ce compte est le compte de produits d’une activité (Paramètres › Temps). Choisis d’abord un autre compte à cet endroit.",
+    "subject_not_payer": "Le partenaire commercial ne paie pas pour ce membre.",
+    "subject_not_found": "Le membre est introuvable.",
+    "subject_without_partner": "« Concerne le membre » n’existe que pour une facture à un partenaire commercial."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -1429,7 +1432,7 @@
     "editorNumberHint": "hocX attribue le numéro et la référence lors de l'émission – consécutifs par année.",
     "recipient": "Destinataire",
     "recipientMember": "Membre",
-    "recipientThirdParty": "Autre adresse",
+    "recipientThirdParty": "Saisir l’adresse",
     "member": "Membre",
     "memberPlaceholder": "Choisir un membre",
     "addressName": "Nom",
@@ -1766,14 +1769,39 @@
       "timesheetDownload": "Relevé des heures",
       "timesheetFile": "Releve-des-heures",
       "cancelledReleased": "Annulée : les prestations redeviennent facturables.",
-      "creditedStays": "Créditée : les prestations restent facturées."
+      "creditedStays": "Créditée : les prestations restent facturées.",
+      "openProject": "Ouvrir le dossier du projet"
     },
     "invoiceProject": "Projet",
     "noProject": "Aucun projet",
     "projectHint": "Attribue la facture à un projet ouvert. Après l’émission, l’attribution est figée.",
     "projectHidden": "Projet non visible",
     "projectHiddenHint": "La facture appartient à un projet que tu ne vois pas ; seule une personne qui le voit peut le modifier.",
-    "projectFixedHint": "Les brouillons issus de la facturation restent liés à leur projet."
+    "projectFixedHint": "Les brouillons issus de la facturation restent liés à leur projet.",
+    "recipientPartner": "Partenaire commercial",
+    "recipientWay": "Type de destinataire",
+    "recipientPartnerSelect": "Partenaire commercial",
+    "partnerPlaceholder": "Rechercher un partenaire commercial",
+    "partnerRole": {
+      "debtor": "Débiteur",
+      "creditor": "Créancier",
+      "customer": "Client",
+      "supplier": "Fournisseur"
+    },
+    "partnerAddressPresent": "Adresse disponible",
+    "partnerAddressMissing": "sans adresse",
+    "openPartner": "Ouvrir le partenaire",
+    "partnerNoAddressTitle": "L’adresse manque pour la section paiement QR",
+    "partnerNoAddressHint": "Complète la rue et la localité chez le partenaire commercial.",
+    "partnerComplete": "Compléter le partenaire",
+    "partnerArchivedTitle": "{name} est archivé et ne peut plus être choisi",
+    "partnerArchivedHint": "Choisis un autre destinataire ou restaure le partenaire.",
+    "subjectLabel": "Concerne le membre",
+    "subjectNone": "Aucun membre",
+    "subjectHelp": "La facture compte pour l’état des cotisations de ce membre.",
+    "subjectLine": "Concerne : {name}",
+    "recipientFrozen": "Émise et verrouillée. La facture conserve l’adresse du jour d’émission.",
+    "vatBlockedTitle": "La période TVA de cette date est déjà décomptée"
   },
   "myInvoices": {
     "title": "Mes factures",
