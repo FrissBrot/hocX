@@ -79,7 +79,8 @@ describe("EventRsvpPage", () => {
       method: "POST", body: JSON.stringify({ token: "abc123abc123", rsvp: "declined", reason_category: "work" }),
     });
     expect(screen.getByText("Du bist abgemeldet.")).toBeInTheDocument();
-    expect(screen.getByText("Beruf/Schule")).toBeInTheDocument();
+    expect(screen.getByText("Grund: Beruf/Schule")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Antwort ändern" })).toBeInTheDocument();
   });
 
   it("ungültiger Link: neutrale Meldung", async () => {
@@ -89,6 +90,19 @@ describe("EventRsvpPage", () => {
       render(<EventRsvpPage />);
     });
     expect(screen.getByText("Dieser Link ist nicht mehr gültig.")).toBeInTheDocument();
+    // Neutral: weder Organisation noch Termin
+    expect(screen.queryByText("Organisation Muster")).toBeNull();
+  });
+
+  it("abgesagter Termin: Hinweis ohne Knöpfe", async () => {
+    window.history.replaceState(null, "", "/termin#token=abc123abc123");
+    apiFetch.mockResolvedValue(view({ state: "cancelled" }));
+    await act(async () => {
+      render(<EventRsvpPage />);
+    });
+    expect(screen.getByText("Dieser Termin wurde abgesagt.")).toBeInTheDocument();
+    expect(screen.getByText("Du musst nichts tun.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ich komme" })).toBeNull();
   });
 
   it("ohne Token: ungültig, ohne Anfrage", async () => {
@@ -118,6 +132,6 @@ describe("EventRsvpPage", () => {
       render(<EventRsvpPage />);
     });
     expect(screen.queryByText("Termin wird geladen …")).not.toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Zu viele Versuche. Bitte warte ein paar Minuten.");
+    expect(screen.getByRole("alert")).toHaveTextContent(/Zu viele Versuche\.\s*Bitte warte ein paar Minuten\./);
   });
 });

@@ -1464,3 +1464,9 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
     flex: 1 1 100%;
   }
 }
+
+.event-att-link-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}

@@ -176,7 +176,11 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
   // An-/Abmelden per Link (1.19 D1, R1): Schalter je Termin, vertrauliche Termine nie; «Links
   // zurückziehen» macht alle persönlichen Links des Termins ungültig (neue kommen mit der nächsten Mail)
   async function revokeRsvpLinks() {
-    const ok = await confirm({ message: t("rsvpLink.revokeConfirm"), confirmLabel: t("rsvpLink.revoke") });
+    const ok = await confirm({
+      title: t("rsvpLink.revokeTitle", { count: (data && data.rsvp_link_active) || 0 }),
+      message: t("rsvpLink.revokeConfirm", { count: (data && data.counts.via_link) || 0 }),
+      confirmLabel: t("rsvpLink.revoke"),
+    });
     if (!ok) return;
     await call(`${base}/rsvp-links/revoke`, { method: "POST" }, t("rsvpLink.revoked")).catch(() => undefined);
   }
@@ -184,6 +188,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
   const rsvpLinkOn = data.rsvp_link_enabled && !data.rsvp_link_confidential;
   const rsvpLinkSection = (
     <div className="field-stack event-att-link" data-help-id="events.attendance.rsvp_link">
+      <h3 className="event-att-link-title">{t("rsvpLink.title")}</h3>
       <div className="event-att-toggle">
         <span>
           <strong id="event-attendance-link-label">{t("rsvpLink.label")}</strong>
@@ -202,7 +207,7 @@ export function EventAttendanceTab({ eventId, tag = null, data, setData, reload 
       {rsvpLinkOn ? (
         <div className="event-att-link-foot">
           <span className="field-help">
-            {t("rsvpLink.active", { count: data.rsvp_link_active ?? 0 })}
+            <strong>{t("rsvpLink.active", { count: data.rsvp_link_active ?? 0 })}</strong>
             {" · "}
             {t("rsvpLink.answered", { count: data.counts.via_link ?? 0 })}
           </span>

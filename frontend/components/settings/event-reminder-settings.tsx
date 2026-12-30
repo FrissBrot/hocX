@@ -115,15 +115,15 @@ export function EventReminderSettings() {
       {failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
       {draft ? (
         <form className="grid" onSubmit={save} data-help-id="settings.event_reminders">
-          {stored?.email_enabled === false ? <StatusBanner tone="info" message={t("emailOff")} /> : null}
-          <Switch checked={draft.enabled} onChange={(enabled) => setDraft({ ...draft, enabled })} label={t("enabled")} />
+          {stored?.email_enabled === false ? <StatusBanner tone="warning" message={t("emailOff")} /> : null}
+          <Switch checked={draft.enabled} onChange={(enabled) => setDraft({ ...draft, enabled })} label={t("enabled")} help={t(`enabledHelp.${draft.audience}`)} />
           <ReminderTimesEditor id="event-reminders" days={draft.days} onChange={(days) => setDraft({ ...draft, days })} />
           <ReminderAudienceSelect
             id="event-reminders-audience"
             value={draft.audience}
             onChange={(audience) => setDraft({ ...draft, audience: audience ?? "invited" })}
           />
-          <span className="field-help">{t("lateHint")}</span>
+          <p className="field-help event-reminder-note">{t("lateHint")}</p>
           <span className="field-help">
             {t.rich("channelHint", { link: (chunks) => <Link href="/profile/notifications">{chunks}</Link> })}
           </span>
