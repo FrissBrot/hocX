@@ -4,6 +4,8 @@ import { ReactNode, useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { StatusBanner } from "@/components/ui/status-banner";
 import type { EventImportOptions, EventImportPreview, EventImportTagDecision } from "@/types/api";
 
 /**
@@ -84,50 +86,92 @@ export function useEventImportSelection() {
     };
   }
 
+  /** Zeilen der Rückfrage vor dem Anlegen (Design 1.19 Nr. 121): je Zeile eine Folge, zuletzt der Hinweis
+   * auf «Rückgängig». `null`, wenn nichts ausgelassen und kein Tag angelegt wird. */
   function confirmParts(current: EventImportPreview): string[] | null {
-    const { selected, skipped, createdTags } = selection(current);
+    const { selected, skipped, neededTags, createdTags } = selection(current);
     if (skipped === 0 && createdTags === 0) return null;
     const parts = [t("importModal.confirm.create", { count: selected.length })];
     if (skipped > 0) parts.push(t("importModal.confirm.skip", { count: skipped }));
-    if (createdTags > 0) parts.push(t("importModal.confirm.newTags", { count: createdTags }));
+    if (createdTags > 0) {
+      const names = (current.new_tags ?? []).filter((tag) => neededTags.has(tag.key) && tagChoices[tag.key] === "create").map((tag) => tag.value);
+      parts.push(t("importModal.confirm.newTagsNamed", { count: createdTags, tags: names.join(", ") }));
+    }
+    parts.push(t("importModal.confirm.undoHint"));
     return parts;
-  }
-
-  function tagChoiceLabel(choice: TagChoice): string {
-    if (choice === "create") return t("importModal.decisions.create");
-    if (choice === "clear") return t("importModal.decisions.clear");
-    return t("importModal.decisions.mapTo", { tag: choice.slice(4) });
   }
 
   function decisionsPanel(current: EventImportPreview): ReactNode {
     const newTags = current.new_tags ?? [];
-    const suggestions = current.rows.filter((row) => !row.error && row.location_suggestion).length;
-    if (newTags.length === 0 && suggestions === 0) return null;
-    const choices: TagChoice[] = ["create", "clear", ...(current.known_tags ?? []).map((tag) => `map:${tag}`)];
+    const suggestionRows = current.rows.filter((row) => !row.error && row.location_suggestion);
+    const pairs = [...new Map(suggestionRows.map((row) => [`${row.location ?? ""}|${row.location_suggestion}`, row])).values()];
+    const { neededTags } = selection(current);
+    const open = newTags.filter((tag) => neededTags.has(tag.key) && !decisionOf(tagChoices[tag.key]));
+    if (newTags.length === 0 && suggestionRows.length === 0) return null;
+    const knownTags = current.known_tags ?? [];
     return (
-      <fieldset className="tabular-import-mapping">
-        <legend className="field-label">{t("importModal.decisions.title")}</legend>
-        {newTags.map((tag) => (
-          <label key={tag.key} className="event-import-decision-row">
-            <span>{t("importModal.decisions.newTag", { tag: tag.value, count: tag.count })}</span>
-            <SearchableSelect
-              className={!tagChoices[tag.key] ? "mapping-unmapped" : undefined}
-              options={choices}
-              getId={(choice) => choice}
-              getLabel={tagChoiceLabel}
-              value={tagChoices[tag.key] ?? null}
-              onChange={(choice) => setTagChoices((existing) => ({ ...existing, [tag.key]: choice ?? "" }))}
-              nullLabel={t("importModal.decisions.choose")}
-            />
-          </label>
-        ))}
-        {suggestions > 0 ? (
-          <label className="checkbox-row">
-            <input type="checkbox" checked={applyLocations} onChange={(event) => setApplyLocations(event.target.checked)} />
-            <span>{t("importModal.decisions.locations", { count: suggestions })}</span>
-          </label>
+      <>
+        {open.length > 0 ? (
+          <StatusBanner tone="warning" message={t("importModal.decisions.missing", { count: open.length, tag: open[0].value })} />
         ) : null}
-      </fieldset>
+        <fieldset className="tabular-import-mapping event-import-decisions">
+          <legend className="field-label">{t("importModal.decisions.title")}</legend>
+          {newTags.map((tag) => {
+            const choice = tagChoices[tag.key] ?? "";
+            const labelId = `event-import-tag-${tag.key}`;
+            return (
+              <div key={tag.key} className="event-import-decision-row">
+                <span id={labelId}>{t("importModal.decisions.newTag", { tag: tag.value, count: tag.count })}</span>
+                <div className="event-import-decision-choices">
+                  <SegmentedControl
+                    aria-labelledby={labelId}
+                    value={choice === "create" || choice === "clear" ? choice : "map"}
+                    onChange={(value) => value !== "map" && setTagChoices((existing) => ({ ...existing, [tag.key]: value }))}
+                    options={[
+                      { value: "create", label: t("importModal.decisions.create") },
+                      { value: "clear", label: t("importModal.decisions.clear") },
+                      ...(knownTags.length === 0 ? [] : [{ value: "map" as const, label: t("importModal.decisions.mapShort") }]),
+                    ]}
+                  />
+                  {knownTags.length > 0 ? (
+                    <SearchableSelect
+                      className={!decisionOf(choice) ? "mapping-unmapped" : undefined}
+                      triggerProps={{ "aria-label": t("importModal.decisions.mapAria", { tag: tag.value }) }}
+                      options={knownTags}
+                      getId={(known) => known}
+                      getLabel={(known) => t("importModal.decisions.mapTo", { tag: known })}
+                      value={choice.startsWith("map:") ? choice.slice(4) : null}
+                      onChange={(known) => setTagChoices((existing) => ({ ...existing, [tag.key]: known ? `map:${known}` : "" }))}
+                      nullLabel={t("importModal.decisions.mapChoose")}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+          {suggestionRows.length > 0 ? (
+            <div className="event-import-decision-row">
+              <span id="event-import-locations">
+                {pairs.length === 1
+                  ? t("importModal.decisions.location", { location: pairs[0].location ?? "", suggestion: pairs[0].location_suggestion ?? "" })
+                  : t("importModal.decisions.locations", { count: suggestionRows.length })}
+              </span>
+              <SegmentedControl
+                aria-labelledby="event-import-locations"
+                value={applyLocations ? "apply" : "keep"}
+                onChange={(value) => setApplyLocations(value === "apply")}
+                options={[
+                  {
+                    value: "apply",
+                    label: pairs.length === 1 ? t("importModal.decisions.useSuggestion", { suggestion: pairs[0].location_suggestion ?? "" }) : t("importModal.decisions.useSuggestions"),
+                  },
+                  { value: "keep", label: t("importModal.decisions.keep") },
+                ]}
+              />
+            </div>
+          ) : null}
+        </fieldset>
+      </>
     );
   }
 

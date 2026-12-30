@@ -1,11 +1,13 @@
 "use client";
 
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { EventImportCards, EventImportPreviewTable, ProposalNotices, useNarrowView } from "@/components/events/event-import-proposal";
+import { EventImportCards, ProposalNotices } from "@/components/events/event-import-proposal";
 import { useEventImportSelection } from "@/components/events/use-event-import-selection";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Tabs } from "@/components/ui/tabs";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -52,6 +54,7 @@ export function EventFreeImportDialog({
   const showToast = useToast();
   const confirm = useConfirm();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const cameraRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<"text" | "file">("text");
   const [text, setText] = useState("");
   const [input, setInput] = useState<Input | null>(null);
@@ -61,7 +64,6 @@ export function EventFreeImportDialog({
   const [committing, setCommitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selection = useEventImportSelection();
-  const narrow = useNarrowView();
 
   async function analyze(next: Input, nextAnswers: EventFreeImportAnswers) {
     setLoading(true);
@@ -98,12 +100,29 @@ export function EventFreeImportDialog({
     if (file) void analyze({ kind: "file", file }, { year: null, series: {} });
   }
 
+  // «Datei hierher ziehen»: gleiche Prüfung wie «Datei wählen» (Magic-Bytes im Backend); Tastatur über den Knopf
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const file = event.dataTransfer.files?.[0];
+    if (file && !loading) void analyze({ kind: "file", file }, { year: null, series: {} });
+  }
+
+  function back() {
+    setAnalysis(null);
+    setError(null);
+  }
+
   async function runImport() {
     if (!analysis) return;
     const preview = analysis.preview;
     const parts = selection.confirmParts(preview);
     if (parts) {
-      const ok = await confirm({ title: tImp("importModal.confirm.title"), message: parts.join(" · "), confirmLabel: tImp("importModal.confirm.action") });
+      const ok = await confirm({
+        title: tImp("importModal.confirm.title"),
+        message: parts.join("\n"),
+        confirmLabel: tImp("importModal.confirm.action"),
+        cancelLabel: tImp("importModal.confirm.back"),
+      });
       if (!ok) return;
     }
     setCommitting(true);
@@ -151,11 +170,6 @@ export function EventFreeImportDialog({
             />
             <span className="field-help">{tFree("textHelp")}</span>
           </label>
-          <div className="event-free-import-actions">
-            <button type="button" className="button-secondary" disabled={loading || !text.trim()} onClick={() => void analyze({ kind: "text", text }, { year: null, series: {} })}>
-              {loading ? tFree("analyzing") : tFree("analyze")}
-            </button>
-          </div>
         </div>
       ),
     },
@@ -163,12 +177,18 @@ export function EventFreeImportDialog({
       id: "file",
       label: tFree("tabs.file"),
       content: (
-        <div className="csv-import-dropzone event-free-import-input">
-          <strong>{tFree("fileTitle")}</strong>
+        <div className="csv-import-dropzone event-free-import-input" onDragOver={(event) => event.preventDefault()} onDrop={handleDrop}>
+          <strong>{tFree("dropTitle")}</strong>
+          <span className="muted">{tFree("fileTitle")}</span>
+          <div className="event-free-import-actions">
+            <button type="button" className="button-secondary" disabled={loading} onClick={() => inputRef.current?.click()}>
+              {tCommon("tabularImport.chooseFile")}
+            </button>
+            <button type="button" className="button-secondary" disabled={loading} onClick={() => cameraRef.current?.click()}>
+              {tFree("takePhoto")}
+            </button>
+          </div>
           <span className="muted">{tFree("fileHelp")}</span>
-          <button type="button" className="button-secondary" disabled={loading} onClick={() => inputRef.current?.click()}>
-            {loading ? tFree("analyzing") : tCommon("tabularImport.chooseFile")}
-          </button>
         </div>
       ),
     },
@@ -176,20 +196,36 @@ export function EventFreeImportDialog({
 
   const preview = analysis?.preview ?? null;
   const counts = preview ? selection.selection(preview) : null;
+  const nothingFound = Boolean(analysis && preview && preview.rows.length === 0 && analysis.series.length === 0);
+  const singles = preview ? preview.rows.filter((row) => !row.series_id).length : 0;
+  const fromImage = input?.kind === "file" && isImageOrPdf(input.file);
   return (
-    <Modal open={open} onClose={onClose} title={tFree("title")} description={tFree("description")} size="wide">
+    <Modal open={open} onClose={onClose} title={tFree("title")} description={tFree("localNote")} size="wide">
       <div className="grid tabular-import">
         <input ref={inputRef} type="file" accept={ACCEPT} onChange={handleFile} hidden tabIndex={-1} aria-hidden="true" data-testid="free-import-file" />
-        <p className="muted">{tFree("localNote")}</p>
-        {!analysis ? <Tabs tabs={inputTabs} activeId={mode} onChange={(id) => setMode(id as "text" | "file")} /> : null}
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleFile} hidden tabIndex={-1} aria-hidden="true" data-testid="free-import-camera" />
+        {!analysis && loading ? (
+          <div className="event-free-import-loading" aria-live="polite">
+            <span className="muted">{tFree("analyzing")}</span>
+            <Skeleton variant="block" />
+            <Skeleton variant="block" />
+          </div>
+        ) : null}
+        {!analysis && !loading ? <Tabs tabs={inputTabs} activeId={mode} onChange={(id) => setMode(id as "text" | "file")} /> : null}
         {error ? <StatusBanner tone="error" message={error} /> : null}
 
-        {analysis && preview ? (
+        {nothingFound ? (
+          <EmptyState title={tFree("emptyTitle")} description={tFree("empty")} />
+        ) : null}
+
+        {analysis && preview && !nothingFound ? (
           <>
             <div className="csv-import-file-row">
               <span>
-                <strong>{input?.kind === "file" ? input.file.name : tFree("pastedText")}</strong>
-                <span className="muted"> · {tFree("recognized", { count: preview.rows.length })}</span>
+                <strong>
+                  {input?.kind === "file" ? (fromImage ? tFree("photoName", { name: input.file.name }) : input.file.name) : tFree("pastedText")}
+                </strong>
+                <span className="muted"> · {tFree("recognizedWithSeries", { count: singles, series: analysis.series.length })}</span>
                 {analysis.reading ? (
                   <span className="muted">
                     {" · "}
@@ -197,40 +233,61 @@ export function EventFreeImportDialog({
                   </span>
                 ) : null}
               </span>
-              <button type="button" className="button-secondary button-ghost" onClick={() => setAnalysis(null)}>
-                {tFree("otherInput")}
-              </button>
             </div>
 
-            <ProposalNotices analysis={analysis} answers={answers} loading={loading} onAnswer={(next) => input && void analyze(input, next)} />
+            <ProposalNotices
+              analysis={analysis}
+              answers={answers}
+              loading={loading}
+              onAnswer={(next) => input && void analyze(input, next)}
+              onRetake={fromImage ? () => cameraRef.current?.click() : undefined}
+            />
 
             {selection.decisionsPanel(preview)}
 
-            {narrow ? (
-              <EventImportCards analysis={analysis} selection={selection} />
-            ) : (
-              <EventImportPreviewTable analysis={analysis} selection={selection} />
-            )}
+            <EventImportCards
+              analysis={analysis}
+              selection={selection}
+              answers={answers}
+              loading={loading}
+              onAnswer={(next) => input && void analyze(input, next)}
+            />
           </>
         ) : null}
 
         <div className="modal-actions">
-          {preview && counts ? (
+          {preview && counts && !nothingFound ? (
             <span className="muted tabular-import-footer-note" aria-live="polite">
               {tImp("importModal.selectionSummary", { selected: counts.selected.length, total: preview.rows.length, skipped: counts.skipped })}
             </span>
           ) : null}
-          <button type="button" className="button-ghost" onClick={onClose}>
-            {tCommon("tabularImport.cancel")}
-          </button>
-          {preview && counts ? (
+          {analysis ? (
+            <button type="button" className="button-ghost" onClick={back}>
+              {nothingFound ? tFree("editInput") : tFree("back")}
+            </button>
+          ) : (
+            <button type="button" className="button-ghost" onClick={onClose}>
+              {tCommon("tabularImport.cancel")}
+            </button>
+          )}
+          {!analysis && mode === "text" ? (
+            <button
+              type="button"
+              className="button-primary"
+              disabled={loading || !text.trim()}
+              onClick={() => void analyze({ kind: "text", text }, { year: null, series: {} })}
+            >
+              {loading ? tFree("analyzing") : tFree("analyze")}
+            </button>
+          ) : null}
+          {preview && counts && !nothingFound ? (
             <button
               type="button"
               className="button-primary"
               disabled={committing || loading || counts.selected.length === 0 || counts.missingDecision}
               onClick={() => void runImport()}
             >
-              {committing ? tCommon("tabularImport.importing") : tImp("importModal.importRows", { count: counts.selected.length })}
+              {committing ? tCommon("tabularImport.importing") : tImp("importModal.takeOver", { count: counts.selected.length })}
             </button>
           ) : null}
         </div>

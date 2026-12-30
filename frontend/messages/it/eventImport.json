@@ -15,7 +15,8 @@
       "location": "Luogo",
       "people": "Persone",
       "more": "Altri campi",
-      "select": "Importa"
+      "select": "Importa",
+      "date": "Data"
     },
     "requiredFields": "Obbligatorio: data di inizio e titolo",
     "rowValid": "Valido",
@@ -52,20 +53,39 @@
     "locationSuggestion": "Suggerimento: {location}",
     "decisions": {
       "title": "Prima dell'importazione",
-      "newTag": "‹{tag}› non esiste ancora ({count, plural, one {# riga} other {# righe}})",
-      "choose": "Scegli",
+      "newTag": "Il tag «{tag}» non esiste ancora ({count, plural, one {# riga} other {# righe}})",
       "create": "Crea",
       "clear": "Lascia vuoto",
-      "mapTo": "Assegna a ‹{tag}›",
-      "locations": "Usa la grafia dei luoghi esistenti ({count, plural, one {# riga} other {# righe}})"
+      "mapTo": "Assegna a «{tag}»",
+      "locations": "Grafia dei luoghi esistenti ({count, plural, one {# riga} other {# righe}})",
+      "missing": "{count, plural, one {Manca ancora # decisione: scegli cosa succede al tag «{tag}».} other {Mancano ancora # decisioni: scegli cosa succede ai nuovi tag.}}",
+      "mapShort": "Assegna",
+      "mapChoose": "Assegna a …",
+      "mapAria": "Assegna il tag «{tag}» a",
+      "location": "Luogo «{location}» · Proposta: {suggestion}",
+      "useSuggestion": "Usa {suggestion}",
+      "useSuggestions": "Usa le proposte",
+      "keep": "Lascia così"
     },
     "confirm": {
       "title": "Importare gli eventi?",
       "create": "{count, plural, one {Crea # evento} other {Crea # eventi}}",
       "skip": "{count, plural, one {# riga sarà tralasciata} other {# righe saranno tralasciate}}",
       "newTags": "{count, plural, one {# nuovo tag} other {# nuovi tag}}",
-      "action": "Crea"
-    }
+      "action": "Crea",
+      "newTagsNamed": "{count, plural, one {# nuovo tag} other {# nuovi tag}}: {tags}",
+      "undoHint": "Puoi annullare l'importazione per 30 giorni.",
+      "back": "Indietro"
+    },
+    "locationCheck": "Controlla il luogo",
+    "noneUsable": {
+      "startDate": "Nessuna riga può essere ripresa. In tutte le {count} righe manca la data di inizio. Controlla la colonna «{column}» del tuo file.",
+      "generic": "Nessuna riga può essere ripresa. Tutte le {count} righe contengono un errore; controlla i dati del tuo file."
+    },
+    "allDuplicates": "Tutti i {count} eventi esistono già. Puoi comunque selezionarne alcuni.",
+    "participantsCount": "{count, plural, one {# partecipante} other {# partecipanti}}",
+    "tagNewNamed": "{tag}: nuovo",
+    "takeOver": "{count, plural, one {Riprendi # evento} other {Riprendi # eventi}}"
   },
   "csvErrors": {
     "startDateMissing": "Riga {row}: manca la data d'inizio",
@@ -89,26 +109,22 @@
     "textTruncated": "Riga {row}: il testo in «{column}» è stato accorciato a {max} caratteri"
   },
   "freeImport": {
-    "hint": "Un elenco senza il modello hocX, p. es. un programma annuale o il testo di un messaggio?",
     "open": "Interpretare un elenco libero",
     "title": "Riprendere eventi da un elenco",
-    "description": "Incolla un testo o scegli un file Excel, CSV o di testo. hocX riconosce data, ora, luogo e ripetizioni e mostra una proposta.",
-    "localNote": "hocX legge l'elenco qui, senza IA. Nulla viene creato prima della tua conferma.",
+    "localNote": "hocX legge l'elenco qui, senza IA.",
     "tabs": {
       "text": "Incolla testo",
       "file": "File"
     },
-    "textLabel": "Elenco di eventi",
+    "textLabel": "Il tuo elenco",
     "textPlaceholder": "sabato 14 marzo Natale nel bosco 14–17 sala parrocchiale\nogni martedì 19–21 prova fino al 30.6.",
-    "textHelp": "Una riga per evento. Nomi dei mesi, «sab 14.3.», «dalle 14 alle 17» e «ogni martedì fino al …» vengono riconosciuti.",
+    "textHelp": "Una riga per evento. Data, ora, titolo e luogo in qualsiasi ordine.",
     "analyze": "Crea proposta",
-    "analyzing": "Lettura …",
-    "fileTitle": "Excel, CSV, testo, foto o PDF",
+    "analyzing": "hocX legge l'elenco …",
+    "fileTitle": "Excel, CSV, testo, foto o PDF (fino a 3 pagine)",
     "fileHelp": "Anche senza nomi di colonna corrispondenti, con righe di titolo e intestazioni dei mesi. hocX legge da sé foto e PDF (fino a 3 pagine), senza IA.",
     "analyzeFailed": "Non è stato possibile leggere l'elenco.",
     "pastedText": "Testo incollato",
-    "recognized": "{count, plural, one {# evento riconosciuto} other {# eventi riconosciuti}}",
-    "otherInput": "Altro elenco",
     "questions": {
       "yearTitle": "Quale anno?",
       "year": "Quale anno si intende? Nell'elenco non è indicato alcun anno."
@@ -123,20 +139,24 @@
       "selectAll": "Riprendi tutti gli eventi della ripetizione «{label}»",
       "problem": {
         "missing_start": "Da quando vale la ripetizione? Indica inizio e fine.",
-        "missing_end": "Fino a quando vale la ripetizione? Indica la fine – hocX non la indovina.",
+        "missing_end": "Fino a quando vale la ripetizione? hocX non tira a indovinare. Inserisci una data di fine.",
         "end_before_start": "La fine è prima dell'inizio.",
         "too_many": "Sarebbero più di {max} eventi. Scegli una fine anteriore."
-      }
+      },
+      "endOpen": "Fine aperta",
+      "allIncluded": "Tutti gli eventi della ripetizione vengono ripresi.",
+      "show": "{count, plural, one {Mostra # evento} other {Mostra # eventi}}",
+      "hide": "Nascondi gli eventi"
     },
     "year": {
-      "heading": "Anno: {year} – dal titolo",
-      "weekday": "Anno: {year} – corrisponde ai giorni della settimana",
+      "heading": "Anno: {year} dall'intestazione",
+      "weekday": "Anno: {year} corrisponde ai giorni della settimana",
       "next": "Anno: {year} – presunto (prossima occorrenza)",
-      "answer": "Anno: {year} – scelto",
+      "answer": "Anno: {year} scelto",
       "question": "Anno: {year}",
       "change": "Cambia anno"
     },
-    "empty": "Nessun evento riconosciuto. C'è una data in ogni riga?",
+    "empty": "Ogni riga contiene una data? Esempio: sa 14.3. Pulizia del bosco 14–17.",
     "selectRow": "Riprendi la riga {row}: {title}",
     "allDay": "tutto il giorno",
     "notes": {
@@ -152,32 +172,37 @@
     "reading": {
       "words": "{count, plural, one {# parola riconosciuta} other {# parole riconosciute}}",
       "wordsCropped": "{count, plural, one {# parola riconosciuta} other {# parole riconosciute}}, bordo ritagliato",
-      "fewWords": "Sono riuscito a leggere poco ({count, plural, one {# parola} other {# parole}}). Suggerimento: fotografa il foglio dritto, ben illuminato e intero, o incolla l'elenco come testo.",
-      "checkHint": "Letto da un'immagine: controlla date e orari. Le righe lette con incertezza sono deselezionate."
+      "fewWords": "Ho potuto leggere poco ({count, plural, one {# parola} other {# parole}}). Fotografa il foglio dritto, luminoso e intero.",
+      "checkHint": "Letto da un'immagine: controlla date e orari. Le righe lette con incertezza sono deselezionate.",
+      "retake": "Nuova foto"
     },
     "cardsLabel": "Eventi riconosciuti",
     "noDate": "senza data",
-    "evidence": "Fonte: riga {line} · {text}"
+    "evidence": "Fonte: riga {line} · {text}",
+    "dropTitle": "Trascina qui il file",
+    "takePhoto": "Scatta una foto",
+    "photoName": "Foto {name}",
+    "recognizedWithSeries": "{count, plural, =0 {{series, plural, one {# ripetizione riconosciuta} other {# ripetizioni riconosciute}}} one {# evento{series, plural, =0 {} one { e # ripetizione} other { e # ripetizioni}} riconosciuti} other {# eventi{series, plural, =0 {} one { e # ripetizione} other { e # ripetizioni}} riconosciuti}}",
+    "emptyTitle": "Nessun evento riconosciuto",
+    "editInput": "Modifica il testo",
+    "back": "Indietro"
   },
   "importBatches": {
     "open": "Importazioni precedenti",
-    "title": "Importazioni",
-    "description": "Importazioni recenti. Un'importazione può essere annullata entro 30 giorni; gli eventi modificati o collegati nel frattempo restano.",
+    "title": "Importazioni precedenti",
+    "description": "Annullabile per 30 giorni",
     "undo": "Annulla",
     "loadFailed": "Non è stato possibile caricare l'importazione.",
     "undone": "{count, plural, one {# evento eliminato} other {# eventi eliminati}}{kept, plural, =0 {} one {, # resta} other {, # restano}}",
-    "undoFailed": "Non è stato possibile annullare l'importazione.",
+    "undoFailed": "L'annullamento non è riuscito.",
     "alreadyUndone": "Questa importazione è già stata annullata.",
     "expired": "Il termine di 30 giorni è scaduto. Gli eventi di questa importazione si possono ora eliminare solo singolarmente.",
-    "empty": "Nessuna importazione finora.",
-    "countCell": "{count}{skipped, plural, =0 {} other { (# tralasciate)}}",
     "columns": {
-      "date": "Data",
-      "person": "Persona",
       "source": "Origine",
       "count": "Eventi",
       "status": "Stato",
-      "action": "Azione"
+      "action": "Azioni",
+      "import": "Importazione"
     },
     "source": {
       "file": "File",
@@ -199,9 +224,17 @@
       "question": "Annullare l'importazione del {date}?",
       "deletes": "{count, plural, =0 {Nessun evento può essere eliminato.} one {# evento sarà eliminato.} other {# eventi saranno eliminati.}}",
       "kept": "{count, plural, one {# evento resta perché nel frattempo è stato modificato o collegato:} other {# eventi restano perché nel frattempo sono stati modificati o collegati:}}",
-      "keptHidden": "{count, plural, one {# altro evento che non vedi} other {# altri eventi che non vedi}}",
+      "keptHidden": "Inoltre {count, plural, one {resta # altro evento che non vedi.} other {restano # altri eventi che non vedi.}}",
       "back": "Annulla",
-      "action": "{count, plural, one {Elimina # evento} other {Elimina # eventi}}"
-    }
+      "action": "{count, plural, one {Elimina # evento} other {Elimina # eventi}}",
+      "summary": "{source} · {count, plural, one {# evento} other {# eventi}}",
+      "keptTitle": "{count, plural, one {# evento resta} other {# eventi restano}}"
+    },
+    "skippedCell": "{count} tralasciati",
+    "emptyTitle": "Ancora nessuna importazione",
+    "emptyText": "Quando importi eventi, compaiono qui e si possono annullare.",
+    "expiredNote": "Scaduto il termine, gli eventi si possono eliminare solo singolarmente.",
+    "undoFailedNothing": "{message} Non è stato eliminato nulla.",
+    "retry": "Riprova"
   }
 }

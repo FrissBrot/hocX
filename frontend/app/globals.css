@@ -10907,13 +10907,6 @@ a.export-step-meta {
 }
 
 /* Freie Liste (1.19 I2, components/events/event-free-import-dialog.tsx) */
-.event-import-free-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
 /* Reiter «Text einfügen» / «Datei» gleich hoch (DESIGN.md 8): der Dialog springt beim Wechsel nicht */
 .event-free-import-input {
   min-height: 18rem;
@@ -10935,21 +10928,9 @@ a.export-step-meta {
   gap: var(--space-2) var(--space-3);
 }
 
-.event-free-import-question,
-.event-free-import-series {
+.event-free-import-question {
   display: grid;
   gap: var(--space-2);
-}
-
-.event-free-import-series-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.event-free-import-series-row td {
-  background: var(--bg);
 }
 
 /* Vorschau als Karten (Brief 108): auf dem Smartphone statt der Tabelle, im Dock immer */
@@ -10972,9 +10953,6 @@ a.export-step-meta {
   background: var(--panel-solid);
 }
 
-.event-import-card-series {
-  margin-left: var(--space-4);
-}
 
 .event-import-card-skipped {
   color: var(--muted);
@@ -10984,11 +10962,6 @@ a.export-step-meta {
   border-color: var(--danger);
 }
 
-.event-import-card-group {
-  display: grid;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
-}
 
 .event-import-card-body {
   display: grid;
@@ -11016,9 +10989,70 @@ a.export-step-meta {
 
 .event-import-kept {
   margin: 0;
-  padding-left: var(--space-5);
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-import-kept li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.event-import-kept-title {
+  overflow-wrap: anywhere;
+}
+
+/* Design 1.19 Nr. 121–123: Entscheide als Umschalter, Fusslinks, zweizeilige Zellen, unsichere Karten gelb */
+.event-import-decision-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-import-footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.event-import-title-cell,
+.event-import-batch-cell {
   display: grid;
   gap: var(--space-1);
+  min-width: 0;
+}
+
+.event-import-title-sub {
+  font-size: var(--text-sm);
+}
+
+.event-import-card-uncertain {
+  border-color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.event-import-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.event-import-series-list {
+  margin-top: var(--space-2);
+}
+
+.event-free-import-loading {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 18rem;
+  align-content: start;
 }
 
 @media (max-width: 640px) {
