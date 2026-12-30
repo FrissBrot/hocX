@@ -4,7 +4,6 @@
   "track": "Record time",
   "today": "Today",
   "hours": "{hours} h",
-  "offline": "Offline – saving is not possible.",
   "roundingHint15": "What you type is recorded. For billing, each entry is rounded to the quarter hour.",
   "roundingHint6": "What you type is recorded. For billing, each entry is rounded to 6 minutes.",
   "status": {
@@ -12,7 +11,8 @@
     "submitted": "Submitted",
     "approved": "Approved",
     "rejected": "Rejected",
-    "billed": "Billed"
+    "billed": "Billed",
+    "partial": "Partly approved"
   },
   "week": {
     "label": "Week {week} · {from} – {to}",
@@ -21,12 +21,9 @@
     "sum": "Week: {hours} h",
     "submit": "{count, plural, =0 {Submit week} one {Submit week (# entry)} other {Submit week (# entries)}}",
     "submitted": "{count, plural, one {# entry submitted.} other {# entries submitted.}}",
-    "rejectedBanner": "{count, plural, one {# entry was rejected. Open it to see the reason and correct it.} other {# entries were rejected. Open them to see the reason and correct them.}}",
-    "lockedBanner": "{month} is locked. Entries in this month can only be viewed.",
     "person": "Record for",
-    "proxyBanner": "You are recording time for {name}. It is approved in your projects, but not by you.",
     "caption": "Timesheet: rows per project and activity, columns Monday to Sunday",
-    "colRow": "Project · activity",
+    "colRow": "Project and activity",
     "colSum": "Total",
     "daySum": "Daily total",
     "rowClosed": "Project closed",
@@ -37,21 +34,42 @@
     "addEntry": "Record another entry",
     "addRow": "Add row",
     "copyPrevious": "Copy rows from last week",
-    "emptyTitle": "This week is still empty",
-    "emptyText": "Add a row with project and activity or copy the rows from last week.",
+    "emptyTitle": "No time this week yet",
+    "emptyText": "Add a row or start with the rows of last week.",
     "hiddenProject": "{count, plural, one {# entry belongs to a project you can no longer see. It is included in the total.} other {# entries belong to projects you can no longer see. They are included in the total.}}",
-    "submitTitle": "Submit week"
+    "submitTitle": "Submit week",
+    "copyPreviousShort": "Copy last week",
+    "resubmit": "Submit again",
+    "withdraw": "Withdraw",
+    "withdrawn": "{count, plural, one {# entry withdrawn, it is a draft again.} other {# entries withdrawn, they are drafts again.}}",
+    "rejectedTitle": "{count, plural, one {# entry rejected} other {# entries rejected}}",
+    "rejectedItem": "{day} {activity}: “{reason}”",
+    "rejectedFirst": "Go to first entry",
+    "lockedTitle": "{month} is locked",
+    "lockedBy": "Locked on {date} by {name}. You can view everything.",
+    "lockedAt": "Locked on {date}. You can view everything.",
+    "lockedView": "You can view everything.",
+    "proxyTitle": "You are recording for {name}",
+    "proxyText": "{name} has no login. The history shows that you recorded it.",
+    "submittedTitle": "The week has been submitted",
+    "submittedText": "To change it, withdraw it."
   },
   "day": {
     "previous": "Previous day",
     "next": "Next day",
     "weekStrip": "Days of this week",
-    "sum": "Recorded today: {hours} h",
-    "empty": "Nothing recorded for this day yet.",
     "likeYesterday": "{count, plural, one {Like yesterday (# entry)} other {Like yesterday (# entries)}}",
     "copied": "{count, plural, one {# entry copied as draft.} other {# entries copied as drafts.}}",
     "rejected": "Rejected: {reason}",
-    "fix": "Correct"
+    "fix": "Correct",
+    "sumLabel": "Day total",
+    "rejectedCount": "{count} rejected",
+    "emptyTitle": "Nothing recorded yet",
+    "emptyText": "Record your time or copy yesterday's entries.",
+    "rejectedLabel": "Rejected:",
+    "actions": "More actions",
+    "edit": "Edit",
+    "view": "View"
   },
   "entry": {
     "createTitle": "Record time",
@@ -103,7 +121,9 @@
       "approved": "Approved – the entry can no longer be changed. Only the project lead can correct it, with a reason.",
       "billed": "Billed – the entry is on an invoice and locked."
     },
-    "descriptionRequired": "Text (required)"
+    "descriptionRequired": "Text (required)",
+    "allProjects": "All projects",
+    "recentUsed": "recently used"
   },
   "project": {
     "title": "Time",
@@ -360,7 +380,6 @@
   },
   "suggestions": {
     "title": "Take time from events",
-    "intro": "Events of your projects you took part in.",
     "banner": "{count, plural, one {# event this week can be taken as time.} other {# events this week can be taken as time.}}",
     "show": "View",
     "more": "{count, plural, one {Suggestion from an event} other {# suggestions from events}}",
@@ -369,8 +388,18 @@
     "takeCount": "{count, plural, =0 {Take} one {Take # entry} other {Take # entries}}",
     "taken": "{count, plural, one {# entry taken as draft.} other {# entries taken as drafts.}}",
     "nothingAutomatic": "Nothing is recorded automatically. You decide.",
-    "noEnd": "Event without end – enter duration",
     "dismiss": "Do not suggest again",
-    "cancel": "Cancel"
-  }
+    "cancel": "Cancel",
+    "introWeek": "Week {week} · events you took part in",
+    "noEndError": "Event without an end. Enter the duration.",
+    "durationError": "Enter a valid duration, for example 1.5.",
+    "durationHours": "Duration (h)",
+    "undo": "Undo",
+    "undone": "Copy undone.",
+    "today": "today",
+    "timeSpan": "{start} – {end}",
+    "timeFrom": "from {start}"
+  },
+  "offlineTitle": "Offline – saving not possible",
+  "offlineText": "hocX does not save anything in the background. Record your time once you are back online."
 }

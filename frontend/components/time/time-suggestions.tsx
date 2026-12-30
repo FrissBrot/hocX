@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { TimeBase } from "@/components/time/use-time-base";
 import { useTimeError } from "@/components/time/use-time-base";
@@ -10,10 +10,11 @@ import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { createEntry } from "@/lib/time/api";
-import { addDays, formatClock, formatHours, localToday, parseDuration } from "@/lib/time/duration";
+import { createEntry, deleteEntry } from "@/lib/time/api";
+import { addDays, formatHours, isoWeek, localToday, parseDuration } from "@/lib/time/duration";
 import type { TimeProjectRef } from "@/lib/time/types";
-import { formatDate } from "@/lib/utils/format";
+import { formatShortWeekdayDate } from "@/lib/utils/format";
+import { formatTimeValue } from "@/lib/utils/time";
 
 export type TimeSuggestion = {
   event_id: string;
@@ -56,6 +57,7 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
   base: TimeBase; monday: string; mobile: boolean; lastActivityId: string | null; onTaken: () => void;
 }) {
   const t = useTranslations("time");
+  const locale = useLocale();
   const showToast = useToast();
   const errorText = useTimeError();
   const [items, setItems] = useState<TimeSuggestion[]>([]);
@@ -91,7 +93,7 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
   const fallbackActivity = lastActivityId && activities.some((a) => a.id === lastActivityId) ? lastActivityId : activities[0]?.id ?? "";
 
   function show() {
-    setDrafts(Object.fromEntries(visible.map((item) => [item.event_id, { checked: true, activityId: fallbackActivity, duration: item.minutes ? formatClock(item.minutes) : "" }])));
+    setDrafts(Object.fromEntries(visible.map((item) => [item.event_id, { checked: true, activityId: fallbackActivity, duration: item.minutes ? formatHours(item.minutes) : "" }])));
     setOpen(true);
   }
 
@@ -105,32 +107,54 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
   const chosen = visible.filter((item) => drafts[item.event_id]?.checked);
   const valid = chosen.length > 0 && chosen.every((item) => drafts[item.event_id].activityId && parseDuration(drafts[item.event_id].duration));
 
+  /** Übernommenes wieder entfernen (Toast «Rückgängig»): nur die eben angelegten Entwürfe. */
+  async function undo(ids: string[]) {
+    try {
+      for (const id of ids) await deleteEntry(id);
+      showToast(t("suggestions.undone"), "success");
+    } catch (error) {
+      showToast(errorText(error), "error");
+    } finally {
+      onTaken();
+      setRound((value) => value + 1);
+    }
+  }
+
   async function take() {
     if (!valid) return;
     setBusy(true);
-    let done = 0;
+    const created: string[] = [];
     try {
       for (const item of chosen) {
         const draft = drafts[item.event_id];
-        await createEntry({
+        const row = await createEntry({
           project_id: item.project.id, activity_id: draft.activityId, work_date: item.work_date,
           minutes: parseDuration(draft.duration), description: item.title,
           billable: base.activityById(draft.activityId)?.billable_default ?? true,
         });
-        done += 1;
+        created.push(row.id);
       }
-      showToast(t("suggestions.taken", { count: done }), "success");
+      showToast(t("suggestions.taken", { count: created.length }), "success", { action: { label: t("suggestions.undo"), onClick: () => void undo(created) } });
       setOpen(false);
     } catch (error) {
       showToast(errorText(error), "error");
     } finally {
       setBusy(false);
-      if (done > 0) {
+      if (created.length > 0) {
         onTaken();
         setRound((value) => value + 1);
       }
     }
   }
+
+  /** «Di., 16.03., 08:00 – 09:30» bzw. «heute, ab 10:00» */
+  const when = (item: TimeSuggestion, relative = false) => {
+    const day = relative && item.work_date === localToday() ? t("suggestions.today") : formatShortWeekdayDate(item.work_date, locale);
+    const start = formatTimeValue(item.start_time);
+    const end = formatTimeValue(item.end_time);
+    if (!start) return day;
+    return `${day}, ${end ? t("suggestions.timeSpan", { start, end }) : t("suggestions.timeFrom", { start })}`;
+  };
 
   if (visible.length === 0 || activities.length === 0) return null;
 
@@ -139,19 +163,22 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
       {mobile ? (
         later ? null : (
           <div className="time-suggestion-card" role="region" aria-label={t("suggestions.title")}>
-            <span className="time-card-project">{visible[0].title}{visible[0].minutes ? `, ${formatHours(visible[0].minutes)} h` : ""}</span>
-            <span className="muted">{t("suggestions.more", { count: visible.length })}</span>
+            <span className="time-suggestion-what">{visible[0].title}{visible[0].minutes ? `, ${t("hours", { hours: formatHours(visible[0].minutes) })}` : ""}</span>
+            <span className="muted">{when(visible[0], true)} · {visible[0].project.title}</span>
+            {visible.length > 1 ? <span className="muted">{t("suggestions.more", { count: visible.length })}</span> : null}
             <div className="u-flex u-gap-2">
+              <button type="button" className="button-primary" onClick={show}>{t("suggestions.take")}</button>
               <button type="button" className="button-ghost" onClick={() => setLater(true)}>{t("suggestions.later")}</button>
-              <button type="button" className="button-secondary" onClick={show}>{t("suggestions.take")}</button>
             </div>
           </div>
         )
       ) : (
-        <div className="time-suggestion-banner">
-          <StatusBanner tone="info" message={t("suggestions.banner", { count: visible.length })} />
-          <button type="button" className="button-secondary" onClick={show} data-help-id="time.suggestions.open">{t("suggestions.show")}</button>
-        </div>
+        <StatusBanner
+          tone="info"
+          title={t("suggestions.banner", { count: visible.length })}
+          message=""
+          action={<button type="button" className="button-secondary" onClick={show} data-help-id="time.suggestions.open">{t("suggestions.show")}</button>}
+        />
       )}
 
       {open ? (
@@ -159,7 +186,7 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
           open
           size={mobile ? "sheet" : "m"}
           title={t("suggestions.title")}
-          description={t("suggestions.intro")}
+          description={t("suggestions.introWeek", { week: isoWeek(monday) })}
           onClose={() => setOpen(false)}
           footerStart={<span className="field-help">{t("suggestions.nothingAutomatic")}</span>}
           footer={(
@@ -178,13 +205,16 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
               const missing = draft.checked && !parseDuration(draft.duration);
               return (
                 <li key={item.event_id} className="time-suggestion-row">
-                  <label className="u-flex u-gap-2 u-center time-suggestion-head">
-                    <input type="checkbox" checked={draft.checked} onChange={(event) => update({ checked: event.target.checked })} />
-                    <span>
-                      <span className="time-approval-what">{item.title}</span>
-                      <span className="muted"> · {formatDate(item.work_date)} · {item.project.number} · {item.project.title}</span>
-                    </span>
-                  </label>
+                  <div className="time-suggestion-head">
+                    <label className="u-flex u-gap-2 u-center">
+                      <input type="checkbox" checked={draft.checked} onChange={(event) => update({ checked: event.target.checked })} />
+                      <span className="time-recent-text">
+                        <span className="time-suggestion-what">{item.title}</span>
+                        <span className="muted">{when(item)} · {item.project.number} · {item.project.title}</span>
+                      </span>
+                    </label>
+                    <button type="button" className="button-ghost" onClick={() => dismiss(item.event_id)}>{t("suggestions.dismiss")}</button>
+                  </div>
                   <div className="time-suggestion-fields">
                     <label className="field-stack">
                       <span className="field-label">{t("entry.activity")}</span>
@@ -193,11 +223,15 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
                       </Select>
                     </label>
                     <label className="field-stack">
-                      <span className="field-label">{t("entry.duration")}</span>
-                      <input inputMode="decimal" value={draft.duration} onChange={(event) => update({ duration: event.target.value })} aria-invalid={missing} />
-                      {item.minutes === null ? <span className="field-help">{t("suggestions.noEnd")}</span> : null}
+                      <span className="field-label">{t("suggestions.durationHours")}</span>
+                      <input inputMode="decimal" className="num" value={draft.duration} onChange={(event) => update({ duration: event.target.value })}
+                        aria-invalid={missing} aria-describedby={missing ? `time-suggestion-err-${item.event_id}` : undefined} />
+                      {missing ? (
+                        <span className="field-error" id={`time-suggestion-err-${item.event_id}`}>
+                          {item.minutes === null ? t("suggestions.noEndError") : t("suggestions.durationError")}
+                        </span>
+                      ) : null}
                     </label>
-                    <button type="button" className="button-ghost time-suggestion-dismiss" onClick={() => dismiss(item.event_id)}>{t("suggestions.dismiss")}</button>
                   </div>
                 </li>
               );

@@ -6334,11 +6334,20 @@
    "anchor": "meine-zeit",
    "page_title": "Zeiterfassung",
    "heading": "Meine Zeit",
-   "text": "Meine Zeit steht in der Seitenleiste unter Meine Aufgaben. Am Computer zeigt die Seite das\nWochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag, rechts die Summe der Zeile, unten\ndie Tagessumme. Mit den Pfeilen wechselst du die Woche, Heute springt zur aktuellen Woche.\n- Zeile hinzufügen öffnet den Dialog Zeit erfassen. Ein Klick in eine leere Zelle erfasst direkt für\n dieses Projekt, diese Tätigkeit und diesen Tag; eine gefüllte Zelle öffnet den Eintrag (bei mehreren Einträgen\n zuerst die Liste Einträge des Tages).\n- Zeilen der Vorwoche übernehmen setzt die Zeilen der letzten Woche ins Raster, ohne Zeit zu erfassen.\n- Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund\n steht im Hinweis der Zelle) und Verrechnet.\n- Woche einreichen reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne\n Freigabe gilt eingereichte Zeit sofort als freigegeben.\nWer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei Erfassen für die Person.",
+   "text": "Meine Zeit steht in der Seitenleiste unter Meine Aufgaben. Am Computer zeigt die Seite das\nWochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag, rechts die Summe der Zeile, unten\ndie Tagessumme. Mit den Pfeilen wechselst du die Woche, Heute springt zur aktuellen Woche.\n- Zeile hinzufügen öffnet den Dialog Zeit erfassen. Ein Klick in eine leere Zelle erfasst direkt für\n dieses Projekt, diese Tätigkeit und diesen Tag; eine gefüllte Zelle öffnet den Eintrag (bei mehreren Einträgen\n zuerst die Liste Einträge des Tages).\n- Zeilen der Vorwoche übernehmen setzt die Zeilen der letzten Woche ins Raster, ohne Zeit zu erfassen.\n- Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund\n steht im Hinweis der Zelle) und Verrechnet.\n- Woche einreichen reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne\n Freigabe gilt eingereichte Zeit sofort als freigegeben. Sind Einträge zurückgewiesen, heisst der Knopf\n Nochmals einreichen, und ein Hinweis nennt Tag, Tätigkeit und Grund; Zum ersten Eintrag öffnet den\n ersten davon. Ist alles eingereicht, steht dort Zurückziehen: die Einträge werden wieder ",
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-erfassen#3",
+   "id": "zeiterfassung#meine-zeit#3",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "meine-zeit",
+   "page_title": "Zeiterfassung",
+   "heading": "Meine Zeit",
+   "text": "Entwürfe.\n- Ist ein Monat gesperrt, nennt der Hinweis, wann und von wem.\nWer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei Erfassen für die Person; der Hinweis\nDu erfasst für … bleibt dann stehen.",
+   "part": 1
+  },
+  {
+   "id": "zeiterfassung#zeit-erfassen#4",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-erfassen",
    "page_title": "Zeiterfassung",
@@ -6347,16 +6356,16 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#tagesrapport#4",
+   "id": "zeiterfassung#tagesrapport#5",
    "page": "benutzer/zeiterfassung/",
    "anchor": "tagesrapport",
    "page_title": "Zeiterfassung",
    "heading": "Tagesrapport am Handy",
-   "text": "Auf dem Handy zeigt Meine Zeit den Tagesrapport: oben die Tage der Woche mit ihrer Summe, darunter die\nEinträge des gewählten Tages als Karten. Der grosse Knopf Zeit erfassen öffnet das Blatt von unten.\nWie gestern übernimmt die Einträge des Vortags als Entwürfe. Ohne Netz steht der Hinweis Offline –\nSpeichern nicht möglich.; hocX speichert dann nichts im Hintergrund.",
+   "text": "Auf dem Handy zeigt Meine Zeit den Tagesrapport: oben der Tag mit seinem Zustand und der Tagessumme, die\nTage der Woche mit ihrer Summe, darunter die Einträge des gewählten Tages als Karten. Über Weitere Aktionen\neiner Karte öffnest oder löschst du einen Eintrag, ein zurückgewiesener Eintrag zeigt den Grund und\nKorrigieren. Der grosse Knopf Zeit erfassen öffnet das Blatt von unten; zuletzt benutzte Projekte stehen\ndort zur Auswahl, Alle Projekte öffnet die Suche. Wie gestern übernimmt die Einträge des Vortags als\nEntwürfe. Ohne Netz steht der Hinweis Offline – Speichern nicht möglich; hocX speichert dann nichts im\nHintergrund.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-im-projekt#5",
+   "id": "zeiterfassung#zeit-im-projekt#6",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-im-projekt",
    "page_title": "Zeiterfassung",
@@ -6365,16 +6374,16 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-aus-terminen#6",
+   "id": "zeiterfassung#zeit-aus-terminen#7",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-aus-terminen",
    "page_title": "Zeiterfassung",
    "heading": "Zeit aus Terminen übernehmen",
-   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Hast du am Tag schon\nZeit auf das Projekt erfasst, erscheint der Termin nicht mehr.",
+   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Nach dem Übernehmen\nmacht Rückgängig im Hinweis die eben angelegten Entwürfe wieder weg. Am Handy erscheint der Vorschlag als Karte\nmit Übernehmen und Später. Hast du am Tag schon Zeit auf das Projekt erfasst, erscheint der Termin nicht\nmehr.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#freigaben#7",
+   "id": "zeiterfassung#freigaben#8",
    "page": "benutzer/zeiterfassung/",
    "anchor": "freigaben",
    "page_title": "Zeiterfassung",
@@ -6383,7 +6392,7 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#auswertung#8",
+   "id": "zeiterfassung#auswertung#9",
    "page": "benutzer/zeiterfassung/",
    "anchor": "auswertung",
    "page_title": "Zeiterfassung",
@@ -6392,7 +6401,7 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#einstellungen#9",
+   "id": "zeiterfassung#einstellungen#10",
    "page": "benutzer/zeiterfassung/",
    "anchor": "einstellungen",
    "page_title": "Zeiterfassung",
@@ -6401,7 +6410,7 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#einstellungen#10",
+   "id": "zeiterfassung#einstellungen#11",
    "page": "benutzer/zeiterfassung/",
    "anchor": "einstellungen",
    "page_title": "Zeiterfassung",
