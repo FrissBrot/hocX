@@ -69,6 +69,9 @@ auch nach Wörtern im Inhalt suchen kannst (Gruppe **Im Dateiinhalt**):
 Die Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits
 vorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.
 Sehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.
+Wie weit hocX ist, zeigt **Abo & Nutzung › Speicher** in der Karte **Texterkennung**: «Dateien: x von y
+gelesen» und die Anzahl **Durchsuchbar**, **Kein Text** und **Nicht lesbar** (für Personen mit dem Recht
+«Einstellungen verwalten»).
 
 **Zuschnitt-Vorschlag:** Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das
 Bild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der

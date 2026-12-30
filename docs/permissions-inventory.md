@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1418 (Plattform-Admin: 267)
-- Mandanten-Routen mit Rechteprüfung: 997
+- Routen gesamt: 1419 (Plattform-Admin: 267)
+- Mandanten-Routen mit Rechteprüfung: 998
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 143
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 11
 - Routen, die Dateiinhalt ausliefern: 57
@@ -1161,6 +1161,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/statistics/finance-years` | finances.read · Feature finance (lesen) |
 | `GET /api/statistics/overview` | meetings.read |
 | `GET /api/storage/history` | settings.manage |
+| `GET /api/storage/text-recognition` | settings.manage |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |

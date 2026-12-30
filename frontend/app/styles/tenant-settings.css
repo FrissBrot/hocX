@@ -1650,3 +1650,12 @@
   gap: var(--space-3);
 }
 .finance-accounting-money-number { width: 120px; text-align: right; }
+
+/* Sammelstatus Texterkennung (1.19, Design Nr. 85, text-recognition-card.tsx) */
+.tenant-text-ocr-progress { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.tenant-text-ocr-bar { height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--neutral-bg); }
+.tenant-text-ocr-bar span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+.tenant-text-ocr-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+@media (max-width: 640px) {
+  .tenant-text-ocr-tiles { grid-template-columns: minmax(0, 1fr); }
+}
