@@ -60,6 +60,7 @@ from app.schemas.circle_source import ListCircleBinding
 from app.services import (
     circle_source_service, field_values, list_classification, list_from_file_service, list_profile_service, public_id_service, tabular_import,
 )
+from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.tabular_import import TabularImportError
@@ -72,6 +73,7 @@ router = APIRouter()
 service = ListService()
 import_service = ListImportService()
 audit = AuditService()
+access_service = AccessService()
 submission_service = SubmissionService()
 
 
@@ -106,7 +108,18 @@ def _list_link_candidates_sql(list_definition_id: int) -> list[str]:
     return [f'%"linked_list_id": {list_definition_id}%', f'%"linked_list_id": "{list_definition_id}%']
 
 
-def _list_definition_usages(db: Session, list_definition_id: int, tenant_id: int, *, limit: int = 10) -> list[dict]:
+def _readable_protocols_only(db: Session, viewer: CurrentUser | None, query):
+    """Abfrage auf Protokolle beschränken, die ``viewer`` lesen darf (``None`` = keine Einschränkung):
+    Klassifizierung, Lesekreis und Entwurfsregel wie die Protokollliste."""
+    if viewer is None:
+        return query
+    scope = access_service.protocol_read_scope(db, viewer)
+    return query if scope is None else query.where(scope.condition(Protocol))
+
+
+def _list_definition_usages(
+    db: Session, list_definition_id: int, tenant_id: int, *, limit: int = 10, viewer: CurrentUser | None = None,
+) -> list[dict]:
     """Wo eine Liste noch verknüpft ist: Bausteine (element_definition) und Protokolle, deren
     Block-Konfiguration auf sie zeigt. Löschen einer verknüpften Liste würde offene Protokolle auf
     veralteten Daten einfrieren und neue beim Snapshot brechen (H7, 2026-08-12).
@@ -128,7 +141,7 @@ def _list_definition_usages(db: Session, list_definition_id: int, tenant_id: int
                 usages.append({"kind": "element", "id": str(row.public_id), "name": row.title})
                 break
 
-    protocol_rows = db.execute(
+    protocol_query = (
         select(Protocol.id, Protocol.public_id, Protocol.protocol_number, Protocol.title, ProtocolElementBlock.configuration_snapshot_json)
         .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
         .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
@@ -136,7 +149,9 @@ def _list_definition_usages(db: Session, list_definition_id: int, tenant_id: int
             Protocol.tenant_id == tenant_id,
             or_(*[cast(ProtocolElementBlock.configuration_snapshot_json, Text).like(pattern) for pattern in patterns]),
         )
-    ).all()
+    )
+    # ``viewer``: Titel/Nummer nennt der Nachweis nur für lesbare Protokolle; ohne ``viewer`` zählt alles (Sperrprüfung)
+    protocol_rows = db.execute(_readable_protocols_only(db, viewer, protocol_query)).all()
     seen_protocols: set[int] = set()
     for row in protocol_rows:
         if row.id in seen_protocols:
@@ -376,7 +391,9 @@ def reorder_columns(
     return _column_change(db, user, definition, lambda: service.reorder_columns(db, definition, payload.column_ids))
 
 
-def column_usages(db: Session, *, tenant_id: int, column_key: str, limit: int = 20) -> list[ListColumnUsage]:
+def column_usages(
+    db: Session, *, tenant_id: int, column_key: str, limit: int = 20, viewer: CurrentUser | None = None,
+) -> list[ListColumnUsage]:
     """Wo ein Spalten-Key in Konfigurationen steht (Gruppieren, Sortieren, Filtern, feste Spalte,
     Matrix-Quelle, Abgabe-Verantwortliche, Dokumentvorlagen). Der Key ist eine UUID: ein
     Textvergleich auf dem JSON trifft genau ihn. Offene Protokolle zählen, abgeschlossene nicht
@@ -405,7 +422,7 @@ def column_usages(db: Session, *, tenant_id: int, column_key: str, limit: int = 
     ).all()
     for public_id, name in template_hits:
         usages.append(ListColumnUsage(kind="template", label=name, href=f"/templates/{public_id}"))
-    for public_id, number, title in db.execute(
+    protocol_hits = (
         select(Protocol.public_id, Protocol.protocol_number, Protocol.title)
         .join(ProtocolElement, ProtocolElement.protocol_id == Protocol.id)
         .join(ProtocolElementBlock, ProtocolElementBlock.protocol_element_id == ProtocolElement.id)
@@ -415,7 +432,8 @@ def column_usages(db: Session, *, tenant_id: int, column_key: str, limit: int = 
             cast(ProtocolElementBlock.configuration_snapshot_json, Text).like(pattern, escape="\\"),
         )
         .distinct()
-    ).all():
+    )
+    for public_id, number, title in db.execute(_readable_protocols_only(db, viewer, protocol_hits)).all():
         usages.append(ListColumnUsage(kind="protocol", label=title or number or "", href=f"/protocols/{public_id}"))
     for public_id, title in db.execute(
         select(SubmissionAssignment.public_id, SubmissionAssignment.title).where(
@@ -443,7 +461,7 @@ def get_column_usages(
     require_permission(user, P.MEETINGS_EDIT)
     definition = _get_definition_or_404(db, list_definition_id, user)
     column = _get_column_or_404(definition, column_id)
-    return column_usages(db, tenant_id=user.current_tenant_id, column_key=column.key)
+    return column_usages(db, tenant_id=user.current_tenant_id, column_key=column.key, viewer=user)
 
 
 @router.delete("/lists/{list_definition_id}", response_model=dict[str, str])
@@ -460,8 +478,9 @@ def delete_definition(
     db.execute(select(ListDefinition.id).where(ListDefinition.id == current.id).with_for_update())
     # Steuert die Liste Lesekreise: 409, nie stilles «kein Kreis» (1.16, L1)
     circle_source_service.ensure_list_unbound(db, current)
-    usages = _list_definition_usages(db, current.id, user.current_tenant_id)
-    if usages:
+    # Gesperrt wird nach allen Verwendungen, genannt werden nur die für die Person lesbaren Protokolle
+    if _list_definition_in_use(db, current.id, user.current_tenant_id):
+        usages = _list_definition_usages(db, current.id, user.current_tenant_id, viewer=user)
         raise HTTPException(
             status_code=409,
             detail={
