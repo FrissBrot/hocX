@@ -889,6 +889,9 @@
       "confirmed": "confirmé par {name}, {date}",
       "undone": "annulé par {name}, {date}",
       "capture_written": "date de prise de vue écrasée par {name}, {date}"
-    }
+    },
+    "noticeHintReadOnly": "La date du rendez-vous sert au tri et à l’affichage. Peut la modifier qui gère la remise.",
+    "writeConfirmSummary": "{count, plural, one {1 image} other {# images}} · nouveau {date}.",
+    "writeFailedTitle": "{failed} images sur {total} n’ont pas pu être modifiées"
   }
 }

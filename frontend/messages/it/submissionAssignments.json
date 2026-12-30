@@ -889,6 +889,9 @@
       "confirmed": "confermato da {name}, {date}",
       "undone": "annullato da {name}, {date}",
       "capture_written": "data di scatto sovrascritta da {name}, {date}"
-    }
+    },
+    "noticeHintReadOnly": "La data dell’appuntamento vale per ordinamento e visualizzazione. Può modificarla chi gestisce la consegna.",
+    "writeConfirmSummary": "{count, plural, one {1 immagine} other {# immagini}} · nuova {date}.",
+    "writeFailedTitle": "{failed} immagini su {total} non sono state modificate"
   }
 }

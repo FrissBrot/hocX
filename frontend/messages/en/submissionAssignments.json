@@ -889,6 +889,9 @@
       "confirmed": "confirmed by {name}, {date}",
       "undone": "undone by {name}, {date}",
       "capture_written": "capture date overwritten by {name}, {date}"
-    }
+    },
+    "noticeHintReadOnly": "The event date is used for sorting and display. It can be changed by whoever manages the submission.",
+    "writeConfirmSummary": "{count, plural, one {1 image} other {# images}} · new {date}.",
+    "writeFailedTitle": "{failed} of {total} images could not be changed"
   }
 }
