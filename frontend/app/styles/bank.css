@@ -135,11 +135,56 @@
   gap: var(--space-3);
 }
 
-.bank-reminder-days {
+/* Einstellungen «Bankabgleich und Erinnerungen» (1.19 Design Nr. 113): Abschnitte und je Stufe eine Karte */
+.bank-settings-section {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-direction: column;
   gap: var(--space-3);
+}
+
+.bank-settings-section + .bank-settings-section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+
+.bank-settings-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.bank-stage-count {
+  max-width: 16rem;
+}
+
+.bank-stage-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.bank-stage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.bank-stage-card .field-stack {
+  align-self: stretch;
+}
+
+@media (max-width: 640px) {
+  .bank-stage-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .bank-stage-count {
+    max-width: none;
+  }
 }
 
 .bank-invoice-search {

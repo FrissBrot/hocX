@@ -672,10 +672,12 @@ def list_reminders(book: Annotated[uuid.UUID | None, Query()] = None,
     rows = invoice_reminder_service.list_proposed(db, user.current_tenant_id, book_id or None)
     reminders: list[sch.ReminderRead] = []
     books: dict[int, FinanceBook | None] = {}
+    today = swiss_today()
     for reminder, invoice in rows:
         name = (invoice.recipient_snapshot or {}).get("name", "")
         book_obj = books.setdefault(invoice.book_id, db.get(FinanceBook, invoice.book_id))
         upcoming = reminder_pdf.prospective_fee(db, reminder, book_obj)
+        reason = invoice_reminder_service.block_reason(db, invoice, today)
         reminders.append(sch.ReminderRead(
             id=reminder.public_id, invoice_id=invoice.public_id, invoice_number=invoice.number,
             recipient_name=name, amount_rappen=invoice.total_rappen,
@@ -684,7 +686,7 @@ def list_reminders(book: Annotated[uuid.UUID | None, Query()] = None,
             created_at=reminder.created_at, due_on=reminder.due_on,
             kind=invoice_reminder_service.stage_kind(reminder.level, invoice_reminder_service.stage_count(
                 books.setdefault(invoice.book_id, db.get(FinanceBook, invoice.book_id)))),
-            blocked=invoice_reminder_service.blocked(db, invoice, swiss_today()),
+            blocked=reason is not None, block_reason=reason, has_email=invoice_reminder_service.has_email(invoice),
         ))
     return sch.ReminderListRead(reminders=reminders, pending=invoice_reminder_service.pending_count(db, user.current_tenant_id, book_id or None))
 
@@ -697,8 +699,9 @@ def send_reminders(payload: sch.SendRemindersRequest, db: Session = Depends(get_
         result = invoice_reminder_service.send_proposed(
             db, tenant_id=user.current_tenant_id, reminder_public_ids=payload.ids, actor_user_id=user.user_id
         )
+        # Audit nur mit Zahlen (keine Empfängernamen im Protokoll)
         audit.log(db, action="finance.reminders_sent", actor=user, entity_type="finance_book",
-                  entity_id=None, details=result, commit=False)
+                  entity_id=None, details={"sent": result["sent"], "skipped": result["skipped"]}, commit=False)
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()

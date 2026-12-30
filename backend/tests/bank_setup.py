@@ -48,13 +48,14 @@ def income_pid(db, book_id: int, key: str = "member_fees"):
     return db.scalar(select(LedgerAccount.public_id).where(LedgerAccount.book_id == book_id, LedgerAccount.template_key == key))
 
 
-def make_open_invoice(db, book, admin, *, amount_rappen: int = 4995, name: str = "Pia Muster", overdue_days: int = 0) -> Invoice:
+def make_open_invoice(db, book, admin, *, amount_rappen: int = 4995, name: str = "Pia Muster", overdue_days: int = 0,
+                      email: str | None = "pia@example.org") -> Invoice:
     """Stellt eine offene Rechnung aus. ``overdue_days`` > 0 legt das Fälligkeitsdatum in die
     Vergangenheit (für Erinnerungs-Tests): Ausstelldatum = heute - overdue - Zahlungsfrist."""
     invoice = invoice_service.create_draft(
         db, tenant_id=book.tenant_id, book_id=book.id, actor_user_id=admin.user_id,
         recipient_user_public_id=None,
-        third_party={"name": name, "postal_code": "9400", "town": "Rorschach", "country": "CH", "email": "pia@example.org"},
+        third_party={"name": name, "postal_code": "9400", "town": "Rorschach", "country": "CH", "email": email},
         currency="CHF", message=None, event_public_id=None,
         line_inputs=[{"description": "Mitgliederbeitrag", "quantity": 1, "unit_rappen": amount_rappen, "income_account_id": income_pid(db, book.id)}],
     )

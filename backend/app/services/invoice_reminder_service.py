@@ -72,11 +72,12 @@ def stage_kind(level: int, stage_count: int) -> str:
     return "dunning_first" if level == 2 else "dunning_last"
 
 
-def blocked(db: Session, invoice: Invoice, today) -> bool:
-    """Mahnsperre (Entscheid M6) je Rechnung oder je Geschäftspartner des Zahlers: Grund gesetzt und (unbefristet oder
-    bis und mit heute)."""
+def block_reason(db: Session, invoice: Invoice, today) -> str | None:
+    """Grund der geltenden Mahnsperre (Entscheid M6) je Rechnung oder je Geschäftspartner des Zahlers, sonst None.
+    Gilt, wenn ein Grund gesetzt ist und die Sperre unbefristet ist oder bis und mit heute läuft. Die Sperre der
+    Rechnung geht vor (Tooltip «gesperrt» im Reiter Erinnerungen, 1.19 Design)."""
     if invoice.reminder_block_reason and (invoice.reminder_block_until is None or invoice.reminder_block_until >= today):
-        return True
+        return invoice.reminder_block_reason
     if invoice.partner_id is not None:
         from app.models.partner_entities import BusinessPartner
 
@@ -85,8 +86,19 @@ def blocked(db: Session, invoice: Invoice, today) -> bool:
         if partner is not None and partner.reminder_block_reason and (
             partner.reminder_block_until is None or partner.reminder_block_until >= today
         ):
-            return True
-    return False
+            return partner.reminder_block_reason
+    return None
+
+
+def blocked(db: Session, invoice: Invoice, today) -> bool:
+    """Mahnsperre (Entscheid M6) je Rechnung oder je Geschäftspartner des Zahlers: Grund gesetzt und (unbefristet oder
+    bis und mit heute)."""
+    return block_reason(db, invoice, today) is not None
+
+
+def has_email(invoice: Invoice) -> bool:
+    """Empfänger mit E-Mail im Snapshot: nur dann geht die Erinnerung per E-Mail, sonst per Post (Sammel-PDF)."""
+    return bool(((invoice.recipient_snapshot or {}).get("email") or "").strip())
 
 
 def _previous_deadline_passed(db: Session, invoice_id: int, level: int, today) -> bool:
@@ -253,35 +265,48 @@ def list_proposed(db: Session, tenant_id: int, book_id: int | None = None) -> li
     return [(row[0], row[1]) for row in db.execute(query.order_by(InvoiceReminder.level, InvoiceReminder.id))]
 
 
-def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid.UUID], actor_user_id: int) -> dict[str, int]:
+def send_proposed(db: Session, *, tenant_id: int, reminder_public_ids: list[uuid.UUID], actor_user_id: int) -> dict:
     """Gesammelter Versand ausgewählter Vorschläge (Kasse, ``suggest``-Modus): reiht die Rechnung
-    je Erinnerung als E-Mail ein und markiert die Erinnerung als versendet."""
-    result = {"sent": 0, "skipped": 0}
+    je Erinnerung als E-Mail ein und markiert die Erinnerung als versendet.
+
+    Rückgabe: ``sent``/``skipped`` (Anzahl) und ``skipped_items`` - je übersprungenem Vorschlag Empfänger, Nummer und
+    Grund (``blocked`` Mahnsperre, ``no_email`` geht per Post, ``closed`` inzwischen bezahlt/storniert, ``fee_failed``
+    Gebühr nicht buchbar, ``not_found`` schon versendet/verworfen), damit der Reiter sagt, was liegen blieb."""
+    result: dict = {"sent": 0, "skipped": 0, "skipped_items": []}
+
+    def skip(reason: str, invoice: Invoice | None = None) -> None:
+        result["skipped"] += 1
+        result["skipped_items"].append({
+            "invoice_number": invoice.number if invoice is not None else None,
+            "recipient_name": ((invoice.recipient_snapshot or {}).get("name") or "") if invoice is not None else "",
+            "reason": reason,
+        })
+
     for public_id in reminder_public_ids:
         reminder = public_id_service.get_by_public_id(db, InvoiceReminder, public_id, tenant_id=tenant_id)
         if reminder is not None:
             reminder = lock_row(db, reminder)  # Doppelklick/zweiter Kassier: nicht zweimal einreihen
         if reminder is None or reminder.status != "proposed":
-            result["skipped"] += 1
+            skip("not_found")
             continue
         invoice = db.get(Invoice, reminder.invoice_id)
         if invoice is None or invoice.status not in _OPEN_STATUS:
             reminder.status = "cancelled"
-            result["skipped"] += 1
+            skip("closed", invoice)
             continue
         now = datetime.now(TZ)
         if blocked(db, invoice, now.date()):
-            result["skipped"] += 1  # inzwischen gesperrt: Vorschlag bleibt, wird nicht versendet
+            skip("blocked", invoice)  # inzwischen gesperrt: Vorschlag bleibt, wird nicht versendet
             continue
-        if not ((invoice.recipient_snapshot or {}).get("email") or "").strip():
-            result["skipped"] += 1
+        if not has_email(invoice):
+            skip("no_email", invoice)
             continue
         savepoint = db.begin_nested()  # vor dem Versand: das Schreiben zeigt die Gebühr; scheitert sie, bleibt der Vorschlag
         try:
             charge_fee(db, invoice, reminder, actor_user_id=actor_user_id, on=now.date())
         except ReminderError:
             savepoint.rollback()
-            result["skipped"] += 1
+            skip("fee_failed", invoice)
             continue
         savepoint.commit()
         delivery = _enqueue_delivery(db, invoice)

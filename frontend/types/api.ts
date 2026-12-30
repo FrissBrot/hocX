@@ -6254,9 +6254,14 @@ export type InvoiceReminder = {
   due_on?: string | null;
   /** Mahngebühr, die beim Versand belastet wird (1.19; in open_rappen schon enthalten), 0 = keine */
   fee_rappen?: number;
+  /** Grund der geltenden Mahnsperre (Tooltip «gesperrt»), sonst null */
+  block_reason?: string | null;
+  /** Empfänger mit E-Mail; ohne geht die Erinnerung per Post («Briefe drucken») */
+  has_email?: boolean;
 };
 export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
-export type SendRemindersResult = { sent: number; skipped: number };
+export type SkippedReminder = { invoice_number: string | null; recipient_name: string; reason: "blocked" | "no_email" | "closed" | "fee_failed" | "not_found" | string };
+export type SendRemindersResult = { sent: number; skipped: number; skipped_items?: SkippedReminder[] };
 
 
 // --- Lieferantenrechnungen (Kreditoren, 1.19 GP6) ---------------------------------------------

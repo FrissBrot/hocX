@@ -851,3 +851,146 @@
 .my-invoices-paid-for-list li:first-child {
   border-top: 0;
 }
+
+/* ---- Reiter «Erinnerungen» (1.19 Design Nr. 111) --------------------------- */
+
+.reminders-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.reminders-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reminders-cell-recipient,
+.reminders-cell-due {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reminders-recipient {
+  font-weight: 500;
+}
+
+.reminders-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.reminders-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.reminders-row-blocked td {
+  color: var(--muted);
+}
+
+.reminders-confirm-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.reminders-confirm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.reminders-confirm-item + .reminders-confirm-item {
+  border-top: 1px solid var(--border);
+}
+
+.reminders-confirm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Feste Aktionsleiste nur auf dem Smartphone (Karten statt Tabelle) */
+.reminders-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .reminders-panel .table-toolbar-actions .button-primary {
+    display: none;
+  }
+
+  .reminders-table thead {
+    display: none;
+  }
+
+  .reminders-table,
+  .reminders-table tbody {
+    display: block;
+  }
+
+  .reminders-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reminders-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .reminders-table .reminders-cell-select {
+    grid-row: span 3;
+  }
+
+  .reminders-table .reminders-cell-number,
+  .reminders-table .reminders-cell-mode {
+    display: none;
+  }
+
+  .reminders-table .reminders-cell-stage,
+  .reminders-table .reminders-cell-due,
+  .reminders-table .reminders-cell-actions {
+    grid-column: 2 / -1;
+  }
+
+  .reminders-table .reminders-cell-actions {
+    text-align: start;
+  }
+
+  .reminders-actions {
+    justify-content: flex-start;
+  }
+
+  .reminders-mobile-bar {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    padding: var(--space-3) 0;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+  }
+
+  .reminders-mobile-bar .button-primary {
+    flex: 1;
+  }
+}
