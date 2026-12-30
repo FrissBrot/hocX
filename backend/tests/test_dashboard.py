@@ -727,3 +727,21 @@ def test_dashboard_runs_without_jit(db, monkeypatch):
     monkeypatch.setitem(dashboard_service.SUMMARIES, "todos", _probe)
     _get(db, writer)
     assert seen["jit"] == "off"
+
+
+def test_myfines_count_and_totals_cover_all_open_fines_not_just_first_page(db):
+    """Widget «Meine Bussen»: Anzahl und Summe gelten für alle offenen Bussen der Person, nicht nur
+    für die ersten 50 Zeilen der Liste."""
+    tenant = make_tenant(db)
+    member = _account(db, tenant, "kassier")
+    account = make_finance_account(db, tenant.id)
+    template = make_template(db, tenant.id)
+    for index in range(55):
+        protocol = make_protocol(db, tenant.id, template.id, protocol_number=f"P-{index}")
+        fine = make_fine(db, protocol.id, account.id, amount=2)
+        fine.participant_id = member.user_id
+    db.flush()
+    data = dashboard_service.build_widget(db, member, "myfines").data
+    assert data["count"] == 55
+    assert data["totals"] == [{"currency_label": "CHF", "amount": 110.0}]
+    assert len(data["items"]) == dashboard_service.LIST_LIMIT
