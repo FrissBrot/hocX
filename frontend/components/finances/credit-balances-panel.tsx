@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import Link from "next/link";
+
+import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -39,14 +45,15 @@ export function CreditBalancesPanel({ bk, money, canWrite }: {
 
   async function load() {
     setLoading(true);
+    setFailed(false);
     try {
       const data = await browserApiFetch<CreditBalanceList>(bk("/api/finance/credit-balances"));
       if (data) {
         setCredits(data.credits);
         setOpenSum(data.open_rappen);
       }
-    } catch (error) {
-      showToast(financeErrorMessage(error, t, "credits.loadFailed"), "error");
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -88,15 +95,43 @@ export function CreditBalancesPanel({ bk, money, canWrite }: {
     const reason = await requestReason({
       title: t("credits.keepTitle"),
       description: t("credits.keepDescription", { amount: money(credit.amount_rappen) }),
-      confirmLabel: t("credits.keep"),
+      confirmLabel: t("credits.keepConfirm"),
     });
     if (!reason) return;
     void run(`/api/finance/credit-balances/${credit.id}/keep`, { reason }, "credits.kept");
   }
 
+  const [failed, setFailed] = useState(false);
+
+  function menuItems(c: CreditBalance) {
+    if (!canWrite || c.status !== "open") return [];
+    return [
+      { label: t("credits.refund"), onClick: () => openRefund(c), disabled: !c.refund_possible },
+      { label: t("credits.keep"), onClick: () => void keep(c) },
+    ];
+  }
+
   return (
-    <section className="panel">
-      <p className="muted">{t("credits.lead", { amount: money(openSum) })}</p>
+    <section className="panel credits-panel">
+      <div className="credits-head">
+        <p className="muted">{t("credits.leadShort")}</p>
+        <strong className="num" data-testid="credits-open-sum">{t("credits.openSum", { amount: money(openSum) })}</strong>
+      </div>
+      {failed ? (
+        <StatusBanner
+          tone="error"
+          title={t("credits.loadErrorTitle")}
+          message={t("credits.loadErrorBody")}
+          actions={<button type="button" className="button-secondary" onClick={() => void load()}>{t("credits.retry")}</button>}
+          testId="credits-load-error"
+        />
+      ) : loading && credits.length === 0 ? (
+        <div className="credits-skeleton" aria-busy="true" aria-label={t("credits.loading")}>
+          <Skeleton variant="block" /><Skeleton variant="block" /><Skeleton variant="block" />
+        </div>
+      ) : credits.length === 0 ? (
+        <EmptyState title={t("credits.emptyTitle")} description={t("credits.emptyDescription")} />
+      ) : (
       <DataTable
         columns={[
           t("credits.colPayer"),
@@ -104,44 +139,53 @@ export function CreditBalancesPanel({ bk, money, canWrite }: {
           { key: "amount", label: t("credits.colAmount"), numeric: true },
           t("credits.colDate"),
           t("credits.colStatus"),
-          "",
+          t("credits.colAction"),
+          { key: "menu", label: t("credits.colMenu"), header: <span className="visually-hidden">{t("credits.colMenu")}</span> },
         ]}
-        emptyMessage={loading ? t("credits.loading") : t("credits.empty")}
+        emptyMessage={t("credits.empty")}
       >
         {credits.map((c) => (
           <tr key={c.id}>
-            <td>{c.payer_name || "–"}</td>
-            <td>{c.source_invoice_number ?? "–"}</td>
+            <td>
+              <span className="credits-payer">
+                <strong>{c.payer_name || "–"}</strong>
+                {c.status === "open" && c.suggested_invoices.length > 0 ? (
+                  <span className="muted">{t("credits.suggestionBadge", { count: c.suggested_invoices.length })}</span>
+                ) : null}
+              </span>
+            </td>
+            <td className="num">{c.source_invoice_number ?? "–"}</td>
             <td className="num num-end">{money(c.amount_rappen)}</td>
             <td className="num">{formatTimestampDate(c.created_at)}</td>
             <td>
-              <Badge variant={c.status === "open" ? "info" : "warning"}>{t(`credits.status.${c.status}`)}</Badge>
-              {c.status === "open" && c.suggested_invoices.length > 0 ? (
-                <> <Badge variant="success">{t("credits.suggestionBadge", { count: c.suggested_invoices.length })}</Badge></>
-              ) : null}
+              <Badge variant={c.status === "open" ? "warning" : c.status === "refund_pending" ? "info" : c.status === "applied" ? "success" : "neutral"}>
+                {t(`credits.status.${c.status}`)}
+              </Badge>
             </td>
-            <td className="num-end">
-              {canWrite && c.status === "open" ? (
-                <>
-                  <button type="button" className="button-secondary button-ghost" disabled={busy || c.suggested_invoices.length === 0}
-                    onClick={() => openApply(c)}>{t("credits.apply")}</button>
-                  <button type="button" className="button-secondary button-ghost" disabled={busy || !c.refund_possible}
-                    onClick={() => openRefund(c)}>{t("credits.refund")}</button>
-                  <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => void keep(c)}>{t("credits.keep")}</button>
-                </>
+            <td>
+              {canWrite && c.status === "open" && c.suggested_invoices.length > 0 ? (
+                <button type="button" className="button-secondary" disabled={busy} onClick={() => openApply(c)}>{t("credits.applyShort")}</button>
               ) : null}
               {canWrite && c.status === "refund_pending" ? (
-                <button type="button" className="button-secondary button-ghost" disabled={busy}
+                <button type="button" className="button-secondary" disabled={busy}
                   onClick={() => void run(`/api/finance/credit-balances/${c.id}/refund/cancel`, {}, "credits.refundCancelled")}>
-                  {t("credits.refundCancel")}
+                  {t("credits.refundCancelShort")}
                 </button>
+              ) : null}
+              {c.status === "applied" && c.applied_invoice_number ? <span className="num">{c.applied_invoice_number}</span> : null}
+            </td>
+            <td className="table-actions">
+              {menuItems(c).length ? (
+                <ActionMenu ariaLabel={t("credits.menuFor", { name: c.payer_name || "–" })} items={menuItems(c)} />
               ) : null}
             </td>
           </tr>
         ))}
       </DataTable>
+      )}
 
       <Modal open={dialog !== null} title={dialog?.kind === "refund" ? t("credits.refundTitle") : t("credits.applyTitle")}
+        description={dialog ? t("credits.dialogLead", { name: dialog.credit.payer_name || "–", amount: money(dialog.credit.amount_rappen) }) : undefined}
         onClose={() => setDialog(null)}
         footer={<div className="modal-actions">
           <button type="button" className="button-ghost" onClick={() => setDialog(null)}>{t("credits.cancel")}</button>
@@ -163,7 +207,7 @@ export function CreditBalancesPanel({ bk, money, canWrite }: {
             </p>
             {dialog.kind === "apply" ? (
               <label className="field-stack">
-                <span className="field-label">{t("credits.invoice")}</span>
+                <span className="field-label">{t("credits.invoice")} <span aria-hidden="true">*</span></span>
                 <SearchableSelect<CreditBalance["suggested_invoices"][number], string>
                   options={dialog.credit.suggested_invoices}
                   getId={(i) => i.id}
@@ -183,9 +227,15 @@ export function CreditBalancesPanel({ bk, money, canWrite }: {
                   onChange={(o) => setTargetId(o?.id ?? null)}
                   placeholder={t("credits.orderPlaceholder")}
                 />
-                {orders.length === 0 ? <span className="field-help">{t("credits.noOrder")}</span> : null}
+                {orders.length === 0 ? (
+                  <span className="field-help">
+                    {t("credits.noOrderShort")}{" "}
+                    <Link href="/finances/payment-orders" className="finance-link-button">{t("credits.createOrder")}</Link>
+                  </span>
+                ) : null}
               </label>
             )}
+            {dialog.kind === "refund" ? <StatusBanner tone="info" title={t("credits.stepUpTitle")} message={t("credits.stepUp")} /> : null}
           </div>
         ) : null}
       </Modal>

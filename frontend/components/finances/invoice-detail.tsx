@@ -394,14 +394,17 @@ export function InvoiceDetail({
         </div>
 
         {creditSuggestions.length > 0 && canPay ? (
-          <StatusBanner tone="info" message={t("credits.banner", { amount: money(creditTotal) })} />
-        ) : null}
-        {creditSuggestions.length > 0 && canPay && canWrite ? (
-          <div className="modal-actions">
-            <button type="button" className="button-secondary" disabled={busy} onClick={() => void applyCredit()} data-help-id="finances.invoices.apply_credit">
-              {t("credits.apply")}
-            </button>
-          </div>
+          <StatusBanner
+            tone="info"
+            title={t("credits.bannerTitle", { amount: money(creditTotal) })}
+            message={t("credits.bannerBody")}
+            testId="invoice-credit-banner"
+            actions={canWrite ? (
+              <button type="button" className="button-secondary" disabled={busy} onClick={() => void applyCredit()} data-help-id="finances.invoices.apply_credit">
+                {t("credits.apply")}
+              </button>
+            ) : null}
+          />
         ) : null}
         {invoice.reminder_block_reason ? (
           <StatusBanner

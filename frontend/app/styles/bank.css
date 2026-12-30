@@ -157,3 +157,39 @@
   max-height: 20rem;
   overflow-y: auto;
 }
+
+/* Überzahlung bestätigen (1.19, Mockup Nr. 115): drei Wege als Auswahlkarten */
+.overpayment-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.overpayment-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  cursor: pointer;
+}
+
+.overpayment-choice > span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.overpayment-choice-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.overpayment-choice:focus-within {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}

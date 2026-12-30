@@ -2,6 +2,7 @@
 
 import "@/app/styles/bank.css";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -10,6 +11,7 @@ import { BankCsvImport } from "@/components/finances/bank-csv-import";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Badge } from "@/components/ui/badge";
@@ -556,39 +558,51 @@ function OverpaymentModal({ line, bk, money, t, onClose, onConfirm }: {
         .catch(() => setOrders([]));
     }
   }
+  const noIban = !line.counterparty_iban;
+  const subtitle = [line.counterparty_name, line.suggestion?.invoice_number].filter(Boolean).join(" · ");
   return (
-    <Modal open title={t("bank.overpayment.title")} onClose={onClose}
+    <Modal open title={t("bank.overpayment.title")} description={subtitle || undefined} onClose={onClose}
       footer={<div className="modal-actions">
         <button type="button" className="button-ghost" onClick={onClose}>{t("bank.overpayment.cancel")}</button>
-        <button type="button" className="button-primary" disabled={choice === "refund" && !orderId}
-          onClick={() => onConfirm(choice, choice === "refund" ? orderId : null)}>{t("bank.confirm")}</button>
+        <button type="button" className="button-primary" disabled={choice === "refund" && (!orderId || noIban)}
+          onClick={() => onConfirm(choice, choice === "refund" ? orderId : null)} data-testid="overpayment-confirm">{t("bank.confirm")}</button>
       </div>}>
       <div className="grid">
-        <p className="field-help">{t("bank.overpayment.lead", { rest: money(rest), open: money(line.suggestion?.open_rappen ?? 0) })}</p>
-        <label className="field-stack">
-          <span className="field-label">{t("bank.overpayment.choice")}</span>
-          <SearchableSelect<OverpaymentChoice, OverpaymentChoice>
-            options={["credit", "refund", "keep"]}
-            getId={(c) => c}
-            getLabel={(c) => t(`bank.overpayment.${c}`)}
-            value={choice}
-            onChange={(c) => c && pick(c)}
-          />
-          <span className="field-help">{t(`bank.overpayment.${choice}Help`)}</span>
-        </label>
+        <p>{t("bank.overpayment.lead", { rest: money(rest), open: money(line.suggestion?.open_rappen ?? 0) })}</p>
+        <fieldset className="overpayment-choices">
+          <legend className="field-label">{t("bank.overpayment.choice")}</legend>
+          {(["credit", "refund", "keep"] as OverpaymentChoice[]).map((option) => (
+            <label key={option} className={option === choice ? "overpayment-choice overpayment-choice-active" : "overpayment-choice"}>
+              <input type="radio" name="overpayment-choice" value={option} checked={option === choice} onChange={() => pick(option)} />
+              <span>
+                <strong>{t(`bank.overpayment.${option}`)}</strong>
+                <span className="field-help">{t(`bank.overpayment.${option}Help`)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
         {choice === "refund" ? (
-          <label className="field-stack">
-            <span className="field-label">{t("bank.overpayment.order")}</span>
-            <SearchableSelect<PaymentOrderListItem, string>
-              options={orders ?? []}
-              getId={(o) => o.id}
-              getLabel={(o) => o.title}
-              value={orderId}
-              onChange={(o) => setOrderId(o?.id ?? null)}
-              placeholder={t("bank.overpayment.orderPlaceholder")}
-            />
-            {orders !== null && orders.length === 0 ? <span className="field-help">{t("bank.overpayment.noOrder")}</span> : null}
-          </label>
+          noIban ? (
+            <StatusBanner tone="warning" title={t("bank.overpayment.noIbanTitle")} message={t("bank.overpayment.noIbanBody")} testId="overpayment-no-iban" />
+          ) : (
+            <label className="field-stack">
+              <span className="field-label">{t("bank.overpayment.order")}</span>
+              <SearchableSelect<PaymentOrderListItem, string>
+                options={orders ?? []}
+                getId={(o) => o.id}
+                getLabel={(o) => o.title}
+                value={orderId}
+                onChange={(o) => setOrderId(o?.id ?? null)}
+                placeholder={t("bank.overpayment.orderPlaceholder")}
+              />
+              {orders !== null && orders.length === 0 ? (
+                <span className="field-help">
+                  {t("bank.overpayment.noOrderShort")}{" "}
+                  <Link href="/finances/payment-orders" className="finance-link-button">{t("bank.overpayment.createOrder")}</Link>
+                </span>
+              ) : null}
+            </label>
+          )
         ) : null}
       </div>
     </Modal>

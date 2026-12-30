@@ -857,3 +857,31 @@
   display: grid;
   gap: 2px;
 }
+
+/* Guthaben (1.19, Mockup Nr. 116) */
+.credits-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.credits-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.credits-head > p {
+  margin: 0;
+}
+
+.credits-payer {
+  display: grid;
+  gap: 2px;
+}
+
+.credits-skeleton {
+  display: grid;
+  gap: var(--space-2);
+}
