@@ -36,7 +36,36 @@
       "deactivateConfirm": "Deactivate \"{name}\"? The account immediately loses access to the hocX Console."
     },
     "passkeyCount": "{count, plural, =0 {No passkey} one {# passkey} other {# passkeys}}",
-    "neverLoggedIn": "Never"
+    "neverLoggedIn": "Never",
+    "platformRoles": {
+      "owner": {
+        "label": "Owner",
+        "description": "Everything, including managing admins. Irreversible actions need a second confirmation."
+      },
+      "technical": {
+        "label": "Technical",
+        "description": "Operations: status, jobs, errors, maintenance, storage, backups (no restore); organisations as a list only."
+      },
+      "customer_support": {
+        "label": "Support",
+        "description": "Read and look after organisations, read accounts, send access links; no deleting or exporting."
+      },
+      "billing": {
+        "label": "Billing",
+        "description": "Cash flow, charges, subscriptions and packages, package requests; no people and no operations."
+      },
+      "readonly": {
+        "label": "Read only",
+        "description": "Reads what a read-only admin saw before; changes nothing."
+      }
+    },
+    "changeRole": "Change role",
+    "changeRoleTitle": "Role of {name}",
+    "changeRoleDescription": "Roles are fixed; each applies to all organisations. The change takes effect immediately and is recorded in the audit log.",
+    "saveRole": "Save role",
+    "ownRole": "Another owner changes your own role.",
+    "roleOnlyDownwards": "You can only grant roles whose permissions you have yourself.",
+    "roleLabel": "Role"
   },
   "userRemoval": {
     "removeButton": "Remove",

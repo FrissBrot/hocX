@@ -200,7 +200,8 @@
         "area": "Ambito: {area}",
         "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione",
         "deletionDue": "Eliminazione definitiva non prima di: {at}",
-        "backupTarget": "Destinazione di backup {id} «{name}»: {change}"
+        "backupTarget": "Destinazione di backup {id} «{name}»: {change}",
+        "approval": "Richiesta {code}: {group}"
       },
       "status": {
         "active": "attivo",
@@ -232,7 +233,10 @@
         "recovery_kit_script": "Script del kit di emergenza scaricato",
         "tenant_deletion_scheduled": "Organizzazione programmata per l'eliminazione",
         "tenant_deletion_cancelled": "Eliminazione di un'organizzazione annullata",
-        "backup_targets_changed": "Destinazioni di backup modificate"
+        "backup_targets_changed": "Destinazioni di backup modificate",
+        "approval_requested": "Seconda conferma richiesta (quattro occhi)",
+        "approval_approved": "Richiesta a quattro occhi approvata",
+        "approval_rejected": "Richiesta a quattro occhi respinta"
       },
       "areas": {
         "ntfy": "Canale di allarme (ntfy)",
@@ -250,6 +254,16 @@
         "added": "aggiunta",
         "changed": "modificata (indirizzo, identità fissata o «immutabile»)",
         "removed": "rimossa"
+      },
+      "approvalGroups": {
+        "tenant_delete": "Ripulire un’organizzazione o pianificarne l’eliminazione",
+        "tenant_export": "Esportare o clonare un’organizzazione",
+        "backup_restore": "Ripristinare da un backup",
+        "admin_rights": "Creare un admin, nominare un owner o impostare una password",
+        "security_data": "Risolvere uno pseudonimo o esportare dati di sicurezza",
+        "storage_destructive": "Eliminare definitivamente spazio di archiviazione",
+        "backup_settings": "Modificare le impostazioni di backup o ridurre la protezione",
+        "alarm_channels": "Modificare i canali di allarme"
       }
     },
     "nonprofit": {

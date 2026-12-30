@@ -117,7 +117,7 @@ def test_series_only_for_owner(db):
 def test_nav_counts_contract(db):
     owner = _client(db, _admin(db, "owner")).get("/api/admin/nav-counts").json()
     assert set(owner) == {"tenants", "verifications_open", "nonprofit_open", "nonprofit_followup", "security_alerts", "operations_problems", "error_groups_open", "backup_status",
-                          "package_requests_open", "assistant_checks"}
+                          "package_requests_open", "assistant_checks", "approvals_open"}
     # Backup-Status-Punkt (Backup-Redesign 1.6): nur Codes, auch für Support
     assert owner["backup_status"] in (None, "running", "warning", "critical")
     assert isinstance(owner["tenants"], int) and isinstance(owner["security_alerts"], int)
@@ -127,6 +127,8 @@ def test_nav_counts_contract(db):
     assert isinstance(support["package_requests_open"], int) and support["assistant_checks"] is None
     assert isinstance(owner["assistant_checks"], int)
     assert isinstance(support["verifications_open"], int)
+    # 1.20 RB3: offene Vier-Augen-Anträge nur für Owner
+    assert isinstance(owner["approvals_open"], int) and support["approvals_open"] is None
 
 
 def _audit_rows(db, email: str) -> list:

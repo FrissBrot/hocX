@@ -3,10 +3,10 @@
 // ohne React testbar ist (Muster: app-shell-nav.ts).
 //
 // labelKey/titleKey sind Schlüssel im Namespace "adminShell" - übersetzt wird erst beim Rendern.
-// ownerOnly: Seiten, deren Daten das Backend nur owner-Admins gibt (require_admin_owner, Plan
-// «O»); für support blendet die Navigation sie aus, statt eine 403-Seite zu zeigen.
+// permission: Recht (oder eines aus einer Liste), das die Seite zum Lesen braucht (Plattform-Katalog,
+// RBAC Phase 1); ohne das Recht blendet die Navigation sie aus, statt eine 403-Seite zu zeigen.
 
-export type AdminRole = "owner" | "support";
+import { adminCan, type PermissionRequirement } from "@/lib/admin/permissions";
 
 export type AdminIconKey =
   | "dashboard" | "tenants" | "pricing" | "cashflow" | "users" | "domains" | "verifications" | "documents"
@@ -16,7 +16,7 @@ export type AdminIconKey =
 
 /** Zähler aus GET /api/admin/nav-counts */
 export type AdminNavCountKey = "tenants" | "verifications_open" | "nonprofit_open" | "nonprofit_followup" | "security_alerts" | "operations_problems" | "error_groups_open"
-  | "package_requests_open" | "assistant_checks";
+  | "package_requests_open" | "assistant_checks" | "approvals_open";
 /** Status-Punkt eines Eintrags (Backups: läuft/Warnung/kritisch, sonst kein Punkt). */
 export type AdminNavStatus = "running" | "warning" | "critical";
 export type AdminNavCounts = Record<AdminNavCountKey, number | null> & { backup_status?: AdminNavStatus | null };
@@ -28,7 +28,8 @@ export type AdminNavLink = {
   badge?: AdminNavCountKey;
   /** Status-Punkt aus GET /api/admin/nav-counts (Feld backup_status) */
   status?: "backup_status";
-  ownerOnly?: boolean;
+  /** Recht zum Lesen der Seite (Benutzerführung; das Backend prüft selbst) */
+  permission?: PermissionRequirement;
   /** zusätzliche Suchbegriffe für Ctrl+K (Schlüssel in adminShell.keywords.*) */
   keywordsKey?: string;
 };
@@ -46,22 +47,24 @@ const NAV: AdminNavGroup[] = [
     id: "tenants",
     titleKey: "groups.tenants",
     links: [
-      { href: "/admin/tenants", labelKey: "nav.tenants", icon: "tenants", badge: "tenants" },
-      { href: "/admin/verifications", labelKey: "nav.verifications", icon: "verifications", badge: "verifications_open" },
-      { href: "/admin/nonprofit", labelKey: "nav.nonprofit", icon: "nonprofit", badge: "nonprofit_open", keywordsKey: "keywords.nonprofit" },
+      { href: "/admin/tenants", labelKey: "nav.tenants", permission: "tenants.list", icon: "tenants", badge: "tenants" },
+      { href: "/admin/verifications", labelKey: "nav.verifications", permission: "tenants.verification.read", icon: "verifications", badge: "verifications_open" },
+      { href: "/admin/nonprofit", labelKey: "nav.nonprofit", permission: "tenants.verification.read", icon: "nonprofit", badge: "nonprofit_open", keywordsKey: "keywords.nonprofit" },
       // 1.17 B2: Anfragen nach Assistent- und Speicherpaketen
-      { href: "/admin/package-requests", labelKey: "nav.packageRequests", icon: "pricing", badge: "package_requests_open", keywordsKey: "keywords.packageRequests" },
-      { href: "/admin/domains", labelKey: "nav.domains", icon: "domains" },
-      { href: "/admin/plans", labelKey: "nav.pricing", icon: "pricing", keywordsKey: "keywords.pricing" },
-      { href: "/admin/cashflow", labelKey: "nav.cashflow", icon: "cashflow", keywordsKey: "keywords.cashflow" },
+      { href: "/admin/package-requests", labelKey: "nav.packageRequests", permission: "tenants.subscription.read", icon: "pricing", badge: "package_requests_open", keywordsKey: "keywords.packageRequests" },
+      { href: "/admin/domains", labelKey: "nav.domains", permission: "tenants.domains.read", icon: "domains" },
+      { href: "/admin/plans", labelKey: "nav.pricing", permission: "platform.catalog.read", icon: "pricing", keywordsKey: "keywords.pricing" },
+      { href: "/admin/cashflow", labelKey: "nav.cashflow", permission: "finance.billing.read", icon: "cashflow", keywordsKey: "keywords.cashflow" },
     ],
   },
   {
     id: "access",
     titleKey: "groups.access",
     links: [
-      { href: "/admin/users", labelKey: "nav.users", icon: "users", ownerOnly: true },
-      { href: "/admin/admins", labelKey: "nav.admins", icon: "admins", ownerOnly: true },
+      { href: "/admin/users", labelKey: "nav.users", permission: "users.read", icon: "users" },
+      { href: "/admin/admins", labelKey: "nav.admins", permission: "platform.admins.read", icon: "admins" },
+      // 1.20 (RBAC Phase 1 RB3): Vier-Augen-Anträge freigeben, ablehnen, zurückziehen
+      { href: "/admin/approvals", labelKey: "nav.approvals", permission: "platform.approvals.read", icon: "policy", badge: "approvals_open", keywordsKey: "keywords.approvals" },
     ],
   },
   {
@@ -69,13 +72,13 @@ const NAV: AdminNavGroup[] = [
     titleKey: "groups.security",
     badge: "security_alerts",
     links: [
-      { href: "/admin/security", labelKey: "nav.securityOverview", icon: "security" },
-      { href: "/admin/security/incidents", labelKey: "nav.securityIncidents", icon: "incidents", ownerOnly: true, badge: "security_alerts" },
-      { href: "/admin/security/events", labelKey: "nav.securityEvents", icon: "events", ownerOnly: true },
-      { href: "/admin/security/blocks", labelKey: "nav.securityBlocks", icon: "blocks", ownerOnly: true },
-      { href: "/admin/security/alerts", labelKey: "nav.securityAlerts", icon: "alerts", ownerOnly: true },
-      { href: "/admin/security/audit", labelKey: "nav.auditLog", icon: "audit", ownerOnly: true },
-      { href: "/admin/security/policy", labelKey: "nav.securityPolicy", icon: "policy", ownerOnly: true },
+      { href: "/admin/security", labelKey: "nav.securityOverview", permission: ["security.dashboard.read", "platform.security_settings.read"], icon: "security" },
+      { href: "/admin/security/incidents", labelKey: "nav.securityIncidents", permission: "security.incidents.read", icon: "incidents", badge: "security_alerts" },
+      { href: "/admin/security/events", labelKey: "nav.securityEvents", permission: "security.events.read", icon: "events" },
+      { href: "/admin/security/blocks", labelKey: "nav.securityBlocks", permission: "security.blocks.read", icon: "blocks" },
+      { href: "/admin/security/alerts", labelKey: "nav.securityAlerts", permission: "security.events.read", icon: "alerts" },
+      { href: "/admin/security/audit", labelKey: "nav.auditLog", permission: "security.audit.read", icon: "audit" },
+      { href: "/admin/security/policy", labelKey: "nav.securityPolicy", permission: "security.dashboard.read", icon: "policy" },
     ],
   },
   {
@@ -83,42 +86,42 @@ const NAV: AdminNavGroup[] = [
     titleKey: "groups.operations",
     badge: "operations_problems",
     links: [
-      { href: "/admin/system", labelKey: "nav.systemStatus", icon: "system", ownerOnly: true, badge: "operations_problems" },
-      { href: "/admin/jobs", labelKey: "nav.jobs", icon: "jobs", ownerOnly: true },
-      { href: "/admin/error-logs", labelKey: "nav.errorLogs", icon: "errors", ownerOnly: true, badge: "error_groups_open" },
-      { href: "/admin/upload-pipeline", labelKey: "nav.uploadPipeline", icon: "pipeline", ownerOnly: true },
-      { href: "/admin/cloud-imports", labelKey: "nav.cloudImports", icon: "pipeline", ownerOnly: true, keywordsKey: "keywords.cloudImports" },
+      { href: "/admin/system", labelKey: "nav.systemStatus", permission: "operations.status.read", icon: "system", badge: "operations_problems" },
+      { href: "/admin/jobs", labelKey: "nav.jobs", permission: "operations.jobs.read", icon: "jobs" },
+      { href: "/admin/error-logs", labelKey: "nav.errorLogs", permission: "operations.errors.read", icon: "errors", badge: "error_groups_open" },
+      { href: "/admin/upload-pipeline", labelKey: "nav.uploadPipeline", permission: "operations.uploads.read", icon: "pipeline" },
+      { href: "/admin/cloud-imports", labelKey: "nav.cloudImports", permission: "operations.cloud_imports.read", icon: "pipeline", keywordsKey: "keywords.cloudImports" },
       // 1.8: Claude-Zugriff (MCP-Connector) - Kennzahlen, Plan-Zuordnung, globaler Notschalter
-      { href: "/admin/claude-access", labelKey: "nav.claudeAccess", icon: "system", ownerOnly: true, keywordsKey: "keywords.claudeAccess" },
+      { href: "/admin/claude-access", labelKey: "nav.claudeAccess", permission: "platform.connector.read", icon: "system", keywordsKey: "keywords.claudeAccess" },
       // 1.16: KI-Assistent der Organisationen - Freigabe, Notschalter, Modelle, Kennzahlen ohne Inhalte
-      { href: "/admin/assistant", labelKey: "nav.assistant", icon: "system", ownerOnly: true, keywordsKey: "keywords.assistant" },
-      { href: "/admin/operations/delivery", labelKey: "nav.delivery", icon: "delivery", ownerOnly: true },
-      { href: "/admin/storage", labelKey: "nav.storage", icon: "storage" },
+      { href: "/admin/assistant", labelKey: "nav.assistant", permission: "platform.settings.read", icon: "system", keywordsKey: "keywords.assistant" },
+      { href: "/admin/operations/delivery", labelKey: "nav.delivery", permission: "platform.settings.read", icon: "delivery" },
+      { href: "/admin/storage", labelKey: "nav.storage", permission: "storage.read", icon: "storage" },
       // 1.11: Speicher-Übersicht (verbraucht / Kapazität / verkauft, Verlauf, Hinweise)
-      { href: "/admin/storage-usage", labelKey: "nav.storageUsage", icon: "storage", keywordsKey: "keywords.storageUsage" },
-      { href: "/admin/backups", labelKey: "nav.backups", icon: "backups", status: "backup_status" },
-      { href: "/admin/maintenance", labelKey: "nav.maintenance", icon: "maintenance" },
+      { href: "/admin/storage-usage", labelKey: "nav.storageUsage", permission: "storage.read", icon: "storage", keywordsKey: "keywords.storageUsage" },
+      { href: "/admin/backups", labelKey: "nav.backups", permission: "backups.read", icon: "backups", status: "backup_status" },
+      { href: "/admin/maintenance", labelKey: "nav.maintenance", permission: "operations.maintenance.read", icon: "maintenance" },
     ],
   },
   {
     id: "analytics",
     titleKey: "groups.analytics",
-    links: [{ href: "/admin/analytics", labelKey: "nav.analytics", icon: "analytics" }],
+    links: [{ href: "/admin/analytics", labelKey: "nav.analytics", permission: "analytics.platform.read", icon: "analytics" }],
   },
   {
     id: "settings",
     titleKey: "groups.settings",
     links: [
-      { href: "/admin/settings/notifications", labelKey: "nav.notifications", icon: "notifications", ownerOnly: true, keywordsKey: "keywords.notifications" },
-      { href: "/admin/document-templates", labelKey: "nav.documentTemplates", icon: "documents" },
+      { href: "/admin/settings/notifications", labelKey: "nav.notifications", permission: "platform.settings.read", icon: "notifications", keywordsKey: "keywords.notifications" },
+      { href: "/admin/document-templates", labelKey: "nav.documentTemplates", permission: "platform.templates.read", icon: "documents" },
       // 1.7: Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter (Ändern verlangt owner)
-      { href: "/admin/legal", labelKey: "nav.legal", icon: "policy", ownerOnly: true, keywordsKey: "keywords.legal" },
+      { href: "/admin/legal", labelKey: "nav.legal", permission: "platform.legal.read", icon: "policy", keywordsKey: "keywords.legal" },
       // 1.10: Verzeichnis der Datenschutzverletzungen (DSV Art. 15, DSGVO Art. 33 Abs. 5), nur owner
-      { href: "/admin/privacy-breaches", labelKey: "nav.privacyBreaches", icon: "incidents", ownerOnly: true, keywordsKey: "keywords.privacyBreaches" },
+      { href: "/admin/privacy-breaches", labelKey: "nav.privacyBreaches", permission: "security.privacy_breaches.read", icon: "incidents", keywordsKey: "keywords.privacyBreaches" },
       // 1.5.1: read-only Einstellungsseiten
-      { href: "/admin/settings/security", labelKey: "nav.settingsSecurity", icon: "policy", keywordsKey: "keywords.settingsSecurity" },
-      { href: "/admin/settings/integrations", labelKey: "nav.settingsIntegrations", icon: "settings", ownerOnly: true, keywordsKey: "keywords.settingsIntegrations" },
-      { href: "/admin/settings/system", labelKey: "nav.settingsSystem", icon: "system", ownerOnly: true, keywordsKey: "keywords.settingsSystem" },
+      { href: "/admin/settings/security", labelKey: "nav.settingsSecurity", permission: "platform.security_settings.read", icon: "policy", keywordsKey: "keywords.settingsSecurity" },
+      { href: "/admin/settings/integrations", labelKey: "nav.settingsIntegrations", permission: "platform.settings.read", icon: "settings", keywordsKey: "keywords.settingsIntegrations" },
+      { href: "/admin/settings/system", labelKey: "nav.settingsSystem", permission: "platform.settings.read", icon: "system", keywordsKey: "keywords.settingsSystem" },
     ],
   },
 ];
@@ -128,10 +131,9 @@ export const ADMIN_EXTRA_LINKS: AdminNavLink[] = [
   { href: "/admin/account", labelKey: "nav.account", icon: "account", keywordsKey: "keywords.account" },
 ];
 
-/** Navigation für eine Rolle: owner-Seiten für support ausgeblendet, leere Gruppen entfallen. */
-export function buildAdminNav(role: AdminRole | null | undefined): AdminNavGroup[] {
-  const isOwner = role === "owner";
-  return NAV.map((group) => ({ ...group, links: group.links.filter((link) => isOwner || !link.ownerOnly) })).filter(
+/** Navigation aus den Rechten der Person: Seiten ohne Leserecht ausgeblendet, leere Gruppen entfallen. */
+export function buildAdminNav(permissions: readonly string[] | null | undefined): AdminNavGroup[] {
+  return NAV.map((group) => ({ ...group, links: group.links.filter((link) => adminCan(permissions ?? [], link.permission)) })).filter(
     (group) => group.links.length > 0,
   );
 }
@@ -183,7 +185,7 @@ export function linkStatus(link: AdminNavLink, counts: AdminNavCounts | null): A
 }
 
 /** Zähler, die Aufmerksamkeit verlangen (Glocke in der Kopfleiste). */
-export function attentionItems(counts: AdminNavCounts | null, role: AdminRole | null | undefined): Array<{ key: AdminNavCountKey; count: number; href: string }> {
+export function attentionItems(counts: AdminNavCounts | null, permissions: readonly string[] | null | undefined): Array<{ key: AdminNavCountKey; count: number; href: string }> {
   if (!counts) return [];
   const items: Array<{ key: AdminNavCountKey; count: number; href: string }> = [];
   const push = (key: AdminNavCountKey, href: string) => {
@@ -194,10 +196,11 @@ export function attentionItems(counts: AdminNavCounts | null, role: AdminRole | 
   push("nonprofit_open", "/admin/nonprofit");
   push("nonprofit_followup", "/admin/nonprofit");
   push("package_requests_open", "/admin/package-requests");
+  push("approvals_open", "/admin/approvals");
   // Abgleich mit dem KI-Anbieter (nur Owner bekommt den Zähler)
   push("assistant_checks", "/admin/assistant?tab=billing");
-  push("security_alerts", role === "owner" ? "/admin/security/incidents?status=new" : "/admin/security");
-  push("operations_problems", role === "owner" ? "/admin/system" : "/admin");
+  push("security_alerts", adminCan(permissions ?? [], "security.incidents.read") ? "/admin/security/incidents?status=new" : "/admin/security");
+  push("operations_problems", adminCan(permissions ?? [], "operations.status.read") ? "/admin/system" : "/admin");
   return items;
 }
 

@@ -6,6 +6,7 @@ import path from "node:path";
 import { evaluatePassword, PASSWORD_MIN_LENGTH, PASSWORD_MIN_SCORE } from "../lib/password-strength";
 import { authFiles, platformAdminSpecPasskeyFile, type PlatformAdminSpecPasskey } from "./auth";
 import { authenticate } from "./login";
+import { withFourEyes } from "./four-eyes";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { withTenantStepUp } from "./step-up";
 import { zipStore } from "./zip-store";
@@ -176,8 +177,8 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
       const deletePath = `/api/admin/tenants/${tenantId}`;
       // Ohne Warten auf das Step-up-Budget: Abbau im Teardown darf das Fixture-Timeout nicht reissen
       // (CI 1.19: Shard mit erschöpftem Budget scheiterte im Teardown, nicht im Test)
-      const headers = await confirmed("tenant-delete", "DELETE", deletePath, "", 0);
-      await platform.delete(deletePath, { headers });
+      // Vormerken zur Löschung ist Vier-Augen (1.20): der zweite Owner gibt frei, dann erneut
+      await withFourEyes(spec, (headers) => platform.delete(deletePath, { headers }), () => confirmed("tenant-delete", "DELETE", deletePath, "", 0));
     } catch {
       // Aufräumen ist best effort: der Name ist eindeutig, die Organisation stört niemanden
     } finally {

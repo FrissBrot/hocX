@@ -5,10 +5,11 @@ import uuid
 import pytest
 from fastapi import HTTPException
 
-from app.core.admin_security import CurrentAdmin, require_admin_owner
+from app.core.admin_security import CurrentAdmin
 from app.core.permissions import P
 from app.core.security import require_permission
 from tests.factories import make_current_user
+from tests.platform_admin_support import check_route
 
 
 @pytest.mark.parametrize("role", ["reader", "writer", "kassier", "admin"])
@@ -54,10 +55,10 @@ def _platform_admin(role: str) -> CurrentAdmin:
 
 def test_support_cannot_read_sensitive_platform_data():
     with pytest.raises(HTTPException) as exc_info:
-        require_admin_owner(_platform_admin("support"))
+        check_route(_platform_admin("support"), "GET /api/admin/auth-security/overview")
     assert exc_info.value.status_code == 403
 
 
 def test_owner_can_read_sensitive_platform_data():
     owner = _platform_admin("owner")
-    assert require_admin_owner(owner) is owner
+    assert check_route(owner, "GET /api/admin/auth-security/overview") is owner

@@ -1,4 +1,4 @@
-"""Inventar aller Plattform-Admin-Aktionen (hocX 1.20, RBAC Phase 1 Paket RB0, Register TM-05/A-10).
+"""Inventar aller Plattform-Admin-Aktionen (hocX 1.20, RBAC Phase 1 Pakete RB0/RB1, Register TM-05/A-10).
 
 Hält ``app/core/platform_admin_catalog.py`` deckungsgleich mit den Routen der App, bevor die Rollen (RB1)
 darauf aufbauen: jede Admin-Route hat genau ein Plattform-Recht und eine Geltung, schreibende Routen
@@ -16,7 +16,6 @@ from pathlib import Path
 
 from fastapi.routing import APIRoute
 
-from app.core import admin_security
 from app.core.admin_step_up import PURPOSES, SELF_SERVICE_PURPOSES, require_step_up, step_up_proof
 from app.core.platform_admin_catalog import PERMISSIONS, REDACTED_WITHOUT_TENANT_ACCESS, ROUTES, SCOPES, SELF, SUPPORT_READABLE
 
@@ -57,12 +56,6 @@ def _step_up_purposes(calls: set) -> set[str]:
     return {p for p in PURPOSES if require_step_up(p) in calls or step_up_proof(p) in calls}
 
 
-def _owner_gated(calls: set) -> bool:
-    if {admin_security.require_admin_owner, admin_security.require_admin_write} & calls:
-        return True
-    return bool(_step_up_purposes(calls) - SELF_SERVICE_PURPOSES)
-
-
 def test_every_admin_route_is_in_the_inventory():
     routes = _admin_routes()
     missing = sorted(set(routes) - set(ROUTES))
@@ -82,7 +75,7 @@ def test_permissions_and_scopes_are_known_and_used():
         assert re.fullmatch(r"[a-z]+(\.[a-z_]+)+", code), code
         assert klass in {"R", "W", "K"} and description, code
         if klass == "R":
-            assert code.rsplit(".", 1)[1] in {"read", "list", "search"}, code
+            assert code.rsplit(".", 1)[1] in {"read", "list", "search", "export"}, code
 
 
 def test_mutating_routes_never_need_only_a_read_permission():
@@ -111,19 +104,14 @@ def test_step_up_routes_have_a_critical_permission():
     assert critical_from_routes == {code for code, (klass, _) in PERMISSIONS.items() if klass == "K"}
 
 
-def test_what_support_admins_can_read_today_is_frozen():
-    """Basis der Rolle «Nur lesen» (Migration support → Nur lesen, RB1). Eine neue Route, die jeder Admin
-    lesen darf, gehört bewusst hierher - oder bekommt require_admin_owner."""
-    routes = _admin_routes()
-    readable = {key for key, calls in routes.items() if not _owner_gated(calls) and ROUTES[key][0] != SELF}
-    assert sorted(readable - SUPPORT_READABLE) == [], "neu für jeden Admin lesbar"
-    assert sorted(SUPPORT_READABLE - readable) == [], "nicht mehr für jeden Admin lesbar (SUPPORT_READABLE nachführen)"
+def test_what_support_admins_could_read_until_1_19_is_frozen():
+    """Grundlage der Rolle «Nur lesen» (Übernahme support -> readonly, Entscheid R7): der bis 1.19 für
+    jeden Admin lesbare Stand bleibt eingefroren. Dass die Rolle genau diese Routen erreicht, prüft
+    tests/test_platform_authz.py::test_readonly_role_equals_former_support_reads."""
+    assert len(SUPPORT_READABLE) == 52
     for key in SUPPORT_READABLE:
         assert key.startswith("GET ") or key in READING_POSTS, key
         assert PERMISSIONS[ROUTES[key][0]][0] == "R", key
-    # eigenes Konto (Passkeys, Step-up-Start) bleibt für jeden Admin offen
-    self_routes = {key for key, (permission, _) in ROUTES.items() if permission == SELF}
-    assert all(not _owner_gated(routes[key]) for key in self_routes)
 
 
 def test_redacted_views_are_reads():
@@ -131,19 +119,10 @@ def test_redacted_views_are_reads():
     assert all(PERMISSIONS[ROUTES[key][0]][0] == "R" for key in REDACTED_WITHOUT_TENANT_ACCESS)
 
 
-# Verstreute Vergleiche mit der Plattform-Admin-Rolle je Datei (Stand RB0, 28 Stellen). RB1 ersetzt sie durch
-# Rechte aus dem Katalog; bis dahin soll keine neue Stelle dazukommen.
+# Vergleiche mit der Plattform-Admin-Rolle je Datei. RB1 (1.20) hat die 28 Stellen aus RB0 durch Rechte aus dem
+# Katalog ersetzt; übrig ist nur der Rückweg auf das Modell bis 1.19 (PLATFORM_RBAC_ENFORCE=false).
 ROLE_COMPARISONS = {
-    "app/admin_cli.py": 4,
-    "app/api/routes/admin_backups.py": 1,
-    "app/api/routes/admin_identity_verification.py": 4,
-    "app/api/routes/admin_nonprofit.py": 5,
-    "app/api/routes/admin_overview.py": 5,
-    "app/auth_security/admin_action_alert.py": 1,
-    "app/auth_security/incident_notice.py": 1,
-    "app/core/admin_security.py": 2,
-    "app/services/admin_user_service.py": 4,
-    "app/services/nonprofit_lifecycle_service.py": 1,
+    "app/core/platform_authz.py": 1,
 }
 _ROLE_COMPARISON = re.compile(r"""role\s*(?:==|!=)\s*["'](?:owner|support)["']|_is_owner\(""")
 

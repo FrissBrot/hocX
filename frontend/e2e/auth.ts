@@ -6,7 +6,14 @@ export const authFiles = {
   // Platform admin (PlatformAdmin, /api/admin/auth/*) - a completely separate login system
   // from the tenant AppUser sessions above: password + passkey only (AdminMfaService).
   platformAdmin: "e2e/.auth/platform-admin.json",
+  // Zweiter Owner (1.20, Vier-Augen): gibt Anträge des Plattform-Admins frei. scripts/e2e.sh legt das
+  // Konto über die Admin-CLI an (create-admin), das Passwort liegt in e2e/.auth (gitignored).
+  platformApprover: "e2e/.auth/platform-approver.json",
 };
+
+export const platformApproverEmail = "platform-approver@hocx.local";
+export const platformApproverPasswordFile = "e2e/.auth/platform-approver-password";
+export const platformApproverPasskeyFile = "e2e/.auth/platform-approver-passkey.json";
 
 // Software-Passkey des Plattform-Admins (soft-passkey.ts), damit ein späterer Lauf sich wieder anmeldet.
 export const platformAdminPasskeyFile = "e2e/.auth/platform-admin-passkey.json";
@@ -30,6 +37,18 @@ export const platformAdminSpecPasskeys = [
 export type PlatformAdminSpecPasskey = (typeof platformAdminSpecPasskeys)[number];
 export function platformAdminSpecPasskeyFile(spec: PlatformAdminSpecPasskey): string {
   return `e2e/.auth/platform-admin-passkey-${spec}.json`;
+}
+
+// Specs, die eine Vier-Augen-Aktion auslösen (four-eyes.ts): je Spec ein eigener Passkey des zweiten
+// Owners (gleiches Problem mit Signaturzählern wie oben).
+export const platformApproverSpecPasskeys = [
+  "admin-passkey", "admin-backups", "tenant-deletion",
+  "isolated-dashboard-widgets", "isolated-kasse", "isolated-permission-display", "isolated-setup-wizard", "isolated-storage-usage",
+  "isolated-projects",
+] as const satisfies readonly PlatformAdminSpecPasskey[];
+export type PlatformApproverSpecPasskey = (typeof platformApproverSpecPasskeys)[number];
+export function platformApproverSpecPasskeyFile(spec: PlatformApproverSpecPasskey): string {
+  return `e2e/.auth/platform-approver-passkey-${spec}.json`;
 }
 
 // TOTP-Secrets der Mandantenkonten aus auth.setup.ts (nur Laufzeit, e2e/.auth ist gitignored), damit

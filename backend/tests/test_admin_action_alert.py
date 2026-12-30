@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.api.routes import admin as admin_routes
-from app.api.routes import admin_auth_security, admin_backups, admin_claude_access
+from app.api.routes import admin_approvals, admin_auth_security, admin_backups, admin_claude_access
 from app.auth_security import admin_action_alert
 from app.core.admin_security import CurrentAdmin, get_current_admin
 from app.core.admin_step_up import PURPOSES, require_step_up, step_up_proof
@@ -58,7 +58,7 @@ class _Proof:
 
 def _client(db, actor: CurrentAdmin) -> TestClient:
     app = FastAPI()
-    for module in (admin_routes, admin_auth_security, admin_backups, admin_claude_access):
+    for module in (admin_routes, admin_auth_security, admin_backups, admin_claude_access, admin_approvals):
         app.include_router(module.router, prefix="/api/admin")
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_current_admin] = lambda: actor
@@ -418,6 +418,29 @@ def _trigger(action: str, db, client, monkeypatch, tmp_path, actor: CurrentAdmin
         changes = backup_worker.sync_targets(db, [config], {})
         assert changes == [{"target_id": 3, "name": "Alarm-Ziel", "change": "added"}]
         return 200 if backup_worker.alert_target_changes(db, changes) else 500
+    if action == "approval_requested":
+        from fastapi import HTTPException
+
+        from app.services import admin_approval_service
+
+        try:
+            admin_approval_service.enforce(db, admin_id=actor.admin_id, route_key="POST /api/admin/restores",
+                                           binding=f"POST /api/admin/restores {uuid.uuid4().hex}", body=b"{}")
+        except HTTPException as exc:
+            return 200 if exc.status_code == 409 else exc.status_code
+        return 500
+    if action in ("approval_approved", "approval_rejected"):
+        from app.models import PlatformAdminApproval
+        from app.services import admin_approval_service
+
+        requester = _target(db, role="owner")
+        row = PlatformAdminApproval(code=admin_approval_service.new_code(), group_code="backup_restore", route_key="POST /api/admin/restores",
+                                    binding="POST /api/admin/restores x", requested_by_admin_id=requester.id,
+                                    expires_at=datetime.now(UTC) + timedelta(hours=1))
+        db.add(row)
+        db.flush()
+        verb = "approve" if action == "approval_approved" else "reject"
+        return client.post(f"/api/admin/approvals/{row.public_id}/{verb}", json={}).status_code
     raise AssertionError(f"Keine Auslösung für {action}")
 
 

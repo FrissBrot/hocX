@@ -1,4 +1,4 @@
-"""Anfrage mit Entscheid (1.20 K12 FU2, Migration 3060_approval_request, ``services/approval_service.py``).
+"""Anfrage mit Entscheid (1.20 K12 FU2, Migration 3090_approval_request, ``services/approval_service.py``).
 
 ``approval_request`` = eine Anfrage je Gegenstand eines Fachmoduls (Art, ID, Fassung, Hash) mit Status und Entscheid;
 ``approval_request_entry`` = Verlauf (nur anfügen). Übergänge und Vier-Augen erzwingt zusätzlich der Trigger

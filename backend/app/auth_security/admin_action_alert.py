@@ -93,6 +93,10 @@ ACTIONS: dict[str, ActionSpec] = {
     # möglich, erkannt vom backup-worker beim Start (Umleiten der Backups fällt so auf)
     "backup_targets_changed": ActionSpec("/admin/backups"),
     "security_settings_changed": ActionSpec("/admin/settings/notifications"),
+    # 1.20 (RB3, TM-05): Vier-Augen-Anträge - Antrag (die anderen Owner sollen entscheiden) und Entscheid
+    "approval_requested": ActionSpec("/admin/approvals"),
+    "approval_approved": ActionSpec("/admin/approvals"),
+    "approval_rejected": ActionSpec("/admin/approvals"),
 }
 
 # Bereiche für security_settings_changed (Text email.adminActionAlert.areas.<code>) und ihre Seite
@@ -182,7 +186,9 @@ def tenant_ref(db: Session, tenant_id: int | None) -> TenantRef | None:
 
 def recipients(db: Session, *, actor_admin_id: int | None) -> list[PlatformAdmin]:
     """Alle aktiven Owner ausser dem Akteur (CLI: alle aktiven Owner)."""
-    query = select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), PlatformAdmin.role == "owner")  # rbac-ok: Plattform-Admin-Rolle, kein Mandanten-Rollencode
+    from app.core import platform_authz
+
+    query = select(PlatformAdmin).where(PlatformAdmin.is_active.is_(True), platform_authz.owner_condition())
     if actor_admin_id is not None:
         query = query.where(PlatformAdmin.id != actor_admin_id)
     return list(db.scalars(query.order_by(PlatformAdmin.id)))
@@ -206,7 +212,7 @@ def _path(action: str, tenant: TenantRef | None, area: str | None) -> str:
 
 def _facts(lang: str, *, tenant: TenantRef | None, new_name: str | None, target_admin: str | None, role: str | None,
            active: bool | None, area: str | None, credentials: bool, due_at: datetime | None = None,
-           backup_target_changes: list[dict] | None = None) -> list[str]:
+           backup_target_changes: list[dict] | None = None, approval: tuple[str, str] | None = None) -> list[str]:
     from app.documents.strings import text
 
     base = "email.adminActionAlert"
@@ -225,6 +231,9 @@ def _facts(lang: str, *, tenant: TenantRef | None, new_name: str | None, target_
         facts.append(text(lang, f"{base}.fact.area", area=text(lang, f"{base}.areas.{area}")))
     if credentials:
         facts.append(text(lang, f"{base}.fact.credentials"))
+    if approval is not None:
+        code, group = approval
+        facts.append(text(lang, f"{base}.fact.approval", code=_plain(code), group=text(lang, f"{base}.approvalGroups.{group}")))
     if due_at is not None:
         from app.services.system_alert_service import format_local
 
@@ -248,7 +257,7 @@ def prepare(
     db: Session, action: str, *, actor_admin_id: int | None, actor_name: str, tenant: TenantRef | None = None,
     new_name: str | None = None, target_admin: str | None = None, role: str | None = None, active: bool | None = None,
     area: str | None = None, credentials: bool = False, before: Channels | None = None, at: datetime | None = None,
-    due_at: datetime | None = None, backup_target_changes: list[dict] | None = None,
+    due_at: datetime | None = None, backup_target_changes: list[dict] | None = None, approval: tuple[str, str] | None = None,
 ) -> Notice | None:
     """Meldung vorbereiten oder None, wenn kein Kanal eingerichtet ist (dann Eintrag im Fehlerprotokoll)."""
     if action not in ACTIONS:
@@ -267,7 +276,7 @@ def prepare(
     actor = _plain(actor_name)
     label = action_label(LANGUAGE, action, credentials=credentials)
     facts = _facts(LANGUAGE, tenant=tenant, new_name=new_name, target_admin=target_admin, role=role, active=active, area=area,
-                   credentials=credentials, due_at=due_at, backup_target_changes=backup_target_changes)
+                   credentials=credentials, due_at=due_at, backup_target_changes=backup_target_changes, approval=approval)
     notice = Notice(action=action, channels=channels, actor_admin_id=actor_admin_id)
     if channels.email is not None:
         for owner in recipients(db, actor_admin_id=actor_admin_id):
@@ -360,6 +369,7 @@ def alert(
     new_name: str | None = None, target_admin: str | None = None, role: str | None = None, active: bool | None = None,
     area: str | None = None, credentials: bool = False, before: Channels | None = None, sync: bool = False,
     system_actor: str | None = None, due_at: datetime | None = None, backup_target_changes: list[dict] | None = None,
+    approval: tuple[str, str] | None = None,
 ) -> bool:
     """Nach der (committeten) Aktion aufrufen. ``actor`` None heisst Server-Konsole (admin_cli) bzw.,
     mit ``system_actor`` (Textschlüssel unter email.adminActionAlert, z. B. ``jobActor``), ein
@@ -378,7 +388,7 @@ def alert(
         notice = prepare(
             db, action, actor_admin_id=actor_admin_id, actor_name=actor_name, tenant=tenant, new_name=new_name,
             target_admin=target_admin, role=role, active=active, area=area, credentials=credentials, before=before,
-            due_at=due_at, backup_target_changes=backup_target_changes,
+            due_at=due_at, backup_target_changes=backup_target_changes, approval=approval,
         )
     except Exception as exc:  # noqa: BLE001 - die Aktion ist gespeichert; Alarm bestmöglich, Fehler sichtbar
         _logger.exception("Admin-Alarm %s konnte nicht vorbereitet werden", action)

@@ -68,12 +68,18 @@ function isTab(value: string | null): value is AnalyticsSeriesKey {
   return value !== null && (ANALYTICS_TABS as string[]).includes(value);
 }
 
-export function AdminAnalytics({ isOwner }: { isOwner: boolean }) {
+/** Recht je Tab (1.20, RBAC Phase 1): Nutzung je Organisation bzw. Fehler-Auswertung */
+const TAB_PERMISSION: Partial<Record<AnalyticsSeriesKey, string>> = { usage: "analytics.tenant.read", errors: "operations.errors.read" };
+
+export function AdminAnalytics({ permissions }: { permissions: readonly string[] }) {
   const t = useTranslations("adminAnalytics");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const tabs = useMemo(() => ANALYTICS_TABS.filter((tab) => isOwner || !OWNER_ONLY_TABS.includes(tab)), [isOwner]);
+  const tabs = useMemo(
+    () => ANALYTICS_TABS.filter((tab) => !OWNER_ONLY_TABS.includes(tab) || permissions.includes(TAB_PERMISSION[tab] ?? "")),
+    [permissions],
+  );
   const requested = searchParams.get("tab");
   const activeTab: AnalyticsSeriesKey = isTab(requested) && tabs.includes(requested) ? requested : "growth";
   const [range, setRange] = useState<AnalyticsRange>("90d");

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from app.core import admin_security
 from app.api.routes import admin_dpa, dpa
 from app.core.security import RoleSummary
 from app.services import dpa_service
@@ -59,9 +60,10 @@ def test_every_admin_write_route_needs_owner_and_passkey():
     writes = [route for route in admin_dpa.router.routes if route.methods & {"POST", "PATCH", "PUT", "DELETE"}]
     assert len(writes) == 4
     for route in writes:
-        dependencies = {getattr(dep.call, "__qualname__", "") for dep in route.dependant.dependencies}
-        assert any("require_admin_owner" in name for name in dependencies), route.path
-        assert any("step_up" in name.lower() for name in dependencies), route.path
+        calls = [dep.call for dep in route.dependant.dependencies]
+        # seit RBAC Phase 1 (1.20) prüft require_admin_owner das Recht der Route aus dem Katalog
+        assert admin_security.require_admin_owner in calls, route.path
+        assert any("step_up" in getattr(call, "__qualname__", "").lower() for call in calls), route.path
 
 
 def test_migration_gives_the_tenant_table_rls_and_no_backfill():

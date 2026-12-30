@@ -1,0 +1,68 @@
+{
+  "approvals": {
+    "title": "Freigaben (Vier-Augen)",
+    "intro": "Unumkehrbare und abflussrelevante Aktionen brauchen eine zweite Bestätigung: eine andere Owner-Person gibt hier frei, oder der Betreiber auf dem Server mit «admin_cli approve CODE». Danach löst die antragstellende Person die Aktion innerhalb von 60 Minuten erneut aus.",
+    "ownerOnly": "Freigaben sehen und erteilen nur Owner-Konten.",
+    "loadFailed": "Freigaben konnten nicht geladen werden.",
+    "filterLabel": "Freigaben filtern",
+    "filterOpen": "Offen",
+    "filterAll": "Alle",
+    "empty": "Noch keine Anträge.",
+    "emptyOpen": "Keine offenen Anträge.",
+    "columns": {
+      "code": "Code",
+      "action": "Aktion",
+      "requestedBy": "Beantragt von",
+      "requestedAt": "Beantragt",
+      "status": "Status",
+      "decision": "Entscheid"
+    },
+    "statuses": {
+      "pending": "Offen",
+      "approved": "Freigegeben",
+      "rejected": "Abgelehnt",
+      "expired": "Abgelaufen",
+      "executed": "Ausgeführt",
+      "cancelled": "Zurückgezogen"
+    },
+    "groups": {
+      "tenant_delete": "Organisation bereinigen oder zur Löschung vormerken",
+      "tenant_export": "Organisation exportieren oder klonen",
+      "backup_restore": "Aus Backup wiederherstellen",
+      "admin_rights": "Admin anlegen, zum Owner machen oder Passwort setzen",
+      "security_data": "Pseudonym auflösen oder Sicherheitsdaten exportieren",
+      "storage_destructive": "Speicher endgültig löschen",
+      "backup_settings": "Backup-Einstellungen ändern oder Schutz verkürzen",
+      "alarm_channels": "Alarmkanäle ändern"
+    },
+    "approve": "Freigeben",
+    "reject": "Ablehnen",
+    "cancel": "Zurückziehen",
+    "approveConfirm": "Antrag {code} freigeben: «{action}» von {name}? Die Person kann die Aktion danach 60 Minuten lang einmal ausführen.",
+    "rejectConfirm": "Antrag {code} ablehnen?",
+    "cancelConfirm": "Eigenen Antrag {code} zurückziehen?",
+    "approved": "Antrag freigegeben.",
+    "rejected": "Antrag abgelehnt.",
+    "cancelled": "Antrag zurückgezogen.",
+    "failed": "Aktion fehlgeschlagen.",
+    "own": "Eigener Antrag",
+    "expiresAt": "Offen bis {at}",
+    "executeUntil": "Jetzt die Aktion erneut auslösen, bis {at}",
+    "viaCli": "Server-Konsole",
+    "unknownAdmin": "Unbekannt",
+    "singleOwner": "Es gibt nur ein aktives Owner-Konto: Freigaben erteilt der Betreiber auf dem Server mit «admin_cli approve CODE».",
+    "dialog": {
+      "title": "Zweite Bestätigung nötig",
+      "body": "Diese Aktion gehört zum Vier-Augen-Prinzip. Der Antrag {code} ist angelegt («{action}»).",
+      "otherOwner": "Eine andere Owner-Person gibt ihn unter «Freigaben» frei, oder der Betreiber auf dem Server mit «admin_cli approve {code}».",
+      "singleOwner": "Es gibt kein weiteres aktives Owner-Konto: der Betreiber gibt den Antrag auf dem Server mit «admin_cli approve {code}» frei.",
+      "then": "Nach der Freigabe dieselbe Aktion mit denselben Angaben innerhalb von 60 Minuten erneut auslösen. Der Antrag verfällt am {at}.",
+      "open": "Freigaben öffnen",
+      "close": "Schliessen"
+    },
+    "summary": {
+      "tenant": "Organisation",
+      "admin": "Admin-Konto"
+    }
+  }
+}

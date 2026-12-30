@@ -42,6 +42,8 @@
     "plan": "Globale Referenzdaten: Abo-Pläne (öffentlicher Katalog).",
     "plan_feature": "Globale Referenzdaten: Features je Plan.",
     "platform_admin": "Plattform: Plattform-Admin-Konten.",
+    "platform_admin_approval": "Plattform: Vier-Augen-Anträge der Plattform-Admins (1.20).",
+    "platform_admin_role_assignment": "Plattform: Rollen der Plattform-Admin-Konten (RBAC Phase 1, 1.20).",
     "platform_metric_daily": "Plattform: Kennzahlen (nur Zählwerte).",
     "platform_notification_settings": "Plattform: Benachrichtigungs-Einstellungen.",
     "platform_storage_sample": "Plattform: Speicher-Messwerte.",

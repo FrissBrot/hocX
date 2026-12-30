@@ -7,11 +7,11 @@ import { requireAdminSession } from "@/lib/api/admin-server";
 // die Client-Komponente je Tab und Zeitraum; Nutzung und Fehler nur für Owner (Backend prüft).
 export default async function AdminAnalyticsPage() {
   const session = await requireAdminSession();
-  const isOwner = session.admin?.role === "owner"; // rbac-ok: Plattform-Admin-Rolle (owner/support), nur Benutzerführung - Backend prüft require_admin_owner
+
   return (
     <section className="admin-page">
       <Suspense>
-        <AdminAnalytics isOwner={isOwner} />
+        <AdminAnalytics permissions={session.admin?.permissions ?? []} />
       </Suspense>
     </section>
   );

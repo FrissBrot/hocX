@@ -1,0 +1,68 @@
+{
+  "approvals": {
+    "title": "Approvals (four eyes)",
+    "intro": "Irreversible actions and actions that move data out need a second confirmation: another owner approves here, or the operator on the server with “admin_cli approve CODE”. The requester then triggers the action again within 60 minutes.",
+    "ownerOnly": "Only owner accounts can see and grant approvals.",
+    "loadFailed": "Approvals could not be loaded.",
+    "filterLabel": "Filter approvals",
+    "filterOpen": "Open",
+    "filterAll": "All",
+    "empty": "No requests yet.",
+    "emptyOpen": "No open requests.",
+    "columns": {
+      "code": "Code",
+      "action": "Action",
+      "requestedBy": "Requested by",
+      "requestedAt": "Requested",
+      "status": "Status",
+      "decision": "Decision"
+    },
+    "statuses": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "expired": "Expired",
+      "executed": "Executed",
+      "cancelled": "Withdrawn"
+    },
+    "groups": {
+      "tenant_delete": "Clean up an organisation or schedule its deletion",
+      "tenant_export": "Export or clone an organisation",
+      "backup_restore": "Restore from backup",
+      "admin_rights": "Create an admin, make an owner or set a password",
+      "security_data": "Resolve a pseudonym or export security data",
+      "storage_destructive": "Permanently delete storage",
+      "backup_settings": "Change backup settings or shorten protection",
+      "alarm_channels": "Change alarm channels"
+    },
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Withdraw",
+    "approveConfirm": "Approve request {code}: “{action}” by {name}? They can then run the action once within 60 minutes.",
+    "rejectConfirm": "Reject request {code}?",
+    "cancelConfirm": "Withdraw your request {code}?",
+    "approved": "Request approved.",
+    "rejected": "Request rejected.",
+    "cancelled": "Request withdrawn.",
+    "failed": "Action failed.",
+    "own": "Your request",
+    "expiresAt": "Open until {at}",
+    "executeUntil": "Trigger the action again now, until {at}",
+    "viaCli": "Server console",
+    "unknownAdmin": "Unknown",
+    "singleOwner": "There is only one active owner account: the operator grants approvals on the server with “admin_cli approve CODE”.",
+    "dialog": {
+      "title": "Second confirmation needed",
+      "body": "This action falls under the four-eyes principle. Request {code} has been created (“{action}”).",
+      "otherOwner": "Another owner approves it under “Approvals”, or the operator on the server with “admin_cli approve {code}”.",
+      "singleOwner": "There is no other active owner account: the operator approves the request on the server with “admin_cli approve {code}”.",
+      "then": "After approval, trigger the same action with the same details again within 60 minutes. The request expires on {at}.",
+      "open": "Open approvals",
+      "close": "Close"
+    },
+    "summary": {
+      "tenant": "Organisation",
+      "admin": "Admin account"
+    }
+  }
+}

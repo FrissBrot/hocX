@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -29,13 +29,14 @@ class AdminSearchRequest(BaseModel):
     q: str = Field(min_length=2, max_length=100)
 
 
-def _is_owner(admin: CurrentAdmin) -> bool:
-    return admin.role == "owner"  # rbac-ok: Plattform-Admin-Rolle (owner/support), kein Mandanten-Rollencode
+def _access(admin: CurrentAdmin) -> admin_overview_service.OverviewAccess:
+    """Sicht aus den Rechten des Kontos (RBAC Phase 1)."""
+    return admin_overview_service.OverviewAccess.from_permissions(admin.permissions)
 
 
 @router.get("/overview")
 def get_overview(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(get_current_admin)):
-    return admin_overview_service.overview(db, owner=_is_owner(admin))
+    return admin_overview_service.overview(db, access=_access(admin))
 
 
 @router.get("/overview/series")
@@ -45,19 +46,23 @@ def get_overview_series(
     db: Session = Depends(get_db),
     admin: CurrentAdmin = Depends(require_admin_owner),
 ):
+    # Recht der Route: operations.status.read; Anmeldungen zusätzlich nur mit Sicht auf Anmeldeereignisse
+    needed = "security.events.read" if kind == "logins" else "operations.errors.read"
+    if not admin.can(needed):
+        raise HTTPException(status_code=403, detail={"code": "admin_permission_required", "permission": needed})
     return admin_overview_service.series(db, kind=kind, range_=range)
 
 
 @router.get("/nav-counts")
 def get_nav_counts(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(get_current_admin)):
-    return admin_overview_service.nav_counts(db, owner=_is_owner(admin))
+    return admin_overview_service.nav_counts(db, access=_access(admin))
 
 
 @router.post("/search")
 def search(payload: AdminSearchRequest, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(get_current_admin)):
     """POST, damit der Suchbegriff (evtl. eine E-Mail) nicht in URL/Logs landet."""
     enforce_rate_limit(f"admin-search:{admin.admin_id}", limit=SEARCH_RATE_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True)
-    groups, users_queried = admin_overview_service.search(db, payload.q, owner=_is_owner(admin))
+    groups, users_queried = admin_overview_service.search(db, payload.q, access=_access(admin))
     if users_queried:
         # Nur die Personensuche wird auditiert - ohne den Begriff selbst.
         audit.log(

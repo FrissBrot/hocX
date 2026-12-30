@@ -608,6 +608,9 @@
         "admin_role_changed": "Role of a platform admin changed",
         "admin_sessions_ended": "Sessions of a platform admin ended",
         "admin_status_changed": "Platform admin activated or deactivated",
+        "approval_approved": "Four-eyes request approved",
+        "approval_rejected": "Four-eyes request rejected",
+        "approval_requested": "Second confirmation requested (four eyes)",
         "backup_targets_changed": "Backup targets changed",
         "recovery_kit_script": "Recovery kit script retrieved",
         "restore_full": "Full restore started",
@@ -627,6 +630,16 @@
         "user_password_reset": "Password reset triggered for an account"
       },
       "adminFallback": "Platform admin #{id}",
+      "approvalGroups": {
+        "admin_rights": "Create an admin, make an owner or set a password",
+        "alarm_channels": "Change alarm channels",
+        "backup_restore": "Restore from backup",
+        "backup_settings": "Change backup settings or shorten protection",
+        "security_data": "Resolve a pseudonym or export security data",
+        "storage_destructive": "Permanently delete storage",
+        "tenant_delete": "Clean up an organisation or schedule its deletion",
+        "tenant_export": "Export or clone an organisation"
+      },
       "areas": {
         "backup_protection": "Protection of a restore point reduced",
         "backup_settings": "Backup settings",
@@ -646,6 +659,7 @@
       "fact": {
         "active": "New status: {status}",
         "admin": "Admin account: {name}",
+        "approval": "Request {code}: {group}",
         "area": "Area: {area}",
         "backupTarget": "Backup target {id} “{name}”: {change}",
         "credentials": "Contains the password hashes of all accounts of the organisation",

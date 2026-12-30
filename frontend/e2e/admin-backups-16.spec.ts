@@ -4,6 +4,7 @@ import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 // Eigener Passkey dieser Spec (auth.ts, platformAdminSpecPasskeys): ein geteilter Signaturzähler
 // über parallele Worker sperrt den Passkey als möglichen Klon.
 const passkeyFile = platformAdminSpecPasskeyFile("admin-backups");
+import { routeWithFourEyes, withFourEyes } from "./four-eyes";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 
 // Backups im Plattform-Admin (Redesign 1.6, Design «hocX Backups»): Reiter und Filter in der URL,
@@ -34,9 +35,8 @@ async function softPasskeyStepUps(page: Page, purpose: string, pattern: RegExp):
     if (original.method() === "GET") return route.continue();
     const url = new URL(original.url());
     const body = original.postData() ?? "";
-    const confirm = await stepUpHeaders(api, passkey!, origin, purpose, original.method(), url.pathname, body);
-    const headers = Object.fromEntries(Object.entries(original.headers()).filter(([name]) => name.toLowerCase() !== "x-hocx-step-up"));
-    await route.continue({ headers: { ...headers, ...confirm } });
+    // Backup-Einstellungen sind Vier-Augen (1.20): Freigabe durch den zweiten Owner, dann erneut
+    await routeWithFourEyes(route, "admin-backups", () => stepUpHeaders(api, passkey!, origin, purpose, original.method(), url.pathname, body));
   });
   return { api, passkey: passkey! };
 }
@@ -183,8 +183,11 @@ test.describe("Backups 1.6", () => {
       await expect(save).toBeDisabled();
     } finally {
       // Derselbe Software-Passkey (Signaturzähler), sonst lehnt das Backend die Bestätigung ab.
-      const headers = await stepUpHeaders(api, passkey, origin, "backup-settings", "PUT", "/api/admin/backups/settings", restoreBody);
-      const restored = await api.put("/api/admin/backups/settings", { data: restoreBody, headers: { "Content-Type": "application/json", ...headers } });
+      const restored = await withFourEyes(
+        "admin-backups",
+        (headers) => api.put("/api/admin/backups/settings", { data: restoreBody, headers: { "Content-Type": "application/json", ...headers } }),
+        () => stepUpHeaders(api, passkey, origin, "backup-settings", "PUT", "/api/admin/backups/settings", restoreBody),
+      );
       expect(restored.ok(), await restored.text()).toBe(true);
       await api.dispose();
     }

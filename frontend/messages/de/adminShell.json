@@ -47,7 +47,8 @@
     "storageUsage": "Speicher-Übersicht",
     "nonprofit": "Nonprofit",
     "assistant": "Assistent",
-    "packageRequests": "Paket-Anfragen"
+    "packageRequests": "Paket-Anfragen",
+    "approvals": "Freigaben"
   },
   "keywords": {
     "pricing": "Preise Pläne Features Speicherpakete Umbuchung",
@@ -65,7 +66,8 @@
     "storageUsage": "Speicher Kapazität verkauft Kontingent Reichweite Prognose Kosten S3",
     "nonprofit": "Nonprofit Gemeinnützig Antrag Zulassung",
     "assistant": "KI Assistent Infomaniak Modell Credits Pilot Notschalter",
-    "packageRequests": "paket anfrage speicher assistent fragen buchen"
+    "packageRequests": "paket anfrage speicher assistent fragen buchen",
+    "approvals": "vier augen zweite bestätigung freigabe antrag owner"
   },
   "actions": {
     "themeLight": "Darstellung: hell",
@@ -100,7 +102,7 @@
   "breadcrumbNav": "Brotkrumen",
   "mainNav": "Admin-Navigation",
   "accountMenu": "Profilmenü",
-  "readOnlyBanner": "Nur-Lesezugriff (support): Änderungen sind mit diesem Account nicht möglich.",
+  "readOnlyBanner": "Nur lesen: Mit diesem Konto lassen sich keine Änderungen vornehmen.",
   "accountSettings": "Profil & Passkeys",
   "accountSettingsLoadFailed": "Die Account-Einstellungen konnten nicht geladen werden.",
   "navWithCount": "{label} ({count})",
@@ -115,7 +117,11 @@
   "detail": "Detail",
   "roles": {
     "owner": "Owner",
-    "support": "Support (nur lesen)"
+    "support": "Support (nur lesen)",
+    "technical": "Technik",
+    "customer_support": "Support",
+    "billing": "Abrechnung",
+    "readonly": "Nur lesen"
   },
   "environments": {
     "test": "Test",
@@ -132,7 +138,8 @@
       "nonprofit_open": "{count, plural, one {# Nonprofit-Antrag offen} other {# Nonprofit-Anträge offen}}",
       "nonprofit_followup": "{count, plural, one {# Nonprofit-Meldung zur Kenntnis} other {# Nonprofit-Meldungen zur Kenntnis}}",
       "package_requests_open": "{count, plural, one {# Paket-Anfrage offen} other {# Paket-Anfragen offen}}",
-      "assistant_checks": "{count, plural, one {# Abgleich des Assistenten auffällig} other {# Abgleiche des Assistenten auffällig}}"
+      "assistant_checks": "{count, plural, one {# Abgleich des Assistenten auffällig} other {# Abgleiche des Assistenten auffällig}}",
+      "approvals_open": "{count, plural, one {# Freigabe offen} other {# Freigaben offen}}"
     }
   },
   "account": {

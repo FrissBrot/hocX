@@ -5,6 +5,7 @@ import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 // Eigener Passkey dieser Spec (auth.ts, platformAdminSpecPasskeys): ein geteilter Signaturzähler
 // über parallele Worker sperrt den Passkey als möglichen Klon.
 const passkeyFile = platformAdminSpecPasskeyFile("admin-passkey");
+import { approvalOf, approveAsSecondOwner } from "./four-eyes";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { addVirtualAuthenticator } from "./webauthn";
 
@@ -29,8 +30,14 @@ test("neuer Admin: Passwort, Passkey einrichten (Pflicht), danach Login nur mit 
   const body = JSON.stringify({ email, display_name: "Passkey Test", password, role: "owner" });
   const unconfirmed = await owner.post("/api/admin/admins", { data: body, headers: { "Content-Type": "application/json" } });
   expect(unconfirmed.status()).toBe(403);
-  const confirmHeaders = await stepUpHeaders(owner, ownerPasskey!, origin, "admin-manage", "POST", "/api/admin/admins", body);
-  const created = await owner.post("/api/admin/admins", { data: body, headers: { "Content-Type": "application/json", ...confirmHeaders } });
+  // Admin anlegen gehört zum Vier-Augen-Prinzip (1.20): erst Antrag, nach der Freigabe des zweiten Owners ausführen
+  const confirm = () => stepUpHeaders(owner, ownerPasskey!, origin, "admin-manage", "POST", "/api/admin/admins", body);
+  const pending = await owner.post("/api/admin/admins", { data: body, headers: { "Content-Type": "application/json", ...(await confirm()) } });
+  expect(pending.status(), await pending.text()).toBe(409);
+  const approval = approvalOf(await pending.text());
+  expect(approval, "Vier-Augen-Antrag fehlt").toBeTruthy();
+  await approveAsSecondOwner("admin-passkey", approval!.id);
+  const created = await owner.post("/api/admin/admins", { data: body, headers: { "Content-Type": "application/json", ...(await confirm()) } });
   expect(created.ok(), await created.text()).toBeTruthy();
   await ownerPasskey!.save(passkeyFile);
   await owner.dispose();

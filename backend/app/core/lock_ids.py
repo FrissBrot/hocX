@@ -276,6 +276,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "domain_event_dispatch": 202603000,
     # Erinnerungen an Anfragen mit Entscheid (1.20 K12, notifications/approvals.py). 202603010 nach der Migrationsnummer.
     "approval_reminders": 202603010,
+    # Vier-Augen-Anträge der Plattform-Admins verfallen lassen (1.20 RB3, Migration 3070)
+    "admin_approval_expiry": 202603070,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
@@ -299,6 +301,8 @@ RESERVED_LOCK_IDS: dict[str, int] = {
     "geo_import_apply": 202600063,  # SQL-Funktion hocx_geo_import_apply (Migration 0260)
     "cashflow_sync": 202600040,  # services/cashflow_service.py::SYNC_LOCK_ID
     "live_pair_check_report": 202600670,  # services/live_pair_check.py::REPORT_LOCK_ID (media-worker, 1.12)
+    # Letzter aktiver Owner der Plattform-Admins (1.20, Migration 3060, Trigger hocx_platform_admin_last_owner)
+    "platform_admin_last_owner": 202603060,
 }
 
 # Kopien in Diensten mit eigenem Build-Kontext (Datei -> {Konstante: Wert}); scripts/check-lock-ids.py

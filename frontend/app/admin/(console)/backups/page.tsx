@@ -17,7 +17,7 @@ export default async function AdminBackupsPage() {
   ]);
   return status && settings ? (
     <Suspense fallback={null}>
-      <AdminBackups initialStatus={status} initialSettings={settings} isOwner={session.admin?.role === "owner"} />
+      <AdminBackups initialStatus={status} initialSettings={settings} permissions={session.admin?.permissions ?? []} />
     </Suspense>
   ) : (
     <section className="panel">

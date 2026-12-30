@@ -590,6 +590,17 @@ async def privacy_breach_retention_loop() -> None:
     )
 
 
+async def admin_approval_expiry_loop() -> None:
+    """Vier-Augen-Anträge (1.20, RB3): offene nach 24 h, freigegebene nach 60 Minuten verfallen
+    (services/admin_approval_service.py::expire_due)."""
+    from app.services import admin_approval_service
+
+    await run_advisory_locked_loop(
+        name="admin_approval_expiry", interval_seconds=5 * 60,
+        task=lambda db: {"expired": admin_approval_service.expire_due(db)},
+    )
+
+
 async def tenant_deletion_purge_loop() -> None:
     """Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist (tenant_deletion_grace_days,
     Standard 7 Tage) endgültig löschen (1.13, services/tenant_deletion_service.py::purge_due)."""
@@ -900,6 +911,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     mfa_support_reset_loop,
     security_incident_retention_loop,
     privacy_breach_retention_loop,
+    admin_approval_expiry_loop,
     password_breach_recheck_loop,
     mail_domain_check_loop,
     nonprofit_lifecycle_loop,

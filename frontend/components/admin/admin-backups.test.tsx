@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PLATFORM_ROLE_PERMISSIONS } from "@/lib/admin/platform-roles.generated";
 
 const browserApiFetchMock = vi.fn();
 
@@ -80,7 +81,7 @@ describe("AdminBackups", () => {
   });
 
   it("zeigt Gesamtstatus und die drei Nachweise", () => {
-    render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByText("Alle Daten sind offsite gesichert.")).toBeTruthy();
     expect(screen.getByText("Drei Nachweise")).toBeTruthy();
     expect(screen.getByText("Backup erstellt")).toBeTruthy();
@@ -91,27 +92,27 @@ describe("AdminBackups", () => {
 
   it("zeigt Probleme übersetzt mit Aktion und Aktionen nur für Owner", () => {
     const critical = status({ overall: "critical", problems: [{ code: "overdue", severity: "critical", params: { hours: 20 } }] });
-    const { rerender } = render(<AdminBackups initialStatus={critical} initialSettings={settings} isOwner />);
+    const { rerender } = render(<AdminBackups initialStatus={critical} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByText("Das letzte erfolgreiche Backup ist 20 Stunden alt.")).toBeTruthy();
     expect(screen.getByText("Das letzte erfolgreiche Backup ist zu alt")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Verlauf öffnen" }));
     expect(replaceMock).toHaveBeenCalledWith(expect.stringContaining("tab=history"), { scroll: false });
     expect(replaceMock.mock.calls[0][0]).toContain("state=failed");
     expect(screen.getByRole("button", { name: "Backup jetzt starten" })).toBeTruthy();
-    rerender(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner={false} />);
+    rerender(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.readonly} />);
     expect(screen.queryByRole("button", { name: "Backup jetzt starten" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Jetzt prüfen" })).toBeNull();
     expect(screen.getByText(/Du siehst den Zustand, kannst aber nichts verändern/)).toBeTruthy();
   });
 
   it("startet ein manuelles Backup als Auftrag", async () => {
-    render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     fireEvent.click(screen.getByRole("button", { name: "Backup jetzt starten" }));
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/backups", expect.objectContaining({ method: "POST" })));
   });
 
   it("prüft den letzten Punkt über seinen Backup-Auftrag", async () => {
-    render(<AdminBackups initialStatus={status({ last_success: backupSet({ job_id: "11111111-1111-4111-8111-111111111111" }) })} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status({ last_success: backupSet({ job_id: "11111111-1111-4111-8111-111111111111" }) })} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     fireEvent.click(screen.getByRole("button", { name: "Jetzt prüfen" }));
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/backups/11111111-1111-4111-8111-111111111111/verify", expect.objectContaining({ method: "POST" })));
   });
@@ -122,7 +123,7 @@ describe("AdminBackups", () => {
       started_at: "2026-10-15T08:00:00Z", finished_at: null, heartbeat_at: "2026-10-15T08:01:00Z", worker_active: true, attempt: 0,
       cancel_requested: false, progress: { phase: "transfer", objects_total: 100, objects_done: 40, new_objects: 3, new_bytes: 4096 },
       error_code: null, error_message: null, warning_count: 0, duration_seconds: 60, backup_set: null,
-    } })} initialSettings={settings} isOwner />);
+    } })} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByText("Ein Backup läuft gerade.")).toBeTruthy();
     expect(screen.getByText("40 von 100 Objekten geprüft")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Schritte des Auftrags" })).toBeTruthy();
@@ -130,26 +131,26 @@ describe("AdminBackups", () => {
   });
 
   it("behält «nicht eingerichtet» und «Worker läuft nicht»", () => {
-    const { unmount } = render(<AdminBackups initialStatus={status({ enabled: false, overall: "disabled" })} initialSettings={settings} isOwner />);
+    const { unmount } = render(<AdminBackups initialStatus={status({ enabled: false, overall: "disabled" })} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByText(/noch nicht eingerichtet/)).toBeTruthy();
     unmount();
-    render(<AdminBackups initialStatus={status({ worker_alive: false })} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status({ worker_alive: false })} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByText(/Der Backup-Worker meldet sich nicht/)).toBeTruthy();
   });
 
   it("schreibt den Reiter in die URL und liest ihn daraus", () => {
-    const { unmount } = render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    const { unmount } = render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     fireEvent.click(screen.getByRole("tab", { name: "Verlauf" }));
     expect(replaceMock).toHaveBeenCalledWith("/admin/backups?tab=history", { scroll: false });
     unmount();
     searchParams = new URLSearchParams("tab=settings");
-    render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByRole("tab", { name: "Einstellungen" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("zeigt in den Einstellungen nie Secrets, nur ihren Status", () => {
     searchParams = new URLSearchParams("tab=settings");
-    const { container } = render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    const { container } = render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByText("SSH-Schlüssel vorhanden · Passphrase vorhanden")).toBeTruthy();
     expect(screen.getByText("ssh://u1@u1.your-storagebox.de:23/./hocx")).toBeTruthy();
     expect(container.textContent).not.toMatch(/PRIVATE KEY/);
@@ -158,7 +159,7 @@ describe("AdminBackups", () => {
   it("speichert Einstellungen nur mit Passkey und nur bei Änderung", async () => {
     searchParams = new URLSearchParams("tab=settings");
     stepUpFetchMock.mockResolvedValue(settings);
-    render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     const save = screen.getByRole("button", { name: "Mit Passkey speichern" });
     expect(save).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("radio", { name: /Jedes Backup/ }));
@@ -170,7 +171,7 @@ describe("AdminBackups", () => {
   it("«Verbindung jetzt prüfen»: nur mit Passkey, zeigt danach das Ergebnis je Schritt", async () => {
     searchParams = new URLSearchParams("tab=settings");
     stepUpFetchMock.mockResolvedValue({ state: "pending", requested_at: "2026-10-15T08:00:00Z", requested_by_email: "owner@example.com", finished_at: null, ok: null, steps: {} });
-    render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     const run = screen.getByRole("button", { name: "Verbindung jetzt prüfen" });
     fireEvent.click(run);
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("backup-settings", "/api/admin/backups/probe", { method: "POST" }));
@@ -183,7 +184,7 @@ describe("AdminBackups", () => {
       ...settings,
       probe: { state: "pending" as const, requested_at: "2026-10-15T08:00:00Z", requested_by_email: "owner@example.com", finished_at: null, ok: null, waiting_for: "backup" as const, steps: {} },
     };
-    render(<AdminBackups initialStatus={status()} initialSettings={waiting} isOwner />);
+    render(<AdminBackups initialStatus={status()} initialSettings={waiting} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(screen.getByText(/Wartet auf das laufende Backup/)).toBeTruthy();
   });
 
@@ -196,7 +197,7 @@ describe("AdminBackups", () => {
         steps: { read: { state: "ok" as const, code: null }, write: { state: "skipped" as const, code: null }, lock: { state: "failed" as const, code: "borg_lock_timeout" } },
       },
     };
-    render(<AdminBackups initialStatus={status()} initialSettings={done} isOwner={false} />);
+    render(<AdminBackups initialStatus={status()} initialSettings={done} permissions={PLATFORM_ROLE_PERMISSIONS.readonly} />);
     expect(screen.getByText(/Die Storage Box ist nicht vollständig nutzbar/)).toBeTruthy();
     expect(screen.getByText(/Eine andere Sitzung hält die Sperre/)).toBeTruthy();
     expect(screen.getByText("Nicht geprüft")).toBeTruthy();
@@ -207,7 +208,7 @@ describe("AdminBackups", () => {
   it("Support sieht keine Verbindungsadresse, wenn die API sie nicht liefert", () => {
     searchParams = new URLSearchParams("tab=settings");
     const support = { ...settings, worker_config: { host_key_pinned: true, repository_id_pinned: true } };
-    render(<AdminBackups initialStatus={status()} initialSettings={support} isOwner={false} />);
+    render(<AdminBackups initialStatus={status()} initialSettings={support} permissions={PLATFORM_ROLE_PERMISSIONS.readonly} />);
     expect(screen.queryByText(/storagebox/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Mit Passkey speichern" })).toBeNull();
   });
@@ -225,7 +226,7 @@ describe("AdminBackups", () => {
       },
     }));
     stepUpFetchMock.mockResolvedValue({ id: "r-1" });
-    render(<AdminBackups initialStatus={status()} initialSettings={settings} isOwner />);
+    render(<AdminBackups initialStatus={status()} initialSettings={settings} permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     fireEvent.click(await screen.findByRole("radio", { name: /hocx-rp-20261015/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /Pfadi/ }));
     fireEvent.click(screen.getByRole("button", { name: "Vorschau erstellen" }));

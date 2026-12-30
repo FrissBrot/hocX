@@ -100,6 +100,25 @@ export function setAdminStepUpHandler(handler: AdminStepUpHandler | null): () =>
   };
 }
 
+// Vier-Augen (1.20, RBAC Phase 1 RB3): eine Admin-Aktion der Vier-Augen-Liste antwortet nach der
+// Passkey-Bestätigung mit 409 admin_approval_required (Antrag angelegt). Der von AdminShell
+// registrierte Handler zeigt den Antrag (Code, nächster Schritt); der Aufrufer bekommt den Fehler wie
+// bisher (sein Toast nennt den kurzen Grund).
+type AdminApprovalHandler = (responseBody: string) => void;
+let adminApprovalHandler: AdminApprovalHandler | null = null;
+
+export function setAdminApprovalHandler(handler: AdminApprovalHandler | null): () => void {
+  adminApprovalHandler = handler;
+  return () => {
+    if (adminApprovalHandler === handler) adminApprovalHandler = null;
+  };
+}
+
+/** Antwort einer Admin-Anfrage an den Vier-Augen-Handler geben (auch für Downloads ausserhalb browserApiFetch). */
+export function notifyAdminApproval(status: number, responseBody: string): void {
+  if (status === 409 && adminApprovalHandler && detailCode(responseBody) === "admin_approval_required") adminApprovalHandler(responseBody);
+}
+
 export function setStepUpHandler(handler: StepUpHandler | null): () => void {
   stepUpHandler = handler;
   return () => {
@@ -225,6 +244,7 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
     // Admin-Passkey (siehe setAdminStepUpHandler)
     const adminHeaders = response.status === 403 && !skipStepUp && adminStepUpHandler ? await adminStepUpHandler(path, init, body) : null;
     if (adminHeaders) return browserApiFetch<T>(path, { ...options, skipStepUp: true, headers: adminHeaders });
+    notifyAdminApproval(response.status, body);
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "action_confirmation_required") {
       const binding = await bindingFor(init.method, path, init.body);
       const token = binding ? await requestActionConfirmation(binding, stepUpDescription) : null;

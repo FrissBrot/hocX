@@ -47,7 +47,8 @@
     "storageUsage": "Storage overview",
     "nonprofit": "Nonprofit",
     "assistant": "Assistant",
-    "packageRequests": "Package requests"
+    "packageRequests": "Package requests",
+    "approvals": "Approvals"
   },
   "keywords": {
     "pricing": "prices plans features storage packages rebooking",
@@ -65,7 +66,8 @@
     "storageUsage": "storage capacity sold quota runway forecast costs S3",
     "nonprofit": "Nonprofit charity application approval",
     "assistant": "AI assistant Infomaniak model credits pilot",
-    "packageRequests": "package request storage assistant questions book"
+    "packageRequests": "package request storage assistant questions book",
+    "approvals": "four eyes second confirmation approval request owner"
   },
   "actions": {
     "themeLight": "Appearance: light",
@@ -100,7 +102,7 @@
   "breadcrumbNav": "Breadcrumbs",
   "mainNav": "Admin navigation",
   "accountMenu": "Profile menu",
-  "readOnlyBanner": "Read-only access (support): this account cannot make changes.",
+  "readOnlyBanner": "Read only: this account cannot make changes.",
   "accountSettings": "Profile & passkeys",
   "accountSettingsLoadFailed": "The account settings could not be loaded.",
   "navWithCount": "{label} ({count})",
@@ -115,7 +117,11 @@
   "detail": "Detail",
   "roles": {
     "owner": "Owner",
-    "support": "Support (read-only)"
+    "support": "Support (read-only)",
+    "technical": "Technical",
+    "customer_support": "Support",
+    "billing": "Billing",
+    "readonly": "Read only"
   },
   "environments": {
     "test": "Test",
@@ -132,7 +138,8 @@
       "nonprofit_open": "{count, plural, one {# nonprofit application open} other {# nonprofit applications open}}",
       "nonprofit_followup": "{count, plural, one {# nonprofit notice to review} other {# nonprofit notices to review}}",
       "package_requests_open": "{count, plural, one {# package request open} other {# package requests open}}",
-      "assistant_checks": "{count, plural, one {# assistant check flagged} other {# assistant checks flagged}}"
+      "assistant_checks": "{count, plural, one {# assistant check flagged} other {# assistant checks flagged}}",
+      "approvals_open": "{count, plural, one {# approval open} other {# approvals open}}"
     }
   },
   "account": {

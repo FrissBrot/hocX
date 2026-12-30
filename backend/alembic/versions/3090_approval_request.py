@@ -1,7 +1,7 @@
 """Anfrage mit Entscheid (1.20 K12 FU2)
 
-Revision ID: 3060_approval_request
-Revises: 3050_register_betrieb
+Revision ID: 3090_approval_request
+Revises: 3080_platform_admin_db_role
 Create Date: 2026-12-28
 
 Gemeinsames Objekt «Anfrage mit Entscheid» (Bau-Prüfung ``release-1.20/fundament-BAU-PRUEFUNG.md`` §3, Entscheide
@@ -21,8 +21,8 @@ Beide mit ``tenant_id`` und RLS ``tenant_isolation``; externe Rollen ohne Rechte
 
 from alembic import op
 
-revision = "3060_approval_request"
-down_revision = "3050_register_betrieb"
+revision = "3090_approval_request"
+down_revision = "3080_platform_admin_db_role"
 branch_labels = None
 depends_on = None
 

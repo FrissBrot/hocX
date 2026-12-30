@@ -70,7 +70,8 @@ def _audit(db: Session, admin: CurrentAdmin, action: str, **details) -> None:
 
 
 def _support(admin: CurrentAdmin) -> bool:
-    return admin.role != "owner"
+    """Redigierte Sicht (Pfade, Ziele, Fehlertexte) für alle, die Backups nicht bedienen dürfen."""
+    return not admin.can("backups.manage")
 
 
 def _error(exc: svc.BackupAdminError) -> HTTPException:

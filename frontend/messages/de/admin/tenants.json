@@ -36,7 +36,36 @@
       "deactivateConfirm": "\"{name}\" deaktivieren? Der Account verliert damit sofort den Zugriff auf die hocX Konsole."
     },
     "passkeyCount": "{count, plural, =0 {Kein Passkey} one {# Passkey} other {# Passkeys}}",
-    "neverLoggedIn": "Noch nie"
+    "neverLoggedIn": "Noch nie",
+    "platformRoles": {
+      "owner": {
+        "label": "Owner",
+        "description": "Alles, auch Admins verwalten. Unumkehrbare Aktionen brauchen eine zweite Bestätigung."
+      },
+      "technical": {
+        "label": "Technik",
+        "description": "Betrieb: Status, Jobs, Fehler, Wartung, Speicher, Backups (ohne Wiederherstellen); Organisationen nur als Liste."
+      },
+      "customer_support": {
+        "label": "Support",
+        "description": "Organisationen lesen und betreuen, Konten lesen, Zugangslinks senden; nichts löschen oder exportieren."
+      },
+      "billing": {
+        "label": "Abrechnung",
+        "description": "Cashflow, Forderungen, Abo und Pakete, Paketanfragen; keine Personen und kein Betrieb."
+      },
+      "readonly": {
+        "label": "Nur lesen",
+        "description": "Liest, was bisher ein Lese-Admin sah; ändert nichts."
+      }
+    },
+    "changeRole": "Rolle ändern",
+    "changeRoleTitle": "Rolle von {name}",
+    "changeRoleDescription": "Rollen sind fest; jede gilt für alle Organisationen. Die Änderung gilt sofort und steht im Audit-Log.",
+    "saveRole": "Rolle speichern",
+    "ownRole": "Die eigene Rolle ändert eine andere Owner-Person.",
+    "roleOnlyDownwards": "Du kannst nur Rollen vergeben, deren Rechte du selbst hast.",
+    "roleLabel": "Rolle"
   },
   "userRemoval": {
     "removeButton": "Entfernen",

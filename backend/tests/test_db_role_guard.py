@@ -98,9 +98,18 @@ class _FakeEngine:
         return SimpleNamespace(one=lambda: self.row)
 
 
-def _configure(monkeypatch, *, environment: str, app_database_url: str) -> None:
+def _configure(monkeypatch, *, environment: str, app_database_url: str, platform_admin_database_url: str = "postgresql+psycopg://hocx_platform_admin:x@db/hocx") -> None:
     monkeypatch.setattr(db_role_guard.settings, "environment", environment)
     monkeypatch.setattr(db_role_guard.settings, "app_database_url", app_database_url)
+    monkeypatch.setattr(db_role_guard.settings, "platform_admin_database_url", platform_admin_database_url)
+
+
+def test_backend_refuses_production_start_without_platform_admin_database_url(monkeypatch):
+    """1.20 (A-10): die Plattform-Konsole braucht in Produktion ihre eigene Rolle."""
+    _configure(monkeypatch, environment="production", app_database_url=APP_URL, platform_admin_database_url="")
+    engine = _FakeEngine(rolname="hocx_app", rolsuper=False, rolbypassrls=False)
+    with pytest.raises(RuntimeError, match="FATAL: PLATFORM_ADMIN_DATABASE_URL is not set"):
+        db_role_guard.validate_startup(engine)
 
 
 def test_backend_refuses_production_start_without_app_database_url(monkeypatch, capsys):

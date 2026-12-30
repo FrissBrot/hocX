@@ -10,312 +10,395 @@
     "GET /api/admin/admins": {
       "handler": "admin.list_admins",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.admins.read",
+      "platform_roles": "owner"
     },
     "POST /api/admin/admins": {
       "handler": "admin.create_admin",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.admins.manage",
+      "platform_roles": "owner",
       "step_up": "admin-manage"
     },
     "PATCH /api/admin/admins/{admin_id}": {
       "handler": "admin.update_admin",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.admins.manage",
+      "platform_roles": "owner",
       "step_up": "admin-manage"
     },
     "GET /api/admin/analytics/errors": {
       "handler": "admin_analytics.analytics_errors",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.errors.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/analytics/usage": {
       "handler": "admin_analytics.analytics_usage",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "analytics.tenant.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/analytics/{series}": {
       "handler": "admin_analytics.analytics_series",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "analytics.platform.read",
+      "platform_roles": "owner, technical, readonly"
+    },
+    "GET /api/admin/approvals": {
+      "handler": "admin_approvals.list_approvals",
+      "platform": true,
+      "platform_permission": "platform.approvals.read",
+      "platform_roles": "owner"
+    },
+    "POST /api/admin/approvals/{approval_id}/approve": {
+      "handler": "admin_approvals.approve",
+      "platform": true,
+      "platform_permission": "platform.approvals.decide",
+      "platform_roles": "owner",
+      "step_up": "approval-decide"
+    },
+    "POST /api/admin/approvals/{approval_id}/cancel": {
+      "handler": "admin_approvals.cancel",
+      "platform": true,
+      "platform_permission": "platform.approvals.decide",
+      "platform_roles": "owner"
+    },
+    "POST /api/admin/approvals/{approval_id}/reject": {
+      "handler": "admin_approvals.reject",
+      "platform": true,
+      "platform_permission": "platform.approvals.decide",
+      "platform_roles": "owner"
     },
     "GET /api/admin/assistant": {
       "handler": "admin_assistant.get_assistant",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.read",
+      "platform_roles": "owner, technical"
     },
     "PUT /api/admin/assistant": {
       "handler": "admin_assistant.put_assistant",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "POST /api/admin/assistant/checks/run": {
       "handler": "admin_assistant.post_assistant_checks_run",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/assistant/checks/{kind}/acknowledge": {
       "handler": "admin_assistant.post_assistant_check_acknowledge",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/assistant/close-check": {
       "handler": "admin_assistant.get_close_check_rules",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.read",
+      "platform_roles": "owner, technical"
     },
     "PUT /api/admin/assistant/close-check/{rule}": {
       "handler": "admin_assistant.put_close_check_rule",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "PUT /api/admin/assistant/cost-cap": {
       "handler": "admin_assistant.put_assistant_cost_cap",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/assistant/export.csv": {
       "handler": "admin_assistant.export_assistant_csv",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "analytics.tenant.read",
+      "platform_roles": "owner",
       "serves_files": true
     },
     "DELETE /api/admin/assistant/packages/{code}": {
       "handler": "admin_assistant.delete_assistant_package",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner",
       "step_up": "catalog-change"
     },
     "PUT /api/admin/assistant/packages/{code}": {
       "handler": "admin_assistant.put_assistant_package",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner"
     },
     "PUT /api/admin/assistant/pilot": {
       "handler": "admin_assistant.put_assistant_pilot",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/assistant/tenant-packages": {
       "handler": "admin_assistant.get_assistant_tenant_packages",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "tenants.subscription.list",
+      "platform_roles": "owner, billing"
     },
     "PUT /api/admin/assistant/tenant-packages": {
       "handler": "admin_assistant.put_assistant_tenant_package",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "tenants.subscription.manage",
+      "platform_roles": "owner, billing"
     },
     "POST /api/admin/assistant/test": {
       "handler": "admin_assistant.post_assistant_test",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/audit-log": {
       "handler": "admin.list_audit_log",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.audit.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/audit-log/entries/{entry_id}": {
       "handler": "admin.get_audit_log_entry",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.audit.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/audit-log/filter-options": {
       "handler": "admin.audit_log_filter_options",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.audit.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/audit-log/timeline": {
       "handler": "admin.audit_log_timeline",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.audit.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/audit-log/views": {
       "handler": "admin.audit_log_views",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.audit.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/alert-rules": {
       "handler": "admin_auth_security.auth_security_alert_rules",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.dashboard.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/alert-rules/{rule}/series": {
       "handler": "admin_auth_security.auth_security_alert_rule_series",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.dashboard.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/alerts": {
       "handler": "admin_auth_security.auth_security_alerts",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.events.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/blocks": {
       "handler": "admin_auth_security.auth_security_blocks",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.blocks.read",
+      "platform_roles": "owner"
     },
     "POST /api/admin/auth-security/blocks": {
       "handler": "admin_auth_security.create_block",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "security.blocks.manage",
+      "platform_roles": "owner",
       "step_up": "security-block"
     },
     "GET /api/admin/auth-security/blocks/history": {
       "handler": "admin_auth_security.auth_security_block_history",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.blocks.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/blocks/ladder": {
       "handler": "admin_auth_security.auth_security_block_ladder",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.blocks.read",
+      "platform_roles": "owner"
     },
     "DELETE /api/admin/auth-security/blocks/{subject}": {
       "handler": "admin_auth_security.delete_block",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "security.blocks.manage",
+      "platform_roles": "owner",
       "step_up": "security-block"
     },
     "POST /api/admin/auth-security/blocks/{subject}/extend": {
       "handler": "admin_auth_security.extend_block",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "security.blocks.manage",
+      "platform_roles": "owner",
       "step_up": "security-block"
     },
     "GET /api/admin/auth-security/events": {
       "handler": "admin_auth_security.auth_security_events",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.events.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/events/groups": {
       "handler": "admin_auth_security.auth_security_event_groups",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.events.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/events/histogram": {
       "handler": "admin_auth_security.auth_security_event_histogram",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.events.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/events/{event_id}": {
       "handler": "admin_auth_security.auth_security_event_detail",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.events.read",
+      "platform_roles": "owner"
     },
     "POST /api/admin/auth-security/events/{event_id}/block": {
       "handler": "admin_auth_security.block_event_source",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "security.blocks.manage",
+      "platform_roles": "owner",
       "step_up": "security-block"
     },
     "POST /api/admin/auth-security/events/{event_id}/resolve-subject": {
       "handler": "admin_auth_security.resolve_event_subject",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "security.events.resolve",
+      "platform_roles": "owner",
       "step_up": "security-resolve"
     },
     "POST /api/admin/auth-security/export": {
       "handler": "admin_auth_security.export_security_data",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "security.export",
+      "platform_roles": "owner",
       "step_up": "security-export",
       "serves_files": true
     },
     "GET /api/admin/auth-security/incidents": {
       "handler": "admin_auth_security.auth_security_incidents",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/incidents/stats": {
       "handler": "admin_auth_security.auth_security_incident_stats",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/incidents/{incident_id}": {
       "handler": "admin_auth_security.auth_security_incident_detail",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.read",
+      "platform_roles": "owner"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/assign": {
       "handler": "admin_auth_security.assign_incident",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/block": {
       "handler": "admin_auth_security.block_incident_network",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.blocks.manage",
+      "platform_roles": "owner",
       "step_up": "security-block"
     },
     "GET /api/admin/auth-security/incidents/{incident_id}/devices": {
       "handler": "admin_auth_security.incident_devices",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.read",
+      "platform_roles": "owner"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/end-admin-sessions": {
       "handler": "admin_auth_security.end_incident_admin_sessions",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.incidents.manage",
+      "platform_roles": "owner",
       "step_up": "security-incident"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/notes": {
       "handler": "admin_auth_security.add_incident_note",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/notify-tenants": {
       "handler": "admin_auth_security.notify_incident_tenants",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.incidents.manage",
+      "platform_roles": "owner",
       "step_up": "security-incident"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/privacy-breach": {
       "handler": "admin_auth_security.mark_incident_privacy_breach",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.privacy_breaches.manage",
+      "platform_roles": "owner",
       "step_up": "security-incident"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/revoke-device": {
       "handler": "admin_auth_security.revoke_incident_device",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.incidents.manage",
+      "platform_roles": "owner",
       "step_up": "security-incident"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/self-confirm": {
       "handler": "admin_auth_security.self_confirm_incident",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/status": {
       "handler": "admin_auth_security.change_incident_status",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.incidents.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/overview": {
       "handler": "admin_auth_security.auth_security_overview",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.dashboard.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/policy": {
       "handler": "admin_auth_security.auth_security_policy",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.dashboard.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/situation": {
       "handler": "admin_auth_security.auth_security_situation",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.dashboard.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth-security/summary": {
       "handler": "admin_auth_security.auth_security_summary",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.dashboard.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/auth/health": {
       "handler": "admin_auth.health",
@@ -351,1111 +434,1362 @@
     },
     "GET /api/admin/backups": {
       "handler": "admin_backups.backup_jobs",
+      "branches": [
+        "backups.manage"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/backups": {
       "handler": "admin_backups.create_backup",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/backups/probe": {
       "handler": "admin_backups.request_backup_probe",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "backups.settings",
+      "platform_roles": "owner",
       "step_up": "backup-settings"
     },
     "GET /api/admin/backups/recovery-kit": {
       "handler": "admin_backups.recovery_kit_status",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "backups.settings",
+      "platform_roles": "owner"
     },
     "POST /api/admin/backups/recovery-kit/confirm": {
       "handler": "admin_backups.recovery_kit_confirm",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/backups/recovery-kit/script": {
       "handler": "admin_backups.recovery_kit_script",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "backups.settings",
+      "platform_roles": "owner",
       "step_up": "recovery-kit"
     },
     "POST /api/admin/backups/restore-test": {
       "handler": "admin_backups.create_restore_test",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/backups/sets": {
       "handler": "admin_backups.backup_sets",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "PUT /api/admin/backups/sets/{set_id}/protection": {
       "handler": "admin_backups.set_backup_set_protection",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.manage",
+      "platform_roles": "owner, technical"
     },
     "PUT /api/admin/backups/sets/{set_id}/protection/reduce": {
       "handler": "admin_backups.reduce_backup_set_protection",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "backups.settings",
+      "platform_roles": "owner",
       "step_up": "backup-settings"
     },
     "GET /api/admin/backups/sets/{set_id}/tenants": {
       "handler": "admin_backups.backup_set_tenants",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "GET /api/admin/backups/settings": {
       "handler": "admin_backups.backup_settings",
+      "branches": [
+        "backups.manage"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "PUT /api/admin/backups/settings": {
       "handler": "admin_backups.update_backup_settings",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "backups.settings",
+      "platform_roles": "owner",
       "step_up": "backup-settings"
     },
     "GET /api/admin/backups/status": {
       "handler": "admin_backups.backup_status",
+      "branches": [
+        "backups.manage"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "GET /api/admin/backups/{job_id}": {
       "handler": "admin_backups.backup_job",
+      "branches": [
+        "backups.manage"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/backups/{job_id}/cancel": {
       "handler": "admin_backups.cancel_backup",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/backups/{job_id}/verify": {
       "handler": "admin_backups.verify_backup",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/cashflow/charges": {
       "handler": "admin_cashflow.list_charges",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "finance.billing.read",
+      "platform_roles": "owner, billing, readonly"
     },
     "POST /api/admin/cashflow/charges/bulk": {
       "handler": "admin_actions.bulk_update_charges",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing",
       "step_up": "charge-bulk"
     },
     "PATCH /api/admin/cashflow/charges/{charge_id}": {
       "handler": "admin_cashflow.update_charge",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "POST /api/admin/cashflow/charges/{charge_id}/recalculate": {
       "handler": "admin_cashflow.recalculate_charge",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "POST /api/admin/cashflow/charges/{charge_id}/reminder": {
       "handler": "admin_actions.send_charge_reminder",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "POST /api/admin/cashflow/charges/{charge_id}/reminder/preview": {
       "handler": "admin_actions.preview_charge_reminder",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "GET /api/admin/cashflow/costs": {
       "handler": "admin_cashflow.list_costs",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "finance.billing.read",
+      "platform_roles": "owner, billing, readonly"
     },
     "POST /api/admin/cashflow/costs": {
       "handler": "admin_cashflow.create_cost",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "DELETE /api/admin/cashflow/costs/{cost_id}": {
       "handler": "admin_cashflow.delete_cost",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "PUT /api/admin/cashflow/costs/{cost_id}": {
       "handler": "admin_cashflow.update_cost",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "PATCH /api/admin/cashflow/costs/{cost_id}/status": {
       "handler": "admin_cashflow.set_cost_status",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "finance.billing.manage",
+      "platform_roles": "owner, billing"
     },
     "GET /api/admin/cashflow/export": {
       "handler": "admin_cashflow.cashflow_export",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "finance.billing.export",
+      "platform_roles": "owner, billing",
       "serves_files": true
     },
     "GET /api/admin/cashflow/overview": {
       "handler": "admin_cashflow.cashflow_overview",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "finance.billing.read",
+      "platform_roles": "owner, billing, readonly"
     },
     "GET /api/admin/catalog/export": {
       "handler": "admin.export_catalog",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.catalog.read",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "POST /api/admin/catalog/import": {
       "handler": "admin.apply_catalog_import",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner",
       "step_up": "catalog-change"
     },
     "POST /api/admin/catalog/import/preview": {
       "handler": "admin.preview_catalog_import",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/claude-access": {
       "handler": "admin_claude_access.get_claude_access",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.connector.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "PUT /api/admin/claude-access": {
       "handler": "admin_claude_access.put_claude_access",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/cloud-imports": {
       "handler": "admin_cloud_import.get_cloud_imports",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.cloud_imports.read",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/cloud-imports/{job_id}/cancel": {
       "handler": "admin_cloud_import.cancel_cloud_import",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "operations.cloud_imports.manage",
+      "platform_roles": "owner, technical",
       "step_up": "cloud-import-cancel"
     },
     "GET /api/admin/document-templates": {
       "handler": "admin_document_templates.list_system_templates",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.templates.read",
+      "platform_roles": "owner, readonly"
     },
     "POST /api/admin/document-templates/{template_id}/archive": {
       "handler": "admin_document_templates.archive_system_template",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.templates.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/document-templates/{template_id}/platform-default": {
       "handler": "admin_document_templates.set_platform_default",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.templates.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/domains": {
       "handler": "admin.list_domains",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.domains.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/domains/check": {
       "handler": "admin_actions.check_all_domains",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.domains.manage",
+      "platform_roles": "owner, customer_support"
     },
     "DELETE /api/admin/domains/{domain_id}": {
       "handler": "admin.delete_domain",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.domains.manage",
+      "platform_roles": "owner, customer_support"
     },
     "GET /api/admin/domains/{domain_id}": {
       "handler": "admin_actions.get_domain",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.domains.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/domains/{domain_id}/check": {
       "handler": "admin_actions.check_domain_now",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.domains.manage",
+      "platform_roles": "owner, customer_support"
     },
     "GET /api/admin/dpa/acceptances": {
       "handler": "admin_dpa.list_dpa_acceptances",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.legal.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "GET /api/admin/dpa/notify-preview": {
       "handler": "admin_dpa.preview_dpa_notice",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/dpa/versions": {
       "handler": "admin_dpa.list_dpa_versions",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.legal.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/dpa/versions": {
       "handler": "admin_dpa.create_dpa_version",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "DELETE /api/admin/dpa/versions/{version_id}": {
       "handler": "admin_dpa.delete_dpa_version",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/dpa/versions/{version_id}": {
       "handler": "admin_dpa.get_dpa_version",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.legal.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "PATCH /api/admin/dpa/versions/{version_id}": {
       "handler": "admin_dpa.update_dpa_version",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "POST /api/admin/dpa/versions/{version_id}/publish": {
       "handler": "admin_dpa.publish_dpa_version",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/error-logs": {
       "handler": "admin.list_error_logs",
+      "branches": [
+        "tenants.read"
+      ],
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.errors.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/error-logs/filter-options": {
       "handler": "admin.error_log_filter_options",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.errors.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/error-logs/groups": {
       "handler": "admin.list_error_log_groups",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.errors.read",
+      "platform_roles": "owner, technical"
     },
     "PATCH /api/admin/error-logs/groups/{fingerprint}": {
       "handler": "admin_actions.update_error_group",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "operations.errors.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/error-logs/summary": {
       "handler": "admin.error_log_summary",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.errors.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/features": {
       "handler": "admin.list_features",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.catalog.read",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "PUT /api/admin/features/{code}": {
       "handler": "admin.update_feature",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner",
       "step_up": "catalog-change"
     },
     "GET /api/admin/identity-verification-requests": {
       "handler": "admin_identity_verification.list_identity_verification_requests",
+      "branches": [
+        "users.read"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.verification.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "GET /api/admin/identity-verification-requests/counts": {
       "handler": "admin_identity_verification.count_identity_verification_requests",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.verification.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "GET /api/admin/jobs": {
       "handler": "admin.get_job_status",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.jobs.read",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/jobs/{job_name}/run": {
       "handler": "admin_actions.run_job_now",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "operations.jobs.manage",
+      "platform_roles": "owner, technical",
       "step_up": "job-run"
     },
     "GET /api/admin/jobs/{job_name}/runs": {
       "handler": "admin.list_job_runs",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.jobs.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/maintenance": {
       "handler": "admin_maintenance.maintenance_overview",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "operations.maintenance.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/maintenance": {
       "handler": "admin_maintenance.create_maintenance",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "operations.maintenance.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/maintenance/{window_id}": {
       "handler": "admin_maintenance.get_maintenance_window",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "operations.maintenance.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "PATCH /api/admin/maintenance/{window_id}": {
       "handler": "admin_maintenance.update_maintenance",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "operations.maintenance.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/maintenance/{window_id}/cancel": {
       "handler": "admin_maintenance.cancel_maintenance",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "operations.maintenance.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/maintenance/{window_id}/release": {
       "handler": "admin_maintenance.release_maintenance",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "operations.maintenance.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/maintenance/{window_id}/start": {
       "handler": "admin_maintenance.start_maintenance",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "operations.maintenance.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/mfa": {
       "handler": "admin.get_my_admin_mfa",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "self",
+      "platform_roles": "alle (eigenes Konto)"
     },
     "DELETE /api/admin/mfa/factors/{factor_id}": {
       "handler": "admin.delete_my_admin_mfa_factor",
       "platform": true,
-      "admin_level": "A",
+      "platform_permission": "self",
+      "platform_roles": "alle (eigenes Konto)",
       "step_up": "passkey-manage"
     },
     "POST /api/admin/mfa/passkeys/complete": {
       "handler": "admin.complete_my_admin_passkey_registration",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "self",
+      "platform_roles": "alle (eigenes Konto)"
     },
     "POST /api/admin/mfa/passkeys/start": {
       "handler": "admin.start_my_admin_passkey_registration",
       "platform": true,
-      "admin_level": "A",
+      "platform_permission": "self",
+      "platform_roles": "alle (eigenes Konto)",
       "step_up": "passkey-manage"
     },
     "POST /api/admin/mfa/step-up/start": {
       "handler": "admin.start_my_admin_step_up",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "self",
+      "platform_roles": "alle (eigenes Konto)"
     },
     "GET /api/admin/nav-counts": {
       "handler": "admin_overview.get_nav_counts",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.dashboard.read",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "GET /api/admin/nonprofit-applications": {
       "handler": "admin_nonprofit.list_nonprofit_applications",
+      "branches": [
+        "users.read"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.verification.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "GET /api/admin/nonprofit-applications/counts": {
       "handler": "admin_nonprofit.count_nonprofit_applications",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.verification.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/nonprofit-confirmations/{confirmation_id}/acknowledge": {
       "handler": "admin_nonprofit.acknowledge_nonprofit_confirmation",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support"
     },
     "GET /api/admin/nonprofit-followup": {
       "handler": "admin_nonprofit.list_nonprofit_followup",
+      "branches": [
+        "users.read"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.verification.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "GET /api/admin/notifications": {
       "handler": "admin.get_notification_settings",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.read",
+      "platform_roles": "owner, technical"
     },
     "PUT /api/admin/notifications": {
       "handler": "admin.update_notification_settings",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/notifications/email": {
       "handler": "admin.get_email_settings",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.read",
+      "platform_roles": "owner, technical"
     },
     "PUT /api/admin/notifications/email": {
       "handler": "admin.update_email_settings",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "POST /api/admin/notifications/email/test": {
       "handler": "admin.send_test_email",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/notifications/log": {
       "handler": "admin.list_notification_log",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.read",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/notifications/log/{notification_id}/retry": {
       "handler": "admin_actions.retry_notification",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/notifications/status-token": {
       "handler": "admin.rotate_status_token",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "POST /api/admin/notifications/test": {
       "handler": "admin.send_test_notification",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.settings.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/overview": {
       "handler": "admin_overview.get_overview",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.dashboard.read",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "GET /api/admin/overview/series": {
       "handler": "admin_overview.get_overview_series",
+      "branches": [
+        "<needed>"
+      ],
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.status.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/package-requests": {
       "handler": "admin_package_requests.list_package_requests",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.subscription.read",
+      "platform_roles": "owner, billing, readonly"
     },
     "POST /api/admin/package-requests/{request_id}/book": {
       "handler": "admin_package_requests.book_package_request",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.subscription.manage",
+      "platform_roles": "owner, billing"
     },
     "POST /api/admin/package-requests/{request_id}/reject": {
       "handler": "admin_package_requests.reject_package_request",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.subscription.manage",
+      "platform_roles": "owner, billing"
     },
     "GET /api/admin/plans": {
       "handler": "admin.list_plans",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.catalog.read",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "POST /api/admin/plans": {
       "handler": "admin.create_plan",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner"
     },
     "DELETE /api/admin/plans/{code}": {
       "handler": "admin.delete_plan",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner",
       "step_up": "catalog-change"
     },
     "PUT /api/admin/plans/{code}": {
       "handler": "admin.upsert_plan",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner"
     },
     "GET /api/admin/privacy-breaches": {
       "handler": "admin_privacy_breaches.list_privacy_breaches",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.privacy_breaches.read",
+      "platform_roles": "owner"
     },
     "POST /api/admin/privacy-breaches": {
       "handler": "admin_privacy_breaches.create_privacy_breach",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.privacy_breaches.manage",
+      "platform_roles": "owner",
       "step_up": "privacy-breach"
     },
     "GET /api/admin/privacy-breaches/{breach_id}": {
       "handler": "admin_privacy_breaches.get_privacy_breach",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.privacy_breaches.read",
+      "platform_roles": "owner"
     },
     "PATCH /api/admin/privacy-breaches/{breach_id}": {
       "handler": "admin_privacy_breaches.update_privacy_breach",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.privacy_breaches.manage",
+      "platform_roles": "owner",
       "step_up": "privacy-breach"
     },
     "POST /api/admin/privacy-breaches/{breach_id}/notify": {
       "handler": "admin_privacy_breaches.notify_privacy_breach_tenants",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.privacy_breaches.manage",
+      "platform_roles": "owner",
       "step_up": "privacy-breach"
     },
     "GET /api/admin/privacy-breaches/{breach_id}/notify-preview": {
       "handler": "admin_privacy_breaches.preview_privacy_breach_notice",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "security.privacy_breaches.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/privacy-breaches/{breach_id}/tenants": {
       "handler": "admin_privacy_breaches.add_privacy_breach_tenant",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.privacy_breaches.manage",
+      "platform_roles": "owner",
       "step_up": "privacy-breach"
     },
     "DELETE /api/admin/privacy-breaches/{breach_id}/tenants/{entry_id}": {
       "handler": "admin_privacy_breaches.remove_privacy_breach_tenant",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "security.privacy_breaches.manage",
+      "platform_roles": "owner",
       "step_up": "privacy-breach"
     },
     "GET /api/admin/restores": {
       "handler": "admin_backups.restore_jobs",
+      "branches": [
+        "backups.manage"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/restores": {
       "handler": "admin_backups.create_restore",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "backups.restore",
+      "platform_roles": "owner",
       "step_up": "backup-restore"
     },
     "POST /api/admin/restores/preview": {
       "handler": "admin_backups.restore_preview",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.restore",
+      "platform_roles": "owner"
     },
     "GET /api/admin/restores/{restore_id}": {
       "handler": "admin_backups.restore_job",
+      "branches": [
+        "backups.manage"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "backups.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/restores/{restore_id}/cancel": {
       "handler": "admin_backups.cancel_restore",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "backups.restore",
+      "platform_roles": "owner"
     },
     "POST /api/admin/search": {
       "handler": "admin_overview.search",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.search",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "GET /api/admin/settings/integrations": {
       "handler": "admin_console.settings_integrations",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/settings/security": {
       "handler": "admin_console.settings_security",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.security_settings.read",
+      "platform_roles": "owner, readonly"
     },
     "GET /api/admin/settings/system": {
       "handler": "admin_console.settings_system",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.settings.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/storage-packages": {
       "handler": "admin.list_storage_packages",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.catalog.read",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "POST /api/admin/storage-packages": {
       "handler": "admin.create_storage_package",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner"
     },
     "DELETE /api/admin/storage-packages/{code}": {
       "handler": "admin.delete_storage_package",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner",
       "step_up": "catalog-change"
     },
     "PUT /api/admin/storage-packages/{code}": {
       "handler": "admin.upsert_storage_package",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "platform.catalog.manage",
+      "platform_roles": "owner"
     },
     "POST /api/admin/storage/generations/{generation_id}/purge": {
       "handler": "admin_storage.purge_generation",
       "platform": true,
-      "admin_level": "O+W",
+      "platform_permission": "storage.destructive",
+      "platform_roles": "owner",
       "step_up": "storage-destructive"
     },
     "POST /api/admin/storage/local-s3/request": {
       "handler": "admin_storage.request_local_s3",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/storage/migrations": {
       "handler": "admin_storage.list_migrations",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "storage.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/storage/migrations": {
       "handler": "admin_storage.create_migration",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "storage.destructive",
+      "platform_roles": "owner",
       "step_up": "storage-destructive"
     },
     "GET /api/admin/storage/migrations/{migration_id}": {
       "handler": "admin_storage.get_migration",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "storage.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/storage/migrations/{migration_id}/accept-missing": {
       "handler": "admin_storage.accept_missing_objects",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "storage.destructive",
+      "platform_roles": "owner",
       "step_up": "storage-destructive"
     },
     "POST /api/admin/storage/migrations/{migration_id}/acknowledge-rollback": {
       "handler": "admin_storage.acknowledge_rollback",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/storage/migrations/{migration_id}/cancel": {
       "handler": "admin_storage.cancel_migration",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/storage/migrations/{migration_id}/confirm-cutover": {
       "handler": "admin_storage.confirm_cutover",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "storage.destructive",
+      "platform_roles": "owner",
       "step_up": "storage-destructive"
     },
     "GET /api/admin/storage/migrations/{migration_id}/objects": {
       "handler": "admin_storage.list_migration_objects",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "storage.reports.read",
+      "platform_roles": "owner"
     },
     "POST /api/admin/storage/migrations/{migration_id}/pause": {
       "handler": "admin_storage.pause_migration",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/storage/migrations/{migration_id}/report": {
       "handler": "admin_storage.download_report",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "storage.reports.read",
+      "platform_roles": "owner",
       "serves_files": true
     },
     "POST /api/admin/storage/migrations/{migration_id}/resume": {
       "handler": "admin_storage.resume_migration",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/storage/migrations/{migration_id}/retry-failed": {
       "handler": "admin_storage.retry_failed_objects",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/storage/migrations/{migration_id}/start": {
       "handler": "admin_storage.start_migration",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/storage/overview": {
       "handler": "admin_storage.storage_overview",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "storage.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "GET /api/admin/storage/profiles": {
       "handler": "admin_storage.list_profiles",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "storage.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "POST /api/admin/storage/profiles": {
       "handler": "admin_storage.create_profile",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "DELETE /api/admin/storage/profiles/{profile_id}": {
       "handler": "admin_storage.delete_profile",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "storage.destructive",
+      "platform_roles": "owner",
       "step_up": "storage-destructive"
     },
     "PATCH /api/admin/storage/profiles/{profile_id}": {
       "handler": "admin_storage.update_profile",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "POST /api/admin/storage/profiles/{profile_id}/test": {
       "handler": "admin_storage.test_profile",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/storage/usage-overview": {
       "handler": "admin_storage.storage_usage_overview",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "storage.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "PUT /api/admin/storage/usage-settings": {
       "handler": "admin_storage.update_storage_usage_settings",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "storage.manage",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/storage/usage-tenants": {
       "handler": "admin_storage.storage_usage_tenants",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "storage.read",
+      "platform_roles": "owner, technical, readonly"
     },
     "GET /api/admin/subprocessors": {
       "handler": "admin_subprocessors.list_subprocessors",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "platform.legal.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/subprocessors": {
       "handler": "admin_subprocessors.create_subprocessor",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "POST /api/admin/subprocessors/notify": {
       "handler": "admin_subprocessors.notify_subprocessors",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/subprocessors/notify-preview": {
       "handler": "admin_subprocessors.preview_subprocessor_notice",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner"
     },
     "DELETE /api/admin/subprocessors/{entry_id}": {
       "handler": "admin_subprocessors.delete_subprocessor",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "PATCH /api/admin/subprocessors/{entry_id}": {
       "handler": "admin_subprocessors.update_subprocessor",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "platform.legal.manage",
+      "platform_roles": "owner",
       "step_up": "platform-settings"
     },
     "GET /api/admin/system-status": {
       "handler": "admin.get_system_status",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.status.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/system-status/history": {
       "handler": "admin_console.system_status_history",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.status.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/tenant-list/export": {
       "handler": "admin.export_tenant_list",
       "platform": true,
-      "admin_level": "O",
+      "platform_permission": "tenants.list.export",
+      "platform_roles": "owner, billing",
       "serves_files": true
     },
     "GET /api/admin/tenants": {
       "handler": "admin.list_tenants",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.list",
+      "platform_roles": "owner, technical, customer_support, billing, readonly"
     },
     "POST /api/admin/tenants": {
       "handler": "admin.create_tenant",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.create",
+      "platform_roles": "owner"
     },
     "POST /api/admin/tenants/bulk/announcement": {
       "handler": "admin_actions.send_bulk_announcement",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.announce",
+      "platform_roles": "owner",
       "step_up": "tenant-bulk"
     },
     "POST /api/admin/tenants/bulk/announcement/preview": {
       "handler": "admin_actions.preview_bulk_announcement",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "tenants.announce",
+      "platform_roles": "owner"
     },
     "POST /api/admin/tenants/bulk/subscription": {
       "handler": "admin_actions.apply_bulk_subscription",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.subscription.manage",
+      "platform_roles": "owner, billing",
       "step_up": "tenant-bulk"
     },
     "POST /api/admin/tenants/bulk/subscription/preview": {
       "handler": "admin_actions.preview_bulk_subscription",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "tenants.subscription.manage",
+      "platform_roles": "owner, billing"
     },
     "POST /api/admin/tenants/import": {
       "handler": "admin.import_tenant",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.create",
+      "platform_roles": "owner"
     },
     "POST /api/admin/tenants/import/authorize": {
       "handler": "admin.authorize_tenant_import",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.create",
+      "platform_roles": "owner",
       "step_up": "tenant-import"
     },
     "DELETE /api/admin/tenants/{tenant_id}": {
       "handler": "admin.delete_tenant",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.delete",
+      "platform_roles": "owner",
       "step_up": "tenant-delete"
     },
     "GET /api/admin/tenants/{tenant_id}": {
       "handler": "admin.get_tenant",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "PATCH /api/admin/tenants/{tenant_id}": {
       "handler": "admin.update_tenant",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.update",
+      "platform_roles": "owner, customer_support"
     },
     "POST /api/admin/tenants/{tenant_id}/cleanup": {
       "handler": "admin.cleanup_tenant",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.delete",
+      "platform_roles": "owner",
       "step_up": "tenant-delete"
     },
     "GET /api/admin/tenants/{tenant_id}/cleanup/preview": {
       "handler": "admin.preview_tenant_cleanup",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/tenants/{tenant_id}/clone": {
       "handler": "admin.clone_tenant",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.export",
+      "platform_roles": "owner",
       "step_up": "tenant-export"
     },
     "POST /api/admin/tenants/{tenant_id}/deletion/cancel": {
       "handler": "admin.cancel_tenant_deletion",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.delete",
+      "platform_roles": "owner",
       "step_up": "tenant-delete"
     },
     "POST /api/admin/tenants/{tenant_id}/export": {
       "handler": "admin.export_tenant",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.export",
+      "platform_roles": "owner",
       "step_up": "tenant-export",
       "serves_files": true
     },
     "GET /api/admin/tenants/{tenant_id}/features": {
       "handler": "admin_console.tenant_features",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.features.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "PUT /api/admin/tenants/{tenant_id}/features": {
       "handler": "admin.update_tenant_features",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.features.manage",
+      "platform_roles": "owner, customer_support"
     },
     "POST /api/admin/tenants/{tenant_id}/finance-archive": {
       "handler": "admin.request_finance_archive",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.delete",
+      "platform_roles": "owner",
       "step_up": "tenant-delete"
     },
     "GET /api/admin/tenants/{tenant_id}/finance-archives": {
       "handler": "admin.list_finance_archives",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.export",
+      "platform_roles": "owner"
     },
     "GET /api/admin/tenants/{tenant_id}/finance-archives/{archive_id}/download": {
       "handler": "admin.download_finance_archive",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.export",
+      "platform_roles": "owner",
       "serves_files": true
     },
     "GET /api/admin/tenants/{tenant_id}/identity-verification": {
       "handler": "admin_identity_verification.get_tenant_identity_verification",
+      "branches": [
+        "users.read"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.verification.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/approve": {
       "handler": "admin_identity_verification.approve_identity_verification",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support",
       "step_up": "tenant-verification"
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/reject": {
       "handler": "admin_identity_verification.reject_identity_verification",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support"
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/revoke": {
       "handler": "admin_identity_verification.revoke_identity_verification",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support",
       "step_up": "tenant-verification"
     },
     "GET /api/admin/tenants/{tenant_id}/nonprofit": {
       "handler": "admin_nonprofit.get_tenant_nonprofit",
+      "branches": [
+        "users.read"
+      ],
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.verification.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/tenants/{tenant_id}/nonprofit/approve": {
       "handler": "admin_nonprofit.approve_nonprofit",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support",
       "step_up": "tenant-verification"
     },
     "POST /api/admin/tenants/{tenant_id}/nonprofit/extend": {
       "handler": "admin_nonprofit.extend_nonprofit",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support",
       "step_up": "tenant-verification"
     },
     "POST /api/admin/tenants/{tenant_id}/nonprofit/reject": {
       "handler": "admin_nonprofit.reject_nonprofit",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support"
     },
     "POST /api/admin/tenants/{tenant_id}/nonprofit/revoke": {
       "handler": "admin_nonprofit.revoke_nonprofit",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.verification.manage",
+      "platform_roles": "owner, customer_support",
       "step_up": "tenant-verification"
     },
     "GET /api/admin/tenants/{tenant_id}/notes": {
       "handler": "admin_actions.list_tenant_notes",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.notes.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "POST /api/admin/tenants/{tenant_id}/notes": {
       "handler": "admin_actions.create_tenant_note",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.notes.manage",
+      "platform_roles": "owner, customer_support"
     },
     "DELETE /api/admin/tenants/{tenant_id}/notes/{note_id}": {
       "handler": "admin_actions.delete_tenant_note",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.notes.manage",
+      "platform_roles": "owner, customer_support"
     },
     "PATCH /api/admin/tenants/{tenant_id}/notes/{note_id}": {
       "handler": "admin_actions.update_tenant_note",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.notes.manage",
+      "platform_roles": "owner, customer_support"
     },
     "GET /api/admin/tenants/{tenant_id}/profile-image": {
       "handler": "admin.tenant_profile_image",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "GET /api/admin/tenants/{tenant_id}/security": {
       "handler": "admin_console.tenant_security",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "tenants.security.read",
+      "platform_roles": "owner"
     },
     "GET /api/admin/tenants/{tenant_id}/storage": {
       "handler": "admin.get_tenant_storage",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "PUT /api/admin/tenants/{tenant_id}/storage-packages": {
       "handler": "admin.update_tenant_storage_packages",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.subscription.manage",
+      "platform_roles": "owner, billing"
     },
     "PATCH /api/admin/tenants/{tenant_id}/subscription": {
       "handler": "admin.update_tenant_subscription",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.subscription.manage",
+      "platform_roles": "owner, billing"
     },
     "GET /api/admin/tenants/{tenant_id}/usage": {
       "handler": "admin_console.tenant_usage",
       "platform": true,
-      "admin_level": "A"
+      "platform_permission": "tenants.read",
+      "platform_roles": "owner, customer_support, readonly"
     },
     "GET /api/admin/tenants/{tenant_id}/users": {
       "handler": "admin.list_tenant_users",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "tenants.users.read",
+      "platform_roles": "owner, customer_support"
     },
     "DELETE /api/admin/tenants/{tenant_id}/users/{user_id}": {
       "handler": "admin.delete_tenant_user",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.users.manage",
+      "platform_roles": "owner",
       "step_up": "user-manage"
     },
     "PUT /api/admin/tenants/{tenant_id}/users/{user_id}": {
       "handler": "admin.set_tenant_user_role",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "tenants.users.manage",
+      "platform_roles": "owner",
       "step_up": "user-manage"
     },
     "PUT /api/admin/tenants/{tenant_id}/website-listing": {
       "handler": "admin.update_tenant_website_listing",
       "platform": true,
-      "admin_level": "W"
+      "platform_permission": "tenants.update",
+      "platform_roles": "owner, customer_support"
     },
     "GET /api/admin/upload-pipeline-status": {
       "handler": "admin.get_upload_pipeline_status",
+      "branches": [
+        "tenants.read"
+      ],
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "operations.uploads.read",
+      "platform_roles": "owner, technical"
     },
     "GET /api/admin/users": {
       "handler": "admin.list_users",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "users.read",
+      "platform_roles": "owner, customer_support"
     },
     "POST /api/admin/users": {
       "handler": "admin.create_user",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "users.manage",
+      "platform_roles": "owner",
       "step_up": "user-manage"
     },
     "GET /api/admin/users/{user_id}": {
       "handler": "admin.get_user",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "users.read",
+      "platform_roles": "owner, customer_support"
     },
     "PATCH /api/admin/users/{user_id}": {
       "handler": "admin.update_user",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "users.manage",
+      "platform_roles": "owner",
       "step_up": "user-manage"
     },
     "POST /api/admin/users/{user_id}/erase": {
       "handler": "admin.erase_user_person",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "users.erase",
+      "platform_roles": "owner",
       "step_up": "user-manage"
     },
     "GET /api/admin/users/{user_id}/mfa": {
       "handler": "admin.get_user_mfa",
       "platform": true,
-      "admin_level": "O"
+      "platform_permission": "users.read",
+      "platform_roles": "owner, customer_support"
     },
     "DELETE /api/admin/users/{user_id}/mfa/factors/{factor_id}": {
       "handler": "admin.delete_user_mfa_factor",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "users.mfa_reset",
+      "platform_roles": "owner",
       "step_up": "user-mfa-reset"
     },
     "POST /api/admin/users/{user_id}/mfa/support-reset": {
       "handler": "admin.schedule_user_support_reset",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "users.mfa_reset",
+      "platform_roles": "owner",
       "step_up": "user-mfa-reset"
     },
     "POST /api/admin/users/{user_id}/password-reset": {
       "handler": "admin.send_user_password_reset",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "users.credentials",
+      "platform_roles": "owner, customer_support",
       "step_up": "user-credentials"
     },
     "POST /api/admin/users/{user_id}/remove-login": {
       "handler": "admin.remove_user_login",
       "platform": true,
-      "admin_level": "W",
+      "platform_permission": "users.manage",
+      "platform_roles": "owner",
       "step_up": "user-manage"
     },
     "GET /api/agenda-items": {

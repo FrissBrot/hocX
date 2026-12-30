@@ -2,7 +2,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,7 +16,7 @@ from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
 from app.api.routes import protocol_close_check
-from app.api.routes import activity, admin, approvals, expenses, public_expense_link, business_partners, finance_payers, projects, project_billing, time_tracking, finance_decision, admin_analytics, classification, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_accounting, finance_book, finance_budget, finance_project_budget, finance_project_finances, finance_task_package_budget, finance_assets, finance_journal, finance_ledger, finance_receipts, finance_reports, finance_archive, finance_transfer, finance_handover, finance_charts, finance_settings, finance_invoices, finance_payment_orders, finance_supplier_invoices, finance_dues, finance_bank, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, public_event_rsvp, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todo_takeover, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, member_import, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences, meeting_dispatch
+from app.api.routes import activity, admin, business_partners, finance_payers, projects, project_billing, time_tracking, finance_decision, admin_analytics, classification, admin_cloud_import, agenda_items, admin_approvals, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, event_attendance, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_accounting, finance_book, finance_budget, finance_project_budget, finance_project_finances, finance_task_package_budget, finance_assets, finance_journal, finance_ledger, finance_receipts, finance_reports, finance_archive, finance_transfer, finance_handover, finance_charts, finance_settings, finance_invoices, finance_payment_orders, finance_supplier_invoices, finance_dues, finance_bank, fines, lists, list_profiles, media_settings, participants, person_contacts, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, reading_circles, public_links, public_share, public_submission_access, public_event_rsvp, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_assign_groups, todo_fines, todo_takeover, todos, upload_jobs, users, organization_details, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, assistant, member_import, admin_assistant, admin_package_requests, package_requests, admin_actions, inbox, dashboard, ui_preferences, meeting_dispatch, approvals, expenses, public_expense_link
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
@@ -27,7 +27,7 @@ from app.documents.locking import RowGoneError
 from app.core import admin_gate as admin_gate_module
 from app.core import db_role_guard
 from app.core.admin_gate import AdminGateMiddleware, log_gate_configuration
-from app.core.admin_security import parse_admin_session_token
+from app.core.admin_security import parse_admin_session_token, require_platform_route_permission
 from app.core.audit_context import AuditContextMiddleware
 from app.core.db_admission import (
     PRIORITY_LOW,
@@ -58,7 +58,10 @@ def ensure_platform_admin_bootstrap() -> None:
     """
     if not settings.initial_admin_email or not settings.initial_admin_password:
         return
-    with system_session("startup:platform_admin") as db:
+    from app.core.db import admin_system_session
+
+    # Eigene Rolle der Plattform-Konsole (1.20, A-10): hocx_app legt keine Admin-Konten an
+    with admin_system_session("startup:platform_admin") as db:
         if db.query(PlatformAdmin).first() is not None:
             return
         db.add(
@@ -604,14 +607,17 @@ def health() -> dict[str, str]:
     return {"status": "ok", "service": settings.app_name}
 
 
+# Plattform-Admin (RBAC Phase 1, 1.20): jede Route unter /api/admin prüft vor allem anderen das Recht
+# der Route aus core/platform_admin_catalog.py (Anmeldung admin_auth ausgenommen).
+_PLATFORM_ADMIN_GUARD = [Depends(require_platform_route_permission)]
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(admin_auth.router, prefix="/api/admin/auth", tags=["admin-auth"])
-app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_identity_verification.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_nonprofit.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_document_templates.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_identity_verification.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_nonprofit.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_document_templates.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
 # Datei-Importe aller Mandanten (nur Zähler) und Notfall-Abbruch
-app.include_router(admin_cloud_import.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_cloud_import.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
 app.include_router(tenants.router, prefix="/api", tags=["tenants"])
 app.include_router(organization_details.router, prefix="/api", tags=["tenants"])
 # Vor users: /api/users/me/dashboard
@@ -634,12 +640,12 @@ app.include_router(nonprofit.router, prefix="/api", tags=["nonprofit"])
 app.include_router(privacy_settings.router, prefix="/api", tags=["privacy"])
 app.include_router(media_settings.router, prefix="/api", tags=["media"])
 app.include_router(dpa.router, prefix="/api", tags=["privacy"])
-app.include_router(admin_dpa.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_subprocessors.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_privacy_breaches.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_claude_access.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_assistant.router, prefix="/api/admin", tags=["admin"])
-app.include_router(admin_package_requests.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_dpa.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_subprocessors.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_privacy_breaches.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_claude_access.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_assistant.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_package_requests.router, prefix="/api/admin", tags=["admin"], dependencies=_PLATFORM_ADMIN_GUARD)
 # Claude-Zugriff (1.8): nur Einstellungen, Verbindungen und Zustimmung - OAuth/MCP im eigenen Container
 app.include_router(claude_access.router, prefix="/api", tags=["claude-access"])
 app.include_router(assistant.router, prefix="/api", tags=["assistant"])
@@ -742,14 +748,16 @@ app.include_router(system_status.router, prefix="/api", tags=["system-status"])
 app.include_router(submission_assignments.router, prefix="/api", tags=["submission-assignments"])
 app.include_router(collaboration_ws.router, tags=["collaboration"])
 app.include_router(maintenance_public.router, prefix="/api", tags=["maintenance"])
-app.include_router(admin_storage.router, prefix="/api/admin", tags=["admin-storage"])
-app.include_router(admin_maintenance.router, prefix="/api/admin", tags=["admin-maintenance"])
-app.include_router(admin_backups.router, prefix="/api/admin", tags=["admin-backups"])
-app.include_router(admin_cashflow.router, prefix="/api/admin", tags=["admin-cashflow"])
+app.include_router(admin_storage.router, prefix="/api/admin", tags=["admin-storage"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_maintenance.router, prefix="/api/admin", tags=["admin-maintenance"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_backups.router, prefix="/api/admin", tags=["admin-backups"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_cashflow.router, prefix="/api/admin", tags=["admin-cashflow"], dependencies=_PLATFORM_ADMIN_GUARD)
 # Handaktionen 1.10 (Sammelaktionen, Notizen, Fehlergruppen, Job ausführen, Domains prüfen)
-app.include_router(admin_actions.router, prefix="/api/admin", tags=["admin-actions"])
-app.include_router(admin_auth_security.router, prefix="/api/admin", tags=["admin-auth-security"])
-app.include_router(admin_analytics.router, prefix="/api/admin", tags=["admin-analytics"])
-app.include_router(admin_overview.router, prefix="/api/admin", tags=["admin-overview"])
-app.include_router(admin_console.router, prefix="/api/admin", tags=["admin-console"])
+app.include_router(admin_actions.router, prefix="/api/admin", tags=["admin-actions"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_auth_security.router, prefix="/api/admin", tags=["admin-auth-security"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_analytics.router, prefix="/api/admin", tags=["admin-analytics"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_overview.router, prefix="/api/admin", tags=["admin-overview"], dependencies=_PLATFORM_ADMIN_GUARD)
+app.include_router(admin_console.router, prefix="/api/admin", tags=["admin-console"], dependencies=_PLATFORM_ADMIN_GUARD)
+# Vier-Augen-Anträge (1.20, RBAC Phase 1 RB3)
+app.include_router(admin_approvals.router, prefix="/api/admin", tags=["admin-approvals"], dependencies=_PLATFORM_ADMIN_GUARD)
 app.include_router(auth_security.router, prefix="/api", tags=["auth-security"])

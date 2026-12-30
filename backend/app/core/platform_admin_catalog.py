@@ -23,11 +23,12 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "analytics.platform.read": ("R", "Plattform-Zeitreihen (nur Aggregate)"),
     "analytics.tenant.read": ("R", "Nutzung je Organisation"),
     "backups.manage": ("W", "Backups auslösen, prüfen, abbrechen, Schutz setzen"),
-    "backups.read": ("R", "Backups, Restores, Notfallmappe ansehen"),
+    "backups.read": ("R", "Backups und Restores ansehen"),
     "backups.restore": ("K", "aus Backup wiederherstellen"),
-    "backups.settings": ("K", "Backup-Einstellungen, Schutz verkürzen, Notfallmappe-Skript, Ziel prüfen"),
+    "backups.settings": ("K", "Backup-Einstellungen, Schutz verkürzen, Notfallmappe ansehen und Skript, Ziel prüfen"),
     "finance.billing.manage": ("K", "Forderungen, Kosten, Mahnungen bearbeiten"),
-    "finance.billing.read": ("R", "Cashflow, Forderungen, Kosten ansehen und exportieren"),
+    "finance.billing.export": ("R", "Cashflow als CSV exportieren"),
+    "finance.billing.read": ("R", "Cashflow, Forderungen, Kosten ansehen"),
     "operations.cloud_imports.manage": ("K", "Datei-Import notfallmässig abbrechen"),
     "operations.cloud_imports.read": ("R", "Datei-Importe ansehen"),
     "operations.errors.manage": ("W", "Fehlergruppen bearbeiten"),
@@ -39,13 +40,17 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "operations.status.read": ("R", "Systemstatus und Verlauf"),
     "operations.uploads.read": ("R", "Upload-Pipeline ansehen"),
     "platform.admins.manage": ("K", "Admin-Konten anlegen und ändern (Rolle, aktiv, Passwort)"),
+    "platform.approvals.decide": ("K", "Vier-Augen-Anträge anderer Owner freigeben oder ablehnen, eigene zurückziehen"),
+    "platform.approvals.read": ("R", "Vier-Augen-Anträge ansehen"),
     "platform.admins.read": ("R", "Admin-Konten ansehen"),
     "platform.catalog.manage": ("K", "Pläne, Speicherpakete, Features, Assistent-Pakete, Katalog-Import"),
     "platform.catalog.read": ("R", "Katalog ansehen und exportieren"),
+    "platform.connector.read": ("R", "Einstellungen des Claude-Connectors ansehen"),
     "platform.dashboard.read": ("R", "Übersicht und Navigationszähler"),
     "platform.legal.manage": ("K", "AVV-Versionen und Unterauftragsbearbeiter pflegen und mitteilen"),
     "platform.legal.read": ("R", "AVV-Versionen, Annahmen, Unterauftragsbearbeiter ansehen"),
     "platform.search": ("R", "Schnellsuche (Ctrl+K)"),
+    "platform.security_settings.read": ("R", "Sicherheitseinstellungen der Plattform ansehen"),
     "platform.settings.manage": ("K", "Benachrichtigungen, Mail, Status-Token, Assistent, Claude-Zugriff ändern"),
     "platform.settings.read": ("R", "Plattform-Einstellungen ansehen"),
     "platform.templates.manage": ("W", "System-Dokumentvorlagen verwalten"),
@@ -64,6 +69,7 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "storage.destructive": ("K", "Speicher endgültig löschen, Cutover, Profil löschen"),
     "storage.manage": ("W", "Speicherprofile und Migrationen steuern"),
     "storage.read": ("R", "Speicher, Profile, Migrationen, Belegung ansehen"),
+    "storage.reports.read": ("R", "Objektlisten und Berichte von Speicher-Migrationen (Pfade)"),
     "tenants.announce": ("K", "Sammelmitteilung an die Admins von Organisationen"),
     "tenants.create": ("K", "Organisation anlegen oder importieren"),
     "tenants.delete": ("K", "Organisation löschen, bereinigen, Finanzarchiv anfordern"),
@@ -72,13 +78,15 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "tenants.export": ("K", "Organisation exportieren, klonen, Finanzarchiv herunterladen"),
     "tenants.features.manage": ("W", "Features einer Organisation setzen"),
     "tenants.features.read": ("R", "Features einer Organisation ansehen"),
-    "tenants.list": ("R", "Liste der Organisationen (inkl. Export)"),
+    "tenants.list": ("R", "Liste der Organisationen"),
+    "tenants.list.export": ("R", "Liste der Organisationen exportieren"),
     "tenants.notes.manage": ("W", "interne Notizen zu einer Organisation schreiben"),
     "tenants.notes.read": ("R", "interne Notizen zu einer Organisation lesen"),
     "tenants.read": ("R", "Detail, Speicher, Profilbild einer Organisation"),
     "tenants.security.read": ("R", "Sicherheitsansicht einer Organisation"),
     "tenants.subscription.manage": ("K", "Abo, Pakete, Paketanfragen einer Organisation"),
-    "tenants.subscription.read": ("R", "Paketanfragen und Assistent-Pakete ansehen"),
+    "tenants.subscription.list": ("R", "Assistent-Pakete aller Organisationen ansehen"),
+    "tenants.subscription.read": ("R", "Paketanfragen ansehen"),
     "tenants.update": ("W", "Stammdaten und Website-Eintrag ändern"),
     "tenants.users.manage": ("K", "Mitglieder einer Organisation: Rolle setzen, entfernen"),
     "tenants.users.read": ("R", "Mitglieder einer Organisation ansehen"),
@@ -99,9 +107,13 @@ SELF = "self"
 # "METHODE /api/admin/pfad" -> (Recht, Geltung)
 ROUTES: dict[str, tuple[str, str]] = {
     "GET /api/admin/admins": ("platform.admins.read", "G"),
+    "GET /api/admin/approvals": ("platform.approvals.read", "G"),
+    "POST /api/admin/approvals/{approval_id}/approve": ("platform.approvals.decide", "G"),
+    "POST /api/admin/approvals/{approval_id}/cancel": ("platform.approvals.decide", "G"),
+    "POST /api/admin/approvals/{approval_id}/reject": ("platform.approvals.decide", "G"),
     "POST /api/admin/admins": ("platform.admins.manage", "G"),
     "PATCH /api/admin/admins/{admin_id}": ("platform.admins.manage", "G"),
-    "GET /api/admin/analytics/errors": ("analytics.platform.read", "G"),
+    "GET /api/admin/analytics/errors": ("operations.errors.read", "G"),
     "GET /api/admin/analytics/usage": ("analytics.tenant.read", "L"),
     "GET /api/admin/analytics/{series}": ("analytics.platform.read", "G"),
     "GET /api/admin/assistant": ("platform.settings.read", "G"),
@@ -115,7 +127,7 @@ ROUTES: dict[str, tuple[str, str]] = {
     "DELETE /api/admin/assistant/packages/{code}": ("platform.catalog.manage", "G"),
     "PUT /api/admin/assistant/packages/{code}": ("platform.catalog.manage", "G"),
     "PUT /api/admin/assistant/pilot": ("platform.settings.manage", "G"),
-    "GET /api/admin/assistant/tenant-packages": ("tenants.subscription.read", "L"),
+    "GET /api/admin/assistant/tenant-packages": ("tenants.subscription.list", "L"),
     "PUT /api/admin/assistant/tenant-packages": ("tenants.subscription.manage", "T"),
     "POST /api/admin/assistant/test": ("platform.settings.manage", "G"),
     "GET /api/admin/audit-log": ("security.audit.read", "L"),
@@ -159,7 +171,7 @@ ROUTES: dict[str, tuple[str, str]] = {
     "GET /api/admin/backups": ("backups.read", "G"),
     "POST /api/admin/backups": ("backups.manage", "G"),
     "POST /api/admin/backups/probe": ("backups.settings", "G"),
-    "GET /api/admin/backups/recovery-kit": ("backups.read", "G"),
+    "GET /api/admin/backups/recovery-kit": ("backups.settings", "G"),
     "POST /api/admin/backups/recovery-kit/confirm": ("backups.manage", "G"),
     "POST /api/admin/backups/recovery-kit/script": ("backups.settings", "G"),
     "POST /api/admin/backups/restore-test": ("backups.manage", "G"),
@@ -184,12 +196,12 @@ ROUTES: dict[str, tuple[str, str]] = {
     "DELETE /api/admin/cashflow/costs/{cost_id}": ("finance.billing.manage", "G"),
     "PUT /api/admin/cashflow/costs/{cost_id}": ("finance.billing.manage", "G"),
     "PATCH /api/admin/cashflow/costs/{cost_id}/status": ("finance.billing.manage", "G"),
-    "GET /api/admin/cashflow/export": ("finance.billing.read", "L"),
+    "GET /api/admin/cashflow/export": ("finance.billing.export", "L"),
     "GET /api/admin/cashflow/overview": ("finance.billing.read", "G"),
     "GET /api/admin/catalog/export": ("platform.catalog.read", "G"),
     "POST /api/admin/catalog/import": ("platform.catalog.manage", "G"),
     "POST /api/admin/catalog/import/preview": ("platform.catalog.manage", "G"),
-    "GET /api/admin/claude-access": ("platform.settings.read", "G"),
+    "GET /api/admin/claude-access": ("platform.connector.read", "G"),
     "PUT /api/admin/claude-access": ("platform.settings.manage", "G"),
     "GET /api/admin/cloud-imports": ("operations.cloud_imports.read", "L"),
     "POST /api/admin/cloud-imports/{job_id}/cancel": ("operations.cloud_imports.manage", "T"),
@@ -248,7 +260,7 @@ ROUTES: dict[str, tuple[str, str]] = {
     "POST /api/admin/notifications/status-token": ("platform.settings.manage", "G"),
     "POST /api/admin/notifications/test": ("platform.settings.manage", "G"),
     "GET /api/admin/overview": ("platform.dashboard.read", "L"),
-    "GET /api/admin/overview/series": ("platform.dashboard.read", "G"),
+    "GET /api/admin/overview/series": ("operations.status.read", "G"),
     "GET /api/admin/package-requests": ("tenants.subscription.read", "L"),
     "POST /api/admin/package-requests/{request_id}/book": ("tenants.subscription.manage", "T"),
     "POST /api/admin/package-requests/{request_id}/reject": ("tenants.subscription.manage", "T"),
@@ -271,7 +283,7 @@ ROUTES: dict[str, tuple[str, str]] = {
     "POST /api/admin/restores/{restore_id}/cancel": ("backups.restore", "G"),
     "POST /api/admin/search": ("platform.search", "L"),
     "GET /api/admin/settings/integrations": ("platform.settings.read", "G"),
-    "GET /api/admin/settings/security": ("security.dashboard.read", "G"),
+    "GET /api/admin/settings/security": ("platform.security_settings.read", "G"),
     "GET /api/admin/settings/system": ("platform.settings.read", "G"),
     "GET /api/admin/storage-packages": ("platform.catalog.read", "G"),
     "POST /api/admin/storage-packages": ("platform.catalog.manage", "G"),
@@ -286,9 +298,9 @@ ROUTES: dict[str, tuple[str, str]] = {
     "POST /api/admin/storage/migrations/{migration_id}/acknowledge-rollback": ("storage.manage", "G"),
     "POST /api/admin/storage/migrations/{migration_id}/cancel": ("storage.manage", "G"),
     "POST /api/admin/storage/migrations/{migration_id}/confirm-cutover": ("storage.destructive", "G"),
-    "GET /api/admin/storage/migrations/{migration_id}/objects": ("storage.read", "G"),
+    "GET /api/admin/storage/migrations/{migration_id}/objects": ("storage.reports.read", "G"),
     "POST /api/admin/storage/migrations/{migration_id}/pause": ("storage.manage", "G"),
-    "GET /api/admin/storage/migrations/{migration_id}/report": ("storage.read", "G"),
+    "GET /api/admin/storage/migrations/{migration_id}/report": ("storage.reports.read", "G"),
     "POST /api/admin/storage/migrations/{migration_id}/resume": ("storage.manage", "G"),
     "POST /api/admin/storage/migrations/{migration_id}/retry-failed": ("storage.manage", "G"),
     "POST /api/admin/storage/migrations/{migration_id}/start": ("storage.manage", "G"),
@@ -309,7 +321,7 @@ ROUTES: dict[str, tuple[str, str]] = {
     "PATCH /api/admin/subprocessors/{entry_id}": ("platform.legal.manage", "G"),
     "GET /api/admin/system-status": ("operations.status.read", "G"),
     "GET /api/admin/system-status/history": ("operations.status.read", "G"),
-    "GET /api/admin/tenant-list/export": ("tenants.list", "L"),
+    "GET /api/admin/tenant-list/export": ("tenants.list.export", "L"),
     "GET /api/admin/tenants": ("tenants.list", "L"),
     "POST /api/admin/tenants": ("tenants.create", "G"),
     "POST /api/admin/tenants/bulk/announcement": ("tenants.announce", "L"),
@@ -349,7 +361,7 @@ ROUTES: dict[str, tuple[str, str]] = {
     "GET /api/admin/tenants/{tenant_id}/storage": ("tenants.read", "T"),
     "PUT /api/admin/tenants/{tenant_id}/storage-packages": ("tenants.subscription.manage", "T"),
     "PATCH /api/admin/tenants/{tenant_id}/subscription": ("tenants.subscription.manage", "T"),
-    "GET /api/admin/tenants/{tenant_id}/usage": ("analytics.tenant.read", "T"),
+    "GET /api/admin/tenants/{tenant_id}/usage": ("tenants.read", "T"),
     "GET /api/admin/tenants/{tenant_id}/users": ("tenants.users.read", "T"),
     "DELETE /api/admin/tenants/{tenant_id}/users/{user_id}": ("tenants.users.manage", "T"),
     "PUT /api/admin/tenants/{tenant_id}/users/{user_id}": ("tenants.users.manage", "T"),
@@ -436,3 +448,107 @@ SUPPORT_READABLE = frozenset({
     "GET /api/admin/tenants/{tenant_id}/storage",
     "GET /api/admin/tenants/{tenant_id}/usage",
 })
+
+
+# --- Vier-Augen (RBAC Phase 1 Paket RB3, Register TM-05, Entscheid R3 vom 29.12.2026) ---
+# Gruppen unumkehrbarer bzw. abflussrelevanter Aktionen. Jede Route hier braucht zusätzlich zur
+# Passkey-Bestätigung die Freigabe eines anderen Owners (Panel) oder des Betreibers (admin_cli approve);
+# geprüft in core/admin_step_up.py (StepUpProof.verify) über services/admin_approval_service.py.
+FOUR_EYES_GROUPS: dict[str, str] = {
+    "tenant_delete": "Organisation bereinigen oder zur Löschung vormerken",
+    "tenant_export": "Organisation exportieren oder klonen",
+    "backup_restore": "Aus Backup wiederherstellen",
+    "admin_rights": "Admin anlegen, zum Owner machen, Passwort setzen",
+    "security_data": "Pseudonym auflösen, Sicherheitsdaten exportieren",
+    "storage_destructive": "Speicher endgültig löschen (Purge, Cutover, Profil, fehlende Objekte)",
+    "backup_settings": "Backup-Einstellungen ändern, Schutz verkürzen",
+    "alarm_channels": "Alarmkanäle ändern (Plattform-Mail, ntfy)",
+}
+# "METHODE /api/admin/pfad" -> Gruppe. Bedingte Einträge (nur bestimmte Bodies) in FOUR_EYES_CONDITIONAL.
+FOUR_EYES: dict[str, str] = {
+    "DELETE /api/admin/tenants/{tenant_id}": "tenant_delete",
+    "POST /api/admin/tenants/{tenant_id}/cleanup": "tenant_delete",
+    "POST /api/admin/tenants/{tenant_id}/export": "tenant_export",
+    "POST /api/admin/tenants/{tenant_id}/clone": "tenant_export",
+    # Finanzarchiv anfordern (verschlüsselt, Download alarmiert): Datenabfluss wie ein Export
+    "POST /api/admin/tenants/{tenant_id}/finance-archive": "tenant_export",
+    "POST /api/admin/restores": "backup_restore",
+    "POST /api/admin/admins": "admin_rights",
+    "PATCH /api/admin/admins/{admin_id}": "admin_rights",
+    "POST /api/admin/auth-security/events/{event_id}/resolve-subject": "security_data",
+    "POST /api/admin/auth-security/export": "security_data",
+    "DELETE /api/admin/storage/profiles/{profile_id}": "storage_destructive",
+    # Migration auf ein anderes Speicherprofil kopiert alle Objekte aller Organisationen (Abfluss)
+    "POST /api/admin/storage/migrations": "storage_destructive",
+    "POST /api/admin/storage/migrations/{migration_id}/accept-missing": "storage_destructive",
+    "POST /api/admin/storage/migrations/{migration_id}/confirm-cutover": "storage_destructive",
+    "POST /api/admin/storage/generations/{generation_id}/purge": "storage_destructive",
+    "PUT /api/admin/backups/settings": "backup_settings",
+    "PUT /api/admin/backups/sets/{set_id}/protection/reduce": "backup_settings",
+    "PUT /api/admin/notifications": "alarm_channels",
+    "PUT /api/admin/notifications/email": "alarm_channels",
+}
+# Nur mit diesen Body-Feldern Vier-Augen (Herabstufen/Deaktivieren/Anzeigename macht nichts mächtiger):
+# PATCH /admins: neues Passwort, Rolle Owner oder ein deaktiviertes Owner-Konto wieder aktivieren.
+FOUR_EYES_CONDITIONAL = frozenset({"PATCH /api/admin/admins/{admin_id}"})
+
+# --- Rollen (RBAC Phase 1, Entscheid R1/R9 vom 29.12.2026: fünf feste Rollen, keine eigenen im Panel) ---
+# Rolle = feste Liste von Rechten; ohne Rolle kein Recht. Owner hat jedes Recht des Katalogs.
+# Durchgesetzt in core/platform_authz.py; die Matrix steht als Test in tests/test_platform_authz.py.
+OWNER = "owner"
+TECHNICAL = "technical"
+CUSTOMER_SUPPORT = "customer_support"
+BILLING = "billing"
+READONLY = "readonly"
+
+_COMMON_READ = frozenset({"platform.dashboard.read", "platform.search", "platform.catalog.read"})
+
+ROLES: dict[str, frozenset[str]] = {
+    OWNER: frozenset(PERMISSIONS),
+    # Betrieb, Entwickler auf Abruf: Status, Jobs, Fehler, Uploads, Wartung, Speicher, Backups (ohne
+    # Wiederherstellen und ohne Einstellungen), Assistent-Betrieb; Organisationen nur als Liste.
+    TECHNICAL: _COMMON_READ | {
+        "analytics.platform.read",
+        "backups.manage", "backups.read",
+        "operations.cloud_imports.manage", "operations.cloud_imports.read",
+        "operations.errors.manage", "operations.errors.read",
+        "operations.jobs.manage", "operations.jobs.read",
+        "operations.maintenance.manage", "operations.maintenance.read",
+        "operations.status.read", "operations.uploads.read",
+        "platform.connector.read", "platform.settings.read",
+        # storage.reports.read (Objektpfade der Migrationen) bleibt vorerst Owner: noch ohne Schwärzung
+        "storage.manage", "storage.read",
+        "tenants.list",
+    },
+    # Kundenhilfe: Organisationen lesen und betreuen, Konten lesen, Zugangslink senden.
+    CUSTOMER_SUPPORT: _COMMON_READ | {
+        "platform.legal.read",
+        "tenants.domains.manage", "tenants.domains.read",
+        "tenants.features.manage", "tenants.features.read",
+        "tenants.list", "tenants.notes.manage", "tenants.notes.read",
+        "tenants.read", "tenants.update", "tenants.users.read",
+        "tenants.verification.manage", "tenants.verification.read",
+        "users.credentials", "users.read",
+    },
+    # Buchhaltung: Cashflow, Forderungen, Mahnungen, Abo/Pakete, Paketanfragen, Liste der Organisationen.
+    BILLING: _COMMON_READ | {
+        "finance.billing.export", "finance.billing.manage", "finance.billing.read",
+        "tenants.list", "tenants.list.export",
+        "tenants.subscription.list", "tenants.subscription.manage", "tenants.subscription.read",
+    },
+    # Übergangsrolle (Entscheid R7): genau das, was ein «support»-Admin bis 1.19 lesen durfte
+    # (SUPPORT_READABLE, Test test_readonly_role_equals_former_support_reads).
+    READONLY: frozenset({
+        "backups.read", "finance.billing.read", "operations.maintenance.read",
+        "platform.catalog.read", "platform.connector.read", "platform.dashboard.read", "platform.legal.read",
+        "platform.search", "platform.security_settings.read", "platform.templates.read",
+        "storage.read", "tenants.domains.read", "tenants.features.read", "tenants.list", "tenants.notes.read",
+        "tenants.read", "tenants.subscription.read", "tenants.verification.read", "analytics.platform.read",
+    }),
+}
+# Reihenfolge für Anzeige und «Vergabe nur nach unten»: Owner zuerst.
+ROLE_ORDER: tuple[str, ...] = (OWNER, TECHNICAL, CUSTOMER_SUPPORT, BILLING, READONLY)
+# Bis 1.19 gespeicherter Wert in platform_admin.role (Rückweg PLATFORM_RBAC_ENFORCE=false, eine Version)
+LEGACY_ROLE = {OWNER: "owner", TECHNICAL: "support", CUSTOMER_SUPPORT: "support", BILLING: "support", READONLY: "support"}
+# Geltung einer Rollenzuweisung (Entscheid R2): in 1.20 immer «alle Organisationen».
+ROLE_SCOPES = frozenset({"all"})

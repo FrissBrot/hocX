@@ -6,7 +6,7 @@ import hmac
 import json
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response, status
@@ -30,9 +30,25 @@ class CurrentAdmin:
     admin_public_id: uuid.UUID
     email: str
     display_name: str
+    # Wert aus platform_admin.role (bis 1.19: owner/support; Rückweg). Für Tests und Werkzeuge darf hier
+    # auch ein Rollen-Code stehen - ohne ``roles`` gilt dann genau diese Rolle.
     role: str = "owner"
     # Passwort bei einer Anmeldung als geleakt erkannt (Migration 0219) - Hinweis im Admin-Panel
     password_breached: bool = False
+    # RBAC Phase 1 (1.20): zugewiesene Rollen und daraus die Rechte (core/platform_authz.py)
+    roles: tuple[str, ...] | None = None
+    permissions: frozenset[str] = field(default_factory=frozenset)
+
+    def __post_init__(self) -> None:
+        from app.core import platform_authz
+
+        if self.roles is None:
+            self.roles = (platform_authz.normalize_role(self.role),)
+            if not self.permissions:
+                self.permissions = platform_authz.effective_permissions(self.roles, platform_authz.legacy_role_for(self.roles))
+
+    def can(self, permission: str) -> bool:
+        return permission in self.permissions
 
 
 # Startzeit des Prozesses (Sekunden): Grenze für Sitzungen mit ADMIN_AUTH_SECRET_PREVIOUS
@@ -172,9 +188,14 @@ def get_optional_current_admin(
         return None
     # Plattform-Admin arbeitet bewusst mandantenübergreifend: ausdrücklicher Systemkontext (M8)
     bind_system_scope(db, "platform_admin")
+    from app.core import platform_authz
+
+    # Rechte bei jeder Anfrage frisch aus den Rollenzuweisungen (eine Rollenänderung gilt sofort)
+    roles = platform_authz.load_roles(db, admin.id)
     return CurrentAdmin(
         admin_id=admin.id, admin_public_id=admin.public_id, email=admin.email, display_name=admin.display_name, role=admin.role,
         password_breached=admin.password_breached_at is not None,
+        roles=roles, permissions=platform_authz.effective_permissions(roles, admin.role),
     )
 
 
@@ -184,18 +205,66 @@ def get_current_admin(admin: CurrentAdmin | None = Depends(get_optional_current_
     return admin
 
 
-def require_admin_write(admin: CurrentAdmin = Depends(get_current_admin)) -> CurrentAdmin:
-    """Gate for every mutating admin-panel route. 'support'-role admins get the same read
-    access as 'owner' but no create/update/delete anywhere in the panel - there was previously
-    no role distinction at all, so any active admin account had full, uniform control over
-    every tenant."""
-    if admin.role != "owner":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Read-only admin account")
-    return admin
+# Gedrosselt: höchstens ein Audit-Eintrag «admin.authz_denied» je Konto und Recht in diesem Zeitraum
+AUTHZ_DENIED_AUDIT_MINUTES = 10
 
 
-def require_admin_owner(admin: CurrentAdmin = Depends(get_current_admin)) -> CurrentAdmin:
-    """Gate sensitive read operations that expose cross-tenant PII or security data."""
-    if admin.role != "owner":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner admin account required")
-    return admin
+def _first_denial_in_window(admin_id: int, permission: str | None) -> bool:
+    """Drosselung über Redis (SET NX mit Ablauf): ohne Datenbankabfrage je Ablehnung. Redis weg: jede
+    Ablehnung schreibt (lieber zu viel Nachweis als keiner)."""
+    from app.core.redis_client import get_redis_sync
+
+    try:
+        return bool(get_redis_sync().set(
+            f"admin-authz-denied:{admin_id}:{permission or '-'}", "1", nx=True, ex=AUTHZ_DENIED_AUDIT_MINUTES * 60,
+        ))
+    except Exception:  # noqa: BLE001 - Drosselung ist Zusatz
+        return True
+
+
+def _audit_denied(db: Session, admin: CurrentAdmin, key: str, permission: str | None) -> None:
+    """``admin.authz_denied`` (RBAC Phase 1): wer versuchte was ohne Recht. Keine Werte, nur Route und Recht."""
+
+    from app.services.audit_service import AuditService
+
+    if db is None:  # Prüfung ohne Datenbank (Werkzeuge, Unit-Tests)
+        return
+    try:
+        if _first_denial_in_window(admin.admin_id, permission):
+            AuditService().log(
+                db, action="admin.authz_denied", actor_email=admin.email, entity_type="platform_admin", entity_id=admin.admin_id,
+                details={"route": key, "permission": permission, "roles": list(admin.roles or ())}, outcome="failure",
+            )
+    except Exception as exc:  # noqa: BLE001 - die Ablehnung gilt auch ohne Audit-Eintrag
+        db.rollback()
+        from app.core.error_log import record_system_error
+
+        record_system_error(db, exc=exc, actor_admin_id=admin.admin_id)
+
+
+def require_platform_route_permission(request: Request, admin: CurrentAdmin = Depends(get_current_admin), db: Session = Depends(get_db)) -> CurrentAdmin:
+    """Einzige Rechteprüfung des Admin-Panels (RBAC Phase 1): Recht der Route aus dem Katalog
+    (``core/platform_admin_catalog.py::ROUTES``). Unbekannte Route = gesperrt (fail closed),
+    ``self`` = eigenes Konto (jeder aktive Admin). Läuft als Router-Abhängigkeit vor allen anderen
+    Abhängigkeiten der Route - eine Passkey-Bestätigung wird so nie ohne Recht verbraucht."""
+    from app.core import platform_authz
+
+    route = request.scope.get("route")
+    path_format = platform_authz.admin_path_format(getattr(route, "path", None), request.scope.get("path") or request.url.path)
+    key = platform_authz.route_key(request.method, path_format or request.url.path)
+    permission = platform_authz.route_permission(request.method, path_format) if path_format else None
+    if platform_authz.is_self(permission):
+        return admin
+    if permission is not None and admin.can(permission):
+        return admin
+    _audit_denied(db, admin, key, permission)
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail={"code": "admin_permission_required", "permission": permission, "message": "Missing platform permission"},
+    )
+
+
+# Bis 1.19 getrennte Stufen (owner schreibt, owner liest Heikles). Seit RB1 prüfen beide das Recht der
+# Route aus dem Katalog - dieselbe Funktion, damit FastAPI sie je Anfrage nur einmal auswertet.
+require_admin_write = require_platform_route_permission
+require_admin_owner = require_platform_route_permission

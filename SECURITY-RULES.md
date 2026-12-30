@@ -46,8 +46,8 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Abschnitt mit `tenant_scope(db, tenant_id)`. Eine neue `SessionLocal()` ohne Bindung meldet der
    Checker (`unbound-session`). **Kein Kontext = keine Zeilen** (seit 1.14, M15, Migration
    `0900_rls_fail_closed`): ohne Mandant und ohne Systemkontext liefert die Datenbank nichts, Schreiben
-   scheitert (42501). Den Systemkontext erkennt die Datenbank nur für die Rollen `hocx_app` und
-   `hocx_connector` an, einen gesetzten Mandanten zusätzlich für `hocx_photo_worker`; Foto-Worker und Abgabebox arbeiten mit eigenen, engen Policies bzw. ihrem
+   scheitert (42501). Den Systemkontext erkennt die Datenbank nur für die Rollen `hocx_app`,
+   `hocx_connector` und `hocx_platform_admin` an, einen gesetzten Mandanten zusätzlich für `hocx_photo_worker`; Foto-Worker und Abgabebox arbeiten mit eigenen, engen Policies bzw. ihrem
    Link-Kontext. **Öffentliche Links** suchen nur das Token im Systemkontext und binden danach den
    Mandanten des Links (`bind_tenant_scope`); bewusst mandantenübergreifend bleiben nur Anmeldung,
    Plattform-Admin, Jobs/Worker und die öffentliche Website (`public_catalog`). Rückfall nur über den
@@ -73,8 +73,8 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Mandanten gehört (vgl. `protocol_todo` vor `0131`) - im Zweifel per Trigger füllen.
 3. **SQL nur mit gebundenen Parametern** (`text("... :id")`, `{"id": value}`), nie als f-String
    mit Werten. f-Strings nur für feste Bezeichner aus dem Code, markiert mit `# sql-ok: <Begründung>`.
-4. Laufzeitrollen (`hocx_app`, `hocx_abgabebox`, `hocx_photo_worker`, `hocx_connector`) bekommen nur
-   die nötigen Rechte, nie `SECURITY DEFINER`-Funktionen ohne `SET search_path`. Die Abgabebox liest
+4. Laufzeitrollen (`hocx_app`, `hocx_abgabebox`, `hocx_photo_worker`, `hocx_connector`,
+   `hocx_platform_admin`) bekommen nur die nötigen Rechte, nie `SECURITY DEFINER`-Funktionen ohne `SET search_path`. Die Abgabebox liest
    nur über ihren Link-Kontext (`abgabebox-backend/app/link_scope.py`). Der Claude-Connector hat die
    eigene, nur lesende Rolle `hocx_connector` ohne Default-Rechte (0371): liest er eine neue
    Tabelle, gibt eine Migration sie frei; eine Policy mit Rollenliste, die `hocx_app` nennt, nennt
@@ -84,6 +84,13 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Stufen-Policies («intern», «vertraulich» nur für eine bestätigte Frage): gibt eine Migration dem
    Connector eine Tabelle frei oder nennt eine Policy ihn, gilt dasselbe für `hocx_assistant`
    (`tests/test_assistant_tool_role.py`).
+   Die Plattform-Konsole (`/api/admin/*`, `admin_cli`, Start-Admin) arbeitet mit der eigenen Login-Rolle
+   `hocx_platform_admin` über einen eigenen Pool (1.20, Migration 3080, Register A-10, `app/core/db.py`):
+   sie hat dieselben Rechte und Policies wie `hocx_app` (eine Policy, die `hocx_app` nennt, nennt auch
+   sie) und allein das Schreiben auf Admin-Konten, Rollen und Vier-Augen-Anträge; `hocx_app` liest
+   Admin-Konten nur ohne Passwort-Hash (`tests/test_platform_admin_db_role.py`). Neue Admin-Tabellen
+   gibt eine Migration nur dieser Rolle zum Schreiben frei. Grenze: beide Passwörter liegen im selben
+   Backend-Prozess (Schutz gegen SQL- und Logikfehler, nicht gegen die Übernahme des Containers).
    Sicherheitsprotokolle (`audit_log`, `auth_event`, Vorfälle) sind für `hocx_app` append-only;
    Aufbewahrung und Anonymisierung laufen nur über die schmalen DEFINER-Funktionen (0143, 0370).
 5. Migrationen, die bereits produktiv liefen, werden nicht geändert; Korrekturen als neue Revision.
@@ -98,8 +105,10 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    (`participant.contact_viewed`, `person_contact_service.audit_view`; Privatadressen von
    Geschäftspartnern `business_partner.address_viewed`; geschützte Empfängeradressen auf Rechnungen
    über dieselben Wege bzw. `finance_invoice.address_viewed` für eingetippte Adressen), sowie die CSV-Exporte der
-   Plattform-Konsole (nur Owner, gedrosselt, ohne Personendaten: `admin.cashflow_exported`,
-   `admin.assistant_exported`). Weitere nur mit Begründung hier.
+   Plattform-Konsole (nur mit dem Recht des Exports - Owner, Cashflow und Organisationsliste auch
+   Rolle «Abrechnung» -, gedrosselt, ohne Personendaten: `admin.cashflow_exported`,
+   `admin.assistant_exported`) und abgelehnte Zugriffe auf die Plattform-Konsole ohne Recht
+   (`admin.authz_denied`, je Konto und Recht gedrosselt, 1.20). Weitere nur mit Begründung hier.
 2. **Geheimnisse nie in URLs** (Query-Parameter landen in Logs, Verlauf und Referer): Tokens und
    Passwörter in Body oder Header, Einmal-Links per URL-Fragment (vgl. Domain-Bridge).
 3. Konten prüfen wie `get_optional_current_user`: aktiv, Login erlaubt, `session_revoke_at`, MFA.

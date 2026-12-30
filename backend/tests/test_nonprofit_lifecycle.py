@@ -333,8 +333,10 @@ def test_support_admin_cannot_extend_or_acknowledge_and_sees_no_contact(db, setu
     db.flush()
     np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application().model_dump()), db=db, user=user)
     support = CurrentAdmin(admin_id=1, admin_public_id=owner.admin_public_id, email="s@hocx.example", display_name="S", role="support")
+    from tests.platform_admin_support import check_route
+
     with pytest.raises(HTTPException) as exc:
-        require_admin_write(support)
+        check_route(support, "POST /api/admin/tenants/{tenant_id}/nonprofit/extend")
     assert exc.value.status_code == 403
     # Schreibrouten hängen an require_admin_write
     import inspect

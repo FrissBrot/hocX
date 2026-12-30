@@ -677,7 +677,9 @@ class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):
         PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
     )
     email: Mapped[str] = mapped_column(Text, nullable=False)
-    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # Nur auf Zugriff geladen (deferred): hocx_app darf die Spalte nicht lesen (Migration 3080, A-10) -
+    # Jobs laden Admin-Konten (Alarm-Empfänger) so ohne Hash; Anmeldung und Passwort laufen im Admin-Pool.
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False, deferred=True)
     display_name: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     session_revoke_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -692,6 +694,54 @@ class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):
     # Frist für die Ersteinrichtung des Passkeys im Login (Migration 0390, Audit B-02): NULL = ab
     # created_at + ADMIN_PASSKEY_SETUP_HOURS. Neu gesetzt von admin_cli reset-passkeys/allow-passkey-setup.
     passkey_setup_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PlatformAdminRoleAssignment(Base):
+    """Rolle eines Plattform-Admins (1.20, RBAC Phase 1, Migration 3060). Rollen sind fest im Code
+    (core/platform_admin_catalog.py::ROLES); ``scope`` ist in 1.20 immer «all» (Entscheid R2, später
+    Zuweisung einzelner Organisationen). Schreiben nur über core/platform_authz.py::set_admin_role."""
+
+    __tablename__ = "platform_admin_role_assignment"
+    __table_args__ = (
+        UniqueConstraint("platform_admin_id", "role_code", "scope", name="uq_platform_admin_role_assignment"),
+        CheckConstraint(
+            "role_code IN ('owner', 'technical', 'customer_support', 'billing', 'readonly')", name="ck_platform_admin_role_code"
+        ),
+        CheckConstraint("scope = 'all'", name="ck_platform_admin_role_scope"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    platform_admin_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="CASCADE"), nullable=False)
+    role_code: Mapped[str] = mapped_column(Text, nullable=False)
+    scope: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'all'"))
+    granted_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class PlatformAdminApproval(Base):
+    """Vier-Augen-Antrag (1.20, RBAC Phase 1 Paket RB3, Migration 3070). Gebunden an genau eine Anfrage
+    (``binding``); freigeben darf nur ein anderer Owner oder der Betreiber per ``admin_cli approve``.
+    Schreiben nur über services/admin_approval_service.py."""
+
+    __tablename__ = "platform_admin_approval"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()"))
+    code: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    group_code: Mapped[str] = mapped_column(Text, nullable=False)
+    route_key: Mapped[str] = mapped_column(Text, nullable=False)
+    binding: Mapped[str] = mapped_column(Text, nullable=False)
+    requested_by_admin_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="CASCADE"), nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"))
+    decided_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    decided_via: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)
+    summary: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
 
 
 class GroupEntity(Base, TimestampMixin, UpdatedAtMixin):

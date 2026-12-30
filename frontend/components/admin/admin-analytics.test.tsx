@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({
 // recharts braucht Layout-Masse, die jsdom nicht hat - das Diagramm selbst ist hier nicht Gegenstand.
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="analytics-chart" /> }));
 
+import { PLATFORM_ROLE_PERMISSIONS } from "@/lib/admin/platform-roles.generated";
 import { AdminAnalytics } from "./admin-analytics";
 
 const EMPTY = { series: "growth", range: "90d", bucket: "day", metrics: ["tenants.total"], collecting_since: null, points: [] };
@@ -38,7 +39,7 @@ describe("AdminAnalytics", () => {
 
   it("zeigt den ehrlichen Leerzustand ohne Rollup-Daten", async () => {
     browserApiFetchMock.mockResolvedValue(EMPTY);
-    render(<AdminAnalytics isOwner />);
+    render(<AdminAnalytics permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(await screen.findByText(/Noch keine Daten/)).toBeInTheDocument();
     expect(screen.getByText("Keine Werte im Zeitraum")).toBeInTheDocument();
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/analytics/growth?range=90d", expect.anything());
@@ -46,7 +47,7 @@ describe("AdminAnalytics", () => {
 
   it("zeigt Sammelbeginn, Werte als Tabelle und lädt neu beim Zeitraumwechsel", async () => {
     browserApiFetchMock.mockResolvedValue(GROWTH);
-    render(<AdminAnalytics isOwner />);
+    render(<AdminAnalytics permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     expect(await screen.findByText(/seit 01.11.2026 gesammelt/)).toBeInTheDocument();
     expect(screen.getByTestId("analytics-chart")).toBeInTheDocument();
     expect(screen.getByText("318")).toBeInTheDocument();
@@ -56,14 +57,14 @@ describe("AdminAnalytics", () => {
 
   it("schreibt den Tab in die URL und blendet Owner-Tabs für Support aus", async () => {
     browserApiFetchMock.mockResolvedValue(EMPTY);
-    const { unmount } = render(<AdminAnalytics isOwner />);
+    const { unmount } = render(<AdminAnalytics permissions={PLATFORM_ROLE_PERMISSIONS.owner} />);
     fireEvent.click(await screen.findByRole("tab", { name: "Umsatz" }));
     expect(replaceMock).toHaveBeenCalledWith("/admin/analytics?tab=revenue", { scroll: false });
     expect(screen.getByRole("tab", { name: "Fehler" })).toBeInTheDocument();
     unmount();
 
     search = "tab=errors";
-    render(<AdminAnalytics isOwner={false} />);
+    render(<AdminAnalytics permissions={PLATFORM_ROLE_PERMISSIONS.readonly} />);
     expect(screen.queryByRole("tab", { name: "Fehler" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Nutzung" })).not.toBeInTheDocument();
     // Ein Owner-Tab in der URL fällt für Support auf «Wachstum» zurück.

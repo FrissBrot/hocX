@@ -126,6 +126,7 @@ start_stack() {
   wait_for_url "$ABGABEBOX_URL/"
   wait_for_clamav
   seed_tenant_two_reader
+  seed_platform_approver
   echo "E2E-Stack $PROJECT bereit nach $((SECONDS - started))s ($FRONTEND_URL)"
 }
 
@@ -143,6 +144,30 @@ seed_tenant_two_reader() {
     fi
     if output="$("${DC[@]}" exec -T backend python -m app.admin_cli create-user --tenant-name "Regional Workspace" \
       --email reader-regional@hocx.local --role reader --display-name "Regional Reader" < "$file" 2>&1)"; then
+      printf '%s\n' "$output"
+      return 0
+    fi
+    printf '%s\n' "$output" >&2
+    if [[ "$output" != *password_weak* && "$output" != *password_leaked* ]]; then
+      return 1
+    fi
+    echo "Testpasswort verworfen (Versuch $attempt), neuer Zufallswert" >&2
+    : > "$file"
+  done
+  return 1
+}
+
+# Zweiter Owner für Vier-Augen-Freigaben (1.20, frontend/e2e/four-eyes.ts): Anlegen im Panel braucht
+# selbst eine Freigabe, darum über die Admin-CLI (Server-Zugang). Passwort wie oben zur Laufzeit.
+seed_platform_approver() {
+  local file="$REPO_DIR/frontend/e2e/.auth/platform-approver-password" attempt output
+  mkdir -p "$(dirname "$file")"
+  for attempt in 1 2 3 4 5; do
+    if [[ ! -s "$file" ]]; then
+      printf 'Ap-%s-7k' "$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)" > "$file"
+    fi
+    if output="$("${DC[@]}" exec -T backend python -m app.admin_cli create-admin --email platform-approver@hocx.local \
+      --display-name "E2E Approver" --role owner < "$file" 2>&1)"; then
       printf '%s\n' "$output"
       return 0
     fi

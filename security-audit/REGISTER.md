@@ -32,9 +32,9 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | Status | Anzahl |
 |---|---|
 | umgesetzt | 59 |
-| teilweise | 12 |
+| teilweise | 11 |
 | geplant | 5 |
-| akzeptiert | 8 |
+| akzeptiert | 9 |
 | offen | 18 |
 | **Summe** | **102** |
 
@@ -57,7 +57,7 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | D-02 | P2 | Alarmkanal nicht selbst überwacht | M7 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1]: Check `alert_channel` mit Lebenszeichen |
 | D-03 | P2 | Sicherheitsprotokolle gegenüber kompromittiertem Backend nicht geschützt | M1, M18 | umgesetzt (1.9.1) | Versionsplan 1.8.1 (M1), 1.9.1 (M18) | CHANGELOG [1.9.1]: Owner-URL nur im Dienst `migrate` (M1), Sicherheitsprotokolle append-only (M18, `0370_security_log_append_only`) |
 | D-04 | P2 | Kein Ablauf für bestätigte Kompromittierung | M6 | umgesetzt (1.9.1) | – | RUNBOOK Abschnitt 33, Abschnitt 28 (1.7.0, 8d2f45d2); Trockenübung ist Betreiberaufgabe (33.9) |
-| E-02 | P2 | Keine Egress-Beschränkung | M2; Host-Egress-Filter (langfristig) | teilweise (1.9.1) – Rest: Host-Egress-Filter (langfristig) | Rest: 1.16 (verschoben im Release 1.14; Host-Filter ist Betriebsumbau); 1.17 (verschoben im Release 1.16); 1.18 (verschoben im Release 1.17); 1.19 (verschoben im Release 1.18); 1.20 (verschoben im Release 1.19; Host-Filter ist ein Betriebsumbau) | CHANGELOG [1.9.1] «Netze getrennt» |
+| E-02 | P2 | Keine Egress-Beschränkung | M2; Host-Egress-Filter (langfristig) | akzeptiert (Betreiberentscheid E10 vom 28.12.2026: Netze der Dienste sind seit 1.9.1 getrennt, Dienste ohne Bedarf haben kein Internet; ein Filter auf dem Host ist ein Umbau des Betriebs und wird mit diesem neu bewertet) | – | CHANGELOG [1.9.1] «Netze getrennt» |
 | F-01 | P2 | Backend hält Superuser-URL und alle Rollenpasswörter | M1 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Migrationen in einem eigenen Einmal-Dienst» |
 | F-02 | P2 | storage-/backup-worker mit unnötigen Secrets | Q7 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «`ADMIN_AUTH_SECRET` signiert nur noch Admin-Sitzungen»: Worker ohne Sitzungs-Secrets (`WORKER_SECRETS_PHASE_2` aktiv, `test_release_config.sh`); Rollback über `docker-compose.legacy-secrets.yml` |
 | F-03 | P2 | `ADMIN_AUTH_SECRET` zugleich Session- und Datenschlüssel, ohne Rotation | M5 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1]: `DATA_ENCRYPTION_KEY`, `CAMERA_SERIAL_KEY`, `ADMIN_AUTH_SECRET_PREVIOUS`, `rekey-data` |

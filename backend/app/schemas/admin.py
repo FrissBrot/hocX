@@ -25,11 +25,21 @@ class AdminLoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
+# Rollen-Codes der Plattform-Admins (1.20, core/platform_admin_catalog.py::ROLES). Eingabe «support»
+# (bis 1.19 = nur lesen) gilt eine Version lang weiter als «readonly».
+PlatformRoleCode = Literal["owner", "technical", "customer_support", "billing", "readonly"]
+PlatformRoleInput = Literal["owner", "technical", "customer_support", "billing", "readonly", "support"]
+
+
 class AdminSelfRead(BaseModel):
     id: uuid.UUID
     email: str
     display_name: str
+    # Wert bis 1.19 (owner/support) für ältere Oberflächen; massgeblich sind roles/permissions
     role: Literal["owner", "support"] = "owner"
+    roles: list[PlatformRoleCode] = Field(default_factory=list)
+    # Rechte des Kontos (Benutzerführung im Panel; durchgesetzt wird im Backend je Route)
+    permissions: list[str] = Field(default_factory=list)
 
 
 class AdminSessionRead(BaseModel):
@@ -49,15 +59,15 @@ class PlatformAdminCreate(BaseModel):
     display_name: str
     password: str = Field(min_length=12, max_length=1024)
     is_active: bool = True
-    # Default Deny (RBAC Phase 1, Befund B-3): ohne bewusste Wahl nur lesend, nie Vollzugriff
-    role: Literal["owner", "support"] = "support"
+    # Default Deny (RBAC Phase 1, Befund B-3, Entscheid R8): ohne bewusste Wahl «Nur lesen», nie Vollzugriff
+    role: PlatformRoleInput = "readonly"
 
 
 class PlatformAdminUpdate(BaseModel):
     display_name: str | None = None
     password: str | None = Field(default=None, min_length=12, max_length=1024)
     is_active: bool | None = None
-    role: Literal["owner", "support"] | None = None
+    role: PlatformRoleInput | None = None
 
 
 class PlatformAdminRead(PublicIdModel):
@@ -65,7 +75,9 @@ class PlatformAdminRead(PublicIdModel):
     email: str
     display_name: str
     is_active: bool
+    # Wert bis 1.19 (owner/support); massgeblich ist roles
     role: Literal["owner", "support"]
+    roles: list[PlatformRoleCode] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
     # Admin-Liste (1.5.1): Anzahl Passkeys und letzte erfolgreiche Anmeldung (auth_event, sonst

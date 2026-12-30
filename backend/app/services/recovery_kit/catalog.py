@@ -95,6 +95,8 @@ KEYS: dict[str, KeyInfo] = {
     "GEO_DATABASE_URL": _k("database", "always", "Verbindung des Ortsdaten-Imports", "aus dem Passwort neu zusammensetzbar", secret=True),
     "CONNECTOR_DB_PASSWORD": _k("database", "always", "Laufzeitrolle hocx_connector des Claude-Connectors (ab 1.9.1, nur lesend)", _DB_ROLE, secret=True),
     "CONNECTOR_DATABASE_URL": _k("database", "always", "Verbindung des Claude-Connectors", "aus dem Passwort neu zusammensetzbar", secret=True),
+    "PLATFORM_ADMIN_DB_PASSWORD": _k("database", "always", "Laufzeitrolle hocx_platform_admin der Plattform-Konsole (ab 1.20)", _DB_ROLE, secret=True),
+    "PLATFORM_ADMIN_DATABASE_URL": _k("database", "always", "Verbindung der Plattform-Konsole (Backend, nur /api/admin)", "aus dem Passwort neu zusammensetzbar", secret=True),
     "REDIS_PASSWORD": _k("database", "always", "Passwort von Redis (nur interner Cache)", "wird neu erzeugt, nichts geht verloren", secret=True),
     # --- Schlüssel, ohne die gesicherte Daten unlesbar werden ------------------------------------
     "AUTH_SECRET": _k("security", "always", "signiert Sitzungen der Mandanten-App",

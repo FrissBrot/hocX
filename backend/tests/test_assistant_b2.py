@@ -211,10 +211,10 @@ def test_foreign_tenant_cannot_see_or_withdraw_request(db):
 
 
 def test_support_admin_cannot_book(db):
-    from app.core.admin_security import require_admin_write
+    from tests.platform_admin_support import check_route
 
     with pytest.raises(HTTPException) as exc:
-        require_admin_write(_admin(db, role="support"))
+        check_route(_admin(db, role="support"), "PUT /api/admin/assistant/tenant-packages")
     assert exc.value.status_code == 403
 
 

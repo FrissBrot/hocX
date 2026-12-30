@@ -198,10 +198,14 @@ class AdminAuthService:
             event_type="admin.login.success", outcome="success", platform_admin_id=admin.id, device_hash=device_hash,
             details={"method": method, "new_device": new_device, "known_device": not new_device},
         )
+        from app.core import platform_authz
+
+        roles = platform_authz.load_roles(db, admin.id)
         return self.session(
             CurrentAdmin(
                 admin_id=admin.id, admin_public_id=admin.public_id, email=admin.email,
                 display_name=admin.display_name, role=admin.role, password_breached=admin.password_breached_at is not None,
+                roles=roles, permissions=platform_authz.effective_permissions(roles, admin.role),
             )
         )
 
@@ -221,10 +225,16 @@ class AdminAuthService:
         return {"message": "Logged out"}
 
     def session(self, admin: CurrentAdmin | None) -> AdminSessionRead:
+        from app.core import platform_authz
+
         if admin is None:
             return AdminSessionRead(authenticated=False)
         return AdminSessionRead(
             authenticated=True,
-            admin=AdminSelfRead(id=admin.admin_public_id, email=admin.email, display_name=admin.display_name, role=admin.role),
+            admin=AdminSelfRead(
+                id=admin.admin_public_id, email=admin.email, display_name=admin.display_name,
+                role=platform_authz.legacy_role_for(admin.roles or ()), roles=list(admin.roles or ()),
+                permissions=sorted(admin.permissions),
+            ),
             password_breached=admin.password_breached,
         )

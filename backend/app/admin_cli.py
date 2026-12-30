@@ -22,7 +22,8 @@ gibt es dafür die Einladung. Existiert ein Konto mit Login unter der Adresse, �
 allow-passkey-setup (1.9.1): gibt die Ersteinrichtung des Passkeys für ein Konto ohne Passkey erneut
 frei (Frist ADMIN_PASSKEY_SETUP_HOURS ab jetzt, Audit B-02). Konten mit Passkey: nichts zu tun.
 set-role / activate / deactivate (1.9.1, Audit B-07): Notausgang, falls kein aktives Owner-Konto mehr
-übrig ist. Dieselben Schutzregeln wie im Panel (mindestens ein aktives Konto bzw. ein aktiver Owner),
+übrig ist. Rollen seit 1.20 (RBAC Phase 1): owner, technical, customer_support, billing, readonly
+(«support» gilt eine Version lang weiter als readonly). Dieselben Schutzregeln wie im Panel (mindestens ein aktives Konto bzw. ein aktiver Owner),
 unter einer Sperre aller Admin-Zeilen; deactivate beendet die Sessions des Kontos.
 
     docker compose -p <projekt> exec backend python -m app.admin_cli set-role --email admin@example.ch --role owner
@@ -47,6 +48,19 @@ Eigentümerrolle darf umschalten - deshalb über den Einmal-Dienst migrate (Owne
 
 ($DC wie in RUNBOOK Abschnitt 37: Release-Compose-Dateien mit --env-file .env.)
 
+create-admin (1.20, RB3): Plattform-Admin-Konto anlegen, Passwort von stdin (z. B. zweiter Owner, damit
+Freigaben im Panel möglich sind). Im Panel braucht das Anlegen selbst eine zweite Bestätigung.
+
+    printf '%s' "$PASSWORT" | docker compose -p <projekt> exec -T backend python -m app.admin_cli \
+        create-admin --email zweite@example.ch --display-name "Zweite Person" --role owner
+
+approve (1.20, RBAC Phase 1 RB3, Vier-Augen): offene Anträge zeigen bzw. einen Antrag freigeben oder
+ablehnen. Mit nur einem Owner ist das der einzige Weg zur zweiten Bestätigung (Entscheid R4).
+
+    docker compose -p <projekt> exec backend python -m app.admin_cli approve
+    docker compose -p <projekt> exec backend python -m app.admin_cli approve ABCD2345 --note "telefonisch bestätigt"
+    docker compose -p <projekt> exec backend python -m app.admin_cli approve ABCD2345 --reject
+
 log-chain (1.14, TM-06): Hash-Kette der Sicherheitsprotokolle. Ohne Option: Kopf-Hash (Seq + Hash)
 jeder Kette und Zustand der Prüfung - zum Abgleich mit der täglichen Anker-Mail bzw. dem Backup-Manifest
 (RUNBOOK «Hash-Kette»). --verify prüft die ganze Kette sofort. --acknowledge --reason "…" setzt einen
@@ -68,7 +82,8 @@ from datetime import UTC, datetime
 
 from app.auth_security import admin_action_alert
 from app.auth_security import events as auth_events
-from app.core.db import SessionLocal
+# Plattform-Admin-Konten nur über die eigene Rolle (1.20, A-10); ohne PLATFORM_ADMIN_DATABASE_URL wie bisher
+from app.core.db import AdminSessionLocal as SessionLocal
 from app.core.tenant_scope import bind_system_scope
 from app.core.security import hash_password
 from app.models import PlatformAdmin
@@ -174,8 +189,16 @@ def allow_passkey_setup(email: str) -> int:
 def _remaining(db, admin_id: int, *, owners: bool) -> int:
     query = db.query(PlatformAdmin).filter(PlatformAdmin.id != admin_id, PlatformAdmin.is_active.is_(True))
     if owners:
-        query = query.filter(PlatformAdmin.role == "owner")
+        from app.core import platform_authz
+
+        query = query.filter(platform_authz.owner_condition())
     return query.count()
+
+
+def _is_owner_account(db, admin_id: int) -> bool:
+    from app.core import platform_authz
+
+    return platform_authz.OWNER in platform_authz.load_roles(db, admin_id)
 
 
 def set_role(email: str, role: str) -> int:
@@ -185,20 +208,22 @@ def set_role(email: str, role: str) -> int:
         admin = _admin(db, email)
         if admin is None:
             return 1
-        if role == "support" and admin.role == "owner" and _remaining(db, admin.id, owners=True) == 0:
+        from app.core import platform_authz
+
+        role = platform_authz.normalize_role(role)
+        if role != platform_authz.OWNER and _is_owner_account(db, admin.id) and _remaining(db, admin.id, owners=True) == 0:
             print("Mindestens ein aktives Owner-Konto ist nötig - zuerst ein anderes Konto zum Owner machen.", file=sys.stderr)
             return 1
-        previous = admin.role
-        admin.role = role
-        db.add(admin)
+        before, after = platform_authz.set_admin_role(db, admin.id, role, actor_email=CLI_ACTOR, actor_admin_id=None)
+        previous, current = ",".join(before) or "-", ",".join(after)
         AuditService().log(
             db, action="admin.role_changed", actor_email=CLI_ACTOR, entity_type="platform_admin", entity_id=admin.id,
-            details={"admin_email": admin.email, "from": previous, "to": role}, commit=False,
+            details={"admin_email": admin.email, "from": previous, "to": current}, commit=False,
         )
         db.commit()
-        if previous != role:
-            _alert(db, "admin_role_changed", admin, role=role)
-        print(f"Rolle von {admin.email}: {previous} → {role}.")
+        if before != after:
+            _alert(db, "admin_role_changed", admin, role=current)
+        print(f"Rolle von {admin.email}: {previous} → {current}.")
         return 0
 
 
@@ -215,7 +240,7 @@ def set_active(email: str, active: bool) -> int:
             if _remaining(db, admin.id, owners=False) == 0:
                 print("Mindestens ein aktives Admin-Konto ist nötig.", file=sys.stderr)
                 return 1
-            if admin.role == "owner" and _remaining(db, admin.id, owners=True) == 0:
+            if _is_owner_account(db, admin.id) and _remaining(db, admin.id, owners=True) == 0:
                 print("Mindestens ein aktives Owner-Konto ist nötig.", file=sys.stderr)
                 return 1
             admin.session_revoke_at = datetime.now(UTC)
@@ -411,6 +436,73 @@ def log_chain(verify: bool, acknowledge: bool, reason: str | None) -> int:
         return 0 if all(item.get("ok", True) for item in state.values()) else 3
 
 
+def create_admin(email: str, display_name: str, role: str, password: str) -> int:
+    """Plattform-Admin-Konto anlegen (1.20, RB3): der Weg ohne zweite Person im Panel, z. B. für den
+    zweiten Owner einer frischen Installation oder Test-Stacks (scripts/e2e.sh). Wer ihn ausführt, hat
+    Server-Zugang - dieselbe Stellung wie ``approve``. Passwort nur von stdin; Passkey richtet das Konto
+    bei der ersten Anmeldung ein (Frist wie im Panel). Alarmiert alle aktiven Owner."""
+    from fastapi import HTTPException
+
+    from app.schemas.admin import PlatformAdminCreate
+    from app.services.admin_user_service import PlatformAdminService
+
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
+        if db.query(PlatformAdmin).filter(PlatformAdmin.email == email).first() is not None:
+            print(f"{email} gibt es schon - nichts geändert.")
+            return 0
+        try:
+            created = PlatformAdminService().create_admin(
+                db, PlatformAdminCreate(email=email, display_name=display_name, password=password, role=role), actor_email=CLI_ACTOR,
+            )
+        except HTTPException as exc:
+            print(f"Nicht angelegt: {exc.detail}", file=sys.stderr)
+            return 1
+        admin = db.query(PlatformAdmin).filter(PlatformAdmin.public_id == created.id).one()
+        AuditService().log(
+            db, action="admin.admin_created", actor_email=CLI_ACTOR, entity_type="platform_admin", entity_id=admin.id,
+            details={"email": email, "roles": created.roles, "via": "cli"},
+        )
+        _alert(db, "admin_created", admin, role=",".join(created.roles))
+        print(f"Plattform-Admin {email} angelegt (Rolle {','.join(created.roles)}); Passkey bei der ersten Anmeldung einrichten.")
+        return 0
+
+
+def approvals(code: str | None, *, approve: bool, note: str | None) -> int:
+    """Vier-Augen (1.20, RB3, Entscheid R4): ohne Code die offenen Anträge zeigen, mit Code freigeben
+    bzw. mit --reject ablehnen. Der Betreiber mit Server-Zugang ist die zweite Person - so genügt bei nur
+    einem Owner ein übernommener Browser-Zugang nicht. Alarmiert alle aktiven Owner («Server-Konsole»)."""
+    from app.services import admin_approval_service as service
+
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
+        if not code:
+            rows = [row for row in service.list_recent(db) if row["status"] == "pending"]
+            if not rows:
+                print("Keine offenen Anträge.")
+            safe = service.safe_text
+            for row in rows:
+                print(f"{row['code']}  {row['group']:<20} {safe(row['method'])} {safe(row['path'])}  von {safe(row['requested_by']['name'] or '-')}"
+                      f"  bis {row['expires_at']:%d.%m.%Y %H:%M} UTC")
+                summary = row.get("summary") or {}
+                for label in ("tenant", "admin"):
+                    if summary.get(label):
+                        print(f"    {label}: {safe(summary[label])}")
+                for key, value in (summary.get("fields") or {}).items():
+                    print(f"    {safe(key)}: {safe(value)}")
+            return 0
+        try:
+            row = service.decide_on_console(db, code, approve=approve, note=note)
+        except service.ApprovalError as exc:
+            print(f"Nicht möglich: {exc}", file=sys.stderr)
+            return 1
+        if approve:
+            print(f"Antrag {row.code} freigegeben. Ausführen bis {row.approved_until:%d.%m.%Y %H:%M} UTC (antragstellende Person, erneuter Passkey).")
+        else:
+            print(f"Antrag {row.code} abgelehnt.")
+        return 0
+
+
 def dbsc_readiness() -> int:
     """Auswertung der Messphase der Gerätebindung (1.20, TM-17): nur Zahlen und eine Empfehlung.
     Umgeschaltet wird nur über AUTH_DBSC in .env und deploy.sh (Betreiberentscheid)."""
@@ -445,9 +537,10 @@ def main(argv: list[str] | None = None) -> int:
     ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--email", required=True, help="E-Mail des Plattform-Admins")
-    role = commands.add_parser("set-role", help="Rolle eines Admin-Kontos setzen (owner/support)")
+    role = commands.add_parser("set-role", help="Rolle eines Admin-Kontos setzen (owner, technical, customer_support, billing, readonly)")
     role.add_argument("--email", required=True, help="E-Mail des Plattform-Admins")
-    role.add_argument("--role", required=True, choices=["owner", "support"])
+    # «support» (bis 1.19 = nur lesen) bleibt eine Version lang als Eingabe für «readonly»
+    role.add_argument("--role", required=True, choices=["owner", "technical", "customer_support", "billing", "readonly", "support"])
     create = commands.add_parser("create-user", help="Benutzerkonto mit Login anlegen (Passwort von stdin)")
     create.add_argument("--tenant-name", required=True)
     create.add_argument("--email", required=True)
@@ -465,7 +558,23 @@ def main(argv: list[str] | None = None) -> int:
     chain.add_argument("--acknowledge", action="store_true", help="Geklärten roten Zustand zurücksetzen (nur Dienst migrate)")
     chain.add_argument("--reason", help="Begründung (Pflicht mit --acknowledge, landet im Audit-Log)")
     commands.add_parser("dbsc-readiness", help="Gerätebindung: Auswertung der Messphase (Empfehlung zum Erzwingen)")
+    new_admin = commands.add_parser("create-admin", help="Plattform-Admin anlegen (Passwort von stdin)")
+    new_admin.add_argument("--email", required=True)
+    new_admin.add_argument("--display-name", required=True)
+    new_admin.add_argument("--role", required=True, choices=["owner", "technical", "customer_support", "billing", "readonly"])
+    approve = commands.add_parser("approve", help="Vier-Augen-Antrag freigeben (ohne Code: offene Anträge zeigen)")
+    approve.add_argument("code", nargs="?", help="Code des Antrags (8 Zeichen, im Panel und im Alarm)")
+    approve.add_argument("--reject", action="store_true", help="Antrag ablehnen statt freigeben")
+    approve.add_argument("--note", help="Notiz zum Entscheid (landet im Audit-Log)")
     args = parser.parse_args(argv)
+    if args.command == "create-admin":
+        password = sys.stdin.read().strip()
+        if not password:
+            print("Passwort fehlt (stdin).", file=sys.stderr)
+            return 2
+        return create_admin(args.email, args.display_name, args.role, password)
+    if args.command == "approve":
+        return approvals(args.code, approve=not args.reject, note=args.note)
     if args.command == "dbsc-readiness":
         return dbsc_readiness()
     if args.command == "log-chain":
