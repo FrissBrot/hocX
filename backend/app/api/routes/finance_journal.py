@@ -28,7 +28,7 @@ from app.core.features_generated import F
 from app.core.offload import run_coroutine_in_thread
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
-from app.models.entities import AppUser, Event, FinanceTransaction, TaskPackage, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
+from app.models.entities import AppUser, Event, FinanceBook, FinanceTransaction, TaskPackage, FiscalYear, LedgerAccount, LedgerEntry, LedgerLine
 from app.models.project_entities import Project
 from app.schemas.finance import FinanceReceiptRead, FinanceReceiptRejected, FinanceReceiptUploadResult
 from app.schemas.journal import (
@@ -133,6 +133,7 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
     cashbook = set(
         db.scalars(select(FinanceTransaction.journal_entry_id).where(FinanceTransaction.journal_entry_id.in_(entry_ids)))
     )
+    counterparts = _transfer_counterparts(db, tenant_id, entries)
     creator_ids = {e.created_by for e in entries if e.created_by}
     creators = dict(db.execute(select(AppUser.id, AppUser.display_name).where(AppUser.id.in_(creator_ids))).all()) if creator_ids else {}
     counts = finance_receipt_service.counts_for_entries(db, user, entry_ids)
@@ -176,9 +177,47 @@ def _assemble(db: Session, user: CurrentUser, entries: list[LedgerEntry]) -> lis
                 affects_cashbook=entry.id in cashbook, created_at=entry.created_at,
                 created_by_name=creators.get(entry.created_by) if entry.created_by else None,
                 receipt_count=counts.get(entry.id, 0), lines=line_reads,
+                transfer_counterpart_book_id=counterparts.get(entry.id, (None, None))[0],
+                transfer_counterpart_book_name=counterparts.get(entry.id, (None, None))[1],
             )
         )
     return result
+
+
+def _transfer_counterparts(db: Session, tenant_id: int, entries: list[LedgerEntry]) -> dict[int, tuple[uuid.UUID, str]]:
+    """Buch der Gegenseite je Journalbuchung eines Innentransfers (1.19, Design Nr. 90): die Buchung gehört zu einem
+    Umbuchungs-Bein (``FinanceTransaction.transfer_group``); die Gegenseite ist das Original-Bein derselben Gruppe im
+    anderen Buch. Nur Bücher des eigenen Mandanten (zusätzlich zu RLS)."""
+    tx_ids = {e.finance_transaction_id for e in entries if e.finance_transaction_id is not None}
+    if not tx_ids:
+        return {}
+    legs = {
+        tx_id: (group, book_id)
+        for tx_id, group, book_id in db.execute(
+            select(FinanceTransaction.id, FinanceTransaction.transfer_group, FinanceTransaction.book_id)
+            .where(FinanceTransaction.id.in_(tx_ids), FinanceTransaction.transfer_group.is_not(None))
+        ).all()
+    }
+    if not legs:
+        return {}
+    rows = db.execute(
+        select(FinanceTransaction.transfer_group, FinanceTransaction.book_id, FinanceBook.public_id, FinanceBook.name)
+        .join(FinanceBook, FinanceBook.id == FinanceTransaction.book_id)
+        .where(
+            FinanceTransaction.transfer_group.in_({group for group, _book in legs.values()}),
+            FinanceTransaction.reversal_of_id.is_(None),
+            FinanceBook.tenant_id == tenant_id,
+        )
+    ).all()
+    out: dict[int, tuple[uuid.UUID, str]] = {}
+    for entry in entries:
+        leg = legs.get(entry.finance_transaction_id) if entry.finance_transaction_id is not None else None
+        if leg is None:
+            continue
+        other = next((r for r in rows if r[0] == leg[0] and r[1] != leg[1]), None)
+        if other is not None:
+            out[entry.id] = (other[2], other[3])
+    return out
 
 
 def _entry_or_404(db: Session, user: CurrentUser, entry_id: uuid.UUID) -> LedgerEntry:

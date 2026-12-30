@@ -1106,7 +1106,7 @@
         "receivable": "Invoice",
         "payable": "Supplier invoice"
       },
-      "rules": "Date = invoice date; if it lies in a closed financial year or a settled VAT period, the first open day. Existing entries and closed years stay unchanged. Switching back to the cash book is not possible.",
+      "rules": "Date = invoice date. If it lies in a closed financial year or a settled VAT period, the first open day applies. Existing entries stay unchanged.",
       "errors": {
         "already_double": "The book already uses double-entry bookkeeping.",
         "book_archived": "An archived book cannot be switched.",
@@ -1114,7 +1114,15 @@
         "open_items_inconsistent": "Open items are inconsistent; please check the integrity run first.",
         "chart_required": "Please choose a chart of accounts.",
         "generic": "The switch failed."
-      }
+      },
+      "titleShort": "Switch to double-entry bookkeeping",
+      "doneBook": "{book}: now double-entry bookkeeping",
+      "closedYearsStay": "Closed years stay in the cash book.",
+      "sectionOpening": "Opening entries",
+      "skippedTitle": "Not opened: {numbers}",
+      "skippedHint": "Amount and payments contradict each other. Check the invoice; you can open it by hand later.",
+      "noEntriesTitle": "No open invoices",
+      "noEntriesHint": "No opening entries will be created."
     }
   },
   "budget": {
@@ -1383,7 +1391,18 @@
     "exportWorking": "Creating …",
     "consolidatedTotal": "Consolidated total",
     "internalTransfersTopic": "Internal transfers",
-    "internalTransfersHelp": "A transfer between two books is neither income nor expense. hocX removes it from the overall view so that nothing is counted twice. The amount shows how much was transferred between the books in the period."
+    "internalTransfersHelp": "Transfers between your books are neither income nor expense, so hocX does not count them. The amount shows how much was transferred between the books in the period.",
+    "showPrior": "Show previous year",
+    "priorColumn": "Previous year",
+    "priorHint": "Previous year {amount}",
+    "scopeAllBooks": "all books",
+    "scopeDoubleBooks": "books with double-entry bookkeeping",
+    "methodDouble": "double-entry bookkeeping",
+    "internalTransfersRow": "Internal transfers (excluded)",
+    "consolidatedEmptyTitle": "No entries in the period",
+    "consolidatedEmptyHint": "Choose a different or longer period.",
+    "consolidatedFailed": "The consolidated income statement could not be loaded.",
+    "mixedMethodsNote": "The books use different methods. Income and expense are comparable; open items only count in double-entry bookkeeping. Cash books are shown alongside, not in the total."
   },
   "invoices": {
     "status": {
@@ -1551,10 +1570,10 @@
     "payInfoRemindersHint": "After the due date, no reminder fee. Days configurable in the finance settings.",
     "payInfoQrIbanHint": "Optional instead of the IBAN: QR-IBAN with QR reference, configurable in the finance settings.",
     "noIbanTitle": "IBAN missing in the organisation details",
-    "noIbanHint": "Without an IBAN, hocX cannot create a QR payment part. The draft stays saved; you can issue once the IBAN is entered.",
+    "noIbanHint": "Without an IBAN, hocX cannot create a QR payment part. The draft stays saved. You can issue it as soon as the IBAN is entered.",
     "noIbanAction": "Enter IBAN",
     "invalidIbanTitle": "IBAN invalid",
-    "noIbanNoRight": "Only people with edit rights for finances can enter the IBAN. Please ask someone with this right or the organisation’s administrators.",
+    "noIbanNoRight": "Only people with edit rights for finances can enter the IBAN. Your draft stays saved.",
     "previewA4": "Preview · A4",
     "watermarkDraft": "DRAFT",
     "autosaving": "Saving …",
@@ -1762,7 +1781,10 @@
     "projectHint": "Assigns the invoice to an open project. Once issued, the assignment is fixed.",
     "projectHidden": "Project not visible",
     "projectHiddenHint": "The invoice belongs to a project you cannot see; someone who can see it can change it.",
-    "projectFixedHint": "Drafts created from billing stay with their project."
+    "projectFixedHint": "Drafts created from billing stay with their project.",
+    "noIbanShort": "Without an IBAN, hocX cannot create a QR payment part.",
+    "zeroTotalTitle": "The amount payable is {amount}",
+    "zeroTotalHint": "An invoice needs a positive amount. Check the line items. For a free service, don’t issue an invoice."
   },
   "myInvoices": {
     "title": "My invoices",
@@ -2152,7 +2174,10 @@
       "orderPlaceholder": "Choose a payment order (draft)",
       "noOrder": "No draft payment order – create one first under Cash › Payment orders.",
       "cancel": "Cancel"
-    }
+    },
+    "crossBookBooked": "Payment posted in the invoice’s book, transfer to the bank account made automatically ·",
+    "undoCrossBookBody": "Both entries are reversed together: the payment {invoice} in the book “{invoiceBook}” ({amount}) and the transfer “{invoiceBook}” → “{book}” ({amount}). Only possible in an open financial year.",
+    "undoBoth": "Reverse both"
   },
   "reminders": {
     "tab": "Reminders",
@@ -2272,7 +2297,9 @@
       "project_not_found": "Project not found or no longer selectable.",
       "too_few_lines": "An entry needs at least two lines.",
       "already_reversed": "This entry has already been reversed."
-    }
+    },
+    "transferBadge": "Internal transfer",
+    "transferCounterpart": "↔ {book}"
   },
   "decision": {
     "schliff": {
@@ -2582,7 +2609,7 @@
     "cancel": "Cancel",
     "created": "Transfer recorded.",
     "preview": "{amount} will be transferred.",
-    "sameBookHint": "The source and target book must differ.",
+    "sameBookHint": "Choose a different book.",
     "reverseTitle": "Reverse transfer",
     "reverseDescription": "Both entries of the transfer “{description}” ({amount}) will be reversed.",
     "reverseConfirm": "Reverse transfer",
@@ -2605,7 +2632,21 @@
       "generic": "The transfer could not be recorded."
     },
     "accountsLoadFailed": "The accounts could not be loaded. Please choose the book again or try later.",
-    "linkedTo": "Internal transfer ↔ {book}"
+    "linkedTo": "Internal transfer ↔ {book}",
+    "suggestTitle": "Post as a transfer between books?",
+    "suggestBody": "The text names the book “{book}”. As a transfer, the money is not counted twice in the overall view.",
+    "suggestAccept": "Post as transfer",
+    "suggestDismiss": "No",
+    "summary": "{from} → {to}",
+    "summaryAmount": "{from} → {to} · {amount}",
+    "createdAmount": "{amount} transferred",
+    "yearClosedTitle": "The financial year is closed",
+    "yearClosedHint": "Choose a date in an open financial year of both books.",
+    "book": "Book",
+    "moneyAccount": "Money account",
+    "balance": "Balance {amount}",
+    "amountCurrency": "Amount ({currency})",
+    "note": "hocX posts both sides together. In the overall view the transfer counts neither as income nor as expense."
   },
   "handover": {
     "lead": "When the treasurer changes or for the auditor's review: capture the balance per cash account on the cut-off date and have both sides confirm it.",
@@ -3080,11 +3121,15 @@
     "ownNumberLabel": "Own number"
   },
   "postingAccounts": {
-    "loadFailed": "The accounts or categories could not be loaded. Please reload the page.",
-    "none_income": "This book has no income category yet.",
-    "none_expense": "This book has no expense category yet.",
-    "none_any": "This book has no income or expense category yet.",
-    "createLink": "Create category"
+    "loadFailed": "Reload the page.",
+    "none_income": "This book has no income category yet",
+    "none_expense": "This book has no expense category yet",
+    "none_any": "This book has no income or expense category yet",
+    "createLink": "Create category",
+    "loadFailedTitle": "The accounts could not be loaded",
+    "loadFailedRetry": "Reload them. Your entries stay.",
+    "retry": "Reload",
+    "createHint": "Create one so that hocX can post here."
   },
   "credits": {
     "tab": "Credits",

@@ -1106,7 +1106,7 @@
         "receivable": "Fattura",
         "payable": "Fattura fornitore"
       },
-      "rules": "Data = data della fattura; se cade in un esercizio chiuso o in un periodo IVA già conteggiato, il primo giorno aperto. Le registrazioni esistenti e gli esercizi chiusi restano invariati. Non è possibile tornare al libro cassa.",
+      "rules": "Data = data della fattura. Se cade in un esercizio chiuso o in un periodo IVA già conteggiato, vale il primo giorno aperto. Le registrazioni esistenti restano invariate.",
       "errors": {
         "already_double": "Il libro usa già la contabilità in partita doppia.",
         "book_archived": "Un libro archiviato non può essere cambiato.",
@@ -1114,7 +1114,15 @@
         "open_items_inconsistent": "Le partite aperte sono contraddittorie; controlla prima la verifica.",
         "chart_required": "Scegli un piano dei conti.",
         "generic": "Il cambio non è riuscito."
-      }
+      },
+      "titleShort": "Passa alla contabilità in partita doppia",
+      "doneBook": "{book}: ora in partita doppia",
+      "closedYearsStay": "Gli esercizi chiusi restano nel libro cassa.",
+      "sectionOpening": "Registrazioni di apertura",
+      "skippedTitle": "Non aperte: {numbers}",
+      "skippedHint": "Importo e pagamenti si contraddicono. Controlla la fattura, potrai aprirla a mano più tardi.",
+      "noEntriesTitle": "Nessuna fattura aperta",
+      "noEntriesHint": "Non verranno create registrazioni di apertura."
     }
   },
   "budget": {
@@ -1383,7 +1391,18 @@
     "exportWorking": "Creazione …",
     "consolidatedTotal": "Totale consolidato",
     "internalTransfersTopic": "Trasferimenti interni",
-    "internalTransfersHelp": "Un giroconto tra due libri non è né un ricavo né un costo. hocX lo elimina dalla vista complessiva, così nulla viene contato due volte. L’importo indica quanto è stato trasferito tra i libri nel periodo."
+    "internalTransfersHelp": "I trasferimenti tra i vostri libri non sono né ricavi né costi, perciò hocX non li conta. L’importo mostra quanto è stato trasferito tra i libri nel periodo.",
+    "showPrior": "Mostra anno precedente",
+    "priorColumn": "Anno precedente",
+    "priorHint": "Anno precedente {amount}",
+    "scopeAllBooks": "tutti i libri",
+    "scopeDoubleBooks": "libri in partita doppia",
+    "methodDouble": "partita doppia",
+    "internalTransfersRow": "Trasferimenti interni (esclusi)",
+    "consolidatedEmptyTitle": "Nessuna registrazione nel periodo",
+    "consolidatedEmptyHint": "Scegli un altro periodo o un periodo più lungo.",
+    "consolidatedFailed": "Non è stato possibile caricare il conto economico consolidato.",
+    "mixedMethodsNote": "I libri usano metodi diversi. Ricavi e costi sono confrontabili; le poste aperte contano solo nella partita doppia. I libri cassa sono indicati a parte, non nel totale."
   },
   "invoices": {
     "status": {
@@ -1551,10 +1570,10 @@
     "payInfoRemindersHint": "Dopo la scadenza, senza spese di sollecito. Giorni configurabili nelle impostazioni finanziarie.",
     "payInfoQrIbanHint": "In alternativa all’IBAN: QR-IBAN con riferimento QR, configurabile nelle impostazioni finanziarie.",
     "noIbanTitle": "IBAN mancante nei dati dell’organizzazione",
-    "noIbanHint": "Senza IBAN hocX non può creare la sezione pagamento QR. La bozza resta salvata; l’emissione è possibile appena l’IBAN è inserito.",
+    "noIbanHint": "Senza IBAN hocX non può creare la sezione pagamento QR. La bozza resta salvata. L’emissione è possibile appena l’IBAN è inserito.",
     "noIbanAction": "Inserire l’IBAN",
     "invalidIbanTitle": "IBAN non valido",
-    "noIbanNoRight": "Solo le persone con il diritto di modifica delle finanze possono inserire l’IBAN. Rivolgersi a una di esse o all’amministrazione dell’organizzazione.",
+    "noIbanNoRight": "Solo le persone con il diritto di modifica delle finanze possono inserire l’IBAN. La tua bozza resta salvata.",
     "previewA4": "Anteprima · A4",
     "watermarkDraft": "BOZZA",
     "autosaving": "Salvataggio …",
@@ -1762,7 +1781,10 @@
     "projectHint": "Assegna la fattura a un progetto aperto. Dopo l’emissione l’assegnazione resta fissa.",
     "projectHidden": "Progetto non visibile",
     "projectHiddenHint": "La fattura appartiene a un progetto che non vedi; può cambiarlo chi vede il progetto.",
-    "projectFixedHint": "Le bozze create dalla fatturazione restano legate al loro progetto."
+    "projectFixedHint": "Le bozze create dalla fatturazione restano legate al loro progetto.",
+    "noIbanShort": "Senza IBAN hocX non può creare la sezione pagamento QR.",
+    "zeroTotalTitle": "L’importo da pagare è {amount}",
+    "zeroTotalHint": "Una fattura deve avere un importo positivo. Controlla le posizioni. Per una prestazione gratuita non emettere una fattura."
   },
   "myInvoices": {
     "title": "Le mie fatture",
@@ -2152,7 +2174,10 @@
       "orderPlaceholder": "Scegliere un ordine di pagamento (bozza)",
       "noOrder": "Nessun ordine di pagamento in bozza – crearne prima uno in Cassa › Ordini di pagamento.",
       "cancel": "Annulla"
-    }
+    },
+    "crossBookBooked": "Pagamento registrato nel libro della fattura, trasferimento sul conto bancario automatico ·",
+    "undoCrossBookBody": "Entrambe le registrazioni vengono stornate insieme: il pagamento {invoice} nel libro «{invoiceBook}» ({amount}) e il trasferimento «{invoiceBook}» → «{book}» ({amount}). Possibile solo in un esercizio aperto.",
+    "undoBoth": "Storna entrambe"
   },
   "reminders": {
     "tab": "Solleciti",
@@ -2272,7 +2297,9 @@
       "project_not_found": "Progetto non trovato o non più selezionabile.",
       "too_few_lines": "Una registrazione richiede almeno due righe.",
       "already_reversed": "Questa registrazione è già stornata."
-    }
+    },
+    "transferBadge": "Trasferimento interno",
+    "transferCounterpart": "↔ {book}"
   },
   "decision": {
     "schliff": {
@@ -2582,7 +2609,7 @@
     "cancel": "Annulla",
     "created": "Trasferimento registrato.",
     "preview": "Verranno trasferiti {amount}.",
-    "sameBookHint": "Il libro di origine e quello di destinazione devono essere diversi.",
+    "sameBookHint": "Scegli un altro libro.",
     "reverseTitle": "Storna il trasferimento",
     "reverseDescription": "Entrambe le registrazioni del trasferimento «{description}» ({amount}) verranno stornate.",
     "reverseConfirm": "Storna il trasferimento",
@@ -2605,7 +2632,21 @@
       "generic": "Impossibile registrare il trasferimento."
     },
     "accountsLoadFailed": "Impossibile caricare i conti. Scegli di nuovo il libro o riprova più tardi.",
-    "linkedTo": "Trasferimento interno ↔ {book}"
+    "linkedTo": "Trasferimento interno ↔ {book}",
+    "suggestTitle": "Registrare come trasferimento tra libri?",
+    "suggestBody": "Il testo nomina il libro «{book}». Come trasferimento il denaro non viene contato due volte nella vista complessiva.",
+    "suggestAccept": "Registra come trasferimento",
+    "suggestDismiss": "No",
+    "summary": "{from} → {to}",
+    "summaryAmount": "{from} → {to} · {amount}",
+    "createdAmount": "{amount} trasferiti",
+    "yearClosedTitle": "L’esercizio è chiuso",
+    "yearClosedHint": "Scegli una data in un esercizio aperto di entrambi i libri.",
+    "book": "Libro",
+    "moneyAccount": "Conto di liquidità",
+    "balance": "Saldo {amount}",
+    "amountCurrency": "Importo ({currency})",
+    "note": "hocX registra entrambi i lati insieme. Nella vista complessiva il trasferimento non conta né come ricavo né come costo."
   },
   "handover": {
     "lead": "Al cambio del cassiere o per la verifica del revisore: fissare il saldo per ogni conto di cassa alla data di riferimento e farlo confermare da entrambe le parti.",
@@ -3080,11 +3121,15 @@
     "ownNumberLabel": "Numero interno"
   },
   "postingAccounts": {
-    "loadFailed": "Non è stato possibile caricare i conti o le categorie. Ricaricare la pagina.",
-    "none_income": "Questo libro non ha ancora una categoria di ricavo.",
-    "none_expense": "Questo libro non ha ancora una categoria di costo.",
-    "none_any": "Questo libro non ha ancora una categoria di ricavo o di costo.",
-    "createLink": "Crea categoria"
+    "loadFailed": "Ricarica la pagina.",
+    "none_income": "Questo libro non ha ancora una categoria di ricavo",
+    "none_expense": "Questo libro non ha ancora una categoria di costo",
+    "none_any": "Questo libro non ha ancora una categoria di ricavo o di costo",
+    "createLink": "Crea categoria",
+    "loadFailedTitle": "Non è stato possibile caricare i conti",
+    "loadFailedRetry": "Ricaricali. I tuoi dati restano.",
+    "retry": "Ricarica",
+    "createHint": "Creane una, così hocX può registrare qui."
   },
   "credits": {
     "tab": "Crediti",

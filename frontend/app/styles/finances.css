@@ -894,6 +894,23 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
   font-weight: 600;
   border-top: 1px solid var(--border);
 }
+/* Konsolidierte Erfolgsrechnung (Design 1.19 Nr. 93): Buch mit Methode, Innentransfers als eigene Zeile */
+.finance-consolidated { display: grid; gap: var(--space-4); }
+.finance-consolidated-prior { align-self: center; }
+.finance-consolidated-book { display: flex; flex-direction: column; gap: 2px; }
+.finance-consolidated-book .muted { font-size: var(--text-sm); }
+.finance-consolidated-transfers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.finance-consolidated-transfers-label { display: inline-flex; align-items: center; gap: var(--space-2); }
 .finance-report-warning {
   padding: var(--space-3);
   border-radius: var(--radius-md);
@@ -1140,6 +1157,11 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
   font-weight: 600;
   color: var(--muted);
 }
+/* Design 1.19 Nr. 90: gleiches Buch auf beiden Seiten = Fehler am Nach-Buch */
+.finance-transfer-invalid .mini-menu-trigger { border-color: var(--danger); }
+.finance-transfer-side-title { text-transform: none; }
+/* Saldo bzw. Fehler direkt unter dem Feld (das Seiten-Raster hat space-3 Abstand) */
+.finance-transfer-help { margin-top: calc(-1 * var(--space-2)); }
 .finance-transfer-arrow {
   display: inline-grid;
   place-items: center;
@@ -1159,6 +1181,9 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
 }
 .journal-entry-head .field-stack { flex: 1 1 160px; }
 .journal-entry-desc { flex: 2 1 260px; }
+/* Design 1.19 Nr. 90: Vorschlag «Als Umbuchung buchen?» unter dem Text, ganze Breite */
+.journal-entry-suggest { flex: 1 1 100%; }
+.journal-transfer-ref { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: var(--space-2); }
 .journal-line-table { width: 100%; border-collapse: collapse; }
 .journal-line-table th {
   text-align: left;

@@ -3716,6 +3716,9 @@ export type JournalEntry = {
   created_by_name: string | null;
   receipt_count: number;
   lines: JournalLine[];
+  /** Innentransfer (1.19, Design Nr. 90): Buch der Gegenseite derselben Umbuchung, sonst null */
+  transfer_counterpart_book_id?: string | null;
+  transfer_counterpart_book_name?: string | null;
 };
 
 export type JournalList = {
@@ -6182,6 +6185,9 @@ export type BankLineSuggestion = {
   supplier_invoice_number?: string | null;
   /** Vorschlag für einen Überzahlungs-Rest (1.19 Ü1/Ü4): credit | keep */
   overpayment_default?: string | null;
+  /** Buchübergreifend (1.19 C2, Design Nr. 90): Buch der Rechnung, sonst null */
+  invoice_book_id?: string | null;
+  invoice_book_name?: string | null;
 };
 
 export type BankLine = {

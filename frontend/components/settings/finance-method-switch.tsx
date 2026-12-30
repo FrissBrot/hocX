@@ -49,40 +49,46 @@ export function MethodSwitchPreview({ bookId, chart, currency }: { bookId: strin
   }, [bookId, chart, t]);
 
   if (error) return <StatusBanner tone="error" message={error} />;
-  if (!preview) return <p className="muted">{t("loading")}</p>;
+  if (!preview) return <p className="muted" role="status">{t("loading")}</p>;
+  // Design 1.19 Nr. 91: eigener Abschnitt «Eröffnungsbuchungen»; keine offenen Rechnungen = Auskunft, widersprüchliche = Warnung
   return (
     <div className="grid">
-      <p className="field-help">
-        {t("summary", {
-          receivables: preview.receivables, receivablesAmount: money(preview.receivables_rappen),
-          payables: preview.payables, payablesAmount: money(preview.payables_rappen),
-        })}
-      </p>
-      {preview.skipped.length > 0 ? <StatusBanner tone="warning" message={t("skipped", { numbers: preview.skipped.join(", ") })} /> : null}
+      {preview.skipped.length > 0 ? (
+        <StatusBanner tone="warning" title={t("skippedTitle", { numbers: preview.skipped.join(", ") })} message={t("skippedHint")} />
+      ) : null}
       {preview.entries.length === 0 ? (
-        <p className="muted">{t("noEntries")}</p>
+        <StatusBanner tone="info" title={t("noEntriesTitle")} message={t("noEntriesHint")} />
       ) : (
-        <DataTable
-          columns={[
-            t("colDate"), t("colDocument"), t("colAccount"),
-            { key: "debit", label: t("colDebit"), numeric: true },
-            { key: "credit", label: t("colCredit"), numeric: true },
-          ]}
-        >
-          {preview.entries.flatMap((entry, entryIndex) =>
-            entry.lines.map((line, lineIndex) => (
-              <tr key={`${entryIndex}-${lineIndex}`}>
-                <td>{lineIndex === 0 ? formatDate(entry.entry_date) : ""}</td>
-                <td>{lineIndex === 0 ? `${t(`kind.${entry.kind}`)} ${entry.document_number ?? ""}` : ""}</td>
-                <td>{line.account_number ? `${line.account_number} ${line.account_name}` : line.account_name}</td>
-                <td className="num num-end">{line.debit_rappen ? money(line.debit_rappen) : ""}</td>
-                <td className="num num-end">{line.credit_rappen ? money(line.credit_rappen) : ""}</td>
-              </tr>
-            )),
-          )}
-        </DataTable>
+        <section className="grid">
+          <h3 className="section-title">{t("sectionOpening")}</h3>
+          <p className="field-help">
+            {t("summary", {
+              receivables: preview.receivables, receivablesAmount: money(preview.receivables_rappen),
+              payables: preview.payables, payablesAmount: money(preview.payables_rappen),
+            })}
+          </p>
+          <DataTable
+            columns={[
+              t("colDate"), t("colDocument"), t("colAccount"),
+              { key: "debit", label: t("colDebit"), numeric: true },
+              { key: "credit", label: t("colCredit"), numeric: true },
+            ]}
+          >
+            {preview.entries.flatMap((entry, entryIndex) =>
+              entry.lines.map((line, lineIndex) => (
+                <tr key={`${entryIndex}-${lineIndex}`}>
+                  <td className="num">{lineIndex === 0 ? formatDate(entry.entry_date) : ""}</td>
+                  <td>{lineIndex === 0 ? `${t(`kind.${entry.kind}`)} ${entry.document_number ?? ""}` : ""}</td>
+                  <td>{line.account_number ? `${line.account_number} ${line.account_name}` : line.account_name}</td>
+                  <td className="num num-end">{line.debit_rappen ? money(line.debit_rappen) : ""}</td>
+                  <td className="num num-end">{line.credit_rappen ? money(line.credit_rappen) : ""}</td>
+                </tr>
+              )),
+            )}
+          </DataTable>
+          <p className="field-help">{t("rules")}</p>
+        </section>
       )}
-      <p className="field-help">{t("rules")}</p>
     </div>
   );
 }
@@ -101,7 +107,7 @@ export function MethodSwitchModal({ book, onClose, onDone }: { book: FinanceBook
     setBusy(true);
     try {
       await browserApiFetch<FinanceBook>(`/api/finance/books/${book.id}/method`, { method: "POST", body: JSON.stringify({ chart }) });
-      showToast(t("done"), "success");
+      showToast(t("doneBook", { book: book.name }), "success");
       onDone();
     } catch (error) {
       const code = errorCode(error);
@@ -115,8 +121,10 @@ export function MethodSwitchModal({ book, onClose, onDone }: { book: FinanceBook
     <Modal
       open={book !== null}
       size="l"
-      title={t("title", { book: book?.name ?? "" })}
+      title={t("titleShort")}
+      description={book?.name}
       onClose={onClose}
+      footerStart={<span className="muted">{t("closedYearsStay")}</span>}
       footer={
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{tCommon("cancel")}</button>
@@ -128,7 +136,6 @@ export function MethodSwitchModal({ book, onClose, onDone }: { book: FinanceBook
     >
       {book ? (
         <div className="grid">
-          <StatusBanner tone="info" message={t("lead")} />
           <div className="field-stack">
             <span className="field-label">{tBooks("books.chartLabel")}</span>
             <SearchableSelect<Chart, Chart>

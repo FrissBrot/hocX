@@ -3013,7 +3013,7 @@
    "anchor": "buchhaltung-einschalten",
    "page_title": "Finanzen & Bussen",
    "heading": "Buchhaltung einschalten",
-   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. Hast du unter MWST abgerechnet bis (siehe «Mehrwertsteuer») ein Datum festgehalten, gilt dasselbe für Rechnungen bis zu diesem Tag: Ihre Eröffnung trägt dann ebenfalls das Datum der Umstellung. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.\nIm zweiten Schritt des Dialogs zeigt hocX eine Vorschau der Eröffnungsbuchungen: je offene Rechnung Datum, Beleg, Konto und Betrag im Soll und Haben – genau die Buchungen, die das Einschalten danach schreibt (hocX rechnet sie dafür zur Probe und verwirft das Ergebnis).\nWeitere Bücher umstellen: Ist die Buchhaltung eingeschaltet, stellst du ein weiteres Buch, das als Kassenbuch geführt wird, unter Einstellungen › Finanzen › Finanzbücher im Menü des Buchs mit Auf doppelte Buchhaltung umstellen um. Der Dialog fragt nach dem Kontenrahmen und zeigt dieselbe Vorschau; Umstellen legt den Kontenplan an und eröffnet die offenen Rechnungen nach denselben Regeln. Bisherige Buchungen und",
+   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. Hast du unter MWST abgerechnet bis (siehe «Mehrwertsteuer») ein Datum festgehalten, gilt dasselbe für Rechnungen bis zu diesem Tag: Ihre Eröffnung trägt dann ebenfalls das Datum der Umstellung. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.\nIm zweiten Schritt des Dialogs zeigt hocX eine Vorschau der Eröffnungsbuchungen: je offene Rechnung Datum, Beleg, Konto und Betrag im Soll und Haben – genau die Buchungen, die das Einschalten danach schreibt (hocX rechnet sie dafür zur Probe und verwirft das Ergebnis).\nWeitere Bücher umstellen: Ist die Buchhaltung eingeschaltet, stellst du ein weiteres Buch, das als Kassenbuch geführt wird, unter Einstellungen › Finanzen › Finanzbücher im Menü des Buchs mit Auf doppelte Buchhaltung umstellen um. Der Dialog fragt nach dem Kontenrahmen und zeigt im Abschnitt Eröffnungsbuchungen dieselbe Vorschau; gibt es keine offenen Rechnungen, steht Keine offenen Rechnungen, eine widersprüch",
    "part": 1
   },
   {
@@ -3022,7 +3022,7 @@
    "anchor": "buchhaltung-einschalten",
    "page_title": "Finanzen & Bussen",
    "heading": "Buchhaltung einschalten",
-   "text": " abgeschlossene Jahre bleiben unverändert. Den Weg zurück beschreibt «Zurück zum Kassenbuch». Die Umstellung steht im Audit-Log.",
+   "text": "liche Rechnung meldet er als Nicht eröffnet: [Nummer] (sie lässt sich später von Hand eröffnen). Umstellen legt den Kontenplan an und eröffnet die offenen Rechnungen nach denselben Regeln. Bisherige Buchungen und abgeschlossene Jahre bleiben unverändert. Den Weg zurück beschreibt «Zurück zum Kassenbuch». Die Umstellung steht im Audit-Log.",
    "part": 2
   },
   {
@@ -3094,7 +3094,7 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)» (das ? daneben erklärt es). Die Tabelle je Buch endet mit der Zeile Total konsolidiert.\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahresrechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Forma",
+   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX in der konsolidierten Erfolgsrechnung als eigene Zeile Innentransfers (herausgerechnet) (das ? daneben erklärt es). Die Kacheln Ertrag, Aufwand und Ergebnis nennen, über welche Bücher summiert wird; die Tabelle nennt je Buch die Methode und endet mit der Zeile Total konsolidiert. Mit Vorjahr zeigen kommt eine Spalte Vorjahr hinzu (gleicher Zeitraum ein Jahr früher). Gibt es im Zeitraum keine Buchungen, steht Keine Buchungen im Zeitraum.\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahre",
    "part": 1
   },
   {
@@ -3103,7 +3103,7 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "ten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personennamen) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
+   "text": "srechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Formaten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personennamen) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
    "part": 2
   },
   {
@@ -3112,7 +3112,7 @@
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
    "heading": "Umbuchung zwischen Büchern",
-   "text": "Führst du mehr als ein Buch (zum Beispiel eine Hauptkasse und eine Leiterkasse), kannst du Geld von einem Buch ins andere übertragen. In der Kasse erscheint dafür ab dem zweiten Buch der Knopf Umbuchung zwischen Büchern.\nIm Dialog wählst du den Betrag, das Von-Buch und das Von-Konto, das Nach-Buch und das Nach-Konto, das Datum und einen Text. hocX erfasst daraus zwei verknüpfte Buchungen – eine Ausgabe im Von-Buch und eine Einnahme im Nach-Buch, beide über die Kategorie «Umbuchung zwischen Konten» und mit demselben Betrag. Beide Buchungen entstehen zusammen oder gar nicht; liegt in einem der beiden Bücher das Geschäftsjahr am gewählten Datum bereits abgeschlossen, ist die Umbuchung nicht möglich.\nEine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rückgängigmachen nutzt du bei einer der beiden Buchungen Umbuchung stornieren: hocX bucht in beiden Büchern eine Gegenbuchung, die ursprünglichen Buchungen bleiben erhalten. Das Stornieren verlangt eine frische Bestätigung mit dem zweiten Faktor.\nUmbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).\nIn der Kasse zeigt jede der beiden Buchungen die Gegenseite als Verweis Innentransfer ↔ [Buch]; ein Kli",
+   "text": "Führst du mehr als ein Buch (zum Beispiel eine Hauptkasse und eine Leiterkasse), kannst du Geld von einem Buch ins andere übertragen. In der Kasse erscheint dafür ab dem zweiten Buch der Knopf Umbuchung zwischen Büchern.\nIm Dialog wählst du unter Von und Nach je das Buch und das Geldkonto (mit dem aktuellen Saldo darunter), dann Betrag, Datum und Text; der Kopf fasst die Richtung zusammen (zum Beispiel «Hauptkasse → Lagerkasse · CHF 500.00»). Wählst du zweimal dasselbe Buch, steht beim Nach-Buch «Wähle ein anderes Buch.». hocX erfasst daraus zwei verknüpfte Buchungen – eine Ausgabe im Von-Buch und eine Einnahme im Nach-Buch, beide über die Kategorie «Umbuchung zwischen Konten» und mit demselben Betrag. Beide Buchungen entstehen zusammen oder gar nicht; liegt in einem der beiden Bücher das Geschäftsjahr am gewählten Datum bereits abgeschlossen, ist die Umbuchung nicht möglich.\nEine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rückgängigmachen nutzt du bei einer der beiden Buchungen Umbuchung stornieren: hocX bucht in beiden Büchern eine Gegenbuchung, die ursprünglichen Buchungen bleiben erhalten. Das Stornieren verlangt eine frische Bestätigung mit dem zweiten ",
    "part": 0
   },
   {
@@ -3121,11 +3121,20 @@
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
    "heading": "Umbuchung zwischen Büchern",
-   "text": "ck öffnet die Kasse des anderen Buchs.\nAutomatisch beim Kontoauszug-Abgleich: Kommt eine Zahlung auf dem Bankkonto eines Buchs an, die Rechnung liegt aber in einem anderen Buch (Hinweis «anderes Buch» beim Vorschlag), bucht hocX die Zahlung im Buch der Rechnung und gleich danach eine Umbuchung zwischen Büchern über den ganzen Betrag auf das Bankkonto, auf dem das Geld angekommen ist. So stimmt das Bankkonto mit dem Kontoauszug überein, und in der Gesamtsicht zählt nichts doppelt. Ein Überzahlungs-Rest wird als Einnahme im Buch der Rechnung gebucht. Ist eines der beiden Bücher archiviert, das Geschäftsjahr abgeschlossen oder haben die Konten verschiedene Währungen, bucht hocX nichts und nennt den Grund. Rückgängig beim Kontoauszug storniert Zahlung und Umbuchung zusammen.",
+   "text": "Faktor.\nUmbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).\nIn der Kasse zeigt jede der beiden Buchungen die Gegenseite als Verweis Innentransfer ↔ [Buch]; ein Klick öffnet die Kasse des anderen Buchs. Im Journal tragen beide Buchungen das Kennzeichen Innentransfer und den Verweis ↔ [Buch] ins Journal des anderen Buchs.\nVorschlag beim Buchen von Hand: Nennt der Text einer neuen Journalbuchung ein anderes Buch (zum Beispiel «An Lagerkasse»), fragt hocX Als Umbuchung zwischen Büchern buchen?. Als Umbuchung buchen öffnet den Umbuchungs-Dialog mit Buch, Betrag, Datum und Text vorbelegt; Nein blendet den Hinweis aus. hocX bucht dabei nie selbst um.\nAutomatisch beim Kontoauszug-Abgleich: Kommt eine Zahlung auf dem Bankkonto eines Buchs an, die Rechnung liegt aber in einem anderen Buch (Hinweis «anderes Buch» beim Vorschlag), bucht hocX die Zahlung im Buch der Rechnung und gleich danach eine Umbuchung zwischen Büchern über den ganzen Betrag auf das Bankkonto, auf dem das Geld angekommen ist. So stimmt das Bankkonto mit dem Kontoauszug überein, und in der Gesamtsicht zählt nichts doppelt. Ein Überzahlungs-Rest wird als Einnahme im Buch der Rechnung gebucht. Ist eines de",
    "part": 1
   },
   {
-   "id": "finanzen#budget#38",
+   "id": "finanzen#umbuchung#38",
+   "page": "benutzer/finanzen/",
+   "anchor": "umbuchung",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Umbuchung zwischen Büchern",
+   "text": "r beiden Bücher archiviert, das Geschäftsjahr abgeschlossen oder haben die Konten verschiedene Währungen, bucht hocX nichts und nennt den Grund. In der Liste der gebuchten Zeilen steht dazu «Zahlung im Buch der Rechnung gebucht, Umbuchung auf das Bankkonto automatisch» mit einem Verweis auf das Buch der Rechnung. Rückgängig beim Kontoauszug storniert Zahlung und Umbuchung zusammen; die Rückfrage nennt beide Buchungen und bestätigt mit Beide stornieren.",
+   "part": 2
+  },
+  {
+   "id": "finanzen#budget#39",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -3134,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#39",
+   "id": "finanzen#budget#40",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -3143,7 +3152,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#finanzbeschluss#40",
+   "id": "finanzen#finanzbeschluss#41",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -3152,7 +3161,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#finanzbeschluss#41",
+   "id": "finanzen#finanzbeschluss#42",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -3161,7 +3170,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projektbudget#42",
+   "id": "finanzen#projektbudget#43",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -3170,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projektbudget#43",
+   "id": "finanzen#projektbudget#44",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -3179,7 +3188,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#44",
+   "id": "finanzen#aufgabenpaket-budget#45",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -3188,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#45",
+   "id": "finanzen#aufgabenpaket-budget#46",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -3197,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projekt-kostenstelle#46",
+   "id": "finanzen#projekt-kostenstelle#47",
    "page": "benutzer/finanzen/",
    "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
@@ -3206,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projekt-kostenstelle#47",
+   "id": "finanzen#projekt-kostenstelle#48",
    "page": "benutzer/finanzen/",
    "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
@@ -3215,7 +3224,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projekte-verrechnen#48",
+   "id": "finanzen#projekte-verrechnen#49",
    "page": "benutzer/finanzen/",
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
@@ -3224,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projekte-verrechnen#49",
+   "id": "finanzen#projekte-verrechnen#50",
    "page": "benutzer/finanzen/",
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
@@ -3233,7 +3242,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projekte-verrechnen#50",
+   "id": "finanzen#projekte-verrechnen#51",
    "page": "benutzer/finanzen/",
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
@@ -3242,7 +3251,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#projekte-verrechnen#51",
+   "id": "finanzen#projekte-verrechnen#52",
    "page": "benutzer/finanzen/",
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
@@ -3251,7 +3260,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#projekte-verrechnen#52",
+   "id": "finanzen#projekte-verrechnen#53",
    "page": "benutzer/finanzen/",
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
@@ -3260,7 +3269,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#rechnungen#53",
+   "id": "finanzen#rechnungen#54",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3269,25 +3278,25 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#54",
-   "page": "benutzer/finanzen/",
-   "anchor": "rechnungen",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Rechnungen",
-   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Fa",
-   "part": 1
-  },
-  {
    "id": "finanzen#rechnungen#55",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "ktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile Rechnung an zahlende Person mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
+   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, steht oben im Editor der Hinweis IBAN fehlt in den Organisationsangaben: Der Entwurf bleibt gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Mit dem Recht, die Finanzen zu bearbeiten, öffnet IBAN erfassen die Rechnungs-Einstellungen direkt beim IBAN-Feld, ohne den Entwurf zu verlassen; ohne dieses Recht sagt der Hinweis, wer die IBAN erfassen kann. Ergibt die Summe der Positionen 0.00 (oder weniger), zeigt der Editor unter dem Total Der Zahlbetrag ist …: Eine Rechnung braucht einen positiven Betrag – für eine Gratis-Leistung stellst du keine Rechnung aus. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl ",
+   "part": 1
+  },
+  {
+   "id": "finanzen#rechnungen#56",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile Rechnung an zahlende Person mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
    "part": 2
   },
   {
-   "id": "finanzen#mwst#56",
+   "id": "finanzen#mwst#57",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3296,7 +3305,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#mwst#57",
+   "id": "finanzen#mwst#58",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3305,7 +3314,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#mwst#58",
+   "id": "finanzen#mwst#59",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3314,7 +3323,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#59",
+   "id": "finanzen#mwst#60",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3323,7 +3332,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#mwst#60",
+   "id": "finanzen#mwst#61",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3332,7 +3341,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#mwst#61",
+   "id": "finanzen#mwst#62",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3341,22 +3350,13 @@
    "part": 5
   },
   {
-   "id": "finanzen#beitraege#62",
-   "page": "benutzer/finanzen/",
-   "anchor": "beitraege",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Beiträge",
-   "text": "Mit dem Feature Rechnungen stellst du in der Kasse unter Beiträge die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.\nBeitragsarten. Eine Beitragsart hat einen Betrag und ein Ertragskonto. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine Liste oder über eine Funktion (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten Priorität.\nRechnungslauf. Der Assistent führt in vier Schritten:\n- Was. Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.\n- Wer. hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Die Spalte Rechnung an zeigt, ob die Rechnung an das Mitglied selbst («Mitglied selbst») oder an seinen Zahler geht (Name mit «Zahler»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.\n- Prüfen. Anzahl, Gesamtsumme und Ausnahmen auf einen Blick, dazu die Anzahl Rechnungen an Zahler (z. B. Eltern).\n- Ausstellen und senden. hocX erstellt die QR-Rechnungen im Hintergru",
-   "part": 0
-  },
-  {
    "id": "finanzen#beitraege#63",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
    "heading": "Beiträge",
-   "text": "nd. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.\nJe Geschäftsjahr und Beitragsart erhält eine Person höchstens eine Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).\nSammeldruck. Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in ein PDF. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.\nBeitragsstatus. In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»). Dabei zählen auch Rechnungen, die ein Zahler für die Person erhält.\nZahler (z. B. Eltern). Für ein Mitglied lässt sich ein Geschäftspartner als Zahler festlegen; ohne Zahler erhält das Mitglied die Rechnung selbst. Der Rechnungslauf schickt die Beitragsrechnung dann an den Zahler (dessen Adresse bzw. E-Mail entscheidet über den Versand) und nennt das Mitglied in der Position. Auch bei Geschwistern mit denselben Eltern entsteht je Kind eine eigene Rechnung; Betrag und Doppelrechnungs-Schutz bleiben beim Mitglied. Eine Zuordnung gilt erst, wenn die Kasse sie bestätigt hat (Rechte «Fi",
-   "part": 1
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse unter Beiträge die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.\nBeitragsarten. Eine Beitragsart hat einen Betrag und ein Ertragskonto. Gibt es im Buch noch keine Ertrags-Kategorie, steht unter dem Feld ein Hinweis mit Kategorie anlegen; lassen sich die Konten nicht laden, lädt Neu laden sie erneut, deine Eingaben bleiben. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine Liste oder über eine Funktion (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten Priorität.\nRechnungslauf. Der Assistent führt in vier Schritten:\n- Was. Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.\n- Wer. hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Die Spalte Rechnung an zeigt, ob die Rechnung an das Mitglied selbst («Mitglied selbst») oder an seinen Zahler geht (Name mit «Zahler»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpa",
+   "part": 0
   },
   {
    "id": "finanzen#beitraege#64",
@@ -3364,11 +3364,20 @@
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
    "heading": "Beiträge",
-   "text": "nanzen verwalten» und «Geschäftspartner ansehen»); Vorschläge, etwa aus einer Verbindung, wirken vorher nicht. Sind die Eltern nicht erfasst, legt hocX auf Wunsch einen Partner «Eltern von <Kind>» an der Adresse des Kindes an (dafür braucht es zusätzlich «Geschäftspartner verwalten» und «Kontaktdaten ansehen» mit zweitem Faktor). Ändert sich ein Zahler, nachdem du den Lauf geprüft hast, verlangt hocX vor dem Ausstellen eine neue Prüfung. Ein Geschäftspartner, der für Mitglieder zahlt, lässt sich erst archivieren oder löschen, wenn die Zuordnung beendet ist. Eltern ohne Rechnung löscht hocX automatisch 12 Monate, nachdem alle ihre Kinder ausgetreten sind. Die Auswahl des Zahlers in der Oberfläche folgt mit der Ansicht der Geschäftspartner.",
+   "text": "ssen.\n- Prüfen. Anzahl, Gesamtsumme und Ausnahmen auf einen Blick, dazu die Anzahl Rechnungen an Zahler (z. B. Eltern).\n- Ausstellen und senden. hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.\nJe Geschäftsjahr und Beitragsart erhält eine Person höchstens eine Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).\nSammeldruck. Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in ein PDF. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.\nBeitragsstatus. In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»). Dabei zählen auch Rechnungen, die ein Zahler für die Person erhält.\nZahler (z. B. Eltern). Für ein Mitglied lässt sich ein Geschäftspartner als Zahler festlegen; ohne Zahler erhält das Mitglied die Rechnung selbst. Der Rechnungslauf schickt die Beitragsrechnung dann an den Zahler (dessen Adresse bzw. E-Mail entscheidet über den Versand) und nennt das Mitglied in der Position. Auch bei Geschwister",
+   "part": 1
+  },
+  {
+   "id": "finanzen#beitraege#65",
+   "page": "benutzer/finanzen/",
+   "anchor": "beitraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Beiträge",
+   "text": "n mit denselben Eltern entsteht je Kind eine eigene Rechnung; Betrag und Doppelrechnungs-Schutz bleiben beim Mitglied. Eine Zuordnung gilt erst, wenn die Kasse sie bestätigt hat (Rechte «Finanzen verwalten» und «Geschäftspartner ansehen»); Vorschläge, etwa aus einer Verbindung, wirken vorher nicht. Sind die Eltern nicht erfasst, legt hocX auf Wunsch einen Partner «Eltern von <Kind>» an der Adresse des Kindes an (dafür braucht es zusätzlich «Geschäftspartner verwalten» und «Kontaktdaten ansehen» mit zweitem Faktor). Ändert sich ein Zahler, nachdem du den Lauf geprüft hast, verlangt hocX vor dem Ausstellen eine neue Prüfung. Ein Geschäftspartner, der für Mitglieder zahlt, lässt sich erst archivieren oder löschen, wenn die Zuordnung beendet ist. Eltern ohne Rechnung löscht hocX automatisch 12 Monate, nachdem alle ihre Kinder ausgetreten sind. Die Auswahl des Zahlers in der Oberfläche folgt mit der Ansicht der Geschäftspartner.",
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#65",
+   "id": "finanzen#bankabgleich#66",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3377,7 +3386,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bankabgleich#66",
+   "id": "finanzen#bankabgleich#67",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3386,7 +3395,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#67",
+   "id": "finanzen#bankabgleich#68",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3395,7 +3404,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#guthaben#68",
+   "id": "finanzen#guthaben#69",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3404,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#guthaben#69",
+   "id": "finanzen#guthaben#70",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3413,7 +3422,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#70",
+   "id": "finanzen#erinnerungen#71",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3422,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#71",
+   "id": "finanzen#erinnerungen#72",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3431,7 +3440,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#72",
+   "id": "finanzen#erinnerungen#73",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3440,7 +3449,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#erinnerungen#73",
+   "id": "finanzen#erinnerungen#74",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3449,7 +3458,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#kassenuebergabe#74",
+   "id": "finanzen#kassenuebergabe#75",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3458,7 +3467,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#75",
+   "id": "finanzen#lieferantenrechnungen#76",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3467,7 +3476,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#76",
+   "id": "finanzen#lieferantenrechnungen#77",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3476,7 +3485,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#77",
+   "id": "finanzen#lieferantenrechnungen#78",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3485,7 +3494,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#78",
+   "id": "finanzen#lieferantenrechnungen#79",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3494,7 +3503,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#79",
+   "id": "finanzen#lieferantenrechnungen#80",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3503,7 +3512,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#80",
+   "id": "finanzen#lieferantenrechnungen#81",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3512,7 +3521,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#lieferantenrechnungen#81",
+   "id": "finanzen#lieferantenrechnungen#82",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3521,7 +3530,7 @@
    "part": 6
   },
   {
-   "id": "finanzen#lieferantenrechnungen#82",
+   "id": "finanzen#lieferantenrechnungen#83",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3530,7 +3539,7 @@
    "part": 7
   },
   {
-   "id": "finanzen#zahlungsauftraege#83",
+   "id": "finanzen#zahlungsauftraege#84",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3539,7 +3548,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#84",
+   "id": "finanzen#zahlungsauftraege#85",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
