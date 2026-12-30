@@ -761,6 +761,10 @@ a.topbar-breadcrumb-link:hover {
 .status-banner.status-error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-fg); }
 .status-banner-icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
 .status-banner strong { font-weight: 600; }
+/* Mit Titel und Aktionen (1.19): Titel fett über dem Text, Aktionen rechts, am Smartphone darunter */
+.status-banner-rich { align-items: center; flex-wrap: wrap; }
+.status-banner-body { display: grid; gap: var(--space-1); flex: 1 1 240px; min-width: 0; }
+.status-banner-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* Warnung beim Zuweisen (1.12.2): Person sieht die Pendenz bzw. Abgabe mit ihren Rollen nicht */
 .assignment-visibility-warning {

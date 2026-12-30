@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type StatusBannerTone = "neutral" | "info" | "success" | "warning" | "error";
 
 /* Icon je Ton (Strich 1.75, runde Enden wie nav-icons.tsx): der Status steht nie nur in der Farbe. */
@@ -35,18 +37,38 @@ function ToneIcon({ tone }: { tone: StatusBannerTone }) {
 }
 
 /** Dauerhafter Hinweis im Inhalt in fünf Tönen, immer mit Icon und Text (design/DESIGN.md Abschnitt 4).
- *  warning und error sind `role="alert"`. */
+ *  warning und error sind `role="alert"`. Optional mit fetter Titelzeile (`title`) und Aktionen rechts
+ *  bzw. darunter (`actions`, z. B. «Nochmals laden»). */
 export function StatusBanner({
   tone,
-  message
+  message,
+  title,
+  actions,
+  testId,
 }: {
   tone: StatusBannerTone;
   message: string;
+  title?: string;
+  actions?: ReactNode;
+  testId?: string;
 }) {
+  const role = tone === "warning" || tone === "error" ? "alert" : undefined;
+  if (!title && !actions) {
+    return (
+      <p className={`status-banner status-${tone}`} role={role} data-testid={testId}>
+        <ToneIcon tone={tone} />
+        <span>{message}</span>
+      </p>
+    );
+  }
   return (
-    <p className={`status-banner status-${tone}`} role={tone === "warning" || tone === "error" ? "alert" : undefined}>
+    <div className={`status-banner status-${tone} status-banner-rich`} role={role} data-testid={testId}>
       <ToneIcon tone={tone} />
-      <span>{message}</span>
-    </p>
+      <div className="status-banner-body">
+        {title ? <strong className="status-banner-title">{title}</strong> : null}
+        <span>{message}</span>
+      </div>
+      {actions ? <div className="status-banner-actions">{actions}</div> : null}
+    </div>
   );
 }

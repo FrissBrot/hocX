@@ -10,9 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { LoadState } from "@/components/ui/load-state";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -22,13 +23,20 @@ import { PartnerArchiveDialog } from "./partner-archive-dialog";
 import { PartnerImportModal } from "./partner-import-modal";
 import { PartnerFormModal } from "./partner-form-modal";
 import { PayerOverview } from "./payer-overview";
-import type { PartnerAccess, PartnerListItem, PartnerListResponse, PartnerRead, PartnerRole } from "./partner-types";
-import { KindIcon, ProtectedAddress, RoleBadges, SourceBadge, usePartnerError } from "./partner-ui";
+import type { InvoiceSuggestionList, PartnerAccess, PartnerListItem, PartnerListResponse, PartnerRead, PartnerRole } from "./partner-types";
+import { ListProtectedPlace, RoleBadges, SourceCell, usePartnerError } from "./partner-ui";
 
 type RoleFilter = "all" | PartnerRole;
 type View = "partners" | "payers";
 const SEARCH_DELAY_MS = 250;
 const PAGE_SIZE = 200;
+/** «Nicht mehr zeigen» des Hinweises nach dem Update (nur Bequemlichkeit je Gerät, kein Zustand des Mandanten) */
+const SUGGESTION_HINT_KEY = "hocx.partners.invoiceSuggestionHint.dismissed";
+const SKELETON_ROWS = 6;
+
+function readHintDismissed(): boolean {
+  try { return window.localStorage.getItem(SUGGESTION_HINT_KEY) === "1"; } catch { return false; }
+}
 
 type Props = {
   initial: PartnerListResponse | null;
@@ -38,8 +46,9 @@ type Props = {
   initialView?: View;
 };
 
-/** Seite «Geschäftspartner» (Brief Nr. 51): Rollen-Filter, Art, Herkunft, Archivierte, Suche; Tabelle
- * (Desktop) bzw. Karten (Smartphone). Privatpersonen zeigen statt des Orts «Adresse vorhanden». */
+/** Seite «Geschäftspartner» (Mockup Nr. 51): Rollen-Reiter mit Anzahl, Suche, Art, Herkunft, Archivierte;
+ * Tabelle (Desktop) bzw. Karten (Smartphone), Zustände leer/gefiltert leer/lädt/Fehler. Privatpersonen zeigen
+ * statt des Orts «geschützt» mit Schloss. Hinweis nach dem Update auf eingetippte Empfänger (Nr. 62). */
 export function PartnerListView({ initial, access, payersVisible, initialView = "partners" }: Props) {
   const t = useTranslations("partners");
   const router = useRouter();
@@ -59,7 +68,23 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
   const [archiving, setArchiving] = useState<PartnerListItem | null>(null);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [suggestionCount, setSuggestionCount] = useState(0);
   const first = useRef(true);
+
+  // Hinweis nach dem Update (Nr. 62): nur wer übernehmen darf, und nur bis «Nicht mehr zeigen»
+  useEffect(() => {
+    if (!access.manage || !access.financeRead || readHintDismissed()) return;
+    const controller = new AbortController();
+    browserApiFetch<InvoiceSuggestionList>("/api/partners/invoice-suggestions", { signal: controller.signal })
+      .then((result) => setSuggestionCount(result.can_adopt ? result.items.length : 0))
+      .catch(() => setSuggestionCount(0));
+    return () => controller.abort();
+  }, [access.manage, access.financeRead]);
+
+  function dismissHint() {
+    setSuggestionCount(0);
+    try { window.localStorage.setItem(SUGGESTION_HINT_KEY, "1"); } catch { /* ohne Speicher erscheint er beim nächsten Besuch wieder */ }
+  }
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const params = new URLSearchParams({ limit: String(PAGE_SIZE), status: archived ? "all" : "active" });
@@ -122,29 +147,45 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
 
   const place = (item: PartnerListItem) => item.kind === "organization"
     ? (item.town ?? <span className="muted">–</span>)
-    : item.has_address ? <ProtectedAddress /> : <span className="muted">–</span>;
+    : item.has_address ? <ListProtectedPlace /> : <span className="muted">–</span>;
 
   const items = list?.items ?? [];
   const showOpen = access.financeRead;
+  const counts = list?.role_counts ?? {};
 
-  const roleOptions = [
-    { value: "all" as RoleFilter, label: t("filter.all") },
-    { value: "debtor" as RoleFilter, label: t("filter.debtor") },
-    { value: "creditor" as RoleFilter, label: t("filter.creditor") },
-    { value: "customer" as RoleFilter, label: t("filter.customer") },
-    { value: "supplier" as RoleFilter, label: t("filter.supplier") },
-  ];
+  const roleOptions: { value: RoleFilter; label: string; count?: number }[] = (["all", "debtor", "creditor", "customer", "supplier"] as RoleFilter[])
+    .map((value) => ({ value, label: t(`filter.${value}`), count: counts[value] }));
 
   const empty = !filtered && items.length === 0 && !failed && !loading;
+  const roleLabel = role === "all" ? null : t(`filter.${role}`);
+  const needle = query.trim();
+  let filteredDescription = t("empty.filteredOther");
+  if (roleLabel && needle) filteredDescription = t("empty.filteredRoleQuery", { filter: roleLabel, query: needle });
+  else if (roleLabel) filteredDescription = t("empty.filteredRole", { filter: roleLabel });
+  else if (needle) filteredDescription = t("empty.filteredQuery", { query: needle });
   const filteredEmpty = (
-    <span>{t("empty.filtered")} <button type="button" className="button-ghost" onClick={resetFilters}>{t("filter.reset")}</button></span>
+    <EmptyState
+      title={t("empty.filteredTitle")}
+      description={filteredDescription}
+      actions={<button type="button" className="button-secondary" onClick={resetFilters}>{t("filter.reset")}</button>}
+    />
   );
-  let tableEmpty: React.ReactNode = filteredEmpty;
-  if (failed) tableEmpty = <LoadState failed onRetry={() => void load()} />;
-  else if (loading) tableEmpty = <LoadState failed={false} onRetry={() => void load()} />;
-  const moreHint = list && list.total > items.length
-    ? <p className="muted">{t("moreHint", { shown: items.length, total: list.total })}</p>
-    : null;
+  const loadError = (
+    <StatusBanner
+      tone="error"
+      title={t("loadError.title")}
+      message={t("loadError.message")}
+      actions={<button type="button" className="button-secondary" onClick={() => void load()}>{t("loadError.retry")}</button>}
+      testId="partners-load-error"
+    />
+  );
+  const firstLoad = loading && list === null;
+  const anyProtected = items.some((item) => item.kind === "person" && item.has_address);
+  const countLine = list ? (
+    <p className="muted partners-count">
+      {list.total > items.length ? t("moreHint", { shown: items.length, total: list.total }) : t("countLine", { shown: items.length, total: list.total })}
+    </p>
+  ) : null;
 
   return (
     <div className="grid partners-page">
@@ -156,7 +197,7 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
         {access.manage && view === "partners" ? (
           <div className="partners-header-actions">
             {access.financeRead ? (
-              <button type="button" className="button-secondary button-ghost" onClick={() => setSuggestionsOpen(true)} data-help-id="partners.from_invoices">
+              <button type="button" className="button-secondary" onClick={() => setSuggestionsOpen(true)} data-help-id="partners.from_invoices">
                 {t("actions.fromInvoices")}
               </button>
             ) : null}
@@ -179,36 +220,49 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
         />
       ) : null}
 
+      {view === "partners" && suggestionCount > 0 ? (
+        <StatusBanner
+          tone="info"
+          title={t("updateHint.title", { count: suggestionCount })}
+          message={t("updateHint.message")}
+          testId="partners-update-hint"
+          actions={(
+            <>
+              <button type="button" className="button-secondary" onClick={() => setSuggestionsOpen(true)}>{t("updateHint.view")}</button>
+              <button type="button" className="button-ghost" onClick={dismissHint}>{t("updateHint.dismiss")}</button>
+            </>
+          )}
+        />
+      ) : null}
+
       {view === "payers" ? (
         <PayerOverview canWrite={access.financeManage} />
       ) : (
         <section className="panel">
-          <div className="list-filter-row partners-filter-row">
-            <FilterTabs<RoleFilter> options={roleOptions} value={role} onChange={setRole} variant="chips" ariaLabel={t("filter.rolesLabel")} />
+          <div className="list-filter-row partners-filter-row partners-role-tabs">
+            <FilterTabs<RoleFilter> options={roleOptions} value={role} onChange={setRole} ariaLabel={t("filter.rolesLabel")} />
           </div>
           <div className="partners-filter-row partners-filter-fields">
             <SearchInput value={query} onChange={setQuery} placeholder={t("filter.search")} clearLabel={t("filter.clearSearch")} />
-            <label className="field-stack partners-filter-select">
-              <span className="field-label">{t("filter.kind")}</span>
-              <Select value={kind} onChange={(event) => setKind(event.target.value)}>
-                <option value="">{t("filter.kindAll")}</option>
-                <option value="organization">{t("kind.organization")}</option>
-                <option value="person">{t("kind.person")}</option>
-              </Select>
-            </label>
-            <label className="field-stack partners-filter-select">
-              <span className="field-label">{t("filter.source")}</span>
-              <Select value={source} onChange={(event) => setSource(event.target.value)}>
-                <option value="">{t("filter.sourceAll")}</option>
-                <option value="manual">{t("source.manual")}</option>
-                <option value="hitobito">{t("source.hitobito")}</option>
-                <option value="invoice_history">{t("source.invoice_history")}</option>
-              </Select>
-            </label>
+            <Select className="partners-filter-select" aria-label={t("filter.kind")} value={kind} onChange={(event) => setKind(event.target.value)}>
+              <option value="">{t("filter.kindAll")}</option>
+              <option value="organization">{t("kind.organization")}</option>
+              <option value="person">{t("kind.person")}</option>
+            </Select>
+            <Select className="partners-filter-select" aria-label={t("filter.source")} value={source} onChange={(event) => setSource(event.target.value)}>
+              <option value="">{t("filter.sourceAll")}</option>
+              <option value="manual">{t("source.manual")}</option>
+              <option value="hitobito">{t("source.hitobito")}</option>
+              <option value="invoice_history">{t("source.invoice_history")}</option>
+            </Select>
             <Switch checked={archived} onChange={setArchived} label={t("filter.archived")} />
           </div>
 
-          {empty ? (
+          {failed ? loadError : firstLoad ? (
+            <div className="partners-skeleton" aria-busy="true" aria-label={t("form.loading")}>
+              {Array.from({ length: SKELETON_ROWS }, (_, index) => <Skeleton key={index} variant="block" />)}
+            </div>
+          ) : empty ? (
             <EmptyState
               title={t("empty.title")}
               description={t("empty.description")}
@@ -216,12 +270,12 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
                 <button type="button" className="button-secondary" onClick={() => setFormOpen(true)}>{t("actions.new")}</button>
               ) : undefined}
             />
-          ) : (
+          ) : items.length === 0 ? filteredEmpty : (
             <>
               <div className="partners-table">
                 <DataTable
                   columns={[
-                    { key: "number", label: t("columns.number"), numeric: true },
+                    t("columns.number"),
                     t("columns.name"),
                     t("columns.roles"),
                     t("columns.place"),
@@ -230,26 +284,31 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
                     t("columns.status"),
                     { key: "actions", label: t("columns.actions"), header: <span className="visually-hidden">{t("columns.actions")}</span> },
                   ]}
-                  emptyMessage={tableEmpty}
+                  emptyMessage={filteredEmpty}
                 >
                   {items.map((item) => (
-                    <tr key={item.id} data-testid="partner-row">
-                      <td className="num num-end">{t("numberLabel", { number: String(item.number).padStart(4, "0") })}</td>
+                    <tr key={item.id} data-testid="partner-row" className={item.status === "archived" || item.anonymized ? "partner-row-dim" : undefined}>
+                      <td className="num">{t("numberLabel", { number: String(item.number).padStart(4, "0") })}</td>
                       <td>
                         <span className="partner-name-cell">
-                          <KindIcon kind={item.kind} />
                           <Link href={`/partners/${item.id}`} className="partner-link">{item.anonymized ? t("anonymizedName") : item.display_name}</Link>
-                          {item.is_member ? (
-                            access.participants && item.member_id
-                              ? <Link href={`/participants/${item.member_id}`} className="partner-member-link"><Badge variant="neutral">{t("memberBadge")}</Badge></Link>
-                              : <Badge variant="neutral">{t("memberBadge")}</Badge>
-                          ) : null}
+                          <span className="partner-name-sub">
+                            {t(`kind.${item.kind}`)}
+                            {item.is_member ? (
+                              <>
+                                {" · "}
+                                {access.participants && item.member_id
+                                  ? <Link href={`/participants/${item.member_id}`} className="partner-link">{t("memberBadge")}</Link>
+                                  : t("memberBadge")}
+                              </>
+                            ) : null}
+                          </span>
                         </span>
                       </td>
                       <td><RoleBadges roles={item.roles} /></td>
                       <td>{place(item)}</td>
-                      <td><SourceBadge source={item.source} /></td>
-                      {showOpen ? <td className="num num-end">{item.open_invoices ?? 0}</td> : null}
+                      <td><SourceCell source={item.source} /></td>
+                      {showOpen ? <td className="num num-end">{item.open_invoices ? item.open_invoices : <span className="muted">–</span>}</td> : null}
                       <td><PartnerStatus item={item} /></td>
                       <td className="table-actions"><ActionMenu items={menu(item)} ariaLabel={t("actions.menuFor", { name: item.display_name })} /></td>
                     </tr>
@@ -258,15 +317,13 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
               </div>
 
               <ul className="partners-cards" aria-label={t("title")}>
-                {failed ? <li><LoadState failed onRetry={() => void load()} /></li> : null}
-                {!failed && items.length === 0 ? (
-                  <li className="muted">{t("empty.filtered")} <button type="button" className="button-ghost" onClick={resetFilters}>{t("filter.reset")}</button></li>
-                ) : null}
                 {items.map((item) => (
-                  <li key={item.id} className="card partner-card">
+                  <li key={item.id} className={item.status === "archived" || item.anonymized ? "card partner-card partner-row-dim" : "card partner-card"}>
                     <div className="partner-card-head">
-                      <KindIcon kind={item.kind} />
-                      <Link href={`/partners/${item.id}`} className="partner-link partner-card-name">{item.anonymized ? t("anonymizedName") : item.display_name}</Link>
+                      <span className="partner-name-cell">
+                        <Link href={`/partners/${item.id}`} className="partner-link partner-card-name">{item.anonymized ? t("anonymizedName") : item.display_name}</Link>
+                        <span className="partner-name-sub">{t("numberLabel", { number: String(item.number).padStart(4, "0") })} · {t(`kind.${item.kind}`)}</span>
+                      </span>
                       <ActionMenu items={menu(item)} ariaLabel={t("actions.menuFor", { name: item.display_name })} />
                     </div>
                     <RoleBadges roles={item.roles} />
@@ -278,7 +335,8 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
                   </li>
                 ))}
               </ul>
-              {moreHint}
+              {anyProtected ? <p className="field-help">{t("privateNote")}</p> : null}
+              {countLine}
             </>
           )}
         </section>
@@ -323,6 +381,6 @@ export function PartnerListView({ initial, access, payersVisible, initialView = 
 function PartnerStatus({ item }: { item: Pick<PartnerListItem, "status" | "anonymized"> }) {
   const t = useTranslations("partners");
   if (item.anonymized) return <Badge variant="neutral">{t("status.anonymized")}</Badge>;
-  if (item.status === "archived") return <Badge variant="warning">{t("status.archived")}</Badge>;
+  if (item.status === "archived") return <Badge variant="neutral">{t("status.archived")}</Badge>;
   return <Badge variant="success" dot>{t("status.active")}</Badge>;
 }

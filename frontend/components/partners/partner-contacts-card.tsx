@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { ProtectedExportModal } from "@/components/ui/protected-export-modal";
@@ -29,8 +31,32 @@ function draftOf(contact: PartnerContact | null): Draft {
   };
 }
 
-function contactName(contact: PartnerContact): string {
+export function contactName(contact: PartnerContact): string {
   return [contact.first_name, contact.last_name].filter(Boolean).join(" ");
+}
+
+function initials(contact: PartnerContact): string {
+  return [contact.first_name, contact.last_name].map((part) => (part ?? "").trim().charAt(0)).join("").toUpperCase();
+}
+
+function telHref(phone: string): string {
+  return `tel:${phone.replace(/\s/g, "")}`;
+}
+
+function PhoneIcon() {
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 006 6l1.5-2 4 1.5v3a2 2 0 01-2 2A16 16 0 014.5 5.5a2 2 0 012-2z" />
+    </svg>
+  );
+}
+
+function MailIcon() {
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="M4 7l8 6 8-6" />
+    </svg>
+  );
 }
 
 function ContactIcon() {
@@ -41,25 +67,58 @@ function ContactIcon() {
   );
 }
 
-/** Karte «Ansprechpersonen» der Kundenakte (Brief Nr. 71): Liste mit Funktion, E-Mail, Telefon, Badge
- * «Hauptkontakt», Dialog M zum Anlegen/Bearbeiten, Archivieren, Anonymisieren und Datenauskunft. Nur bei Firmen. */
-export function PartnerContactsCard({ partnerId, canWrite, canExport }: { partnerId: string; canWrite: boolean; canExport: boolean }) {
+/** Direkte Aktionen «Anrufen» und «E-Mail schreiben» als Icon-Links (Mockup Nr. 71, Smartphone). */
+export function ContactQuickActions({ contact }: { contact: PartnerContact }) {
+  const t = useTranslations("partners");
+  const name = contactName(contact);
+  return (
+    <span className="partner-contact-quick">
+      {contact.phone ? (
+        <a href={telHref(contact.phone)} className="button-icon" aria-label={t("contacts.call", { name })}><PhoneIcon /></a>
+      ) : null}
+      {contact.email ? (
+        <a href={`mailto:${contact.email}`} className="button-icon" aria-label={t("contacts.writeMail", { name })}><MailIcon /></a>
+      ) : null}
+    </span>
+  );
+}
+
+/** Karte «Hauptkontakt» der Übersicht (Mockup Nr. 71): Name, Funktion, Anrufen und E-Mail. */
+export function PartnerPrimaryContactCard({ contact }: { contact: PartnerContact }) {
+  const t = useTranslations("partners");
+  return (
+    <PartnerCard id="partner-primary-contact" icon={<ContactIcon />} title={t("contacts.primary")} testId="partner-primary-contact">
+      <div className="partner-row">
+        <span className="partner-contact-main">
+          <strong>{contactName(contact)}</strong>
+          {contact.function ? <span className="muted">{contact.function}</span> : null}
+        </span>
+        <ContactQuickActions contact={contact} />
+      </div>
+    </PartnerCard>
+  );
+}
+
+/** Reiter «Ansprechpersonen» der Kundenakte (Mockup Nr. 71): Tabelle mit Name (Badge «Hauptkontakt»),
+ * Funktion, E-Mail, Telefon und Menü (Bearbeiten, Auskunft exportieren, Archivieren, Anonymisieren);
+ * Smartphone als Karten mit Anrufen/E-Mail. Nur bei Firmen. Die Liste lädt die Detailseite (Zähler im Reiter). */
+export function PartnerContactsPanel({ partnerId, partnerName, items, failed, onReload, canWrite, canExport }: {
+  partnerId: string;
+  partnerName: string;
+  items: PartnerContact[] | null;
+  failed: boolean;
+  onReload: () => void;
+  canWrite: boolean;
+  canExport: boolean;
+}) {
   const t = useTranslations("partners");
   const errorText = usePartnerError();
   const showToast = useToast();
   const confirm = useConfirm();
-  const [items, setItems] = useState<PartnerContact[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<PartnerContact | null | "new">(null);
   const [exporting, setExporting] = useState<PartnerContact | null>(null);
   const path = `/api/partners/${encodeURIComponent(partnerId)}/contacts`;
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try { setItems(await browserApiFetch<PartnerContact[]>(path)); } catch { setFailed(true); }
-  }, [path]);
-  useEffect(() => { void load(); }, [load]);
 
   async function act(contact: PartnerContact, action: "archive" | "restore" | "anonymize") {
     if (action === "anonymize" && !(await confirm({ message: t("contacts.anonymizeQuestion", { name: contactName(contact) }), tone: "danger", confirmLabel: t("contacts.anonymize") }))) return;
@@ -67,63 +126,105 @@ export function PartnerContactsCard({ partnerId, canWrite, canExport }: { partne
       if (action === "anonymize") await browserApiFetch(`${path}/${contact.id}/anonymize`, { method: "POST", stepUpDescription: t("anonymize.stepUp") });
       else await browserApiFetch(`${path}/${contact.id}/archive`, { method: "POST", body: JSON.stringify({ archived: action === "archive" }) });
       showToast(t(`contacts.done.${action}`), "success");
-      void load();
+      onReload();
     } catch (err) {
       showToast(errorText(err), "error");
     }
   }
 
+  const active = (items ?? []).filter((c) => !c.archived_at && !c.anonymized_at);
   const visible = (items ?? []).filter((c) => showArchived || (!c.archived_at && !c.anonymized_at));
-  const hiddenCount = (items ?? []).length - (items ?? []).filter((c) => !c.archived_at && !c.anonymized_at).length;
+  const hiddenCount = (items ?? []).length - active.length;
+
+  function menu(contact: PartnerContact) {
+    return [
+      ...(canWrite ? [{ label: t("actions.edit"), onClick: () => setEditing(contact) }] : []),
+      ...(canExport ? [{ label: t("actions.export"), onClick: () => setExporting(contact) }] : []),
+      ...(canWrite ? [
+        contact.archived_at
+          ? { label: t("actions.restore"), onClick: () => void act(contact, "restore") }
+          : { label: t("actions.archive"), onClick: () => void act(contact, "archive") },
+        { label: t("contacts.anonymize"), onClick: () => void act(contact, "anonymize"), danger: true, separatorBefore: true },
+      ] : []),
+    ];
+  }
+
+  const nameCell = (contact: PartnerContact) => contact.anonymized_at ? (
+    <span className="partner-contact-name">
+      <span className="partner-contact-main">
+        <strong>{t("contacts.anonymizedName")}</strong>
+        <span className="muted">{t("contacts.anonymizedOn", { date: formatDate(contact.anonymized_at) })}</span>
+      </span>
+    </span>
+  ) : (
+    <span className="partner-contact-name">
+      <span className="partner-avatar" aria-hidden="true">{initials(contact)}</span>
+      <span className="partner-row-main">
+        <strong>{contactName(contact)}</strong>
+        {contact.is_primary ? <Badge variant="info">{t("contacts.primary")}</Badge> : null}
+        {contact.archived_at ? <Badge variant="neutral">{t("status.archived")}</Badge> : null}
+      </span>
+    </span>
+  );
+  const dash = <span className="muted">–</span>;
 
   return (
-    <PartnerCard
-      id="partner-contacts"
-      icon={<ContactIcon />}
-      title={t("contacts.title")}
-      testId="partner-contacts"
-      actions={canWrite ? <button type="button" className="button-secondary button-ghost" onClick={() => setEditing("new")} data-help-id="partners.contact_new">{t("contacts.add")}</button> : null}
-    >
-      {items === null || failed ? <LoadState failed={failed} onRetry={() => void load()} /> : visible.length === 0 ? (
-        <p className="muted">{t("contacts.empty")}</p>
+    <section className="partner-tab-panel" data-testid="partner-contacts" aria-labelledby="partner-contacts-title">
+      <div className="partner-tab-head">
+        <h2 id="partner-contacts-title" className="partner-tab-title">{t("contacts.title")}</h2>
+        {canWrite ? (
+          <button type="button" className="button-secondary" onClick={() => setEditing("new")} data-help-id="partners.contact_new">{t("contacts.add")}</button>
+        ) : null}
+      </div>
+      {items === null || failed ? <LoadState failed={failed} onRetry={onReload} /> : (items ?? []).length === 0 ? (
+        <EmptyState
+          title={t("contacts.emptyTitle")}
+          description={t("contacts.emptyDescription", { name: partnerName })}
+          actions={canWrite ? <button type="button" className="button-secondary" onClick={() => setEditing("new")}>{t("contacts.add")}</button> : undefined}
+        />
       ) : (
-        <ul className="partner-rows">
-          {visible.map((contact) => (
-            <li key={contact.id} className="partner-row partner-contact-row" data-testid="partner-contact">
-              <span className="partner-contact-main">
-                <span className="partner-row-main">
-                  <strong>{contact.anonymized_at ? t("contacts.anonymized", { date: formatDate(contact.anonymized_at) }) : contactName(contact)}</strong>
-                  {contact.is_primary ? <Badge variant="info">{t("contacts.primary")}</Badge> : null}
-                  {contact.archived_at && !contact.anonymized_at ? <Badge variant="neutral">{t("status.archived")}</Badge> : null}
-                </span>
+        <>
+          <div className="partners-table">
+            <DataTable
+              columns={[t("columns.name"), t("contacts.function"), t("fields.email"), t("contacts.phone"),
+                { key: "actions", label: t("columns.actions"), header: <span className="visually-hidden">{t("columns.actions")}</span> }]}
+              emptyMessage={t("contacts.allArchived")}
+            >
+              {visible.map((contact) => (
+                <tr key={contact.id} data-testid="partner-contact" className={contact.archived_at || contact.anonymized_at ? "partner-row-dim" : undefined}>
+                  <td>{nameCell(contact)}</td>
+                  <td>{contact.function ?? dash}</td>
+                  <td>{contact.email ? <a href={`mailto:${contact.email}`} className="partner-link">{contact.email}</a> : dash}</td>
+                  <td>{contact.phone ? <a href={telHref(contact.phone)} className="partner-link num">{contact.phone}</a> : dash}</td>
+                  <td className="table-actions">
+                    {(canWrite || canExport) && !contact.anonymized_at ? (
+                      <ActionMenu ariaLabel={t("actions.menuFor", { name: contactName(contact) })} items={menu(contact)} />
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          </div>
+          <ul className="partners-cards" aria-label={t("contacts.title")}>
+            {visible.map((contact) => (
+              <li key={contact.id} className={contact.archived_at || contact.anonymized_at ? "card partner-card partner-row-dim" : "card partner-card"} data-testid="partner-contact-card">
+                <div className="partner-card-head">
+                  {nameCell(contact)}
+                  {(canWrite || canExport) && !contact.anonymized_at ? (
+                    <ActionMenu ariaLabel={t("actions.menuFor", { name: contactName(contact) })} items={menu(contact)} />
+                  ) : null}
+                </div>
                 {contact.function ? <span className="muted">{contact.function}</span> : null}
-                <span className="partner-row-main">
-                  {contact.email ? <a href={`mailto:${contact.email}`} className="partner-link">{contact.email}</a> : null}
-                  {contact.phone ? <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="partner-link">{contact.phone}</a> : null}
-                </span>
-              </span>
-              {(canWrite || canExport) && !contact.anonymized_at ? (
-                <ActionMenu
-                  ariaLabel={t("actions.menuFor", { name: contactName(contact) })}
-                  items={[
-                    ...(canWrite ? [
-                      { label: t("actions.edit"), onClick: () => setEditing(contact) },
-                      contact.archived_at
-                        ? { label: t("actions.restore"), onClick: () => void act(contact, "restore") }
-                        : { label: t("actions.archive"), onClick: () => void act(contact, "archive") },
-                    ] : []),
-                    ...(canExport ? [{ label: t("actions.export"), onClick: () => setExporting(contact) }] : []),
-                    ...(canWrite ? [{ label: t("contacts.anonymize"), onClick: () => void act(contact, "anonymize"), danger: true, separatorBefore: true }] : []),
-                  ]}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                {!contact.anonymized_at ? <ContactQuickActions contact={contact} /> : null}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {hiddenCount > 0 ? (
         <Switch checked={showArchived} onChange={setShowArchived} label={t("contacts.showArchived", { count: hiddenCount })} />
       ) : null}
+      <p className="field-help">{t("contacts.thirdPartyNote")}</p>
       {exporting ? (
         <ProtectedExportModal
           open
@@ -139,10 +240,10 @@ export function PartnerContactsCard({ partnerId, canWrite, canExport }: { partne
           path={path}
           contact={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); void load(); }}
+          onSaved={() => { setEditing(null); onReload(); }}
         />
       ) : null}
-    </PartnerCard>
+    </section>
   );
 }
 
@@ -184,8 +285,8 @@ function ContactDialog({ path, contact, onClose, onSaved }: { path: string; cont
     <Modal
       open
       size="m"
-      title={contact ? t("contacts.editTitle", { name: contactName(contact) }) : t("contacts.newTitle")}
-      description={t("contacts.lead")}
+      title={t("contacts.dialogTitle")}
+      description={contact ? contactName(contact) : t("contacts.lead")}
       onClose={onClose}
       footer={
         <div className="modal-actions">
@@ -209,8 +310,9 @@ function ContactDialog({ path, contact, onClose, onSaved }: { path: string; cont
         </div>
         <Switch checked={draft.is_primary} onChange={(on) => setDraft((d) => ({ ...d, is_primary: on }))} label={t("contacts.primary")} help={t("contacts.primaryHelp")} />
         <label className="field-stack">
-          <span className="field-label">{t("fields.note")}</span>
+          <span className="field-label">{t("contacts.noteLabel")}</span>
           <textarea value={draft.note} maxLength={2000} onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))} />
+          <span className="field-help">{t("contacts.noteHelp")}</span>
         </label>
       </form>
     </Modal>

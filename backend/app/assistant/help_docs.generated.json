@@ -3715,7 +3715,7 @@
    "anchor": "liste",
    "page_title": "Geschäftspartner",
    "heading": "Liste",
-   "text": "Oben filtern Alle, Debitoren, Kreditoren, Kunden und Lieferanten nach Rolle. Dazu\nlassen sich Art (Firma oder Person) und Herkunft wählen, mit Archivierte zeigen auch\narchivierte Partner einblenden und über die Suche Name oder Nummer finden. Die Tabelle zeigt Nummer\n(z. B. «P-0042»), Name, Rollen, Ort, Herkunft und Status; mit Finanzrecht auch die Anzahl Offene\nRechnungen. Ist ein Partner selbst Mitglied, trägt er den Zusatz Mitglied mit Link zur Person.\nAm Smartphone erscheint die Liste als Karten.",
+   "text": "Oben filtern die Reiter Alle, Debitoren, Kreditoren, Kunden und Lieferanten nach Rolle;\njeder Reiter zeigt die Anzahl. Dazu lassen sich Art (Firma oder Person) und Herkunft wählen, mit\nArchivierte zeigen auch archivierte Partner einblenden und über die Suche Name, Nummer oder den Ort\neiner Firma finden. Die Tabelle zeigt Nummer (z. B. «P-0042»), Name mit Art darunter, Rollen, Ort,\nHerkunft und Status; mit Finanzrecht auch die Anzahl Offene Rechnungen. Bei Privatpersonen steht\nstatt des Orts geschützt mit Schloss. Ist ein Partner selbst Mitglied, trägt er den Zusatz\nMitglied mit Link zur Person. Archivierte Partner erscheinen gedämpft mit dem Badge Archiviert.\nPasst nichts zur Auswahl, setzt Filter zurücksetzen alle Filter zurück. Am Smartphone erscheint die\nListe als Karten, Neuer Geschäftspartner steht fest unten.\nGibt es Empfänger, die bisher von Hand in Rechnungen eingetippt wurden, weist ein Hinweis darauf hin;\nAnsehen öffnet Aus bisherigen Rechnungen übernehmen, Nicht mehr zeigen blendet\nihn auf diesem Gerät aus.",
    "part": 0
   },
   {
@@ -3724,7 +3724,7 @@
    "anchor": "anlegen",
    "page_title": "Geschäftspartner",
    "heading": "Geschäftspartner anlegen und bearbeiten",
-   "text": "1. Neuer Geschäftspartner wählen.\n2. Oben Firma, Person oder Ist bereits Mitglied wählen. Bei einem Mitglied kommen Name und\n Adresse aus der Person und werden dort gepflegt.\n3. Name bzw. Vorname und Nachname, Adresse (Zusatz, Strasse, Nr., PLZ, Ort, Land – Standard «CH»),\n E-Mail und Sprache erfassen.\n4. Unter Rollen ankreuzen, was der Partner ist: Debitor (erhält Rechnungen, z. B. als Zahler für\n Mitglieder), Kreditor und Lieferant (stellen der Organisation Rechnungen; dann erscheint das\n Feld IBAN), Kunde (am Projekt wählbar).\n5. Anlegen wählen.\nGibt es schon einen Partner mit gleichem Namen (und gleicher PLZ), erscheint Ähnlicher Partner\nvorhanden mit Öffnen. Erst nach Trotzdem anlegen lässt sich der neue Partner speichern. Die\nE-Mail allein zählt nie als Dublette.\nAusgestellte Rechnungen behalten die Adresse vom Ausstelltag; eine spätere Änderung am Partner ändert\nsie nicht.",
+   "text": "1. Neuer Geschäftspartner wählen.\n2. Oben Firma, Person oder Ist bereits Mitglied wählen. Bei einem Mitglied kommen Name und\n Adresse aus der Person und werden dort gepflegt.\n3. Name bzw. Vorname und Nachname, Adresse (Zusatz, Strasse, Nr., PLZ, Ort, Land – Standard «CH»),\n E-Mail und Sprache erfassen.\n4. Unter Rollen ankreuzen, was der Partner ist: Debitor (erhält Rechnungen, z. B. als Zahler für\n Mitglieder), Kreditor und Lieferant (stellen der Organisation Rechnungen; dann erscheint das\n Feld IBAN), Kunde (am Projekt wählbar).\n5. Speichern wählen.\nGibt es schon einen Partner mit gleichem Namen (und gleicher PLZ), erscheint Ähnlicher Partner\nvorhanden mit Öffnen und Trotzdem anlegen. Der Hinweis sperrt nicht. Die E-Mail allein zählt\nnie als Dublette. Ohne das Recht Kontaktdaten ansehen sind die Adressfelder einer Person gesperrt\n(Adressfelder gesperrt).\nAusgestellte Rechnungen behalten die Adresse vom Ausstelltag; eine spätere Änderung am Partner ändert\nsie nicht.",
    "part": 0
   },
   {
@@ -3733,11 +3733,20 @@
    "anchor": "detail",
    "page_title": "Geschäftspartner",
    "heading": "Detailseite",
-   "text": "Ein Klick auf den Namen öffnet die Detailseite mit den Karten:\n- Adresse und Kontakt – bei Privatpersonen geschützt (siehe Wer was darf). Fehlt nur der\n zweite Faktor, bestätigt Mit zweitem Faktor bestätigen die Anmeldung.\n- Rollen – Schalter je Rolle mit einer Zeile, was sie bewirkt.\n- Zahlt für (nur Rolle Debitor, mit Finanzrecht) – für welche Mitglieder der Partner die\n Beitragsrechnungen erhält (siehe Zahler).\n- Rechnungen – offene und bezahlte Rechnungen an den Partner über alle Bücher; ein Klick öffnet die\n Rechnung in der Kasse.\n- Guthaben – offene Guthaben aus Überzahlungen; verrechnen oder zurückzahlen in der Kasse unter\n Rechnungen › Guthaben.\n- Mahnsperre – siehe Mahnsperre.\n- Lieferantenrechnungen und Projekte des Partners, soweit die Funktionen gebucht sind.\nÜber Weitere Aktionen lassen sich Partner archivieren und wiederherstellen, eine\nAuskunft exportieren (passwortgeschütztes ZIP) und Personendaten anonymisieren. Ein Partner ohne\nRechnungen, Projekte und Zuordnungen lässt sich auch löschen.",
+   "text": "Ein Klick auf den Namen öffnet die Detailseite. Unter dem Kopf mit Nummer, Rollen und Status stehen die\nReiter Übersicht, Ansprechpersonen (nur Firmen), Projekte, Rechnungen und Verlauf,\nje nach Recht und gebuchten Funktionen. Die Übersicht zeigt oben die Kennzahlen Aktive Projekte und\nOffen, darunter die Karten:\n- Adresse und Kontakt – bei Privatpersonen geschützt (siehe Wer was darf). Fehlt nur der\n zweite Faktor, bestätigt Mit zweitem Faktor bestätigen die Anmeldung.\n- Rollen – Schalter je Rolle mit einer Zeile, was sie bewirkt.\n- Zahlt für (nur Rolle Debitor, mit Finanzrecht) – für welche Mitglieder der Partner die\n Beitragsrechnungen erhält (siehe Zahler).\n- Rechnungen – die neusten Rechnungen an den Partner über alle Bücher mit Fälligkeit und Status\n (überfällige hervorgehoben); Alle … anzeigen wechselt in den Reiter Rechnungen. Ein Klick\n öffnet die Rechnung in der Kasse.\n- Guthaben – offene Guthaben aus Überzahlungen; verrechnen oder zurückzahlen in der Kasse unter\n Rechnungen › Guthaben.\n- Mahnsperre – siehe Mahnsperre.\n- Lieferantenrechnungen und Projekte des Partners, soweit die Funktionen gebucht sind.\n- Hauptkontakt (Firmen) mit direktem Anrufen und E-Mail, und Zuletzt",
    "part": 0
   },
   {
-   "id": "geschaeftspartner#archivieren#5",
+   "id": "geschaeftspartner#detail#5",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "detail",
+   "page_title": "Geschäftspartner",
+   "heading": "Detailseite",
+   "text": " mit den neusten Einträgen\n aus dem Verlauf.\nArchivierte Partner zeigen Wiederherstellen im Kopf.\nÜber Weitere Aktionen lassen sich Partner archivieren und wiederherstellen, eine\nAuskunft exportieren (passwortgeschütztes ZIP) und Personendaten anonymisieren. Ein Partner ohne\nRechnungen, Projekte und Zuordnungen lässt sich auch löschen.",
+   "part": 1
+  },
+  {
+   "id": "geschaeftspartner#archivieren#6",
    "page": "benutzer/geschaeftspartner/",
    "anchor": "archivieren",
    "page_title": "Geschäftspartner",
@@ -3746,7 +3755,7 @@
    "part": 0
   },
   {
-   "id": "geschaeftspartner#zahler#6",
+   "id": "geschaeftspartner#zahler#7",
    "page": "benutzer/geschaeftspartner/",
    "anchor": "zahler",
    "page_title": "Geschäftspartner",
@@ -3755,7 +3764,7 @@
    "part": 0
   },
   {
-   "id": "geschaeftspartner#mahnsperre#7",
+   "id": "geschaeftspartner#mahnsperre#8",
    "page": "benutzer/geschaeftspartner/",
    "anchor": "mahnsperre",
    "page_title": "Geschäftspartner",
@@ -3764,25 +3773,34 @@
    "part": 0
   },
   {
-   "id": "geschaeftspartner#kundenakte#8",
+   "id": "geschaeftspartner#kundenakte#9",
    "page": "benutzer/geschaeftspartner/",
    "anchor": "kundenakte",
    "page_title": "Geschäftspartner",
    "heading": "Kundenakte: Ansprechpersonen und Verlauf",
-   "text": "Bei Firmen zeigt die Detailseite zusätzlich die Karte Ansprechpersonen. Ansprechperson hinzufügen\nerfasst Vorname, Nachname, Funktion, E-Mail, Telefon und eine Notiz; mit Hauptkontakt wird eine\nPerson hervorgehoben (höchstens eine je Firma). Ansprechpersonen sind Dritte ohne Konto. Über das\nDreipunkt-Menü lassen sie sich bearbeiten, archivieren und – bei einem Löschbegehren – anonymisieren.\nFragt eine Ansprechperson, was über sie gespeichert ist, erstellt Auskunft exportieren im selben Menü ein\npasswortgeschütztes ZIP nur mit ihren Angaben und dem Namen der Firma (gleiche Rechte wie die Auskunft über einen Partner).\nDie Auskunft über die Firma enthält zusätzlich alle Ansprechpersonen und Notizen.\nDie Karte Verlauf zeigt Notizen und, mit Finanzrecht, ausgestellte Rechnungen in zeitlicher Reihenfolge.\nNotiz hinzufügen hält fest, was besprochen wurde; eigene Notizen lassen sich wieder löschen. Notizen\nsind nur intern sichtbar und gehen nie an den KI-Assistenten. Ansprechpersonen und Notizen reisen im vollständigen\nOrganisations-Export und beim Klonen mit; wird ein Partner anonymisiert, werden seine Ansprechpersonen anonymisiert\nund seine Notizen gelöscht.",
+   "text": "Bei Firmen zeigt die Detailseite zusätzlich den Reiter Ansprechpersonen. Ansprechperson hinzufügen\nerfasst Vorname, Nachname, Funktion, E-Mail, Telefon und eine Notiz; mit Hauptkontakt wird eine\nPerson hervorgehoben (höchstens eine je Firma). Ansprechpersonen sind Dritte ohne Konto. Über das\nDreipunkt-Menü lassen sie sich bearbeiten, archivieren und – bei einem Löschbegehren – anonymisieren.\nAm Smartphone stehen Anrufen und E-Mail direkt an jeder Ansprechperson.\nFragt eine Ansprechperson, was über sie gespeichert ist, erstellt Auskunft exportieren im selben Menü ein\npasswortgeschütztes ZIP nur mit ihren Angaben samt ihrer Notiz und dem Namen der Firma (gleiche Rechte wie\ndie Auskunft über einen Partner). Die Auskunft über die Firma enthält alle Ansprechpersonen mit Name,\nFunktion und Kontaktdaten, aber ohne deren persönliche Notiz, dazu die Notizen aus dem Verlauf.\nArchivierte Ansprechpersonen werden zwei Jahre nach der Archivierung automatisch anonymisiert; die Firma\nbleibt bestehen.\nDer Reiter Verlauf zeigt Notizen und, mit Finanzrecht, ausgestellte Rechnungen in zeitlicher Reihenfolge;\ndie Ansicht lässt sich auf Notizen oder Ereignisse einschränken. Notiz hinzufügen hält fest, w",
    "part": 0
   },
   {
-   "id": "geschaeftspartner#aus-rechnungen#9",
+   "id": "geschaeftspartner#kundenakte#10",
+   "page": "benutzer/geschaeftspartner/",
+   "anchor": "kundenakte",
+   "page_title": "Geschäftspartner",
+   "heading": "Kundenakte: Ansprechpersonen und Verlauf",
+   "text": "as\nbesprochen wurde; eigene Notizen lassen sich wieder löschen. Notizen sind nur intern sichtbar und gehen nie\nan den KI-Assistenten. Ansprechpersonen und Notizen reisen im vollständigen\nOrganisations-Export und beim Klonen mit; wird ein Partner anonymisiert, werden seine Ansprechpersonen anonymisiert\nund seine Notizen gelöscht.",
+   "part": 1
+  },
+  {
+   "id": "geschaeftspartner#aus-rechnungen#11",
    "page": "benutzer/geschaeftspartner/",
    "anchor": "aus-rechnungen",
    "page_title": "Geschäftspartner",
    "heading": "Aus bisherigen Rechnungen übernehmen",
-   "text": "Wurden Empfänger bisher von Hand in Rechnungen eingetippt, schlägt Aus bisherigen Rechnungen übernehmen\nsie als Geschäftspartner vor – gruppiert nach Name und PLZ, mit Anzahl Rechnungen und letztem Datum.\nÄhnliche Schreibweisen sind zusammengefasst. Gewählt ist nur, was keinem bestehenden Partner ähnelt;\nFirma oder Person lässt sich je Zeile wählen. Nicht mehr vorschlagen blendet einen Eintrag\ndauerhaft aus. Alte Rechnungen bleiben unverändert und werden nicht verknüpft. Adressen sieht und\nübernimmt nur, wer das Recht Kontaktdaten ansehen und den zweiten Faktor hat.",
+   "text": "Wurden Empfänger bisher von Hand in Rechnungen eingetippt, schlägt Aus bisherigen Rechnungen übernehmen\nsie als Geschäftspartner vor – gruppiert nach Name und PLZ, mit Anzahl Rechnungen und letztem Datum.\nÄhnliche Schreibweisen sind zusammengefasst. Gewählt ist nur, was keinem bestehenden Partner ähnelt;\nFirma oder Person lässt sich je Zeile wählen. Nicht mehr vorschlagen im Zeilenmenü blendet einen\nEintrag dauerhaft aus. Später schliesst den Dialog ohne Änderung. Alte Rechnungen bleiben unverändert und werden nicht verknüpft. Adressen sieht und\nübernimmt nur, wer das Recht Kontaktdaten ansehen und den zweiten Faktor hat.",
    "part": 0
   },
   {
-   "id": "geschaeftspartner#import#10",
+   "id": "geschaeftspartner#import#12",
    "page": "benutzer/geschaeftspartner/",
    "anchor": "import",
    "page_title": "Geschäftspartner",

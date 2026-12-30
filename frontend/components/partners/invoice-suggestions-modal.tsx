@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ActionMenu } from "@/components/ui/action-menu";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -85,23 +87,23 @@ export function InvoiceSuggestionsModal({ onClose, onAdopted }: { onClose: () =>
       title={t("suggestions.title")}
       description={t("suggestions.lead")}
       onClose={onClose}
-      footerStart={<span className="muted">{t("suggestions.selected", { count: chosen.size })}</span>}
+      footerStart={items.length ? <span className="muted">{t("suggestions.selectedOf", { count: chosen.size, total: items.length })}</span> : undefined}
       footer={
         <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose}>{t("suggestions.later")}</button>
-          {canAdopt ? (
+          <button type="button" className="button-ghost" onClick={onClose}>{items.length || list === null ? t("suggestions.later") : t("suggestions.close")}</button>
+          {canAdopt && items.length ? (
             <button type="button" className="button-primary" disabled={busy || chosen.size === 0} onClick={() => void adopt()} data-testid="suggestions-adopt">
-              {t("suggestions.adopt", { count: chosen.size })}
+              {busy ? t("suggestions.adopting") : t("suggestions.adopt", { count: chosen.size })}
             </button>
           ) : null}
         </div>
       }
     >
       <div className="partner-form">
-        <StatusBanner tone="info" message={t("suggestions.unchanged")} />
-        {list && !canAdopt ? <StatusBanner tone="info" message={t("suggestions.needsRight")} /> : null}
+        {items.length || list === null ? <StatusBanner tone="info" title={t("suggestions.unchangedTitle")} message={t("suggestions.unchanged")} /> : null}
+        {list && !canAdopt && items.length ? <StatusBanner tone="info" message={t("suggestions.needsRight")} /> : null}
         {list === null || failed ? <LoadState failed={failed} onRetry={() => void load()} /> : items.length === 0 ? (
-          <p className="muted">{t("suggestions.empty")}</p>
+          <EmptyState title={t("suggestions.emptyTitle")} description={t("suggestions.emptyDescription")} />
         ) : (
           <ul className="partner-rows">
             {items.map((item) => (
@@ -117,16 +119,16 @@ export function InvoiceSuggestionsModal({ onClose, onAdopted }: { onClose: () =>
                     <span className="field-help">
                       {t("suggestions.count", { count: item.count, date: item.last_issue_date ? formatDate(item.last_issue_date) : "–" })}
                     </span>
-                    {item.variants.length ? (
-                      <details>
-                        <summary>{t("suggestions.variants", { count: item.variants.length })}</summary>
-                        <ul>{item.variants.map((v) => <li key={v}>{v}</li>)}</ul>
-                      </details>
+                    {item.variants.length > 1 ? (
+                      <span className="field-help">
+                        <strong>{t("suggestions.variants", { count: item.variants.length })}</strong>{" "}
+                        {item.variants.join(" · ")}
+                      </span>
                     ) : null}
                     {item.similar_id ? (
-                      <span className="field-help">
-                        {t("suggestions.similar")}{" "}
-                        <Link href={`/partners/${item.similar_id}`} className="partner-link">{item.similar_name}</Link>
+                      <span className="field-help partner-import-similar">
+                        {t("suggestions.similar", { name: item.similar_name ?? "" })}{" "}
+                        <Link href={`/partners/${item.similar_id}`} className="partner-link">{t("form.similarOpen")}</Link>
                       </span>
                     ) : null}
                   </span>
@@ -138,7 +140,10 @@ export function InvoiceSuggestionsModal({ onClose, onAdopted }: { onClose: () =>
                     onChange={(kind) => setKinds((k) => ({ ...k, [item.key]: kind }))}
                     aria-label={t("form.kindLabel")}
                   />
-                  <button type="button" className="button-ghost" onClick={() => void dismiss(item)}>{t("suggestions.dismiss")}</button>
+                  <ActionMenu
+                    ariaLabel={t("actions.menuFor", { name: item.name })}
+                    items={[{ label: t("suggestions.dismiss"), onClick: () => void dismiss(item) }]}
+                  />
                 </span>
               </li>
             ))}
