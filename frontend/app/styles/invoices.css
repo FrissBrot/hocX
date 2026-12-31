@@ -993,6 +993,8 @@
   .reminders-mobile-bar .button-primary {
     flex: 1;
   }
+}
+
 /* Verrechnen (1.19, Mockup «Verrechnen»): Schrittanzeige, eine Karte je Tätigkeit, gedämpfte nicht wählbare Zeilen,
    Total links im Fuss; auf dem Smartphone Vollbild, Total über den Knöpfen. */
 .billing-wizard-steps { margin: 0 0 var(--space-4); padding: 0; list-style: none; }
