@@ -4507,7 +4507,7 @@
    "anchor": "ampel",
    "page_title": "Projekte und Anlässe",
    "heading": "Übersicht und Ampel",
-   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen, Nächster Termin und (mit Zeiterfassung)\nStunden sowie Nächste Schritte, Nächste Termine und Team.",
+   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen (mit der Zahl überfälliger), Nächster Termin,\n(mit Zeiterfassung) Stunden mit dem verbrauchten Anteil und (mit Leserecht der Verrechnung)\nVerrechnet mit dem noch offenen Betrag – dieselben Zahlen wie in der Prüfliste «Abschliessen» und in\nder Nachkalkulation. Darunter Meilensteine (mit Alle Pendenzen), Nächste Schritte,\nNächste Termine und Team.",
    "part": 0
   },
   {
@@ -4516,7 +4516,7 @@
    "anchor": "reiter",
    "page_title": "Projekte und Anlässe",
    "heading": "Reiter mit Einträgen",
-   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts. Mit Bestehende zuordnen wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
+   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts; oben stehen Anzahl und Suche. Mit Bestehende zuordnen (am Smartphone\nZuordnen in der festen Leiste unten) wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
    "part": 0
   },
   {
@@ -4543,7 +4543,7 @@
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
    "heading": "Finanzen",
-   "text": "Mit Leserecht Finanzen zeigt der Reiter Finanzen Budget und Ist der Kostenstelle (mit\nBuchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und\ndie Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter Leistungen und Verrechnung –\ndieselbe Nachkalkulation wie unter Kasse › Projekte verrechnen,\nmit Positionen von Hand und Verrechnen. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
+   "text": "Mit Verrechnung zeigt der Reiter Finanzen zuerst Leistungen und Verrechnung – dieselbe\nNachkalkulation wie unter Kasse › Projekte verrechnen, mit\nPositionen von Hand und Verrechnen. Danach folgt mit Leserecht Finanzen Budget und Ist der\nKostenstelle (mit Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des\nProjekts und die Buchungen mit diesem Projekt. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
    "part": 0
   },
   {
@@ -4579,7 +4579,7 @@
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
    "heading": "Projektarten",
-   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.",
+   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Die Liste zeigt je Art die Zahl der Projekte und den Schalter Aktiv; eine verwendete\nArt lässt sich nicht löschen, nur deaktivieren. Unter Vorgaben wählst du den Standard-Kreis, den\nneue Projekte dieser Art erhalten. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar;\nbestehende Projekte behalten sie.",
    "part": 0
   },
   {
@@ -4588,7 +4588,7 @@
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",
    "heading": "Feld «Projekt» in Termin, Pendenz, Protokoll, Abgabe und Rechnung",
-   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
+   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt»; bei einem abgeschlossenen Projekt «Das Projekt ist abgeschlossen.».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
    "part": 0
   },
   {

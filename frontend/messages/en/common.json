@@ -639,6 +639,7 @@
     "saved": "Project saved",
     "failed": "Project could not be saved.",
     "chip": "Project: {name}",
-    "protocolHint": "A minute belongs to at most one project. Your choice is saved immediately."
+    "protocolHint": "A minute belongs to at most one project. Your choice is saved immediately.",
+    "endedHint": "The project is closed."
   }
 }

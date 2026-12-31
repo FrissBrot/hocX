@@ -234,6 +234,13 @@ def list_types(db: Session, tenant_id: int, *, include_archived: bool = False) -
     return list(db.scalars(statement.order_by(ProjectType.sort_index, ProjectType.id)))
 
 
+def type_project_counts(db: Session, tenant_id: int) -> dict[int, int]:
+    """Projekte je Art (alle des Mandanten, auch archivierte) - für die Einstellungen «Projektarten»."""
+    return {int(type_id): int(count) for type_id, count in db.execute(
+        select(Project.project_type_id, func.count()).where(Project.tenant_id == tenant_id).group_by(Project.project_type_id)
+    ).all()}
+
+
 def get_type(db: Session, tenant_id: int, public_id: uuid.UUID) -> ProjectType | None:
     return public_id_service.get_by_public_id(db, ProjectType, public_id, tenant_id=tenant_id)
 

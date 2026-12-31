@@ -10,6 +10,8 @@ import { browserApiFetch } from "@/lib/api/client";
 
 import type { ProjectLinkKind, ProjectListResponse } from "./types";
 
+const ENDED = new Set(["closed", "cancelled"]);
+
 export type ProjectLinkOption = { id: string; number: number; title: string; status: string };
 type ItemProject = { project: ProjectLinkOption | null; hidden: boolean; can_change: boolean };
 
@@ -116,7 +118,11 @@ export function ProjectLinkFieldView({ controller, readOnly = false }: { control
           triggerProps={{ "aria-labelledby": labelId }}
         />
       )}
-      {locked || state.hidden ? <span className="field-help" id={`${labelId}-hint`}>{state.hidden ? t("hiddenHint") : t("lockedHint")}</span> : null}
+      {locked || state.hidden ? (
+        <span className="field-help" id={`${labelId}-hint`}>
+          {state.hidden ? t("hiddenHint") : state.project && ENDED.has(state.project.status) ? t("endedHint") : t("lockedHint")}
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -213,7 +213,7 @@
     "lightOk": "Keine Auffälligkeiten.",
     "lightNoData": "Noch keine Angaben für eine Einschätzung (Termine, Pendenzen oder Enddatum).",
     "tileTodos": "Offene Pendenzen",
-    "tileTodosOverdue": "{count, plural, one {davon # überfällig} other {davon # überfällig}}",
+    "tileTodosOverdue": "{count} überfällig",
     "tileNextEvent": "Nächster Termin",
     "tileHours": "Stunden",
     "hours": "{hours} h",
@@ -238,7 +238,13 @@
       "overdue": "Überfällig",
       "due": "Fällig",
       "open": "Offen"
-    }
+    },
+    "tileBilled": "Verrechnet",
+    "unbilled": "{amount} offen",
+    "used": "{percent} % verbraucht",
+    "allTodos": "Alle Pendenzen",
+    "dueOn": "fällig {date}",
+    "locationLine": "Ort: {location}"
   },
   "links": {
     "title": {
@@ -321,7 +327,17 @@
     "milestoneCleared": "Meilenstein entfernt",
     "groupMilestones": "Meilensteine",
     "groupOthers": "Übrige",
-    "noOthers": "Keine weiteren Pendenzen."
+    "noOthers": "Keine weiteren Pendenzen.",
+    "count": {
+      "todo": "{count, plural, one {# Pendenz} other {# Pendenzen}}",
+      "event": "{count, plural, one {# Termin} other {# Termine}}",
+      "protocol": "{count, plural, one {# Protokoll} other {# Protokolle}}",
+      "file": "{count, plural, one {# Datei} other {# Dateien}}",
+      "album": "{count, plural, one {# Album} other {# Alben}}",
+      "submission": "{count, plural, one {# Abgabe} other {# Abgaben}}",
+      "template": "{count, plural, one {# Sitzungsvorlage} other {# Sitzungsvorlagen}}"
+    },
+    "assignShort": "Zuordnen"
   },
   "history": {
     "title": "Verlauf",
@@ -490,13 +506,12 @@
     "colName": "Name",
     "colTerm": "Begriff",
     "colTime": "Zeiterfassung",
-    "colStatus": "Status",
     "system": "mitgeliefert",
     "timeOn": "an",
     "timeOff": "aus",
     "timeWithApproval": "an, mit Freigabe",
     "active": "Aktiv",
-    "inactive": "Deaktiviert",
+    "inactive": "Inaktiv",
     "activate": "Aktivieren",
     "deactivate": "Deaktivieren",
     "activated": "Projektart aktiviert",
@@ -517,7 +532,15 @@
     "approvalRequired": "Freigabe durch Projektleitung nötig",
     "approvalHelp": "Ohne Freigabe gilt eingereichte Zeit als freigegeben.",
     "projectRequired": "Projekt ist Pflicht für Zeit",
-    "notBooked": "Zeiterfassung ist im Abo nicht enthalten."
+    "notBooked": "Zeiterfassung ist im Abo nicht enthalten.",
+    "colProjects": "Projekte",
+    "colActive": "Aktiv",
+    "activeFor": "«{name}» aktiv",
+    "usedBanner": "Wird von {count, plural, one {# Projekt} other {# Projekten}} verwendet. Darum nicht löschbar; du kannst die Art deaktivieren.",
+    "systemBanner": "Mitgelieferte Art: umbenennen und deaktivieren geht, löschen nicht.",
+    "behaviour": "Verhalten",
+    "defaults": "Vorgaben",
+    "defaultCircle": "Standard-Kreis"
   },
   "adopt": {
     "title": "Anlässe aus bestehenden Terminen übernehmen",

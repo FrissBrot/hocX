@@ -639,6 +639,7 @@
     "saved": "Projet enregistré",
     "failed": "Le projet n’a pas pu être enregistré.",
     "chip": "Projet : {name}",
-    "protocolHint": "Un procès-verbal appartient à un seul projet au plus. Le choix est enregistré immédiatement."
+    "protocolHint": "Un procès-verbal appartient à un seul projet au plus. Le choix est enregistré immédiatement.",
+    "endedHint": "Le projet est clôturé."
   }
 }
