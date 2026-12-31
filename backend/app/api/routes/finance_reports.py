@@ -32,6 +32,7 @@ from app.core.features_generated import F
 from app.core.offload import run_coroutine_in_thread
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.core.storage import _content_disposition
 from app.models.entities import Event, FinanceBook, FiscalYear, LedgerAccount, Tenant
 from app.schemas.accounting_reports import (
     BalanceSheetRead,
@@ -472,5 +473,6 @@ def export_banana(
     filename = f"banana-{archive.safe_name(book_obj.name)}-{year.label}.zip"
     return Response(
         content=zip_bytes, media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        # Buchname darf Zeichen ausserhalb von Latin-1 enthalten (€, Emoji): ASCII-Name + filename*
+        headers=_content_disposition(filename, True),
     )
