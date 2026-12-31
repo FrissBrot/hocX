@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requestSearchAnchor, splitAnchorHref } from "@/lib/search/anchor-request";
 
+const showToastMock = vi.fn();
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToastMock }));
+
 import { revealAnchor, SearchAnchorTarget } from "./search-anchor-target";
 
 beforeEach(() => {
@@ -36,7 +39,10 @@ describe("Sprung zu einer Einstellung (Ctrl+K)", () => {
     const input = screen.getByRole("textbox", { name: "IBAN" });
     expect(input).toHaveFocus();
     expect(input.closest("label")).toHaveClass("search-anchor-highlight");
-    act(() => { vi.advanceTimersByTime(3000); });
+    // Design Nr. 124: nach 3 Sekunden verblasst, danach entfernt
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(input.closest("label")).toHaveClass("search-anchor-highlight");
+    act(() => { vi.advanceTimersByTime(1000); });
     expect(input.closest("label")).not.toHaveClass("search-anchor-highlight");
   });
 
@@ -89,6 +95,14 @@ describe("Sprung zu einer Einstellung (Ctrl+K)", () => {
     act(() => requestSearchAnchor({ path: "/finances/invoices", anchor: "invoice-prefix", opener: "invoice-settings" }));
     act(() => { vi.advanceTimersByTime(500); });
     expect(screen.getByRole("textbox", { name: "Präfix" })).toHaveFocus();
+  });
+
+  it("meldet ein Feld, das es auf der Zielseite nicht mehr gibt (Design Nr. 124)", () => {
+    showToastMock.mockClear();
+    render(<SearchAnchorTarget />);
+    act(() => requestSearchAnchor({ path: "/tenant-settings", anchor: "org-iban" }));
+    act(() => { vi.advanceTimersByTime(11_000); });
+    expect(showToastMock).toHaveBeenCalledWith("Dieses Feld gibt es hier nicht mehr", "info");
   });
 
   it("springt nicht auf einer anderen Seite", () => {

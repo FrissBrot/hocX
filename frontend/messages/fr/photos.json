@@ -706,6 +706,30 @@
         "accepted": "Accepté",
         "adjusted": "Ajusté",
         "rejected": "Rejeté"
+      },
+      "review": "Vérifier le recadrage",
+      "reviewTitle": "Vérifier le recadrage",
+      "adjustTitle": "Ajuster",
+      "adjust": "Ajuster",
+      "undo": "Annuler le recadrage",
+      "adjusted": "Recadrage ajusté – le texte est relu",
+      "originalStays": "L’original est conservé.",
+      "cancel": "Annuler",
+      "apply": "Appliquer",
+      "skip": "Passer",
+      "original": "Original",
+      "cropped": "Recadré",
+      "originalAlt": "Original de {name}",
+      "unsure": "Les bords étaient difficiles à détecter. Vérifie le recadrage ou ajuste-le.",
+      "computingTitle": "hocX cherche les bords …",
+      "computingText": "Cela prend quelques secondes.",
+      "reset": "Réinitialiser",
+      "keysHint": "Fais glisser les coins ou déplace-les avec les flèches (avec Maj par grands pas).",
+      "corner": {
+        "topLeft": "Coin en haut à gauche",
+        "topRight": "Coin en haut à droite",
+        "bottomRight": "Coin en bas à droite",
+        "bottomLeft": "Coin en bas à gauche"
       }
     }
   },

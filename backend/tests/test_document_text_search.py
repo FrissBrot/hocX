@@ -204,6 +204,16 @@ def test_global_search_finds_text_by_prefix_only_in_own_tenant(db, document_stor
     assert _search(db, make_current_user(other.id, role="admin"), "nachtruhe")[0].name == "fremd.md"
 
 
+def test_global_search_hit_carries_date_level_and_ocr(db, document_storage):
+    """Design Nr. 84: Treffer im Inhalt mit Datum, Stufe und «aus Texterkennung»."""
+    tenant = make_tenant(db)
+    document = _with_text(db, gallery_document(db, tenant.id, "scan.png", PNG), "Haftpflichtversicherung Mieter")
+    _extraction(db, document).ocr_applied = True
+    db.flush()
+    hit = _search(db, make_current_user(tenant.id, role="admin"), "haftpflicht")[0]
+    assert hit.ocr is True and hit.classification == 1 and hit.created_at is not None
+
+
 def test_global_search_respects_file_rights(db, document_storage):
     tenant = make_tenant(db)
     _with_text(db, gallery_document(db, tenant.id, "plan.md", b"x"), "Packliste Schlafsack")

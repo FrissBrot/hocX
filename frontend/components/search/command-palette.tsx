@@ -12,6 +12,10 @@ export type PaletteEntry<TGroup extends string = string> = {
   group: TGroup;
   label: string;
   sublabel?: string;
+  /** Unterzeile ist ein Auszug (Treffer im Dateiinhalt, Design Nr. 84): Suchwort markiert, zwei Zeilen. */
+  excerpt?: boolean;
+  /** Angaben rechts (Ort · Seite, Datum, Stufe, «aus Texterkennung»). */
+  meta?: ReactNode;
   icon?: ReactNode;
 };
 
@@ -51,7 +55,7 @@ export function CommandPalette<TGroup extends string>({
   onSelect: (entry: PaletteEntry<TGroup>) => void;
   placeholder: string;
   /** Text, wenn keine Einträge da sind */
-  emptyText: string;
+  emptyText: ReactNode;
   /** Statuszeile unter der Liste (Laden, Fehler) */
   status?: ReactNode;
   footer?: ReactNode;
@@ -149,8 +153,17 @@ export function CommandPalette<TGroup extends string>({
                           segment.hit ? <mark key={segmentIndex} className="global-search-hit">{segment.text}</mark> : <span key={segmentIndex}>{segment.text}</span>,
                         )}
                       </span>
-                      {entry.sublabel ? <span className="global-search-item-sub">{entry.sublabel}</span> : null}
+                      {entry.sublabel ? (
+                        entry.excerpt ? (
+                          <span className="global-search-item-sub global-search-item-excerpt">
+                            {highlightMatch(entry.sublabel, trimmed).map((segment, segmentIndex) =>
+                              segment.hit ? <mark key={segmentIndex} className="global-search-hit">{segment.text}</mark> : <span key={segmentIndex}>{segment.text}</span>,
+                            )}
+                          </span>
+                        ) : <span className="global-search-item-sub">{entry.sublabel}</span>
+                      ) : null}
                     </span>
+                    {entry.meta ? <span className="global-search-item-meta">{entry.meta}</span> : null}
                   </button>
                 </div>
               );

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { TrashModal } from "@/components/files/trash-modal";
 import { MediaSettingsSection } from "@/components/settings/media-settings";
+import { TextRecognitionCard } from "@/components/settings/text-recognition-card";
 import { LazyPackageRequestPanel } from "@/components/settings/package-request-lazy";
 import { CATEGORY_COLORS, categoryHints, categoryLabels } from "@/components/storage/storage-usage-view";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +60,7 @@ export function TenantStorageTab({ subscription, storageUsage, canManageMedia, c
     <div className="tenant-abo-stack">
       <StorageCompositionCard subscription={subscription} storageUsage={storageUsage} usedBytes={usedBytes} quotaBytes={quotaBytes} nearlyFull={nearlyFull} />
       <StorageTrendCard history={history} failed={historyFailed} usedBytes={usedBytes} quotaBytes={quotaBytes} />
+      <TextRecognitionCard />
       <div className="tenant-abo-columns">
         <MediaCard canManageMedia={canManageMedia} />
         <MoreStorageCard nearlyFull={nearlyFull} canOpenTrash={canOpenTrash} canRequestPackages={canRequestPackages} />

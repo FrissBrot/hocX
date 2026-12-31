@@ -387,5 +387,9 @@
   "settingSections": {
     "invoiceSettings": "Invoice settings",
     "bankSettings": "Bank matching and reminders"
-  }
+  },
+  "fromOcr": "from text recognition",
+  "noResultsFilesHint": "The text of files is searched too. Check the spelling or use a shorter word.",
+  "anchorMissing": "This field no longer exists here",
+  "noResultsSettingsHint": "Check the spelling. Settings you have no access to don’t appear."
 }

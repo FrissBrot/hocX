@@ -17,7 +17,7 @@ import { PhotoViewerCrop } from "./photo-viewer-crop";
 import { PhotoViewerKeywords } from "./photo-viewer-keywords";
 import type { SearchPlaceHandler } from "./photo-viewer-place";
 import { formatPlaceLabel, type PhotoPlace } from "@/lib/photos/places";
-import { describeExposure, describeSharpness, exposureLevel, sharpnessFraction, sharpnessLevel, ViewerGroup } from "./viewer-logic";
+import { describeExposure, describeSharpness, displaySources, exposureLevel, sharpnessFraction, sharpnessLevel, ViewerGroup } from "./viewer-logic";
 import { RetryImage } from "@/components/ui/retry-image";
 import { formatDuration, isVideoItem } from "@/lib/utils/video";
 
@@ -69,7 +69,12 @@ export function PhotoViewerSidebar(props: Props) {
         <PhotoViewerKeywords fileId={item.id} />
       </section>
 
-      <PhotoViewerCrop documentId={item.document?.id} canManage={props.canManage} />
+      <PhotoViewerCrop
+        documentId={item.document?.id}
+        canManage={props.canManage}
+        imageUrl={displaySources(item, browserApiBaseUrl)?.src ?? (item.thumbnail_url ? `${browserApiBaseUrl}${item.thumbnail_url}` : null)}
+        name={item.original_name}
+      />
 
       <AlbumSection item={item} albums={props.albums} canManage={props.canManage} onChange={props.onAlbumsChange} />
 
