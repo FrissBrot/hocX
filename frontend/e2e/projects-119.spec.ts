@@ -50,7 +50,7 @@ test.describe("Projekte 1.19", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("radio", { name: /Lager/ }).click();
     await dialog.getByRole("button", { name: "Weiter" }).click();
-    await dialog.getByLabel("Titel", { exact: true }).fill(title);
+    await dialog.getByLabel(/^Titel/).fill(title);
     await dialog.getByLabel("Ort", { exact: true }).fill("Zeltplatz Muster");
     await screenshots(page, testInfo, "dialog-neu");
     await dialog.getByRole("button", { name: /anlegen/ }).click();
