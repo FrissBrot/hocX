@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { FeatureDisabledNotice } from "@/components/feature-disabled-notice";
 import { AbgabeboxFeatureDisabledError, getAssignmentDetail, listElements, type AssignmentDetailPublic, type ElementPublic } from "@/lib/api";
-import { formatDate } from "@/lib/format";
+import { formatWindow } from "@/lib/format";
 
 const COLORS = 4;
 
@@ -40,6 +40,7 @@ export default async function AssignmentElementsPage({
     redirect(`/${linkToken}/${assignmentSlug}/${encodeURIComponent(elements[0].element_ref)}`, RedirectType.replace);
   }
   const t = await getTranslations("abgabebox.elements");
+  const windowText = (element: ElementPublic) => formatWindow(t, element.window_start, element.window_end);
 
   return (
     <div className="box-step">
@@ -67,15 +68,7 @@ export default async function AssignmentElementsPage({
               <span className={`card-dot card-dot-${i % COLORS}`} aria-hidden="true" />
               <span className="element-body">
                 <span className="element-label">{element.label}</span>
-                {element.window_start || element.window_end ? (
-                  <span className="element-meta">
-                    {element.window_start && element.window_end
-                      ? `${formatDate(element.window_start)} – ${formatDate(element.window_end)}`
-                      : element.window_start
-                        ? t("windowFrom", { date: formatDate(element.window_start) })
-                        : t("windowUntil", { date: formatDate(element.window_end) })}
-                  </span>
-                ) : null}
+                {windowText(element) ? <span className="element-meta">{windowText(element)}</span> : null}
                 {element.uploaded_count > 0 ? (
                   <span className="element-meta">{t("uploadedCount", { count: element.uploaded_count })}</span>
                 ) : null}

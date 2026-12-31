@@ -6,7 +6,7 @@ import { UploadForm } from "@/components/upload-form";
 import { FeatureDisabledNotice } from "@/components/feature-disabled-notice";
 import { AbgabeboxFeatureDisabledError, getAssignmentDetail, listElements, type AssignmentDetailPublic, type ElementPublic } from "@/lib/api";
 import { resolvePuzzleEndpoint } from "@/lib/friendly-captcha";
-import { formatDate } from "@/lib/format";
+import { formatWindow } from "@/lib/format";
 
 export default async function ElementUploadPage({
   params,
@@ -41,13 +41,7 @@ export default async function ElementUploadPage({
   const sitekey = process.env.NEXT_PUBLIC_FRIENDLY_CAPTCHA_SITEKEY ?? "";
   const puzzleEndpoint = resolvePuzzleEndpoint(process.env.FRIENDLY_CAPTCHA_PUZZLE_URL);
   const t = await getTranslations("abgabebox.elements");
-  const windowText = element.window_start && element.window_end
-    ? `${formatDate(element.window_start)} – ${formatDate(element.window_end)}`
-    : element.window_start
-      ? t("windowFrom", { date: formatDate(element.window_start) })
-      : element.window_end
-        ? t("windowUntil", { date: formatDate(element.window_end) })
-        : null;
+  const windowText = formatWindow(t, element.window_start, element.window_end);
 
   return (
     <div className="box-step">

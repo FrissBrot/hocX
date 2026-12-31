@@ -52,6 +52,7 @@
     "hint": "Which document are you submitting?",
     "empty": "There are currently no open items.",
     "windowFrom": "from {date}",
+    "windowOn": "on {date}",
     "windowUntil": "until {date}",
     "uploadedCount": "{count, plural, one {# file already uploaded} other {# files already uploaded}}",
     "backToAssignments": "← All submissions",

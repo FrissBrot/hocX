@@ -3,7 +3,7 @@
 // ein um 00:30 erstelltes Dokument stand dort mit dem Vortag).
 import { describe, expect, it } from "vitest";
 
-import { formatDate } from "@/lib/format";
+import { formatDate, formatWindow } from "@/lib/format";
 
 describe("formatDate", () => {
   it("formats plain ISO dates without shifting them", () => {
@@ -23,5 +23,23 @@ describe("formatDate", () => {
     expect(formatDate(null)).toBe("");
     expect(formatDate("")).toBe("");
     expect(formatDate("kein Datum")).toBe("kein Datum");
+  });
+});
+
+describe("formatWindow", () => {
+  const t = (key: string, values?: Record<string, string>) => `${key}:${values?.date ?? ""}`;
+
+  it("zeigt ein Fenster über mehrere Tage als Bereich", () => {
+    expect(formatWindow(t, "2026-12-01", "2026-12-05")).toBe("01.12.2026 – 05.12.2026");
+  });
+
+  it("zeigt ein Eintagesfenster (Termin ohne Vor-/Nachlauf) als einzelnes Datum statt «x – x»", () => {
+    expect(formatWindow(t, "2026-12-01", "2026-12-01")).toBe("windowOn:01.12.2026");
+  });
+
+  it("zeigt offene Seiten und kein Fenster", () => {
+    expect(formatWindow(t, "2026-12-01", null)).toBe("windowFrom:01.12.2026");
+    expect(formatWindow(t, null, "2026-12-05")).toBe("windowUntil:05.12.2026");
+    expect(formatWindow(t, null, null)).toBeNull();
   });
 });

@@ -86,6 +86,16 @@ describe("Dokumentauswahl", () => {
     expect(html).toContain("31.12.2026");
   });
 
+  it("zeigt ein Eintagesfenster als einzelnes Datum statt «x – x»", async () => {
+    api.listElements.mockResolvedValue([
+      { ...element("el-1", "Sitzung"), window_start: "2026-12-01", window_end: "2026-12-01" },
+      element("el-2", "Beilage"),
+    ]);
+    const html = renderToStaticMarkup(await AssignmentElementsPage(listParams));
+    expect(html).toContain("am 01.12.2026");
+    expect(html).not.toContain("01.12.2026 – 01.12.2026");
+  });
+
   it("zeigt bei mehreren Dokumenten die Liste samt Beschreibung", async () => {
     api.listElements.mockResolvedValue([element("el-1", "Bericht"), element("el-2", "Beilage")]);
     const html = renderToStaticMarkup(await AssignmentElementsPage(listParams));
@@ -110,6 +120,13 @@ describe("Upload-Seite", () => {
     const descriptionAt = html.indexOf(assignment.description);
     expect(descriptionAt).toBeGreaterThan(-1);
     expect(descriptionAt).toBeLessThan(html.indexOf('data-testid="upload-form"'));
+  });
+
+  it("zeigt auf der Upload-Seite ein Eintagesfenster als einzelnes Datum", async () => {
+    api.listElements.mockResolvedValue([{ ...element("el-1", "Sitzung"), window_start: "2026-12-01", window_end: "2026-12-01" }, element("el-2", "Beilage")]);
+    const html = renderToStaticMarkup(await ElementUploadPage(params("el-1")));
+    expect(html).toContain("am 01.12.2026");
+    expect(html).not.toContain("01.12.2026 – 01.12.2026");
   });
 
   it("verlinkt bei mehreren Dokumenten zurück zur Dokumentauswahl", async () => {

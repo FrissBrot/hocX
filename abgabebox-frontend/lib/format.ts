@@ -34,3 +34,18 @@ export function formatDate(input: string | null | undefined): string {
     timeZone: APP_TIME_ZONE,
   }).format(parsed);
 }
+
+type WindowTranslate = (key: "windowFrom" | "windowUntil" | "windowOn", values: { date: string }) => string;
+
+/** Zeitfenster eines Dokuments für Auswahl und Upload-Seite. Beginnt und endet es am selben Tag
+ * (Termin ohne Vor- und Nachlauf), steht das Datum einmal statt «01.12.2026 – 01.12.2026». */
+export function formatWindow(t: WindowTranslate, start: string | null | undefined, end: string | null | undefined): string | null {
+  if (start && end) {
+    const from = formatDate(start);
+    const to = formatDate(end);
+    return from === to ? t("windowOn", { date: from }) : `${from} – ${to}`;
+  }
+  if (start) return t("windowFrom", { date: formatDate(start) });
+  if (end) return t("windowUntil", { date: formatDate(end) });
+  return null;
+}

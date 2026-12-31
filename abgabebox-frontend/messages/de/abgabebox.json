@@ -52,6 +52,7 @@
     "hint": "Welches Dokument reichst du ein?",
     "empty": "Aktuell sind keine Elemente offen.",
     "windowFrom": "ab {date}",
+    "windowOn": "am {date}",
     "windowUntil": "bis {date}",
     "uploadedCount": "{count, plural, one {# Datei bereits hochgeladen} other {# Dateien bereits hochgeladen}}",
     "backToAssignments": "← Alle Abgaben",
