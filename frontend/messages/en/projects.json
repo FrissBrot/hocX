@@ -213,7 +213,7 @@
     "lightOk": "Nothing stands out.",
     "lightNoData": "No data for an assessment yet (events, tasks or end date).",
     "tileTodos": "Open tasks",
-    "tileTodosOverdue": "{count, plural, one {# overdue} other {# overdue}}",
+    "tileTodosOverdue": "{count} overdue",
     "tileNextEvent": "Next event",
     "tileHours": "Hours",
     "hours": "{hours} h",
@@ -238,7 +238,13 @@
       "overdue": "Overdue",
       "due": "Due",
       "open": "Open"
-    }
+    },
+    "tileBilled": "Billed",
+    "unbilled": "{amount} open",
+    "used": "{percent} % used",
+    "allTodos": "All to-dos",
+    "dueOn": "due {date}",
+    "locationLine": "Place: {location}"
   },
   "links": {
     "title": {
@@ -321,7 +327,17 @@
     "milestoneCleared": "Milestone removed",
     "groupMilestones": "Milestones",
     "groupOthers": "Other",
-    "noOthers": "No other tasks."
+    "noOthers": "No other tasks.",
+    "count": {
+      "todo": "{count, plural, one {# to-do} other {# to-dos}}",
+      "event": "{count, plural, one {# date} other {# dates}}",
+      "protocol": "{count, plural, one {# minutes document} other {# minutes documents}}",
+      "file": "{count, plural, one {# file} other {# files}}",
+      "album": "{count, plural, one {# album} other {# albums}}",
+      "submission": "{count, plural, one {# submission} other {# submissions}}",
+      "template": "{count, plural, one {# meeting template} other {# meeting templates}}"
+    },
+    "assignShort": "Assign"
   },
   "history": {
     "title": "History",
@@ -490,13 +506,12 @@
     "colName": "Name",
     "colTerm": "Term",
     "colTime": "Time tracking",
-    "colStatus": "Status",
     "system": "built-in",
     "timeOn": "on",
     "timeOff": "off",
     "timeWithApproval": "on, with approval",
     "active": "Active",
-    "inactive": "Deactivated",
+    "inactive": "Inactive",
     "activate": "Activate",
     "deactivate": "Deactivate",
     "activated": "Project type activated",
@@ -517,7 +532,15 @@
     "approvalRequired": "Approval by the project lead required",
     "approvalHelp": "Without approval, submitted time counts as approved.",
     "projectRequired": "Project required for time",
-    "notBooked": "Time tracking is not included in the plan."
+    "notBooked": "Time tracking is not included in the plan.",
+    "colProjects": "Projects",
+    "colActive": "Active",
+    "activeFor": "“{name}” active",
+    "usedBanner": "Used by {count, plural, one {# project} other {# projects}}. It cannot be deleted; you can deactivate the type.",
+    "systemBanner": "Built-in type: you can rename and deactivate it, but not delete it.",
+    "behaviour": "Behaviour",
+    "defaults": "Defaults",
+    "defaultCircle": "Default circle"
   },
   "adopt": {
     "title": "Create events from existing appointments",

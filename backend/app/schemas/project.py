@@ -234,6 +234,9 @@ class ProjectOverviewRead(BaseModel):
     traffic_light: TrafficLightRead
     # Meilenstein-Zeitstrahl (nur sichtbare Pendenzen mit Markierung, nach Fälligkeit)
     milestones: list[LinkedItemRead] = []
+    # Nur mit Leserecht der Verrechnung (sonst None): verrechnet bzw. noch nicht verrechnet, in Rappen
+    billed_rappen: int | None = None
+    unbilled_rappen: int | None = None
 
 
 class ProjectCloseCheckRead(BaseModel):
@@ -364,6 +367,8 @@ class ProjectTypeRead(BaseModel):
     sort_index: int
     archived_at: datetime | None
     lock_version: int
+    # Anzahl Projekte dieser Art (auch archivierte) - nur für «Projekte verwalten» (sieht alle), sonst None
+    project_count: int | None = None
 
 
 # Vorwärtsverweise (Liste → Ampel-Grund, weiter unten definiert)

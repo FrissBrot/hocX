@@ -106,6 +106,8 @@ export type ProjectTypeRead = {
   sort_index: number;
   archived_at: string | null;
   lock_version: number;
+  /** Projekte dieser Art (nur für «Projekte verwalten», sonst null) */
+  project_count?: number | null;
 };
 
 export type ProjectLinkedItem = {
@@ -145,6 +147,9 @@ export type ProjectOverview = {
   traffic_light: ProjectTrafficLight;
   /** Meilenstein-Zeitstrahl: sichtbare Pendenzen mit Markierung, nach Fälligkeit */
   milestones?: ProjectLinkedItem[];
+  /** Nur mit Leserecht der Verrechnung: verrechnet bzw. noch nicht verrechnet (Rappen) */
+  billed_rappen?: number | null;
+  unbilled_rappen?: number | null;
 };
 
 export type ProjectCloseCheck = {

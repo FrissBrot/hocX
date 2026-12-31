@@ -427,3 +427,24 @@ def test_type_locked_with_time_and_closed_by(db):
     cancelled = routes.cancel_project(org["project"].id, sch.ProjectClose(reason="Kunde hat abgesagt", lock_version=saved.lock_version),
                                       db=db, user=lead)
     assert cancelled.closed_by is not None and cancelled.closed_by.id == org["lead"].public_id
+
+
+def test_overview_billing_figures_need_billing_right_and_match_close_check(db):
+    from tests.test_project_billing import _charge, _entry, _org
+
+    org = _org(db, "Akte Verrechnet")
+    _entry(db, org, 90)  # freigegeben, Montage CHF 120.00/h
+    _charge(db, org, 300, 350)  # 3 × CHF 3.50
+    lead = org["user"]
+    overview = routes.project_overview(org["project"].id, db=db, user=lead)
+    # Unabhängig nachgerechnet: 1.5 h × 120.00 = 180.00 und 3 × 3.50 = 10.50 → 190.50 offen, nichts verrechnet
+    assert overview.unbilled_rappen == 90 * 12000 // 60 + 3 * 350 == 19050
+    assert overview.billed_rappen == 0
+    check = routes.project_close_check(org["project"].id, db=db, user=lead)
+    assert check.unbilled_rappen == overview.unbilled_rappen
+    manager = make_app_user(db, email=f"akte-vr-{org['tenant'].id}@example.com", tenant_id=org["tenant"].id)
+    plain = make_current_user(org["tenant"].id, user_id=manager.id, permissions=MANAGE,
+                              features=frozenset({"projects", "time_tracking", "project_billing"}), max_classification=2)
+    plain.mfa_verified = True
+    hidden = routes.project_overview(org["project"].id, db=db, user=plain)
+    assert hidden.billed_rappen is None and hidden.unbilled_rappen is None
