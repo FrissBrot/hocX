@@ -1,0 +1,21 @@
+{
+  "assistant": {
+    "tabs": {
+      "feedback": "Riscontri"
+    },
+    "feedbackTab": {
+      "title": "Riscontri per percorso ({days} giorni)",
+      "hint": "Pollice su e giù con motivi fissi, per percorso, esito e livello. Nessuna domanda o testo.",
+      "csv": "CSV",
+      "up": "{count, plural, one {# utile} other {# utili}}",
+      "down": "· {count, plural, one {# non utile} other {# non utili}}",
+      "total": "Totale",
+      "loading": "Caricamento",
+      "loadFailed": "Non è stato possibile caricare i numeri. Riprova.",
+      "retry": "Riprova",
+      "emptyTitle": "Ancora nessun dato",
+      "emptyText": "Appena qualcuno valuta una risposta, qui compaiono i numeri.",
+      "cardNumbers": "Livello {stage} · {questions, number} domande · {up, number} su · {down, number} giù"
+    }
+  }
+}

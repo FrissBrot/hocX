@@ -12,6 +12,9 @@ vi.mock("next-intl", async (importOriginal) => {
   };
 });
 
+const showToastMock = vi.fn();
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToastMock }));
+
 import { SourceMarkLayer } from "./source-mark-layer";
 
 const BLOCK = "11111111-2222-3333-4444-555555555555";
@@ -61,5 +64,17 @@ describe("SourceMarkLayer (1.19, Quellen markieren)", () => {
     act(() => { vi.advanceTimersByTime(6_000); });
     first.unmount();
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("zeigt «Fundstelle markiert» sichtbar mit «Entfernen» (Design Nr. 117)", () => {
+    vi.setSystemTime(Date.now() + 60_000);
+    showToastMock.mockClear();
+    storeMark();
+    render(<SourceMarkLayer />);
+    const block = document.querySelector<HTMLElement>(`[data-block-id="${BLOCK}"]`)!;
+    expect(block.classList.contains("source-mark-target")).toBe(true);
+    expect(showToastMock).toHaveBeenCalledWith("Fundstelle markiert. Escape entfernt die Markierung.", "info", expect.objectContaining({ action: expect.objectContaining({ label: "Entfernen" }) }));
+    act(() => { showToastMock.mock.calls[0][2].action.onClick(); });
+    expect(block.classList.contains("source-mark-target")).toBe(false);
   });
 });

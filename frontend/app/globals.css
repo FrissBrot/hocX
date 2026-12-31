@@ -3001,13 +3001,16 @@ button.table-row-link.table-row-toggle {
   scroll-margin-top: var(--space-6);
 }
 /* Kurze Hervorhebung des Ziels (components/search/search-anchor-target.tsx) */
+/* Design Nr. 124: Akzentrahmen und Hintergrund, keine Warnfarbe; verblasst nach 3 Sekunden */
 .search-anchor-highlight {
+  border-radius: var(--radius-sm);
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-  animation: search-anchor-fade var(--dur-slow) var(--ease-out) 2s forwards;
+  background-color: var(--accent-soft);
+  animation: search-anchor-fade var(--dur-slow) var(--ease-out) 3s forwards;
 }
 @keyframes search-anchor-fade {
-  to { outline-color: transparent; }
+  to { outline-color: transparent; background-color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   .search-anchor-highlight { animation: none; }
@@ -10394,6 +10397,47 @@ a.export-step-meta {
   line-height: var(--leading-snug);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.global-search-empty-hint {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+/* Treffer im Dateiinhalt (1.19, Design Nr. 84): Auszug über zwei Zeilen, Angaben rechts */
+.global-search-item-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.global-search-item-meta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  /* Smartphone: Angaben unter dem Auszug */
+  .global-search-item:has(.global-search-item-meta) {
+    flex-wrap: wrap;
+  }
+
+  .global-search-item-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    margin-left: calc(28px + var(--space-3));
+    gap: var(--space-2);
+  }
 }
 
 .global-search-empty,

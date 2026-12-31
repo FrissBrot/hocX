@@ -90,7 +90,7 @@
       "slow": "Too slow"
     },
     "dataPaused": "Your organization's allowance for this month is not enough for questions about your data. Help questions about using hocX still work. Meanwhile, you can find the content here:",
-    "deepQuota": "The allowance is not enough for a more thorough analysis; this answer comes from the standard level.",
+    "deepQuota": "The quota isn’t enough for a more thorough analysis. The answer comes from the standard level.",
     "inserted": "inserted by hocX",
     "insertedHint": "hocX inserted the highlighted parts after the answer (names, amounts etc.); the AI provider did not see them.",
     "helpSources": "Help",
@@ -108,15 +108,13 @@
     "unavailable": "This answer is no longer available: at least one source is no longer visible to you (e.g. classified higher, permissions changed or deleted).",
     "contextWithheld": "{count, plural, one {An earlier answer with confidential content was not sent as context.} other {# earlier answers with confidential content were not sent as context.}}",
     "deepOffer": "This answer is based on what the standard level found. A more thorough check reads longer lists and more passages.",
-    "deepOfferButton": "Try more thoroughly (counts as {tariff, plural, one {# question} other {# questions}})",
     "sourcePdf": "Opens the PDF in a new tab and searches for the passage",
     "sourceMarked": "Opens the page and highlights the passage",
-    "capabilities": "Here's what I can do: answer questions about using hocX and look things up in these areas of your organisation – always with your permissions.",
-    "capabilitiesHelpOnly": "I answer questions about using hocX. Questions about your data are not enabled for you.",
+    "capabilities": "I answer questions about using hocX and look things up in these areas of your organisation, always with your permissions.",
+    "capabilitiesHelpOnly": "I answer questions about using hocX. Questions about your data are switched off.",
     "capabilitiesAvailable": "I look things up in",
-    "explainSearched": "Searched in",
-    "explainUnavailable": "{count, plural, one {# area not searched} other {# areas not searched}}",
-    "topicWithReason": "{topic}: {reason}",
+    "explainSearched": "Where I searched",
+    "explainUnavailable": "Not searched",
     "fallbackHelp": "I found nothing in your data – this is in the hocX help.",
     "fallbackData": "The help had nothing on this – I found this in your data.",
     "topic": {
@@ -141,7 +139,24 @@
       "no_permission": "you lack the permission",
       "admin_only": "only for admins with «Manage users & roles»",
       "data_off": "questions about data are off"
-    }
+    },
+    "topicReasonDash": "– {reason}",
+    "examplesLabel": "For example",
+    "refusal": {
+      "protected": {
+        "title": "I don’t give that out",
+        "text": "I never give contact details, ID numbers or the real names behind nicknames.",
+        "way": "With the right permission you’ll find them on the person’s page."
+      },
+      "send": {
+        "title": "I don’t send messages",
+        "text": "Only you can send them.",
+        "way": "For example, open the event and choose “Send invitation”."
+      }
+    },
+    "free": "Doesn’t use any quota.",
+    "deepOfferLabel": "Try more thoroughly",
+    "deepOfferTariff": "counts as {tariff, plural, one {# question} other {# questions}}"
   },
   "access": {
     "title": "Why you can't see this",
@@ -356,11 +371,11 @@
       "other": "Searching your data …"
     },
     "toolCount": {
-      "todos": "Reading todos ({count, number})",
-      "protocols": "Searching protocols ({count, number})",
-      "events": "Reading events ({count, number})",
-      "files": "Searching files ({count, number})",
-      "lists": "Reading lists ({count, number})",
+      "todos": "Reading {count, plural, one {# todo} other {# todos}} …",
+      "protocols": "Reading {count, plural, one {# protocol} other {# protocols}} …",
+      "events": "Reading {count, plural, one {# event} other {# events}} …",
+      "files": "Reading {count, plural, one {# file} other {# files}} …",
+      "lists": "Reading {count, plural, one {# list} other {# lists}} …",
       "stats": "Counting ({count, number})",
       "other": "Searching your data ({count, number})"
     }
@@ -438,7 +453,9 @@
     "nearlyEmpty": "{remaining, number} of {quota, number} questions left this month · running low",
     "emptyTitle": "Quota used up",
     "emptyText": "Questions about your data are paused until the month changes. Help questions about using hocX continue, with a daily limit per person.",
-    "requestPackage": "Request a package"
+    "requestPackage": "Request a package",
+    "emptyTitleMonth": "The quota for {month} is used up",
+    "emptyTextUntil": "Questions about using hocX still work. It’s available again from {date}."
   },
   "import": {
     "attach": "Attach file or text",
@@ -537,6 +554,8 @@
   "sourceMark": {
     "found": "Passage highlighted. Press Escape to remove the highlight.",
     "section": "Section of the passage highlighted. Press Escape to remove the highlight.",
-    "missing": "The passage is not visible on this page."
+    "missing": "The passage is not visible on this page.",
+    "remove": "Remove",
+    "missingHint": "The text may have changed since."
   }
 }

@@ -90,7 +90,7 @@ describe("GlobalSearch", () => {
         files: [{ id: "f1", name: "nachtruhe.pdf", is_image: false, context: "" }],
         file_texts: [
           { id: "f1", name: "nachtruhe.pdf", is_image: false, context: "", excerpt: "Nachtruhe ab 22 Uhr" },
-          { id: "f2", name: "beleg.jpg", is_image: true, context: "Abgabe: Lager", excerpt: "… Nachtruhe im Lagerhaus …" },
+          { id: "f2", name: "beleg.jpg", is_image: true, context: "Abgabe: Lager", excerpt: "… Nachtruhe im Lagerhaus …", created_at: "2026-11-28T10:00:00Z", classification: 1, ocr: true },
         ],
       });
     });
@@ -99,6 +99,11 @@ describe("GlobalSearch", () => {
     const option = await screen.findByRole("option", { name: /beleg\.jpg/ });
     expect(screen.getByText("Im Dateiinhalt")).toHaveClass("global-search-group");
     expect(screen.getAllByRole("option", { name: /nachtruhe\.pdf/ })).toHaveLength(1);
+    // Design Nr. 84: Suchwort im Auszug markiert, rechts Ort, Datum und «aus Texterkennung»
+    expect(option.querySelector(".global-search-item-excerpt mark")?.textContent).toBe("Nachtruhe");
+    expect(option).toHaveTextContent("aus Texterkennung");
+    expect(option).toHaveTextContent("28.11.2026");
+    expect(option).toHaveTextContent("Abgabe: Lager");
     await act(async () => { fireEvent.click(option); });
     await waitFor(() => expect(push).toHaveBeenCalledWith("/photos?open=f2"));
   });
