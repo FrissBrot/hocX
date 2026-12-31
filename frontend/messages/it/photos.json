@@ -706,6 +706,30 @@
         "accepted": "Accettato",
         "adjusted": "Adattato",
         "rejected": "Scartato"
+      },
+      "review": "Verifica ritaglio",
+      "reviewTitle": "Verifica ritaglio",
+      "adjustTitle": "Regola",
+      "adjust": "Regola",
+      "undo": "Annulla ritaglio",
+      "adjusted": "Ritaglio regolato – il testo viene riletto",
+      "originalStays": "L’originale resta conservato.",
+      "cancel": "Annulla",
+      "apply": "Applica",
+      "skip": "Salta",
+      "original": "Originale",
+      "cropped": "Ritagliato",
+      "originalAlt": "Originale di {name}",
+      "unsure": "I bordi erano difficili da riconoscere. Verifica il ritaglio o regolalo.",
+      "computingTitle": "hocX cerca i bordi …",
+      "computingText": "Ci vogliono alcuni secondi.",
+      "reset": "Ripristina",
+      "keysHint": "Trascina gli angoli o spostali con le frecce (con Maiusc a passi grandi).",
+      "corner": {
+        "topLeft": "Angolo in alto a sinistra",
+        "topRight": "Angolo in alto a destra",
+        "bottomRight": "Angolo in basso a destra",
+        "bottomLeft": "Angolo in basso a sinistra"
       }
     }
   },

@@ -56,3 +56,17 @@ def test_small_cells_are_merged(db, fake_provider):  # noqa: F811
     db.flush()
     rows = metrics.feedback_breakdown(db, since=since)
     assert all(row["questions"] >= metrics.MIN_CELL or row["path"] == "other" for row in rows)
+
+
+def test_feedback_route_by_period_only_numbers(db, fake_provider):  # noqa: F811
+    """Design Nr. 119: Reiter «Rückmeldungen» lädt den Zeitraum selbst (7/30/90 Tage), nur Zahlen."""
+    from app.api.routes import admin_assistant
+
+    tenant, person = _ready(db)
+    result = service.ask(db, _user(db, person), question="Danke", area="todos", locale="de")
+    service.record_feedback(db, _user(db, person), result.question_id, -1, "slow")
+    db.flush()
+    body = admin_assistant.get_assistant_feedback(days=7, db=db, admin=None)
+    assert body["days"] == 7 and body["down"] >= 1
+    assert set(body) == {"days", "up", "down", "rows"}
+    assert all(set(row) == {"path", "outcome", "stage", "questions", "up", "down", "reasons"} for row in body["rows"])

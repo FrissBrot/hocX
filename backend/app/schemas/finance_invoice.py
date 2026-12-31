@@ -61,6 +61,8 @@ class InvoiceCreate(BaseModel):
     # Rechnung an Geschäftspartner (1.19 GP3): dritter Empfängerweg neben Mitglied und Dritt-Adresse.
     recipient_partner_id: uuid.UUID | None = None
     third_party: ThirdPartyRecipient | None = None
+    # «Betrifft Mitglied» (1.19 Design Nr. 54): nur mit Geschäftspartner, der bestätigt für dieses Mitglied zahlt
+    subject_user_id: uuid.UUID | None = None
     currency: Currency = "CHF"
     message: Message | None = None
     event_id: uuid.UUID | None = None
@@ -89,6 +91,9 @@ class InvoiceUpdate(BaseModel):
     recipient_user_id: uuid.UUID | None = None
     recipient_partner_id: uuid.UUID | None = None
     third_party: ThirdPartyRecipient | None = None
+    # «Betrifft Mitglied» setzen (``set_subject`` true; None hebt es auf) - nach einem Empfängerwechsel neu wählen
+    subject_user_id: uuid.UUID | None = None
+    set_subject: bool = False
     currency: Currency | None = None
     message: Message | None = None
     event_id: uuid.UUID | None = None
@@ -291,6 +296,9 @@ class InvoiceRead(BaseModel):
     # Empfängerart (1.19 GP3): member | partner_person | partner_organization | third_party
     recipient_kind: RecipientKind = "third_party"
     recipient_partner_id: uuid.UUID | None = None
+    # «Betrifft Mitglied» (Zahler-Rechnung): ID und Name des Mitglieds
+    subject_user_id: uuid.UUID | None = None
+    subject_name: str | None = None
     dues_run_id: uuid.UUID | None = None
     creditor: AddressRead
     account: str
@@ -506,6 +514,9 @@ class VatReportRead(BaseModel):
     credit_count: int
     # «MWST abgerechnet bis» des Buchs (Anzeige in der Auswertung)
     settled_until: date | None = None
+    # Vorsteuer aus Lieferantenrechnungen im Zeitraum (erfasst − gemindert/storniert, nach MWST-Datum; 1.19 Design
+    # Nr. 126). None ohne Feature Geschäftspartner (keine Lieferantenrechnungen).
+    input_vat_rappen: int | None = None
 
 
 InvoiceSettingsRead.model_rebuild()

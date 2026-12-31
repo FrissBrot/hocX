@@ -244,5 +244,21 @@ body:has(.mobile-shell) .assistant-form { padding: var(--space-2) var(--space-3)
 
 /* 1.19 (QW1): «nichts gefunden» erklärt / «Das kann ich» */
 .assistant-explain { display: flex; flex-direction: column; gap: var(--space-2); }
-.assistant-explain-more summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); }
-.assistant-explain-list { margin: var(--space-1) 0 0; padding-left: var(--space-4); color: var(--muted); font-size: var(--text-sm); }
+.assistant-explain-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.assistant-explain-list strong { font-weight: 600; }
+/* Design Nr. 118: «Zum Beispiel» als Textknöpfe, ein Klick stellt die Frage */
+.assistant-sample-list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.assistant-sample {
+  padding: 0; border: 0; background: none; color: var(--accent-strong); font: inherit; font-size: var(--text-sm);
+  text-align: left; cursor: pointer;
+}
+.assistant-sample:hover { text-decoration: underline; }
+.assistant-sample:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+/* Feste Ablehnung: ruhige graue Karte mit Schloss, kein Fehlerrot */
+.assistant-refusal {
+  display: flex; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md);
+  background: var(--neutral-bg); font-size: var(--text-sm);
+}
+.assistant-refusal p { margin: var(--space-1) 0 0; }
+.assistant-refusal-icon { flex: none; color: var(--neutral-fg); }
+.assistant-limit-warning { background: var(--warning-bg); color: var(--warning-fg); }

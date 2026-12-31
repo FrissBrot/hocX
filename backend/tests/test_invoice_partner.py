@@ -780,3 +780,50 @@ def test_recipient_way_never_changes_money(db, way, method, lines, pay_parts):
                 select(FinanceTransaction.amount).where(FinanceTransaction.category_id == invoice.rounding_account_id)))
             assert booked_rounding == expected_rounding_share
     assert db.scalar(select(func.count()).select_from(Invoice).where(Invoice.tenant_id == tenant.id)) == 1
+
+
+def test_subject_member_only_for_confirmed_payer(db):
+    """«Betrifft Mitglied» von Hand im Editor (1.19 Design Nr. 54): nur zu einem Partner, der bestätigt für das Mitglied
+    zahlt; Lesemodell nennt das Mitglied; Aufheben mit ``set_subject``; fremdes Mitglied = 422 wie unbekannt."""
+    from app.services import partner_payer_service
+
+    tenant, bank, book, admin = _org(db, "GP Betrifft")
+    user = _kasse(db, tenant.id)
+    family = _person_partner(db, tenant.id, first_name="Familie", last_name="Beispiel")
+    child = make_app_user(db, email=f"lena-{tenant.id}@example.com", tenant_id=tenant.id, first_name="Lena", last_name="Beispiel")
+    other = make_app_user(db, email=f"noah-{tenant.id}@example.com", tenant_id=tenant.id, first_name="Noah", last_name="Muster")
+    partner_payer_service.assign(db, tenant_id=tenant.id, member_user_id=child.id, partner=family, actor=None)
+    db.flush()
+    payload = sch.InvoiceCreate(recipient_partner_id=family.public_id, subject_user_id=child.public_id, currency="CHF",
+                                lines=_lines(db, book, (24_000,)))
+    read = routes.create_invoice(payload, book=None, db=db, user=user)
+    assert read.subject_user_id == child.public_id and read.subject_name == child.display_name
+    assert db.get(Invoice, db.scalar(select(Invoice.id).where(Invoice.public_id == read.id))).subject_user_id == child.id
+    # Partner zahlt nicht für Noah -> abgelehnt, Stand bleibt
+    with pytest.raises(HTTPException) as exc:
+        routes.update_invoice(read.id, sch.InvoiceUpdate(set_subject=True, subject_user_id=other.public_id), db=db, user=user)
+    assert exc.value.status_code == 422 and exc.value.detail["code"] == "subject_not_payer"
+
+
+def test_subject_cleared_and_foreign_member_rejected(db):
+    from app.services import partner_payer_service
+
+    tenant, bank, book, admin = _org(db, "GP Betrifft Zwei")
+    user = _kasse(db, tenant.id)
+    family = _person_partner(db, tenant.id, first_name="Familie", last_name="Muster")
+    child = make_app_user(db, email=f"kind-{tenant.id}@example.com", tenant_id=tenant.id, first_name="Kind", last_name="Muster")
+    partner_payer_service.assign(db, tenant_id=tenant.id, member_user_id=child.id, partner=family, actor=None)
+    db.flush()
+    read = routes.create_invoice(sch.InvoiceCreate(recipient_partner_id=family.public_id, subject_user_id=child.public_id,
+                                                   currency="CHF", lines=_lines(db, book, (5_000,))), book=None, db=db, user=user)
+    # Empfänger neu gesendet (Autosave) und «Betrifft» mitgesendet: bleibt; danach aufgehoben
+    again = routes.update_invoice(read.id, sch.InvoiceUpdate(recipient_partner_id=family.public_id, set_subject=True,
+                                                             subject_user_id=child.public_id), db=db, user=user)
+    assert again.subject_name == child.display_name
+    cleared = routes.update_invoice(read.id, sch.InvoiceUpdate(set_subject=True, subject_user_id=None), db=db, user=user)
+    assert cleared.subject_user_id is None and cleared.subject_name is None
+    stranger_tenant, *_ = _org(db, "GP Betrifft Fremd")
+    stranger = make_app_user(db, email=f"fremd-{stranger_tenant.id}@example.com", tenant_id=stranger_tenant.id)
+    with pytest.raises(HTTPException) as exc:
+        routes.update_invoice(read.id, sch.InvoiceUpdate(set_subject=True, subject_user_id=stranger.public_id), db=db, user=user)
+    assert exc.value.status_code == 422 and exc.value.detail["code"] == "subject_not_found"

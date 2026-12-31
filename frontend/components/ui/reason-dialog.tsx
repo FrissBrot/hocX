@@ -4,6 +4,7 @@ import { FormEvent, ReactNode, useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 
 /** Mindestlänge einer Begründung (wie im Backend: Storno, Geschäftsjahr, Protokoll, Listen-Verlauf). */
 export const MIN_REASON_LENGTH = 3;
@@ -17,6 +18,8 @@ export type ReasonRequest = {
   tone?: "danger" | "primary";
   /** Hilfetext unter dem Feld; Standard: «Wird im Protokoll der Organisation gespeichert». */
   help?: string;
+  /** Hinweis über dem Feld als Info-Banner, z. B. «Braucht den zweiten Faktor» (1.19). */
+  notice?: { title?: string; message: string };
   /** Text über dem Feld (z. B. was die Aktion bewirkt), wenn `description` schon den Gegenstand nennt. */
   intro?: string;
   /** Feldbeschriftung statt «Begründung» und Beispiel im leeren Feld. */
@@ -66,6 +69,7 @@ export function useReasonDialog(): { requestReason: (request: ReasonRequest) => 
     // Escape bricht ab (nicht «speichern» wie in Formular-Dialogen): hier wird etwas Abgeschlossenes geöffnet
     <Modal open={request !== null} onClose={() => finish(null)} onEscape={() => finish(null)} title={request?.title ?? ""} description={request?.description}>
       <ModalSaveForm className="grid" onSubmit={submit}>
+        {request?.notice ? <StatusBanner tone="info" title={request.notice.title} message={request.notice.message} /> : null}
         {request?.intro ? <p className="muted">{request.intro}</p> : null}
         <label className="field-stack">
           <span className="field-label">{request?.label ?? t("reasonDialog.label")}</span>

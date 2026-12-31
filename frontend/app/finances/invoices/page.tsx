@@ -32,6 +32,7 @@ export default async function FinanceInvoicesPage({ searchParams }: { searchPara
         canWrite={can(session, "finances.manage")}
         openFineCount={openSummary ? openSummary.count : null}
         showProjects={can(session, "projects.read") && featureAccess(session, "projects") === "full"}
+        showPartners={can(session, "partners.read") && featureAccess(session, "business_partners") === "full"}
       />
     </AppShell>
   );

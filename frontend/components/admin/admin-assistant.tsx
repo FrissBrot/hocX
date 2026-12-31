@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { AdminAssistantFeedback } from "@/components/admin/admin-assistant-feedback";
 import { AdminCloseCheckRules } from "@/components/admin/admin-close-check-rules";
 import { MetricHistory, type MetricDef } from "@/components/admin/metric-history";
 import { TenantPicker } from "@/components/admin/tenant-picker";
@@ -21,7 +22,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import {
-  ASSISTANT_API, ASSISTANT_FEEDBACK_REASONS, ASSISTANT_STAGES, type AdminAssistantOverview, type AdminAssistantTenantPackage, type AssistantCheckState, type AssistantCreditPackage,
+  ASSISTANT_API, ASSISTANT_STAGES, type AdminAssistantOverview, type AdminAssistantTenantPackage, type AssistantCheckState, type AssistantCreditPackage,
   type AssistantStage,
 } from "@/lib/assistant/api";
 import { CHART_COLORS } from "@/lib/constants/chart-colors";
@@ -29,7 +30,7 @@ import { formatDate, formatDateTime, formatInteger, formatRappen } from "@/lib/u
 
 const STAGES = ASSISTANT_STAGES;
 const AVAILABILITY = ["none", "pilot", "all"] as const;
-const TABS = ["overview", "config", "billing", "packages", "stats", "closeCheck"] as const;
+const TABS = ["overview", "config", "billing", "packages", "stats", "feedback", "closeCheck"] as const;
 const CHECK_VARIANT = { ok: "success", attention: "warning", not_configured: "neutral", error: "danger", format_unknown: "neutral" } as const;
 const EMPTY_PACKAGE = { code: "", name: "", credits: "", monthly: "", yearly: "", sort: "0", bookable: true };
 
@@ -565,33 +566,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           </tr>
         ))}
       </DataTable>
-      {/* 1.19 (QW6): Rückmeldungen je Pfad, Ergebnis und Stufe mit festen Gründen (nur Zahlen) */}
-      <DataToolbar title={t("stats.feedbackBy")} description={t("stats.feedbackByHint")} />
-      <DataTable
-        density="compact"
-        columns={[
-          t("stats.feedbackPath"), t("stats.outcomes"), t("stats.feedbackStage"),
-          { key: "q", label: t("stats.questions"), numeric: true }, { key: "up", label: t("stats.feedbackUp"), numeric: true },
-          { key: "down", label: t("stats.feedbackDown"), numeric: true }, t("stats.feedbackReasons"),
-        ]}
-        emptyMessage={t("stats.empty")}
-      >
-        {(overview.feedback_by_30d ?? []).map((row) => (
-          <tr key={`${row.path}-${row.outcome}-${row.stage}`}>
-            <td><code>{row.path}</code></td>
-            <td>{OUTCOMES.some((outcome) => outcome === row.outcome) ? t(`stats.outcome.${row.outcome}`) : <code>{row.outcome}</code>}</td>
-            <td>{row.stage === "none" ? "–" : row.stage}</td>
-            <td className="num num-end">{n(row.questions)}</td>
-            <td className="num num-end">{n(row.up)}</td>
-            <td className="num num-end">{n(row.down)}</td>
-            <td>
-              {ASSISTANT_FEEDBACK_REASONS.filter((reason) => row.reasons[reason] > 0)
-                .map((reason) => t("stats.feedbackReasonCount", { reason: t(`stats.feedbackReason.${reason}`), count: row.reasons[reason] }))
-                .join(" · ") || "–"}
-            </td>
-          </tr>
-        ))}
-      </DataTable>
+      {/* Rückmeldungen je Pfad: eigener Reiter «Rückmeldungen» (1.19, Design Nr. 119) */}
       <DataToolbar title={t("stats.areas")} />
       <DataTable density="compact" columns={[t("stats.area"), { key: "count", label: t("stats.questions"), numeric: true }]} emptyMessage={t("stats.empty")}>
         {overview.areas_30d.map((row) => (
@@ -866,6 +841,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
           { id: "billing", label: t("tabs.billing"), content: billingTab, count: overview.checks.consumptions.open || overview.checks.models.open ? 1 : null },
           { id: "packages", label: t("tabs.packages"), content: packagesTab, count: overview.requests_open || null },
           { id: "stats", label: t("tabs.stats"), content: statsTab },
+          { id: "feedback", label: t("tabs.feedback"), content: <AdminAssistantFeedback /> },
           { id: "closeCheck", label: t("tabs.closeCheck"), content: <AdminCloseCheckRules /> },
         ]}
       />

@@ -46,6 +46,15 @@ describe("InvoiceSettingsModal – MWST abgerechnet bis (1.19, 2230)", () => {
     await waitFor(() => expect(putBody().vat.settled_until).toBe("2026-03-31"));
   });
 
+  it("nennt beim Lockern auf ein früheres Datum den wieder offenen Zeitraum (Design Nr. 126)", async () => {
+    renderModal("2026-12-31");
+    const field = await screen.findByLabelText("MWST abgerechnet bis");
+    fireEvent.change(field, { target: { value: "30.09.2026" } });
+    fireEvent.blur(field);
+    expect(await screen.findByText("Du lockerst die Sperre")).toBeInTheDocument();
+    expect(screen.getByText(/Belege vom 01\.10\.2026 bis 31\.12\.2026 lassen sich dann wieder ändern/)).toBeInTheDocument();
+  });
+
   it("warnt beim Lockern (Feld leeren) und sendet null", async () => {
     renderModal("2026-03-31");
     const field = await screen.findByLabelText("MWST abgerechnet bis");

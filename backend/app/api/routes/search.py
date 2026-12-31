@@ -200,7 +200,8 @@ def global_search(
             if user.can(P.FILES_READ) or user.can(P.PHOTOS_READ) else []
         ),
         file_texts=[
-            SearchFileText(id=hit.id, name=hit.name, is_image=hit.is_image, is_video=hit.is_video, context=hit.context, excerpt=hit.excerpt)
+            SearchFileText(id=hit.id, name=hit.name, is_image=hit.is_image, is_video=hit.is_video, context=hit.context, excerpt=hit.excerpt,
+                           created_at=hit.created_at, classification=hit.classification, ocr=hit.ocr)
             for hit in document_text_search.search(db, user, query)
         ] if user.can(P.FILES_READ) or user.can(P.PHOTOS_READ) else [],
         elements=search_elements(db, tenant_id, query) if templates else [],

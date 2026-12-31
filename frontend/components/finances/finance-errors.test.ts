@@ -8,6 +8,15 @@ import { financeErrorMessage, isStaleVersion, lockedReasonText } from "./finance
 const t = (key: string, values?: Record<string, string | number>) => (values ? `${key}:${JSON.stringify(values)}` : key);
 
 describe("financeErrorMessage", () => {
+  it("Kassenbuch: Zahlung mit Vorsteuer in abgerechneter MWST-Periode nennt Sperre und ersten offenen Tag (Entscheid 30.12.)", () => {
+    const route = new ApiError("x", "invalid", 422, { code: "cashbook_vat_period_settled", message: "x", params: { date: "2026-12-31", next: "2027-01-01" } });
+    expect(financeErrorMessage(route, t, "saveFailed")).toBe('errors.cashbook_vat_period_settled:{"date":"31.12.2026","next":"01.01.2027"}');
+    const bank = new ApiError("x", "conflict", 409, { code: "supplier_cashbook_vat_period_settled", message: "x", params: { date: "2026-12-31", next: "2027-01-01" } });
+    expect(financeErrorMessage(bank, t, "saveFailed")).toContain("errors.cashbook_vat_period_settled:");
+    expect(financeErrorMessage(new ApiError("x", "invalid", 422, { code: "cashbook_vat_period_settled" }), t, "saveFailed"))
+      .toBe("errors.cashbook_vat_period_settled_generic");
+  });
+
   it("erkennt eine inzwischen geänderte Buchung (E12) und übersetzt sie", () => {
     const stale = new ApiError("x", "conflict", 409, { code: "stale_version", message: "x" });
     expect(isStaleVersion(stale)).toBe(true);
