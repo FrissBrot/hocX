@@ -15,7 +15,8 @@
       "location": "Lieu",
       "people": "Personnes",
       "more": "Autres champs",
-      "select": "Importer"
+      "select": "Importer",
+      "date": "Date"
     },
     "requiredFields": "Obligatoire : date de début et titre",
     "rowValid": "Valide",
@@ -52,20 +53,39 @@
     "locationSuggestion": "Suggestion : {location}",
     "decisions": {
       "title": "Avant l'import",
-      "newTag": "‹{tag}› n'existe pas encore ({count, plural, one {# ligne} other {# lignes}})",
-      "choose": "Veuillez choisir",
+      "newTag": "Le tag «{tag}» n'existe pas encore ({count, plural, one {# ligne} other {# lignes}})",
       "create": "Créer",
       "clear": "Laisser vide",
-      "mapTo": "Attribuer à ‹{tag}›",
-      "locations": "Reprendre l'orthographe des lieux existants ({count, plural, one {# ligne} other {# lignes}})"
+      "mapTo": "Attribuer à «{tag}»",
+      "locations": "Orthographe des lieux existants ({count, plural, one {# ligne} other {# lignes}})",
+      "missing": "{count, plural, one {# décision manque encore : choisis ce qui arrive au tag «{tag}».} other {# décisions manquent encore : choisis ce qui arrive aux nouveaux tags.}}",
+      "mapShort": "Attribuer",
+      "mapChoose": "Attribuer à …",
+      "mapAria": "Attribuer le tag «{tag}» à",
+      "location": "Lieu «{location}» · Proposition : {suggestion}",
+      "useSuggestion": "Utiliser {suggestion}",
+      "useSuggestions": "Utiliser les propositions",
+      "keep": "Laisser ainsi"
     },
     "confirm": {
       "title": "Importer les événements ?",
       "create": "{count, plural, one {Créer # événement} other {Créer # événements}}",
       "skip": "{count, plural, one {# ligne sera ignorée} other {# lignes seront ignorées}}",
       "newTags": "{count, plural, one {# nouveau tag} other {# nouveaux tags}}",
-      "action": "Créer"
-    }
+      "action": "Créer",
+      "newTagsNamed": "{count, plural, one {# nouveau tag} other {# nouveaux tags}} : {tags}",
+      "undoHint": "Tu peux annuler l'import pendant 30 jours.",
+      "back": "Retour"
+    },
+    "locationCheck": "Vérifier le lieu",
+    "noneUsable": {
+      "startDate": "Aucune ligne ne peut être reprise. La date de début manque dans les {count} lignes. Vérifie la colonne «{column}» de ton fichier.",
+      "generic": "Aucune ligne ne peut être reprise. Les {count} lignes contiennent une erreur ; vérifie les données de ton fichier."
+    },
+    "allDuplicates": "Les {count} événements existent déjà. Tu peux quand même en cocher certains.",
+    "participantsCount": "{count, plural, one {# participant·e} other {# participant·e·s}}",
+    "tagNewNamed": "{tag} : nouveau",
+    "takeOver": "{count, plural, one {Reprendre # événement} other {Reprendre # événements}}"
   },
   "csvErrors": {
     "startDateMissing": "Ligne {row} : date de début manquante",
@@ -89,29 +109,25 @@
     "textTruncated": "Ligne {row} : le texte de « {column} » a été raccourci à {max} caractères"
   },
   "freeImport": {
-    "hint": "Une liste sans le modèle hocX, p. ex. un programme annuel ou le texte d'un message ?",
     "open": "Interpréter une liste libre",
     "title": "Reprendre des événements d'une liste",
-    "description": "Colle du texte ou choisis un fichier Excel, CSV ou texte. hocX reconnaît la date, l'heure, le lieu et les répétitions et affiche une proposition.",
-    "localNote": "hocX lit la liste ici, sans IA. Rien n'est créé avant ta confirmation.",
+    "localNote": "hocX lit la liste ici, sans IA.",
     "tabs": {
       "text": "Coller du texte",
       "file": "Fichier"
     },
-    "textLabel": "Liste d'événements",
+    "textLabel": "Ta liste",
     "textPlaceholder": "sam. 14 mars Noël en forêt 14h–17h salle paroissiale\nchaque mardi 19h–21h répétition jusqu'au 30.6.",
-    "textHelp": "Une ligne par événement. Les noms de mois, «sam. 14.3.», «14h–17h» et «chaque mardi jusqu'au …» sont reconnus.",
+    "textHelp": "Une ligne par événement. Date, heure, titre et lieu dans n’importe quel ordre.",
     "analyze": "Créer une proposition",
-    "analyzing": "Lecture …",
-    "fileTitle": "Excel, CSV, texte, photo ou PDF",
+    "analyzing": "hocX lit la liste …",
+    "fileTitle": "Excel, CSV, texte, photo ou PDF (jusqu'à 3 pages)",
     "fileHelp": "Aussi sans noms de colonnes correspondants, avec lignes de titre et intertitres de mois. hocX lit lui-même photos et PDF (jusqu'à 3 pages), sans IA.",
     "analyzeFailed": "La liste n'a pas pu être lue.",
     "pastedText": "Texte collé",
-    "recognized": "{count, plural, one {# événement reconnu} other {# événements reconnus}}",
-    "otherInput": "Autre liste",
     "questions": {
       "yearTitle": "Quelle année ?",
-      "year": "Quelle année est concernée ? La liste n'indique aucune année."
+      "year": "Quelle année ? {count, plural, one {Un événement n'a} other {# événements n'ont}} pas d'année, et la prochaine occurrence était il y a peu."
     },
     "series": {
       "title": "Répétition",
@@ -123,20 +139,24 @@
       "selectAll": "Reprendre tous les événements de la répétition «{label}»",
       "problem": {
         "missing_start": "Depuis quand la répétition s'applique-t-elle ? Indique le début et la fin.",
-        "missing_end": "Jusqu'à quand la répétition s'applique-t-elle ? Indique la fin – hocX ne la devine pas.",
+        "missing_end": "Jusqu'à quand vaut la répétition ? hocX ne devine pas. Saisis une date de fin.",
         "end_before_start": "La fin est avant le début.",
         "too_many": "Cela ferait plus de {max} événements. Choisis une fin plus tôt."
-      }
+      },
+      "endOpen": "Fin ouverte",
+      "allIncluded": "Tous les événements de la répétition sont repris.",
+      "show": "{count, plural, one {Afficher # événement} other {Afficher # événements}}",
+      "hide": "Masquer les événements"
     },
     "year": {
-      "heading": "Année : {year} – d'après le titre",
-      "weekday": "Année : {year} – correspond aux jours de la semaine",
+      "heading": "Année : {year} selon le titre",
+      "weekday": "Année : {year} correspond aux jours de la semaine",
       "next": "Année : {year} – supposée (prochaine occurrence)",
-      "answer": "Année : {year} – choisie",
+      "answer": "Année : {year} choisie",
       "question": "Année : {year}",
       "change": "Changer l'année"
     },
-    "empty": "Aucun événement reconnu. Chaque ligne contient-elle une date ?",
+    "empty": "Chaque ligne contient-elle une date ? Exemple : sa 14.3. Nettoyage de la forêt 14–17 h.",
     "selectRow": "Reprendre la ligne {row} : {title}",
     "allDay": "toute la journée",
     "notes": {
@@ -152,32 +172,37 @@
     "reading": {
       "words": "{count, plural, one {# mot reconnu} other {# mots reconnus}}",
       "wordsCropped": "{count, plural, one {# mot reconnu} other {# mots reconnus}}, bord recadré",
-      "fewWords": "Je n'ai pu lire que peu de chose ({count, plural, one {# mot} other {# mots}}). Astuce : photographier la feuille droite, bien éclairée et en entier, ou coller la liste comme texte.",
-      "checkHint": "Lu depuis une image : vérifie les dates et les heures. Les lignes lues avec incertitude sont désélectionnées."
+      "fewWords": "Je n'ai pu lire que peu de texte ({count, plural, one {# mot} other {# mots}}). Photographie la feuille bien droite, claire et entière.",
+      "checkHint": "Lu depuis une image : vérifie les dates et les heures. Les lignes lues avec incertitude sont désélectionnées.",
+      "retake": "Nouvelle photo"
     },
     "cardsLabel": "Événements reconnus",
     "noDate": "sans date",
-    "evidence": "Source : ligne {line} · {text}"
+    "evidence": "Source : ligne {line} · {text}",
+    "dropTitle": "Glisser le fichier ici",
+    "takePhoto": "Prendre une photo",
+    "photoName": "Photo {name}",
+    "recognizedWithSeries": "{count, plural, =0 {{series, plural, one {# répétition reconnue} other {# répétitions reconnues}}} one {# événement{series, plural, =0 {} one { et # répétition} other { et # répétitions}} reconnu(s)} other {# événements{series, plural, =0 {} one { et # répétition} other { et # répétitions}} reconnus}}",
+    "emptyTitle": "Aucun événement reconnu",
+    "editInput": "Modifier le texte",
+    "back": "Retour"
   },
   "importBatches": {
     "open": "Imports précédents",
-    "title": "Imports",
-    "description": "Imports récents. Un import peut être annulé pendant 30 jours ; les événements modifiés ou liés depuis sont conservés.",
+    "title": "Imports précédents",
+    "description": "Annulation possible pendant 30 jours",
     "undo": "Annuler",
     "loadFailed": "L'import n'a pas pu être chargé.",
     "undone": "{count, plural, one {# événement supprimé} other {# événements supprimés}}{kept, plural, =0 {} one {, # conservé} other {, # conservés}}",
-    "undoFailed": "L'import n'a pas pu être annulé.",
+    "undoFailed": "L'annulation a échoué.",
     "alreadyUndone": "Cet import a déjà été annulé.",
     "expired": "Le délai de 30 jours est écoulé. Les événements de cet import ne peuvent plus être supprimés qu'un par un.",
-    "empty": "Aucun import pour l'instant.",
-    "countCell": "{count}{skipped, plural, =0 {} other { (# ignorées)}}",
     "columns": {
-      "date": "Date",
-      "person": "Personne",
       "source": "Origine",
       "count": "Événements",
       "status": "Statut",
-      "action": "Action"
+      "action": "Actions",
+      "import": "Import"
     },
     "source": {
       "file": "Fichier",
@@ -199,9 +224,17 @@
       "question": "Annuler l'import du {date} ?",
       "deletes": "{count, plural, =0 {Aucun événement ne peut être supprimé.} one {# événement sera supprimé.} other {# événements seront supprimés.}}",
       "kept": "{count, plural, one {# événement est conservé, car il a été modifié ou lié depuis :} other {# événements sont conservés, car ils ont été modifiés ou liés depuis :}}",
-      "keptHidden": "{count, plural, one {# autre événement que tu ne vois pas} other {# autres événements que tu ne vois pas}}",
+      "keptHidden": "En plus, {count, plural, one {# autre événement que tu ne vois pas reste.} other {# autres événements que tu ne vois pas restent.}}",
       "back": "Annuler",
-      "action": "{count, plural, one {Supprimer # événement} other {Supprimer # événements}}"
-    }
+      "action": "{count, plural, one {Supprimer # événement} other {Supprimer # événements}}",
+      "summary": "{source} · {count, plural, one {# événement} other {# événements}}",
+      "keptTitle": "{count, plural, one {# événement reste} other {# événements restent}}"
+    },
+    "skippedCell": "{count} ignoré(s)",
+    "emptyTitle": "Pas encore d'import",
+    "emptyText": "Quand tu importes des événements, ils apparaissent ici et peuvent être annulés.",
+    "expiredNote": "Une fois le délai passé, les événements ne peuvent être supprimés qu’un par un.",
+    "undoFailedNothing": "{message} Rien n'a été supprimé.",
+    "retry": "Réessayer"
   }
 }

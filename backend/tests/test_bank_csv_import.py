@@ -296,3 +296,35 @@ def test_partly_known_group_of_equal_bookings_is_flagged(db):
     # Reihenfolge der Datei ändert die Kennungen nicht
     same_again = cs.to_lines(cs.build(*cs.read_table("Datum;Text;Betrag;Referenz\n02.11.2026;B;50.00;RB\n02.11.2026;A;50.00;RA\n".encode(), "c.csv"), None), "CHF")
     assert svc.known_line_count(db, bank.id, same_again) == 2 and svc.partial_group_count(db, bank.id, same_again) == 0
+
+
+def test_routes_dates_without_year_ask_then_import(db):
+    """Entscheid 30.12.2026: Datum ohne Jahr ohne eindeutigen Wochentag - Vorschau fragt (Jahre zur Wahl), der Import
+    ist ohne Wahl gesperrt (nie still ausgelassen oder ins Vorjahr gelegt), mit Wahl liegt die Zeile im gewählten Jahr."""
+    import asyncio
+    import io
+
+    from fastapi import HTTPException, UploadFile
+
+    from app.api.routes import finance_bank as routes
+
+    tenant, bank, book, admin = setup_book(db, "C4 ohne Jahr")
+    raw = "Datum;Mitteilung;Betrag CHF\n4.1.;Spende;20.00\n".encode()
+
+    def call(fn, **kw):
+        async def run():
+            return await fn(file=UploadFile(file=io.BytesIO(raw), filename="a.csv"), account_id=bank.public_id,
+                            column_map=None, date_format=None, decimal=None, db=db, user=admin, **kw)
+        return asyncio.run(run())
+
+    preview = call(routes._csv_preview_impl)
+    assert preview.undated_rows == 1 and len(preview.undated_options) == 3 and preview.valid_count == 0
+    assert preview.rows[0].errors == ["year_missing"]
+    with pytest.raises(HTTPException) as exc:
+        call(routes._csv_import_impl, remember=False)  # Zeile ohne Jahr ist ein Hinweis: nie still ausgelassen
+    assert exc.value.detail["code"] == "issues_unconfirmed"
+    year = preview.undated_options[1]
+    chosen = call(routes._csv_preview_impl, undated_year=year)
+    assert chosen.valid_count == 1 and chosen.rows[0].booking_date == f"{year}-01-04" and chosen.undated_rows == 1
+    detail = call(routes._csv_import_impl, remember=False, undated_year=year)
+    assert detail.import_.line_count == 1

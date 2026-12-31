@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 
 import { EventPicker } from "@/components/finances/booking-event-select";
 import { JournalEntryModal } from "@/components/finances/journal-entry-modal";
 import { KasseHeader } from "@/components/finances/kasse-header";
+import { TransferModal, type TransferInitial } from "@/components/finances/transfer-modal";
 import { ReceiptCountButton } from "@/components/finances/receipts-lazy";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -17,7 +20,7 @@ import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { withBook } from "@/lib/finances/book";
+import { resolveActiveBook, withBook } from "@/lib/finances/book";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceBook, FiscalYear, JournalEntry, JournalList, JournalSource, JournalTemplate, LedgerAccountNode } from "@/types/api";
 import { swissDateToday } from "@/lib/utils/participant-membership";
@@ -68,6 +71,10 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
   const [modalTemplate, setModalTemplate] = useState<JournalTemplate | null>(null);
   const [templates, setTemplates] = useState<JournalTemplate[]>([]);
   const [receiptsFor, setReceiptsFor] = useState<JournalEntry | null>(null);
+  // Vorschlag «Als Umbuchung buchen» aus der Buchungsmaske (Design 1.19 Nr. 90): öffnet die Umbuchung vorbelegt
+  const [transferInitial, setTransferInitial] = useState<TransferInitial | null>(null);
+  const activeBook = resolveActiveBook(books, bookQ);
+  const otherBooks = books.filter((b) => !b.is_archived && b.id !== activeBook?.id && b.currency === activeBook?.currency);
 
   const yearClosed = (() => {
     if (!yearId) return false;
@@ -201,6 +208,15 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
           {entry.is_reversal && entry.reversal_of_number != null ? <span className="muted journal-ref"> {t("journal.reversalOf", { number: entry.reversal_of_number })}</span> : null}
           {entry.is_reversed ? <Badge variant="danger">{t("reversal.reversedBadge")}</Badge> : null}
           {entry.affects_cashbook ? <span className="muted journal-ref"> {t("journal.cashbookHint")}</span> : null}
+          {entry.transfer_counterpart_book_id ? (
+            // Innentransfer (Design 1.19 Nr. 90 «Gegenseite»): Badge und Sprung ins Journal des anderen Buchs
+            <span className="journal-transfer-ref">
+              <Badge variant="info">{t("journal.transferBadge")}</Badge>
+              <Link href={withBook("/finances/journal", entry.transfer_counterpart_book_id) as Route}>
+                {t("journal.transferCounterpart", { book: entry.transfer_counterpart_book_name ?? "" })}
+              </Link>
+            </span>
+          ) : null}
         </td>
         <td>{s.compound ? <button type="button" className="journal-compound-toggle" aria-expanded={isExpanded} onClick={() => setExpanded((prev) => { const next = new Set(prev); if (next.has(entry.id)) next.delete(entry.id); else next.add(entry.id); return next; })}><ActionIcon name={isExpanded ? "chevronDown" : "chevronRight"} /> {t("journal.compound")}</button> : s.debit}</td>
         <td>{s.compound ? null : s.credit}</td>
@@ -312,6 +328,20 @@ export function JournalView({ books, initialYears, initialAccounts, initialJourn
           onClose={() => { setModalOpen(false); setModalTemplate(null); }}
           onSaved={onCreated}
           showProjects={showProjects}
+          otherBooks={otherBooks}
+          onSuggestTransfer={otherBooks.length > 0 && activeBook ? (args) => {
+            setModalOpen(false);
+            setModalTemplate(null);
+            setTransferInitial({ fromBookId: activeBook.id, ...args });
+          } : undefined}
+        />
+      ) : null}
+      {transferInitial ? (
+        <TransferModal
+          books={books}
+          initial={transferInitial}
+          onClose={() => setTransferInitial(null)}
+          onDone={() => { setTransferInitial(null); void reload(); }}
         />
       ) : null}
 

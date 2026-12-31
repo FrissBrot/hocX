@@ -561,6 +561,12 @@ def test_summary_matches_assistant_view_and_timesheet(db):
     data = timesheet_pdf.build_data(db, db.get(Invoice, invoice.id), show_persons=False)
     assert data["total_hours"] == "1.00" and data["groups"][0]["hours"] == "1.00"
     assert all(row["person"] == "" for row in data["groups"][0]["rows"])
+    # Mockup «Rechnungs-PDF mit Stundennachweis»: Titel mit Nummer, Kopf Projekt / Kunde / Zeitraum, Gesamt, erfasst/verrechnet
+    assert (data["title"], data["subtitle"]) == ("Stundennachweis", "Beilage zur Rechnung · Entwurf") and data["texts"]["total"] == "Gesamt"
+    assert [m["label"] for m in data["meta"]] == ["Projekt", "Kunde", "Zeitraum"]
+    assert data["rounding_note"].endswith("Erfasst 1 h 0 min, verrechnet 1.00 h.")
+    hidden = timesheet_pdf.build_data(db, db.get(Invoice, invoice.id), show_persons=False, show_project=False)
+    assert [m["label"] for m in hidden["meta"]] == ["Kunde", "Zeitraum"]
     response = routes.timesheet_pdf(invoice.public_id, persons=None, db=db, user=org["user"])
     assert response.body[:4] == b"%PDF"
     del b

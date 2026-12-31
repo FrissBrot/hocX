@@ -31,6 +31,7 @@ from app.core.offload import run_coroutine_in_thread
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.core.swiss_date import swiss_date
 from app.models.entities import Event, FinanceBook, FinanceReceipt, LedgerAccount
 from app.models.partner_entities import BusinessPartner
 from app.models.project_entities import Project
@@ -199,7 +200,9 @@ def _read(db: Session, user: CurrentUser, invoice: SupplierInvoice, *, with_deta
         payment_order=(sch.SupplierInvoiceOrderRef(id=order_ref[1].public_id, title=order_ref[1].title, status=order_ref[1].status)
                        if order_ref else None),
         receipt_count=receipt_count, lock_version=invoice.lock_version,
-        duplicate_of=(lambda d: {"id": str(d.public_id), "number": d.number} if d else None)(svc.find_duplicate(db, invoice))
+        duplicate_of=(lambda d: {"id": str(d.public_id), "number": d.number,
+                                 "captured_on": swiss_date(d.captured_at).isoformat() if d.captured_at else None} if d else None)(
+            svc.find_duplicate(db, invoice))
         if invoice.status == "draft" else None,
         lines=lines, payments=payments,
     )
@@ -282,7 +285,22 @@ def list_supplier_invoices(
     book_row = db.get(FinanceBook, book_id)
     return sch.SupplierInvoiceListResponse(
         items=items, summary=sch.SupplierInvoiceSummary(**s.__dict__), four_eyes=bool(book_row.supplier_four_eyes), total=total,
+        filter_counts=_filter_counts(db, tenant_id, book_id, in_order),
     )
+
+
+def _filter_counts(db: Session, tenant_id: int, book_id: int, in_order) -> dict[str, int]:
+    """Anzahl je Reiter (1.19 Design «Offene Posten»): im Buch, ohne Suche; «Offen» enthält auch Rechnungen im Auftrag."""
+    by_status = dict(db.execute(
+        select(SupplierInvoice.status, func.count()).where(SupplierInvoice.tenant_id == tenant_id, SupplierInvoice.book_id == book_id)
+        .group_by(SupplierInvoice.status)).all())
+    ordered = int(db.scalar(select(func.count()).select_from(SupplierInvoice).where(
+        SupplierInvoice.tenant_id == tenant_id, SupplierInvoice.book_id == book_id,
+        SupplierInvoice.id.in_(in_order), SupplierInvoice.status.in_(("open", "partially_paid")))) or 0)
+    counts = {key: sum(int(by_status.get(code, 0)) for code in codes) for key, codes in _FILTERS.items() if codes}
+    counts["all"] = sum(int(v) for v in by_status.values())
+    counts["in_order"] = ordered
+    return counts
 
 
 @router.get("/finance/supplier-invoices/settings", response_model=sch.SupplierInvoiceSettingsRead)
@@ -391,6 +409,7 @@ def payment_check(payload: sch.PaymentTakeoverWrite, db: Session = Depends(get_d
             issues.append("due_before_execution")
         result.append(sch.PaymentTakeoverCheck(
             id=invoice.public_id, number=invoice.number, partner_name=invoice.creditor_name, due_date=invoice.due_date,
+            partner_id=_partner_public(db, invoice),
             open_rappen=svc.open_rappen(invoice) if invoice.status != "draft" else 0, issues=issues,
             discount_rappen=svc.skonto_for(invoice, payload.execution_date or _swiss_today()),
         ))

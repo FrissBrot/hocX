@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
@@ -40,7 +42,13 @@ export function groupPeriod(events: Pick<AdoptionCandidate, "event_date" | "even
  * den Anlass an und hängt die Termine an; Budgets und Buchungen bleiben unverändert (Buchungen ohne Projekt nennt der
  * Reiter Finanzen als Hinweis, sie werden nicht still umgehängt).
  */
-export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectTypeRead[]; onClose: () => void; onDone: (count: number) => void }) {
+export function ProjectAdoptDialog({ types, onClose, onDone, onCreate }: {
+  types: ProjectTypeRead[];
+  onClose: () => void;
+  onDone: (count: number) => void;
+  /** Leerer Zustand: «Neuer Anlass» direkt anlegen */
+  onCreate?: () => void;
+}) {
   const t = useTranslations("projects");
   const showToast = useToast();
   const [candidates, setCandidates] = useState<AdoptionCandidate[] | null>(null);
@@ -92,6 +100,10 @@ export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectT
 
   function split(id: string) {
     patch(id, { group: id });
+  }
+
+  function splitAll(lead: string) {
+    setRows((current) => Object.fromEntries(Object.entries(current).map(([id, row]) => [id, row.group === lead ? { ...row, group: id } : row])));
   }
 
   async function submit() {
@@ -149,13 +161,18 @@ export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectT
         {!candidates ? (
           <LoadState failed={failed} onRetry={() => setRound((value) => value + 1)} />
         ) : candidates.length === 0 ? (
-          <p className="muted">{t("adopt.empty")}</p>
+          <EmptyState
+            title={t("adopt.emptyTitle")}
+            description={t("adopt.empty")}
+            actions={onCreate ? <button type="button" className="button-primary" onClick={onCreate}>{t("list.newEvent")}</button> : undefined}
+          />
         ) : (
           <ul className="project-adopt-list">
             {candidates.map((item) => {
               const row = rows[item.event_id];
               if (!row) return null;
               const grouped = row.group !== item.event_id;
+              const members = row.chosen && !grouped ? chosen.filter((other) => rows[other.event_id]?.group === item.event_id).length : 0;
               return (
                 <li key={item.event_id} className={row.chosen ? "project-adopt-row project-adopt-row-chosen" : "project-adopt-row"}>
                   <label className="project-adopt-choice">
@@ -170,6 +187,12 @@ export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectT
                       {item.budgets.some((budget) => budget.year_closed) ? <span className="field-help">{t("adopt.closedYear")}</span> : null}
                     </span>
                   </label>
+                  {members > 1 ? (
+                    <div className="u-flex u-wrap u-gap-2 u-center project-adopt-merged">
+                      <Badge variant="info">{t("adopt.merged", { count: members })}</Badge>
+                      <button type="button" className="button-secondary button-ghost" onClick={() => splitAll(item.event_id)}>{t("adopt.split")}</button>
+                    </div>
+                  ) : null}
                   {row.chosen && !grouped ? (
                     <div className="project-adopt-fields">
                       <label className="field-stack">
@@ -199,7 +222,7 @@ export function ProjectAdoptDialog({ types, onClose, onDone }: { types: ProjectT
       </div>
       <div className="modal-actions">
         <span className="muted num project-dialog-note">{t("adopt.chosen", { count: chosen.length })}</span>
-        {chosen.length >= 2 ? <button type="button" className="button-secondary" onClick={merge}>{t("adopt.merge")}</button> : null}
+        {candidates && candidates.length === 0 ? null : chosen.length >= 2 ? <button type="button" className="button-secondary" onClick={merge}>{t("adopt.merge")}</button> : null}
         <button type="button" className="button-ghost" onClick={close}>{t("adopt.later")}</button>
         <button type="button" className="button-primary" disabled={groups.length === 0 || busy} onClick={() => void submit()}>
           {t("adopt.submit", { count: groups.length })}

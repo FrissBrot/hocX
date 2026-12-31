@@ -2,6 +2,7 @@
 
 // Zeitpunkte einer Erinnerung (1.19 D2): Liste in Tagen vor dem Termin, hinzufügen/entfernen, höchstens
 // drei. Gemeinsam für die Organisations-Karte und die Übersteuerung je Sitzungsvorlage.
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ActionIcon } from "@/components/ui/action-icons";
@@ -19,7 +20,11 @@ export function normalizeReminderDays(days: number[]): number[] {
 
 export function ReminderTimesEditor({ id, days, onChange }: { id: string; days: number[]; onChange: (days: number[]) => void }) {
   const t = useTranslations("eventReminders");
+  const [adding, setAdding] = useState(false);
   const available = REMINDER_DAY_OPTIONS.filter((day) => !days.includes(day));
+  const [pick, setPick] = useState<number | null>(null);
+  const chosen = pick !== null && available.includes(pick as (typeof REMINDER_DAY_OPTIONS)[number]) ? pick : available[0] ?? null;
+  const full = days.length >= MAX_REMINDER_TIMES;
   return (
     <div className="field-stack">
       <span className="field-label" id={`${id}-times`}>{t("timesLabel")}</span>
@@ -28,10 +33,14 @@ export function ReminderTimesEditor({ id, days, onChange }: { id: string; days: 
           const label = t("dayOption", { count: day });
           return (
             <li key={day} className="event-reminder-time">
-              <span>{label}</span>
+              <span className="event-reminder-time-icon" aria-hidden="true"><ActionIcon name="postpone" /></span>
+              <span className="event-reminder-time-text">
+                <strong>{label}</strong>
+                <small className="muted">{t("sendFrom")}</small>
+              </span>
               <button
                 type="button"
-                className="button-ghost"
+                className="button-icon-soft"
                 disabled={days.length <= 1}
                 aria-label={t("remove", { label })}
                 onClick={() => onChange(days.filter((value) => value !== day))}
@@ -42,23 +51,38 @@ export function ReminderTimesEditor({ id, days, onChange }: { id: string; days: 
           );
         })}
       </ul>
-      {days.length < MAX_REMINDER_TIMES ? (
-        <Select
-          aria-label={t("add")}
-          value=""
-          onChange={(event) => {
-            const day = Number(event.target.value);
-            if (day) onChange(normalizeReminderDays([...days, day]));
-          }}
-        >
-          <option value="">{t("add")}</option>
-          {available.map((day) => (
-            <option key={day} value={day}>{t("dayOption", { count: day })}</option>
-          ))}
-        </Select>
-      ) : (
+      {adding && !full && chosen !== null ? (
+        <div className="event-reminder-add">
+          <label className="field-stack">
+            <span className="field-label">{t("daysBefore")}</span>
+            <Select value={String(chosen)} onChange={(event) => setPick(Number(event.target.value))}>
+              {available.map((day) => (
+                <option key={day} value={day}>{t("dayOption", { count: day })}</option>
+              ))}
+            </Select>
+          </label>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              onChange(normalizeReminderDays([...days, chosen]));
+              setAdding(false);
+              setPick(null);
+            }}
+          >
+            {t("addConfirm")}
+          </button>
+        </div>
+      ) : null}
+      <div className="event-reminder-add-row">
+        {!full && !adding ? (
+          <button type="button" className="button-secondary" onClick={() => setAdding(true)}>
+            <ActionIcon name="add" />
+            {t("add")}
+          </button>
+        ) : null}
         <span className="field-help">{t("max")}</span>
-      )}
+      </div>
     </div>
   );
 }

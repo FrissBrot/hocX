@@ -54,6 +54,12 @@ class ArchiveRowRead(BaseModel):
     year_start: date | None = None
 
 
+class ArchiveYearOptionRead(BaseModel):
+    label: str
+    start: date
+    end: date
+
+
 class ArchivePreviewRead(BaseModel):
     detected_columns: list[str]
     resolved_map: dict[str, str]
@@ -67,6 +73,9 @@ class ArchivePreviewRead(BaseModel):
     years: list[ArchiveYearPreviewRead]
     categories: list[ArchiveCategoryRead]
     accounts: list[ArchiveAccountRead]
+    # Datum ohne Jahr, das der Wochentag nicht eindeutig zuordnet: Geschäftsjahr wählen (Entscheid 30.12.2026)
+    undated_rows: int = 0
+    undated_options: list[ArchiveYearOptionRead] = []
 
 
 class ArchiveImportPayload(BaseModel):

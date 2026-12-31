@@ -3718,6 +3718,9 @@ export type JournalEntry = {
   created_by_name: string | null;
   receipt_count: number;
   lines: JournalLine[];
+  /** Innentransfer (1.19, Design Nr. 90): Buch der Gegenseite derselben Umbuchung, sonst null */
+  transfer_counterpart_book_id?: string | null;
+  transfer_counterpart_book_name?: string | null;
 };
 
 export type JournalList = {
@@ -6184,6 +6187,9 @@ export type BankLineSuggestion = {
   supplier_invoice_number?: string | null;
   /** Vorschlag für einen Überzahlungs-Rest (1.19 Ü1/Ü4): credit | keep */
   overpayment_default?: string | null;
+  /** Buchübergreifend (1.19 C2, Design Nr. 90): Buch der Rechnung, sonst null */
+  invoice_book_id?: string | null;
+  invoice_book_name?: string | null;
 };
 
 export type BankLine = {
@@ -6225,6 +6231,9 @@ export type BankCsvPreview = {
   balance_check: "ok" | "mismatch" | "incomplete" | "unavailable";
   opening_rappen: number | null;
   closing_rappen: number | null;
+  /** Datum ohne Jahr ohne eindeutigen Wochentag: Jahr wählen (undated_options). */
+  undated_rows: number;
+  undated_options: number[];
 };
 
 export type BankActionResult = { booked: number; skipped: number; failed: number };
@@ -6371,7 +6380,8 @@ export type SupplierInvoice = {
   payment_order: { id: string; title: string; status: PaymentOrderStatus } | null;
   receipt_count: number;
   lock_version: number;
-  duplicate_of: { id: string; number: string | null } | null;
+  /** Dublette (nur im Entwurf): erfasste Rechnung desselben Lieferanten, mit Erfassungstag (Schweizer Datum) */
+  duplicate_of: { id: string; number: string | null; captured_on?: string | null } | null;
   lines: SupplierInvoiceLine[];
   payments: SupplierInvoicePayment[];
 };
@@ -6409,6 +6419,8 @@ export type SupplierInvoiceListResponse = {
   summary: SupplierInvoiceSummary;
   four_eyes: boolean;
   total: number;
+  /** Anzahl je Reiter im Buch, ohne Suche (open, in_order, paid, draft, cancelled, all) */
+  filter_counts?: Partial<Record<"open" | "in_order" | "paid" | "draft" | "cancelled" | "all", number>>;
 };
 
 export type SupplierInvoiceScanResult = {
@@ -6433,6 +6445,8 @@ export type PaymentTakeoverCheck = {
   discount_rappen: number;
   number: string | null;
   partner_name: string | null;
+  /** Geschäftspartner (Weg «Partner ergänzen» bei fehlender IBAN/Adresse) */
+  partner_id?: string | null;
   due_date: string | null;
   open_rappen: number;
   issues: string[];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
@@ -10,9 +10,11 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { LoadState } from "@/components/ui/load-state";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile, type StatTileDelta } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { Switch } from "@/components/ui/switch";
 import { Tabs } from "@/components/ui/tabs";
 import { browserApiFetch } from "@/lib/api/client";
 import { resolveActiveBook, withBook } from "@/lib/finances/book";
@@ -433,6 +435,14 @@ function GroupsTab({ t, money, bk, yearId }: { t: TFunc; money: Money; bk: (path
   );
 }
 
+/** Gleiches Datum ein Jahr früher/später (29.02. -> 28.02.), ISO JJJJ-MM-TT; für den Vorjahresvergleich. */
+export function shiftYear(iso: string, years: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const year = y + years;
+  const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return `${String(year).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(Math.min(d, lastDay)).padStart(2, "0")}`;
+}
+
 function yearStartISO(): string {
   return `${new Date().getFullYear()}-01-01`;
 }
@@ -466,6 +476,10 @@ function CashbooksBesideTable({ t, money, cashbooks }: { t: TFunc; money: Money;
 function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; initialLiquidity: LiquidityTotal | null }) {
   const [consolidated, setConsolidated] = useState<ConsolidatedBalanceSheet | null>(null);
   const [income, setIncome] = useState<ConsolidatedIncomeStatement | null>(null);
+  // Design 1.19 Nr. 93: Laden/Fehler sichtbar statt «Noch keine Daten»; Vorjahr als eigene Spalte (gleicher Zeitraum ein Jahr früher)
+  const [incomeState, setIncomeState] = useState<"loading" | "failed" | "ready">("loading");
+  const [showPrior, setShowPrior] = useState(false);
+  const [prior, setPrior] = useState<ConsolidatedIncomeStatement | null>(null);
   const [from, setFrom] = useState(yearStartISO);
   const [to, setTo] = useState(todayISO);
 
@@ -473,16 +487,38 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
     browserApiFetch<ConsolidatedBalanceSheet>("/api/finance/reports/consolidated/balance-sheet").then(setConsolidated).catch(() => setConsolidated(null));
   }, []);
 
-  async function loadIncome(nextFrom: string, nextTo: string) {
+  const incomeSeq = useRef(0);
+  async function loadIncome(nextFrom: string, nextTo: string, withPrior = showPrior) {
     if (!nextFrom || !nextTo || nextTo < nextFrom) return;
-    const query = `?from=${encodeURIComponent(nextFrom)}&to=${encodeURIComponent(nextTo)}`;
-    setIncome(await browserApiFetch<ConsolidatedIncomeStatement>(`/api/finance/reports/consolidated/income-statement${query}`).catch(() => null));
+    const seq = ++incomeSeq.current;
+    const path = (start: string, end: string) =>
+      `/api/finance/reports/consolidated/income-statement?from=${encodeURIComponent(start)}&to=${encodeURIComponent(end)}`;
+    setIncomeState("loading");
+    try {
+      const [current, previous] = await Promise.all([
+        browserApiFetch<ConsolidatedIncomeStatement>(path(nextFrom, nextTo)),
+        withPrior ? browserApiFetch<ConsolidatedIncomeStatement>(path(shiftYear(nextFrom, -1), shiftYear(nextTo, -1))) : Promise.resolve(null),
+      ]);
+      if (seq !== incomeSeq.current) return;
+      setIncome(current ?? null);
+      setPrior(previous ?? null);
+      setIncomeState(current ? "ready" : "failed");
+    } catch {
+      if (seq === incomeSeq.current) setIncomeState("failed");
+    }
   }
 
   useEffect(() => {
     void loadIncome(from, to);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const priorOf = (bookId: string) => prior?.books.find((book) => book.book_id === bookId)?.net_rappen ?? null;
+  const incomeEmpty = income !== null
+    && income.books.every((book) => book.income_rappen === 0 && book.expense_rappen === 0)
+    && income.cashbooks.every((book) => book.income_rappen === 0 && book.expense_rappen === 0)
+    && !income.internal_transfer_rappen;
+  const scopeHint = income && income.cashbooks.length > 0 ? t("reports.scopeDoubleBooks") : t("reports.scopeAllBooks");
 
   return (
     <div className="finance-report-panel">
@@ -517,7 +553,7 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
           <CashbooksBesideTable t={t} money={money} cashbooks={consolidated.cashbooks} />
         </section>
       ) : null}
-      <section>
+      <section className="finance-consolidated">
         <h2 className="section-title">{t("reports.consolidatedIncome")}</h2>
         <div className="finance-report-controls">
           <label className="field">
@@ -528,24 +564,28 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
             <span className="field-label">{t("reports.to")}</span>
             <DateInput value={to} onChange={(value) => { setTo(value); if (value) void loadIncome(from, value); }} />
           </label>
+          <Switch
+            className="finance-consolidated-prior"
+            checked={showPrior}
+            onChange={(next) => { setShowPrior(next); void loadIncome(from, to, next); }}
+            label={t("reports.showPrior")}
+          />
         </div>
-        {!income ? (
-          <p className="muted">{t("reports.empty")}</p>
+        {incomeState !== "ready" || !income ? (
+          <LoadState failed={incomeState === "failed" ? t("reports.consolidatedFailed") : false} onRetry={() => void loadIncome(from, to)} />
+        ) : incomeEmpty ? (
+          <StatusBanner tone="neutral" title={t("reports.consolidatedEmptyTitle")} message={t("reports.consolidatedEmptyHint")} />
         ) : (
           <>
             <div className="finance-report-tiles">
-              <StatTile label={t("reports.income")} value={money(income.income_total_rappen)} />
-              <StatTile label={t("reports.expense")} value={money(income.expense_total_rappen)} />
-              <StatTile label={t("reports.result")} value={money(income.result_total_rappen)} />
+              <StatTile label={t("reports.income")} value={money(income.income_total_rappen)} hint={scopeHint} />
+              <StatTile label={t("reports.expense")} value={money(income.expense_total_rappen)} hint={scopeHint} />
+              <StatTile
+                label={t("reports.result")}
+                value={money(income.result_total_rappen)}
+                hint={showPrior && prior ? t("reports.priorHint", { amount: money(prior.result_total_rappen) }) : scopeHint}
+              />
             </div>
-            {income.internal_transfer_rappen ? (
-              <p className="muted">
-                {t("reports.internalTransfers")} {money(income.internal_transfer_rappen)}{" "}
-                <HelpPopover topic={t("reports.internalTransfersTopic")} docs={{ page: "finanzen", anchor: "umbuchung" }}>
-                  {t("reports.internalTransfersHelp")}
-                </HelpPopover>
-              </p>
-            ) : null}
             {income.books.length > 0 ? (
               <DataTable
                 columns={[
@@ -553,14 +593,21 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
                   { key: "income", label: t("reports.income"), numeric: true },
                   { key: "expense", label: t("reports.expense"), numeric: true },
                   { key: "net", label: t("reports.result"), numeric: true },
+                  ...(showPrior && prior ? [{ key: "prior", label: t("reports.priorColumn"), numeric: true }] : []),
                 ]}
               >
                 {income.books.map((book) => (
                   <tr key={book.book_id}>
-                    <td>{book.book_name}</td>
+                    <td>
+                      <span className="finance-consolidated-book">
+                        <strong>{book.book_name}</strong>
+                        <span className="muted">{t("reports.methodDouble")}</span>
+                      </span>
+                    </td>
                     <td className="num num-end">{money(book.income_rappen)}</td>
                     <td className="num num-end">{money(book.expense_rappen)}</td>
-                    <td className="num num-end">{money(book.net_rappen)}</td>
+                    <td className="num num-end"><strong>{money(book.net_rappen)}</strong></td>
+                    {showPrior && prior ? <td className="num num-end">{money(priorOf(book.book_id))}</td> : null}
                   </tr>
                 ))}
                 <tr className="finance-report-total">
@@ -568,12 +615,21 @@ function OverviewTab({ t, money, initialLiquidity }: { t: TFunc; money: Money; i
                   <td className="num num-end">{money(income.income_total_rappen)}</td>
                   <td className="num num-end">{money(income.expense_total_rappen)}</td>
                   <td className="num num-end">{money(income.result_total_rappen)}</td>
+                  {showPrior && prior ? <td className="num num-end">{money(prior.result_total_rappen)}</td> : null}
                 </tr>
               </DataTable>
-            ) : (
-              <p className="muted">{t("reports.empty")}</p>
-            )}
+            ) : null}
+            <div className="finance-consolidated-transfers">
+              <span className="finance-consolidated-transfers-label">
+                <strong>{t("reports.internalTransfersRow")}</strong>
+                <HelpPopover topic={t("reports.internalTransfersTopic")} docs={{ page: "finanzen", anchor: "umbuchung" }}>
+                  {t("reports.internalTransfersHelp")}
+                </HelpPopover>
+              </span>
+              <strong className="num">{money(income.internal_transfer_rappen ?? 0)}</strong>
+            </div>
             <CashbooksBesideTable t={t} money={money} cashbooks={income.cashbooks} />
+            {income.cashbooks.length > 0 && income.books.length > 0 ? <p className="field-help">{t("reports.mixedMethodsNote")}</p> : null}
           </>
         )}
       </section>

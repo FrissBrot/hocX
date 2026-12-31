@@ -276,6 +276,7 @@ export function ParticipantTableView({ statusFilter }: { statusFilter: "all" | "
         groupBy={groupBy || null}
         status={statusFilter}
         at={asOf}
+        total={data?.total ?? null}
       />
     </div>
   );

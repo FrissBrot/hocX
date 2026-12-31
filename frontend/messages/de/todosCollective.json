@@ -10,12 +10,13 @@
   },
   "filter": {
     "overdue": "Überfällig",
-    "later": "Öffnet später"
+    "later": "Öffnet später",
+    "submitted": "Abgegeben"
   },
   "col": {
     "person": "Person",
     "occasion": "Anlass",
-    "status": "Pendenz",
+    "status": "Status",
     "due": "Frist",
     "fine": "Busse",
     "actions": "Aktionen"
@@ -25,13 +26,16 @@
     "inProgress": "In Arbeit",
     "done": "Erledigt",
     "cancelled": "Abgebrochen",
-    "later": "Öffnet später"
+    "later": "Öffnet später",
+    "submitted": "Abgegeben",
+    "waived": "Erlassen",
+    "overdue": "Überfällig"
   },
   "due": {
     "doneOn": "erledigt {date}",
     "submittedOn": "eingereicht {date}",
     "opensOn": "öffnet {date}",
-    "overdueSince": "seit {count, plural, one {# Tag} other {# Tagen}} überfällig",
+    "overdueSince": "seit {count, plural, one {# Tag} other {# Tagen}} fällig",
     "today": "heute fällig",
     "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}",
     "own": "eigene Frist"
@@ -119,5 +123,12 @@
     "todayLine": "Erinnert heute {time} · {names}",
     "todayLineNoNames": "Erinnert heute {time}",
     "lastLine": "Zuletzt erinnert am {date}"
+  },
+  "remindPerson": "{name} erinnern",
+  "occasionLine": "{title}, {date}",
+  "empty": {
+    "title": "Noch niemand zugewiesen",
+    "text": "Wähle Personen oder einen Kreis, damit hocX die Abgaben einsammelt.",
+    "choose": "Personen wählen"
   }
 }

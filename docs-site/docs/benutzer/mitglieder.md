@@ -267,11 +267,29 @@ Kontaktdaten (Adresse, Telefon, Geburtsdatum, Alter) erscheinen nur mit der Bere
 «Kontaktdaten» und zweitem Faktor. Vertrauliche Listen, die du nicht sehen darfst, erscheinen gar
 nicht – weder als Spalte noch als Gruppe.
 
+### Auf dem Smartphone {#smartphone}
+
+Die Mitgliederliste zeigt Karten mit Name, Übername, zwei wählbaren Angaben und einem Punkt für den
+Status (gefüllt = aktiv). Oben stehen die Suche und die Knöpfe **Filter**, **Gruppieren** und der
+Stand (Stichtag):
+
+- **Filter**: Status, je Profil-Liste die Bezeichnungen, Login (**Mit Login** / **Ohne Login**) und
+  – mit Finanzrecht – der Beitrag. **Zurücksetzen** oder **{n} anzeigen**.
+- **Gruppieren**: **Ohne Gruppen** oder nach einer Profil-Liste; die Überschriften («Leitungsteam ·
+  7») bleiben beim Scrollen oben und lassen sich einklappen. Dort auch **Angaben auf der Karte
+  wählen** (höchstens zwei; Telefon und Adresse nur mit dem Recht «Kontaktdaten ansehen» und zweitem
+  Faktor).
+- Lange drücken auf eine Karte startet die Mehrfachauswahl.
+
+Filter und Stichtag wirken wie in der Tabellenansicht am Computer.
+
 ## Mitgliederliste exportieren {#export}
 
 Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf
 **Exportieren**. Du wählst die Spalten und das Format (**Excel** oder **CSV**) und vergibst ein
-Passwort. hocX fragt vor dem Export eine frische Anmeldung ab.
+Passwort. hocX fragt vor dem Export eine frische Anmeldung ab. Der Dialog zeigt die Anzahl Personen
+und den Stand; der Export enthält höchstens 2’000 Zeilen – hat deine Auswahl mehr, teile sie mit
+Filtern auf.
 
 Die Datei liegt immer in einem **passwortgeschützten ZIP** (AES-256) – Mitgliederlisten verlassen
 hocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der
