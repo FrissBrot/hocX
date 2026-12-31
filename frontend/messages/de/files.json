@@ -64,7 +64,7 @@
     "versionOf": "Version {current} von {total}",
     "tabDetails": "Details & Tags",
     "tabHistory": "Verlauf",
-    "originLocked": "Herkunft – automatisch gesetzt",
+    "originLocked": "System-Tag, nicht änderbar",
     "frequentTags": "Häufig:",
     "autoSaved": "Automatisch gespeichert",
     "original": "Original",
@@ -81,12 +81,10 @@
       "video": "Video",
       "file": "Datei"
     },
-    "openNewTab": "In neuem Tab",
     "downloadOriginalShort": "Original herunterladen",
     "trashHintPermission": "Löschen braucht die Berechtigung «Dateien verwalten».",
     "trashHintSubmission": "Gehört zu einer Abgabe – dort entfernen.",
     "trashHintProtocol": "Gehört zu einem Protokoll – dort entfernen.",
-    "trashConfirm": "In den Papierkorb legen?",
     "trashedTitle": "Liegt im Papierkorb",
     "trashedText": "«{name}» kann bis zum {date} im Papierkorb wiederhergestellt werden. Bis dahin zählt die Datei zum Speicherkontingent.",
     "nextFileAction": "Nächste Datei →",
@@ -96,7 +94,6 @@
     "renameSave": "Speichern",
     "renamedToast": "Datei umbenannt.",
     "renameError": "Die Datei konnte nicht umbenannt werden.",
-    "trashConfirmHint": "{count, plural, =0 {} one {} other {Alle # Versionen kommen mit. }}Wiederherstellen ist {days} Tage lang möglich, danach wird endgültig gelöscht.",
     "uploadJobLink": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} ›",
     "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›",
     "confidentialNote": "Vertraulich: nur mit zweitem Faktor sichtbar, nie über Links, Partner-Organisationen oder Claude.",
@@ -112,7 +109,25 @@
       "reference": "Bezug",
       "element": "Element",
       "project": "Projekt"
-    }
+    },
+    "trashConfirmTitle": "In den Papierkorb verschieben",
+    "trashConfirmText": "«{name}» bleibt {days} Tage im Papierkorb und lässt sich bis dahin wiederherstellen.",
+    "trashConfirmVersions": "{count, plural, one {Die Version kommt mit.} other {Alle # Versionen kommen mit.}}",
+    "readOnlyShort": "Nur Lesen",
+    "download": "Herunterladen",
+    "open": "Öffnen",
+    "downloadPdfItem": "PDF",
+    "downloadOriginalItem": "Original ({details})",
+    "pdfPendingButton": "PDF wird erstellt …",
+    "pdfPendingNote": "Das PDF wird erstellt. Das Original kannst du schon herunterladen.",
+    "pdfFailedNote": "Aus dieser Datei liess sich kein PDF erstellen.",
+    "scanBlockedNote": "Virenprüfung fehlgeschlagen. Die Datei ist für alle gesperrt.",
+    "scanPendingTitle": "Virenprüfung läuft",
+    "scanPendingText": "Die Vorschau erscheint, sobald die Datei als sauber geprüft ist. Das dauert meist wenige Sekunden.",
+    "scanBlockedTitle": "Datei gesperrt",
+    "scanBlockedText": "Die Virenprüfung hat eine Bedrohung gefunden. Vorschau und Download sind gesperrt.",
+    "noPreviewTitle": "Keine Vorschau für diesen Dateityp",
+    "noPreviewText": "Diese Datei lässt sich hier nicht anzeigen. Lade sie herunter, um sie zu öffnen."
   },
   "table": {
     "columnName": "Name",
@@ -133,7 +148,8 @@
       "text": "Texterkennung"
     },
     "selectAll": "Alle geladenen auswählen",
-    "selectFile": "{name} auswählen"
+    "selectFile": "{name} auswählen",
+    "columnText": "Text"
   },
   "view": {
     "title": "Dateien",
@@ -280,7 +296,11 @@
     "noVersion": "Keine Version vorhanden.",
     "textSourceFile": "Quelle: Text aus der Datei",
     "textSourceOcr": "Quelle: Texterkennung (OCR)",
-    "textPages": "{count, plural, one {# Seite} other {# Seiten}}"
+    "textPages": "{count, plural, one {# Seite} other {# Seiten}}",
+    "textPendingTitle": "Text wird erkannt …",
+    "textPendingText": "Danach ist die Datei in der Suche auffindbar.",
+    "readAgain": "Nochmals lesen",
+    "ocrLocalNote": "Die Texterkennung läuft auf dem hocX-Server, ohne externe KI. Das Original bleibt unverändert."
   },
   "uploadResults": {
     "title": "Upload-Ergebnis",
@@ -528,6 +548,32 @@
           "ai": "Nie an Claude; der Assistent nur nach Bestätigung je Frage"
         }
       }
+    }
+  },
+  "textStatus": {
+    "label": {
+      "searchable": "durchsuchbar",
+      "reading": "wird gelesen",
+      "waiting": "wartet",
+      "noText": "kein Text gefunden",
+      "unreadable": "nicht lesbar",
+      "notPlanned": "nicht vorgesehen"
+    },
+    "reasonShort": {
+      "too_many_pages_for_ocr": "zu viele Seiten",
+      "image_too_large_for_ocr": "Bild zu gross",
+      "ocr_unavailable": "Texterkennung nicht verfügbar",
+      "input_too_large": "Datei zu gross",
+      "blocked": "Virenprüfung",
+      "unknown": "Text liess sich nicht lesen"
+    },
+    "reason": {
+      "too_many_pages_for_ocr": "Die Datei hat zu viele Seiten für die Texterkennung. Teile sie auf, damit hocX den Text lesen kann.",
+      "image_too_large_for_ocr": "Das Bild ist zu gross für die Texterkennung.",
+      "ocr_unavailable": "Die Texterkennung ist gerade nicht verfügbar.",
+      "input_too_large": "Die Datei ist zu gross, um den Text zu lesen.",
+      "blocked": "Die Virenprüfung hat die Datei gesperrt.",
+      "unknown": "hocX konnte den Text dieser Datei nicht lesen."
     }
   }
 }
