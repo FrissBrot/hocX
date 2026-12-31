@@ -79,6 +79,9 @@ daneben Ort, Datum, Stufe und – bei Text aus Bildern und Scans – «aus Texte
 Die Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits
 vorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.
 Sehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.
+Wie weit hocX ist, zeigt **Abo & Nutzung › Speicher** in der Karte **Texterkennung**: «Dateien: x von y
+gelesen» und die Anzahl **Durchsuchbar**, **Kein Text** und **Nicht lesbar** (für Personen mit dem Recht
+«Einstellungen verwalten»).
 
 In der Dateiliste zeigt die Spalte **Text** (auf dem Smartphone eine Zeile in der Karte) den Stand:
 **durchsuchbar**, **wird gelesen**, **wartet**, **kein Text gefunden**, **nicht lesbar** (mit dem
