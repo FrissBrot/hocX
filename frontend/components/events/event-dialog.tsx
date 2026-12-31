@@ -9,7 +9,7 @@ import { EventActivitiesTab, useEventActivities } from "@/components/events/even
 import { attendancePresentCount, attendanceTabCount, useEventAttendance } from "@/components/events/event-attendance-data";
 import { EventIcon } from "@/components/events/event-icons";
 import { EventClassificationDialog } from "@/components/events/event-classification-dialog";
-import { eventLevel, fallbackTagColor } from "@/components/events/event-utils";
+import { addUtcDays, daySpan, eventLevel, fallbackTagColor } from "@/components/events/event-utils";
 import { EventUpdateHandler, useEventAutosave } from "@/components/events/use-event-autosave";
 import { DispatchDialog } from "@/components/meetings/dispatch-dialog";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
@@ -104,6 +104,19 @@ export function blankEvent(date: string): EventSummary {
     created_at: "",
     updated_at: "",
   };
+}
+
+/**
+ * Patch beim Ändern des Startdatums. Liegt der neue Start nach dem Enddatum, wandert das Enddatum mit
+ * (gleiche Dauer); das Backend lehnt ein Enddatum vor dem Start sonst ab und ein mehrtägiger Termin
+ * liesse sich nicht nach hinten verschieben. Eintägig bleibt eintägig.
+ */
+export function startDatePatch(current: Pick<EventSummary, "event_date" | "event_end_date">, value: string): EventPatch {
+  const end = current.event_end_date;
+  if (!end || !current.event_date || end >= value) return { event_date: value };
+  const span = end > current.event_date ? daySpan(current.event_date, end) : 1;
+  const shifted = span > 1 ? addUtcDays(value, span - 1) : null;
+  return { event_date: value, event_end_date: shifted && shifted <= EVENT_DATE_MAX ? shifted : null };
 }
 
 /** Body für POST /api/events aus dem Entwurf (Enddatum nur, wenn es nach dem Start liegt). */
@@ -628,7 +641,7 @@ export function EventDialog({
               <DateInput
                 value={current.event_date}
                 disabled={isLocked("event_date")}
-                onChange={(value) => value && commit({ event_date: value })}
+                onChange={(value) => value && commit(startDatePatch(current, value))}
                 aria-label={t("form.startDate")}
                 min={EVENT_DATE_MIN}
                 max={EVENT_DATE_MAX}
