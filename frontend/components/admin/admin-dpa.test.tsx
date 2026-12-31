@@ -51,6 +51,15 @@ describe("AdminDpa (Plattform-Admin › Rechtliches)", () => {
     expect(screen.getByText(/sobald eine Version veröffentlicht ist/)).toBeTruthy();
   });
 
+  it("nennt Veröffentlichungs- und Anlagedatum als Schweizer Kalendertag (23:30 UTC = Folgetag)", () => {
+    const late: AdminDpaVersion = { ...published, published_at: "2026-12-31T23:30:00Z" };
+    const lateDraft: AdminDpaVersion = { ...draft, created_at: "2026-12-31T23:30:00Z" };
+    render(<AdminDpa initialVersions={[late, lateDraft]} initialAcceptances={acceptedCounts} />);
+
+    expect(screen.getByText("veröffentlicht 01.01.2027")).toBeTruthy();
+    expect(screen.getByText("angelegt 01.01.2027")).toBeTruthy();
+  });
+
   it("zeigt die aktuelle Version im Statusband mit Kennzahlen und den Stand je Organisation", async () => {
     browserApiFetchMock.mockResolvedValue({ ...acceptedCounts, items: [acceptedCounts.items[1]], total: 1 });
     const onStatusChange = vi.fn();

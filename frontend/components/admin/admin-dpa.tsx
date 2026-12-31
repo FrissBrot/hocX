@@ -19,7 +19,7 @@ import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { browserApiFetch } from "@/lib/api/client";
 import { DPA_ACCEPTANCE_STATUSES, type AdminDpaAcceptanceStatus } from "@/lib/admin/legal";
-import { formatDate, formatDateTime, formatInteger } from "@/lib/utils/format";
+import { formatDate, formatDateTime, formatInteger, formatTimestampDate } from "@/lib/utils/format";
 
 export type AdminDpaVersion = {
   id: string;
@@ -356,7 +356,7 @@ export function AdminDpa({
               <td>
                 <button type="button" className="table-row-link" onClick={() => void open(item)}>{t("versionLabel", { version: item.version })}</button>
                 <div className="muted admin-legal-cell-sub">
-                  {item.published_at ? t("publishedOn", { date: formatDate(item.published_at) }) : t("createdOn", { date: formatDate(item.created_at) })}
+                  {item.published_at ? t("publishedOn", { date: formatTimestampDate(item.published_at) }) : t("createdOn", { date: formatTimestampDate(item.created_at) })}
                 </div>
               </td>
               <td>{item.title}</td>

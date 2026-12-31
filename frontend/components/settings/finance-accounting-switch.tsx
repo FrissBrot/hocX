@@ -10,7 +10,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { reloadForSession } from "@/lib/session-caches";
-import { formatDate } from "@/lib/utils/format";
+import { formatTimestampDate } from "@/lib/utils/format";
 import type { AccountingChartKey, AccountingSettings } from "@/types/api";
 
 const CHARTS: AccountingChartKey[] = ["jugendverein", "verein"];
@@ -111,7 +111,7 @@ export function FinanceAccountingSwitch({ initialSettings, readOnly = false }: {
           <>
             <p className="finance-accounting-state">
               <strong>{t("accountingEnabledLabel")}</strong>
-              {settings.enabled_at ? <span className="muted"> {t("accountingSince", { date: formatDate(settings.enabled_at) })}</span> : null}
+              {settings.enabled_at ? <span className="muted"> {t("accountingSince", { date: formatTimestampDate(settings.enabled_at) })}</span> : null}
             </p>
             <p className="field-help">{t("accountingEnabledHelp")}</p>
             {!locked ? (
