@@ -687,6 +687,8 @@ export type DocumentSummary = {
   processing_stage?: "scan" | "pdf" | "text" | null;
   pdf_status: DocumentJobStatus;
   extraction_status: string | null;
+  /** «nicht lesbar»: fester Grund (z. B. too_many_pages_for_ocr), nie freier Fehlertext (1.19, Nr. 85). */
+  extraction_reason?: string | null;
   pdf_url: string | null;
   pdf_download_url: string | null;
   preview_url?: string | null;
