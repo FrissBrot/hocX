@@ -67,7 +67,7 @@ export function StatusBanner({
         {title ? <strong className="status-banner-title">{title}</strong> : null}
         <span>{message}</span>
       </div>
-      {action ? <div className="status-banner-action">{action}</div> : null}
+      {action ? <div className="u-flex u-gap-2">{action}</div> : null}
     </div>
   );
 }
