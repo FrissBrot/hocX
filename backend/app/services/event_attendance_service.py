@@ -72,6 +72,9 @@ NOTE_RETENTION_DAYS = 90
 HOLIDAY_CATEGORY_ID = 5
 # «Meine Termine»: so weit voraus
 MY_EVENTS_DAYS = 180
+# «Meine Termine»: Seitengrösse und Obergrenze der geprüften Termine (Schutz vor sehr grossen Mandanten)
+MY_EVENTS_PAGE = 200
+MY_EVENTS_SCAN_MAX = 1000
 
 
 def _now() -> datetime:
@@ -649,7 +652,9 @@ def on_event_rescheduled(db: Session, event: Event, previous_date: date, previou
     event_rsvp_link_service.on_event_rescheduled(db, event)
     affected: list[int] = []
     for row in rows_for(db, event):
-        if row.rsvp is None:
+        # Wer aus dem Einladungskreis gefallen ist (Zeile bleibt nur als Nachweis), wird weder
+        # zurückgesetzt noch benachrichtigt: er kann nicht mehr neu antworten.
+        if row.rsvp is None or row.no_longer_invited:
             continue
         if row.participant_id is not None:
             affected.append(row.participant_id)
@@ -759,15 +764,21 @@ def my_upcoming(
     ]
     if not include_closed:
         conditions.append(Event.attendance_closed_at.is_(None))
-    upcoming = list(db.scalars(
-        select(Event).where(*conditions).order_by(Event.event_date, Event.start_time.nulls_first(), Event.id).limit(200)
-    ))
     result: list[tuple[Event, RowView]] = []
-    for event in upcoming:
-        view = own_view(db, event, user.user_id)
-        if view is not None and not view.no_longer_invited:
-            result.append((event, view))
-        if len(result) >= limit:
+    # Seitenweise: die Einladung steht erst nach der Abfrage fest. Ein festes Limit vor dem Filter
+    # liesse bei vielen früheren Terminen anderer Kreise spätere Einladungen der Person ganz fehlen.
+    for offset in range(0, MY_EVENTS_SCAN_MAX, MY_EVENTS_PAGE):
+        page = list(db.scalars(
+            select(Event).where(*conditions).order_by(Event.event_date, Event.start_time.nulls_first(), Event.id)
+            .offset(offset).limit(MY_EVENTS_PAGE)
+        ))
+        for event in page:
+            view = own_view(db, event, user.user_id)
+            if view is not None and not view.no_longer_invited:
+                result.append((event, view))
+            if len(result) >= limit:
+                return result
+        if len(page) < MY_EVENTS_PAGE:
             break
     return result
 
