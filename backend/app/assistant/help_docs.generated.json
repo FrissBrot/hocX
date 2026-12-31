@@ -6433,7 +6433,7 @@
    "anchor": "zeit-im-projekt",
    "page_title": "Zeiterfassung",
    "heading": "Zeit im Projekt",
-   "text": "In der Projektakte zeigt der Reiter Zeit die Kennzahlen (Erfasst, Verrechenbar, Wartet auf Freigabe,\nFreigegeben), die Summen je Tätigkeit und alle Einträge, die du sehen darfst. Mit Zeit erfassen erfasst du\ndirekt auf dieses Projekt. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht dort nur die\neigene Zeit. Die Stunden sind je Eintrag gerundet, wie auf der Rechnung.",
+   "text": "In der Projektakte zeigt der Reiter Zeit die Stunden je Tätigkeit (mit dem verrechenbaren Anteil) und alle\nEinträge, die du sehen darfst, mit dem Total. Gilt für die Projektart keine Freigabe, steht der Hinweis Keine\nFreigabe nötig. Mit Zeit erfassen erfasst du\ndirekt auf dieses Projekt. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht dort nur die\neigene Zeit. Die Stunden sind je Eintrag gerundet, wie auf der Rechnung.",
    "part": 0
   },
   {
@@ -6451,25 +6451,25 @@
    "anchor": "freigaben",
    "page_title": "Zeiterfassung",
    "heading": "Freigaben",
-   "text": "Unter Zeit › Freigaben prüft die Projektleitung (Recht Zeit freigeben) die eingereichte Zeit ihrer\nProjekte, gruppiert je Person und Woche. Oben stehen die Kennzahlen Eingereicht, Freigegeben im laufenden Monat\nund – bei gewähltem Projekt – das Stundenbudget.\n- Freigeben gibt einen Eintrag frei, Alle freigeben alle freigebbaren einer Gruppe; mit den Häkchen lassen\n sich mehrere auf einmal freigeben oder zurückweisen.\n- Zurückweisen verlangt einen Grund; er geht an die Person, die den Eintrag korrigiert und erneut einreicht.\n- Markierungen weisen auf Auffälligkeiten hin: Mehr als 10 h an einem Tag, Eintrag am Sonntag, Ohne Text.\n- Korrigieren ändert einen freigegebenen Eintrag (Dauer, Text, verrechenbar) mit Begründung; er bleibt\n freigegeben. «Verrechenbar» lässt sich vor der Freigabe nur von der Person selbst ändern.\n- Die eigene und selbst erfasste Zeit erscheint nie als freigebbar (Vier-Augen-Prinzip).",
+   "text": "Unter Zeit › Freigaben prüft die Projektleitung (Recht Zeit freigeben) die eingereichte Zeit ihrer\nProjekte, gruppiert je Person und Woche. Oben stehen die Kennzahlen Eingereicht, Freigegeben im laufenden Monat\nund – bei gewähltem Projekt – das Stundenbudget mit dem verbrauchten Anteil. Je Gruppe steht eine Tabelle mit\nDatum, Tätigkeit, Text, Dauer und «verrechenbar».\n- Freigeben und Zurückweisen eines Eintrags stehen im Menü Weitere Aktionen der Zeile, Alle\n freigeben gibt alle freigebbaren einer Gruppe frei; mit den Häkchen lassen sich mehrere auf einmal freigeben oder\n zurückweisen (die Leiste nennt Anzahl und Stunden). Am Handy stehen die Einträge als Karten, die Knöpfe für die\n Auswahl im Fuss.\n- Zurückweisen verlangt einen Grund; er geht an die Person, die den Eintrag korrigiert und erneut einreicht.\n- Eine kleine Zeile unter dem Text weist auf Auffälligkeiten hin: Mehr als 10 h an einem Tag, Eintrag am\n Sonntag, Ohne Text. Das ist ein Hinweis, keine Sperre.\n- In einem gesperrten Monat gehen Freigeben und Zurückweisen nicht mehr; ein Hinweis sagt es.\n- Korrigieren mit Begründung ändert einen freigegebenen Eintrag (Dauer, Text, verrechenbar) mit Begründung; er bleibt\n freigege",
    "part": 0
   },
   {
-   "id": "zeiterfassung#auswertung#9",
+   "id": "zeiterfassung#freigaben#9",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "freigaben",
+   "page_title": "Zeiterfassung",
+   "heading": "Freigaben",
+   "text": "ben. «Verrechenbar» lässt sich vor der Freigabe nur von der Person selbst ändern.\n- Die eigene und selbst erfasste Zeit erscheint nie als freigebbar (Vier-Augen-Prinzip).",
+   "part": 1
+  },
+  {
+   "id": "zeiterfassung#auswertung#10",
    "page": "benutzer/zeiterfassung/",
    "anchor": "auswertung",
    "page_title": "Zeiterfassung",
    "heading": "Auswertung und Stundennachweis",
-   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche mit Werte als Tabelle. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem\n Passwort herunter.",
-   "part": 0
-  },
-  {
-   "id": "zeiterfassung#einstellungen#10",
-   "page": "benutzer/zeiterfassung/",
-   "anchor": "einstellungen",
-   "page_title": "Zeiterfassung",
-   "heading": "Einstellungen › Zeit",
-   "text": "Unter Einstellungen › Zeit (Recht Zeiterfassung einrichten):\n- Tätigkeiten mit Standard «verrechenbar», Satz je Stunde und Ertragskonto (wählbar nur mit Finanzen\n verwalten, mit Leserecht Finanzen nur sichtbar; ohne Wahl gilt das Konto der Verrechnung, das beim Verrechnen gewählt wird). Ein Ertragskonto gilt nur\n für sein Buch: wird in einem anderen Buch verrechnet, bucht die Zeile auf das Konto der Verrechnung, und die\n Vorschau weist darauf hin. Ein Ertragskonto, das eine Tätigkeit verwendet, lässt sich im Kontenplan erst archivieren\n oder löschen, wenn keine Tätigkeit mehr darauf zeigt. Eine verwendete Tätigkeit lässt sich nur\n archivieren. Über Abweichende Sätze gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer\n Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.\n- Rundung: Viertelstunde oder 6 Minuten, je Eintrag kaufmännisch. Die Umstellung gilt für neu erfasste\n und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.\n- Monatssperre: Monat sperren friert einen Monat ein (offene Einträge erst nach Rückfrage), Entsperren\n hebt die Sperre auf. Verrechnen bleibt im gesperrten Monat möglich.\n- Erf",
+   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche (Werte über den Balken) mit\nWerte als Tabelle. Gibt es im Zeitraum keine Stunden, setzt Filter zurücksetzen die Auswahl zurück. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem\n Passwort herunter.",
    "part": 0
   },
   {
@@ -6478,8 +6478,26 @@
    "anchor": "einstellungen",
    "page_title": "Zeiterfassung",
    "heading": "Einstellungen › Zeit",
-   "text": "assung:\n - Text ist Pflicht: Jeder Eintrag braucht einen Text. Das gilt ab dem nächsten Speichern oder Einreichen, auch\n für bestehende Einträge ohne Text. Im Erfassungsdialog heisst das Feld dann Text (Pflicht).\n - Erinnerung, wenn die Woche nicht eingereicht ist (Vorgabe: an): Am Montag um 07:00 für die Vorwoche\n erhalten alle eine Erinnerung, die dort noch Einträge im Entwurf oder zurückgewiesene Einträge haben, die sie\n einreichen können (Projekt offen, Monat nicht gesperrt). Je Person und Woche gibt es höchstens eine\n Erinnerung; ist die Woche bis zum Versand eingereicht, entfällt sie. Wer gar keine Zeit erfasst hat, wird nicht\n erinnert. Ob die Erinnerung in hocX, per E-Mail oder gar nicht kommt, wählt jede Person unter\n Benachrichtigungen (Erinnerung an die Zeiterfassung).\nSätze je Person und interne Kostensätze gibt es nicht.\nEin Projekt lässt sich nur abschliessen, wenn keine Zeit mehr offen ist (Entwurf, eingereicht oder\nzurückgewiesen). Erfasst jemand genau in diesem Moment Zeit, wartet der Abschluss und meldet danach die offene Zeit;\nan einem abgeschlossenen Projekt lässt sich keine Zeit mehr erfassen.",
+   "text": "Unter Einstellungen › Zeit (Recht Zeiterfassung einrichten):\n- Tätigkeiten mit Standard «verrechenbar», Satz je Stunde und Ertragskonto (wählbar nur mit Finanzen\n verwalten, mit Leserecht Finanzen nur sichtbar; ohne Wahl gilt das Konto der Verrechnung, das beim Verrechnen gewählt wird). Ein Ertragskonto gilt nur\n für sein Buch: wird in einem anderen Buch verrechnet, bucht die Zeile auf das Konto der Verrechnung, und die\n Vorschau weist darauf hin. Ein Ertragskonto, das eine Tätigkeit verwendet, lässt sich im Kontenplan erst archivieren\n oder löschen, wenn keine Tätigkeit mehr darauf zeigt. Eine verwendete Tätigkeit lässt sich nur\n archivieren (nach Rückfrage; archiviert ist sie nicht mehr wählbar). Über Abweichende Sätze gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer\n Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.\n- Rundung: Viertelstunde oder 6 Minuten, je Eintrag kaufmännisch; ein Beispiel zeigt die Wirkung. Die\n Umstellung fragt nach und gilt für neu erfasste und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.\n- Monatssperre: Monat sperren friert einen Monat ein (offene Einträge erst",
+   "part": 0
+  },
+  {
+   "id": "zeiterfassung#einstellungen#12",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "einstellungen",
+   "page_title": "Zeiterfassung",
+   "heading": "Einstellungen › Zeit",
+   "text": " nach Rückfrage), Entsperren\n hebt die Sperre auf. Bei gesperrten Monaten steht, wann und von wem gesperrt wurde. Verrechnen bleibt im gesperrten Monat möglich.\n- Erfassung:\n - Text ist Pflicht: Jeder Eintrag braucht einen Text. Das gilt ab dem nächsten Speichern oder Einreichen, auch\n für bestehende Einträge ohne Text. Im Erfassungsdialog heisst das Feld dann Text (Pflicht).\n - Erinnerung, wenn die Woche nicht eingereicht ist (Vorgabe: an): Am Montag um 07:00 für die Vorwoche\n erhalten alle eine Erinnerung, die dort noch Einträge im Entwurf oder zurückgewiesene Einträge haben, die sie\n einreichen können (Projekt offen, Monat nicht gesperrt). Je Person und Woche gibt es höchstens eine\n Erinnerung; ist die Woche bis zum Versand eingereicht, entfällt sie. Wer gar keine Zeit erfasst hat, wird nicht\n erinnert. Ob die Erinnerung in hocX, per E-Mail oder gar nicht kommt, wählt jede Person unter\n Benachrichtigungen (Erinnerung an die Zeiterfassung).\nSätze je Person und interne Kostensätze gibt es nicht.\nEin Projekt lässt sich nur abschliessen, wenn keine Zeit mehr offen ist (Entwurf, eingereicht oder\nzurückgewiesen). Erfasst jemand genau in diesem Moment Zeit, wartet der Abschluss und mel",
    "part": 1
+  },
+  {
+   "id": "zeiterfassung#einstellungen#13",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "einstellungen",
+   "page_title": "Zeiterfassung",
+   "heading": "Einstellungen › Zeit",
+   "text": "det danach die offene Zeit;\nan einem abgeschlossenen Projekt lässt sich keine Zeit mehr erfassen.",
+   "part": 2
   },
   {
    "id": "zyklen##0",
