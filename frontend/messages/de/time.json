@@ -4,7 +4,6 @@
   "track": "Zeit erfassen",
   "today": "Heute",
   "hours": "{hours} h",
-  "offline": "Offline – Speichern nicht möglich.",
   "roundingHint15": "Erfasst wird, was du tippst. Verrechnet wird je Eintrag auf die Viertelstunde gerundet.",
   "roundingHint6": "Erfasst wird, was du tippst. Verrechnet wird je Eintrag auf 6 Minuten gerundet.",
   "status": {
@@ -12,7 +11,8 @@
     "submitted": "Eingereicht",
     "approved": "Freigegeben",
     "rejected": "Zurückgewiesen",
-    "billed": "Verrechnet"
+    "billed": "Verrechnet",
+    "partial": "Teilweise freigegeben"
   },
   "week": {
     "label": "KW {week} · {from} – {to}",
@@ -21,12 +21,9 @@
     "sum": "Woche: {hours} h",
     "submit": "{count, plural, =0 {Woche einreichen} one {Woche einreichen (# Eintrag)} other {Woche einreichen (# Einträge)}}",
     "submitted": "{count, plural, one {# Eintrag eingereicht.} other {# Einträge eingereicht.}}",
-    "rejectedBanner": "{count, plural, one {# Eintrag wurde zurückgewiesen. Öffne ihn, um den Grund zu sehen und ihn zu korrigieren.} other {# Einträge wurden zurückgewiesen. Öffne sie, um den Grund zu sehen und sie zu korrigieren.}}",
-    "lockedBanner": "{month} ist gesperrt. Einträge in diesem Monat lassen sich nur noch ansehen.",
     "person": "Erfassen für",
-    "proxyBanner": "Du erfasst Zeit für {name}. Sie wird in deinen Projekten freigegeben, nicht von dir.",
     "caption": "Wochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag",
-    "colRow": "Projekt · Tätigkeit",
+    "colRow": "Projekt und Tätigkeit",
     "colSum": "Summe",
     "daySum": "Tagessumme",
     "rowClosed": "Projekt abgeschlossen",
@@ -37,21 +34,42 @@
     "addEntry": "Weiteren Eintrag erfassen",
     "addRow": "Zeile hinzufügen",
     "copyPrevious": "Zeilen der Vorwoche übernehmen",
-    "emptyTitle": "Diese Woche ist noch leer",
-    "emptyText": "Füge eine Zeile mit Projekt und Tätigkeit hinzu oder übernimm die Zeilen der Vorwoche.",
+    "emptyTitle": "Noch keine Zeit in dieser Woche",
+    "emptyText": "Füge eine Zeile hinzu oder starte mit den Zeilen der Vorwoche.",
     "hiddenProject": "{count, plural, one {# Eintrag gehört zu einem Projekt, das du nicht mehr siehst. Er zählt in der Summe mit.} other {# Einträge gehören zu Projekten, die du nicht mehr siehst. Sie zählen in der Summe mit.}}",
-    "submitTitle": "Woche einreichen"
+    "submitTitle": "Woche einreichen",
+    "copyPreviousShort": "Vorwoche übernehmen",
+    "resubmit": "Nochmals einreichen",
+    "withdraw": "Zurückziehen",
+    "withdrawn": "{count, plural, one {# Eintrag zurückgezogen, er ist wieder ein Entwurf.} other {# Einträge zurückgezogen, sie sind wieder Entwürfe.}}",
+    "rejectedTitle": "{count, plural, one {# Eintrag zurückgewiesen} other {# Einträge zurückgewiesen}}",
+    "rejectedItem": "{day} {activity}: «{reason}»",
+    "rejectedFirst": "Zum ersten Eintrag",
+    "lockedTitle": "{month} ist gesperrt",
+    "lockedBy": "Gesperrt am {date} von {name}. Du kannst alles ansehen.",
+    "lockedAt": "Gesperrt am {date}. Du kannst alles ansehen.",
+    "lockedView": "Du kannst alles ansehen.",
+    "proxyTitle": "Du erfasst für {name}",
+    "proxyText": "{name} hat kein Login. Im Verlauf steht, dass du erfasst hast.",
+    "submittedTitle": "Die Woche ist eingereicht",
+    "submittedText": "Zum Ändern ziehst du sie zurück."
   },
   "day": {
     "previous": "Vorheriger Tag",
     "next": "Nächster Tag",
     "weekStrip": "Tage dieser Woche",
-    "sum": "Heute erfasst: {hours} h",
-    "empty": "Für diesen Tag ist noch nichts erfasst.",
     "likeYesterday": "{count, plural, one {Wie gestern (# Eintrag)} other {Wie gestern (# Einträge)}}",
     "copied": "{count, plural, one {# Eintrag als Entwurf übernommen.} other {# Einträge als Entwurf übernommen.}}",
     "rejected": "Zurückgewiesen: {reason}",
-    "fix": "Korrigieren"
+    "fix": "Korrigieren",
+    "sumLabel": "Tagessumme",
+    "rejectedCount": "{count} zurückgewiesen",
+    "emptyTitle": "Noch nichts erfasst",
+    "emptyText": "Erfasse deine Zeit oder übernimm die Einträge von gestern.",
+    "rejectedLabel": "Zurückgewiesen:",
+    "actions": "Weitere Aktionen",
+    "edit": "Bearbeiten",
+    "view": "Ansehen"
   },
   "entry": {
     "createTitle": "Zeit erfassen",
@@ -103,7 +121,9 @@
       "approved": "Freigegeben – der Eintrag ist unveränderlich. Korrigieren kann nur die Projektleitung mit Begründung.",
       "billed": "Verrechnet – der Eintrag steht auf einer Rechnung und ist gesperrt."
     },
-    "descriptionRequired": "Text (Pflicht)"
+    "descriptionRequired": "Text (Pflicht)",
+    "allProjects": "Alle Projekte",
+    "recentUsed": "zuletzt benutzt"
   },
   "project": {
     "title": "Zeit",
@@ -360,7 +380,6 @@
   },
   "suggestions": {
     "title": "Zeit aus Terminen übernehmen",
-    "intro": "Termine deiner Projekte, an denen du beteiligt warst.",
     "banner": "{count, plural, one {# Termin dieser Woche kann als Zeit übernommen werden.} other {# Termine dieser Woche können als Zeit übernommen werden.}}",
     "show": "Ansehen",
     "more": "{count, plural, one {Vorschlag aus einem Termin} other {# Vorschläge aus Terminen}}",
@@ -369,8 +388,18 @@
     "takeCount": "{count, plural, =0 {Übernehmen} one {# Eintrag übernehmen} other {# Einträge übernehmen}}",
     "taken": "{count, plural, one {# Eintrag als Entwurf übernommen.} other {# Einträge als Entwurf übernommen.}}",
     "nothingAutomatic": "Es wird nichts automatisch erfasst. Du entscheidest.",
-    "noEnd": "Termin ohne Ende – Dauer eingeben",
     "dismiss": "Nicht mehr vorschlagen",
-    "cancel": "Abbrechen"
-  }
+    "cancel": "Abbrechen",
+    "introWeek": "KW {week} · Termine, an denen du dabei warst",
+    "noEndError": "Termin ohne Ende. Gib die Dauer ein.",
+    "durationError": "Gib eine gültige Dauer ein, zum Beispiel 1.5.",
+    "durationHours": "Dauer (h)",
+    "undo": "Rückgängig",
+    "undone": "Übernahme rückgängig gemacht.",
+    "today": "heute",
+    "timeSpan": "{start} – {end}",
+    "timeFrom": "ab {start}"
+  },
+  "offlineTitle": "Offline – Speichern nicht möglich",
+  "offlineText": "hocX speichert nichts im Hintergrund. Erfasse die Zeit, sobald du wieder Netz hast."
 }

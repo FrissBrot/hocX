@@ -10,12 +10,13 @@
   },
   "filter": {
     "overdue": "In ritardo",
-    "later": "Si apre più tardi"
+    "later": "Si apre più tardi",
+    "submitted": "Consegnati"
   },
   "col": {
     "person": "Persona",
     "occasion": "Occasione",
-    "status": "Compito",
+    "status": "Stato",
     "due": "Scadenza",
     "fine": "Multa",
     "actions": "Azioni"
@@ -25,13 +26,16 @@
     "inProgress": "In corso",
     "done": "Completato",
     "cancelled": "Annullato",
-    "later": "Si apre più tardi"
+    "later": "Si apre più tardi",
+    "submitted": "Consegnato",
+    "waived": "Esonerato",
+    "overdue": "In ritardo"
   },
   "due": {
     "doneOn": "completato il {date}",
     "submittedOn": "consegnato il {date}",
     "opensOn": "si apre il {date}",
-    "overdueSince": "in ritardo da {count, plural, one {# giorno} other {# giorni}}",
+    "overdueSince": "scaduto da {count, plural, one {# giorno} other {# giorni}}",
     "today": "scade oggi",
     "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}",
     "own": "scadenza propria"
@@ -119,5 +123,12 @@
     "todayLine": "Promemoria inviato oggi {time} · {names}",
     "todayLineNoNames": "Promemoria inviato oggi {time}",
     "lastLine": "Ultimo promemoria il {date}"
+  },
+  "remindPerson": "Ricorda a {name}",
+  "occasionLine": "{title}, {date}",
+  "empty": {
+    "title": "Ancora nessuno assegnato",
+    "text": "Scegli persone o un gruppo affinché hocX raccolga le consegne.",
+    "choose": "Scegli persone"
   }
 }

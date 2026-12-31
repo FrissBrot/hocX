@@ -639,6 +639,7 @@
     "saved": "Projekt gespeichert",
     "failed": "Projekt konnte nicht gespeichert werden.",
     "chip": "Projekt: {name}",
-    "protocolHint": "Ein Protokoll gehört zu höchstens einem Projekt. Die Wahl wird sofort gespeichert."
+    "protocolHint": "Ein Protokoll gehört zu höchstens einem Projekt. Die Wahl wird sofort gespeichert.",
+    "endedHint": "Das Projekt ist abgeschlossen."
   }
 }

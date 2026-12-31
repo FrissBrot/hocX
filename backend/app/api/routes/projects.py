@@ -195,7 +195,13 @@ def list_project_types(
     include_archived: bool = Query(default=False), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     _read_access(user)
-    return [_type_read(db, row) for row in projects.list_types(db, user.current_tenant_id, include_archived=include_archived)]
+    rows = projects.list_types(db, user.current_tenant_id, include_archived=include_archived)
+    # Anzahl nur für «Projekte verwalten»: wer nicht alle Projekte sieht, bekäme sonst verborgene mitgezählt
+    counts = projects.type_project_counts(db, user.current_tenant_id) if user.can(P.PROJECTS_MANAGE) else None
+    return [
+        _type_read(db, row).model_copy(update={"project_count": counts.get(row.id, 0) if counts is not None else None})
+        for row in rows
+    ]
 
 
 @router.post("/project-types", response_model=sch.ProjectTypeRead, status_code=201)
@@ -541,6 +547,7 @@ def project_overview(project_id: uuid.UUID, db: Session = Depends(get_db), user:
             for r in result.light.reasons
         ]),
         milestones=[_linked(item) for item in result.milestones],
+        billed_rappen=result.billed_rappen, unbilled_rappen=result.unbilled_rappen,
     )
 
 

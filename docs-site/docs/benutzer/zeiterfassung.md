@@ -31,9 +31,13 @@ die Tagessumme. Mit den Pfeilen wechselst du die Woche, **Heute** springt zur ak
 - Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund
   steht im Hinweis der Zelle) und Verrechnet.
 - **Woche einreichen** reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne
-  Freigabe gilt eingereichte Zeit sofort als freigegeben.
+  Freigabe gilt eingereichte Zeit sofort als freigegeben. Sind Einträge zurückgewiesen, heisst der Knopf
+  **Nochmals einreichen**, und ein Hinweis nennt Tag, Tätigkeit und Grund; **Zum ersten Eintrag** öffnet den
+  ersten davon. Ist alles eingereicht, steht dort **Zurückziehen**: die Einträge werden wieder Entwürfe.
+- Ist ein Monat gesperrt, nennt der Hinweis, wann und von wem.
 
-Wer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei **Erfassen für** die Person.
+Wer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei **Erfassen für** die Person; der Hinweis
+**Du erfasst für …** bleibt dann stehen.
 
 ## Zeit erfassen {#zeit-erfassen}
 
@@ -56,10 +60,13 @@ Zukunft lässt sich nicht erfassen.
 
 ## Tagesrapport am Handy {#tagesrapport}
 
-Auf dem Handy zeigt **Meine Zeit** den Tagesrapport: oben die Tage der Woche mit ihrer Summe, darunter die
-Einträge des gewählten Tages als Karten. Der grosse Knopf **Zeit erfassen** öffnet das Blatt von unten.
-**Wie gestern** übernimmt die Einträge des Vortags als Entwürfe. Ohne Netz steht der Hinweis **Offline –
-Speichern nicht möglich.**; hocX speichert dann nichts im Hintergrund.
+Auf dem Handy zeigt **Meine Zeit** den Tagesrapport: oben der Tag mit seinem Zustand und der **Tagessumme**, die
+Tage der Woche mit ihrer Summe, darunter die Einträge des gewählten Tages als Karten. Über **Weitere Aktionen**
+einer Karte öffnest oder löschst du einen Eintrag, ein zurückgewiesener Eintrag zeigt den Grund und
+**Korrigieren**. Der grosse Knopf **Zeit erfassen** öffnet das Blatt von unten; zuletzt benutzte Projekte stehen
+dort zur Auswahl, **Alle Projekte** öffnet die Suche. **Wie gestern** übernimmt die Einträge des Vortags als
+Entwürfe. Ohne Netz steht der Hinweis **Offline – Speichern nicht möglich**; hocX speichert dann nichts im
+Hintergrund.
 
 ## Zeit im Projekt {#zeit-im-projekt}
 
@@ -74,8 +81,10 @@ Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, 
 ohne Absage), zeigt **Meine Zeit** den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.
 **Ansehen** öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst
 du die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. **Nicht mehr
-vorschlagen** blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Hast du am Tag schon
-Zeit auf das Projekt erfasst, erscheint der Termin nicht mehr.
+vorschlagen** blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Nach dem Übernehmen
+macht **Rückgängig** im Hinweis die eben angelegten Entwürfe wieder weg. Am Handy erscheint der Vorschlag als Karte
+mit **Übernehmen** und **Später**. Hast du am Tag schon Zeit auf das Projekt erfasst, erscheint der Termin nicht
+mehr.
 
 ## Freigaben {#freigaben}
 
