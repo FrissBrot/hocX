@@ -3349,6 +3349,8 @@ export type VatReport = {
   credit_count: number;
   /** «MWST abgerechnet bis» des Buchs (2230). */
   settled_until?: string | null;
+  /** Vorsteuer aus Lieferantenrechnungen im Zeitraum; null ohne Feature Geschäftspartner (1.19 Design Nr. 126). */
+  input_vat_rappen?: number | null;
 };
 
 /** Wählbare Empfängerperson im Rechnungs-Editor (nur Name + Ja/Nein-Merkmale, keine Kontaktdaten). */
@@ -3555,6 +3557,9 @@ export type InvoiceRead = {
   /** Empfängerart (1.19 GP3): member | partner_person | partner_organization | third_party. */
   recipient_kind?: string;
   recipient_partner_id?: string | null;
+  /** «Betrifft Mitglied» einer Zahler-Rechnung (1.19 Design Nr. 54) */
+  subject_user_id?: string | null;
+  subject_name?: string | null;
   /** Projekt der Rechnung (1.19 P3). */
   project_id?: string | null;
   project_title?: string | null;
@@ -6267,9 +6272,14 @@ export type InvoiceReminder = {
   due_on?: string | null;
   /** Mahngebühr, die beim Versand belastet wird (1.19; in open_rappen schon enthalten), 0 = keine */
   fee_rappen?: number;
+  /** Grund der geltenden Mahnsperre (Tooltip «gesperrt»), sonst null */
+  block_reason?: string | null;
+  /** Empfänger mit E-Mail; ohne geht die Erinnerung per Post («Briefe drucken») */
+  has_email?: boolean;
 };
 export type ReminderListResponse = { reminders: InvoiceReminder[]; pending: number };
-export type SendRemindersResult = { sent: number; skipped: number };
+export type SkippedReminder = { invoice_number: string | null; recipient_name: string; reason: "blocked" | "no_email" | "closed" | "fee_failed" | "not_found" | string };
+export type SendRemindersResult = { sent: number; skipped: number; skipped_items?: SkippedReminder[] };
 
 
 // --- Lieferantenrechnungen (Kreditoren, 1.19 GP6) ---------------------------------------------

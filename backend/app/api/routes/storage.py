@@ -7,6 +7,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models import Tenant
 from app.repositories.file_repository import StoredFileRepository
 from app.schemas.storage import StorageHistoryRead, StorageUsageRead
+from app.services import document_read_service
 from app.services import storage_usage_history_service as history_service
 from app.services.storage_service import StorageService
 
@@ -40,3 +41,14 @@ def get_storage_history(db: Session = Depends(get_db), user: CurrentUser = Depen
     return history_service.tenant_history(
         db, user.current_tenant_id, quota_bytes=tenant.storage_quota_bytes if tenant is not None else None, used_bytes=used, user=user
     )
+
+
+@router.get("/storage/text-recognition")
+def get_text_recognition_summary(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Sammelstatus der Texterkennung (1.19, Design Nr. 85) für Abo & Nutzung › Speicher: wie viele Dateien
+    durchsuchbar, ohne Text, nicht lesbar oder noch offen sind. Nur Zahlen, nur der eigene Mandant, gleiche
+    Berechtigung wie die Aufteilung."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    if user.current_tenant_id is None:
+        raise HTTPException(status_code=400, detail="No active tenant")
+    return document_read_service.text_recognition_summary(db, user.current_tenant_id)

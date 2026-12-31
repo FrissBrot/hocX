@@ -8527,6 +8527,12 @@
         "settings.manage"
       ]
     },
+    "GET /api/storage/text-recognition": {
+      "handler": "storage.get_text_recognition_summary",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "GET /api/storage/usage": {
       "handler": "storage.get_storage_usage",
       "requires": [

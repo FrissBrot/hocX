@@ -6042,6 +6042,12 @@
         "admin"
       ]
     },
+    "GET /api/storage/text-recognition": {
+      "handler": "storage.get_text_recognition_summary",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/storage/usage": {
       "handler": "storage.get_storage_usage",
       "allowed": [

@@ -180,6 +180,10 @@ class ReminderRead(BaseModel):
     blocked: bool = False
     # Mahngebühr dieser Stufe, die beim Versand belastet wird (1.19 M2; in open_rappen schon enthalten), 0 = keine
     fee_rappen: int = 0
+    # Grund der geltenden Mahnsperre (Tooltip «gesperrt», 1.19 Design Nr. 111), sonst None
+    block_reason: str | None = None
+    # Empfänger mit E-Mail im Snapshot; ohne geht die Erinnerung per Post («Briefe drucken»)
+    has_email: bool = True
 
 
 class ReminderListRead(BaseModel):
@@ -192,9 +196,18 @@ class SendRemindersRequest(BaseModel):
     ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=1000)]
 
 
+class SkippedReminderRead(BaseModel):
+    invoice_number: str | None
+    recipient_name: str
+    # blocked | no_email | closed | fee_failed | not_found
+    reason: str
+
+
 class SendRemindersResult(BaseModel):
     sent: int
     skipped: int
+    # Je übersprungenem Vorschlag Empfänger und Grund (1.19 Design Nr. 111: «Übersprungen: … (Mahnsperre)»)
+    skipped_items: list[SkippedReminderRead] = Field(default_factory=list)
 
 
 # ── CSV-/Excel-Kontoauszug mit Spaltenzuordnung (1.19 Finanz-Reste C4) ────────────────────────

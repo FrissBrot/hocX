@@ -886,6 +886,149 @@
   gap: var(--space-2);
 }
 
+/* ---- Reiter «Erinnerungen» (1.19 Design Nr. 111) --------------------------- */
+
+.reminders-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.reminders-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reminders-cell-recipient,
+.reminders-cell-due {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reminders-recipient {
+  font-weight: 500;
+}
+
+.reminders-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.reminders-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.reminders-row-blocked td {
+  color: var(--muted);
+}
+
+.reminders-confirm-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.reminders-confirm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.reminders-confirm-item + .reminders-confirm-item {
+  border-top: 1px solid var(--border);
+}
+
+.reminders-confirm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Feste Aktionsleiste nur auf dem Smartphone (Karten statt Tabelle) */
+.reminders-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .reminders-panel .table-toolbar-actions .button-primary {
+    display: none;
+  }
+
+  .reminders-table thead {
+    display: none;
+  }
+
+  .reminders-table,
+  .reminders-table tbody {
+    display: block;
+  }
+
+  .reminders-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reminders-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .reminders-table .reminders-cell-select {
+    grid-row: span 3;
+  }
+
+  .reminders-table .reminders-cell-number,
+  .reminders-table .reminders-cell-mode {
+    display: none;
+  }
+
+  .reminders-table .reminders-cell-stage,
+  .reminders-table .reminders-cell-due,
+  .reminders-table .reminders-cell-actions {
+    grid-column: 2 / -1;
+  }
+
+  .reminders-table .reminders-cell-actions {
+    text-align: start;
+  }
+
+  .reminders-actions {
+    justify-content: flex-start;
+  }
+
+  .reminders-mobile-bar {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    padding: var(--space-3) 0;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+  }
+
+  .reminders-mobile-bar .button-primary {
+    flex: 1;
+  }
+}
+
 /* Verrechnen (1.19, Mockup «Verrechnen»): Schrittanzeige, eine Karte je Tätigkeit, gedämpfte nicht wählbare Zeilen,
    Total links im Fuss; auf dem Smartphone Vollbild, Total über den Knöpfen. */
 .billing-wizard-steps { margin: 0 0 var(--space-4); padding: 0; list-style: none; }
@@ -938,4 +1081,40 @@
   .invoice-line-entries li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
   .invoice-line-entries li .num-end { margin-left: auto; }
   .invoice-line-entries-text { order: 3; flex-basis: 100%; white-space: normal; }
+}
+
+/* ---- Empfänger «Geschäftspartner» im Editor (1.19 Design Nr. 54) ---------- */
+
+.invoice-partner-recipient {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.invoice-partner-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.invoice-partner-card-main {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.invoice-partner-link,
+.invoice-detail-partner-link {
+  align-self: flex-start;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.invoice-detail-subject {
+  margin: var(--space-2) 0 0;
 }

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/utils/format";
 import type { FinanceTransaction } from "@/types/api";
 
 type TFunc = (key: string, values?: Record<string, string | number>) => string;
@@ -47,6 +48,8 @@ const INVALID_CODES = new Set([
   "billing_line_missing", "billing_project_fixed",
   // 1.19 (Bug-Bounty): Gutschrift-Datum vor dem Rechnungsdatum bzw. in der Zukunft
   "date_before_issue", "date_in_future",
+  // 1.19 Design Nr. 54: «Betrifft Mitglied» nur zu einem zahlenden Geschäftspartner
+  "subject_not_payer", "subject_not_found", "subject_without_partner",
 ]);
 /** Verrechnung (1.19 P8): Codes «billing_*» der Projekt-Verrechnung, unabhängig vom HTTP-Status übersetzt. */
 const BILLING_CODES = new Set([
@@ -70,10 +73,27 @@ function detailCodeOf(detail: unknown): string {
  * Bussen-Codes (FINE_CODES), 409 mit Code (finance_repository.FinanceConflictError), 403 im Nur-Lesen-Zustand bzw. ohne
  * Recht, 422 bei ungültiger Eingabe, sonst der Bereichs-Fallback. `t` ist useTranslations("finances").
  */
+/**
+ * Kassenbuch (Produktentscheid 30.12.2026): Ausgabe mit Vorsteuer in einer abgerechneten MWST-Periode. Der Hinweis nennt
+ * das Sperrdatum und den ersten offenen Tag und sagt, was zu tun ist (Datum in offener Periode oder Korrektur in der
+ * nächsten Abrechnung). Gilt für «Zahlung erfassen» und den Kontoauszug (Code mit Präfix «supplier_»).
+ */
+export function cashbookVatSettledMessage(error: unknown, t: TFunc): string | null {
+  const { detail } = (error ?? {}) as { detail?: unknown };
+  const code = detailCodeOf(detail);
+  if (code !== "cashbook_vat_period_settled" && code !== "supplier_cashbook_vat_period_settled") return null;
+  const params = (detail as { params?: { date?: string; next?: string } }).params ?? {};
+  return params.date && params.next
+    ? t("errors.cashbook_vat_period_settled", { date: formatDate(params.date), next: formatDate(params.next) })
+    : t("errors.cashbook_vat_period_settled_generic");
+}
+
 export function financeErrorMessage(error: unknown, t: TFunc, fallbackKey: string): string {
   // Duck-Typing statt instanceof ApiError: so greift es auch für Fehlerobjekte aus Tests/Mocks
   const { status, detail } = (error ?? {}) as { status?: number; detail?: unknown };
   const code = detailCodeOf(detail);
+  const cashbookVat = cashbookVatSettledMessage(error, t);
+  if (cashbookVat) return cashbookVat;
   if (FINE_CODES.has(code)) return t(`errors.${code}`);
   if (code.startsWith("billing_") && !INVALID_CODES.has(code)) {
     const billing = code.slice("billing_".length);

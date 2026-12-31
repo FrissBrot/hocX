@@ -1,0 +1,16 @@
+{
+  "storageTab": {
+    "textRecognition": {
+      "eyebrow": "Text recognition",
+      "title": "Which files are searchable",
+      "running": "running",
+      "done": "done",
+      "progress": "Files: {read} of {total} read",
+      "percent": "{percent} %",
+      "note": "New files go first. hocX reads existing ones gradually in the background, without external AI.",
+      "searchable": "Searchable",
+      "noText": "No text",
+      "unreadable": "Not readable"
+    }
+  }
+}
