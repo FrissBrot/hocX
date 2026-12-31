@@ -11,7 +11,7 @@ import { useTimeBase } from "@/components/time/use-time-base";
 import { DataTable } from "@/components/ui/data-table";
 import { LoadState } from "@/components/ui/load-state";
 import { StatTile } from "@/components/ui/stat-tile";
-import { TimeBanner } from "@/components/time/time-banner";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { can, featureAccess } from "@/lib/permissions";
 import { fetchEntries } from "@/lib/time/api";
 import { formatHours } from "@/lib/time/duration";
@@ -106,11 +106,11 @@ export function ProjectTimePanel({ projectId, session, showProjectTitle = false 
           </button>
         ) : null}
       </div>
-      {project && !project.open ? <TimeBanner tone="info" message={t("project.closed")} /> : null}
-      {!project && !base.loading && !loading ? <TimeBanner tone="info" message={t("project.noTime")} /> : null}
-      {onlyOwn ? <TimeBanner tone="info" message={t("project.onlyOwn")} /> : null}
-      {project && !project.approvalRequired ? <TimeBanner tone="info" title={t("project.noApprovalTitle")} message={t("project.noApproval")} /> : null}
-      {truncated ? <TimeBanner tone="warning" message={t("project.truncated")} /> : null}
+      {project && !project.open ? <StatusBanner tone="info" message={t("project.closed")} /> : null}
+      {!project && !base.loading && !loading ? <StatusBanner tone="info" message={t("project.noTime")} /> : null}
+      {onlyOwn ? <StatusBanner tone="info" message={t("project.onlyOwn")} /> : null}
+      {project && !project.approvalRequired ? <StatusBanner tone="info" title={t("project.noApprovalTitle")} message={t("project.noApproval")} /> : null}
+      {truncated ? <StatusBanner tone="warning" message={t("project.truncated")} /> : null}
 
       {loading || failed ? (
         <LoadState failed={failed} onRetry={reload} />

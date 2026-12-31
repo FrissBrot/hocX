@@ -17,7 +17,7 @@ import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatTile } from "@/components/ui/stat-tile";
-import { TimeBanner } from "@/components/time/time-banner";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -273,9 +273,9 @@ export function TimeApprovalsView({ ownUserId, initialProjectId }: { ownUserId: 
         ) : null}
       </div>
 
-      {project && !project.approvalRequired ? <TimeBanner tone="info" title={t("project.noApprovalTitle")} message={t("project.noApproval")} /> : null}
+      {project && !project.approvalRequired ? <StatusBanner tone="info" title={t("project.noApprovalTitle")} message={t("project.noApproval")} /> : null}
       {lockedMonths.map((month) => (
-        <TimeBanner key={month} tone="info" title={t("week.lockedTitle", { month: formatMonthYear(month, locale) })} message={t("approvals.lockedText")} />
+        <StatusBanner key={month} tone="info" title={t("week.lockedTitle", { month: formatMonthYear(month, locale) })} message={t("approvals.lockedText")} />
       ))}
 
       {selectedIds.length > 0 && !isMobile ? (
