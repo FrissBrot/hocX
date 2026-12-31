@@ -668,6 +668,44 @@
         "confidentialChip": "confidential",
         "contactNeedsRight": "only with the “View contact details” permission",
         "contactsConfidentialReaders": "The minutes are now “confidential”, because of “{columns}”. Only people cleared for “confidential” and with a second factor can then read them: {ready} of {total} in the reading circle “{circle}” have set up a second factor."
+      },
+      "hidden": {
+        "chipPdf": "Hidden · in PDF",
+        "chipNoPdf": "Hidden · not in PDF",
+        "notePdf": "View only here. This is how it appears in the PDF.",
+        "noteNoPdf": "View only here. It does not appear in the PDF.",
+        "showAgain": "Show again",
+        "showFailed": "Block could not be shown"
+      },
+      "count": {
+        "entries": "{count, plural, one {# entry} other {# entries}}",
+        "paragraphs": "{count, plural, one {# paragraph} other {# paragraphs}}",
+        "todos": "{count, plural, one {# task} other {# tasks}}"
+      },
+      "listStatus": {
+        "changed": "List changed",
+        "updated": "Updated"
+      },
+      "listDiff": {
+        "title": "Update «{title}»?",
+        "syncedAt": "Version in the minutes: {date}",
+        "changedAt": "List changed: {date}",
+        "change": "Change",
+        "entry": "Entry",
+        "before": "{column} before",
+        "after": "{column} new",
+        "kind": {
+          "changed": "Changed",
+          "added": "New",
+          "removed": "Removed"
+        },
+        "unchanged": "{count, plural, one {# other entry stays the same.} other {# other entries stay the same.}}",
+        "pdfHint": "The PDF will then show the new version.",
+        "noChanges": "The entries are unchanged; only the list itself changed (e.g. columns).",
+        "loading": "Loading changes …",
+        "failed": "The changes could not be loaded.",
+        "cancel": "Cancel",
+        "confirm": "{count, plural, one {Apply change} other {Apply changes}}"
       }
     },
     "elementVisibilityFailed": "Visibility could not be changed",
@@ -1232,7 +1270,6 @@
     "columnFallback": "Column {index}",
     "columnNameLabel": "Column name",
     "notePlaceholder": "Note …",
-    "listChanged": "The list has changed.",
     "listRemoved": "No longer in the list",
     "circleRow": "controls reading circle {names}",
     "circleRowHint": "Takes effect when closing. Changes only with a second factor; adding yourself only with «Manage reading circles».",

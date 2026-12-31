@@ -771,6 +771,32 @@ def refresh_block_list_snapshot(
     return read
 
 
+@router.get("/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/preview")
+def preview_block_list_snapshot(
+    protocol_element_block_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+) -> dict:
+    """Vorschau für «Daten aktualisieren» (Design 1.19): neuer Stand der ganzen Liste im selben
+    Format wie configuration_snapshot_json.list_snapshot, damit der Editor die Änderungen zeigt.
+    Gleiche Rechte wie das Aktualisieren, schreibt nichts."""
+    require_permission(user, P.MEETINGS_EDIT)
+    block, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
+    if people_block_service.is_people_block(block.configuration_snapshot_json):
+        raise HTTPException(status_code=400, detail="Preview is only available for lists")
+    snapshot, changed_at = list_snapshot_service.preview_whole_list_snapshot(db, block, protocol.tenant_id)
+    if snapshot is None:
+        raise HTTPException(status_code=400, detail="Preview is only available for lists")
+    config = {"linked_list_id": (block.configuration_snapshot_json or {}).get("linked_list_id"), "list_snapshot": snapshot}
+    config = translate_participant_refs(db, config, protocol.tenant_id)
+    config = translate_list_snapshot_refs(db, config, protocol.tenant_id)
+    return {
+        "list_snapshot": config.get("list_snapshot"),
+        "participant_names": participant_display_names(db, config, protocol.tenant_id),
+        "list_changed_at": changed_at.isoformat() if changed_at else None,
+    }
+
+
 @router.get("/people-block-options")
 def get_people_block_options(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> dict:
     """Auswahl im Einstellungsdialog «Personen anzeigen» (1.17, P4): sichtbare Profil-Listen samt

@@ -7323,6 +7323,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/preview": {
+      "handler": "protocol_elements.preview_block_list_snapshot",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/refresh": {
       "handler": "protocol_elements.refresh_block_list_snapshot",
       "requires": [

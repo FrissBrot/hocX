@@ -59,6 +59,7 @@ ROUTES = [
     ("PATCH", "/api/protocol-element-blocks/{B}/matrix-cells", {"cells": [{"column_id": "a", "row_id": "b", "value": {}}]}),
     ("POST", "/api/protocol-element-blocks/{B}/attendance/{PART}", {"status": "present"}),
     ("POST", "/api/protocol-element-blocks/{B}/list-snapshot/refresh", None),
+    ("GET", "/api/protocol-element-blocks/{B}/list-snapshot/preview", None),
     ("POST", "/api/protocol-element-blocks/{B}/list-snapshot/sync", None),
     ("POST", "/api/protocol-element-blocks/{B}/list-snapshot/undo", None),
     ("DELETE", "/api/protocol-element-blocks/{B}", None),

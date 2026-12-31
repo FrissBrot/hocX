@@ -1474,6 +1474,21 @@ export function ProtocolEditor({
     void saveBlockSettings(blockId, { export_visible: exportVisible });
   }
 
+  // «Wieder einblenden» (Design 1.19): ein in der Vorlage ausgeblendeter Block erscheint in diesem
+  // Protokoll wieder im Editor. Gleicher Block-PATCH wie beim Einblenden eines Termins.
+  async function showBlock(blockId: string) {
+    updateBlockInState(blockId, (block) => ({ ...block, is_visible_snapshot: true }));
+    try {
+      await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-element-blocks/${blockId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_visible_snapshot: true }),
+      });
+    } catch (err: unknown) {
+      updateBlockInState(blockId, (block) => ({ ...block, is_visible_snapshot: false }));
+      showToast(err instanceof Error ? err.message : t("blocks.hidden.showFailed"), "error");
+    }
+  }
+
   // Einstellungsdialog erst beim Öffnen nachladen (Budget der Protokollseite); hält die Blocksperre
   async function openBlockSettings(blockId: string) {
     await loadBlockDialogs();
@@ -2812,6 +2827,7 @@ export function ProtocolEditor({
     reorderBlock,
     openBlockSettings,
     toggleBlockPdf,
+    showBlock,
     setElementVisible,
     updateImageCaption,
     saveBlockConfiguration,
@@ -3114,6 +3130,7 @@ export function ProtocolEditor({
                   canEditEvents={canEditEvents}
                   onOpenBlockSettings={isReadOnly ? undefined : elementHandlers.openBlockSettings}
                   onToggleBlockPdf={elementHandlers.toggleBlockPdf}
+                  onShowBlock={isReadOnly ? undefined : elementHandlers.showBlock}
                   onToggleElementVisible={elementHandlers.setElementVisible}
                   updateImageCaption={elementHandlers.updateImageCaption}
                   todosByBlock={todosByBlock}

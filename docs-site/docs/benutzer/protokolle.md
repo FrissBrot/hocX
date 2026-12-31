@@ -238,6 +238,10 @@ Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht 
 - **Umbenennen** und (im Vorbereitungsmodus) **Ausblenden/Einblenden** auch über das Menü «⋮» am Titel
   eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF
   erscheinen sie nicht.
+- **Ausgeblendete Blöcke:** Ist ein Block in der Vorlage im Editor ausgeblendet, zeigt der
+  Vorbereitungsmodus nur seine Kopfzeile mit «Ausgeblendet · im PDF» (bzw. «Ausgeblendet · nicht im
+  PDF»), Typ, Titel und Anzahl (z. B. «8 Einträge», «3 Absätze»). Aufgeklappt steht «Hier nur zum
+  Ansehen. So steht es im PDF.»; **Wieder einblenden** zeigt ihn in diesem Protokoll wieder im Editor.
 - **Umsortieren:** in der Gliederung ziehen oder den Punkt wählen und **Alt+Pfeil** drücken. Die ganze
   Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein
   Traktandum hinzugefügt, übernimmt der Editor dessen Stand.
@@ -301,6 +305,11 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein
   abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt
   werden.
+  Hat sich die Liste seit der Momentaufnahme im Block geändert, steht im Blockkopf «Liste geändert»
+  mit **Daten aktualisieren**. Der Dialog «… aktualisieren?» zeigt vorher «Stand im Protokoll» und
+  «Liste geändert» sowie je Eintrag die Änderung (Geändert, Neu, Entfernt) mit dem bisherigen und dem
+  neuen Wert; **Änderung übernehmen** bzw. **Änderungen übernehmen** holt den neuen Stand, danach
+  steht im Kopf «Aktualisiert» mit **Rückgängig**. **Abbrechen** ändert nichts.
 - **Personen anzeigen:** zeigt Personen mit ihren Funktionen, zum Beispiel den Vorstand oder eine
   Adressliste für das Lager. In den Einstellungen unter **Wer**: «Alle aktiven Mitglieder»,
   «Teilnehmende dieser Sitzung», «Mitglieder eines Kreises» (nur für Personen, die Kreise verwalten)
