@@ -4421,16 +4421,25 @@
    "part": 1
   },
   {
-   "id": "mitglieder#export#20",
+   "id": "mitglieder#smartphone#20",
+   "page": "benutzer/mitglieder/",
+   "anchor": "smartphone",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Auf dem Smartphone",
+   "text": "Die Mitgliederliste zeigt Karten mit Name, Übername, zwei wählbaren Angaben und einem Punkt für den\nStatus (gefüllt = aktiv). Oben stehen die Suche und die Knöpfe Filter, Gruppieren und der\nStand (Stichtag):\n- Filter: Status, je Profil-Liste die Bezeichnungen, Login (Mit Login / Ohne Login) und\n – mit Finanzrecht – der Beitrag. Zurücksetzen oder {n} anzeigen.\n- Gruppieren: Ohne Gruppen oder nach einer Profil-Liste; die Überschriften («Leitungsteam ·\n 7») bleiben beim Scrollen oben und lassen sich einklappen. Dort auch Angaben auf der Karte\n wählen (höchstens zwei; Telefon und Adresse nur mit dem Recht «Kontaktdaten ansehen» und zweitem\n Faktor).\n- Lange drücken auf eine Karte startet die Mehrfachauswahl.\nFilter und Stichtag wirken wie in der Tabellenansicht am Computer.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#export#21",
    "page": "benutzer/mitglieder/",
    "anchor": "export",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitgliederliste exportieren",
-   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
+   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab. Der Dialog zeigt die Anzahl Personen\nund den Stand; der Export enthält höchstens 2’000 Zeilen – hat deine Auswahl mehr, teile sie mit\nFiltern auf.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#21",
+   "id": "mitglieder#loeschen#22",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -4439,7 +4448,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#22",
+   "id": "mitglieder#datenauskunft#23",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -5875,7 +5884,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz ablesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pende",
+   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen\nmit Frist und Status («Offen», «Überfällig», bei Abgaben «Abgegeben» oder «Erlassen»). Unter dem Namen steht das\nAbgabefeld (heisst es wie die Pendenz, entfällt die Zeile) und bei Termin- oder Listen-Abgaben der Anlass mit Datum. Ist\nnoch niemand zugewiesen, führt Personen wählen zur Personenauswahl. Du kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz a",
    "part": 0
   },
   {
@@ -5884,7 +5893,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Perso",
+   "text": "blesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pendenz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort ",
    "part": 1
   },
   {
@@ -5893,7 +5902,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nen von Hand: in der\nSammelpendenz über das Aktionen-Menü einer Person mit Erinnern oder alle auf einmal mit Alle\nOffenen erinnern, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "text": "Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der\nSammelpendenz mit Erinnern in der Zeile einer offenen Person oder alle auf einmal mit Alle\nOffenen erinnern (neben den Filtern), bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
    "part": 2
   },
   {

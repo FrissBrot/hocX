@@ -1,25 +1,35 @@
 "use client";
 
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { useAllPages } from "@/components/mobile/mobile-data";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useMobileSession, useOpenMore } from "@/components/mobile/mobile-shell";
 import {
-  MobileAvatar,
-  MobileChip,
-  MobileChipRow,
   MobileEmpty,
   MobileFab,
   MobileListRow,
   MobileSelectionBar,
-  MobileSegmented,
   MobileSubHeader,
   MobileSwitch,
 } from "@/components/mobile/mobile-ui";
-import { dateParts, todayIso } from "@/components/mobile/mobile-utils";
 import { FileTypeTile } from "@/components/mobile/areas/mobile-files";
+import {
+  activeFilterCount,
+  DEFAULT_FILTERS,
+  MobileAsOfSheet,
+  MobileCardFieldsSheet,
+  MobileFilterSheet,
+  MobileGroupSheet,
+  MobileListToolbar,
+  MobileMemberCards,
+  MobileMemberSkeleton,
+  rowMatches,
+  useMobileParticipantTable,
+  type MobileListFilters,
+} from "@/components/mobile/areas/mobile-participants-list";
+import { ParticipantExportDialog } from "@/components/participants/participant-export-dialog";
 import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
 import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged, type HitobitoManagedField } from "@/components/participants/hitobito-managed-notice";
 import { DateInput } from "@/components/ui/date-input";
@@ -36,37 +46,26 @@ import type { ParticipantSummary, TemplateSummary } from "@/types/api";
 import { can } from "@/lib/permissions";
 import { parseParticipantCsv } from "@/lib/utils/participant-csv";
 import { passwordLength } from "@/lib/utils/password-length";
-import { hitobitoSourceName, useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
+import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 type ImportResult = { imported: ParticipantSummary[]; duplicates: string[]; errors: string[] };
-type StatusFilter = "active" | "inactive" | "left" | "all";
-
-/** Wie am Desktop (participant-manager.tsx): «Ausgetreten» (Austrittsdatum vorbei) hat Vorrang vor is_active. */
-function statusOf(participant: ParticipantSummary, today: string): Exclude<StatusFilter, "all"> {
-  if (participant.left_at && participant.left_at < today) return "left";
-  return participant.is_active ? "active" : "inactive";
-}
-
-function membershipNote(participant: ParticipantSummary, t: (key: string, values?: Record<string, string>) => string, locale: string): string | null {
-  const today = todayIso();
-  if (participant.left_at && participant.left_at < today) return t("membership.leftSince", { date: dateParts.dayMonth(participant.left_at, locale) });
-  if (participant.joined_at && participant.joined_at > today) return t("membership.joinsFrom", { date: dateParts.dayMonth(participant.joined_at, locale) });
-  return null;
-}
+type Sheet = "filter" | "group" | "fields" | "asOf" | "export" | null;
 
 export function MobileParticipants({ initialParticipants, templates, tenantId }: { initialParticipants: ParticipantSummary[]; templates: TemplateSummary[]; tenantId: string | null }) {
   const t = useTranslations("participants");
-  const sourceName = useHitobitoSourceName();
   const tSecurity = useTranslations("security");
   const tMobile = useTranslations("mobile");
-  const locale = useLocale();
+  const tList = useTranslations("participants.mobileList");
+  const session = useMobileSession();
+  const canExport = can(session, "participants.export");
   const openMore = useOpenMore();
   const confirm = useConfirm();
   const showToast = useToast();
   const [participants, setParticipants] = useAllPages<ParticipantSummary>("/api/participants?include_former=true", initialParticipants);
   const [search, setSearch] = useState("");
-  const [loginTab, setLoginTab] = useState<"withoutLogin" | "withLogin">("withoutLogin");
-  const [status, setStatus] = useState<StatusFilter>("active");
+  const [filters, setFilters] = useState<MobileListFilters>(DEFAULT_FILTERS);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const table = useMobileParticipantTable(filters.status);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<ParticipantSummary | "new" | null>(null);
@@ -74,15 +73,18 @@ export function MobileParticipants({ initialParticipants, templates, tenantId }:
   // Treffer aus der globalen Suche (?open=<id>)
   useOpenRequest(participants, (participant) => setEditing(participant));
 
-  const visible = useMemo(() => {
+  // Karten aus der Tabelle des Servers (Stichtag, Status, Gruppen wie am Desktop); Suche, Listen-,
+  // Login- und Beitragsfilter hier, damit «{n} anzeigen» im Filter-Blatt sofort stimmt.
+  const summaries = useMemo(() => new Map(participants.map((participant) => [participant.id, participant])), [participants]);
+  const rowsFor = useCallback((draft: MobileListFilters) => {
     const needle = search.trim().toLowerCase();
-    const today = todayIso();
-    return participants
-      .filter((participant) => Boolean(participant.login_enabled) === (loginTab === "withLogin"))
-      .filter((participant) => status === "all" || statusOf(participant, today) === status)
-      .filter((participant) => !needle || `${participant.display_name} ${participant.email ?? ""}`.toLowerCase().includes(needle))
-      .sort((a, b) => a.display_name.localeCompare(b.display_name));
-  }, [participants, search, status, loginTab]);
+    return (table.data?.rows ?? [])
+      .filter((row) => rowMatches(row, draft, summaries.get(row.participant_id)))
+      .filter((row) => !needle || `${row.display_name} ${typeof row.cells.nickname === "string" ? row.cells.nickname : ""} ${summaries.get(row.participant_id)?.email ?? ""}`.toLowerCase().includes(needle));
+  }, [table.data, search, summaries]);
+  const visible = useMemo(() => rowsFor(filters), [rowsFor, filters]);
+  const filterCount = activeFilterCount(filters);
+  const openPerson = (id: string) => { const person = summaries.get(id); if (person) setEditing(person); };
 
   function toggle(id: string) {
     setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -134,61 +136,74 @@ export function MobileParticipants({ initialParticipants, templates, tenantId }:
         }
       />
       <div className="mobile-section">
-        <MobileSegmented
-          ariaLabel={t("pageTitle")}
-          value={loginTab}
-          onChange={(value) => { setLoginTab(value); setSelected([]); }}
-          options={[
-            { value: "withoutLogin", label: t("loginTabs.withoutLogin") },
-            { value: "withLogin", label: t("loginTabs.withLogin") },
-          ]}
-        />
         <SearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} />
       </div>
-      <MobileChipRow>
-        {(["active", "inactive", "left", "all"] as StatusFilter[]).map((value) => (
-          <MobileChip key={value} active={status === value} onClick={() => setStatus(value)}>
-            {value === "active" ? t("statusActive") : value === "inactive" ? t("statusInactive") : value === "left" ? t("filters.left") : tMobile("common.all")}
-          </MobileChip>
-        ))}
-      </MobileChipRow>
-      {visible.length > 0 ? (
+      <MobileListToolbar
+        filterCount={filterCount}
+        onFilter={() => setSheet("filter")}
+        onGroup={() => setSheet("group")}
+        asOf={table.asOf}
+        onAsOf={() => setSheet("asOf")}
+      />
+      {canExport ? (
+        <div className="mobile-section mobile-member-export">
+          <button type="button" className="mobile-text-button" onClick={() => setSheet("export")}>{t("export.button")}</button>
+        </div>
+      ) : null}
+      {table.loading && !table.data ? (
+        <div className="mobile-section"><MobileMemberSkeleton /></div>
+      ) : table.failed && !table.data ? (
+        <div className="mobile-section mobile-member-empty" role="alert">
+          <strong>{t("table.loadFailed")}</strong>
+          <button type="button" className="button-secondary" onClick={() => void table.reload()}>{tList("retry")}</button>
+        </div>
+      ) : visible.length > 0 ? (
         <div className="mobile-section">
-          <div className="mobile-card mobile-list-card">
-            {visible.map((participant) => {
-              const note = membershipNote(participant, t, locale);
-              const isSelected = selected.includes(participant.id);
-              return (
-                <MobileListRow
-                  key={participant.id}
-                  onClick={() => (selecting ? toggle(participant.id) : setEditing(participant))}
-                  chevron={!selecting}
-                  leading={
-                    <>
-                      {selecting ? (
-                        <span className={`mobile-check${isSelected ? " mobile-check-on" : ""}`} aria-hidden="true">
-                          {isSelected ? <MobileIcon name="check" size={14} strokeWidth={3} /> : null}
-                        </span>
-                      ) : null}
-                      <MobileAvatar name={participant.display_name} size="md" />
-                    </>
-                  }
-                  label={
-                    <span className="mobile-row-stack">
-                      <span className="mobile-row-title">{participant.display_name}</span>
-                      <span className="mobile-row-meta">{note ?? participant.email ?? ""}</span>
-                    </span>
-                  }
-                  trailing={!participant.is_active ? <span className="mobile-status-pill">{t("statusInactive")}</span>
-                    : participant.external_source ? <span className="mobile-status-pill">{t(`externalSource.${participant.external_source}`, { source: sourceName(participant.external_source, participant.external_source_name) })}</span> : undefined}
-                />
-              );
-            })}
-          </div>
+          <MobileMemberCards
+            table={table}
+            rows={visible}
+            summaries={summaries}
+            selecting={selecting}
+            selected={selected}
+            onOpen={openPerson}
+            onToggle={toggle}
+            onLongPress={(id) => { setSelecting(true); setSelected((current) => (current.includes(id) ? current : [...current, id])); }}
+          />
+        </div>
+      ) : filterCount > 0 || search.trim() ? (
+        <div className="mobile-section mobile-member-empty">
+          <strong>{tList("emptyTitle")}</strong>
+          <p className="muted">{filterCount > 0 ? tList("emptyText", { count: filterCount }) : t("emptyFiltered")}</p>
+          {filterCount > 0 ? <button type="button" className="button-secondary" onClick={() => setFilters(DEFAULT_FILTERS)}>{tList("resetFilters")}</button> : null}
         </div>
       ) : (
         <MobileEmpty title={participants.length ? t("emptyFiltered") : t("emptyState.title")} hint={participants.length ? undefined : t("emptyState.description")} />
       )}
+
+      <MobileFilterSheet
+        open={sheet === "filter"}
+        onClose={() => setSheet(null)}
+        filters={filters}
+        onApply={(next) => { setFilters(next); setSelected([]); }}
+        table={table}
+        countFor={(draft) => rowsFor(draft).length}
+      />
+      <MobileGroupSheet open={sheet === "group"} onClose={() => setSheet(null)} table={table} onChooseFields={() => setSheet("fields")} />
+      <MobileCardFieldsSheet open={sheet === "fields"} onClose={() => setSheet(null)} table={table} />
+      <MobileAsOfSheet open={sheet === "asOf"} onClose={() => setSheet(null)} table={table} />
+      {canExport ? (
+        <ParticipantExportDialog
+          open={sheet === "export"}
+          onClose={() => setSheet(null)}
+          available={table.available}
+          preselected={table.cardFields}
+          filters={Object.entries(filters.lists).filter(([, value]) => value).map(([column, value]) => ({ column, op: "has" as const, value }))}
+          groupBy={table.groupBy || null}
+          status={filters.status}
+          at={table.asOf}
+          total={visible.length}
+        />
+      ) : null}
 
       {selecting ? (
         <MobileSelectionBar label={tMobile("participants.selectedCount", { count: selected.length })}>
