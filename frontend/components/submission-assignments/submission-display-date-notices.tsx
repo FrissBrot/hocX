@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -68,10 +69,13 @@ export function SubmissionDisplayDateNotices({
 
   async function run(action: Action, notices: SubmissionDisplayDateNotice[]) {
     if (action === "write-capture") {
+      const count = notices.reduce((sum, notice) => sum + notice.file_count, 0);
+      // Design Nr. 87: nur im Dialog, die heikle Aktion in Rot
       const ok = await confirm({
         title: t("writeConfirmTitle"),
-        message: t("writeConfirmMessage", { count: notices.reduce((sum, notice) => sum + notice.file_count, 0) }),
+        message: `${t("writeConfirmSummary", { count, date: formatDate(notices[0]?.target_date) })} ${t("writeConfirmMessage", { count })}`,
         confirmLabel: t("writeConfirmLabel"),
+        tone: "danger",
       });
       if (!ok) return;
     }
@@ -125,14 +129,14 @@ export function SubmissionDisplayDateNotices({
         const single = group.notices.length === 1;
         const open = expanded.has(group.key);
         return (
-          <div key={group.key} className="subm-log-entry subm-log-entry-info" data-testid="submission-display-date-notice">
-            <span className="subm-log-dot" />
+          // Design Nr. 87: Hinweis als Info-Fläche über dem Verlauf, Aktionen gleichwertig, die heikle zuletzt
+          <div key={group.key} className="subm-date-notice-banner" role="status" data-testid="submission-display-date-notice">
             <div className="subm-log-body">
-              <div className="subm-date-notice-text">
+              <strong className="subm-date-notice-text">
                 {single ? t("noticeSingle", { count: files, date }) : t("noticeGroup", { uploads: group.notices.length, count: files, date })}
                 {where(group.elementRef)}
-              </div>
-              <div className="subm-log-detail">{t("noticeHint")}</div>
+              </strong>
+              <div className="subm-log-detail">{data.can_manage ? t("noticeHint") : t("noticeHintReadOnly")}</div>
               {actions(group.notices, !single)}
               {!single ? (
                 <>
@@ -173,6 +177,10 @@ export function SubmissionDisplayDateNotices({
           </div>
         );
       })}
+      {/* Teilweise fehlgeschlagen (Design Nr. 87): rote Fläche über dem Verlauf */}
+      {decided.filter((notice) => notice.status === "capture_written" && notice.failed_count > 0).map((notice) => (
+        <StatusBanner key={`failed-${notice.id}`} tone="error" message={t("writeFailedTitle", { failed: notice.failed_count, total: notice.file_count })} />
+      ))}
       {decided.map((notice) => (
         <div key={notice.id} className="subm-log-entry" data-testid="submission-display-date-notice-done">
           <span className="subm-log-dot" />
