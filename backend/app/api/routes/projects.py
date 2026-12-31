@@ -114,7 +114,7 @@ def _may_see_partners(user: CurrentUser) -> bool:
 
 def _detail(db: Session, user: CurrentUser, project: Project) -> sch.ProjectRead:
     tenant_id = user.current_tenant_id
-    users = projects.users_by_id(db, tenant_id, {project.leader_user_id, project.deputy_user_id})
+    users = projects.users_by_id(db, tenant_id, {project.leader_user_id, project.deputy_user_id, project.closed_by})
     type_row = projects.types_by_id(db, tenant_id, {project.project_type_id}).get(project.project_type_id)
     partner_ref = None
     if project.partner_id is not None and _may_see_partners(user):
@@ -135,10 +135,27 @@ def _detail(db: Session, user: CurrentUser, project: Project) -> sch.ProjectRead
         description=project.description, tags=list(project.tags or []), circle_id=circle_public_id,
         classification=project.classification, billing_mode=project.billing_mode if finances else None,
         budget_minutes=project.budget_minutes if hours else None, budget_rappen=project.budget_rappen if finances else None,
-        finances_visible=finances, hours_visible=hours, closed_at=project.closed_at, closed_reason=project.closed_reason,
+        finances_visible=finances, hours_visible=hours, closed_at=project.closed_at,
+        closed_by=_person(users.get(project.closed_by)) if project.closed_at is not None else None, closed_reason=project.closed_reason,
         reopened_at=project.reopened_at, reopened_reason=project.reopened_reason, archived_at=project.archived_at,
         lock_version=project.lock_version, created_at=project.created_at, updated_at=project.updated_at,
         can_edit=projects.can_edit(user, project), can_manage=user.can(P.PROJECTS_MANAGE),
+        type_locked=projects.type_locked(db, project),
+    )
+
+
+def _list_stats(row: akte.ListStats | None) -> sch.ProjectListStats | None:
+    if row is None:
+        return None
+    reasons = sorted(row.light.reasons, key=lambda reason: reason.level != "danger")
+    first = reasons[0] if reasons else None
+    return sch.ProjectListStats(
+        light=row.light.level,
+        reason=sch.TrafficReasonRead(code=first.code, level=first.level, tab=first.tab, count=first.count,
+                                     percent=first.percent, days=first.days) if first else None,
+        todos_open=row.todos_open, minutes_recorded=row.minutes_recorded, budget_minutes=row.budget_minutes,
+        next_event=sch.NextEventRef(id=row.next_event.id, title=row.next_event.title, date=row.next_event.date)
+        if row.next_event is not None and row.next_event.date is not None else None,
     )
 
 
@@ -254,6 +271,7 @@ def list_projects(
     type_id: uuid.UUID | None = Query(default=None),
     leader_id: uuid.UUID | None = Query(default=None),
     partner_id: uuid.UUID | None = Query(default=None),
+    stats: bool = Query(default=False),
     limit: int = Query(default=50, ge=1, le=projects.LIST_LIMIT_MAX),
     offset: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
     db: Session = Depends(get_db),
@@ -279,6 +297,7 @@ def list_projects(
     members = business_partner_service.member_names(
         db, user.current_tenant_id, {p.member_user_id for p in page.partners.values() if p.member_user_id is not None},
     ) if see_partners else {}
+    row_stats = akte.list_stats(db, user, page.items) if stats else {}
     return sch.ProjectListResponse(
         total=page.total,
         items=[
@@ -288,6 +307,7 @@ def list_projects(
                 leader=_person(page.users.get(item.leader_user_id)),
                 partner=_partner_ref(db, user, page.partners.get(item.partner_id), members) if see_partners else None,
                 archived=item.archived_at is not None, location=item.location,
+                stats=_list_stats(row_stats.get(item.id)),
             )
             for item in page.items
         ],

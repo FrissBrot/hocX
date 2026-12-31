@@ -5,13 +5,13 @@
 pytest==9.2.0
 pytest-cov==7.1.0
 # Parallele Testläufe (scripts/pytest-parallel.sh, tests/_xdist_isolation.py)
-pytest-xdist==3.8.0
+pytest-xdist==3.9.0
 # httpx2 (für starlette.testclient) ist in requirements.in exakt gepinnt.
 # Sicherheitsprüfung der Abhängigkeiten im Test-Container (Nachtlauf, lokal); dieselbe Version
 # installiert die CI (.github/workflows/ci.yml, Job dependency-audit)
 pip-audit==2.10.1
 # Eigenschaftstests der Finanzen (Qualitätsregel Finanzen 1.18: zufällige Buchungsfolgen, Referenz-Nachrechnung)
-hypothesis==6.170.17
+hypothesis==6.173.2
 # QR-Rücklesetest (F4, wieder aktiv seit 1.19): zxing-cpp liest den Swiss QR Code aus dem gerenderten PDF
 # (tests/test_invoice_pdf.py, tests/test_dues_print.py); abi3-Wheel (cp312-abi3) läuft auf Python 3.14.
 zxing-cpp==3.2.2

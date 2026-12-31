@@ -188,7 +188,7 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         effective_circle=_circle_ref(db, event.tenant_id, svc.effective_circle_id(db, event, defaults)),
         default_source=defaults.source, default_label=defaults.label,
         rsvp_deadline_hours=event.rsvp_deadline_hours, effective_deadline_hours=effective_deadline,
-        deadline_at=svc.deadline_at(event, effective_deadline), rsvp_deadline_at=event.rsvp_deadline_at,
+        deadline_at=svc.deadline_at(event, effective_deadline), rsvp_deadline_at=svc.localize_deadline(event.rsvp_deadline_at),  # Schweizer Wanduhrzeit: die Oberfläche schneidet Datum und Zeit aus dem Text
         can_manage=manage, list_visible=list_visible,
         attendance_list_visible=event.attendance_list_visible,
         attendance_list_visible_effective=svc.list_visible_effective(db, event),

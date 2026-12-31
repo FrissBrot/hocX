@@ -36,6 +36,17 @@ export type ProjectListItem = {
   partner: ProjectPartnerRef | null;
   archived: boolean;
   location: string | null;
+  /** Nur mit `stats=true`: Stand wie in der Übersicht, nur aus Sichtbarem */
+  stats?: ProjectListStats | null;
+};
+
+export type ProjectListStats = {
+  light: ProjectTrafficLight["level"];
+  reason: ProjectTrafficReason | null;
+  todos_open: number | null;
+  minutes_recorded: number | null;
+  budget_minutes: number | null;
+  next_event: { id: string; title: string; date: string } | null;
 };
 
 export type ProjectListResponse = { items: ProjectListItem[]; total: number };
@@ -68,6 +79,7 @@ export type ProjectRead = {
   /** Stundenbudget sichtbar */
   hours_visible?: boolean;
   closed_at: string | null;
+  closed_by?: ProjectPersonRef | null;
   closed_reason: string | null;
   reopened_at: string | null;
   reopened_reason: string | null;
@@ -77,6 +89,8 @@ export type ProjectRead = {
   updated_at: string;
   can_edit: boolean;
   can_manage: boolean;
+  /** Art fix: Zeit, Rechnungen oder Positionen hängen schon am Projekt */
+  type_locked?: boolean;
 };
 
 export type ProjectTypeRead = {
