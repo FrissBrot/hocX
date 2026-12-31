@@ -895,6 +895,9 @@
       "confirmed": "bestätigt von {name}, {date}",
       "undone": "rückgängig gemacht von {name}, {date}",
       "capture_written": "Aufnahmedatum überschrieben von {name}, {date}"
-    }
+    },
+    "noticeHintReadOnly": "Das Termin-Datum gilt für Sortierung und Anzeige. Ändern kann es, wer die Abgabe verwaltet.",
+    "writeConfirmSummary": "{count, plural, one {1 Bild} other {# Bilder}} · neu {date}.",
+    "writeFailedTitle": "{failed} von {total} Bildern konnten nicht geändert werden"
   }
 }
