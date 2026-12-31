@@ -293,6 +293,27 @@ def test_download_public_share_all_builds_a_zip_for_multiple_files(db):
         assert sorted(archive.namelist()) == ["a.png", "b.png"]
 
 
+def test_download_public_share_all_can_exclude_files_instead_of_listing_the_selection(db):
+    """Auswahl-Download grosser Alben: ?ids= mit ~540+ UUIDs sprengt Query-Limit (und Header-Grenzen);
+    die Oberfläche schickt dann stattdessen die Abgewählten (?exclude=)."""
+    tenant = make_tenant(db)
+    user = make_current_user(tenant.id, role="writer")
+    a = _make_file(db, tenant.id, "a.png")
+    b = _make_file(db, tenant.id, "b.png")
+    c = _make_file(db, tenant.id, "c.png")
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="X", file_ids=[a.public_id, b.public_id, c.public_id]), db, user)
+    token = created.url.removeprefix("/share/")
+
+    response = public_share_routes.download_public_share_all(token, _FakeRequest(), db, exclude=str(b.public_id))
+
+    with zipfile.ZipFile(io.BytesIO(response_bytes(response))) as archive:
+        assert sorted(archive.namelist()) == ["a.png", "c.png"]
+
+    with pytest.raises(HTTPException) as exc_info:
+        public_share_routes.download_public_share_all(token, _FakeRequest(), db, exclude="kein-uuid")
+    assert exc_info.value.status_code == 422
+
+
 def test_download_public_share_all_zips_even_a_single_file(db):
     tenant = make_tenant(db)
     user = make_current_user(tenant.id, role="writer")

@@ -53,6 +53,16 @@ describe("getCycleYear mit nicht existierendem Stichtag", () => {
   });
 });
 
+// Stichtag 31.12. (Kalenderjahr-Zyklus): der Zyklus beginnt am 01.01., Zyklusjahr = Jahr des Datums
+// (backend get_cycle_year: Start = Tag nach dem vorigen Stichtag).
+describe("getCycleYear mit Stichtag 31.12.", () => {
+  it("liefert das Jahr des Datums", () => {
+    expect(getCycleYear("2026-01-01", 12, 31)).toBe(2026);
+    expect(getCycleYear("2026-06-15", 12, 31)).toBe(2026);
+    expect(getCycleYear("2026-12-31", 12, 31)).toBe(2026);
+  });
+});
+
 describe("isEventInOrAfterCycleYear", () => {
   const cfg = { id: "vj", reset_month: 7, reset_day: 31 };
   it("zeigt aktuelle und spätere Zyklen, nicht frühere", () => {
