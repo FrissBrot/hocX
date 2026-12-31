@@ -23,6 +23,7 @@ import { withBook } from "@/lib/finances/book";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceAsset, FinanceAssetFirstYearMode, FinanceAssetPlan, FinanceBook, LedgerAccountNode } from "@/types/api";
+import { todayIsoZurich } from "@/lib/utils/today";
 
 type Props = {
   books: FinanceBook[];
@@ -238,7 +239,7 @@ function AssetEditor({
   const editingBooked = asset !== null && asset.booked_total_rappen > 0;
   const [name, setName] = useState(asset?.name ?? "");
   const [value, setValue] = useState(asset ? String(asset.acquisition_value_rappen / 100) : "");
-  const [acqDate, setAcqDate] = useState<string>(asset?.acquisition_date ?? new Date().toISOString().slice(0, 10));
+  const [acqDate, setAcqDate] = useState<string>(asset?.acquisition_date ?? todayIsoZurich());
   const [years, setYears] = useState(asset ? String(asset.useful_life_years) : "");
   const [mode, setMode] = useState<FinanceAssetFirstYearMode>(asset?.first_year_mode ?? "full");
   const [assetAccount, setAssetAccount] = useState<string | null>(asset?.asset_account.id ?? null);

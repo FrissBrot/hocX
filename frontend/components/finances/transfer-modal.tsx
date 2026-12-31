@@ -12,6 +12,7 @@ import { withBook } from "@/lib/finances/book";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatMoney } from "@/lib/utils/format";
 import type { FinanceAccount, FinanceBook, Transfer } from "@/types/api";
+import { todayIsoZurich } from "@/lib/utils/today";
 
 const CREATE_ERRORS = new Set([
   "amount_not_positive", "amount_too_large", "description_required", "account_not_found",
@@ -20,7 +21,7 @@ const CREATE_ERRORS = new Set([
 ]);
 
 function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIsoZurich();
 }
 
 function errorCode(err: unknown): string {
