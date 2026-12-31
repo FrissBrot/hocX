@@ -3557,6 +3557,9 @@ export type InvoiceRead = {
   /** Empfängerart (1.19 GP3): member | partner_person | partner_organization | third_party. */
   recipient_kind?: string;
   recipient_partner_id?: string | null;
+  /** «Betrifft Mitglied» einer Zahler-Rechnung (1.19 Design Nr. 54) */
+  subject_user_id?: string | null;
+  subject_name?: string | null;
   /** Projekt der Rechnung (1.19 P3). */
   project_id?: string | null;
   project_title?: string | null;

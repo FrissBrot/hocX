@@ -48,6 +48,8 @@ const INVALID_CODES = new Set([
   "billing_line_missing", "billing_project_fixed",
   // 1.19 (Bug-Bounty): Gutschrift-Datum vor dem Rechnungsdatum bzw. in der Zukunft
   "date_before_issue", "date_in_future",
+  // 1.19 Design Nr. 54: «Betrifft Mitglied» nur zu einem zahlenden Geschäftspartner
+  "subject_not_payer", "subject_not_found", "subject_without_partner",
 ]);
 /** Verrechnung (1.19 P8): Codes «billing_*» der Projekt-Verrechnung, unabhängig vom HTTP-Status übersetzt. */
 const BILLING_CODES = new Set([

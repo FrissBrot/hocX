@@ -1048,3 +1048,39 @@
   .invoice-line-entries li .num-end { margin-left: auto; }
   .invoice-line-entries-text { order: 3; flex-basis: 100%; white-space: normal; }
 }
+
+/* ---- Empfänger «Geschäftspartner» im Editor (1.19 Design Nr. 54) ---------- */
+
+.invoice-partner-recipient {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.invoice-partner-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.invoice-partner-card-main {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.invoice-partner-link,
+.invoice-detail-partner-link {
+  align-self: flex-start;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.invoice-detail-subject {
+  margin: var(--space-2) 0 0;
+}

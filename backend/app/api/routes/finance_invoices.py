@@ -34,6 +34,7 @@ from app.core.swiss_date import swiss_today
 from app.documents import invoice_pdf
 from app.models.project_entities import Project
 from app.models.entities import (
+    AppUser,
     Event,
     FinanceBook,
     Invoice,
@@ -111,6 +112,16 @@ def _require_partner_right(user: CurrentUser) -> None:
     """Rechnung an Geschäftspartner (GP3): zusätzlich Lesen der Partner und Feature ``business_partners``."""
     require_permission(user, P.PARTNERS_READ)
     require_feature(user, F.BUSINESS_PARTNERS)
+
+
+def _subject_internal(db: Session, user: CurrentUser, public_id: uuid.UUID | None) -> int | None:
+    """«Betrifft Mitglied» (1.19 Design Nr. 54): Mitglied des eigenen Mandanten; fremd/unbekannt = 422 wie im Dienst."""
+    if public_id is None:
+        return None
+    member = public_id_service.get_by_public_id(db, AppUser, public_id, tenant_id=user.current_tenant_id)
+    if member is None:
+        raise HTTPException(status_code=422, detail={"code": "subject_not_found", "message": "Mitglied nicht gefunden."})
+    return member.id
 
 
 def _audit_partner_set(db: Session, user: CurrentUser, invoice: Invoice) -> None:
@@ -198,6 +209,16 @@ def _address_read(snapshot: dict, *, visible: bool) -> sch.AddressRead:
     )
 
 
+def _subject_read(db: Session, invoice: Invoice) -> dict:
+    """«Betrifft Mitglied» einer Zahler-Rechnung: ID und Anzeigename (keine Kontaktdaten)."""
+    if invoice.subject_user_id is None:
+        return {}
+    member = db.scalar(select(AppUser).where(AppUser.tenant_id == invoice.tenant_id, AppUser.id == invoice.subject_user_id))
+    if member is None:
+        return {}
+    return {"subject_user_id": member.public_id, "subject_name": member.display_name or ""}
+
+
 def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool = True) -> sch.InvoiceRead:
     """Lesemodell. Geschützte Empfängeradressen (``invoice_service.address_protected``) nur mit
     Kontaktdaten-Recht und zweitem Faktor; wer sie sieht, wird ohne Werte protokolliert (am Ende,
@@ -226,6 +247,7 @@ def _read(db: Session, user: CurrentUser, invoice: Invoice, *, audit_view: bool 
         recipient_has_address=bool(invoice.recipient_snapshot.get("has_address")),
         recipient_kind=invoice_service.recipient_kind(invoice),
         recipient_partner_id=_pub(db, BusinessPartner, invoice.partner_id),
+        **_subject_read(db, invoice),
         dues_run_id=_pub(db, DuesRun, invoice.dues_run_id),
         creditor=_address_read(creditor, visible=True),
         account=creditor.get("iban", ""),
@@ -661,11 +683,12 @@ def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None,
                    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.INVOICING)
-    if payload.recipient_partner_id is not None:
+    if payload.recipient_partner_id is not None or payload.subject_user_id is not None:
         _require_partner_right(user)
     tenant_id = user.current_tenant_id
     book_id = _resolve_book_id(db, tenant_id, book, create=True)
     project_internal_id = _project_id(db, user, payload.project_id)
+    subject_internal_id = _subject_internal(db, user, payload.subject_user_id)
     try:
         invoice = invoice_service.create_draft(
             db, tenant_id=tenant_id, book_id=book_id, actor_user_id=user.user_id,
@@ -676,6 +699,9 @@ def create_invoice(payload: sch.InvoiceCreate, book: Annotated[uuid.UUID | None,
             line_inputs=_line_inputs(payload.lines), draft_issue_date=payload.draft_issue_date,
             project_id=project_internal_id, service_date=payload.service_date,
         )
+        if subject_internal_id is not None:
+            invoice.subject_user_id = invoice_service.manual_subject(db, tenant_id, subject_internal_id, invoice.partner_id)
+            db.flush()
         audit.log(db, action="finance_invoice.created", actor=user, entity_type="invoice",
                   entity_id=invoice.id, details={"book_id": str(book)}, commit=False)
         if invoice.partner_id is not None:
@@ -696,10 +722,11 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
                    db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.INVOICING)
-    if payload.recipient_partner_id is not None:
+    if payload.recipient_partner_id is not None or payload.set_subject:
         _require_partner_right(user)
     invoice = _invoice_or_404(db, user, invoice_id)
     previous_partner = invoice.partner_id
+    subject_internal_id = _subject_internal(db, user, payload.subject_user_id) if payload.set_subject else None
     project_set = payload.clear_project or payload.project_id is not None
     project_internal_id = (
         None if payload.clear_project or not project_set
@@ -722,6 +749,7 @@ def update_invoice(invoice_id: uuid.UUID, payload: sch.InvoiceUpdate,
             draft_issue_date=payload.draft_issue_date, set_draft_issue_date=payload.set_draft_issue_date,
             project_id=project_internal_id, set_project=project_set,
             service_date=payload.service_date, set_service_date=payload.set_service_date,
+            subject_user_id=subject_internal_id, set_subject=payload.set_subject,
         )
         audit.log(db, action="finance_invoice.updated", actor=user, entity_type="invoice",
                   entity_id=invoice.id, commit=False,

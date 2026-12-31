@@ -15,7 +15,9 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
-import { FilterTabs } from "@/components/ui/filter-tabs";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import Link from "next/link";
+import type { Route } from "next";
 import { browserApiFetch } from "@/lib/api/client";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
@@ -41,8 +43,13 @@ function projectNumberLabel(number: number): string {
   return `PR-${number}`;
 }
 
-// «partner» (1.19 GP3/P8): Rechnung an einen Geschäftspartner (z. B. Kunde des Projekts) - Empfänger fest, nur lesen
+// «partner» (1.19 GP3/P8, Design Nr. 54): Rechnung an einen Geschäftspartner - wählbar mit «Geschäftspartner sehen»;
+// fest bei Entwürfen aus der Verrechnung (Kunde des Projekts)
 type RecipientMode = "member" | "third_party" | "partner";
+type PartnerRoleCode = "debtor" | "creditor" | "customer" | "supplier";
+/** Auswahl eines Geschäftspartners (Liste /api/partners, ohne Adressen von Privatpersonen) */
+type PartnerOption = { id: string; display_name: string; roles: PartnerRoleCode[]; town: string | null; has_address: boolean; status?: string };
+type PayerMember = { id: string; name: string };
 type Language = "de" | "en" | "fr" | "it";
 
 /** Franken-Eingabe (z. B. «12.50») in ganzzahlige Rappen; null = ungültig/leer. */
@@ -129,12 +136,15 @@ export function InvoiceEditor({
   onCancel,
   onSaved,
   showProjects = false,
+  showPartners = false,
 }: {
   bk: (path: string) => string;
   currency: string;
   canWrite: boolean;
   /** Feld «Projekt» am Kopf (1.19, Brief 67): projects.read + Feature projects. Nur die Zuordnung invoice.project_id */
   showProjects?: boolean;
+  /** Empfängerweg «Geschäftspartner» (1.19 Design Nr. 54): partners.read + Feature business_partners */
+  showPartners?: boolean;
   invoice: InvoiceRead | null;
   onCancel: () => void;
   onSaved: (invoice: InvoiceRead) => void;
@@ -160,6 +170,15 @@ export function InvoiceEditor({
   // Leistungen aus der Verrechnung (1.19 P8): Projekt, Zeilen, Beilage
   const [billing, setBilling] = useState<InvoiceBilling | null>(null);
   const [recipientUserId, setRecipientUserId] = useState<string | null>(null);
+  // Geschäftspartner als Empfänger und «Betrifft Mitglied» (1.19 Design Nr. 54)
+  const [partnerId, setPartnerId] = useState<string | null>(invoice?.recipient_partner_id ?? null);
+  const [partnerOption, setPartnerOption] = useState<PartnerOption | null>(
+    invoice?.recipient_partner_id
+      ? { id: invoice.recipient_partner_id, display_name: invoice.recipient.name, roles: [], town: invoice.recipient.town || null, has_address: invoice.recipient_has_address }
+      : null
+  );
+  const [subjectId, setSubjectId] = useState<string | null>(invoice?.subject_user_id ?? null);
+  const [payerMembers, setPayerMembers] = useState<PayerMember[]>([]);
   const [tp, setTp] = useState({
     name: invoice?.recipient.name ?? "",
     street: invoice?.recipient.street ?? "",
@@ -184,6 +203,8 @@ export function InvoiceEditor({
   );
   const projectHidden = Boolean(invoice?.project_id && !invoice.project_title);
   const projectFixed = Boolean(invoice?.lines.some((line) => line.billing_key));
+  // Entwurf aus der Verrechnung: Kunde des Projekts als Empfänger fest
+  const partnerFixed = projectFixed && mode === "partner";
   const sendProject = showProjects && !projectHidden && !projectFixed;
   const [lines, setLines] = useState<LineDraft[]>(invoice && invoice.lines.length > 0 ? invoice.lines.map(lineFrom) : [emptyLine()]);
 
@@ -192,6 +213,7 @@ export function InvoiceEditor({
   const [saveError, setSaveError] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
+  const [vatBlocked, setVatBlocked] = useState<string | null>(null);
 
   useEffect(() => {
     browserApiFetch<InvoiceRecipientOption[]>("/api/finance/invoices/recipients")
@@ -210,6 +232,40 @@ export function InvoiceEditor({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // «Betrifft Mitglied»: nur Mitglieder, für die der gewählte Partner bestätigt zahlt (Zahler-Zuordnung)
+  useEffect(() => {
+    if (mode !== "partner" || partnerFixed || !partnerId || !showPartners) {
+      setPayerMembers([]);
+      return;
+    }
+    const controller = new AbortController();
+    browserApiFetch<{ items: { member_id: string | null; member_name: string; status: string }[] }>(
+      `/api/finance/payers?partner_id=${encodeURIComponent(partnerId)}`, { signal: controller.signal }
+    )
+      .then((data) => setPayerMembers((data?.items ?? [])
+        .filter((link) => link.status === "confirmed" && link.member_id)
+        .map((link) => ({ id: link.member_id as string, name: link.member_name }))))
+      .catch(() => setPayerMembers([]));
+    return () => controller.abort();
+  }, [mode, partnerFixed, partnerId, showPartners]);
+
+  useEffect(() => {
+    setVatBlocked(null);
+  }, [issueDate]);
+
+  const loadPartners = useCallback(async (q: string, signal: AbortSignal): Promise<PartnerOption[]> => {
+    const params = new URLSearchParams({ status: "active", limit: "30" });
+    if (q) params.set("q", q);
+    const result = await browserApiFetch<{ items: PartnerOption[] }>(`/api/partners?${params.toString()}`, { signal });
+    return result?.items ?? [];
+  }, []);
+
+  const partnerLabel = useCallback((p: PartnerOption) => {
+    const roles = p.roles.map((role) => t(`invoices.partnerRole.${role}`)).join(", ");
+    const place = p.town ? p.town : p.has_address ? t("invoices.partnerAddressPresent") : t("invoices.partnerAddressMissing");
+    return [p.display_name, place, roles].filter(Boolean).join(" · ");
+  }, [t]);
 
   function updateLine(key: string, patch: Partial<LineDraft>) {
     setLines((cur) => cur.map((line) => (line.key === key ? { ...line, ...patch } : line)));
@@ -233,7 +289,7 @@ export function InvoiceEditor({
   );
 
   const thirdPartyValid = tp.name.trim() !== "" && tp.postal_code.trim() !== "" && tp.town.trim() !== "";
-  const recipientValid = mode === "partner" ? current !== null : mode === "member" ? recipientUserId !== null || current !== null : thirdPartyValid;
+  const recipientValid = mode === "partner" ? (partnerFixed ? current !== null : partnerId !== null) : mode === "member" ? recipientUserId !== null || current !== null : thirdPartyValid;
   const linesValid =
     lines.length > 0 &&
     lines.every((line) => line.description.trim() !== "" && line.income_account_id !== null && lineAmount(line) !== null && (lineAmount(line) ?? 0) >= 0);
@@ -254,8 +310,8 @@ export function InvoiceEditor({
   const reminderDates = dueIso ? reminderDays.map((d) => formatDate(addDaysIso(dueIso, d))) : [];
 
   function recipientPayload(): Record<string, unknown> {
-    // Geschäftspartner (Kunde des Projekts): Empfänger bleibt, wie er ist
-    if (mode === "partner") return {};
+    // Geschäftspartner: aus der Verrechnung fest (Kunde des Projekts), sonst der gewählte Partner samt «Betrifft»
+    if (mode === "partner") return partnerFixed || !partnerId ? {} : { recipient_partner_id: partnerId, subject_user_id: subjectId };
     if (mode === "member") return recipientUserId ? { recipient_user_id: recipientUserId } : {};
     return { third_party: { ...tp, email: tp.email.trim() || null } };
   }
@@ -414,7 +470,8 @@ export function InvoiceEditor({
         if (idRef.current) {
           saved = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${idRef.current}`, {
             method: "PATCH",
-            body: JSON.stringify({ ...body, clear_event: invoiceEventId === null, ...(sendProject ? { clear_project: invoiceProjectId === null } : {}) }),
+            body: JSON.stringify({ ...body, clear_event: invoiceEventId === null, ...(sendProject ? { clear_project: invoiceProjectId === null } : {}),
+              ...(mode === "partner" && !partnerFixed && partnerId ? { set_subject: true } : {}) }),
           });
         } else {
           saved = await browserApiFetch<InvoiceRead>(bk("/api/finance/invoices"), {
@@ -440,7 +497,8 @@ export function InvoiceEditor({
       if (pendingRef.current === run) pendingRef.current = null;
     });
     return run;
-  }, [bk, invoiceEventId, invoiceProjectId, sendProject, issueDate, serviceDate, message, mode, recipientUserId, tp, lines, showToast, t]);
+  }, [bk, invoiceEventId, invoiceProjectId, sendProject, issueDate, serviceDate, message, mode, recipientUserId, tp, lines, showToast, t,
+    partnerId, subjectId, partnerFixed]);
 
   // Nur ein gültiger Entwurf wird automatisch gespeichert (ein unvollständiger Entwurf bleibt lokal).
   const snapshot = JSON.stringify({ recipientPayload: recipientPayload(), message, invoiceEventId, invoiceProjectId, issueDate, serviceDate, lines: buildLines() });
@@ -479,6 +537,11 @@ export function InvoiceEditor({
       showToast(t("invoices.issued"), "success");
       onSaved(issued);
     } catch (error) {
+      const detail = (error ?? {}) as { detail?: { code?: string; message?: string } };
+      if (detail.detail && typeof detail.detail === "object" && detail.detail.code === "vat_period_settled") {
+        // MWST-Periode abgerechnet (1.19 Design Nr. 126): klarer Hinweis oben im Editor
+        setVatBlocked(detail.detail.message || t("errors.vat_period_settled"));
+      }
       setIssueError(financeErrorMessage(error, t, "invoices.actionFailed"));
     } finally {
       setIssuing(false);
@@ -499,7 +562,9 @@ export function InvoiceEditor({
 
   // A4-Vorschau: Empfängerblock. Mitglied ohne sichtbare Adresse → Platzhalter; Dritt-Adresse live.
   const previewDebtor: A4Address | null =
-    mode === "third_party"
+    mode === "partner" && !partnerFixed && partnerId && (!current || current.recipient_partner_id !== partnerId)
+      ? { name: partnerOption?.display_name ?? "", line1: "", line2: partnerOption?.town ?? "" }
+      : mode === "third_party"
       ? { name: tp.name, line1: [tp.street, tp.building_number].filter(Boolean).join(" "), line2: [tp.postal_code, tp.town].filter(Boolean).join(" ") }
       : current && current.recipient_address_visible && current.recipient.street
         ? {
@@ -547,6 +612,9 @@ export function InvoiceEditor({
             </Badge>
           </div>
           <p className="muted invoice-editor-number-hint">{t("invoices.editorNumberHint")}</p>
+          {vatBlocked ? (
+            <StatusBanner tone="error" title={t("invoices.vatBlockedTitle")} message={vatBlocked} />
+          ) : null}
           {billingLines.length > 0 ? (
             <StatusBanner
               tone="info"
@@ -569,23 +637,75 @@ export function InvoiceEditor({
 
           <fieldset className="invoice-fieldset">
             <legend className="field-label">{t("invoices.recipient")}</legend>
-            {mode === "partner" ? (
+            {partnerFixed ? (
               <div className="field-stack">
                 <output className="invoice-due-output">{current?.recipient.name ?? ""}</output>
                 <span className="field-help">{t("invoices.billing.partnerRecipientHint")}</span>
               </div>
             ) : (
-            <FilterTabs
+            <SegmentedControl<RecipientMode>
               options={[
                 { value: "member", label: t("invoices.recipientMember") },
+                ...(showPartners || mode === "partner" ? [{ value: "partner" as const, label: t("invoices.recipientPartner"), disabled: !showPartners }] : []),
                 { value: "third_party", label: t("invoices.recipientThirdParty") },
               ]}
               value={mode}
-              onChange={(value) => setMode(value as RecipientMode)}
-              ariaLabel={t("invoices.recipient")}
+              onChange={(value) => setMode(value)}
+              aria-label={t("invoices.recipientWay")}
             />
             )}
-            {mode === "partner" ? null : mode === "member" ? (
+            {partnerFixed ? null : mode === "partner" ? (
+              <div className="invoice-field-spaced invoice-partner-recipient">
+                <label className="field-stack">
+                  <span className="field-label">{t("invoices.recipientPartnerSelect")}</span>
+                  <SearchableSelect<PartnerOption, string>
+                    options={[]}
+                    loadOptions={loadPartners}
+                    selectedOption={partnerOption}
+                    getId={(p) => p.id}
+                    getLabel={partnerLabel}
+                    value={partnerId}
+                    onChange={(p) => { setPartnerId(p?.id ?? null); setPartnerOption(p); setSubjectId(null); }}
+                    placeholder={t("invoices.partnerPlaceholder")}
+                    disabled={!showPartners}
+                  />
+                </label>
+                {partnerOption ? (
+                  <div className="invoice-partner-card">
+                    <span className="invoice-partner-card-main">
+                      <strong>{partnerOption.display_name}</strong>
+                      {partnerOption.roles.map((role) => <Badge key={role} variant="info">{t(`invoices.partnerRole.${role}`)}</Badge>)}
+                    </span>
+                    <span className="field-help">
+                      {partnerOption.town ?? (partnerOption.has_address ? t("invoices.partnerAddressPresent") : t("invoices.partnerAddressMissing"))}
+                    </span>
+                    <Link className="invoice-partner-link" href={`/partners/${partnerOption.id}` as Route}>{t("invoices.openPartner")}</Link>
+                  </div>
+                ) : null}
+                {partnerOption && !partnerOption.has_address ? (
+                  <StatusBanner tone="warning" title={t("invoices.partnerNoAddressTitle")} message={t("invoices.partnerNoAddressHint")}
+                    actions={<Link className="button-secondary" href={`/partners/${partnerOption.id}` as Route}>{t("invoices.partnerComplete")}</Link>} />
+                ) : null}
+                {partnerOption?.status === "archived" ? (
+                  <StatusBanner tone="warning" title={t("invoices.partnerArchivedTitle", { name: partnerOption.display_name })} message={t("invoices.partnerArchivedHint")} />
+                ) : null}
+                {payerMembers.length > 0 ? (
+                  <label className="field-stack">
+                    <span className="field-label">{t("invoices.subjectLabel")}</span>
+                    <SearchableSelect<PayerMember, string>
+                      options={payerMembers}
+                      getId={(m) => m.id}
+                      getLabel={(m) => m.name}
+                      value={subjectId}
+                      onChange={(m) => setSubjectId(m?.id ?? null)}
+                      nullLabel={t("invoices.subjectNone")}
+                      placeholder={t("invoices.subjectNone")}
+                    />
+                    <span className="field-help">{t("invoices.subjectHelp")}</span>
+                  </label>
+                ) : null}
+              </div>
+            ) : mode === "member" ? (
               <div className="invoice-field-spaced field-stack">
                 <span className="field-label">{t("invoices.recipientSelect")}</span>
                 <SearchableSelect

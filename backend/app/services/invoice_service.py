@@ -500,6 +500,27 @@ def create_draft(
     return invoice
 
 
+def manual_subject(db: Session, tenant_id: int, subject_user_id: int | None, partner_id: int | None) -> int | None:
+    """«Betrifft Mitglied» von Hand im Editor (1.19 Design Nr. 54): wie ``_subject_for`` und zusätzlich nur ein Mitglied,
+    für das der Geschäftspartner heute bestätigt zahlt (Zahler-Zuordnung GP4) - die Rechnung zählt dann zu dessen
+    Beitragsstand."""
+    subject = _subject_for(db, tenant_id, subject_user_id, partner_id)
+    if subject is None:
+        return None
+    from app.models.partner_entities import PartnerPayerLink
+
+    today = swiss_today()
+    link = db.scalar(select(PartnerPayerLink.id).where(
+        PartnerPayerLink.tenant_id == tenant_id, PartnerPayerLink.partner_id == partner_id,
+        PartnerPayerLink.member_user_id == subject, PartnerPayerLink.status == "confirmed",
+        PartnerPayerLink.valid_from <= today,
+        (PartnerPayerLink.valid_to.is_(None)) | (PartnerPayerLink.valid_to >= today),
+    ).limit(1))
+    if link is None:
+        raise InvoiceError("Der Geschäftspartner zahlt nicht für dieses Mitglied.", code="subject_not_payer")
+    return subject
+
+
 def _subject_for(db: Session, tenant_id: int, subject_user_id: int | None, partner_id: int | None) -> int | None:
     if subject_user_id is None:
         return None
@@ -550,6 +571,8 @@ def update_draft(
     set_project: bool = False,
     service_date: date | None = None,
     set_service_date: bool = False,
+    subject_user_id: int | None = None,
+    set_subject: bool = False,
 ) -> Invoice:
     if invoice.status != "draft":
         raise InvoiceError("Nur Entwürfe lassen sich ändern.", code="not_draft")
@@ -579,6 +602,9 @@ def update_draft(
         invoice.recipient_snapshot = snapshot
         # «Betrifft» gehört zum Zahler-Weg des Beitragslaufs: ein neuer Empfänger von Hand hebt ihn auf
         invoice.subject_user_id = None
+    if set_subject:
+        # «Betrifft Mitglied» von Hand (1.19 Design Nr. 54), nach dem Empfänger: nur zu einem zahlenden Partner
+        invoice.subject_user_id = manual_subject(db, invoice.tenant_id, subject_user_id, invoice.partner_id)
     if line_inputs is not None:
         _replace_lines(db, invoice, line_inputs, actor_user_id=actor_user_id)
     elif set_draft_issue_date or set_service_date:
