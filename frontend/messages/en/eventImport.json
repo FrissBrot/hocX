@@ -15,7 +15,8 @@
       "location": "Location",
       "people": "People",
       "more": "More fields",
-      "select": "Import"
+      "select": "Import",
+      "date": "Date"
     },
     "requiredFields": "Required: start date and title",
     "rowValid": "Valid",
@@ -52,20 +53,39 @@
     "locationSuggestion": "Suggestion: {location}",
     "decisions": {
       "title": "Before importing",
-      "newTag": "‹{tag}› does not exist yet ({count, plural, one {# row} other {# rows}})",
-      "choose": "Please choose",
+      "newTag": "The tag «{tag}» doesn't exist yet ({count, plural, one {# row} other {# rows}})",
       "create": "Create",
       "clear": "Leave empty",
-      "mapTo": "Assign to ‹{tag}›",
-      "locations": "Use the spelling of existing locations ({count, plural, one {# row} other {# rows}})"
+      "mapTo": "Assign to «{tag}»",
+      "locations": "Spelling of existing locations ({count, plural, one {# row} other {# rows}})",
+      "missing": "{count, plural, one {# decision is still missing: choose what happens to the tag «{tag}».} other {# decisions are still missing: choose what happens to the new tags.}}",
+      "mapShort": "Assign",
+      "mapChoose": "Assign to …",
+      "mapAria": "Assign tag «{tag}» to",
+      "location": "Location «{location}» · Suggestion: {suggestion}",
+      "useSuggestion": "Use {suggestion}",
+      "useSuggestions": "Use suggestions",
+      "keep": "Leave as is"
     },
     "confirm": {
       "title": "Import events?",
       "create": "{count, plural, one {Create # event} other {Create # events}}",
       "skip": "{count, plural, one {# row will be skipped} other {# rows will be skipped}}",
       "newTags": "{count, plural, one {# new tag} other {# new tags}}",
-      "action": "Create"
-    }
+      "action": "Create",
+      "newTagsNamed": "{count, plural, one {# new tag} other {# new tags}}: {tags}",
+      "undoHint": "You can undo the import for 30 days.",
+      "back": "Back"
+    },
+    "locationCheck": "Check location",
+    "noneUsable": {
+      "startDate": "No row can be imported. The start date is missing in all {count} rows. Check the column «{column}» in your file.",
+      "generic": "No row can be imported. All {count} rows have an error; check the data in your file."
+    },
+    "allDuplicates": "All {count} events already exist. You can still tick individual ones.",
+    "participantsCount": "{count, plural, one {# participant} other {# participants}}",
+    "tagNewNamed": "{tag}: new",
+    "takeOver": "{count, plural, one {Take over # event} other {Take over # events}}"
   },
   "csvErrors": {
     "startDateMissing": "Row {row}: start date missing",
@@ -89,26 +109,22 @@
     "textTruncated": "Row {row}: text in “{column}” was shortened to {max} characters"
   },
   "freeImport": {
-    "hint": "A list without the hocX template, e.g. an annual programme or text from a message?",
     "open": "Interpret a free list",
     "title": "Import events from a list",
-    "description": "Paste text or choose an Excel, CSV or text file. hocX recognises date, time, location and recurrences and shows a proposal.",
-    "localNote": "hocX reads the list here, without AI. Nothing is created until you confirm.",
+    "localNote": "hocX reads the list here, without AI.",
     "tabs": {
       "text": "Paste text",
       "file": "File"
     },
-    "textLabel": "List of events",
+    "textLabel": "Your list",
     "textPlaceholder": "Sat 14.3. Forest Christmas 2–5pm parish hall\nevery Tuesday 7–9pm rehearsal until 30.6.",
-    "textHelp": "One line per event. Month names, «Sat 14.3.», «2–5pm» and «every Tuesday until …» are recognised.",
+    "textHelp": "One line per event. Date, time, title and location in any order.",
     "analyze": "Create proposal",
-    "analyzing": "Reading …",
-    "fileTitle": "Excel, CSV, text, photo or PDF",
+    "analyzing": "hocX is reading the list …",
+    "fileTitle": "Excel, CSV, text, photo or PDF (up to 3 pages)",
     "fileHelp": "Also without matching column names, with title rows and month headings. hocX reads photos and PDFs (up to 3 pages) itself, without AI.",
     "analyzeFailed": "The list could not be read.",
     "pastedText": "Pasted text",
-    "recognized": "{count, plural, one {# event recognised} other {# events recognised}}",
-    "otherInput": "Other list",
     "questions": {
       "yearTitle": "Which year?",
       "year": "Which year? {count, plural, one {One event has} other {# events have}} no year, and the next occurrence was only recently."
@@ -123,20 +139,24 @@
       "selectAll": "Import all events of the recurrence «{label}»",
       "problem": {
         "missing_start": "When does the recurrence start? Please enter start and end.",
-        "missing_end": "Until when does the recurrence run? Please enter the end – hocX does not guess it.",
+        "missing_end": "Until when does the recurrence run? hocX doesn't guess. Enter an end date.",
         "end_before_start": "The end is before the start.",
         "too_many": "That would be more than {max} events. Please choose an earlier end."
-      }
+      },
+      "endOpen": "End open",
+      "allIncluded": "All events of the recurrence are taken over.",
+      "show": "{count, plural, one {Show # event} other {Show # events}}",
+      "hide": "Hide events"
     },
     "year": {
-      "heading": "Year: {year} – from the heading",
-      "weekday": "Year: {year} – matches the weekdays",
+      "heading": "Year: {year} from the heading",
+      "weekday": "Year: {year} fits the weekdays",
       "next": "Year: {year} – assumed (next occurrence)",
-      "answer": "Year: {year} – chosen",
+      "answer": "Year: {year} chosen",
       "question": "Year: {year}",
       "change": "Change year"
     },
-    "empty": "No events recognised. Is there a date on every line?",
+    "empty": "Does every line have a date? Example: Sat 14.3. Forest clean-up 2–5 pm.",
     "selectRow": "Import row {row}: {title}",
     "allDay": "all day",
     "notes": {
@@ -152,32 +172,37 @@
     "reading": {
       "words": "{count, plural, one {# word recognised} other {# words recognised}}",
       "wordsCropped": "{count, plural, one {# word recognised} other {# words recognised}}, edge cropped",
-      "fewWords": "I could read only little ({count, plural, one {# word} other {# words}}). Tip: photograph the sheet straight, bright and whole, or paste the list as text.",
-      "checkHint": "Read from an image: please check dates and times. Rows read with low certainty are deselected."
+      "fewWords": "I could only read a little ({count, plural, one {# word} other {# words}}). Photograph the sheet straight, bright and whole.",
+      "checkHint": "Read from an image: check dates and times. Rows read with uncertainty are deselected.",
+      "retake": "New photo"
     },
     "cardsLabel": "Recognised events",
     "noDate": "no date",
-    "evidence": "Source: line {line} · {text}"
+    "evidence": "Source: line {line} · {text}",
+    "dropTitle": "Drag a file here",
+    "takePhoto": "Take photo",
+    "photoName": "Photo {name}",
+    "recognizedWithSeries": "{count, plural, =0 {{series, plural, one {# recurrence} other {# recurrences}}} one {# event{series, plural, =0 {} one { and # recurrence} other { and # recurrences}}} other {# events{series, plural, =0 {} one { and # recurrence} other { and # recurrences}}}} recognised",
+    "emptyTitle": "No events recognised",
+    "editInput": "Edit text",
+    "back": "Back"
   },
   "importBatches": {
     "open": "Previous imports",
-    "title": "Imports",
-    "description": "Recent imports. An import can be undone within 30 days; events that have since been changed or linked are kept.",
+    "title": "Previous imports",
+    "description": "Undo is possible for 30 days",
     "undo": "Undo",
     "loadFailed": "The import could not be loaded.",
     "undone": "{count, plural, one {# event deleted} other {# events deleted}}{kept, plural, =0 {} one {, # kept} other {, # kept}}",
-    "undoFailed": "The import could not be undone.",
+    "undoFailed": "Undo failed.",
     "alreadyUndone": "This import has already been undone.",
     "expired": "The 30-day period has expired. Events of this import can only be deleted one by one.",
-    "empty": "No imports yet.",
-    "countCell": "{count}{skipped, plural, =0 {} other { (# skipped)}}",
     "columns": {
-      "date": "Date",
-      "person": "Person",
       "source": "Source",
       "count": "Events",
       "status": "Status",
-      "action": "Action"
+      "action": "Actions",
+      "import": "Import"
     },
     "source": {
       "file": "File",
@@ -196,12 +221,20 @@
     },
     "confirm": {
       "title": "Undo import",
-      "question": "Undo the import of {date}?",
+      "question": "Undo the import from {date}?",
       "deletes": "{count, plural, =0 {No event can be deleted.} one {# event will be deleted.} other {# events will be deleted.}}",
       "kept": "{count, plural, one {# event is kept because it has since been changed or linked:} other {# events are kept because they have since been changed or linked:}}",
-      "keptHidden": "{count, plural, one {# more event you cannot see} other {# more events you cannot see}}",
+      "keptHidden": "In addition, {count, plural, one {# more event you can't see stays.} other {# more events you can't see stay.}}",
       "back": "Cancel",
-      "action": "{count, plural, one {Delete # event} other {Delete # events}}"
-    }
+      "action": "{count, plural, one {Delete # event} other {Delete # events}}",
+      "summary": "{source} · {count, plural, one {# event} other {# events}}",
+      "keptTitle": "{count, plural, one {# event stays} other {# events stay}}"
+    },
+    "skippedCell": "{count} skipped",
+    "emptyTitle": "No imports yet",
+    "emptyText": "When you import events, they appear here and can be undone.",
+    "expiredNote": "After the deadline, events can only be deleted one by one.",
+    "undoFailedNothing": "{message} Nothing was deleted.",
+    "retry": "Try again"
   }
 }

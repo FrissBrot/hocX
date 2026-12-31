@@ -1,0 +1,79 @@
+/* Termin-Import im Design 1.19 (Nr. 121–123): nur das, was über die Grundregeln in globals.css
+   («Termin-Import: Entscheidungen …», «Freie Liste») hinausgeht. Geladen von den Komponenten in
+   components/events/event-import*, event-free-import-dialog.tsx und use-event-import-selection.tsx.
+   Abweichende Grundregeln werden hier mit höherer Spezifität übersteuert (Ladereihenfolge offen). */
+
+/* Entscheide als Umschalter, Fusslinks «Frühere Importe · Liste frei deuten» */
+.event-import-decision-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-import-footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Zweizeilige Zellen: Titel mit weiteren Angaben, Import mit Person, Anzahl mit «ausgelassen» */
+.event-import-title-cell,
+.event-import-batch-cell {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.event-import-title-sub {
+  font-size: var(--text-sm);
+}
+
+/* Karten: unsichere Zeilen gelb, Wiederholung als eigene Karte mit aufklappbaren Terminen */
+.event-import-card.event-import-card-uncertain {
+  border-color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.event-import-card.event-import-card-group {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+}
+
+.event-import-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.event-import-series-list {
+  margin-top: var(--space-2);
+}
+
+.event-free-import-loading {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 18rem;
+  align-content: start;
+}
+
+/* Bleibende Termine in der Rückfrage «Import vom … rückgängig machen?»: Titel, Datum und Grund */
+ul.event-import-kept {
+  padding: 0;
+  list-style: none;
+  gap: var(--space-2);
+}
+
+ul.event-import-kept li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.event-import-kept-title {
+  overflow-wrap: anywhere;
+}

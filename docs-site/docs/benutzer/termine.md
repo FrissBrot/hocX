@@ -190,22 +190,27 @@ Vorlage als **Excel** oder **CSV** (ohne Personennamen).
   trotzdem wählen. Beim Übernehmen prüft hocX nochmals: ist ein Termin inzwischen entstanden, wird
   die Zeile ausgelassen und gemeldet.
 - **Neue Tags** legt der Import nur nach Rückfrage an: Unter **Vor dem Übernehmen** steht jeder
-  Tag, den es noch nicht gibt («‹Biber› gibt es noch nicht»), mit der Wahl **Neu anlegen**,
-  **Zuordnen zu ‹…›** (bestehender Tag) oder **Leer lassen**. Ein Tag, der sich nur in Gross- und
+  Tag, den es noch nicht gibt («Den Tag «Biber» gibt es noch nicht»), mit der Wahl **Neu anlegen**,
+  **Leer lassen** oder **Zuordnen zu …** (bestehender Tag). Fehlt ein Entscheid, sagt es der
+  Hinweis darüber («1 Entscheid fehlt noch»), und **… Termine übernehmen** bleibt gesperrt. Ein Tag, der sich nur in Gross- und
   Kleinschreibung unterscheidet, wird in der bestehenden Schreibweise übernommen.
 - **Orte** bleiben freier Text. Entspricht ein Ort bis auf Schreibweise einem Ort, den es schon
-  gibt, zeigt die Vorschau «Vorschlag: …»; mit **Schreibweise bestehender Orte übernehmen** (an)
-  wird der bestehende Ort eingetragen. Neue Orte legt der Import nicht an.
+  gibt, zeigt die Vorschau «Vorschlag: …» und den Status «Ort prüfen»; unter **Vor dem Übernehmen**
+  wählst du **… verwenden** (bestehender Ort, Vorgabe) oder **So lassen**. Neue Orte legt der Import nicht an.
+- Lässt sich keine Zeile übernehmen oder gibt es alle Termine schon, sagt es ein Hinweis über der
+  Tabelle. Vor dem Anlegen fasst die Rückfrage **Termine übernehmen?** zusammen, was angelegt,
+  ausgelassen und neu angelegt wird.
 - Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.
 
 ### Liste ohne Vorlage {#freie-liste}
 
 Hast du die Termine nicht im hocX-Format – etwa ein Jahresprogramm aus Word, eine Excel-Liste mit
-eigenen Spalten oder Text aus einer Nachricht –, wähle im Import-Dialog **Liste frei deuten**.
+eigenen Spalten oder Text aus einer Nachricht –, wähle unten im Import-Dialog **Liste frei deuten**.
 Unter **Text einfügen** fügst du den Text ein (eine Zeile je Termin), unter **Datei** wählst du
 eine Excel-, CSV- oder Textdatei – oder ein **Foto** (JPG, PNG, WebP, HEIC) bzw. ein **PDF** (bis
-3 Seiten) einer Terminliste. **Vorschlag erstellen** zeigt die erkannten Termine; hocX liest
-die Liste dabei selbst, ohne KI, und legt noch nichts an.
+3 Seiten) einer Terminliste; die Datei lässt sich auch hineinziehen, am Smartphone direkt mit
+**Foto aufnehmen**. **Vorschlag erstellen** zeigt die erkannten Termine als Karten; hocX liest
+die Liste dabei selbst, ohne KI, und legt noch nichts an. **Zurück** führt zur Eingabe.
 
 - **Datum:** Tag vor Monat, immer (`14.3.`, `14.03.2027`, `Sa 14.3.`, `14. März`, `14 mars`,
   `14 marzo`, `March 14`). Zeiträume wie `12.–18.7.` oder `28.2.–2.3.` werden mehrtägig.
@@ -225,9 +230,9 @@ die Liste dabei selbst, ohne KI, und legt noch nichts an.
   Vorschau und lässt sich für alle Zeilen ändern.
 - **Wiederholungen:** «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten
   Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis
-  zum Ende (höchstens 60). In der Vorschau stehen sie als **Wiederholung** beisammen; jeder Termin
-  lässt sich einzeln abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.
-- **Unsicher** markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag
+  zum Ende (höchstens 60). In der Vorschau stehen sie als eine Karte **Wiederholung** mit **Ab**
+  und **Bis**; **… Termine zeigen** klappt die einzelnen Termine auf, jeder lässt sich abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.
+- **Unsicher** markiert hocX Zeilen (gelb), deren Wochentag nicht zum Datum passt, deren Wochentag
   mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ob eine Zahl ein Datum
   oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.
 - **Foto und PDF:** hocX liest den Text selbst (Texterkennung auf dem Server, ohne KI, nichts wird
@@ -244,7 +249,8 @@ die Liste dabei selbst, ohne KI, und legt noch nichts an.
 
 Jeder Import wird als Ganzes festgehalten (wer, wann, wie viele Termine, im Protokoll ohne
 Inhalte). Nach dem Import bietet die Meldung **Rückgängig** an; später findest du alle Importe im
-Import-Dialog unter **Frühere Importe** (Datum, Person, Herkunft, Anzahl, Status).
+Import-Dialog unter **Frühere Importe** (Zeitpunkt und Person, Herkunft, Anzahl, Status). Schlägt
+das Rückgängig fehl, wird nichts gelöscht; **Nochmals** versucht es erneut.
 
 - **Rückgängig** geht 30 Tage lang und einmal je Import. hocX zeigt vorher, wie viele Termine
   gelöscht werden.
