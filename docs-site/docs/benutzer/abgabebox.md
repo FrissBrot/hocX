@@ -557,6 +557,9 @@ Das Aufnahmedatum in der Bilddatei bleibt unverändert.
     wird das Termin-Datum als korrigiertes Aufnahmedatum gesetzt und auch in die Bilddateien
     geschrieben. Das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich in den
     Bilddetails mit **Original wiederherstellen** zurückholen.
+  Ohne dieses Recht steht beim Hinweis «Ändern kann es, wer die Abgabe verwaltet.». Konnten beim
+  Überschreiben nicht alle Bilder geändert werden, steht darüber rot «2 von 12 Bildern konnten nicht
+  geändert werden».
 - Mehrere Uploads zum selben Termin stehen in einer Zeile («3 Uploads · …») mit **Alle
   rückgängig** und **Alle bestätigen**; **Uploads einzeln anzeigen** öffnet die einzelnen Uploads.
 - In den Bilddetails steht beim Aufnahmedatum zusätzlich «Angezeigt am … – Termin-Datum der

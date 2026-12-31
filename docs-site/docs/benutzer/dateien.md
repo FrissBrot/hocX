@@ -88,9 +88,13 @@ lesen** die Datei erneut.
 
 **Zuschnitt-Vorschlag:** Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das
 Bild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der
-Foto-Ansicht des Bildes steht dazu der Abschnitt **Zuschnitt-Vorschlag** mit einer Vorschau:
-**Übernehmen** bestätigt ihn, **Verwerfen** lässt den Text aus dem ganzen Bild neu lesen. Beides
-braucht die Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann
+Foto-Ansicht des Bildes steht dazu der Abschnitt **Zuschnitt-Vorschlag** mit einer Vorschau.
+**Zuschnitt prüfen** zeigt Original und zugeschnittene Fassung nebeneinander: **Annehmen** bestätigt
+den Vorschlag, **Verwerfen** lässt den Text aus dem ganzen Bild neu lesen, **Nachjustieren** legt vier
+Griffe auf die Ecken (ziehen oder mit den Pfeiltasten schieben, mit Umschalt in grossen Schritten) und
+**Übernehmen** liest den Text aus dem neuen Ausschnitt. Waren die Ränder schwer zu erkennen, sagt der
+Dialog das. Später nimmt **Zuschnitt rückgängig** einen angenommenen Zuschnitt zurück. Alles braucht die
+Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann
 Lesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen
 darfst.
 

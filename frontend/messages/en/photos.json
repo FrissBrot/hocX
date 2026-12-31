@@ -706,6 +706,30 @@
         "accepted": "Accepted",
         "adjusted": "Adjusted",
         "rejected": "Discarded"
+      },
+      "review": "Review crop",
+      "reviewTitle": "Review crop",
+      "adjustTitle": "Fine-tune",
+      "adjust": "Fine-tune",
+      "undo": "Undo crop",
+      "adjusted": "Crop adjusted – the text is being read again",
+      "originalStays": "The original is kept.",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "skip": "Skip",
+      "original": "Original",
+      "cropped": "Cropped",
+      "originalAlt": "Original of {name}",
+      "unsure": "The edges were hard to detect. Check the crop or fine-tune it.",
+      "computingTitle": "hocX is looking for the edges …",
+      "computingText": "This takes a few seconds.",
+      "reset": "Reset",
+      "keysHint": "Drag the corners or move them with the arrow keys (with Shift in large steps).",
+      "corner": {
+        "topLeft": "Top left corner",
+        "topRight": "Top right corner",
+        "bottomRight": "Bottom right corner",
+        "bottomLeft": "Bottom left corner"
       }
     }
   },
