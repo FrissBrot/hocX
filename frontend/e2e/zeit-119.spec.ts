@@ -177,7 +177,9 @@ test.describe("Zeiterfassung", () => {
     await expect(helpId(page, "time.approvals.approve_all")).toContainText("2");
     await shots(page, testInfo, "zeit-freigaben-1440");
 
-    await page.locator(".time-approval-row").filter({ hasText: `E2E ${suffix} 45` }).getByRole("button", { name: any("approvals.reject") }).click();
+    // Zeilenaktionen im Menü «Weitere Aktionen» (Mockup «Zeit Freigaben»)
+    await page.locator(".time-approval-row").filter({ hasText: `E2E ${suffix} 45` }).locator("[aria-haspopup='menu']").click();
+    await page.getByRole("menuitem", { name: any("approvals.reject") }).click();
     const reason = page.getByRole("dialog").filter({ has: page.getByRole("textbox") });
     await reason.getByRole("textbox").fill("Bitte Tätigkeit präzisieren");
     await reason.getByRole("button", { name: any("approvals.reject") }).click();
