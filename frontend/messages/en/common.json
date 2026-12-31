@@ -477,7 +477,21 @@
     "noRows": "No data rows found.",
     "cancel": "Cancel",
     "importing": "Importing…",
-    "sampleValue": "Example: {value}"
+    "sampleValue": "Example: {value}",
+    "back": "Back",
+    "next": "Next",
+    "colColumn": "Column in the file",
+    "colSample": "Example",
+    "colField": "Field in hocX",
+    "fieldFor": "Field for column “{column}”",
+    "steps": {
+      "label": "Steps",
+      "stepOf": "Step {step} of {count}:",
+      "file": "File",
+      "mapping": "Mapping",
+      "review": "Review",
+      "confirm": "Import"
+    }
   },
   "cycleFilterOnly": "Only annual cycle “{name}”",
   "hitobitoManaged": {
@@ -639,6 +653,7 @@
     "saved": "Project saved",
     "failed": "Project could not be saved.",
     "chip": "Project: {name}",
-    "protocolHint": "A minute belongs to at most one project. Your choice is saved immediately."
+    "protocolHint": "A minute belongs to at most one project. Your choice is saved immediately.",
+    "endedHint": "The project is closed."
   }
 }

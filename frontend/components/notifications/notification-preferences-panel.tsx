@@ -14,16 +14,16 @@ import type { NotificationPreference, NotificationPreferences } from "@/types/ap
 
 // Gruppen wie im Design «hocX Benachrichtigungen» (Einstellungen). Eine neue Kategorie ohne Eintrag
 // hier landet unter «Weitere», damit nie ein Schalter verschwindet.
-type GroupKey = "tasks" | "submissions" | "connections" | "security" | "org" | "other";
+type GroupKey = "tasks" | "events" | "submissions" | "connections" | "security" | "org" | "other";
 const GROUP_OF: Record<string, GroupKey> = {
   todo_new: "tasks",
   todo_reminders: "tasks",
   todo_submissions: "tasks",
   fines: "tasks",
   setup_reminders: "tasks",
-  events: "tasks",
-  event_reminders: "tasks",
-  meeting_mail: "tasks",
+  events: "events",
+  event_reminders: "events",
+  meeting_mail: "events",
   time_reminders: "tasks",
   submission_changes: "submissions",
   submission_arrivals: "submissions",
@@ -40,7 +40,7 @@ const GROUP_OF: Record<string, GroupKey> = {
   platform_announcements: "org",
   storage_alerts: "org",
 };
-const GROUP_ORDER: GroupKey[] = ["tasks", "submissions", "connections", "security", "org", "other"];
+const GROUP_ORDER: GroupKey[] = ["tasks", "events", "submissions", "connections", "security", "org", "other"];
 type Channel = "app" | "mail";
 
 type Props = {

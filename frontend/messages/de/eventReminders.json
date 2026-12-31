@@ -5,14 +5,14 @@
   "timesLabel": "Zeitpunkte",
   "dayOption": "{count, plural, one {# Tag vorher} other {# Tage vorher}}",
   "add": "Zeitpunkt hinzufügen",
-  "remove": "Zeitpunkt «{label}» entfernen",
+  "remove": "{label} entfernen",
   "max": "Höchstens drei Zeitpunkte.",
   "save": "Speichern",
   "saved": "Gespeichert",
   "saveFailed": "Konnte nicht gespeichert werden.",
   "loadFailed": "Einstellungen konnten nicht geladen werden.",
-  "emailOff": "Der E-Mail-Versand ist auf dieser Plattform noch nicht eingerichtet – Erinnerungen erscheinen bis dahin nur in hocX.",
-  "lateHint": "Für Termine, die erst nach dem Erinnerungsmorgen angelegt werden, gibt es keine nachträgliche Erinnerung. Einzelne Termine schaltest du im Termin unter «Anwesenheit» ab.",
+  "emailOff": "E-Mail-Versand noch nicht eingerichtet. Bis dahin erinnert hocX nur in der App.",
+  "lateHint": "Für Termine, die erst nach dem Erinnerungsmorgen angelegt werden, gibt es keine nachträgliche Erinnerung.",
   "audienceLabel": "An wen",
   "audience": {
     "invited": "Alle Eingeladenen ausser Abgemeldeten",
@@ -44,5 +44,13 @@
     "noButtons": "Für diesen Termin gibt es keine Knöpfe (Link ausgeschaltet oder Frist vorbei).",
     "confidential": "Vertrauliche Termine erscheinen nur als neutraler Hinweis, nie mit Titel oder Knöpfen.",
     "failed": "Die Vorschau konnte nicht geladen werden."
+  },
+  "sendFrom": "ab 07:00 Uhr",
+  "daysBefore": "Tage vorher",
+  "addConfirm": "Hinzufügen",
+  "enabledHelp": {
+    "invited": "hocX erinnert alle Eingeladenen ausser Abgemeldeten. Wer noch offen ist, kann gleich zu- oder absagen.",
+    "unanswered": "hocX erinnert nur, wer noch nicht geantwortet hat. Wer noch offen ist, kann gleich zu- oder absagen.",
+    "accepted": "hocX erinnert nur Angemeldete."
   }
 }

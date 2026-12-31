@@ -37,7 +37,7 @@
     "open": "Ouverts",
     "ended": "Terminés",
     "all": "Tous",
-    "search": "Rechercher titre, lieu ou numéro",
+    "search": "Numéro ou titre",
     "clear": "Effacer la recherche",
     "type": "Type",
     "allTypes": "Tous les types",
@@ -48,13 +48,14 @@
     "searchPerson": "Rechercher une personne",
     "searchCustomer": "Rechercher un client",
     "noMatches": "Aucun résultat",
-    "mine": "Seulement les miens"
+    "mine": "Seulement les miens",
+    "searchEvents": "Titre ou lieu"
   },
   "list": {
     "title": "Projets",
     "titleEvents": "Manifestations",
-    "lead": "Tous les projets que tu peux voir, avec statut et responsable.",
-    "leadEvents": "Camps et manifestations avec date, lieu et responsable.",
+    "lead": "Tous les projets que tu peux voir, avec leur état.",
+    "leadEvents": "Camps, manifestations et projets avec tout ce qui en fait partie.",
     "new": "Nouveau projet",
     "newEvent": "Nouvelle manifestation",
     "adopt": "Reprendre des rendez-vous existants",
@@ -65,21 +66,29 @@
     "past": "Passées",
     "colNumber": "Numéro",
     "colTitle": "Titre",
-    "colType": "Type",
     "colCustomer": "Client",
     "colLeader": "Responsable",
     "colPeriod": "Période",
     "colDate": "Date",
     "colLocation": "Lieu",
     "colStatus": "Statut",
-    "leaderLine": "Responsable : {name}",
     "noDate": "Sans date",
     "emptyTitle": "Pas encore de projets",
     "emptyText": "Crée un projet pour réunir rendez-vous, tâches, procès-verbaux et fichiers au même endroit.",
     "emptyTitleEvents": "Pas encore de manifestations",
-    "emptyTextEvents": "Crée une manifestation, par exemple un camp, et rattache-y rendez-vous, tâches et fichiers.",
-    "noMatchTitle": "Aucun résultat",
-    "noMatchText": "Rien ne correspond à ces filtres. Modifie ou retire un filtre."
+    "emptyTextEvents": "Une manifestation réunit rendez-vous, tâches, procès-verbaux, fichiers et budget au même endroit.",
+    "noMatchTitle": "Aucun projet ne correspond",
+    "noMatchText": "Rien ne correspond à ces filtres. Modifie ou retire un filtre.",
+    "colNextEvent": "Prochain rendez-vous",
+    "colLight": "Feu",
+    "colTodos": "Tâches",
+    "colHours": "Heures",
+    "nextEventLine": "{title}, {date}",
+    "noLeader": "Sans responsable",
+    "noNextEvent": "Aucun rendez-vous prévu",
+    "noMatchTitleEvents": "Aucune manifestation ne correspond",
+    "noMatchSearch": "Rien ne correspond à « {query} » avec ces filtres.",
+    "resetFilters": "Réinitialiser les filtres"
   },
   "dialog": {
     "titleNew": "Nouveau projet",
@@ -126,7 +135,26 @@
     "save": "Enregistrer",
     "created": "Projet créé",
     "saved": "Enregistré",
-    "conflict": "Le projet a été modifié entre-temps. Ferme la fenêtre et rouvre-le."
+    "conflict": "Le projet a été modifié entre-temps. Recharge-le pour voir l’état actuel.",
+    "typeLead": "Le type détermine les informations et les onglets disponibles.",
+    "bringsLine": "comprend : {items}",
+    "brings": {
+      "customer": "Client",
+      "time": "Saisie du temps",
+      "billing": "Facturation",
+      "events": "Rendez-vous",
+      "todos": "Tâches",
+      "files": "Fichiers",
+      "budget": "Budget"
+    },
+    "next": "Suivant",
+    "changeType": "Modifier",
+    "typeLocked": "Le type est fixe : du temps ou des factures sont déjà liés au projet.",
+    "reload": "Recharger",
+    "circle": "Cercle",
+    "noCircle": "Sans cercle",
+    "searchCircle": "Rechercher un cercle",
+    "circleHelp": "Qui le voit. N’ouvre rien que quelqu’un ne pourrait pas voir autrement."
   },
   "file": {
     "breadcrumb": "Fil d’Ariane",
@@ -142,13 +170,13 @@
     "statusChanged": "Statut modifié",
     "close": "Clôturer",
     "cancelProject": "Annuler le projet",
-    "cancelTitle": "Annuler le projet",
-    "cancelText": "Le projet se termine comme annulé. Rien n’est supprimé.",
+    "cancelTitle": "Annuler le projet ?",
+    "cancelText": "Le projet reçoit le statut « annulé ». Le temps, les factures et les fichiers restent.",
     "cancelled": "Projet annulé",
     "reopen": "Rouvrir",
     "reopenTitle": "Rouvrir le projet",
     "reopenText": "Après la réouverture, les champs et liens sont à nouveau modifiables.",
-    "reasonHelp": "Figure dans l’historique du projet.",
+    "reasonHelp": "Figure dans l’historique.",
     "reopened": "Projet rouvert",
     "archive": "Archiver",
     "archived": "Archivé",
@@ -160,8 +188,8 @@
     "deleteTitle": "Supprimer le projet",
     "deleteText": "Supprimer définitivement «{title}» ? Possible seulement si rien n’y est rattaché ; sinon clôturer et archiver.",
     "deleted": "Projet supprimé",
-    "closedBanner": "Clôturé le {date}. Rouvrir pour modifier.",
-    "cancelledBanner": "Annulé le {date}. Rouvrir pour modifier.",
+    "closedBanner": "Clôturé le {date}{hasName, select, yes { par {name}} other {}}. Tout reste lisible. Pour modifier, rouvre le projet.",
+    "cancelledBanner": "Annulé le {date}{hasName, select, yes { par {name}} other {}}. Tout reste lisible. Pour modifier, rouvre le projet.",
     "tab": {
       "overview": "Aperçu",
       "todos": "Tâches",
@@ -173,14 +201,19 @@
       "time": "Temps",
       "finances": "Finances",
       "history": "Historique"
-    }
+    },
+    "reopenPlaceholder": "p. ex. travaux de garantie",
+    "cancelReason": "Motif",
+    "cancelConfirm": "Annuler le projet",
+    "back": "Retour",
+    "leaderLine": "Responsable {name}"
   },
   "overview": {
     "lightTitle": "État",
     "lightOk": "Rien à signaler.",
     "lightNoData": "Pas encore de données pour une estimation (rendez-vous, tâches ou date de fin).",
     "tileTodos": "Tâches ouvertes",
-    "tileTodosOverdue": "{count, plural, one {dont # en retard} other {dont # en retard}}",
+    "tileTodosOverdue": "{count} en retard",
     "tileNextEvent": "Prochain rendez-vous",
     "tileHours": "Heures",
     "hours": "{hours} h",
@@ -205,7 +238,13 @@
       "overdue": "En retard",
       "due": "À échéance",
       "open": "Ouvert"
-    }
+    },
+    "tileBilled": "Facturé",
+    "unbilled": "{amount} ouvert",
+    "used": "{percent} % utilisé",
+    "allTodos": "Toutes les tâches",
+    "dueOn": "échéance {date}",
+    "locationLine": "Lieu : {location}"
   },
   "links": {
     "title": {
@@ -288,7 +327,17 @@
     "milestoneCleared": "Jalon retiré",
     "groupMilestones": "Jalons",
     "groupOthers": "Autres",
-    "noOthers": "Aucune autre tâche."
+    "noOthers": "Aucune autre tâche.",
+    "count": {
+      "todo": "{count, plural, one {# tâche} other {# tâches}}",
+      "event": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
+      "protocol": "{count, plural, one {# procès-verbal} other {# procès-verbaux}}",
+      "file": "{count, plural, one {# fichier} other {# fichiers}}",
+      "album": "{count, plural, one {# album} other {# albums}}",
+      "submission": "{count, plural, one {# dépôt} other {# dépôts}}",
+      "template": "{count, plural, one {# modèle} other {# modèles}}"
+    },
+    "assignShort": "Attribuer"
   },
   "history": {
     "title": "Historique",
@@ -357,14 +406,7 @@
   },
   "close": {
     "title": "Clôturer le projet",
-    "tone": {
-      "success": "Fait",
-      "warning": "Ouvert",
-      "danger": "Bloque",
-      "info": "Remarque",
-      "neutral": "Remarque"
-    },
-    "todosOpen": "{count, plural, one {# tâche ouverte} other {# tâches ouvertes}} (peut rester ouverte)",
+    "todosOpen": "{count, plural, one {# tâche ouverte} other {# tâches ouvertes}}",
     "todosDone": "Aucune tâche ouverte",
     "timeDraft": "{count, plural, one {# saisie de temps encore en brouillon} other {# saisies de temps encore en brouillon}}",
     "timeSubmitted": "{count, plural, one {# saisie de temps pas encore validée} other {# saisies de temps pas encore validées}}",
@@ -376,12 +418,22 @@
     "supplierOpen": "{count, plural, one {# facture fournisseur ouverte} other {# factures fournisseurs ouvertes}}",
     "view": "Voir",
     "bill": "Facturer",
-    "reason": "Remarque (facultative)",
-    "reasonHelp": "Figure dans l’historique du projet.",
-    "frozen": "Après la clôture, le temps est figé et rien de nouveau ne peut être rattaché. Clôturer ne supprime rien.",
-    "blocked": "Soumets et valide d’abord le temps.",
+    "frozen": "Après la clôture, le temps est figé et plus rien de nouveau ne peut être attribué.",
+    "blocked": "La clôture n’est pas encore possible : soumets et approuve d’abord le temps.",
     "submit": "Clôturer le projet",
-    "done": "Projet clôturé"
+    "done": "Projet clôturé",
+    "todosOpenSub": "restent ouvertes ou à terminer d’abord",
+    "timeDraftSub": "à soumettre et approuver d’abord",
+    "timeSubmittedSub": "à approuver d’abord",
+    "unbilledSub": "n’est plus possible après la clôture",
+    "open": "Ouvrir",
+    "supplierDone": "Aucune facture fournisseur ouverte",
+    "level": {
+      "green": "Réglé",
+      "yellow": "Ouvert",
+      "red": "Bloque la clôture",
+      "grey": "Remarque"
+    }
   },
   "finance": {
     "budgetTitle": "Budget et réel",
@@ -443,7 +495,8 @@
     "project_link_item_frozen": "Les tâches d’un procès-verbal clôturé ne peuvent plus être rattachées.",
     "project_link_item_not_found": "Élément introuvable ou non modifiable.",
     "project_time_open": "Soumets et valide d’abord le temps : les brouillons et le temps soumis bloquent la clôture.",
-    "project_note_not_found": "La note n’existe plus."
+    "project_note_not_found": "La note n’existe plus.",
+    "project_type_locked": "Le type est fixe : du temps ou des factures sont déjà liés au projet."
   },
   "typeSettings": {
     "title": "Types de projets",
@@ -453,13 +506,12 @@
     "colName": "Nom",
     "colTerm": "Terme",
     "colTime": "Saisie du temps",
-    "colStatus": "Statut",
     "system": "fourni",
     "timeOn": "activée",
     "timeOff": "désactivée",
     "timeWithApproval": "activée, avec validation",
     "active": "Actif",
-    "inactive": "Désactivé",
+    "inactive": "Inactif",
     "activate": "Activer",
     "deactivate": "Désactiver",
     "activated": "Type de projet activé",
@@ -480,23 +532,33 @@
     "approvalRequired": "Validation par le responsable nécessaire",
     "approvalHelp": "Sans validation, le temps soumis est considéré comme validé.",
     "projectRequired": "Projet obligatoire pour le temps",
-    "notBooked": "La saisie du temps n’est pas incluse dans l’abonnement."
+    "notBooked": "La saisie du temps n’est pas incluse dans l’abonnement.",
+    "colProjects": "Projets",
+    "colActive": "Actif",
+    "activeFor": "« {name} » actif",
+    "usedBanner": "Utilisé par {count, plural, one {# projet} other {# projets}}. Impossible de le supprimer ; tu peux désactiver le type.",
+    "systemBanner": "Type fourni : on peut le renommer et le désactiver, pas le supprimer.",
+    "behaviour": "Comportement",
+    "defaults": "Valeurs par défaut",
+    "defaultCircle": "Cercle par défaut"
   },
   "adopt": {
     "title": "Créer des manifestations à partir de rendez-vous",
-    "lead": "Rendez-vous avec budget de projet ou de camp qui n’appartiennent encore à aucune manifestation.",
+    "lead": "Rendez-vous qui ont déjà un budget",
     "unchanged": "Budgets et écritures restent inchangés. hocX crée seulement la manifestation et y rattache le rendez-vous.",
-    "empty": "Aucun rendez-vous avec budget sans manifestation.",
+    "empty": "Crée directement une manifestation, tu saisis le budget ensuite.",
     "bookings": "{count, plural, one {# écriture} other {# écritures}}",
     "closedYear": "Un exercice est clôturé : ses écritures restent sur le rendez-vous.",
     "eventTitle": "Titre de la manifestation",
     "groupedInto": "Appartient à «{title}»",
-    "split": "Séparer à nouveau",
+    "split": "Séparer",
     "merge": "Regrouper en une manifestation",
     "financeHint": "Les écritures sans projet sur ces rendez-vous apparaissent comme remarque dans l’onglet Finances ; hocX ne les déplace pas en silence.",
     "chosen": "{count} sélectionné(s)",
     "later": "Plus tard",
     "submit": "{count, plural, =0 {Créer les manifestations} one {Créer # manifestation} other {Créer # manifestations}}",
-    "done": "{count, plural, one {# manifestation créée} other {# manifestations créées}}"
+    "done": "{count, plural, one {# manifestation créée} other {# manifestations créées}}",
+    "emptyTitle": "Aucun rendez-vous avec budget",
+    "merged": "{count} rendez-vous regroupés"
   }
 }

@@ -31,10 +31,15 @@
   "saved": "Antwort gespeichert",
   "state": {
     "cancelled": "Dieser Termin wurde abgesagt.",
-    "started": "Der Termin hat schon begonnen – eine Rückmeldung ist nicht mehr möglich.",
-    "deadline": "Rückmeldung nicht mehr möglich · Anmeldeschluss war {at}. Bei Fragen melde dich bei der Leitung des Termins.",
-    "closed": "Die Anwesenheit dieses Termins ist abgeschlossen – eine Rückmeldung ist nicht mehr möglich."
+    "started": "Der Termin hat schon begonnen.",
+    "deadline": "Anmeldeschluss war am {at}. Bei Fragen melde dich bei der Leitung des Termins.",
+    "closed": "Die Anwesenheit dieses Termins ist abgeschlossen.",
+    "closedTitle": "Rückmeldung nicht mehr möglich",
+    "cancelledHint": "Du musst nichts tun."
   },
   "privacy": "Dieser Link gehört nur dir. Gib die Mail nicht weiter – wer den Link hat, kann für dich zu- oder absagen. Deine Antwort sehen die Leitung und wer die Anwesenheit erfasst.",
-  "poweredBy": "Betrieben mit hocX"
+  "poweredBy": "Betrieben mit hocX",
+  "rateLimitedTitle": "Zu viele Versuche.",
+  "rateLimitedHint": "Bitte warte ein paar Minuten.",
+  "reasonShown": "Grund: {reason}"
 }

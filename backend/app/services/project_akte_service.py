@@ -127,6 +127,9 @@ class Overview:
     light: TrafficLight
     # Meilensteine (Pendenzen mit Markierung, 1.19 Migration 2470): nur sichtbare, nach Fälligkeit
     milestones: list[projects.LinkedItem] = field(default_factory=list)
+    # Verrechnet / noch offen (Rappen) nur mit Leserecht der Verrechnung (may_see_billing), sonst None
+    billed_rappen: int | None = None
+    unbilled_rappen: int | None = None
 
 
 def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
@@ -149,10 +152,18 @@ def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
     next_todos = sorted(open_todos, key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:NEXT_TODOS]
     next_events = [item for item in lists.get("event", []) if item.date is not None and item.date >= today][:NEXT_EVENTS]
     minutes = None
-    if may_see_hours(db, user, project):
+    billed = unbilled = None
+    billing = None
+    if may_see_hours(db, user, project) or may_see_billing(user):
         from app.services import project_billing_service
 
-        minutes = project_billing_service.summary(db, project).minutes_recorded
+        billing = project_billing_service.summary(db, project)
+    if billing is not None and may_see_hours(db, user, project):
+        minutes = billing.minutes_recorded
+    if billing is not None and may_see_billing(user):
+        # Gleiche Zahlen wie Prüfliste «Abschliessen» und Nachkalkulation (eine Quelle: summary)
+        billed = billing.billed_rappen
+        unbilled = billing.open_time_rappen + billing.charges_open_rappen
     has_data = bool(todos or lists.get("event") or project.end_date or (minutes and project.budget_minutes))
     light = traffic_light(status=project.status, today=today, end_date=project.end_date, todos_open=len(open_todos),
                           todos_overdue=len(overdue), minutes_recorded=minutes,
@@ -161,7 +172,55 @@ def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
                     next_todos=next_todos, next_events=next_events, minutes_recorded=minutes,
                     budget_minutes=project.budget_minutes if minutes is not None else None, light=light,
                     milestones=sorted((item for item in todos if item.milestone),
-                                      key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:MILESTONES])
+                                      key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:MILESTONES],
+                    billed_rappen=billed, unbilled_rappen=unbilled)
+
+
+@dataclass
+class ListStats:
+    """Stand je Zeile der Projektliste (Mockup 1.19 «Projektliste und Anlässe»): Ampel, offene Pendenzen, Stunden und
+    nächster Termin - dieselben Regeln wie die Übersicht (nur Sichtbares; ohne Leserecht der Art ``None``)."""
+
+    light: TrafficLight
+    todos_open: int | None
+    minutes_recorded: int | None
+    budget_minutes: int | None
+    next_event: projects.LinkedItem | None
+
+
+LIST_STATS_MAX = 100
+
+
+def list_stats(db: Session, user: CurrentUser, rows: list[Project]) -> dict[int, ListStats]:
+    """Kennzahlen für die Zeilen einer Listen-Seite (höchstens ``LIST_STATS_MAX``). Gleiche Leseregeln wie ``overview``."""
+    today = swiss_today()
+    todo_spec = projects.LINK_KINDS["todo"]
+    event_spec = projects.LINK_KINDS["event"]
+
+    def readable(spec: Any) -> bool:
+        return user.can(spec.read_permission) and not (spec.feature and not user.has_feature(spec.feature, write=False))
+
+    see_todos, see_events = readable(todo_spec), readable(event_spec)
+    result: dict[int, ListStats] = {}
+    for project in rows[:LIST_STATS_MAX]:
+        todos = projects.list_links(db, user, project, "todo")[0] if see_todos else []
+        events = projects.list_links(db, user, project, "event")[0] if see_events else []
+        open_todos = [item for item in todos if _is_open_todo(item.status)]
+        overdue = [item for item in open_todos if item.date is not None and item.date < today]
+        upcoming = [item for item in events if item.date is not None and item.date >= today and item.status != "cancelled"]
+        minutes = None
+        if may_see_hours(db, user, project):
+            from app.services import project_billing_service
+
+            minutes = project_billing_service.summary(db, project).minutes_recorded
+        budget = project.budget_minutes if minutes is not None else None
+        has_data = bool(todos or events or project.end_date or (minutes and project.budget_minutes))
+        light = traffic_light(status=project.status, today=today, end_date=project.end_date, todos_open=len(open_todos),
+                              todos_overdue=len(overdue), minutes_recorded=minutes, budget_minutes=budget, has_data=has_data)
+        result[project.id] = ListStats(light=light, todos_open=len(open_todos) if see_todos else None,
+                                       minutes_recorded=minutes, budget_minutes=budget,
+                                       next_event=min(upcoming, key=lambda item: item.date) if upcoming else None)
+    return result
 
 
 # ── Prüfliste «Abschliessen» ─────────────────────────────────────────────
