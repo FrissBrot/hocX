@@ -387,5 +387,9 @@
   "settingSections": {
     "invoiceSettings": "Rechnungs-Einstellungen",
     "bankSettings": "Bankabgleich und Erinnerungen"
-  }
+  },
+  "fromOcr": "aus Texterkennung",
+  "noResultsFilesHint": "Gesucht wird auch im Text von Dateien. Prüfe die Schreibweise oder nimm ein kürzeres Wort.",
+  "anchorMissing": "Dieses Feld gibt es hier nicht mehr",
+  "noResultsSettingsHint": "Prüfe die Schreibweise. Einstellungen, auf die du keinen Zugriff hast, erscheinen nicht."
 }

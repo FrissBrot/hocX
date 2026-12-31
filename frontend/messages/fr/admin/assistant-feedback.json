@@ -1,0 +1,21 @@
+{
+  "assistant": {
+    "tabs": {
+      "feedback": "Retours"
+    },
+    "feedbackTab": {
+      "title": "Retours par chemin ({days} jours)",
+      "hint": "Pouces levés et baissés avec motifs fixes, par chemin, résultat et niveau. Ni questions ni textes.",
+      "csv": "CSV",
+      "up": "{count, plural, one {# utile} other {# utiles}}",
+      "down": "· {count, plural, one {# pas utile} other {# pas utiles}}",
+      "total": "Total",
+      "loading": "Chargement",
+      "loadFailed": "Les chiffres n’ont pas pu être chargés. Réessaie.",
+      "retry": "Réessayer",
+      "emptyTitle": "Pas encore de données",
+      "emptyText": "Dès que quelqu’un évalue une réponse, les chiffres apparaissent ici.",
+      "cardNumbers": "Niveau {stage} · {questions, number} questions · {up, number} pour · {down, number} contre"
+    }
+  }
+}

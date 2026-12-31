@@ -37,7 +37,7 @@
     "open": "Open",
     "ended": "Ended",
     "all": "All",
-    "search": "Search title, place or number",
+    "search": "Number or title",
     "clear": "Clear search",
     "type": "Type",
     "allTypes": "All types",
@@ -48,13 +48,14 @@
     "searchPerson": "Search person",
     "searchCustomer": "Search customer",
     "noMatches": "No matches",
-    "mine": "Only mine"
+    "mine": "Only mine",
+    "searchEvents": "Title or place"
   },
   "list": {
     "title": "Projects",
     "titleEvents": "Events",
-    "lead": "All projects you may see, with status and lead.",
-    "leadEvents": "Camps and events with date, place and lead.",
+    "lead": "All projects you may see, with their status.",
+    "leadEvents": "Camps, events and projects with everything that belongs to them.",
     "new": "New project",
     "newEvent": "New event",
     "adopt": "Take over from existing events",
@@ -65,21 +66,29 @@
     "past": "Past",
     "colNumber": "Number",
     "colTitle": "Title",
-    "colType": "Type",
     "colCustomer": "Customer",
     "colLeader": "Lead",
     "colPeriod": "Period",
     "colDate": "Date",
     "colLocation": "Place",
     "colStatus": "Status",
-    "leaderLine": "Lead: {name}",
     "noDate": "No date",
     "emptyTitle": "No projects yet",
     "emptyText": "Create a project to collect events, tasks, minutes and files in one place.",
     "emptyTitleEvents": "No events yet",
-    "emptyTextEvents": "Create an event, for example a camp, and attach events, tasks and files to it.",
-    "noMatchTitle": "No matches",
-    "noMatchText": "Nothing matches these filters. Change or remove a filter."
+    "emptyTextEvents": "An event collects dates, to-dos, minutes, files and budget in one place.",
+    "noMatchTitle": "No project matches",
+    "noMatchText": "Nothing matches these filters. Change or remove a filter.",
+    "colNextEvent": "Next date",
+    "colLight": "Traffic light",
+    "colTodos": "To-dos",
+    "colHours": "Hours",
+    "nextEventLine": "{title}, {date}",
+    "noLeader": "No lead",
+    "noNextEvent": "No date planned",
+    "noMatchTitleEvents": "No event matches",
+    "noMatchSearch": "Nothing matches “{query}” with these filters.",
+    "resetFilters": "Reset filters"
   },
   "dialog": {
     "titleNew": "New project",
@@ -126,7 +135,26 @@
     "save": "Save",
     "created": "Project created",
     "saved": "Saved",
-    "conflict": "The project was changed in the meantime. Close the dialog and open it again."
+    "conflict": "The project has been changed in the meantime. Reload to see the current state.",
+    "typeLead": "The type decides which details and tabs there are.",
+    "bringsLine": "includes: {items}",
+    "brings": {
+      "customer": "Customer",
+      "time": "Time tracking",
+      "billing": "Billing",
+      "events": "Dates",
+      "todos": "To-dos",
+      "files": "Files",
+      "budget": "Budget"
+    },
+    "next": "Next",
+    "changeType": "Change",
+    "typeLocked": "The type is fixed: time or invoices are already attached to the project.",
+    "reload": "Reload",
+    "circle": "Circle",
+    "noCircle": "No circle",
+    "searchCircle": "Search circle",
+    "circleHelp": "Who sees it. Opens nothing that someone could not see otherwise."
   },
   "file": {
     "breadcrumb": "Breadcrumb",
@@ -142,13 +170,13 @@
     "statusChanged": "Status changed",
     "close": "Close",
     "cancelProject": "Cancel project",
-    "cancelTitle": "Cancel project",
-    "cancelText": "The project ends as cancelled. Nothing is deleted.",
+    "cancelTitle": "Cancel project?",
+    "cancelText": "The project gets the status “cancelled”. Time, invoices and files remain.",
     "cancelled": "Project cancelled",
     "reopen": "Reopen",
     "reopenTitle": "Reopen project",
     "reopenText": "After reopening, fields and links can be changed again.",
-    "reasonHelp": "Shown in the project history.",
+    "reasonHelp": "Appears in the history.",
     "reopened": "Project reopened",
     "archive": "Archive",
     "archived": "Archived",
@@ -160,8 +188,8 @@
     "deleteTitle": "Delete project",
     "deleteText": "Delete «{title}» permanently? Only possible while nothing is attached; otherwise close and archive it.",
     "deleted": "Project deleted",
-    "closedBanner": "Closed on {date}. Reopen to make changes.",
-    "cancelledBanner": "Cancelled on {date}. Reopen to make changes.",
+    "closedBanner": "Closed on {date}{hasName, select, yes { by {name}} other {}}. Everything stays readable. To make changes, reopen the project.",
+    "cancelledBanner": "Cancelled on {date}{hasName, select, yes { by {name}} other {}}. Everything stays readable. To make changes, reopen the project.",
     "tab": {
       "overview": "Overview",
       "todos": "Tasks",
@@ -173,14 +201,19 @@
       "time": "Time",
       "finances": "Finances",
       "history": "History"
-    }
+    },
+    "reopenPlaceholder": "e.g. warranty work",
+    "cancelReason": "Reason",
+    "cancelConfirm": "Cancel project",
+    "back": "Back",
+    "leaderLine": "Lead {name}"
   },
   "overview": {
     "lightTitle": "Status",
     "lightOk": "Nothing stands out.",
     "lightNoData": "No data for an assessment yet (events, tasks or end date).",
     "tileTodos": "Open tasks",
-    "tileTodosOverdue": "{count, plural, one {# overdue} other {# overdue}}",
+    "tileTodosOverdue": "{count} overdue",
     "tileNextEvent": "Next event",
     "tileHours": "Hours",
     "hours": "{hours} h",
@@ -205,7 +238,13 @@
       "overdue": "Overdue",
       "due": "Due",
       "open": "Open"
-    }
+    },
+    "tileBilled": "Billed",
+    "unbilled": "{amount} open",
+    "used": "{percent} % used",
+    "allTodos": "All to-dos",
+    "dueOn": "due {date}",
+    "locationLine": "Place: {location}"
   },
   "links": {
     "title": {
@@ -288,7 +327,17 @@
     "milestoneCleared": "Milestone removed",
     "groupMilestones": "Milestones",
     "groupOthers": "Other",
-    "noOthers": "No other tasks."
+    "noOthers": "No other tasks.",
+    "count": {
+      "todo": "{count, plural, one {# to-do} other {# to-dos}}",
+      "event": "{count, plural, one {# date} other {# dates}}",
+      "protocol": "{count, plural, one {# minutes document} other {# minutes documents}}",
+      "file": "{count, plural, one {# file} other {# files}}",
+      "album": "{count, plural, one {# album} other {# albums}}",
+      "submission": "{count, plural, one {# submission} other {# submissions}}",
+      "template": "{count, plural, one {# meeting template} other {# meeting templates}}"
+    },
+    "assignShort": "Assign"
   },
   "history": {
     "title": "History",
@@ -357,14 +406,7 @@
   },
   "close": {
     "title": "Close project",
-    "tone": {
-      "success": "Done",
-      "warning": "Open",
-      "danger": "Blocks",
-      "info": "Note",
-      "neutral": "Note"
-    },
-    "todosOpen": "{count, plural, one {# task open} other {# tasks open}} (may stay open)",
+    "todosOpen": "{count, plural, one {# to-do open} other {# to-dos open}}",
     "todosDone": "No open tasks",
     "timeDraft": "{count, plural, one {# time entry still in draft} other {# time entries still in draft}}",
     "timeSubmitted": "{count, plural, one {# time entry not yet approved} other {# time entries not yet approved}}",
@@ -376,12 +418,22 @@
     "supplierOpen": "{count, plural, one {# supplier invoice open} other {# supplier invoices open}}",
     "view": "View",
     "bill": "Bill",
-    "reason": "Note (optional)",
-    "reasonHelp": "Shown in the project history.",
-    "frozen": "After closing, time is frozen and nothing new can be linked. Closing deletes nothing.",
-    "blocked": "Submit and approve the time first.",
+    "frozen": "After closing, the time is frozen and nothing new can be assigned.",
+    "blocked": "Closing is not possible yet: submit and approve the time first.",
     "submit": "Close project",
-    "done": "Project closed"
+    "done": "Project closed",
+    "todosOpenSub": "stay open, or finish them first",
+    "timeDraftSub": "submit and approve first",
+    "timeSubmittedSub": "approve first",
+    "unbilledSub": "no longer possible after closing",
+    "open": "Open",
+    "supplierDone": "No open supplier invoices",
+    "level": {
+      "green": "Done",
+      "yellow": "Open",
+      "red": "Blocks closing",
+      "grey": "Note"
+    }
   },
   "finance": {
     "budgetTitle": "Budget and actual",
@@ -443,7 +495,8 @@
     "project_link_item_frozen": "Tasks of a closed meeting can no longer be linked.",
     "project_link_item_not_found": "Item not found or not editable.",
     "project_time_open": "Submit and approve the time first: drafts and submitted time block closing.",
-    "project_note_not_found": "The note no longer exists."
+    "project_note_not_found": "The note no longer exists.",
+    "project_type_locked": "The type is fixed: time or invoices are already attached to the project."
   },
   "typeSettings": {
     "title": "Project types",
@@ -453,13 +506,12 @@
     "colName": "Name",
     "colTerm": "Term",
     "colTime": "Time tracking",
-    "colStatus": "Status",
     "system": "built-in",
     "timeOn": "on",
     "timeOff": "off",
     "timeWithApproval": "on, with approval",
     "active": "Active",
-    "inactive": "Deactivated",
+    "inactive": "Inactive",
     "activate": "Activate",
     "deactivate": "Deactivate",
     "activated": "Project type activated",
@@ -480,23 +532,33 @@
     "approvalRequired": "Approval by the project lead required",
     "approvalHelp": "Without approval, submitted time counts as approved.",
     "projectRequired": "Project required for time",
-    "notBooked": "Time tracking is not included in the plan."
+    "notBooked": "Time tracking is not included in the plan.",
+    "colProjects": "Projects",
+    "colActive": "Active",
+    "activeFor": "“{name}” active",
+    "usedBanner": "Used by {count, plural, one {# project} other {# projects}}. It cannot be deleted; you can deactivate the type.",
+    "systemBanner": "Built-in type: you can rename and deactivate it, but not delete it.",
+    "behaviour": "Behaviour",
+    "defaults": "Defaults",
+    "defaultCircle": "Default circle"
   },
   "adopt": {
     "title": "Create events from existing appointments",
-    "lead": "Appointments with a project or camp budget that do not belong to an event yet.",
+    "lead": "Dates that already have a budget",
     "unchanged": "Budgets and bookings stay unchanged. hocX only creates the event and attaches the appointment.",
-    "empty": "No appointments with a budget and without an event.",
+    "empty": "Create an event directly; you add the budget afterwards.",
     "bookings": "{count, plural, one {# booking} other {# bookings}}",
     "closedYear": "A financial year is closed: its bookings stay on the appointment.",
     "eventTitle": "Event title",
     "groupedInto": "Belongs to «{title}»",
-    "split": "Separate again",
+    "split": "Split",
     "merge": "Combine into one event",
     "financeHint": "Bookings on these appointments without a project are shown as a note in the event’s Finances tab; hocX does not move them silently.",
     "chosen": "{count} selected",
     "later": "Later",
     "submit": "{count, plural, =0 {Create events} one {Create # event} other {Create # events}}",
-    "done": "{count, plural, one {# event created} other {# events created}}"
+    "done": "{count, plural, one {# event created} other {# events created}}",
+    "emptyTitle": "No dates with a budget",
+    "merged": "{count} dates combined"
   }
 }

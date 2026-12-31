@@ -279,6 +279,15 @@ def mark_restricted_exports(db: Session, user: CurrentUser, items) -> None:
 
 # ── Kurzstatus für den Dateien-Tab ───────────────────────────────────────────
 
+# Feste Gründe für «nicht lesbar» im Dateien-Tab (Design Nr. 85); andere Fehlertexte bleiben intern.
+EXTRACTION_REASONS = frozenset({"too_many_pages_for_ocr", "image_too_large_for_ocr", "ocr_unavailable", "input_too_large"})
+
+
+def extraction_reason(extraction: DocumentExtraction | None) -> str | None:
+    if extraction is None or extraction.status not in ("ocr_required", "failed"):
+        return None
+    return extraction.error if extraction.error in EXTRACTION_REASONS else None
+
 
 def summaries_for_files(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, DocumentSummary]:
     """stored_file.id (Original bzw. Export-PDF der aktuellen Version) -> Kurzstatus. Eine Abfrage
@@ -334,6 +343,7 @@ def summaries_for_files(db: Session, tenant_id: int, stored_file_ids: list[int])
             processing_stage=processing_stage(status_value, scan_status, pdf_job, extract_job, has_pdf),
             pdf_status="done" if has_pdf else _job_state(pdf_job).status,
             extraction_status=extraction.status if extraction is not None else (extract_job.status if extract_job else None),
+            extraction_reason=extraction_reason(extraction),
             pdf_url=file_url(document, version, FILE_ROLE_PDF) if has_pdf else None,
             pdf_download_url=file_url(document, version, FILE_ROLE_PDF, download=True) if has_pdf else None,
             preview_url=file_url(document, version, FILE_ROLE_PREVIEW) if has_preview else None,

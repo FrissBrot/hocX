@@ -137,6 +137,16 @@ def get_assistant(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(r
     return _read(db)
 
 
+@router.get("/assistant/feedback")
+def get_assistant_feedback(days: Literal[7, 30, 90] = Query(default=30), db: Session = Depends(get_db),
+                           admin: CurrentAdmin = Depends(require_admin_owner)):
+    """1.19 (Design Nr. 119, Reiter «Rückmeldungen»): Daumen hoch/runter je Pfad, Ergebnis und Stufe für den
+    gewählten Zeitraum. Nur Zahlen über alle Organisationen (kleine Zellen zusammengefasst), nie Fragen, Texte
+    oder Mandantennamen."""
+    since = datetime.now(UTC) - timedelta(days=days)
+    return {"days": days, **metrics.feedback(db, since=since), "rows": metrics.feedback_breakdown(db, since=since)}
+
+
 @router.put("/assistant", dependencies=[Depends(require_step_up("platform-settings"))])
 def put_assistant(payload: PlatformUpdate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
     try:

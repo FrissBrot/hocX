@@ -57,20 +57,23 @@ describe("EventFreeImportDialog (1.19 I2)", { timeout: 30_000 }, () => {
         <EventFreeImportDialog open onClose={vi.fn()} onImported={onImported} onUndo={vi.fn()} />
       </ConfirmProvider>,
     );
-    fireEvent.change(screen.getByLabelText(/^Terminliste/), { target: { value: "jeden Dienstag Probe bis 12.1." } });
+    fireEvent.change(screen.getByLabelText(/^Deine Liste/), { target: { value: "jeden Dienstag Probe bis 12.1." } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Vorschlag erstellen" }));
     });
     expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ text: "jeden Dienstag Probe bis 12.1.", answers: { year: null, series: {} } });
-    expect(await screen.findByText("Jahr: 2027 – passt zu den Wochentagen", {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await screen.findByText("Jahr: 2027 passt zu den Wochentagen", {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "2026" })).toBeInTheDocument();
     const group = screen.getByRole("checkbox", { name: "Alle Termine der Wiederholung «jeden Dienstag Probe» übernehmen" });
     expect(group).toBeChecked();
+    // Termine der Wiederholung erst auf Wunsch (Design 1.19 Nr. 122)
+    expect(screen.queryByRole("checkbox", { name: "Zeile 1 übernehmen: Probe" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "2 Termine zeigen" }));
     // Ein Termin der Serie einzeln abwählen
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Zeile 1 übernehmen: Probe" })[0]);
     expect(group).not.toBeChecked();
     expect(screen.getByText(/1 von 3 gewählt/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "1 Termine importieren" }));
+    fireEvent.click(screen.getByRole("button", { name: "1 Termin übernehmen" }));
     const confirmButton = await screen.findByRole("button", { name: "Anlegen" });
     await act(async () => {
       fireEvent.click(confirmButton);
@@ -80,6 +83,24 @@ describe("EventFreeImportDialog (1.19 I2)", { timeout: 30_000 }, () => {
     expect(body.source).toBe("text");
     expect(body.options.selected_rows).toEqual([3]);
     expect(body.rows).toEqual(analysis.rows);
+  });
+});
+
+describe("EventFreeImportDialog: leere Liste (Design 1.19 Nr. 122)", { timeout: 30_000 }, () => {
+  it("zeigt «Keine Termine erkannt» und führt mit «Text anpassen» zurück", async () => {
+    apiFetch.mockImplementation(async () => ({ ...analysis, rows: [], preview: { ...analysis.preview, rows: [], valid_count: 0, error_count: 0 }, series: [], questions: [] }));
+    render(
+      <ConfirmProvider>
+        <EventFreeImportDialog open onClose={vi.fn()} onImported={vi.fn()} />
+      </ConfirmProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(/^Deine Liste/), { target: { value: "nur Text" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Vorschlag erstellen" }));
+    });
+    expect(await screen.findByText("Keine Termine erkannt")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Text anpassen" }));
+    expect(screen.getByLabelText(/^Deine Liste/)).toHaveValue("nur Text");
   });
 });
 

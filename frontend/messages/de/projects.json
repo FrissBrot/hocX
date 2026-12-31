@@ -37,7 +37,7 @@
     "open": "Offen",
     "ended": "Beendet",
     "all": "Alle",
-    "search": "Titel, Ort oder Nummer suchen",
+    "search": "Nummer oder Titel",
     "clear": "Suche leeren",
     "type": "Art",
     "allTypes": "Alle Arten",
@@ -48,13 +48,14 @@
     "searchPerson": "Person suchen",
     "searchCustomer": "Kunde suchen",
     "noMatches": "Keine Treffer",
-    "mine": "Nur meine"
+    "mine": "Nur meine",
+    "searchEvents": "Titel oder Ort"
   },
   "list": {
     "title": "Projekte",
     "titleEvents": "Anlässe",
-    "lead": "Alle Projekte, die du sehen darfst, mit Stand und Leitung.",
-    "leadEvents": "Lager und Anlässe mit Datum, Ort und Leitung.",
+    "lead": "Alle Projekte, die du sehen darfst, mit ihrem Stand.",
+    "leadEvents": "Lager, Anlässe und Projekte mit allem, was dazugehört.",
     "new": "Neues Projekt",
     "newEvent": "Neuer Anlass",
     "adopt": "Aus bestehenden Terminen übernehmen",
@@ -65,21 +66,29 @@
     "past": "Vergangene",
     "colNumber": "Nummer",
     "colTitle": "Titel",
-    "colType": "Art",
     "colCustomer": "Kunde",
     "colLeader": "Leitung",
     "colPeriod": "Zeitraum",
     "colDate": "Datum",
     "colLocation": "Ort",
     "colStatus": "Status",
-    "leaderLine": "Leitung: {name}",
     "noDate": "Ohne Datum",
     "emptyTitle": "Noch keine Projekte",
     "emptyText": "Lege ein Projekt an, um Termine, Pendenzen, Protokolle und Dateien an einem Ort zu sammeln.",
     "emptyTitleEvents": "Noch keine Anlässe",
-    "emptyTextEvents": "Lege einen Anlass an, zum Beispiel ein Lager, und hänge Termine, Pendenzen und Dateien daran.",
-    "noMatchTitle": "Keine Treffer",
-    "noMatchText": "Für diese Filter gibt es nichts. Ändere oder entferne einen Filter."
+    "emptyTextEvents": "Ein Anlass sammelt Termine, Pendenzen, Protokolle, Dateien und Budget an einem Ort.",
+    "noMatchTitle": "Kein Projekt passt",
+    "noMatchText": "Für diese Filter gibt es nichts. Ändere oder entferne einen Filter.",
+    "colNextEvent": "Nächster Termin",
+    "colLight": "Ampel",
+    "colTodos": "Pendenzen",
+    "colHours": "Stunden",
+    "nextEventLine": "{title}, {date}",
+    "noLeader": "Ohne Leitung",
+    "noNextEvent": "Kein Termin geplant",
+    "noMatchTitleEvents": "Kein Anlass passt",
+    "noMatchSearch": "Zur Suche «{query}» gibt es mit diesen Filtern nichts.",
+    "resetFilters": "Filter zurücksetzen"
   },
   "dialog": {
     "titleNew": "Neues Projekt",
@@ -126,7 +135,26 @@
     "save": "Speichern",
     "created": "Projekt angelegt",
     "saved": "Gespeichert",
-    "conflict": "Das Projekt wurde inzwischen geändert. Schliesse den Dialog und öffne es neu."
+    "conflict": "Das Projekt wurde inzwischen geändert. Lade es neu, um den aktuellen Stand zu sehen.",
+    "typeLead": "Die Art bestimmt, welche Angaben und Reiter es gibt.",
+    "bringsLine": "bringt mit: {items}",
+    "brings": {
+      "customer": "Kunde",
+      "time": "Zeiterfassung",
+      "billing": "Verrechnung",
+      "events": "Termine",
+      "todos": "Pendenzen",
+      "files": "Dateien",
+      "budget": "Budget"
+    },
+    "next": "Weiter",
+    "changeType": "Ändern",
+    "typeLocked": "Die Art ist fix: am Projekt hängen schon Zeit oder Rechnungen.",
+    "reload": "Neu laden",
+    "circle": "Kreis",
+    "noCircle": "Ohne Kreis",
+    "searchCircle": "Kreis suchen",
+    "circleHelp": "Wer es sieht. Öffnet nichts, was jemand sonst nicht sehen dürfte."
   },
   "file": {
     "breadcrumb": "Brotkrumen",
@@ -141,14 +169,14 @@
     },
     "statusChanged": "Status geändert",
     "close": "Abschliessen",
-    "cancelProject": "Abbrechen (Projekt)",
-    "cancelTitle": "Projekt abbrechen",
-    "cancelText": "Das Projekt wird als abgebrochen beendet. Es wird nichts gelöscht.",
+    "cancelProject": "Projekt abbrechen",
+    "cancelTitle": "Projekt abbrechen?",
+    "cancelText": "Das Projekt erhält den Status «abgebrochen». Zeit, Rechnungen und Dateien bleiben.",
     "cancelled": "Projekt abgebrochen",
     "reopen": "Wiederöffnen",
     "reopenTitle": "Projekt wiederöffnen",
     "reopenText": "Nach dem Wiederöffnen lassen sich Felder und Zuordnungen wieder ändern.",
-    "reasonHelp": "Steht im Verlauf des Projekts.",
+    "reasonHelp": "Steht im Verlauf.",
     "reopened": "Projekt wiedereröffnet",
     "archive": "Archivieren",
     "archived": "Archiviert",
@@ -160,8 +188,8 @@
     "deleteTitle": "Projekt löschen",
     "deleteText": "«{title}» endgültig löschen? Das geht nur, solange nichts daran hängt; sonst abschliessen und archivieren.",
     "deleted": "Projekt gelöscht",
-    "closedBanner": "Abgeschlossen am {date}. Zum Ändern wiederöffnen.",
-    "cancelledBanner": "Abgebrochen am {date}. Zum Ändern wiederöffnen.",
+    "closedBanner": "Abgeschlossen am {date}{hasName, select, yes { von {name}} other {}}. Alles bleibt lesbar. Zum Ändern öffnest du das Projekt wieder.",
+    "cancelledBanner": "Abgebrochen am {date}{hasName, select, yes { von {name}} other {}}. Alles bleibt lesbar. Zum Ändern öffnest du das Projekt wieder.",
     "tab": {
       "overview": "Übersicht",
       "todos": "Pendenzen",
@@ -173,14 +201,19 @@
       "time": "Zeit",
       "finances": "Finanzen",
       "history": "Verlauf"
-    }
+    },
+    "reopenPlaceholder": "z. B. Garantiearbeit",
+    "cancelReason": "Grund",
+    "cancelConfirm": "Projekt abbrechen",
+    "back": "Zurück",
+    "leaderLine": "Leitung {name}"
   },
   "overview": {
     "lightTitle": "Stand",
     "lightOk": "Keine Auffälligkeiten.",
     "lightNoData": "Noch keine Angaben für eine Einschätzung (Termine, Pendenzen oder Enddatum).",
     "tileTodos": "Offene Pendenzen",
-    "tileTodosOverdue": "{count, plural, one {davon # überfällig} other {davon # überfällig}}",
+    "tileTodosOverdue": "{count} überfällig",
     "tileNextEvent": "Nächster Termin",
     "tileHours": "Stunden",
     "hours": "{hours} h",
@@ -205,7 +238,13 @@
       "overdue": "Überfällig",
       "due": "Fällig",
       "open": "Offen"
-    }
+    },
+    "tileBilled": "Verrechnet",
+    "unbilled": "{amount} offen",
+    "used": "{percent} % verbraucht",
+    "allTodos": "Alle Pendenzen",
+    "dueOn": "fällig {date}",
+    "locationLine": "Ort: {location}"
   },
   "links": {
     "title": {
@@ -288,7 +327,17 @@
     "milestoneCleared": "Meilenstein entfernt",
     "groupMilestones": "Meilensteine",
     "groupOthers": "Übrige",
-    "noOthers": "Keine weiteren Pendenzen."
+    "noOthers": "Keine weiteren Pendenzen.",
+    "count": {
+      "todo": "{count, plural, one {# Pendenz} other {# Pendenzen}}",
+      "event": "{count, plural, one {# Termin} other {# Termine}}",
+      "protocol": "{count, plural, one {# Protokoll} other {# Protokolle}}",
+      "file": "{count, plural, one {# Datei} other {# Dateien}}",
+      "album": "{count, plural, one {# Album} other {# Alben}}",
+      "submission": "{count, plural, one {# Abgabe} other {# Abgaben}}",
+      "template": "{count, plural, one {# Sitzungsvorlage} other {# Sitzungsvorlagen}}"
+    },
+    "assignShort": "Zuordnen"
   },
   "history": {
     "title": "Verlauf",
@@ -357,14 +406,7 @@
   },
   "close": {
     "title": "Projekt abschliessen",
-    "tone": {
-      "success": "Erledigt",
-      "warning": "Offen",
-      "danger": "Sperrt",
-      "info": "Hinweis",
-      "neutral": "Hinweis"
-    },
-    "todosOpen": "{count, plural, one {# Pendenz offen} other {# Pendenzen offen}} (darf offen bleiben)",
+    "todosOpen": "{count, plural, one {# Pendenz offen} other {# Pendenzen offen}}",
     "todosDone": "Keine offenen Pendenzen",
     "timeDraft": "{count, plural, one {# Zeiteintrag noch im Entwurf} other {# Zeiteinträge noch im Entwurf}}",
     "timeSubmitted": "{count, plural, one {# Zeiteintrag noch nicht freigegeben} other {# Zeiteinträge noch nicht freigegeben}}",
@@ -376,12 +418,22 @@
     "supplierOpen": "{count, plural, one {# Lieferantenrechnung offen} other {# Lieferantenrechnungen offen}}",
     "view": "Ansehen",
     "bill": "Verrechnen",
-    "reason": "Bemerkung (freiwillig)",
-    "reasonHelp": "Steht im Verlauf des Projekts.",
-    "frozen": "Nach dem Abschluss ist die Zeit eingefroren und nichts Neues kann zugeordnet werden. Abschliessen löscht nichts.",
-    "blocked": "Zuerst die Zeit einreichen und freigeben.",
+    "frozen": "Nach dem Abschluss ist die Zeit eingefroren, und Neues lässt sich nicht mehr zuordnen.",
+    "blocked": "Abschliessen geht noch nicht: zuerst die Zeit einreichen und freigeben.",
     "submit": "Projekt abschliessen",
-    "done": "Projekt abgeschlossen"
+    "done": "Projekt abgeschlossen",
+    "todosOpenSub": "bleiben offen oder zuerst erledigen",
+    "timeDraftSub": "zuerst einreichen und freigeben",
+    "timeSubmittedSub": "zuerst freigeben",
+    "unbilledSub": "geht nach dem Abschluss nicht mehr",
+    "open": "Öffnen",
+    "supplierDone": "Keine offenen Lieferantenrechnungen",
+    "level": {
+      "green": "Erledigt",
+      "yellow": "Offen",
+      "red": "Sperrt den Abschluss",
+      "grey": "Hinweis"
+    }
   },
   "finance": {
     "budgetTitle": "Budget und Ist",
@@ -443,7 +495,8 @@
     "project_link_item_frozen": "Pendenzen eines abgeschlossenen Protokolls lassen sich nicht mehr zuordnen.",
     "project_link_item_not_found": "Eintrag nicht gefunden oder nicht bearbeitbar.",
     "project_time_open": "Zuerst die Zeit einreichen und freigeben: Entwürfe und eingereichte Zeit sperren den Abschluss.",
-    "project_note_not_found": "Die Notiz gibt es nicht mehr."
+    "project_note_not_found": "Die Notiz gibt es nicht mehr.",
+    "project_type_locked": "Die Art ist fix: am Projekt hängen schon Zeit oder Rechnungen."
   },
   "typeSettings": {
     "title": "Projektarten",
@@ -453,13 +506,12 @@
     "colName": "Name",
     "colTerm": "Begriff",
     "colTime": "Zeiterfassung",
-    "colStatus": "Status",
     "system": "mitgeliefert",
     "timeOn": "an",
     "timeOff": "aus",
     "timeWithApproval": "an, mit Freigabe",
     "active": "Aktiv",
-    "inactive": "Deaktiviert",
+    "inactive": "Inaktiv",
     "activate": "Aktivieren",
     "deactivate": "Deaktivieren",
     "activated": "Projektart aktiviert",
@@ -480,23 +532,33 @@
     "approvalRequired": "Freigabe durch Projektleitung nötig",
     "approvalHelp": "Ohne Freigabe gilt eingereichte Zeit als freigegeben.",
     "projectRequired": "Projekt ist Pflicht für Zeit",
-    "notBooked": "Zeiterfassung ist im Abo nicht enthalten."
+    "notBooked": "Zeiterfassung ist im Abo nicht enthalten.",
+    "colProjects": "Projekte",
+    "colActive": "Aktiv",
+    "activeFor": "«{name}» aktiv",
+    "usedBanner": "Wird von {count, plural, one {# Projekt} other {# Projekten}} verwendet. Darum nicht löschbar; du kannst die Art deaktivieren.",
+    "systemBanner": "Mitgelieferte Art: umbenennen und deaktivieren geht, löschen nicht.",
+    "behaviour": "Verhalten",
+    "defaults": "Vorgaben",
+    "defaultCircle": "Standard-Kreis"
   },
   "adopt": {
     "title": "Anlässe aus bestehenden Terminen übernehmen",
-    "lead": "Termine mit Projekt- oder Lagerbudget, die noch zu keinem Anlass gehören.",
+    "lead": "Termine, die schon ein Budget haben",
     "unchanged": "Budgets und Buchungen bleiben unverändert. hocX legt nur den Anlass an und hängt den Termin an.",
-    "empty": "Keine Termine mit Budget ohne Anlass.",
+    "empty": "Lege einen Anlass direkt an, das Budget erfasst du danach.",
     "bookings": "{count, plural, one {# Buchung} other {# Buchungen}}",
     "closedYear": "Ein Geschäftsjahr ist abgeschlossen: dessen Buchungen bleiben am Termin.",
     "eventTitle": "Titel des Anlasses",
     "groupedInto": "Gehört zu «{title}»",
-    "split": "Wieder trennen",
+    "split": "Trennen",
     "merge": "Zu einem Anlass zusammenfassen",
     "financeHint": "Buchungen auf diesen Terminen ohne Projekt zeigt der Reiter Finanzen des Anlasses als Hinweis; hocX hängt sie nicht still um.",
     "chosen": "{count} gewählt",
     "later": "Später",
     "submit": "{count, plural, =0 {Anlässe anlegen} one {# Anlass anlegen} other {# Anlässe anlegen}}",
-    "done": "{count, plural, one {# Anlass angelegt} other {# Anlässe angelegt}}"
+    "done": "{count, plural, one {# Anlass angelegt} other {# Anlässe angelegt}}",
+    "emptyTitle": "Keine Termine mit Budget",
+    "merged": "{count} Termine zusammengefasst"
   }
 }

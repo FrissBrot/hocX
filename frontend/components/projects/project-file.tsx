@@ -144,12 +144,18 @@ export function ProjectFile({
   }
 
   async function reopen() {
-    const reason = await requestReason({ title: t("file.reopenTitle"), description: t("file.reopenText"), confirmLabel: t("file.reopen"), help: t("file.reasonHelp") });
+    const reason = await requestReason({
+      title: t("file.reopenTitle"), description: project.title, intro: t("file.reopenText"), confirmLabel: t("file.reopen"),
+      help: t("file.reasonHelp"), placeholder: t("file.reopenPlaceholder"),
+    });
     if (reason) await call("/reopen", { reason, lock_version: project.lock_version }, t("file.reopened"));
   }
 
   async function cancel() {
-    const reason = await requestReason({ title: t("file.cancelTitle"), description: t("file.cancelText"), confirmLabel: t("file.cancelProject"), tone: "danger", help: t("file.reasonHelp") });
+    const reason = await requestReason({
+      title: t("file.cancelTitle"), description: project.title, intro: t("file.cancelText"), confirmLabel: t("file.cancelConfirm"),
+      tone: "danger", help: t("file.reasonHelp"), label: t("file.cancelReason"), cancelLabel: t("file.back"),
+    });
     if (reason) await call("/cancel", { reason, lock_version: project.lock_version }, t("file.cancelled"));
   }
 
@@ -173,10 +179,15 @@ export function ProjectFile({
     menu.push({ label: t("file.close"), onClick: () => setClosing(true), separatorBefore: true });
     menu.push({ label: t("file.cancelProject"), onClick: () => void cancel() });
   }
-  if (project.can_edit && ended && !archived) menu.push({ label: t("file.reopen"), onClick: () => void reopen() });
   if (project.can_manage && ended && !archived) menu.push({ label: t("file.archive"), onClick: () => void call("/archive", null, t("file.archived")), separatorBefore: true });
   if (project.can_manage && archived) menu.push({ label: t("file.restore"), onClick: () => void call("/restore", null, t("file.restored")) });
   if (project.can_manage) menu.push({ label: t("file.delete"), onClick: () => void remove(), danger: true, separatorBefore: true });
+
+  const headLine = [
+    formatDateRange(project.start_date, project.end_date),
+    project.leader ? t("file.leaderLine", { name: project.leader.display_name }) : "",
+  ].filter(Boolean).join(" · ");
+  const trackTime = access.timeTrack && type?.time_enabled && editable ? (`/time?project=${encodeURIComponent(project.id)}` as Route) : null;
 
   const tabContent = (tab: ProjectTab) => {
     const kind = TAB_KIND[tab];
@@ -184,7 +195,7 @@ export function ProjectFile({
     switch (tab) {
       case "overview":
         return overview
-          ? <ProjectOverviewTab project={project} overview={overview} tabs={tabs} onOpenTab={openTab} />
+          ? <ProjectOverviewTab project={project} overview={overview} tabs={tabs} onOpenTab={openTab} currency={currency} />
           : <LoadState failed={overviewFailed} onRetry={loadOverview} />;
       case "time":
         return <ProjectTimePanel projectId={project.id} session={session} />;
@@ -216,29 +227,29 @@ export function ProjectFile({
       </nav>
       <header className="project-head">
         <div className="project-head-main">
-          <p className="muted num project-head-number">{projectNumber(project.number)}</p>
-          <h1 className="page-title">{project.title}</h1>
+          <div className="project-head-title">
+            <h1 className="page-title">{project.title}</h1>
+            <span className="muted num project-head-number">{projectNumber(project.number)}</span>
+          </div>
           <div className="project-head-badges">
             {project.type ? <Badge variant="info">{projectTypeName(project.type, t)}</Badge> : null}
             <ProjectStatusBadge status={project.status} />
             {overview && overview.traffic_light.level !== "grey" ? <TrafficLightBadge level={overview.traffic_light.level} /> : null}
             {project.classification >= 1 ? <ClassificationBadge level={project.classification} /> : null}
             {archived ? <Badge variant="neutral">{t("file.archivedBadge")}</Badge> : null}
+            {project.partner ? <Link href={`/partners/${project.partner.id}` as Route}>{project.partner.display_name}</Link> : null}
           </div>
-          <dl className="project-head-facts">
-            {project.start_date || project.end_date ? (<><dt>{t("file.period")}</dt><dd className="num">{formatDateRange(project.start_date, project.end_date)}</dd></>) : null}
-            {project.leader ? (<><dt>{t("dialog.leader")}</dt><dd>{project.leader.display_name}</dd></>) : null}
-            {project.partner ? (
-              <><dt>{t("dialog.customer")}</dt><dd><Link href={`/partners/${project.partner.id}` as Route}>{project.partner.display_name}</Link></dd></>
-            ) : null}
-          </dl>
+          {headLine ? <p className="muted num project-head-line">{headLine}</p> : null}
         </div>
         <div className="project-head-actions">
-          {access.timeTrack && type?.time_enabled && editable ? (
-            <Link className="button-secondary" href={`/time?project=${encodeURIComponent(project.id)}` as Route} data-help-id="projects.track_time">{t("file.trackTime")}</Link>
-          ) : null}
           {project.can_edit && editable ? (
-            <button type="button" className="button-primary" onClick={() => setEditing(true)} data-help-id="projects.edit">{t("file.edit")}</button>
+            <button type="button" className={trackTime ? "button-secondary" : "button-primary"} onClick={() => setEditing(true)} data-help-id="projects.edit">{t("file.edit")}</button>
+          ) : null}
+          {project.can_edit && ended && !archived ? (
+            <button type="button" className="button-secondary" onClick={() => void reopen()}>{t("file.reopen")}</button>
+          ) : null}
+          {trackTime ? (
+            <Link className="button-primary projects-foot-dup" href={trackTime} data-help-id="projects.track_time">{t("file.trackTime")}</Link>
           ) : null}
           {menu.length ? <ActionMenu items={menu} ariaLabel={t("file.more")} data-help-id="projects.more" /> : null}
         </div>
@@ -247,9 +258,11 @@ export function ProjectFile({
       {ended && project.closed_at ? (
         <StatusBanner
           tone="info"
-          message={project.status === "cancelled"
-            ? t("file.cancelledBanner", { date: formatTimestampDate(project.closed_at) })
-            : t("file.closedBanner", { date: formatTimestampDate(project.closed_at) })}
+          message={t(project.status === "cancelled" ? "file.cancelledBanner" : "file.closedBanner", {
+            date: formatTimestampDate(project.closed_at),
+            name: project.closed_by?.display_name ?? "",
+            hasName: project.closed_by ? "yes" : "no",
+          })}
         />
       ) : null}
       {archived ? <StatusBanner tone="info" message={t("file.archivedBanner")} /> : null}
@@ -284,6 +297,11 @@ export function ProjectFile({
         />
       ) : null}
       {reasonDialog}
+      {trackTime && !TAB_KIND[activeTab] ? (
+        <div className="projects-mobile-foot">
+          <Link className="button-primary" href={trackTime}>{t("file.trackTime")}</Link>
+        </div>
+      ) : null}
     </div>
   );
 }

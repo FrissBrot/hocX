@@ -17,6 +17,13 @@ export type ReasonRequest = {
   tone?: "danger" | "primary";
   /** Hilfetext unter dem Feld; Standard: «Wird im Protokoll der Organisation gespeichert». */
   help?: string;
+  /** Text über dem Feld (z. B. was die Aktion bewirkt), wenn `description` schon den Gegenstand nennt. */
+  intro?: string;
+  /** Feldbeschriftung statt «Begründung» und Beispiel im leeren Feld. */
+  label?: string;
+  placeholder?: string;
+  /** Beschriftung von «Abbrechen» (z. B. «Zurück», wenn die Aktion selbst «abbrechen» heisst). */
+  cancelLabel?: string;
 };
 
 /**
@@ -59,8 +66,9 @@ export function useReasonDialog(): { requestReason: (request: ReasonRequest) => 
     // Escape bricht ab (nicht «speichern» wie in Formular-Dialogen): hier wird etwas Abgeschlossenes geöffnet
     <Modal open={request !== null} onClose={() => finish(null)} onEscape={() => finish(null)} title={request?.title ?? ""} description={request?.description}>
       <ModalSaveForm className="grid" onSubmit={submit}>
+        {request?.intro ? <p className="muted">{request.intro}</p> : null}
         <label className="field-stack">
-          <span className="field-label">{t("reasonDialog.label")}</span>
+          <span className="field-label">{request?.label ?? t("reasonDialog.label")}</span>
           <textarea
             value={reason}
             maxLength={1000}
@@ -68,12 +76,13 @@ export function useReasonDialog(): { requestReason: (request: ReasonRequest) => 
             autoFocus
             required
             minLength={MIN_REASON_LENGTH}
+            placeholder={request?.placeholder}
             onChange={(event) => setReason(event.target.value)}
           />
           <span className="field-help">{request?.help ?? t("reasonDialog.help")}</span>
         </label>
         <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={() => finish(null)}>{t("cancel")}</button>
+          <button type="button" className="button-ghost" onClick={() => finish(null)}>{request?.cancelLabel ?? t("cancel")}</button>
           <button
             data-modal-save
             type="submit"

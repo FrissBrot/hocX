@@ -4366,10 +4366,10 @@
     "it": "Gestire le finanze"
    },
    "title": {
-    "de": "Beleg wählen",
-    "en": "Choose receipt",
-    "fr": "Choisir un justificatif",
-    "it": "Scegliere giustificativo"
+    "de": "Datei wählen",
+    "en": "Choose file",
+    "fr": "Choisir un fichier",
+    "it": "Scegli file"
    },
    "hint": {
     "de": "Beleg wählen oder fotografieren; IBAN, Referenz und Betrag aus dem QR-Zahlteil werden vorgeschlagen.",
@@ -5230,10 +5230,10 @@
     "it": "Registrare il proprio tempo"
    },
    "title": {
-    "de": "Auswertung",
-    "en": "Report",
-    "fr": "Évaluation",
-    "it": "Valutazione"
+    "de": "Zeit-Auswertung",
+    "en": "Time report",
+    "fr": "Évaluation du temps",
+    "it": "Valutazione del tempo"
    },
    "hint": {
     "de": "Stunden nach Projekt, Person, Tätigkeit oder Woche mit verrechenbar, verrechnet und offen.",

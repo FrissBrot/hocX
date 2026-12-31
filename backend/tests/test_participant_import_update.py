@@ -131,3 +131,32 @@ def test_roundtrip_export_then_update_is_unchanged(db):
     preview = participant_update_import.preview(db, table, tenant_id=tenant.id, column_map=column_map, may_contact=True)
     assert len(preview.rows) == 1
     assert preview.rows[0].status == "unchanged", preview.rows[0]
+
+
+def test_failed_new_row_keeps_earlier_updates(db):
+    """Eine neue Zeile mit ungültiger Adresse (400 beim Anlegen, vor jedem DB-Zugriff) darf frühere,
+    noch nicht festgeschriebene Aktualisierungen derselben Datei nicht per rollback() verwerfen
+    (Bug-Bounty 2026-12-30): sonst meldet das Ergebnis «aktualisiert», gespeichert ist nichts."""
+    tenant = make_tenant(db)
+    carla = make_participant(db, tenant.id, "Carla")
+    carla.email = "carla@example.org"
+    db.flush()
+    user = _manage_user(db, tenant.id)
+    table = _csv(
+        "Name;E-Mail;Übername\n"
+        "Carla;carla@example.org;Caro\n"        # Aktualisierung
+        "Dora;dora example.org;\n"               # neu, Adresse ungültig -> Zeile Fehler
+    )
+    rollbacks: list[int] = []
+    original = db.rollback
+    db.rollback = lambda: (rollbacks.append(1), original())[1]
+    try:
+        result = participant_update_import.apply(
+            db, ParticipantService(), table, tenant_id=tenant.id, column_map=None, actor=user, may_contact=True,
+        )
+    finally:
+        db.rollback = original
+    assert result.updated_count == 1
+    assert result.errors == ["3"]
+    assert rollbacks == []
+    assert carla.nickname == "Caro"

@@ -121,8 +121,6 @@
       "yes": "Oui",
       "no": "Non",
       "empty": "Pas encore de questions.",
-      "feedbackBy": "Retours par parcours (30 jours)",
-      "feedbackByHint": "Pouce levé/baissé et les motifs fixes du pouce baissé par parcours, résultat et niveau. Ni questions ni textes.",
       "feedbackPath": "Parcours",
       "feedbackStage": "Niveau",
       "feedbackUp": "Levé",

@@ -152,6 +152,12 @@ export function TimeReportsView({ seesOthers, canExport }: { seesOthers: boolean
     return [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }, [entries]);
   const percent = totals && totals.minutes > 0 ? Math.round((totals.billable / totals.minutes) * 100) : 0;
+  function resetFilters() {
+    setPeriod("month");
+    setProjectId(null);
+    setPersonId(null);
+    setStatus("all");
+  }
   const filterBody = { date_from: span.from, date_to: span.to, project_id: projectId, person_id: seesOthers ? personId : null, status: status === "all" ? [] : [status] };
 
   return (
@@ -230,11 +236,19 @@ export function TimeReportsView({ seesOthers, canExport }: { seesOthers: boolean
 
       {loading || failed || !totals ? (
         <LoadState failed={failed} onRetry={reload} />
+      ) : totals.minutes === 0 && rows.length === 0 ? (
+        <div className="panel time-empty">
+          <h2 className="section-title">{t("reports.emptyTitle")}</h2>
+          <p className="muted">{t("reports.emptyText")}</p>
+          <button type="button" className="button-secondary" onClick={resetFilters}>{t("reports.resetFilters")}</button>
+        </div>
       ) : (
         <>
           <div className="time-tiles">
             <StatTile label={t("reports.tileTotal")} value={t("hours", { hours: formatHours(totals.minutes) })} />
-            <StatTile label={t("reports.tileBillable")} value={`${percent} %`} hint={t("hours", { hours: formatHours(totals.billable) })} />
+            <StatTile label={t("reports.tileBillable")} value={`${percent} %`} hint={t("hours", { hours: formatHours(totals.billable) })}>
+              <span className="time-meter" role="img" aria-label={`${percent} %`}><span style={{ width: `${Math.min(100, percent)}%` }} /></span>
+            </StatTile>
             <StatTile label={t("reports.tileBilled")} value={t("hours", { hours: formatHours(totals.billed) })} />
             <StatTile label={t("reports.tileOpen")} value={t("hours", { hours: formatHours(totals.open) })} hint={t("reports.openHint")} />
           </div>
@@ -287,8 +301,9 @@ export function TimeReportsView({ seesOthers, canExport }: { seesOthers: boolean
               <div className="time-chart" role="img" aria-label={t("reports.chartLabel", { count: weeks.length, max: formatHours(maxWeek) })}>
                 {weeks.map((week) => (
                   <div key={week.monday} className="time-chart-col">
+                    <span className="time-chart-value num" aria-hidden="true">{formatHours(week.minutes)}</span>
                     <span className="time-chart-bar" style={{ height: `${Math.round((week.minutes / maxWeek) * 100)}%` }} />
-                    <span className="time-chart-label num">{isoWeek(week.monday)}</span>
+                    <span className="time-chart-label num">{t("approvals.weekShort", { week: isoWeek(week.monday) })}</span>
                   </div>
                 ))}
               </div>

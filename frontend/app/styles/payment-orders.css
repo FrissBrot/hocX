@@ -112,3 +112,46 @@
   display: block;
   margin-top: var(--space-1);
 }
+
+/* Design 1.19 «Zahlungsauftrag aus Lieferantenrechnungen»: Kopf mit Ausführung, Empfänger mit Herkunft, Summenzeile */
+.po-editor-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.po-editor-heading .po-editor-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.po-editor-sub {
+  margin: var(--space-1) 0 0;
+}
+
+.po-cell-main {
+  display: block;
+}
+
+.po-cell-sub {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.po-sum-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.po-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}

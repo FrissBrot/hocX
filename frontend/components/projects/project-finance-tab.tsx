@@ -130,6 +130,19 @@ export function ProjectFinanceTab({ project, access, currency }: { project: Proj
 
   return (
     <div className="project-finance">
+      {/* Reihenfolge (Mockup 1.19): zuerst Leistungen mit «Verrechnen», danach Budget und Buchungen */}
+      {access.billingRead ? (
+        <section aria-labelledby="project-finance-billing" className="project-finance-billing">
+          <h2 className="project-section-title" id="project-finance-billing">{t("finance.billingTitle")}</h2>
+          <ProjectBillingView
+            embedded
+            books={books}
+            currency={currency}
+            canManage={access.billingManage}
+            initialProject={{ id: project.id, number: project.number, title: project.title, status: project.status }}
+          />
+        </section>
+      ) : null}
       {access.accounting ? (
         <section aria-labelledby="project-finance-budget">
           <div className="project-links-head">
@@ -229,18 +242,6 @@ export function ProjectFinanceTab({ project, access, currency }: { project: Proj
         </section>
       ) : null}
 
-      {access.billingRead ? (
-        <section aria-labelledby="project-finance-billing" className="project-finance-billing">
-          <h2 className="project-section-title" id="project-finance-billing">{t("finance.billingTitle")}</h2>
-          <ProjectBillingView
-            embedded
-            books={books}
-            currency={currency}
-            canManage={access.billingManage}
-            initialProject={{ id: project.id, number: project.number, title: project.title, status: project.status }}
-          />
-        </section>
-      ) : null}
       <p className="field-help">{t("finance.noCostRates")}</p>
     </div>
   );

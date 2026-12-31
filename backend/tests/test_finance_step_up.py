@@ -101,3 +101,20 @@ def test_every_confirmed_finance_action_is_wired_to_a_route():
     assert used == set(finance_confirm.ACTIONS)
     with pytest.raises(ValueError):
         finance_confirm.require_confirmation(make_current_user(1, role="kassier"), "finance.unknown")
+
+
+def test_ledger_reversals_need_a_fresh_confirmation(db):
+    """Storno einer Journalbuchung, Rückgängig einer Bankzeile und Storno einer Abschreibung stornieren
+    Buchungen wie ``reverse_transaction`` und brauchen dieselbe frische Bestätigung (vor dem Laden des Objekts)."""
+    from app.api.routes import finance_assets as asset_routes
+    from app.api.routes import finance_bank as bank_routes
+    from app.api.routes import finance_journal as journal_routes
+    from app.schemas.finance_asset import DepreciationReverse
+    from app.schemas.journal import JournalReverse
+
+    tenant = make_tenant(db, f"Step-up Journal {uuid.uuid4().hex[:6]}")
+    stale = _stale(make_current_user(tenant.id, role="kassier", features=frozenset(DEFAULT_TEST_FEATURES | {"accounting"})))
+    unknown = uuid.uuid4()
+    _step_up(lambda: journal_routes.reverse_journal(unknown, JournalReverse(reason="Fehlbuchung"), db=db, user=stale))
+    _step_up(lambda: bank_routes.undo_line(unknown, db=db, user=stale))
+    _step_up(lambda: asset_routes.reverse_depreciation(unknown, 2025, DepreciationReverse(reason="Fehler"), db=db, user=stale))

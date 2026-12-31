@@ -25,12 +25,31 @@ export function useMobileEventUpdate(setEvents: (update: (list: EventSummary[]) 
     async (eventId: string, patch: EventPatch): Promise<boolean> => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { role_ids_base, ...fields } = patch;
-      setEvents((list) => list.map((item) => (item.id === eventId ? { ...item, ...fields } : item)));
+      // Alte Werte der geänderten Felder merken, um sie bei einem Fehler zurückzunehmen (wie die Desktop-Liste).
+      const previous: Record<string, unknown> = {};
+      setEvents((list) =>
+        list.map((item) => {
+          if (item.id !== eventId) return item;
+          for (const key of Object.keys(fields)) previous[key] = (item as Record<string, unknown>)[key];
+          return { ...item, ...fields };
+        })
+      );
       try {
         const updated = await browserApiFetch<EventSummary>(`/api/events/${eventId}`, { method: "PATCH", body: JSON.stringify(patch) });
         setEvents((list) => list.map((item) => (item.id === eventId ? { ...item, cycle_assignments: updated.cycle_assignments } : item)));
         return true;
       } catch (error) {
+        // Nur Felder zurücksetzen, die noch den fehlgeschlagenen Wert tragen (eine neuere Änderung bleibt).
+        setEvents((list) =>
+          list.map((item) => {
+            if (item.id !== eventId) return item;
+            const restored: Record<string, unknown> = { ...item };
+            for (const key of Object.keys(previous)) {
+              if (restored[key] === (fields as Record<string, unknown>)[key]) restored[key] = previous[key];
+            }
+            return restored as unknown as EventSummary;
+          })
+        );
         showToast(error instanceof Error ? error.message : tEvents("toasts.eventUpdateFailed"), "error");
         return false;
       }

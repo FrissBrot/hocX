@@ -140,7 +140,10 @@ Weist du eine Pendenz mehreren Personen zu, wählst du:
 
 In der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den
 Personen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag
-oder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:
+oder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen
+mit **Frist** und **Status** («Offen», «Überfällig», bei Abgaben «Abgegeben» oder «Erlassen»). Unter dem Namen steht das
+Abgabefeld (heisst es wie die Pendenz, entfällt die Zeile) und bei Termin- oder Listen-Abgaben der Anlass mit Datum. Ist
+noch niemand zugewiesen, führt **Personen wählen** zur Personenauswahl. Du kannst:
 
 - **Person hinzufügen** (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,
 - **Offene abbrechen und abschliessen**, um die Sammelpendenz zu beenden; offene Einzelpendenzen
@@ -168,8 +171,8 @@ Fälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der
 Dialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.
 
 **Erinnern.** Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der
-Sammelpendenz über das Aktionen-Menü einer Person mit **Erinnern** oder alle auf einmal mit **Alle
-Offenen erinnern**, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit **Erinnern** (siehe
+Sammelpendenz mit **Erinnern** in der Zeile einer offenen Person oder alle auf einmal mit **Alle
+Offenen erinnern** (neben den Filtern), bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit **Erinnern** (siehe
 [Erinnern im Pendenz-Dialog](#erinnern-dialog)). Die Person
 bekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre
 [Benachrichtigungs-Einstellungen](benachrichtigungen.md#kategorien) («Erinnerungen an Aufgaben»). Je

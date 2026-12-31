@@ -1,0 +1,4 @@
+---
+rubrik: Geändert
+---
+- **Zeit: Freigaben, Auswertung, Einstellungen und Reiter «Zeit» im neuen Aussehen.** Freigaben zeigen je Person und Woche eine Tabelle; Freigeben, Zurückweisen und Korrigieren stehen im Menü der Zeile, Auffälligkeiten als kleine Hinweiszeile, die Auswahl nennt Anzahl und Stunden, das Stundenbudget den verbrauchten Anteil. Zurückweisen ist nicht mehr rot (es wird nichts gelöscht) und nennt Person, Tag und Dauer. In gesperrten Monaten sagt ein Hinweis, dass Freigeben nicht mehr geht. Am Handy stehen Karten und zwei Knöpfe im Fuss. Die Auswertung heisst **Zeit-Auswertung**, zeigt Werte über den Balken und bei leerem Zeitraum **Filter zurücksetzen**. In den Einstellungen stehen Rundung und Erfassung nebeneinander, gesperrte Monate nennen die Person, Archivieren fragt nach. Der Reiter «Zeit» der Projektakte zeigt die Stunden je Tätigkeit und das Total.

@@ -6,8 +6,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { TimeStatusBadge } from "@/components/time/time-status";
+import { ActionMenu } from "@/components/ui/action-menu";
 import { useTimeBase, useTimeError } from "@/components/time/use-time-base";
 import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/data-table";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
@@ -22,7 +24,8 @@ import { browserApiFetch } from "@/lib/api/client";
 import { batch, fetchEntries } from "@/lib/time/api";
 import { addDays, formatClock, formatHours, isSunday, isoWeek, localToday, mondayOf, parseDuration } from "@/lib/time/duration";
 import type { TimeEntry, TimeStatus } from "@/lib/time/types";
-import { formatDate, formatMonthYear } from "@/lib/utils/format";
+import { formatDate, formatMonthYear, formatShortWeekdayDate } from "@/lib/utils/format";
+import { useContentIsMobile } from "@/lib/hooks/use-is-mobile";
 
 type Period = "week" | "month";
 type StatusFilter = "submitted" | "approved" | "rejected";
@@ -75,6 +78,7 @@ export function TimeApprovalsView({ ownUserId, initialProjectId }: { ownUserId: 
   const showToast = useToast();
   const errorText = useTimeError();
   const base = useTimeBase();
+  const isMobile = useContentIsMobile();
   const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const [status, setStatus] = useState<StatusFilter>("submitted");
   const [period, setPeriod] = useState<Period>("month");
@@ -153,17 +157,26 @@ export function TimeApprovalsView({ ownUserId, initialProjectId }: { ownUserId: 
   const submittedMinutes = entries.filter((entry) => entry.status === "submitted").reduce((acc, entry) => acc + entry.rounded_minutes, 0);
   const projectOptions = base.projects;
   const project = base.projectById(projectId);
-  const selectedIds = [...selected].filter((id) => visible.some((entry) => entry.id === id && entry.can_decide));
+  const decidable = (entry: TimeEntry) => Boolean(entry.can_decide) && !base.isLocked(entry.work_date);
+  const selectedIds = [...selected].filter((id) => visible.some((entry) => entry.id === id && decidable(entry)));
+  const selectedMinutes = visible.filter((entry) => selectedIds.includes(entry.id)).reduce((acc, entry) => acc + entry.minutes, 0);
+  const lockedMonths = [...new Set(visible.filter((entry) => base.isLocked(entry.work_date)).map((entry) => `${entry.work_date.slice(0, 7)}-01`))].sort();
+  const budgetPercent = budget?.budget ? Math.round((budget.used / budget.budget) * 100) : 0;
 
   async function decide(ids: string[], approve: boolean) {
     if (ids.length === 0) return;
     let reason: string | null = null;
     if (!approve) {
+      const single = ids.length === 1 ? entries.find((entry) => entry.id === ids[0]) : undefined;
       reason = await requestReason({
         title: t("approvals.rejectTitle", { count: ids.length }),
-        description: t("approvals.rejectText"),
+        description: single
+          ? [single.person.name, formatShortWeekdayDate(single.work_date, locale), `${single.activity?.name ?? ""} ${t("hours", { hours: formatHours(single.minutes) })}`].join(" · ")
+          : t("approvals.rejectText"),
+        // Kein Rot: beim Zurückweisen wird nichts gelöscht (Mockup «Zeit Freigaben»)
         confirmLabel: t("approvals.reject"),
-        tone: "danger",
+        tone: "primary",
+        help: single ? t("approvals.rejectHelp", { name: single.person.name }) : t("approvals.rejectText"),
       });
       if (!reason) return;
     }
@@ -193,7 +206,7 @@ export function TimeApprovalsView({ ownUserId, initialProjectId }: { ownUserId: 
       <div className="page-header">
         <div>
           <h1 className="page-title">{t("approvals.title")}</h1>
-          <p className="muted">{t("approvals.intro")}</p>
+          <p className="muted">{project ? `${project.number} · ${project.title}` : t("approvals.intro")}</p>
         </div>
       </div>
 
@@ -204,8 +217,14 @@ export function TimeApprovalsView({ ownUserId, initialProjectId }: { ownUserId: 
           <StatTile
             label={t("approvals.tileBudget")}
             value={budget.budget ? t("approvals.budgetValue", { used: formatHours(budget.used), budget: formatHours(budget.budget) }) : t("hours", { hours: formatHours(budget.used) })}
-            hint={budget.budget ? undefined : t("approvals.noBudget")}
-          />
+            hint={budget.budget ? t("approvals.budgetUsed", { percent: budgetPercent }) : t("approvals.noBudget")}
+          >
+            {budget.budget ? (
+              <span className={budgetPercent >= 85 ? "time-meter time-meter-warn" : "time-meter"} role="img" aria-label={`${budgetPercent} %`}>
+                <span style={{ width: `${Math.min(100, budgetPercent)}%` }} />
+              </span>
+            ) : null}
+          </StatTile>
         ) : null}
       </div>
 
@@ -254,11 +273,14 @@ export function TimeApprovalsView({ ownUserId, initialProjectId }: { ownUserId: 
         ) : null}
       </div>
 
-      {project && !project.approvalRequired ? <StatusBanner tone="info" message={t("project.noApproval")} /> : null}
+      {project && !project.approvalRequired ? <StatusBanner tone="info" title={t("project.noApprovalTitle")} message={t("project.noApproval")} /> : null}
+      {lockedMonths.map((month) => (
+        <StatusBanner key={month} tone="info" title={t("week.lockedTitle", { month: formatMonthYear(month, locale) })} message={t("approvals.lockedText")} />
+      ))}
 
-      {selectedIds.length > 0 ? (
+      {selectedIds.length > 0 && !isMobile ? (
         <div className="time-selection-bar" role="region" aria-label={t("approvals.selection")}>
-          <span>{t("approvals.selected", { count: selectedIds.length })}</span>
+          <strong className="num">{t("approvals.selectedHours", { count: selectedIds.length, hours: formatHours(selectedMinutes) })}</strong>
           <div className="u-flex u-gap-2">
             <button type="button" className="button-secondary" onClick={() => void decide(selectedIds, false)} disabled={busy}>{t("approvals.reject")}</button>
             <button type="button" className="button-primary" onClick={() => void decide(selectedIds, true)} disabled={busy}>{t("approvals.approve")}</button>
@@ -276,69 +298,115 @@ export function TimeApprovalsView({ ownUserId, initialProjectId }: { ownUserId: 
       ) : (
         <div className="time-groups">
           {groups.map((group) => {
-            const decidable = group.entries.filter((entry) => entry.can_decide).map((entry) => entry.id);
+            const groupIds = group.entries.filter(decidable).map((entry) => entry.id);
+            const allSelected = groupIds.length > 0 && groupIds.every((id) => selected.has(id));
+            const rowMenu = (entry: TimeEntry) => {
+              const items = [
+                ...(decidable(entry) ? [
+                  { label: t("approvals.approve"), onClick: () => void decide([entry.id], true) },
+                  { label: t("approvals.reject"), onClick: () => void decide([entry.id], false) },
+                ] : []),
+                ...(entry.can_correct && !base.isLocked(entry.work_date) ? [{ label: t("approvals.correctWithReason"), onClick: () => setCorrecting(entry) }] : []),
+              ];
+              if (items.length === 0) return <TimeStatusBadge status={entry.status as TimeStatus} />;
+              const menu = <ActionMenu ariaLabel={t("approvals.rowActions", { date: formatDate(entry.work_date) })} items={items} />;
+              // Hilfe-Landkarte: «Korrigieren» steckt im Menü freigegebener Einträge
+              return entry.can_correct && !decidable(entry) ? <span className="u-flex" data-help-id="time.approvals.correct">{menu}</span> : menu;
+            };
+            const textCell = (entry: TimeEntry) => {
+              const flags = entryFlags(entry, dayMinutes);
+              return (
+                <span className="time-approval-main">
+                  {entry.description ? <span className="time-text-cell">{entry.description}</span> : <span className="muted">–</span>}
+                  {flags.map((flag) => <span key={flag} className="time-flag">{t(`approvals.flag.${flag}`)}</span>)}
+                  {entry.reject_reason ? <span className="time-card-reason">{t("day.rejected", { reason: entry.reject_reason })}</span> : null}
+                  {entry.correction_reason ? <span className="muted">{t("entry.corrected", { reason: entry.correction_reason })}</span> : null}
+                  {entry.entered_by_other ? <span className="muted">{t("entry.enteredByOther")}</span> : null}
+                </span>
+              );
+            };
+            const check = (entry: TimeEntry) => decidable(entry) ? (
+              <input
+                type="checkbox"
+                className="time-approval-check"
+                checked={selected.has(entry.id)}
+                onChange={(event) => toggle(entry.id, event.target.checked)}
+                aria-label={t("approvals.selectEntry", { date: formatDate(entry.work_date), hours: formatHours(entry.minutes) })}
+              />
+            ) : null;
+            const billableBadge = (entry: TimeEntry) => entry.billable ? <Badge variant="info">{t("approvals.billable")}</Badge> : <Badge>{t("approvals.notBillable")}</Badge>;
             return (
               <section key={group.key} className="panel time-group" aria-label={`${group.personName} · ${t("approvals.weekShort", { week: group.week })}`}>
                 <header className="time-group-head">
-                  <h2 className="time-group-title">
-                    {group.personName} · {t("approvals.weekShort", { week: group.week })} · <span className="num">{t("hours", { hours: formatHours(group.minutes) })}</span>
-                  </h2>
-                  {decidable.length > 0 ? (
-                    <button type="button" className="button-secondary" onClick={() => void decide(decidable, true)} disabled={busy} data-help-id="time.approvals.approve_all">
-                      {t("approvals.approveAll", { count: decidable.length })}
-                    </button>
-                  ) : null}
+                  <h2 className="time-group-title">{group.personName} · {t("approvals.weekShort", { week: group.week })}</h2>
+                  <span className="u-flex u-gap-3 u-center">
+                    <strong className="num">{t("hours", { hours: formatHours(group.minutes) })}</strong>
+                    {groupIds.length > 0 ? (
+                      <button type="button" className="button-secondary" onClick={() => void decide(groupIds, true)} disabled={busy} data-help-id="time.approvals.approve_all">
+                        {t("approvals.approveAll", { count: groupIds.length })}
+                      </button>
+                    ) : null}
+                  </span>
                 </header>
-                <ul className="time-approval-list">
-                  {group.entries.map((entry) => {
-                    const flags = entryFlags(entry, dayMinutes);
-                    return (
-                      <li key={entry.id} className="time-approval-row">
-                        {entry.can_decide ? (
-                          <input
-                            type="checkbox"
-                            className="time-approval-check"
-                            checked={selected.has(entry.id)}
-                            onChange={(event) => toggle(entry.id, event.target.checked)}
-                            aria-label={t("approvals.selectEntry", { date: formatDate(entry.work_date), hours: formatHours(entry.minutes) })}
-                          />
-                        ) : <span className="time-approval-check" aria-hidden="true" />}
-                        <span className="num time-approval-date">{formatDate(entry.work_date)}</span>
-                        <span className="time-approval-main">
-                          <span className="time-approval-what">
-                            {entry.project ? `${entry.project.number} · ${entry.project.title}` : t("entry.hiddenProject")} · {entry.activity?.name ?? ""}
-                          </span>
-                          {entry.description ? <span className="muted time-text-cell">{entry.description}</span> : null}
-                          {entry.reject_reason ? <span className="time-card-reason">{t("day.rejected", { reason: entry.reject_reason })}</span> : null}
-                          {entry.correction_reason ? <span className="muted">{t("entry.corrected", { reason: entry.correction_reason })}</span> : null}
-                          <span className="u-flex u-gap-1 u-wrap">
-                            {entry.billable ? <Badge variant="info">{t("entry.billable")}</Badge> : <Badge>{t("approvals.notBillable")}</Badge>}
-                            {flags.map((flag) => <Badge key={flag} variant="warning">{t(`approvals.flag.${flag}`)}</Badge>)}
-                            {entry.entered_by_other ? <Badge>{t("entry.enteredByOther")}</Badge> : null}
-                          </span>
+                {isMobile ? (
+                  <ul className="time-approval-cards">
+                    {group.entries.map((entry) => (
+                      <li key={entry.id} className="time-approval-row time-approval-card">
+                        <span className="u-flex u-gap-2 u-center u-between">
+                          <label className="u-flex u-gap-2 u-center">
+                            {check(entry)}
+                            <span className="time-approval-what">{formatShortWeekdayDate(entry.work_date, locale)} · {entry.activity?.name ?? ""}</span>
+                          </label>
+                          <strong className="num">{formatHours(entry.minutes)} h</strong>
                         </span>
-                        <span className="num time-approval-hours" title={t("project.roundedTitle", { typed: formatHours(entry.minutes) })}>{formatHours(entry.minutes)} h</span>
-                        <span className="time-approval-actions">
-                          {entry.can_decide ? (
-                            <>
-                              <button type="button" className="button-secondary" onClick={() => void decide([entry.id], false)} disabled={busy}>{t("approvals.reject")}</button>
-                              <button type="button" className="button-secondary" onClick={() => void decide([entry.id], true)} disabled={busy}>{t("approvals.approve")}</button>
-                            </>
-                          ) : entry.can_correct && !base.isLocked(entry.work_date) ? (
-                            <button type="button" className="button-secondary" onClick={() => setCorrecting(entry)} data-help-id="time.approvals.correct">{t("approvals.correct")}</button>
-                          ) : (
-                            <TimeStatusBadge status={entry.status as TimeStatus} />
-                          )}
-                        </span>
+                        {textCell(entry)}
+                        <span className="u-flex u-between u-center">{billableBadge(entry)}{rowMenu(entry)}</span>
                       </li>
-                    );
-                  })}
-                </ul>
+                    ))}
+                  </ul>
+                ) : (
+                  <DataTable
+                    density="compact"
+                    columns={[
+                      { key: "check", label: t("approvals.selectAll"), header: groupIds.length > 0 ? (
+                        <input type="checkbox" className="time-approval-check" checked={allSelected} aria-label={t("approvals.selectAll")}
+                          onChange={(event) => groupIds.forEach((id) => toggle(id, event.target.checked))} />
+                      ) : <span className="visually-hidden">{t("approvals.selectAll")}</span> },
+                      { key: "date", label: t("project.colDate") },
+                      ...(!projectId ? [{ key: "project", label: t("approvals.project") }] : []),
+                      { key: "activity", label: t("project.colActivity") },
+                      { key: "text", label: t("project.colText") },
+                      { key: "hours", label: t("entry.duration"), numeric: true },
+                      { key: "billable", label: t("entry.billable") },
+                      { key: "actions", label: t("approvals.actions"), header: <span className="visually-hidden">{t("approvals.actions")}</span> },
+                    ]}
+                  >
+                    {group.entries.map((entry) => (
+                      <tr key={entry.id} className="time-approval-row">
+                        <td>{check(entry)}</td>
+                        <td className="num">{formatShortWeekdayDate(entry.work_date, locale)}</td>
+                        {!projectId ? <td>{entry.project ? `${entry.project.number} · ${entry.project.title}` : t("entry.hiddenProject")}</td> : null}
+                        <td>{entry.activity?.name ?? ""}</td>
+                        <td>{textCell(entry)}</td>
+                        <td className="num num-end" title={t("project.roundedTitle", { typed: formatHours(entry.minutes) })}>{formatHours(entry.minutes)}</td>
+                        <td>{billableBadge(entry)}</td>
+                        <td>{rowMenu(entry)}</td>
+                      </tr>
+                    ))}
+                  </DataTable>
+                )}
               </section>
             );
           })}
         </div>
       )}
+
+      {isMobile && groups.length > 0 && selectedIds.length > 0 ? (
+        <div className="time-approval-footer" role="region" aria-label={t("approvals.selection")}>
+          <button type="button" className="button-secondary" onClick={() => void decide(selectedIds, false)} disabled={busy}>{t("approvals.reject")}</button>
+          <button type="button" className="button-primary" onClick={() => void decide(selectedIds, true)} disabled={busy}>{t("approvals.approveCount", { count: selectedIds.length })}</button>
+        </div>
+      ) : null}
 
       {correcting ? <CorrectDialog entry={correcting} onClose={() => setCorrecting(null)} onDone={reload} /> : null}
       {reasonDialog}

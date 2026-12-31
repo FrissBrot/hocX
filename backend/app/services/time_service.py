@@ -238,6 +238,14 @@ def _resolve_account(db: Session, tenant_id: int, values: dict[str, Any], *, cur
     account = public_id_service.get_by_public_id(db, LedgerAccount, raw, tenant_id=tenant_id)
     if account is None:
         raise TimeError("income_account_not_found", field="income_account_id", status=404)
+    if current is None or account.id != current:
+        # Nacharbeit K-a: Kontozeile ``FOR SHARE`` sperren und frisch lesen - ein gleichzeitiges Archivieren
+        # (``ledger_service.ensure_not_activity_account``, ``FOR UPDATE``) wartet auf diese Zuweisung bzw. ist hier
+        # schon sichtbar. Sonst konnte das Konto zwischen Prüfung und Speichern archiviert werden.
+        account = db.scalar(select(LedgerAccount).where(LedgerAccount.id == account.id)
+                            .with_for_update(read=True).execution_options(populate_existing=True))
+        if account is None:
+            raise TimeError("income_account_not_found", field="income_account_id", status=404)
     if current is not None and account.id == current:
         # Unverändert (die Oberfläche sendet das Feld mit, wer «Finanzen verwalten» hat): ein inzwischen archiviertes Konto sperrt das Ändern
         # von Name oder Satz nicht - die Verrechnung lehnt es weiterhin ab (Finanz-Review S4)

@@ -107,6 +107,9 @@ class JournalEntryRead(BaseModel):
     created_by_name: str | None = None
     receipt_count: int = 0
     lines: list[JournalLineRead] = []
+    # Innentransfer (1.19, Design Nr. 90): Buch der Gegenseite derselben Umbuchung (Badge + Link im Journal)
+    transfer_counterpart_book_id: uuid.UUID | None = None
+    transfer_counterpart_book_name: str | None = None
 
 
 class JournalListRead(BaseModel):

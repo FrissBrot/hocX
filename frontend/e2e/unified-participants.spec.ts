@@ -85,9 +85,12 @@ for (const width of [1440, 390]) {
       await page.goto("/participants");
       await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
       if (width === 390) {
-        const loginTab = page.getByRole("button", { name: /^Mit Login/ });
-        await expect(loginTab).toBeVisible();
-        await loginTab.click();
+        // 1.19 (Design Nr. 94): Login steht im Filter-Blatt der mobilen Mitgliederliste
+        await page.getByRole("button", { name: /^Filter/ }).click();
+        const sheet = page.getByRole("dialog", { name: "Filter" });
+        await sheet.getByRole("button", { name: "Mit Login", exact: true }).click();
+        await sheet.getByRole("button", { name: /anzeigen$/ }).click();
+        await expect(page.getByRole("button", { name: "Filter (1)" })).toBeVisible();
       } else {
         await expect(page.getByText("Login", { exact: true }).first()).toBeVisible();
       }
