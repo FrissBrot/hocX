@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addDays, formatClock, formatHours, isoWeek, isSunday, mondayOf, monthStart, parseDuration, spanMinutes, weekDays } from "./duration";
+import { addDays, formatClock, formatHours, formatHoursShort, isoWeek, isSunday, mondayOf, monthStart, parseDuration, spanMinutes, weekDays } from "./duration";
 
 describe("parseDuration", () => {
   it.each([
@@ -19,6 +19,10 @@ describe("Anzeige", () => {
   it("Stunden mit zwei Stellen und Uhr-Schreibweise", () => {
     expect(formatHours(90)).toBe("1.50");
     expect(formatHours(15)).toBe("0.25");
+    expect(formatHoursShort(150)).toBe("2.5");
+    expect(formatHoursShort(240)).toBe("4");
+    expect(formatHoursShort(165)).toBe("2.75");
+    expect(formatHoursShort(0)).toBe("0");
     expect(formatHours(20)).toBe("0.33");
     expect(formatHours(0)).toBe("0.00");
     expect(formatClock(135)).toBe("2:15");

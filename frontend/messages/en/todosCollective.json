@@ -10,12 +10,13 @@
   },
   "filter": {
     "overdue": "Overdue",
-    "later": "Opens later"
+    "later": "Opens later",
+    "submitted": "Submitted"
   },
   "col": {
     "person": "Person",
     "occasion": "Occasion",
-    "status": "Task",
+    "status": "Status",
     "due": "Deadline",
     "fine": "Fine",
     "actions": "Actions"
@@ -25,13 +26,16 @@
     "inProgress": "In progress",
     "done": "Done",
     "cancelled": "Cancelled",
-    "later": "Opens later"
+    "later": "Opens later",
+    "submitted": "Submitted",
+    "waived": "Waived",
+    "overdue": "Overdue"
   },
   "due": {
     "doneOn": "done {date}",
     "submittedOn": "submitted {date}",
     "opensOn": "opens {date}",
-    "overdueSince": "overdue for {count, plural, one {# day} other {# days}}",
+    "overdueSince": "due for {count, plural, one {# day} other {# days}}",
     "today": "due today",
     "inDays": "{count, plural, one {in # day} other {in # days}}",
     "own": "own deadline"
@@ -119,5 +123,12 @@
     "todayLine": "Reminded today {time} · {names}",
     "todayLineNoNames": "Reminded today {time}",
     "lastLine": "Last reminded on {date}"
+  },
+  "remindPerson": "Remind {name}",
+  "occasionLine": "{title}, {date}",
+  "empty": {
+    "title": "Nobody assigned yet",
+    "text": "Choose people or a group so hocX can collect the submissions.",
+    "choose": "Choose people"
   }
 }

@@ -37,3 +37,21 @@ export function worstStatus(entries: Pick<TimeEntry, "status">[]): TimeStatus | 
   for (const status of order) if (entries.some((entry) => entry.status === status)) return status;
   return null;
 }
+
+/** Zustand einer Woche bzw. eines Tags: Zurückgewiesenes zuerst, dann «teilweise freigegeben», sonst der strengste. */
+export type PeriodStatus = TimeStatus | "partial";
+export function periodStatus(entries: Pick<TimeEntry, "status">[]): PeriodStatus | null {
+  if (entries.length === 0) return null;
+  if (entries.some((entry) => entry.status === "rejected")) return "rejected";
+  const done = entries.filter((entry) => entry.status === "approved" || entry.status === "billed").length;
+  const partial = done > 0 && done !== entries.length;
+  if (partial) return "partial";
+  return worstStatus(entries);
+}
+
+/** Badge für den Zustand einer Woche (mit «Teilweise freigegeben»). */
+export function PeriodStatusBadge({ status, label }: { status: PeriodStatus; label?: string }) {
+  const t = useTranslations("time");
+  if (status !== "partial" && !label) return <TimeStatusBadge status={status} />;
+  return <Badge variant={status === "partial" ? "warning" : VARIANT[status]}>{label ?? t("status.partial")}</Badge>;
+}

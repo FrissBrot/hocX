@@ -127,6 +127,9 @@ class Overview:
     light: TrafficLight
     # Meilensteine (Pendenzen mit Markierung, 1.19 Migration 2470): nur sichtbare, nach Fälligkeit
     milestones: list[projects.LinkedItem] = field(default_factory=list)
+    # Verrechnet / noch offen (Rappen) nur mit Leserecht der Verrechnung (may_see_billing), sonst None
+    billed_rappen: int | None = None
+    unbilled_rappen: int | None = None
 
 
 def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
@@ -149,10 +152,18 @@ def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
     next_todos = sorted(open_todos, key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:NEXT_TODOS]
     next_events = [item for item in lists.get("event", []) if item.date is not None and item.date >= today][:NEXT_EVENTS]
     minutes = None
-    if may_see_hours(db, user, project):
+    billed = unbilled = None
+    billing = None
+    if may_see_hours(db, user, project) or may_see_billing(user):
         from app.services import project_billing_service
 
-        minutes = project_billing_service.summary(db, project).minutes_recorded
+        billing = project_billing_service.summary(db, project)
+    if billing is not None and may_see_hours(db, user, project):
+        minutes = billing.minutes_recorded
+    if billing is not None and may_see_billing(user):
+        # Gleiche Zahlen wie Prüfliste «Abschliessen» und Nachkalkulation (eine Quelle: summary)
+        billed = billing.billed_rappen
+        unbilled = billing.open_time_rappen + billing.charges_open_rappen
     has_data = bool(todos or lists.get("event") or project.end_date or (minutes and project.budget_minutes))
     light = traffic_light(status=project.status, today=today, end_date=project.end_date, todos_open=len(open_todos),
                           todos_overdue=len(overdue), minutes_recorded=minutes,
@@ -161,7 +172,8 @@ def overview(db: Session, user: CurrentUser, project: Project) -> Overview:
                     next_todos=next_todos, next_events=next_events, minutes_recorded=minutes,
                     budget_minutes=project.budget_minutes if minutes is not None else None, light=light,
                     milestones=sorted((item for item in todos if item.milestone),
-                                      key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:MILESTONES])
+                                      key=lambda item: (item.date is None, item.date or today, item.title.lower()))[:MILESTONES],
+                    billed_rappen=billed, unbilled_rappen=unbilled)
 
 
 @dataclass

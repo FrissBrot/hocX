@@ -31,10 +31,15 @@
   "saved": "Risposta salvata",
   "state": {
     "cancelled": "Questo evento è stato annullato.",
-    "started": "L’evento è già iniziato – non è più possibile rispondere.",
-    "deadline": "Non è più possibile rispondere · il termine d’iscrizione era il {at}. Per domande rivolgiti alla direzione dell’evento.",
-    "closed": "Le presenze di questo evento sono chiuse – non è più possibile rispondere."
+    "started": "L’evento è già iniziato.",
+    "deadline": "Il termine d’iscrizione era il {at}. Per domande rivolgiti alla direzione dell’evento.",
+    "closed": "Le presenze di questo evento sono chiuse.",
+    "closedTitle": "Non è più possibile rispondere",
+    "cancelledHint": "Non devi fare nulla."
   },
   "privacy": "Questo link è solo tuo. Non inoltrare l’e-mail – chi ha il link può rispondere al tuo posto. La tua risposta è visibile alla direzione e a chi registra le presenze.",
-  "poweredBy": "Realizzato con hocX"
+  "poweredBy": "Realizzato con hocX",
+  "rateLimitedTitle": "Troppi tentativi.",
+  "rateLimitedHint": "Attendi qualche minuto.",
+  "reasonShown": "Motivo: {reason}"
 }

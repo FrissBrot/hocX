@@ -452,14 +452,16 @@ Sitzung verschickst du im Termin mit **Einladung senden** (siehe [Termine](termi
   (Lesekreis, Stufe; ein noch nicht abgeschlossenes Protokoll nur an Personen, die Entwürfe lesen
   dürfen, als «Entwurf zur Durchsicht»). Im Reiter **Empfänger** wählst du einzelne ab. Frei
   eingetippte Adressen gibt es nicht. Personen ohne E-Mail-Adresse oder ohne Login sind
-  ausgegraut; wer E-Mails abgestellt hat, erhält es nur in hocX.
+  ausgegraut und als «nicht erreichbar» markiert; wer E-Mails abgestellt hat, erhält es nur in hocX
+  («App»). Mit **Person suchen** findest du jemanden in einer langen Liste.
 - **Betreff** und **Text** (höchstens 4000 Zeichen, ohne Formatierung) gelten für alle; jede Person
   bekommt eine eigene E-Mail.
-- **Protokoll als PDF anhängen** geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und
+- Unter **Protokoll** wählst du **Als PDF anhängen** oder **Nur Link** (Anmeldung nötig). Als PDF geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und
   wenn das PDF klein genug für eine E-Mail ist; sonst enthält die Mail nur den Link (Anmeldung nötig).
   Vertrauliche Protokolle gehen nie als Anhang und ohne Traktandentitel – nur ein Hinweis mit Link.
 - **Test an mich senden** schickt die Nachricht nur an dich (höchstens fünf pro Stunde).
-- Unter **Verlauf** steht jeder Versand: «Gesendet am … an … Personen, … fehlgeschlagen». Mit
+- Unter **Verlauf** steht jeder Versand («Protokoll gesendet» bzw. «Einladung gesendet», an wie viele
+  Personen, wie viele fehlgeschlagen). Wurde schon gesendet, weist ein Hinweis darauf hin. Mit
   **Nochmals senden** geht er nur an die Fehlgeschlagenen erneut.
 - Es gibt keine Lese- oder Öffnungsbestätigung. Jeder Versand mit PDF-Anhang wird ohne Inhalt
   protokolliert.
