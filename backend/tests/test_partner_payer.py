@@ -18,6 +18,7 @@ Mutationstest (gezielte Mutanten, 22.12.2026, je Mutant Lauf dieser Datei): 29 M
 """
 from __future__ import annotations
 
+import uuid
 from contextlib import contextmanager
 from datetime import date, timedelta
 
@@ -904,6 +905,8 @@ def test_member_invoices_lists_what_concerns_the_member_with_payer_name_only_wit
     parent = partners.create(db, tenant_id=tenant.id, kind="person", values={"first_name": "Familie", "last_name": "Beispiel"},
                              roles={"debtor"}, actor=None)
     _assign(db, tenant.id, kid, parent)
+    # Zweites Mitglied derselben Organisation mit eigener Rechnung: erscheint nicht auf Lenas Seite
+    sibling = _member(db, tenant.id, "Mara", email="mara-ps@example.com", role="president")
     dues_type = _make_role_type(db, tenant, book, admin, role="president", amount=8000)
     _issue(db, _run(db, tenant, book, admin, dues_type, title="Mitgliederbeitrag 2027"), admin)
     kid_row = db.get(AppUser, kid.id)
@@ -922,3 +925,11 @@ def test_member_invoices_lists_what_concerns_the_member_with_payer_name_only_wit
     with pytest.raises(HTTPException) as denied:
         invoice_routes.member_invoices(kid_row.public_id, db=db, user=make_current_user(tenant.id, permissions=frozenset(), features=FEATURES))
     assert denied.value.status_code == 403
+    sibling_list = invoice_routes.member_invoices(db.get(AppUser, sibling.id).public_id, db=db, user=reader)
+    assert len(sibling_list.items) == 1 and sibling_list.items[0].id != row.id
+    with pytest.raises(HTTPException) as unknown:
+        invoice_routes.member_invoices(uuid.uuid4(), db=db, user=reader)
+    assert unknown.value.status_code == 404
+    with pytest.raises(HTTPException) as no_feature:
+        invoice_routes.member_invoices(kid_row.public_id, db=db, user=make_current_user(tenant.id, permissions=frozenset({"finances.read"}), features=frozenset()))
+    assert no_feature.value.status_code == 403
