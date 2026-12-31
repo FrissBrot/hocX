@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export type StatusBannerTone = "neutral" | "info" | "success" | "warning" | "error";
 
 /* Icon je Ton (Strich 1.75, runde Enden wie nav-icons.tsx): der Status steht nie nur in der Farbe. */
-export function ToneIcon({ tone }: { tone: StatusBannerTone }) {
+function ToneIcon({ tone }: { tone: StatusBannerTone }) {
   return (
     <svg
       className="status-banner-icon"
