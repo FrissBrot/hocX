@@ -114,7 +114,8 @@
         "security": "Sicherheit",
         "other": "Weitere",
         "connections": "Verbindungen",
-        "org": "Organisation"
+        "org": "Organisation",
+        "events": "Termine"
       },
       "columnNotification": "Benachrichtigung",
       "columnEmail": "E-Mail",

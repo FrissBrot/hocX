@@ -152,6 +152,30 @@ describe("Übersicht", () => {
   });
 });
 
+describe("Übersicht: Verrechnet und Stunden", () => {
+  it("zeigt «Verrechnet» mit offenem Betrag nur mit Zahlen vom Backend und den verbrauchten Anteil", () => {
+    const overview: ProjectOverview = {
+      counts: { todo: 0 }, truncated: false, todos_open: 0, todos_overdue: 0, next_todos: [], next_events: [],
+      minutes_recorded: 4410, budget_minutes: 4800, traffic_light: { level: "green", reasons: [] },
+      billed_rappen: 620000, unbilled_rappen: 264000,
+    };
+    render(<ProjectOverviewTab project={PROJECT} overview={overview} tabs={["overview", "todos"]} onOpenTab={vi.fn()} currency="CHF" />);
+    expect(screen.getByText("Verrechnet")).toBeInTheDocument();
+    expect(screen.getByText(/2.640\.00 offen/)).toBeInTheDocument();
+    // 4410 / 4800 Minuten = 91.875 % → abgerundet 91 %
+    expect(screen.getByRole("img", { name: "91 % verbraucht" })).toBeInTheDocument();
+  });
+
+  it("lässt «Verrechnet» ohne Leserecht weg", () => {
+    const overview: ProjectOverview = {
+      counts: {}, truncated: false, todos_open: 0, todos_overdue: 0, next_todos: [], next_events: [],
+      minutes_recorded: null, budget_minutes: null, traffic_light: { level: "grey", reasons: [] }, billed_rappen: null, unbilled_rappen: null,
+    };
+    render(<ProjectOverviewTab project={PROJECT} overview={overview} tabs={["overview"]} onOpenTab={vi.fn()} />);
+    expect(screen.queryByText("Verrechnet")).not.toBeInTheDocument();
+  });
+});
+
 describe("Abschliessen", () => {
   it("sperrt den Abschluss bei Zeit im Entwurf und nennt den Grund", async () => {
     fetchMock.mockResolvedValue({ todos_open: 2, time_draft: 3, time_submitted: 0, unbilled_minutes: null, unbilled_rappen: null, invoices_open: null, supplier_invoices_open: null, blocked: true });

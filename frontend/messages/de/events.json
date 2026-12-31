@@ -496,10 +496,10 @@
     },
     "reminder": {
       "label": "Erinnerung",
-      "on": "An",
+      "on": "Erinnerung senden",
       "off": "Für diesen Termin keine Erinnerung",
       "orgOff": "Erinnerungen sind für die Organisation ausgeschaltet (Einstellungen › Termine).",
-      "next": "hocX erinnert {days} Tage vorher, die nächste am {date}.",
+      "next": "Nächste Erinnerung am {date} ({days} Tage vorher).",
       "noneLeft": "hocX erinnert {days} Tage vorher; für diesen Termin steht keine Erinnerung mehr an.",
       "eventOff": "Eingeladene erhalten für diesen Termin keine Erinnerung.",
       "none": "Keine Erinnerung (Termin abgesagt oder Anwesenheit abgeschlossen).",
@@ -517,17 +517,19 @@
     "byLink": "per Link",
     "rsvpLink": {
       "label": "An-/Abmelden per Link erlauben",
-      "help": "Eingeladene erhalten in Erinnerung und Einladung einen persönlichen Link – auch ohne Login. Er gilt bis zum Anmeldeschluss bzw. Terminbeginn und läuft 7 Tage nach dem Termin ab.",
-      "confidential": "Vertrauliche Termine lassen sich nie per Link beantworten.",
+      "help": "Eingeladene antworten direkt aus der E-Mail, ohne Login.",
+      "confidential": "Vertraulich: nie per Link.",
       "active": "{count, plural, =0 {Noch keine Links verschickt} one {# aktiver Link} other {# aktive Links}}",
-      "answered": "{count, plural, =0 {noch keine Antwort per Link} one {# Antwort per Link} other {# Antworten per Link}}",
+      "answered": "{count, plural, =0 {noch keine Antwort per Link} other {# per Link beantwortet}}",
       "revoke": "Links zurückziehen",
-      "revokeConfirm": "Alle persönlichen Links dieses Termins zurückziehen? Sie gelten sofort nicht mehr. Neue Links kommen mit der nächsten Erinnerung oder Einladung.",
+      "revokeConfirm": "Niemand kann mehr per Link antworten. {count, plural, =0 {} one {Die bisherige Antwort bleibt.} other {Die # bisherigen Antworten bleiben.}}",
       "revoked": "Links zurückgezogen",
       "summaryLabel": "Per Link",
       "summaryOn": "erlaubt",
       "summaryOff": "aus",
-      "summaryConfidential": "nie (vertraulich)"
+      "summaryConfidential": "nie (vertraulich)",
+      "title": "An-/Abmelden per Link",
+      "revokeTitle": "{count, plural, one {# Link zurückziehen?} other {# Links zurückziehen?}}"
     }
   },
   "classification": {

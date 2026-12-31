@@ -213,7 +213,7 @@
     "lightOk": "Rien à signaler.",
     "lightNoData": "Pas encore de données pour une estimation (rendez-vous, tâches ou date de fin).",
     "tileTodos": "Tâches ouvertes",
-    "tileTodosOverdue": "{count, plural, one {dont # en retard} other {dont # en retard}}",
+    "tileTodosOverdue": "{count} en retard",
     "tileNextEvent": "Prochain rendez-vous",
     "tileHours": "Heures",
     "hours": "{hours} h",
@@ -238,7 +238,13 @@
       "overdue": "En retard",
       "due": "À échéance",
       "open": "Ouvert"
-    }
+    },
+    "tileBilled": "Facturé",
+    "unbilled": "{amount} ouvert",
+    "used": "{percent} % utilisé",
+    "allTodos": "Toutes les tâches",
+    "dueOn": "échéance {date}",
+    "locationLine": "Lieu : {location}"
   },
   "links": {
     "title": {
@@ -321,7 +327,17 @@
     "milestoneCleared": "Jalon retiré",
     "groupMilestones": "Jalons",
     "groupOthers": "Autres",
-    "noOthers": "Aucune autre tâche."
+    "noOthers": "Aucune autre tâche.",
+    "count": {
+      "todo": "{count, plural, one {# tâche} other {# tâches}}",
+      "event": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
+      "protocol": "{count, plural, one {# procès-verbal} other {# procès-verbaux}}",
+      "file": "{count, plural, one {# fichier} other {# fichiers}}",
+      "album": "{count, plural, one {# album} other {# albums}}",
+      "submission": "{count, plural, one {# dépôt} other {# dépôts}}",
+      "template": "{count, plural, one {# modèle} other {# modèles}}"
+    },
+    "assignShort": "Attribuer"
   },
   "history": {
     "title": "Historique",
@@ -490,13 +506,12 @@
     "colName": "Nom",
     "colTerm": "Terme",
     "colTime": "Saisie du temps",
-    "colStatus": "Statut",
     "system": "fourni",
     "timeOn": "activée",
     "timeOff": "désactivée",
     "timeWithApproval": "activée, avec validation",
     "active": "Actif",
-    "inactive": "Désactivé",
+    "inactive": "Inactif",
     "activate": "Activer",
     "deactivate": "Désactiver",
     "activated": "Type de projet activé",
@@ -517,7 +532,15 @@
     "approvalRequired": "Validation par le responsable nécessaire",
     "approvalHelp": "Sans validation, le temps soumis est considéré comme validé.",
     "projectRequired": "Projet obligatoire pour le temps",
-    "notBooked": "La saisie du temps n’est pas incluse dans l’abonnement."
+    "notBooked": "La saisie du temps n’est pas incluse dans l’abonnement.",
+    "colProjects": "Projets",
+    "colActive": "Actif",
+    "activeFor": "« {name} » actif",
+    "usedBanner": "Utilisé par {count, plural, one {# projet} other {# projets}}. Impossible de le supprimer ; tu peux désactiver le type.",
+    "systemBanner": "Type fourni : on peut le renommer et le désactiver, pas le supprimer.",
+    "behaviour": "Comportement",
+    "defaults": "Valeurs par défaut",
+    "defaultCircle": "Cercle par défaut"
   },
   "adopt": {
     "title": "Créer des manifestations à partir de rendez-vous",
