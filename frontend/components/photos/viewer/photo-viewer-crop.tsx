@@ -1,13 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { CropReviewModal } from "./crop-review-modal";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import type { DocumentCrop } from "@/types/api";
+
+// Dialog samt CSS (styles/crop-review.css) erst beim Öffnen laden: hält das CSS-Budget der Routen
+const CropReviewModal = dynamic(() => import("./crop-review-modal").then((m) => m.CropReviewModal), { ssr: false });
 
 const STATUS_VARIANT: Record<DocumentCrop["status"], BadgeVariant> = {
   proposed: "info",

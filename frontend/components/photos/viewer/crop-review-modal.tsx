@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/crop-review.css";
+
 // «Zuschnitt prüfen» (1.19, Design Nr. 86): Original und zugeschnittene Fassung nebeneinander,
 // «Verwerfen», «Nachjustieren» und «Annehmen». Beim Nachjustieren liegen vier Griffe auf den Ecken
 // (ziehen oder per Pfeiltasten schieben, Umschalt = grosse Schritte). Nicht-destruktiv: das Original
