@@ -86,7 +86,9 @@ test.describe("Geschäftspartner", () => {
     await again.getByRole("textbox", { name: "Name" }).fill(firm.replace(" AG", ""));
     await again.getByRole("textbox", { name: "PLZ" }).fill("8000");
     await expect(again.getByTestId("partner-similar")).toContainText(`${firm}, Zürich`);
-    await expect(again.getByTestId("partner-form-submit")).toBeDisabled();
+    // Der Hinweis sperrt nicht (Mockup 53): Speichern bleibt möglich, «Trotzdem anlegen» steht im Hinweis
+    await expect(again.getByTestId("partner-similar").getByRole("button", { name: "Trotzdem anlegen" })).toBeVisible();
+    await expect(again.getByTestId("partner-form-submit")).toBeEnabled();
     await again.getByRole("button", { name: "Abbrechen" }).click();
 
     // Mobile Kartenliste
@@ -123,9 +125,13 @@ test.describe("Geschäftspartner", () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     const created = await json(api, "post", "/api/partners", { kind: "organization", name: `E2E Kundenakte ${suffix} AG`, roles: ["customer"] });
     await page.goto(`/partners/${created.id}`, { timeout: 30_000 });
+    // Kundenakte in Reitern (Mockup 71): Ansprechpersonen per Tastatur öffnen
+    await page.getByRole("tab", { name: "Übersicht" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: /Ansprechpersonen/ })).toHaveAttribute("aria-selected", "true");
     const contacts = page.getByTestId("partner-contacts");
-    await contacts.getByRole("button", { name: "Ansprechperson hinzufügen" }).click();
-    const dialog = page.getByRole("dialog", { name: "Neue Ansprechperson" });
+    await contacts.getByRole("button", { name: "Ansprechperson hinzufügen" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Ansprechperson" });
     await dialog.getByRole("textbox", { name: "Vorname" }).fill("Lea");
     await dialog.getByRole("textbox", { name: "Nachname" }).fill(`Muster ${suffix}`);
     await dialog.getByRole("textbox", { name: "Funktion" }).fill("Bauleitung");
@@ -148,14 +154,17 @@ test.describe("Geschäftspartner", () => {
     await expect(exportDialog).toBeHidden();
 
     // Notiz im Verlauf
+    await page.getByRole("tab", { name: "Verlauf" }).click();
     const history = page.getByTestId("partner-history");
-    await history.getByRole("textbox", { name: "Notiz hinzufügen" }).fill("Offerte besprochen");
+    await history.getByRole("textbox", { name: "Notiz", exact: true }).fill("Offerte besprochen");
     await history.getByTestId("partner-note-add").click();
     await expect(history.getByTestId("partner-history-entry").filter({ hasText: "Offerte besprochen" })).toBeVisible();
     await screenshots(page, testInfo, "kundenakte");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(row).toBeVisible();
     await expect(history.getByTestId("partner-history-entry").first()).toBeVisible();
+    // Ansprechpersonen am Smartphone als Karten mit Anrufen/E-Mail
+    await page.getByRole("tab", { name: /Ansprechpersonen/ }).click();
+    await expect(page.getByTestId("partner-contact-card").filter({ hasText: `Lea Muster ${suffix}` })).toBeVisible();
   });
 });

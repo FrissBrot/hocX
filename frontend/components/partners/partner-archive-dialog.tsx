@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -34,7 +35,7 @@ export function PartnerArchiveDialog({ partnerId, name, blockedReason, onClose, 
       showToast(t("archive.done"), "success");
       onArchived(saved);
     } catch (err) {
-      if (partnerErrorCode(err) === "partner_payer_links_active") setBlocked(t("archive.blockedPayer"));
+      if (partnerErrorCode(err) === "partner_payer_links_active") setBlocked(t("archive.blockedPayer", { name }));
       else showToast(errorText(err), "error");
     } finally {
       setBusy(false);
@@ -58,8 +59,16 @@ export function PartnerArchiveDialog({ partnerId, name, blockedReason, onClose, 
         </div>
       }
     >
-      {blocked ? <StatusBanner tone="warning" message={blocked} /> : null}
-      <p>{t("archive.keeps")}</p>
+      {blocked ? (
+        <StatusBanner
+          tone="warning"
+          title={t("archive.blockedTitle")}
+          message={blocked}
+          actions={<Link href={`/partners/${partnerId}#partner-pays-for`} className="button-secondary" onClick={onClose}>{t("archive.openPayer")}</Link>}
+          testId="partner-archive-blocked"
+        />
+      ) : null}
+      <p>{t("archive.keeps", { name })}</p>
       <p className="muted">{t("archive.ends")}</p>
     </Modal>
   );

@@ -80,6 +80,8 @@ class PartnerListItem(BaseModel):
 class PartnerListResponse(BaseModel):
     items: list[PartnerListItem]
     total: int
+    # Anzahl je Rolle und «all» für die Rollen-Reiter (gleiche Filter ausser der Rolle)
+    role_counts: dict[str, int] = {}
 
 
 class PartnerRead(BaseModel):

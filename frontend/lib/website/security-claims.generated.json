@@ -6148,6 +6148,40 @@
       ]
     },
     {
+      "id": "DAT-PARTNER-CONTACT-RETENTION",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Archivierte Ansprechpersonen von Geschäftspartnern anonymisiert hocX zwei Jahre nach der Archivierung automatisch; die Firma bleibt bestehen. Die Auskunft über eine Firma nennt ihre Ansprechpersonen ohne deren persönliche Notiz, die nur in der Auskunft der Ansprechperson selbst steht.",
+        "en": "hocX automatically anonymises archived contact persons of business partners two years after they were archived; the company itself remains. The data disclosure for a company lists its contact persons without their personal note, which only appears in the contact person's own disclosure.",
+        "fr": "hocX anonymise automatiquement les personnes de contact archivées des partenaires commerciaux deux ans après leur archivage ; l'entreprise elle-même est conservée. Le renseignement sur une entreprise mentionne ses personnes de contact sans leur note personnelle, qui ne figure que dans le renseignement de la personne de contact elle-même.",
+        "it": "hocX anonimizza automaticamente le persone di contatto archiviate dei partner commerciali due anni dopo l'archiviazione; l'azienda resta. L'informativa su un'azienda elenca le sue persone di contatto senza la loro nota personale, che figura solo nell'informativa della persona di contatto stessa."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/partner_crm_service.py",
+          "label": "def apply_contact_retention"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/data_export/partner.py",
+          "label": "FIRM_CONTACT_COLUMNS"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_partner_crm.py",
+          "label": "test_retention_anonymizes_archived_contacts_after_two_years"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_partner_crm.py",
+          "label": "test_firm_disclosure_lists_contacts_without_their_personal_note"
+        }
+      ]
+    },
+    {
       "id": "DAT-FINANCE-ARCHIVE",
       "section": "daten",
       "slot": "detail",

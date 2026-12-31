@@ -47,22 +47,32 @@ export function useMoney() {
     rappen == null ? "–" : formatMoney(rappen / 100, currency, locale, { currencyFirst: true });
 }
 
+/** Rollen als Badges: Debitor und Kunde blau (in Rechnungen bzw. am Projekt wählbar), Kreditor und
+ * Lieferant neutral (Mockup Nr. 51). */
 export function RoleBadges({ roles }: { roles: PartnerRole[] }) {
   const t = useTranslations("partners");
   if (!roles.length) return <span className="muted">{t("roles.none")}</span>;
   return (
     <span className="partner-badges">
       {roles.map((role) => (
-        <Badge key={role} variant={role === "customer" ? "info" : role === "debtor" ? "success" : "neutral"}>{t(`roles.${role}`)}</Badge>
+        <Badge key={role} variant={role === "customer" || role === "debtor" ? "info" : "neutral"}>{t(`roles.${role}`)}</Badge>
       ))}
     </span>
   );
 }
 
+/** Herkunft als neutrales Badge; von Hand Gepflegtes ohne Badge, nur als Text (Mockups Nr. 51 und 95). */
 export function SourceBadge({ source }: { source: PartnerSource }) {
   const t = useTranslations("partners");
   if (source === "manual") return null;
-  return <Badge variant="info">{t(`source.${source}`)}</Badge>;
+  return <Badge variant="neutral">{t(`source.${source}`)}</Badge>;
+}
+
+/** Zelle «Herkunft» der Liste: «von Hand» als Text, sonst das Badge. */
+export function SourceCell({ source }: { source: PartnerSource }) {
+  const t = useTranslations("partners");
+  if (source === "manual") return <span className="muted">{t("sourceCell.manual")}</span>;
+  return <SourceBadge source={source} />;
 }
 
 /** Symbol Person / Firma mit Textalternative. */
@@ -92,6 +102,25 @@ export function ProtectedAddress() {
       </svg>
       {t("protected.present")}
     </span>
+  );
+}
+
+/** Ort einer Privatperson in der Liste: «geschützt» mit Schloss (Mockup Nr. 51). */
+export function ListProtectedPlace() {
+  const t = useTranslations("partners");
+  return (
+    <span className="partner-protected" title={t("protected.hint")}>
+      <LockIcon />
+      {t("protected.listShort")}
+    </span>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" />
+    </svg>
   );
 }
 

@@ -36,16 +36,35 @@ function invoiceHref(row: Finance["invoices"][number]): string {
   return `/finances/invoices?${params.toString()}`;
 }
 
-/** Karte «Rechnungen» (Brief Nr. 52, nur mit Finanzrecht): offene und bezahlte Rechnungen an den Partner
- * über alle Bücher; Klick öffnet die Rechnung in der Kasse. */
-export function PartnerInvoicesCard({ finance }: { finance: Finance }) {
+function isOverdue(row: Finance["invoices"][number], today: string): boolean {
+  const due = row.due_date ?? "";
+  const pastDue = due !== "" && Math.sign(due.localeCompare(today)) === -1;
+  return Boolean(row.open_rappen) && row.status !== "draft" && pastDue;
+}
+
+/** Karte bzw. Reiter «Rechnungen» (Mockup Nr. 52, nur mit Finanzrecht): Nummer, Datum und Fälligkeit, Betrag,
+ * Status (überfällig hervorgehoben) über alle Bücher; Klick öffnet die Rechnung in der Kasse. In der Übersicht
+ * die ersten drei mit «Alle n anzeigen» (wechselt in den Reiter), im Reiter alle. */
+export function PartnerInvoicesCard({ finance, full = false, onShowAll }: { finance: Finance; full?: boolean; onShowAll?: () => void }) {
   const t = useTranslations("partners");
   const tStatus = useTranslations("finances.invoices.status");
   const money = useMoney();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(full);
+  const today = new Date().toISOString().slice(0, 10);
   const rows = all ? finance.invoices : finance.invoices.slice(0, SHOWN);
+  const more = finance.invoice_total > rows.length;
   return (
-    <PartnerCard id="partner-invoices" icon={<CardIcon path={INVOICE_ICON} />} title={t("invoices.title")} testId="partner-invoices">
+    <PartnerCard
+      id={full ? "partner-invoices-all" : "partner-invoices"}
+      icon={<CardIcon path={INVOICE_ICON} />}
+      title={t("invoices.title")}
+      testId="partner-invoices"
+      actions={!full && more ? (
+        <button type="button" className="button-ghost" onClick={() => (onShowAll ? onShowAll() : setAll(true))}>
+          {t("invoices.showAll", { count: finance.invoice_total })}
+        </button>
+      ) : null}
+    >
       {finance.invoice_total === 0 ? (
         <p className="muted">{t("invoices.empty")}</p>
       ) : (
@@ -55,22 +74,31 @@ export function PartnerInvoicesCard({ finance }: { finance: Finance }) {
             <span className="muted">{t("invoices.openSummary", { count: finance.open_count })}</span>
           </p>
           <ul className="partner-rows">
-            {rows.map((row) => (
-              <li key={row.id} className="partner-row">
-                <span className="partner-row-main">
-                  <Link href={invoiceHref(row) as Route} className="partner-link num">{row.number ?? t("invoices.draft")}</Link>
-                  <Badge variant={row.status === "paid" ? "success" : row.status === "draft" ? "neutral" : row.open_rappen > 0 ? "warning" : "neutral"}>
-                    {tStatus(row.status)}
-                  </Badge>
-                  {row.issue_date ? <span className="muted num">{formatDate(row.issue_date)}</span> : null}
-                  {row.book_name ? <span className="muted">{row.book_name}</span> : null}
-                </span>
-                <span className="num">{money(row.total_rappen, row.currency)}</span>
-              </li>
-            ))}
+            {rows.map((row) => {
+              const overdue = isOverdue(row, today);
+              return (
+                <li key={row.id} className="partner-row">
+                  <span className="partner-contact-main">
+                    <Link href={invoiceHref(row) as Route} className="partner-link num">{row.number ?? t("invoices.draft")}</Link>
+                    <span className="partner-name-sub num">
+                      {row.issue_date ? formatDate(row.issue_date) : null}
+                      {row.issue_date && row.due_date && row.open_rappen > 0 ? " · " : null}
+                      {row.due_date && row.open_rappen > 0 ? t("invoices.due", { date: formatDate(row.due_date) }) : null}
+                      {row.book_name ? ` · ${row.book_name}` : null}
+                    </span>
+                  </span>
+                  <span className="partner-row-main">
+                    <span className="num">{money(row.total_rappen, row.currency)}</span>
+                    <Badge variant={overdue ? "danger" : row.status === "paid" ? "success" : row.status === "draft" ? "neutral" : row.open_rappen > 0 ? "info" : "neutral"}>
+                      {overdue ? t("invoices.overdue") : tStatus(row.status)}
+                    </Badge>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-          {!all && finance.invoices.length > SHOWN ? (
-            <button type="button" className="button-ghost" onClick={() => setAll(true)}>{t("invoices.showAll", { count: finance.invoice_total })}</button>
+          {full && finance.invoice_total > finance.invoices.length ? (
+            <p className="field-help">{t("invoices.moreInFinance", { shown: finance.invoices.length, total: finance.invoice_total })}</p>
           ) : null}
         </>
       )}

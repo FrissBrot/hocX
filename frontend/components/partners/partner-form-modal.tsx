@@ -71,6 +71,8 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  const [ibanError, setIbanError] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -82,6 +84,8 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
     setAcknowledged(false);
     setError(null);
     setConflict(false);
+    setNameTouched(false);
+    setIbanError(false);
   }, [open, partner, presetRole]);
 
   useEffect(() => {
@@ -126,8 +130,8 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
 
   const nameMissing = !isMemberPartner && (kind === "organization" ? !draft.name.trim() : !draft.first_name.trim() && !draft.last_name.trim());
   const memberMissing = mode === "member" && !editing && !memberId;
-  const blockedBySimilar = similar.length > 0 && !acknowledged;
-  const canSubmit = !busy && !nameMissing && !memberMissing && !blockedBySimilar;
+  // Der Dubletten-Hinweis sperrt nicht (Mockup Nr. 53): «Trotzdem anlegen» speichert direkt
+  const canSubmit = !busy && !nameMissing && !memberMissing;
 
   function payloadFields(): Record<string, string | null> {
     const out: Record<string, string | null> = {};
@@ -194,28 +198,33 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
     if (!canSubmit) return;
     setBusy(true);
     setError(null);
+    setIbanError(false);
     try {
       const saved = partner ? await update(partner) : await create();
-      showToast(t(partner ? "form.saved" : "form.created"), "success");
+      showToast(t("form.savedName", { name: saved.display_name }), "success");
       onSaved(saved);
     } catch (err) {
-      if (partnerErrorCode(err) === "partner_conflict") setConflict(true);
-      setError(errorText(err));
+      const code = partnerErrorCode(err);
+      if (code === "partner_conflict") setConflict(true);
+      else if (code === "partner_iban_invalid") setIbanError(true);
+      else setError(errorText(err));
     } finally {
       setBusy(false);
     }
   }
 
   const managed = partner?.source === "hitobito";
-  const field = (key: TextField, label: string, opts: { type?: string; autoComplete?: string; locked?: boolean } = {}) => {
-    if (opts.locked) {
-      return <LockedField label={label} value={draft[key] || t("protected.present")} reasonId="partner-form-private-reason" />;
-    }
+  const nameInvalid = nameMissing && nameTouched;
+  const field = (key: TextField, label: string, opts: { type?: string; autoComplete?: string; required?: boolean; placeholder?: string } = {}) => {
+    const nameField = key === "name" || key === "first_name" || key === "last_name";
     return (
       <label className="field-stack">
-        <span className="field-label">{label}</span>
-        <input type={opts.type ?? "text"} value={draft[key]} autoComplete={opts.autoComplete ?? "off"}
-          aria-invalid={key === "name" && nameMissing && Boolean(error) ? "true" : undefined}
+        <span className="field-label">{label}{opts.required ? <span aria-hidden="true"> *</span> : null}</span>
+        <input type={opts.type ?? "text"} value={draft[key]} autoComplete={opts.autoComplete ?? "off"} placeholder={opts.placeholder}
+          required={opts.required || undefined}
+          aria-invalid={nameField && nameInvalid ? "true" : undefined}
+          aria-describedby={nameField && nameInvalid ? "partner-form-name-error" : undefined}
+          onBlur={nameField ? () => setNameTouched(true) : undefined}
           onChange={(event) => set(key, event.target.value)} />
       </label>
     );
@@ -232,22 +241,29 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
     <Modal
       open={open}
       size="m"
-      title={partner ? t("form.editTitle", { name: partner.display_name }) : t("form.newTitle")}
-      description={t("form.lead")}
+      title={partner ? t("form.editTitle") : t("form.newTitle")}
+      description={partner
+        ? `${t("numberLabel", { number: String(partner.number).padStart(4, "0") })} · ${partner.display_name}`
+        : t("form.lead")}
       onClose={onClose}
-      footerStart={conflict ? (
-        <button type="button" className="button-ghost" onClick={() => window.location.reload()}>{t("form.reload")}</button>
-      ) : undefined}
       footer={
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{t("form.cancel")}</button>
           <button type="submit" form="partner-form" className="button-primary" disabled={!canSubmit} data-testid="partner-form-submit">
-            {busy ? t("form.saving") : partner ? t("form.save") : t("form.create")}
+            {busy ? t("form.saving") : t("form.save")}
           </button>
         </div>
       }
     >
       <form id="partner-form" className="partner-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+        {conflict ? (
+          <StatusBanner
+            tone="warning"
+            title={t("form.conflictTitle")}
+            message={t("form.conflictBody")}
+            actions={<button type="button" className="button-secondary" onClick={() => window.location.reload()}>{t("form.reload")}</button>}
+          />
+        ) : null}
         {error ? <StatusBanner tone="error" message={error} /> : null}
         {!partner?.member_id ? (
           <SegmentedControl<Mode> options={modeOptions} value={mode} onChange={setMode} aria-label={t("form.kindLabel")} />
@@ -257,7 +273,7 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
           <section className="partner-form-section">
             {mode === "member" && !editing ? (
               <div className="field-stack">
-                <span className="field-label" id={memberLabelId}>{t("form.member")}</span>
+                <span className="field-label" id={memberLabelId}>{t("form.member")} <span aria-hidden="true">*</span></span>
                 <SearchableSelect<Member, string>
                   options={members ?? []}
                   getId={(m) => m.id}
@@ -267,41 +283,57 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
                   placeholder={members === null ? t("form.loading") : t("form.memberPlaceholder")}
                   triggerProps={{ "aria-labelledby": memberLabelId }}
                 />
+                <span className="field-help">{t("form.memberSearchHelp")}</span>
               </div>
             ) : null}
-            <p className="field-help">{t("form.memberHint")}</p>
+            <StatusBanner tone="info" title={t("form.memberHint")} message={t("form.memberHintBody")} />
           </section>
         ) : (
           <>
             <section className="partner-form-section" aria-labelledby="partner-form-name">
               <h3 id="partner-form-name" className="partner-form-heading">{t("form.sectionName")}</h3>
               {managed ? <p className="field-help">{t("form.managedHint")}</p> : null}
-              {kind === "organization" ? field("name", t("fields.name"), { autoComplete: "organization" }) : (
+              {kind === "organization" ? field("name", t("fields.name"), { autoComplete: "organization", required: true }) : (
                 <div className="two-col">
                   {field("first_name", t("fields.firstName"), { autoComplete: "given-name" })}
                   {field("last_name", t("fields.lastName"), { autoComplete: "family-name" })}
                 </div>
               )}
-              {nameMissing ? <span className="field-help">{t("form.nameRequired")}</span> : null}
+              {nameInvalid ? (
+                <span className="field-error" id="partner-form-name-error">{t(kind === "organization" ? "form.nameRequiredOrg" : "form.nameRequiredPerson")}</span>
+              ) : null}
             </section>
 
             <section className="partner-form-section" aria-labelledby="partner-form-address">
               <h3 id="partner-form-address" className="partner-form-heading">{t("form.sectionAddress")}</h3>
               {privateLocked ? (
-                <p className="field-help" id="partner-form-private-reason">{t(contactDetails ? "protected.mfaHint" : "protected.noRight")}</p>
-              ) : null}
-              {field("address_extra", t("fields.addressExtra"), { locked: privateLocked })}
-              <div className="partner-form-street">
-                {field("street", t("fields.street"), { autoComplete: "address-line1", locked: privateLocked })}
-                {field("building_number", t("fields.buildingNumber"), { locked: privateLocked })}
-              </div>
-              <div className="partner-form-town">
-                {field("postal_code", t("fields.postalCode"), { autoComplete: "postal-code", locked: privateLocked })}
-                {field("town", t("fields.town"), { autoComplete: "address-level2", locked: privateLocked })}
-                {field("country", t("fields.country"), { autoComplete: "country", locked: privateLocked })}
-              </div>
+                <>
+                  <StatusBanner tone="info" title={t("form.lockedTitle")} message={t(contactDetails ? "protected.mfaHint" : "form.lockedBody")} />
+                  <LockedField label={t("fields.address")} value={partner?.has_address ? t("protected.present") : t("protected.absent")} reasonId="partner-form-private-reason" />
+                  <span className="visually-hidden" id="partner-form-private-reason">{t(contactDetails ? "protected.mfaHint" : "form.lockedBody")}</span>
+                </>
+              ) : (
+                <>
+                  {field("address_extra", t("fields.addressExtra"), { placeholder: t("fields.addressExtraPlaceholder") })}
+                  <div className="partner-form-street">
+                    {field("street", t("fields.street"), { autoComplete: "address-line1" })}
+                    {field("building_number", t("fields.buildingNumber"))}
+                  </div>
+                  <div className="partner-form-town">
+                    {field("postal_code", t("fields.postalCode"), { autoComplete: "postal-code" })}
+                    {field("town", t("fields.town"), { autoComplete: "address-level2" })}
+                    {field("country", t("fields.country"), { autoComplete: "country" })}
+                  </div>
+                </>
+              )}
+            </section>
+
+            <section className="partner-form-section" aria-labelledby="partner-form-contact">
+              <h3 id="partner-form-contact" className="partner-form-heading">{t("form.sectionContact")}</h3>
               <div className="two-col">
-                {field("email", t("fields.email"), { type: "email", autoComplete: "email", locked: privateLocked })}
+                {privateLocked ? (
+                  <LockedField label={t("fields.email")} value={t("protected.listShort")} reasonId="partner-form-private-reason" />
+                ) : field("email", t("fields.email"), { type: "email", autoComplete: "email" })}
                 <label className="field-stack">
                   <span className="field-label">{t("fields.language")}</span>
                   <Select value={draft.language} onChange={(event) => set("language", event.target.value)}>
@@ -321,7 +353,7 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
               <input type="checkbox" checked={roles.includes(role)} onChange={(event) => toggleRole(role, event.target.checked)} />
               <span>
                 <strong>{t(`roles.${role}`)}</strong>
-                <span className="field-help">{t(`roles.${role}Help`)}</span>
+                <span className="field-help">{t(`roles.${role}Short`)}</span>
               </span>
             </label>
           ))}
@@ -331,31 +363,45 @@ export function PartnerFormModal({ open, partner, contactDetails, allowMember, p
             ) : (
               <label className="field-stack">
                 <span className="field-label">{t("fields.iban")}</span>
-                <input value={draft.iban} autoComplete="off" spellCheck={false} onChange={(event) => set("iban", event.target.value)} />
-                <span className="field-help">{t("fields.ibanHelp")}</span>
+                <input value={draft.iban} autoComplete="off" spellCheck={false}
+                  aria-invalid={ibanError ? "true" : undefined} aria-describedby={ibanError ? "partner-form-iban-error" : undefined}
+                  onChange={(event) => { set("iban", event.target.value); setIbanError(false); }} />
+                {ibanError ? <span className="field-error" id="partner-form-iban-error">{t("errors.partner_iban_invalid_field")}</span>
+                  : <span className="field-help">{t("fields.ibanHelp")}</span>}
               </label>
             )
           ) : null}
         </fieldset>
 
-        <label className="field-stack">
-          <span className="field-label">{t("fields.note")}</span>
-          <textarea value={draft.note} maxLength={2000} onChange={(event) => set("note", event.target.value)} />
-          <span className="field-help">{t("fields.noteHelp")}</span>
-        </label>
+        <section className="partner-form-section" aria-labelledby="partner-form-note">
+          <h3 id="partner-form-note" className="partner-form-heading">{t("fields.note")}</h3>
+          <label className="field-stack">
+            <span className="field-label">{t("fields.note")}</span>
+            <textarea value={draft.note} maxLength={2000} onChange={(event) => set("note", event.target.value)} />
+            <span className="field-help">{t("fields.noteHelp")}</span>
+          </label>
+        </section>
 
         {similar.length > 0 && !acknowledged ? (
-          <div className="partner-similar" role="alert" data-testid="partner-similar">
-            <strong>{t("form.similarTitle")}</strong>
-            <ul>
-              {similar.map((item) => (
-                <li key={item.id}>
-                  <span>{item.town ? t("form.similarItemTown", { name: item.display_name, town: item.town }) : item.display_name}</span>
-                  <Link href={`/partners/${item.id}`} className="partner-link">{t("form.similarOpen")}</Link>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="button-secondary" onClick={() => setAcknowledged(true)}>{t("form.similarCreateAnyway")}</button>
+          <div data-testid="partner-similar">
+            {similar.map((item) => (
+              <StatusBanner
+                key={item.id}
+                tone="warning"
+                title={t("form.similarTitle")}
+                message={item.town
+                  ? t("form.similarItemTown", { name: item.display_name, town: item.town, number: t("numberLabel", { number: String(item.number).padStart(4, "0") }) })
+                  : t("form.similarItem", { name: item.display_name, number: t("numberLabel", { number: String(item.number).padStart(4, "0") }) })}
+                actions={(
+                  <>
+                    <Link href={`/partners/${item.id}`} className="button-ghost">{t("form.similarOpen")}</Link>
+                    <button type="button" className="button-secondary" disabled={!canSubmit} onClick={() => { setAcknowledged(true); void submit(); }}>
+                      {t("form.similarCreateAnyway")}
+                    </button>
+                  </>
+                )}
+              />
+            ))}
           </div>
         ) : null}
       </form>

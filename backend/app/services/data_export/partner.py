@@ -2,7 +2,8 @@
 
 Enthält seit 1.19 GP3 auch die an den Partner ausgestellten Rechnungen und ihre Zahlungen, seit GP4 die
 Zahler-Zuordnungen (für welche Mitglieder er zahlt), seit P5 die Kundenakte (Ansprechpersonen, Notizen).
-Eine Ansprechperson erhält ihre eigene Auskunft (``build_contact_archive``), ohne die übrigen Kontakte.
+Eine Ansprechperson erhält ihre eigene Auskunft (``build_contact_archive``, mit ihrer Kontakt-Notiz), ohne die
+übrigen Kontakte; die Auskunft der Firma nennt die Ansprechpersonen ohne diese Notiz.
 Eltern und andere Dritte haben kein Konto in hocX: ihre Auskunft löst die Organisation aus
 (``participants.export``, Zwei-Faktor). Gleiches Format wie die Auskunft je Person
 (``personal.py``): ZIP mit Arbeitsmappe, ``daten.json`` und LIESMICH, immer passwortgeschützt
@@ -28,6 +29,9 @@ from app.services.data_export.personal import _cell, _json_default, _t
 from app.services.todo_fine_service import today
 
 CONTACT_COLUMNS = ["first_name", "last_name", "function", "email", "phone", "is_primary", "note", "created_at", "archived_at", "anonymized_at"]
+# In der Auskunft der Firma ohne die persönliche Notiz der Ansprechperson (Entscheid Nutzer 30.12.2026):
+# sie steht nur in der Auskunft je Ansprechperson. Die Verlauf-Notizen der Firma bleiben.
+FIRM_CONTACT_COLUMNS = [column for column in CONTACT_COLUMNS if column != "note"]
 
 SECTIONS: dict[str, list[str]] = {
     "business_partner": [
@@ -43,7 +47,7 @@ SECTIONS: dict[str, list[str]] = {
     # Lieferantenrechnungen des Partners (1.19 GP6)
     "supplier_invoices": ["number", "supplier_reference", "invoice_date", "due_date", "total", "paid", "currency", "status", "iban"],
     # Kundenakte (1.19 P5)
-    "partner_contacts": CONTACT_COLUMNS,
+    "partner_contacts": FIRM_CONTACT_COLUMNS,
     "partner_notes": ["text", "created_at"],
 }
 

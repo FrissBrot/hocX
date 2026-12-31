@@ -173,7 +173,8 @@ def test_disclosure_contains_crm_and_contact_archive_only_own_data(db):
     tenant, _bank, _book, _admin = _org(db, "CRM Auskunft")
     firm = _org_partner(db, tenant.id)
     kasse = _kasse(db, tenant.id)
-    lea = routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Lea", last_name="Muster", email="lea@holzbau.example"),
+    lea = routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Lea", last_name="Muster", email="lea@holzbau.example",
+                                                                   note="Bevorzugt Anrufe am Morgen"),
                                 db=db, user=kasse)
     routes.create_contact(firm.public_id, sch.ContactWrite(last_name="Andere"), db=db, user=kasse)
     routes.add_note(firm.public_id, sch.NoteWrite(body="Offerte besprochen"), db=db, user=kasse)
@@ -188,12 +189,106 @@ def test_disclosure_contains_crm_and_contact_archive_only_own_data(db):
     try:
         assert filename.endswith(".zip") and archive.path.stat().st_size > 0
         assert [c["last_name"] for c in contact_data["partner_contacts"]] == ["Muster"]
+        assert contact_data["partner_contacts"][0]["note"] == "Bevorzugt Anrufe am Morgen"
         assert "partner_notes" not in contact_data
     finally:
         archive.path.unlink(missing_ok=True)
     for lang in ("de", "en", "fr", "it"):
         archive, _name, _data = partner_export.build_archive(db, db.get(BusinessPartner, firm.id), password="ein-langes-testpasswort", language=lang)
         archive.path.unlink(missing_ok=True)
+
+
+def test_firm_disclosure_lists_contacts_without_their_personal_note(db):
+    """Entscheid Nutzer 30.12.2026: Die Auskunft über eine Firma nennt die Ansprechpersonen mit Name, Funktion
+    und Kontaktdaten, aber ohne ihre persönliche Kontakt-Notiz; Verlauf-Notizen der Firma bleiben darin."""
+    import json
+    import zipfile
+
+    import pyzipper
+
+    tenant, _bank, _book, _admin = _org(db, "CRM Auskunft ohne Kontaktnotiz")
+    firm = _org_partner(db, tenant.id)
+    kasse = _kasse(db, tenant.id)
+    routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Lea", last_name="Muster", function="Bauleitung",
+                                                           email="lea@holzbau.example", phone="+41 44 000 00 00",
+                                                           note="Privat: Kinder holen am Mittwoch"), db=db, user=kasse)
+    routes.add_note(firm.public_id, sch.NoteWrite(body="Offerte besprochen"), db=db, user=kasse)
+    data = partners.disclosure(db, db.get(BusinessPartner, firm.id))
+    [row] = data["partner_contacts"]
+    assert (row["first_name"], row["last_name"], row["function"], row["email"], row["phone"]) == (
+        "Lea", "Muster", "Bauleitung", "lea@holzbau.example", "+41 44 000 00 00")
+    assert "note" not in row
+    assert [n["text"] for n in data["partner_notes"]] == ["Offerte besprochen"]
+    from app.services.data_export import partner as partner_export
+
+    assert "note" not in partner_export.SECTIONS["partner_contacts"]
+    archive, _name, _data = partner_export.build_archive(db, db.get(BusinessPartner, firm.id), password="ein-langes-testpasswort", language="de")
+    try:
+        with pyzipper.AESZipFile(archive.path) as bundle:
+            bundle.setpassword(b"ein-langes-testpasswort")
+            payload = {name: bundle.read(name) for name in bundle.namelist()}
+        dumped = json.loads(payload["daten.json"])
+        assert "note" not in dumped["partner_contacts"][0]
+        # Weder in daten.json noch in der Arbeitsmappe steht die Kontakt-Notiz
+        assert all(b"Kinder holen" not in content for content in payload.values())
+        workbook_name = next(name for name in payload if name.endswith(".xlsx"))
+        import io
+
+        with zipfile.ZipFile(io.BytesIO(payload[workbook_name])) as xlsx:
+            assert all(b"Kinder holen" not in xlsx.read(part) for part in xlsx.namelist())
+        assert b"Offerte besprochen" in payload["daten.json"]
+    finally:
+        archive.path.unlink(missing_ok=True)
+
+
+def test_retention_anonymizes_archived_contacts_after_two_years(db):
+    """Entscheid Nutzer 30.12.2026: archivierte Ansprechpersonen werden zwei Jahre nach der Archivierung im
+    Aufbewahrungslauf anonymisiert; die Firma, aktive Kontakte und jüngere Archivierungen bleiben."""
+    from datetime import UTC, date, datetime, timedelta
+
+    from app.services import partner_crm_service, tenant_retention_service
+
+    tenant, _bank, _book, _admin = _org(db, "CRM Frist Kontakte")
+    firm = _org_partner(db, tenant.id)
+    kasse = _kasse(db, tenant.id)
+    old = routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Alt", last_name="Muster", email="alt@holzbau.example",
+                                                                 note="Notiz"), db=db, user=kasse)
+    young = routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Jung", last_name="Muster"), db=db, user=kasse)
+    active = routes.create_contact(firm.public_id, sch.ContactWrite(first_name="Aktiv", last_name="Muster", is_primary=True), db=db, user=kasse)
+    for contact in (old, young):
+        routes.archive_contact(firm.public_id, contact.id, sch.ContactArchive(archived=True), db=db, user=kasse)
+    rows = {c.public_id: c for c in db.scalars(select(PartnerContact).where(PartnerContact.partner_id == firm.id))}
+    today = date(2027, 6, 15)
+    # Grenze: genau zwei Jahre vor dem Stichtag (Schweizer Mitternacht) ist noch nicht fällig, einen Tag früher schon
+    rows[old.id].archived_at = datetime(2025, 6, 13, 12, 0, tzinfo=UTC)
+    rows[young.id].archived_at = datetime(2025, 6, 15, 12, 0, tzinfo=UTC)
+    db.flush()
+    assert [c.public_id for c in partner_crm_service.due_contacts_for_retention(db, tenant.id, today=today)] == [old.id]
+    assert partner_crm_service.apply_contact_retention(db, tenant.id, today=today) == 1
+    db.flush()
+    db.expire_all()
+    anonymized = db.scalar(select(PartnerContact).where(PartnerContact.public_id == old.id))
+    assert anonymized.anonymized_at is not None
+    assert (anonymized.first_name, anonymized.last_name, anonymized.email, anonymized.note) == (None, None, None, None)
+    kept = db.scalar(select(PartnerContact).where(PartnerContact.public_id == young.id))
+    assert kept.anonymized_at is None and kept.first_name == "Jung"
+    still_active = db.scalar(select(PartnerContact).where(PartnerContact.public_id == active.id))
+    assert still_active.anonymized_at is None and still_active.is_primary
+    firm_row = db.get(BusinessPartner, firm.id)
+    assert firm_row.anonymized_at is None and firm_row.status == "active" and firm_row.name
+    # Zweiter Lauf ändert nichts mehr; Audit mit Grund, ohne Namen
+    assert partner_crm_service.apply_contact_retention(db, tenant.id, today=today) == 0
+    details = db.scalar(text("SELECT details_json::text FROM audit_log WHERE tenant_id = :t AND action = 'partner_contact.anonymized'"
+                             " ORDER BY id DESC LIMIT 1"), {"t": tenant.id})
+    assert "retention" in details and "Alt" not in details
+    # Der tägliche Lauf schliesst die Regel ein (Stichtag heute: der junge Kontakt ist jetzt älter als zwei Jahre)
+    kept.archived_at = datetime.now(UTC) - timedelta(days=3 * 365)
+    db.flush()
+    result = tenant_retention_service.run_job(db)
+    assert result["partner_contacts_anonymized"] >= 1
+    db.expire_all()
+    assert db.scalar(select(PartnerContact).where(PartnerContact.public_id == young.id)).anonymized_at is not None
+    assert db.get(BusinessPartner, firm.id).anonymized_at is None
 
 
 def test_contact_disclosure_route_needs_export_right(db):

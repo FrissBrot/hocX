@@ -178,7 +178,8 @@ def list_business_partners(
             member_id=member.public_id if member is not None else None,
             open_invoices=open_counts.get(item.id, 0) if open_counts is not None else None,
         ))
-    return sch.PartnerListResponse(total=page.total, items=items)
+    counts = partners.role_counts(db, user.current_tenant_id, query=q, status=status, kind=kind, source=source)
+    return sch.PartnerListResponse(total=page.total, items=items, role_counts=counts)
 
 
 @router.post("/partners/similar", response_model=sch.PartnerSimilarList)

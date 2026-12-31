@@ -1,6 +1,6 @@
 {
   "title": "Geschäftspartner",
-  "lead": "Firmen und Personen ausserhalb der Mitgliederliste: Zahler, Kunden, Lieferanten.",
+  "lead": "Firmen und Personen ausserhalb der Mitgliederliste, mit denen ihr Geld oder Aufträge teilt.",
   "numberLabel": "P-{number}",
   "anonymizedName": "Anonymisierter Partner",
   "memberBadge": "Mitglied",
@@ -21,10 +21,14 @@
     "creditor": "Kreditor",
     "customer": "Kunde",
     "supplier": "Lieferant",
-    "debtorHelp": "Erhält Rechnungen, z. B. als Zahler für Mitglieder.",
-    "creditorHelp": "Stellt der Organisation Rechnungen; mit IBAN für Zahlungen.",
-    "customerHelp": "Am Projekt wählbar und in der Verrechnung.",
-    "supplierHelp": "Bei Lieferantenrechnungen wählbar; mit IBAN für Zahlungen."
+    "debtorHelp": "Bekommt Rechnungen und kann für Mitglieder zahlen.",
+    "creditorHelp": "Kann in Zahlungsaufträgen Geld erhalten.",
+    "customerHelp": "Am Projekt als Kunde wählbar.",
+    "supplierHelp": "In Lieferantenrechnungen wählbar.",
+    "debtorShort": "bekommt Rechnungen",
+    "creditorShort": "erhält Zahlungen",
+    "customerShort": "am Projekt wählbar",
+    "supplierShort": "stellt uns Rechnungen"
   },
   "source": {
     "manual": "Von Hand",
@@ -42,10 +46,11 @@
     "hint": "Privatadressen sind nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor sichtbar.",
     "noRight": "Privatadressen siehst du nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor.",
     "mfaTitle": "Geschützt mit zweitem Faktor",
-    "mfaHint": "Bestätige deine Anmeldung mit dem zweiten Faktor, um die Adresse zu sehen.",
+    "mfaHint": "Bestätige kurz, dass du es bist. Das Ansehen wird protokolliert.",
     "mfaStillMissing": "Die Sitzung ist noch nicht mit dem zweiten Faktor bestätigt.",
     "mfaConfirm": "Mit zweitem Faktor bestätigen",
-    "stepUpDescription": "Bestätige mit deinem zweiten Faktor, um die Privatadresse zu sehen."
+    "stepUpDescription": "Bestätige mit deinem zweiten Faktor, um die Privatadresse zu sehen.",
+    "listShort": "geschützt"
   },
   "filter": {
     "rolesLabel": "Nach Rolle filtern",
@@ -54,12 +59,12 @@
     "creditor": "Kreditoren",
     "customer": "Kunden",
     "supplier": "Lieferanten",
-    "search": "Name oder Nummer suchen",
+    "search": "Name, Nummer oder Ort",
     "clearSearch": "Suche leeren",
     "kind": "Art",
-    "kindAll": "Alle Arten",
+    "kindAll": "Art: alle",
     "source": "Herkunft",
-    "sourceAll": "Alle Herkünfte",
+    "sourceAll": "Herkunft: alle",
     "archived": "Archivierte zeigen",
     "reset": "Filter zurücksetzen"
   },
@@ -75,8 +80,13 @@
   },
   "empty": {
     "title": "Noch keine Geschäftspartner",
-    "description": "Geschäftspartner sind Firmen und Personen, mit denen die Organisation Geld oder Aufträge teilt: Eltern als Zahler, Kunden und Lieferanten.",
-    "filtered": "Keine Geschäftspartner für diese Auswahl."
+    "description": "Erfasse Eltern als Zahler, Kunden und Lieferanten einmal und wähle sie danach in Rechnungen, Zahlungen und Projekten aus.",
+    "filtered": "Keine Geschäftspartner für diese Auswahl.",
+    "filteredTitle": "Kein Geschäftspartner passt",
+    "filteredRoleQuery": "Mit dem Filter «{filter}» und der Suche «{query}» gibt es keinen Treffer.",
+    "filteredRole": "Mit dem Filter «{filter}» gibt es keinen Treffer.",
+    "filteredQuery": "Mit der Suche «{query}» gibt es keinen Treffer.",
+    "filteredOther": "Mit dieser Auswahl gibt es keinen Treffer."
   },
   "actions": {
     "new": "Neuer Geschäftspartner",
@@ -109,7 +119,8 @@
     "iban": "IBAN",
     "ibanHelp": "Für Zahlungen an diesen Partner (Zahlungsauftrag).",
     "note": "Notiz",
-    "noteHelp": "Nur intern sichtbar, geht nie an den Assistenten."
+    "noteHelp": "Nur für euch sichtbar. Geht nie an den Assistenten.",
+    "addressExtraPlaceholder": "z. B. Abteilung"
   },
   "languages": {
     "de": "Deutsch",
@@ -119,21 +130,21 @@
   },
   "form": {
     "newTitle": "Neuer Geschäftspartner",
-    "editTitle": "{name} bearbeiten",
-    "lead": "Stammsatz mit Adresse und Rollen. Ausgestellte Rechnungen behalten die Adresse vom Ausstelltag.",
+    "editTitle": "Geschäftspartner bearbeiten",
+    "lead": "Gilt für die ganze Organisation.",
     "kindLabel": "Art des Partners",
     "isMember": "Ist bereits Mitglied",
-    "member": "Mitglied",
+    "member": "Person der Organisation",
     "memberPlaceholder": "Mitglied suchen",
-    "memberHint": "Name und Adresse kommen aus der Person und werden dort gepflegt.",
+    "memberHint": "Name und Adresse kommen aus der Person",
     "loading": "Wird geladen …",
     "sectionName": "Name",
-    "sectionAddress": "Adresse und Kontakt",
+    "sectionAddress": "Adresse",
     "sectionRoles": "Rollen",
     "managedHint": "Dieser Partner kommt aus der Mitgliederdatenbank; Änderungen dort gehen beim nächsten Abgleich vor.",
     "nameRequired": "Name fehlt.",
     "similarTitle": "Ähnlicher Partner vorhanden",
-    "similarItemTown": "{name}, {town}",
+    "similarItemTown": "{name}, {town} ({number})",
     "similarOpen": "Öffnen",
     "similarCreateAnyway": "Trotzdem anlegen",
     "cancel": "Abbrechen",
@@ -142,16 +153,29 @@
     "saving": "Wird gespeichert …",
     "reload": "Neu laden",
     "created": "Geschäftspartner angelegt.",
-    "saved": "Änderungen gespeichert."
+    "saved": "Änderungen gespeichert.",
+    "savedName": "{name} gespeichert",
+    "conflictTitle": "Wurde inzwischen geändert",
+    "conflictBody": "Jemand hat diesen Partner inzwischen gespeichert. Lade neu, damit nichts verloren geht.",
+    "memberSearchHelp": "Suche nach Name oder Übername.",
+    "memberHintBody": "Du pflegst sie nur an einem Ort.",
+    "nameRequiredOrg": "Gib der Firma einen Namen.",
+    "nameRequiredPerson": "Gib der Person einen Namen.",
+    "lockedTitle": "Adressfelder gesperrt",
+    "lockedBody": "Privatadressen ändern geht nur mit dem Recht «Kontaktdaten ansehen».",
+    "sectionContact": "Kontakt",
+    "similarItem": "{name} ({number})"
   },
   "archive": {
     "title": "{name} archivieren?",
-    "keeps": "Alte Rechnungen und der Verlauf bleiben erhalten.",
-    "ends": "Der Partner ist danach nicht mehr wählbar. Du kannst ihn jederzeit wiederherstellen.",
+    "keeps": "Alte Rechnungen und der Verlauf bleiben. {name} ist danach nicht mehr wählbar.",
+    "ends": "Du kannst den Partner jederzeit wiederherstellen.",
     "confirm": "Archivieren",
-    "blockedPayer": "Dieser Partner zahlt bestätigt für Mitglieder. Beende zuerst die Zahler-Zuordnung.",
+    "blockedPayer": "{name} zahlt noch bestätigt für Mitglieder.",
     "done": "Geschäftspartner archiviert.",
-    "restored": "Geschäftspartner wiederhergestellt."
+    "restored": "Geschäftspartner wiederhergestellt.",
+    "blockedTitle": "Zuerst die Zahler-Zuordnung beenden",
+    "openPayer": "Zuordnung öffnen"
   },
   "anonymize": {
     "question": "{name} unwiderruflich anonymisieren? Name, Adresse und IBAN werden gelöscht; Rechnungen behalten die damalige Adresse.",
@@ -170,13 +194,31 @@
   "detail": {
     "back": "Zurück zu den Geschäftspartnern",
     "addressTitle": "Adresse und Kontakt",
-    "memberHint": "Name und Adresse kommen aus der Person.",
+    "memberHint": "Name und Adresse kommen aus der Person",
     "memberLink": "Person öffnen",
     "managedHint": "Verwaltet über die Mitgliederdatenbank: Änderungen dort gehen beim nächsten Abgleich vor.",
     "archivedBanner": "Archiviert am {date}. Nur lesen; über «Wiederherstellen» wieder wählbar.",
     "anonymizedBanner": "Anonymisiert am {date}. Rechnungen behalten die damalige Adresse.",
     "createdAt": "Angelegt am {date}",
-    "updatedAt": "geändert am {date}"
+    "updatedAt": "geändert am {date}",
+    "subManual": "von Hand erfasst am {date}",
+    "subMember": "auch Mitglied",
+    "subManaged": "aus der Mitgliederdatenbank",
+    "subFromInvoice": "aus Rechnung übernommen am {date}",
+    "countryCH": "Schweiz",
+    "postalTown": "PLZ, Ort",
+    "addressTitlePerson": "Adresse",
+    "memberHintBody": "Ändere sie auf der Personenseite. hocX übernimmt sie hier.",
+    "kpisLabel": "Kennzahlen",
+    "kpiProjects": "Aktive Projekte",
+    "kpiProjectsClosed": "{count} abgeschlossen",
+    "kpiOpen": "Offen",
+    "kpiOpenCount": "{count, plural, one {# Rechnung} other {# Rechnungen}}",
+    "tabOverview": "Übersicht",
+    "anonymizedTitle": "Anonymisiert am {date}",
+    "anonymizedBody": "Rechnungen behalten die damalige Adresse, solange die Aufbewahrungsfrist läuft.",
+    "archivedTitle": "Archiviert am {date}",
+    "archivedBody": "Nur lesen. Nicht mehr wählbar. Alte Rechnungen und der Verlauf bleiben."
   },
   "rolesCard": {
     "title": "Rollen",
@@ -190,7 +232,10 @@
     "empty": "Noch keine Rechnungen an diesen Partner.",
     "openSummary": "{count, plural, one {offen in # Rechnung} other {offen in # Rechnungen}}",
     "draft": "Entwurf",
-    "showAll": "Alle anzeigen ({count})"
+    "showAll": "Alle {count} anzeigen",
+    "due": "fällig {date}",
+    "overdue": "Überfällig",
+    "moreInFinance": "{shown} von {total} Rechnungen angezeigt. Alle weiteren findest du unter Kasse › Rechnungen."
   },
   "credits": {
     "title": "Guthaben",
@@ -231,7 +276,11 @@
       "paused": "Pausiert",
       "closed": "Abgeschlossen",
       "cancelled": "Abgebrochen"
-    }
+    },
+    "showAll": "Alle {count} anzeigen",
+    "emptyTitle": "Noch keine Projekte",
+    "columnTitle": "Titel",
+    "columnPeriod": "Zeitraum"
   },
   "payer": {
     "memberCardTitle": "Rechnungen gehen an",
@@ -342,7 +391,8 @@
     "partner_contact_anonymized": "Diese Ansprechperson ist anonymisiert.",
     "partner_archived": "Der Partner ist archiviert.",
     "partner_note_required": "Text fehlt.",
-    "partner_unknown_field": "Unbekanntes Feld."
+    "partner_unknown_field": "Unbekanntes Feld.",
+    "partner_iban_invalid_field": "Diese IBAN ist ungültig. Prüfe die letzten Ziffern."
   },
   "contacts": {
     "title": "Ansprechpersonen",
@@ -366,32 +416,56 @@
       "anonymize": "Ansprechperson anonymisiert."
     },
     "exportTitle": "Auskunft über {name}",
-    "exportDescription": "Die zu dieser Ansprechperson gespeicherten Daten und der Name der Firma als passwortgeschütztes ZIP – ohne Notizen und andere Ansprechpersonen."
+    "exportDescription": "Die zu dieser Ansprechperson gespeicherten Daten mit ihrer Notiz und dem Namen der Firma als passwortgeschütztes ZIP – ohne den Verlauf der Firma und andere Ansprechpersonen.",
+    "call": "{name} anrufen",
+    "writeMail": "E-Mail an {name} schreiben",
+    "anonymizedName": "Anonymisierte Person",
+    "anonymizedOn": "anonymisiert am {date}",
+    "emptyTitle": "Noch keine Ansprechperson",
+    "emptyDescription": "Erfasse, mit wem du bei {name} sprichst.",
+    "allArchived": "Alle Ansprechpersonen sind archiviert.",
+    "thirdPartyNote": "Ansprechpersonen sind Dritte ohne Konto. hocX speichert nur Name, Funktion, E-Mail, Telefon und eine Notiz.",
+    "dialogTitle": "Ansprechperson",
+    "noteLabel": "Notiz",
+    "noteHelp": "Optional. Steht nur in der Auskunft für diese Person, nicht in der Auskunft über die Firma."
   },
   "history": {
     "title": "Verlauf",
-    "newNote": "Notiz hinzufügen",
-    "noteHelp": "Nur intern sichtbar, geht nie an den Assistenten.",
-    "addNote": "Notiz speichern",
+    "newNote": "Notiz",
+    "noteHelp": "Notizen gehen nie an den Assistenten oder die Claude-Verbindung.",
+    "addNote": "Notiz hinzufügen",
     "empty": "Noch keine Einträge.",
     "invoiceIssued": "Rechnung {number} ausgestellt",
     "delete": "Löschen",
-    "deleteQuestion": "Diese Notiz löschen?"
+    "deleteQuestion": "Diese Notiz löschen?",
+    "noteBy": "Notiz von {name}",
+    "recentTitle": "Zuletzt",
+    "placeholder": "Was wurde besprochen?",
+    "filterAll": "Alles",
+    "filterNotes": "Notizen",
+    "filterEvents": "Ereignisse",
+    "filterLabel": "Ansicht"
   },
   "suggestions": {
     "title": "Aus bisherigen Rechnungen übernehmen",
-    "lead": "Von Hand in Rechnungen eingetippte Empfänger als Geschäftspartner anlegen – nur, was du anhakst.",
-    "unchanged": "Alte Rechnungen bleiben unverändert und werden nicht verknüpft.",
+    "lead": "Von Hand eingetippte Empfänger als Geschäftspartner anlegen",
+    "unchanged": "Sie werden auch nicht mit den neuen Partnern verknüpft.",
     "needsRight": "Zum Übernehmen brauchst du das Recht «Kontaktdaten ansehen» und den zweiten Faktor.",
     "empty": "Keine von Hand eingetippten Empfänger gefunden.",
     "count": "{count, plural, one {# Rechnung} other {# Rechnungen}}, zuletzt {date}",
     "variants": "{count} Schreibweisen zusammengefasst",
-    "similar": "Ähnlicher Partner vorhanden:",
+    "similar": "Ähnlicher Partner vorhanden: {name} ·",
     "dismiss": "Nicht mehr vorschlagen",
     "later": "Später",
     "selected": "{count} gewählt",
     "adopt": "{count, plural, one {# Geschäftspartner anlegen} other {# Geschäftspartner anlegen}}",
-    "adopted": "{count, plural, one {# Geschäftspartner angelegt.} other {# Geschäftspartner angelegt.}}"
+    "adopted": "{count, plural, one {# Geschäftspartner angelegt.} other {# Geschäftspartner angelegt.}}",
+    "unchangedTitle": "Alte Rechnungen bleiben unverändert",
+    "emptyTitle": "Keine von Hand eingetippten Empfänger gefunden",
+    "emptyDescription": "Alle Rechnungen gingen an Mitglieder oder bestehende Geschäftspartner.",
+    "close": "Schliessen",
+    "selectedOf": "{count} von {total} gewählt",
+    "adopting": "Wird angelegt …"
   },
   "import": {
     "title": "Kunden aus CSV importieren",
@@ -421,5 +495,21 @@
       "country": "Land",
       "email": "E-Mail"
     }
+  },
+  "sourceCell": {
+    "manual": "von Hand"
+  },
+  "countLine": "{shown} von {total, plural, one {# Geschäftspartner} other {# Geschäftspartnern}}",
+  "loadError": {
+    "title": "Die Geschäftspartner liessen sich nicht laden",
+    "message": "Prüfe deine Verbindung und versuche es nochmals.",
+    "retry": "Nochmals laden"
+  },
+  "privateNote": "Privatadressen siehst du mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor. Das Ansehen wird protokolliert.",
+  "updateHint": {
+    "title": "{count, plural, one {# Empfänger aus bisherigen Rechnungen} other {# Empfänger aus bisherigen Rechnungen}}",
+    "message": "Lege sie einmalig als Geschäftspartner an, dann musst du die Adresse nie mehr eintippen.",
+    "view": "Ansehen",
+    "dismiss": "Nicht mehr zeigen"
   }
 }

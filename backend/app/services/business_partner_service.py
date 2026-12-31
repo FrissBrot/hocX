@@ -231,11 +231,9 @@ class PartnerPage:
     members: dict[int, AppUser] = field(default_factory=dict)
 
 
-def list_partners(
-    db: Session, tenant_id: int, *, query: str | None = None, role: str | None = None, status: str | None = "active",
-    limit: int = 50, offset: int = 0, kind: str | None = None, source: str | None = None,
-) -> PartnerPage:
-    """Liste mit Suche über Nummer und Namen (auch Namen der Mitglieds-Partner). Keine Adressen."""
+def _list_statement(
+    tenant_id: int, *, query: str | None, role: str | None, status: str | None, kind: str | None, source: str | None,
+):
     statement = select(BusinessPartner).where(BusinessPartner.tenant_id == tenant_id)
     if status in ("active", "archived"):
         statement = statement.where(BusinessPartner.status == status)
@@ -273,7 +271,19 @@ def list_partners(
         ]
         if needle.isdigit() and len(needle) <= 9:
             conditions.append(BusinessPartner.number == int(needle))
+        # Ort nur bei Firmen: der Ort einer Privatperson ist Kontaktdatum und darf sich nicht über die Suche
+        # erschliessen lassen (Liste ohne Kontaktdaten-Recht)
+        conditions.append((BusinessPartner.kind == "organization") & BusinessPartner.town.ilike(pattern, escape=LIKE_ESCAPE))
         statement = statement.where(or_(*conditions))
+    return statement
+
+
+def list_partners(
+    db: Session, tenant_id: int, *, query: str | None = None, role: str | None = None, status: str | None = "active",
+    limit: int = 50, offset: int = 0, kind: str | None = None, source: str | None = None,
+) -> PartnerPage:
+    """Liste mit Suche über Nummer, Namen (auch Namen der Mitglieds-Partner) und Ort von Firmen. Keine Adressen."""
+    statement = _list_statement(tenant_id, query=query, role=role, status=status, kind=kind, source=source)
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
     limit = max(1, min(int(limit), LIST_LIMIT_MAX))
     items = list(db.scalars(statement.order_by(BusinessPartner.number).limit(limit).offset(max(0, int(offset)))))
@@ -281,6 +291,24 @@ def list_partners(
         items=items, total=int(total), roles=roles_of(db, [item.id for item in items]),
         members=member_names(db, tenant_id, {item.member_user_id for item in items if item.member_user_id is not None}),
     )
+
+
+def role_counts(
+    db: Session, tenant_id: int, *, query: str | None = None, status: str | None = "active", kind: str | None = None,
+    source: str | None = None,
+) -> dict[str, int]:
+    """Anzahl je Rolle (und ``all``) für die Rollen-Reiter der Liste, mit denselben übrigen Filtern."""
+    base = _list_statement(tenant_id, query=query, role=None, status=status, kind=kind, source=source).subquery()
+    counts = {"all": int(db.scalar(select(func.count()).select_from(base)) or 0)}
+    rows = db.execute(
+        select(BusinessPartnerRole.role, func.count()).join(base, base.c.id == BusinessPartnerRole.partner_id)
+        .group_by(BusinessPartnerRole.role)
+    ).all()
+    for role_code in PARTNER_ROLES:
+        counts[role_code] = 0
+    for role_code, count in rows:
+        counts[str(role_code)] = int(count)
+    return counts
 
 
 def fold_name(value: str | None) -> str:

@@ -1,6 +1,6 @@
 {
   "title": "Partner commerciali",
-  "lead": "Aziende e persone al di fuori dell’elenco dei membri: paganti, clienti, fornitori.",
+  "lead": "Aziende e persone al di fuori dell’elenco dei membri con cui condividete denaro o incarichi.",
   "numberLabel": "P-{number}",
   "anonymizedName": "Partner anonimizzato",
   "memberBadge": "Membro",
@@ -21,10 +21,14 @@
     "creditor": "Creditore",
     "customer": "Cliente",
     "supplier": "Fornitore",
-    "debtorHelp": "Riceve fatture, p. es. come pagante per membri.",
-    "creditorHelp": "Invia fatture all’organizzazione; con IBAN per i pagamenti.",
-    "customerHelp": "Selezionabile nei progetti e nella fatturazione.",
-    "supplierHelp": "Selezionabile nelle fatture fornitori; con IBAN per i pagamenti."
+    "debtorHelp": "Riceve fatture e può pagare per membri.",
+    "creditorHelp": "Può ricevere denaro negli ordini di pagamento.",
+    "customerHelp": "Selezionabile come cliente nei progetti.",
+    "supplierHelp": "Selezionabile nelle fatture fornitori.",
+    "debtorShort": "riceve fatture",
+    "creditorShort": "riceve pagamenti",
+    "customerShort": "selezionabile nei progetti",
+    "supplierShort": "ci invia fatture"
   },
   "source": {
     "manual": "A mano",
@@ -42,10 +46,11 @@
     "hint": "Gli indirizzi privati sono visibili solo con il diritto «Vedere i dati di contatto» e un secondo fattore.",
     "noRight": "Vedi gli indirizzi privati solo con il diritto «Vedere i dati di contatto» e un secondo fattore.",
     "mfaTitle": "Protetto con secondo fattore",
-    "mfaHint": "Conferma l’accesso con il secondo fattore per vedere l’indirizzo.",
+    "mfaHint": "Conferma brevemente che sei tu. La consultazione viene registrata.",
     "mfaStillMissing": "La sessione non è ancora confermata con il secondo fattore.",
     "mfaConfirm": "Conferma con il secondo fattore",
-    "stepUpDescription": "Conferma con il tuo secondo fattore per vedere l’indirizzo privato."
+    "stepUpDescription": "Conferma con il tuo secondo fattore per vedere l’indirizzo privato.",
+    "listShort": "protetto"
   },
   "filter": {
     "rolesLabel": "Filtra per ruolo",
@@ -54,12 +59,12 @@
     "creditor": "Creditori",
     "customer": "Clienti",
     "supplier": "Fornitori",
-    "search": "Cerca nome o numero",
+    "search": "Nome, numero o località",
     "clearSearch": "Svuota la ricerca",
     "kind": "Tipo",
-    "kindAll": "Tutti i tipi",
+    "kindAll": "Tipo: tutti",
     "source": "Origine",
-    "sourceAll": "Tutte le origini",
+    "sourceAll": "Origine: tutte",
     "archived": "Mostra archiviati",
     "reset": "Reimposta i filtri"
   },
@@ -75,8 +80,13 @@
   },
   "empty": {
     "title": "Ancora nessun partner commerciale",
-    "description": "I partner commerciali sono aziende e persone con cui l’organizzazione condivide denaro o incarichi: genitori paganti, clienti e fornitori.",
-    "filtered": "Nessun partner commerciale per questa selezione."
+    "description": "Registra una volta genitori come pagatori, clienti e fornitori e poi sceglili in fatture, pagamenti e progetti.",
+    "filtered": "Nessun partner commerciale per questa selezione.",
+    "filteredTitle": "Nessun partner corrisponde",
+    "filteredRoleQuery": "Nessun risultato con il filtro «{filter}» e la ricerca «{query}».",
+    "filteredRole": "Nessun risultato con il filtro «{filter}».",
+    "filteredQuery": "Nessun risultato per la ricerca «{query}».",
+    "filteredOther": "Nessun risultato per questa selezione."
   },
   "actions": {
     "new": "Nuovo partner commerciale",
@@ -109,7 +119,8 @@
     "iban": "IBAN",
     "ibanHelp": "Per i pagamenti a questo partner (ordine di pagamento).",
     "note": "Nota",
-    "noteHelp": "Visibile solo internamente, mai inviata all’assistente."
+    "noteHelp": "Visibile solo a voi. Non va mai all’assistente.",
+    "addressExtraPlaceholder": "p. es. reparto"
   },
   "languages": {
     "de": "Tedesco",
@@ -119,21 +130,21 @@
   },
   "form": {
     "newTitle": "Nuovo partner commerciale",
-    "editTitle": "Modifica {name}",
-    "lead": "Scheda con indirizzo e ruoli. Le fatture emesse mantengono l’indirizzo del giorno di emissione.",
+    "editTitle": "Modifica partner commerciale",
+    "lead": "Vale per tutta l’organizzazione.",
     "kindLabel": "Tipo di partner",
     "isMember": "È già membro",
-    "member": "Membro",
+    "member": "Persona dell’organizzazione",
     "memberPlaceholder": "Cerca membro",
-    "memberHint": "Nome e indirizzo provengono dalla persona e vengono gestiti lì.",
+    "memberHint": "Nome e indirizzo provengono dalla persona",
     "loading": "Caricamento …",
     "sectionName": "Nome",
-    "sectionAddress": "Indirizzo e contatto",
+    "sectionAddress": "Indirizzo",
     "sectionRoles": "Ruoli",
     "managedHint": "Questo partner proviene dalla banca dati dei membri; le modifiche fatte lì prevalgono alla prossima sincronizzazione.",
     "nameRequired": "Manca il nome.",
     "similarTitle": "Esiste un partner simile",
-    "similarItemTown": "{name}, {town}",
+    "similarItemTown": "{name}, {town} ({number})",
     "similarOpen": "Apri",
     "similarCreateAnyway": "Crea comunque",
     "cancel": "Annulla",
@@ -142,16 +153,29 @@
     "saving": "Salvataggio …",
     "reload": "Ricarica",
     "created": "Partner commerciale creato.",
-    "saved": "Modifiche salvate."
+    "saved": "Modifiche salvate.",
+    "savedName": "{name} salvato",
+    "conflictTitle": "Modificato nel frattempo",
+    "conflictBody": "Qualcuno ha salvato questo partner nel frattempo. Ricarica per non perdere nulla.",
+    "memberSearchHelp": "Cerca per nome o soprannome.",
+    "memberHintBody": "Li gestisci in un solo posto.",
+    "nameRequiredOrg": "Dai un nome all’azienda.",
+    "nameRequiredPerson": "Dai un nome alla persona.",
+    "lockedTitle": "Campi indirizzo bloccati",
+    "lockedBody": "Modificare indirizzi privati è possibile solo con il diritto «Vedere i dati di contatto».",
+    "sectionContact": "Contatto",
+    "similarItem": "{name} ({number})"
   },
   "archive": {
     "title": "Archiviare {name}?",
-    "keeps": "Le vecchie fatture e la cronologia restano.",
-    "ends": "In seguito il partner non sarà più selezionabile. Puoi ripristinarlo in qualsiasi momento.",
+    "keeps": "Le vecchie fatture e la cronologia restano. {name} non sarà più selezionabile.",
+    "ends": "Puoi ripristinare il partner in qualsiasi momento.",
     "confirm": "Archivia",
-    "blockedPayer": "Questo partner è pagante confermato per dei membri. Termina prima l’assegnazione del pagante.",
+    "blockedPayer": "{name} paga ancora per dei membri (confermato).",
     "done": "Partner commerciale archiviato.",
-    "restored": "Partner commerciale ripristinato."
+    "restored": "Partner commerciale ripristinato.",
+    "blockedTitle": "Termina prima l’assegnazione del pagatore",
+    "openPayer": "Apri assegnazione"
   },
   "anonymize": {
     "question": "Anonimizzare {name} in modo irreversibile? Nome, indirizzo e IBAN vengono eliminati; le fatture mantengono l’indirizzo di allora.",
@@ -170,13 +194,31 @@
   "detail": {
     "back": "Torna ai partner commerciali",
     "addressTitle": "Indirizzo e contatto",
-    "memberHint": "Nome e indirizzo provengono dalla persona.",
+    "memberHint": "Nome e indirizzo provengono dalla persona",
     "memberLink": "Apri la persona",
     "managedHint": "Gestito tramite la banca dati dei membri: le modifiche fatte lì prevalgono alla prossima sincronizzazione.",
     "archivedBanner": "Archiviato il {date}. Solo lettura; «Ripristina» lo rende di nuovo selezionabile.",
     "anonymizedBanner": "Anonimizzato il {date}. Le fatture mantengono l’indirizzo di allora.",
     "createdAt": "Creato il {date}",
-    "updatedAt": "modificato il {date}"
+    "updatedAt": "modificato il {date}",
+    "subManual": "inserito a mano il {date}",
+    "subMember": "anche membro",
+    "subManaged": "dalla banca dati dei membri",
+    "subFromInvoice": "ripreso da una fattura il {date}",
+    "countryCH": "Svizzera",
+    "postalTown": "NPA, località",
+    "addressTitlePerson": "Indirizzo",
+    "memberHintBody": "Modificali sulla pagina della persona. hocX li riprende qui.",
+    "kpisLabel": "Cifre chiave",
+    "kpiProjects": "Progetti attivi",
+    "kpiProjectsClosed": "{count} conclusi",
+    "kpiOpen": "Aperto",
+    "kpiOpenCount": "{count, plural, one {# fattura} other {# fatture}}",
+    "tabOverview": "Panoramica",
+    "anonymizedTitle": "Anonimizzato il {date}",
+    "anonymizedBody": "Le fatture mantengono l’indirizzo di allora finché dura il periodo di conservazione.",
+    "archivedTitle": "Archiviato il {date}",
+    "archivedBody": "Sola lettura. Non più selezionabile. Le vecchie fatture e la cronologia restano."
   },
   "rolesCard": {
     "title": "Ruoli",
@@ -190,7 +232,10 @@
     "empty": "Ancora nessuna fattura a questo partner.",
     "openSummary": "{count, plural, one {aperto in # fattura} other {aperto in # fatture}}",
     "draft": "Bozza",
-    "showAll": "Mostra tutto ({count})"
+    "showAll": "Mostra tutte ({count})",
+    "due": "scadenza {date}",
+    "overdue": "Scaduta",
+    "moreInFinance": "{shown} di {total} fatture mostrate. Le altre si trovano in Cassa › Fatture."
   },
   "credits": {
     "title": "Credito",
@@ -231,7 +276,11 @@
       "paused": "In pausa",
       "closed": "Concluso",
       "cancelled": "Annullato"
-    }
+    },
+    "showAll": "Mostra tutti ({count})",
+    "emptyTitle": "Ancora nessun progetto",
+    "columnTitle": "Titolo",
+    "columnPeriod": "Periodo"
   },
   "payer": {
     "memberCardTitle": "Le fatture vanno a",
@@ -342,7 +391,8 @@
     "partner_contact_anonymized": "Questa persona di contatto è anonimizzata.",
     "partner_archived": "Il partner è archiviato.",
     "partner_note_required": "Manca il testo.",
-    "partner_unknown_field": "Campo sconosciuto."
+    "partner_unknown_field": "Campo sconosciuto.",
+    "partner_iban_invalid_field": "Questo IBAN non è valido. Controlla le ultime cifre."
   },
   "contacts": {
     "title": "Persone di contatto",
@@ -366,32 +416,56 @@
       "anonymize": "Persona di contatto anonimizzata."
     },
     "exportTitle": "Informazioni su {name}",
-    "exportDescription": "I dati salvati su questa persona di contatto e il nome dell’azienda in uno ZIP protetto da password – senza note né altre persone di contatto."
+    "exportDescription": "I dati salvati su questa persona di contatto, con la sua nota e il nome dell’azienda, come ZIP protetto da password – senza la cronologia dell’azienda e le altre persone di contatto.",
+    "call": "Chiama {name}",
+    "writeMail": "Scrivi un’e-mail a {name}",
+    "anonymizedName": "Persona anonimizzata",
+    "anonymizedOn": "anonimizzata il {date}",
+    "emptyTitle": "Ancora nessuna persona di contatto",
+    "emptyDescription": "Registra con chi parli presso {name}.",
+    "allArchived": "Tutte le persone di contatto sono archiviate.",
+    "thirdPartyNote": "Le persone di contatto sono terzi senza account. hocX salva solo nome, funzione, e-mail, telefono e una nota.",
+    "dialogTitle": "Persona di contatto",
+    "noteLabel": "Nota",
+    "noteHelp": "Facoltativa. Figura solo nell’informativa di questa persona, non in quella dell’azienda."
   },
   "history": {
     "title": "Cronologia",
-    "newNote": "Aggiungi nota",
-    "noteHelp": "Visibile solo internamente, mai inviata all’assistente.",
-    "addNote": "Salva nota",
+    "newNote": "Nota",
+    "noteHelp": "Le note non vanno mai all’assistente né alla connessione Claude.",
+    "addNote": "Aggiungi nota",
     "empty": "Ancora nessuna voce.",
     "invoiceIssued": "Fattura {number} emessa",
     "delete": "Elimina",
-    "deleteQuestion": "Eliminare questa nota?"
+    "deleteQuestion": "Eliminare questa nota?",
+    "noteBy": "Nota di {name}",
+    "recentTitle": "Di recente",
+    "placeholder": "Di cosa si è parlato?",
+    "filterAll": "Tutto",
+    "filterNotes": "Note",
+    "filterEvents": "Eventi",
+    "filterLabel": "Vista"
   },
   "suggestions": {
     "title": "Riprendi da fatture precedenti",
-    "lead": "Creare partner commerciali dai destinatari digitati a mano nelle fatture – solo quelli che spunti.",
-    "unchanged": "Le vecchie fatture restano invariate e non vengono collegate.",
+    "lead": "Crea come partner commerciali i destinatari digitati a mano",
+    "unchanged": "Non vengono nemmeno collegate ai nuovi partner.",
     "needsRight": "Per riprendere ti servono il diritto «Vedere i dati di contatto» e il secondo fattore.",
     "empty": "Nessun destinatario digitato a mano trovato.",
     "count": "{count, plural, one {# fattura} other {# fatture}}, l’ultima il {date}",
     "variants": "{count} grafie riunite",
-    "similar": "Esiste un partner simile:",
+    "similar": "Partner simile esistente: {name} ·",
     "dismiss": "Non proporre più",
     "later": "Più tardi",
     "selected": "{count} selezionati",
     "adopt": "{count, plural, one {Crea # partner commerciale} other {Crea # partner commerciali}}",
-    "adopted": "{count, plural, one {# partner commerciale creato.} other {# partner commerciali creati.}}"
+    "adopted": "{count, plural, one {# partner commerciale creato.} other {# partner commerciali creati.}}",
+    "unchangedTitle": "Le vecchie fatture restano invariate",
+    "emptyTitle": "Nessun destinatario digitato a mano trovato",
+    "emptyDescription": "Tutte le fatture sono andate a membri o a partner esistenti.",
+    "close": "Chiudi",
+    "selectedOf": "{count} di {total} selezionati",
+    "adopting": "Creazione …"
   },
   "import": {
     "title": "Importa clienti da CSV",
@@ -421,5 +495,21 @@
       "country": "Paese",
       "email": "E-mail"
     }
+  },
+  "sourceCell": {
+    "manual": "a mano"
+  },
+  "countLine": "{shown} di {total, plural, one {# partner commerciale} other {# partner commerciali}}",
+  "loadError": {
+    "title": "Non è stato possibile caricare i partner commerciali",
+    "message": "Controlla la connessione e riprova.",
+    "retry": "Ricarica"
+  },
+  "privateNote": "Vedi gli indirizzi privati con il diritto «Vedere i dati di contatto» e un secondo fattore. La consultazione viene registrata.",
+  "updateHint": {
+    "title": "{count, plural, one {# destinatario da fatture precedenti} other {# destinatari da fatture precedenti}}",
+    "message": "Creali una volta come partner commerciali e non dovrai più digitare l’indirizzo.",
+    "view": "Vedi",
+    "dismiss": "Non mostrare più"
   }
 }

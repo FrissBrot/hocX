@@ -1,18 +1,56 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { LoadState } from "@/components/ui/load-state";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 
 import type { PartnerNote, PartnerSummary } from "./partner-types";
-import { PartnerCard, usePartnerError } from "./partner-ui";
+import { PartnerCard, useMoney, usePartnerError } from "./partner-ui";
 
-type Entry = { key: string; at: string; kind: "note" | "invoice"; text: string; author?: string | null; note?: PartnerNote };
+type Invoices = NonNullable<PartnerSummary["finance"]>["invoices"];
+type Entry = { key: string; at: string; kind: "note" | "invoice"; text: string; detail?: string | null; author?: string | null; note?: PartnerNote };
+type Filter = "all" | "notes" | "events";
+
+/** Verlauf aus Notizen (Datum, Text, Verfasser) und Ereignissen (ausgestellte Rechnungen, nur mit
+ * Finanzrecht), neuste zuerst. */
+function useEntries(notes: PartnerNote[] | null, invoices: Invoices | null): Entry[] {
+  const t = useTranslations("partners");
+  const money = useMoney();
+  return [
+    ...(notes ?? []).map((note) => ({ key: `n-${note.id}`, at: note.created_at, kind: "note" as const, text: note.body, author: note.author, note })),
+    ...(invoices ?? []).filter((inv) => inv.issue_date && inv.status !== "draft").map((inv) => ({
+      key: `i-${inv.id}`, at: inv.issue_date as string, kind: "invoice" as const, text: t("history.invoiceIssued", { number: inv.number ?? "" }),
+      detail: money(inv.total_rappen, inv.currency),
+    })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+function EntryList({ entries, canWrite, onDelete }: { entries: Entry[]; canWrite: boolean; onDelete?: (note: PartnerNote) => void }) {
+  const t = useTranslations("partners");
+  return (
+    <ol className="partner-timeline">
+      {entries.map((entry) => (
+        <li key={entry.key} className={`partner-timeline-item partner-timeline-${entry.kind}`} data-testid="partner-history-entry">
+          {entry.kind === "note" && entry.author ? <span className="partner-name-sub">{t("history.noteBy", { name: entry.author })}</span> : null}
+          <span className="partner-note">{entry.text}</span>
+          {entry.detail ? <span className="muted num">{entry.detail}</span> : null}
+          <span className="partner-row-main muted">
+            <span className="num">{entry.kind === "note" ? formatDateTime(entry.at) : formatDate(entry.at)}</span>
+            {entry.kind === "note" && entry.note?.own && canWrite && onDelete ? (
+              <button type="button" className="button-ghost" onClick={() => onDelete(entry.note!)}>{t("history.delete")}</button>
+            ) : null}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function HistoryIcon() {
   return (
@@ -22,36 +60,50 @@ function HistoryIcon() {
   );
 }
 
-/** Karte «Verlauf» der Kundenakte (Brief Nr. 71): Notizen (Datum, Text, Verfasser; «Notiz hinzufügen» oben)
- * und Ereignisse (ausgestellte Rechnungen aus der Übersicht, nur mit Finanzrecht). Notizen gehen nie an
- * den Assistenten. */
-export function PartnerHistoryCard({ partnerId, canWrite, invoices }: {
+/** Karte «Zuletzt» der Übersicht (Mockup Nr. 71): die zwei neusten Einträge, Link in den Reiter «Verlauf». */
+export function PartnerRecentCard({ notes, invoices, onOpenHistory }: { notes: PartnerNote[] | null; invoices: Invoices | null; onOpenHistory: () => void }) {
+  const t = useTranslations("partners");
+  const entries = useEntries(notes, invoices).slice(0, 2);
+  if (entries.length === 0) return null;
+  return (
+    <PartnerCard
+      id="partner-recent"
+      icon={<HistoryIcon />}
+      title={t("history.recentTitle")}
+      testId="partner-recent"
+      actions={<button type="button" className="button-ghost" onClick={onOpenHistory}>{t("history.title")}</button>}
+    >
+      <EntryList entries={entries} canWrite={false} />
+    </PartnerCard>
+  );
+}
+
+/** Reiter «Verlauf» der Kundenakte (Mockup Nr. 71): Notiz oben erfassen, Ansicht Alles/Notizen/Ereignisse,
+ * Einträge neuste zuerst. Notizen gehen nie an den Assistenten oder die Claude-Verbindung. */
+export function PartnerHistoryPanel({ partnerId, notes, failed, onReload, onNotesChange, canWrite, invoices }: {
   partnerId: string;
+  notes: PartnerNote[] | null;
+  failed: boolean;
+  onReload: () => void;
+  onNotesChange: (notes: PartnerNote[]) => void;
   canWrite: boolean;
-  invoices: NonNullable<PartnerSummary["finance"]>["invoices"] | null;
+  invoices: Invoices | null;
 }) {
   const t = useTranslations("partners");
   const errorText = usePartnerError();
   const showToast = useToast();
   const confirm = useConfirm();
-  const [notes, setNotes] = useState<PartnerNote[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
   const path = `/api/partners/${encodeURIComponent(partnerId)}/notes`;
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try { setNotes(await browserApiFetch<PartnerNote[]>(path)); } catch { setFailed(true); }
-  }, [path]);
-  useEffect(() => { void load(); }, [load]);
 
   async function add() {
     if (!text.trim()) return;
     setBusy(true);
     try {
       const note = await browserApiFetch<PartnerNote>(path, { method: "POST", body: JSON.stringify({ body: text.trim() }) });
-      setNotes((current) => [note, ...(current ?? [])]);
+      onNotesChange([note, ...(notes ?? [])]);
       setText("");
     } catch (err) {
       showToast(errorText(err), "error");
@@ -64,53 +116,41 @@ export function PartnerHistoryCard({ partnerId, canWrite, invoices }: {
     if (!(await confirm({ message: t("history.deleteQuestion"), tone: "danger" }))) return;
     try {
       await browserApiFetch(`${path}/${note.id}`, { method: "DELETE" });
-      setNotes((current) => (current ?? []).filter((n) => n.id !== note.id));
+      onNotesChange((notes ?? []).filter((n) => n.id !== note.id));
     } catch (err) {
       showToast(errorText(err), "error");
     }
   }
 
-  const entries: Entry[] = [
-    ...(notes ?? []).map((note) => ({ key: `n-${note.id}`, at: note.created_at, kind: "note" as const, text: note.body, author: note.author, note })),
-    ...(invoices ?? []).filter((inv) => inv.issue_date && inv.status !== "draft").map((inv) => ({
-      key: `i-${inv.id}`, at: inv.issue_date as string, kind: "invoice" as const, text: t("history.invoiceIssued", { number: inv.number ?? "" }),
-    })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+  const entries = useEntries(notes, invoices).filter((entry) =>
+    filter === "all" || (filter === "notes" ? entry.kind === "note" : entry.kind !== "note"));
 
   return (
-    <PartnerCard id="partner-history" icon={<HistoryIcon />} title={t("history.title")} testId="partner-history">
+    <section className="partner-tab-panel" data-testid="partner-history" aria-labelledby="partner-history-title">
+      <h2 id="partner-history-title" className="visually-hidden">{t("history.title")}</h2>
       {canWrite ? (
-        <form className="pp-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <form className="pp-form card section-card" onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <label className="field-stack">
             <span className="field-label">{t("history.newNote")}</span>
-            <textarea value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />
-            <span className="field-help">{t("history.noteHelp")}</span>
+            <textarea value={text} maxLength={4000} placeholder={t("history.placeholder")} onChange={(e) => setText(e.target.value)} />
           </label>
           <div className="pp-form-actions">
             <button type="submit" className="button-secondary" disabled={busy || !text.trim()} data-testid="partner-note-add">{t("history.addNote")}</button>
           </div>
         </form>
       ) : null}
-      {notes === null || failed ? <LoadState failed={failed} onRetry={() => void load()} /> : entries.length === 0 ? (
+      <SegmentedControl<Filter>
+        options={[{ value: "all", label: t("history.filterAll") }, { value: "notes", label: t("history.filterNotes") }, { value: "events", label: t("history.filterEvents") }]}
+        value={filter}
+        onChange={setFilter}
+        aria-label={t("history.filterLabel")}
+      />
+      {notes === null || failed ? <LoadState failed={failed} onRetry={onReload} /> : entries.length === 0 ? (
         <p className="muted">{t("history.empty")}</p>
       ) : (
-        <ol className="partner-timeline">
-          {entries.map((entry) => (
-            <li key={entry.key} className={`partner-timeline-item partner-timeline-${entry.kind}`} data-testid="partner-history-entry">
-              <span className="muted num">{entry.kind === "note" ? formatDateTime(entry.at) : formatDate(entry.at)}</span>
-              <span className="partner-note">{entry.text}</span>
-              {entry.kind === "note" ? (
-                <span className="partner-row-main muted">
-                  {entry.author ? <span>{entry.author}</span> : null}
-                  {entry.note?.own && canWrite ? (
-                    <button type="button" className="button-ghost" onClick={() => void remove(entry.note!)}>{t("history.delete")}</button>
-                  ) : null}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        <EntryList entries={entries} canWrite={canWrite} onDelete={(note) => void remove(note)} />
       )}
-    </PartnerCard>
+      <p className="field-help">{t("history.noteHelp")}</p>
+    </section>
   );
 }

@@ -26,7 +26,12 @@ export type PartnerListItem = {
   open_invoices: number | null;
 };
 
-export type PartnerListResponse = { items: PartnerListItem[]; total: number };
+export type PartnerListResponse = {
+  items: PartnerListItem[];
+  total: number;
+  /** Anzahl je Rolle und «all» für die Reiter (gleiche Filter ausser der Rolle) */
+  role_counts?: Partial<Record<"all" | PartnerRole, number>>;
+};
 
 export type PartnerRead = {
   id: string;

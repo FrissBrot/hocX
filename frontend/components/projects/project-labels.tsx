@@ -16,10 +16,7 @@ const STATUS_VARIANT: Record<ProjectStatus, BadgeVariant> = {
   cancelled: "neutral",
 };
 
-/** Nummer wie «PR-14» (lückenlos je Organisation). */
-export function projectNumber(number: number): string {
-  return `PR-${number}`;
-}
+export { projectNumber } from "@/lib/projects/project-number";
 
 /** Name einer Projektart: eigener Name oder die übersetzte Bezeichnung der mitgelieferten Art. */
 type TypeNameSource = Pick<ProjectTypeRef | ProjectTypeRead, "name" | "system_key">;

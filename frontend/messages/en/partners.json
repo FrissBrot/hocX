@@ -1,6 +1,6 @@
 {
   "title": "Business partners",
-  "lead": "Companies and people outside the member list: payers, customers, suppliers.",
+  "lead": "Companies and people outside the member list with whom you share money or work.",
   "numberLabel": "P-{number}",
   "anonymizedName": "Anonymised partner",
   "memberBadge": "Member",
@@ -21,10 +21,14 @@
     "creditor": "Creditor",
     "customer": "Customer",
     "supplier": "Supplier",
-    "debtorHelp": "Receives invoices, e.g. as payer for members.",
-    "creditorHelp": "Sends invoices to the organisation; with IBAN for payments.",
-    "customerHelp": "Selectable on projects and in billing.",
-    "supplierHelp": "Selectable on supplier invoices; with IBAN for payments."
+    "debtorHelp": "Receives invoices and can pay for members.",
+    "creditorHelp": "Can receive money in payment orders.",
+    "customerHelp": "Selectable as customer on projects.",
+    "supplierHelp": "Selectable in supplier invoices.",
+    "debtorShort": "receives invoices",
+    "creditorShort": "receives payments",
+    "customerShort": "selectable on projects",
+    "supplierShort": "sends us invoices"
   },
   "source": {
     "manual": "Manual",
@@ -42,10 +46,11 @@
     "hint": "Private addresses are only visible with the “View contact details” permission and a second factor.",
     "noRight": "You only see private addresses with the “View contact details” permission and a second factor.",
     "mfaTitle": "Protected by second factor",
-    "mfaHint": "Confirm your sign-in with your second factor to see the address.",
+    "mfaHint": "Briefly confirm it is you. Viewing is logged.",
     "mfaStillMissing": "This session has not been confirmed with a second factor yet.",
     "mfaConfirm": "Confirm with second factor",
-    "stepUpDescription": "Confirm with your second factor to see the private address."
+    "stepUpDescription": "Confirm with your second factor to see the private address.",
+    "listShort": "protected"
   },
   "filter": {
     "rolesLabel": "Filter by role",
@@ -54,12 +59,12 @@
     "creditor": "Creditors",
     "customer": "Customers",
     "supplier": "Suppliers",
-    "search": "Search name or number",
+    "search": "Name, number or town",
     "clearSearch": "Clear search",
     "kind": "Type",
-    "kindAll": "All types",
+    "kindAll": "Type: all",
     "source": "Origin",
-    "sourceAll": "All origins",
+    "sourceAll": "Source: all",
     "archived": "Show archived",
     "reset": "Reset filters"
   },
@@ -75,8 +80,13 @@
   },
   "empty": {
     "title": "No business partners yet",
-    "description": "Business partners are companies and people the organisation shares money or work with: parents as payers, customers and suppliers.",
-    "filtered": "No business partners for this selection."
+    "description": "Record parents as payers, customers and suppliers once and then pick them in invoices, payments and projects.",
+    "filtered": "No business partners for this selection.",
+    "filteredTitle": "No business partner matches",
+    "filteredRoleQuery": "There is no match for the filter “{filter}” and the search “{query}”.",
+    "filteredRole": "There is no match for the filter “{filter}”.",
+    "filteredQuery": "There is no match for the search “{query}”.",
+    "filteredOther": "There is no match for this selection."
   },
   "actions": {
     "new": "New business partner",
@@ -109,7 +119,8 @@
     "iban": "IBAN",
     "ibanHelp": "For payments to this partner (payment order).",
     "note": "Note",
-    "noteHelp": "Internal only, never sent to the assistant."
+    "noteHelp": "Only visible to you. Never goes to the assistant.",
+    "addressExtraPlaceholder": "e.g. department"
   },
   "languages": {
     "de": "German",
@@ -119,21 +130,21 @@
   },
   "form": {
     "newTitle": "New business partner",
-    "editTitle": "Edit {name}",
-    "lead": "Master record with address and roles. Issued invoices keep the address from their issue date.",
+    "editTitle": "Edit business partner",
+    "lead": "Applies to the whole organisation.",
     "kindLabel": "Partner type",
     "isMember": "Is already a member",
-    "member": "Member",
+    "member": "Person of the organisation",
     "memberPlaceholder": "Search member",
-    "memberHint": "Name and address come from the person and are maintained there.",
+    "memberHint": "Name and address come from the person",
     "loading": "Loading …",
     "sectionName": "Name",
-    "sectionAddress": "Address and contact",
+    "sectionAddress": "Address",
     "sectionRoles": "Roles",
     "managedHint": "This partner comes from the member database; changes there take precedence at the next sync.",
     "nameRequired": "Name is missing.",
     "similarTitle": "Similar partner exists",
-    "similarItemTown": "{name}, {town}",
+    "similarItemTown": "{name}, {town} ({number})",
     "similarOpen": "Open",
     "similarCreateAnyway": "Create anyway",
     "cancel": "Cancel",
@@ -142,16 +153,29 @@
     "saving": "Saving …",
     "reload": "Reload",
     "created": "Business partner created.",
-    "saved": "Changes saved."
+    "saved": "Changes saved.",
+    "savedName": "{name} saved",
+    "conflictTitle": "Changed in the meantime",
+    "conflictBody": "Someone saved this partner in the meantime. Reload so nothing gets lost.",
+    "memberSearchHelp": "Search by name or nickname.",
+    "memberHintBody": "You maintain them in one place only.",
+    "nameRequiredOrg": "Give the company a name.",
+    "nameRequiredPerson": "Give the person a name.",
+    "lockedTitle": "Address fields locked",
+    "lockedBody": "Changing private addresses requires the “View contact details” permission.",
+    "sectionContact": "Contact",
+    "similarItem": "{name} ({number})"
   },
   "archive": {
     "title": "Archive {name}?",
-    "keeps": "Old invoices and the history are kept.",
-    "ends": "The partner can no longer be selected afterwards. You can restore it at any time.",
+    "keeps": "Old invoices and the history remain. {name} can no longer be selected afterwards.",
+    "ends": "You can restore the partner at any time.",
     "confirm": "Archive",
-    "blockedPayer": "This partner is a confirmed payer for members. End the payer assignment first.",
+    "blockedPayer": "{name} still pays for members (confirmed).",
     "done": "Business partner archived.",
-    "restored": "Business partner restored."
+    "restored": "Business partner restored.",
+    "blockedTitle": "End the payer assignment first",
+    "openPayer": "Open assignment"
   },
   "anonymize": {
     "question": "Anonymise {name} irreversibly? Name, address and IBAN are deleted; invoices keep the address at the time.",
@@ -170,13 +194,31 @@
   "detail": {
     "back": "Back to business partners",
     "addressTitle": "Address and contact",
-    "memberHint": "Name and address come from the person.",
+    "memberHint": "Name and address come from the person",
     "memberLink": "Open person",
     "managedHint": "Managed via the member database: changes there take precedence at the next sync.",
     "archivedBanner": "Archived on {date}. Read only; “Restore” makes it selectable again.",
     "anonymizedBanner": "Anonymised on {date}. Invoices keep the address at the time.",
     "createdAt": "Created on {date}",
-    "updatedAt": "changed on {date}"
+    "updatedAt": "changed on {date}",
+    "subManual": "entered by hand on {date}",
+    "subMember": "also a member",
+    "subManaged": "from the member database",
+    "subFromInvoice": "taken over from an invoice on {date}",
+    "countryCH": "Switzerland",
+    "postalTown": "Postcode, town",
+    "addressTitlePerson": "Address",
+    "memberHintBody": "Change them on the person page. hocX takes them over here.",
+    "kpisLabel": "Key figures",
+    "kpiProjects": "Active projects",
+    "kpiProjectsClosed": "{count} closed",
+    "kpiOpen": "Open",
+    "kpiOpenCount": "{count, plural, one {# invoice} other {# invoices}}",
+    "tabOverview": "Overview",
+    "anonymizedTitle": "Anonymised on {date}",
+    "anonymizedBody": "Invoices keep the address of the time while the retention period runs.",
+    "archivedTitle": "Archived on {date}",
+    "archivedBody": "Read only. No longer selectable. Old invoices and the history remain."
   },
   "rolesCard": {
     "title": "Roles",
@@ -190,7 +232,10 @@
     "empty": "No invoices to this partner yet.",
     "openSummary": "{count, plural, one {open in # invoice} other {open in # invoices}}",
     "draft": "Draft",
-    "showAll": "Show all ({count})"
+    "showAll": "Show all {count}",
+    "due": "due {date}",
+    "overdue": "Overdue",
+    "moreInFinance": "{shown} of {total} invoices shown. You find all others under Finances › Invoices."
   },
   "credits": {
     "title": "Credit balance",
@@ -231,7 +276,11 @@
       "paused": "Paused",
       "closed": "Closed",
       "cancelled": "Cancelled"
-    }
+    },
+    "showAll": "Show all {count}",
+    "emptyTitle": "No projects yet",
+    "columnTitle": "Title",
+    "columnPeriod": "Period"
   },
   "payer": {
     "memberCardTitle": "Invoices go to",
@@ -342,7 +391,8 @@
     "partner_contact_anonymized": "This contact person is anonymised.",
     "partner_archived": "The partner is archived.",
     "partner_note_required": "Text is missing.",
-    "partner_unknown_field": "Unknown field."
+    "partner_unknown_field": "Unknown field.",
+    "partner_iban_invalid_field": "This IBAN is invalid. Check the last digits."
   },
   "contacts": {
     "title": "Contact persons",
@@ -366,32 +416,56 @@
       "anonymize": "Contact person anonymised."
     },
     "exportTitle": "Data report for {name}",
-    "exportDescription": "The data stored about this contact person and the company name as a password-protected ZIP – without notes or other contact persons."
+    "exportDescription": "The data stored about this contact person, with their note and the company name, as a password-protected ZIP – without the company’s history and other contact persons.",
+    "call": "Call {name}",
+    "writeMail": "Email {name}",
+    "anonymizedName": "Anonymised person",
+    "anonymizedOn": "anonymised on {date}",
+    "emptyTitle": "No contact person yet",
+    "emptyDescription": "Record who you talk to at {name}.",
+    "allArchived": "All contact persons are archived.",
+    "thirdPartyNote": "Contact persons are third parties without an account. hocX only stores name, function, email, phone and a note.",
+    "dialogTitle": "Contact person",
+    "noteLabel": "Note",
+    "noteHelp": "Optional. Only appears in this person’s data disclosure, not in the disclosure for the company."
   },
   "history": {
     "title": "History",
-    "newNote": "Add note",
-    "noteHelp": "Internal only, never sent to the assistant.",
-    "addNote": "Save note",
+    "newNote": "Note",
+    "noteHelp": "Notes never go to the assistant or the Claude connection.",
+    "addNote": "Add note",
     "empty": "No entries yet.",
     "invoiceIssued": "Invoice {number} issued",
     "delete": "Delete",
-    "deleteQuestion": "Delete this note?"
+    "deleteQuestion": "Delete this note?",
+    "noteBy": "Note by {name}",
+    "recentTitle": "Recent",
+    "placeholder": "What was discussed?",
+    "filterAll": "All",
+    "filterNotes": "Notes",
+    "filterEvents": "Events",
+    "filterLabel": "View"
   },
   "suggestions": {
     "title": "Adopt from previous invoices",
-    "lead": "Create business partners from recipients typed into invoices by hand – only what you tick.",
-    "unchanged": "Old invoices remain unchanged and are not linked.",
+    "lead": "Create recipients typed in by hand as business partners",
+    "unchanged": "They are not linked to the new partners either.",
     "needsRight": "To adopt you need the “View contact details” permission and a second factor.",
     "empty": "No hand-typed recipients found.",
     "count": "{count, plural, one {# invoice} other {# invoices}}, last {date}",
     "variants": "{count} spellings merged",
-    "similar": "Similar partner exists:",
+    "similar": "Similar partner exists: {name} ·",
     "dismiss": "Don’t suggest again",
     "later": "Later",
     "selected": "{count} selected",
     "adopt": "{count, plural, one {Create # business partner} other {Create # business partners}}",
-    "adopted": "{count, plural, one {# business partner created.} other {# business partners created.}}"
+    "adopted": "{count, plural, one {# business partner created.} other {# business partners created.}}",
+    "unchangedTitle": "Old invoices remain unchanged",
+    "emptyTitle": "No recipients typed in by hand found",
+    "emptyDescription": "All invoices went to members or existing business partners.",
+    "close": "Close",
+    "selectedOf": "{count} of {total} selected",
+    "adopting": "Creating …"
   },
   "import": {
     "title": "Import customers from CSV",
@@ -421,5 +495,21 @@
       "country": "Country",
       "email": "Email"
     }
+  },
+  "sourceCell": {
+    "manual": "by hand"
+  },
+  "countLine": "{shown} of {total, plural, one {# business partner} other {# business partners}}",
+  "loadError": {
+    "title": "The business partners could not be loaded",
+    "message": "Check your connection and try again.",
+    "retry": "Load again"
+  },
+  "privateNote": "You see private addresses with the “View contact details” permission and a second factor. Viewing is logged.",
+  "updateHint": {
+    "title": "{count, plural, one {# recipient from previous invoices} other {# recipients from previous invoices}}",
+    "message": "Create them once as business partners and you never have to type the address again.",
+    "view": "View",
+    "dismiss": "Don’t show again"
   }
 }

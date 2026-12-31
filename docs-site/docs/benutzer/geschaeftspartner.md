@@ -21,12 +21,19 @@ Die Seite erscheint nur, wenn die Funktion Geschäftspartner im Abo enthalten is
 
 ## Liste {#liste}
 
-Oben filtern **Alle**, **Debitoren**, **Kreditoren**, **Kunden** und **Lieferanten** nach Rolle. Dazu
-lassen sich **Art** (Firma oder Person) und **Herkunft** wählen, mit **Archivierte zeigen** auch
-archivierte Partner einblenden und über die Suche Name oder Nummer finden. Die Tabelle zeigt Nummer
-(z. B. «P-0042»), Name, Rollen, Ort, Herkunft und Status; mit Finanzrecht auch die Anzahl **Offene
-Rechnungen**. Ist ein Partner selbst Mitglied, trägt er den Zusatz **Mitglied** mit Link zur Person.
-Am Smartphone erscheint die Liste als Karten.
+Oben filtern die Reiter **Alle**, **Debitoren**, **Kreditoren**, **Kunden** und **Lieferanten** nach Rolle;
+jeder Reiter zeigt die Anzahl. Dazu lassen sich **Art** (Firma oder Person) und **Herkunft** wählen, mit
+**Archivierte zeigen** auch archivierte Partner einblenden und über die Suche Name, Nummer oder den Ort
+einer Firma finden. Die Tabelle zeigt Nummer (z. B. «P-0042»), Name mit Art darunter, Rollen, Ort,
+Herkunft und Status; mit Finanzrecht auch die Anzahl **Offene Rechnungen**. Bei Privatpersonen steht
+statt des Orts **geschützt** mit Schloss. Ist ein Partner selbst Mitglied, trägt er den Zusatz
+**Mitglied** mit Link zur Person. Archivierte Partner erscheinen gedämpft mit dem Badge **Archiviert**.
+Passt nichts zur Auswahl, setzt **Filter zurücksetzen** alle Filter zurück. Am Smartphone erscheint die
+Liste als Karten, **Neuer Geschäftspartner** steht fest unten.
+
+Gibt es Empfänger, die bisher von Hand in Rechnungen eingetippt wurden, weist ein Hinweis darauf hin;
+**Ansehen** öffnet [Aus bisherigen Rechnungen übernehmen](#aus-rechnungen), **Nicht mehr zeigen** blendet
+ihn auf diesem Gerät aus.
 
 ## Geschäftspartner anlegen und bearbeiten {#anlegen}
 
@@ -38,30 +45,39 @@ Am Smartphone erscheint die Liste als Karten.
 4. Unter **Rollen** ankreuzen, was der Partner ist: **Debitor** (erhält Rechnungen, z. B. als Zahler für
    Mitglieder), **Kreditor** und **Lieferant** (stellen der Organisation Rechnungen; dann erscheint das
    Feld **IBAN**), **Kunde** (am Projekt wählbar).
-5. **Anlegen** wählen.
+5. **Speichern** wählen.
 
 Gibt es schon einen Partner mit gleichem Namen (und gleicher PLZ), erscheint **Ähnlicher Partner
-vorhanden** mit **Öffnen**. Erst nach **Trotzdem anlegen** lässt sich der neue Partner speichern. Die
-E-Mail allein zählt nie als Dublette.
+vorhanden** mit **Öffnen** und **Trotzdem anlegen**. Der Hinweis sperrt nicht. Die E-Mail allein zählt
+nie als Dublette. Ohne das Recht **Kontaktdaten ansehen** sind die Adressfelder einer Person gesperrt
+(**Adressfelder gesperrt**).
 
 Ausgestellte Rechnungen behalten die Adresse vom Ausstelltag; eine spätere Änderung am Partner ändert
 sie nicht.
 
 ## Detailseite {#detail}
 
-Ein Klick auf den Namen öffnet die Detailseite mit den Karten:
+Ein Klick auf den Namen öffnet die Detailseite. Unter dem Kopf mit Nummer, Rollen und Status stehen die
+Reiter **Übersicht**, **Ansprechpersonen** (nur Firmen), **Projekte**, **Rechnungen** und **Verlauf**,
+je nach Recht und gebuchten Funktionen. Die Übersicht zeigt oben die Kennzahlen **Aktive Projekte** und
+**Offen**, darunter die Karten:
 
 - **Adresse und Kontakt** – bei Privatpersonen geschützt (siehe [Wer was darf](#rechte)). Fehlt nur der
   zweite Faktor, bestätigt **Mit zweitem Faktor bestätigen** die Anmeldung.
 - **Rollen** – Schalter je Rolle mit einer Zeile, was sie bewirkt.
 - **Zahlt für** (nur Rolle Debitor, mit Finanzrecht) – für welche Mitglieder der Partner die
   Beitragsrechnungen erhält (siehe [Zahler](#zahler)).
-- **Rechnungen** – offene und bezahlte Rechnungen an den Partner über alle Bücher; ein Klick öffnet die
-  Rechnung in der Kasse.
+- **Rechnungen** – die neusten Rechnungen an den Partner über alle Bücher mit Fälligkeit und Status
+  (überfällige hervorgehoben); **Alle … anzeigen** wechselt in den Reiter **Rechnungen**. Ein Klick
+  öffnet die Rechnung in der Kasse.
 - **Guthaben** – offene Guthaben aus Überzahlungen; verrechnen oder zurückzahlen in der Kasse unter
   **Rechnungen › Guthaben**.
 - **Mahnsperre** – siehe [Mahnsperre](#mahnsperre).
 - **Lieferantenrechnungen** und **Projekte** des Partners, soweit die Funktionen gebucht sind.
+- **Hauptkontakt** (Firmen) mit direktem Anrufen und E-Mail, und **Zuletzt** mit den neusten Einträgen
+  aus dem Verlauf.
+
+Archivierte Partner zeigen **Wiederherstellen** im Kopf.
 
 Über **Weitere Aktionen** lassen sich Partner **archivieren** und **wiederherstellen**, eine
 **Auskunft exportieren** (passwortgeschütztes ZIP) und Personendaten **anonymisieren**. Ein Partner ohne
@@ -99,17 +115,22 @@ einzelne Rechnung wird in der Rechnung selbst gesetzt.
 
 ## Kundenakte: Ansprechpersonen und Verlauf {#kundenakte}
 
-Bei Firmen zeigt die Detailseite zusätzlich die Karte **Ansprechpersonen**. **Ansprechperson hinzufügen**
+Bei Firmen zeigt die Detailseite zusätzlich den Reiter **Ansprechpersonen**. **Ansprechperson hinzufügen**
 erfasst Vorname, Nachname, **Funktion**, E-Mail, **Telefon** und eine Notiz; mit **Hauptkontakt** wird eine
 Person hervorgehoben (höchstens eine je Firma). Ansprechpersonen sind Dritte ohne Konto. Über das
 Dreipunkt-Menü lassen sie sich bearbeiten, archivieren und – bei einem Löschbegehren – **anonymisieren**.
+Am Smartphone stehen **Anrufen** und **E-Mail** direkt an jeder Ansprechperson.
 Fragt eine Ansprechperson, was über sie gespeichert ist, erstellt **Auskunft exportieren** im selben Menü ein
-passwortgeschütztes ZIP nur mit ihren Angaben und dem Namen der Firma (gleiche Rechte wie die Auskunft über einen Partner).
-Die Auskunft über die Firma enthält zusätzlich alle Ansprechpersonen und Notizen.
+passwortgeschütztes ZIP nur mit ihren Angaben samt ihrer Notiz und dem Namen der Firma (gleiche Rechte wie
+die Auskunft über einen Partner). Die Auskunft über die Firma enthält alle Ansprechpersonen mit Name,
+Funktion und Kontaktdaten, aber ohne deren persönliche Notiz, dazu die Notizen aus dem Verlauf.
+Archivierte Ansprechpersonen werden zwei Jahre nach der Archivierung automatisch anonymisiert; die Firma
+bleibt bestehen.
 
-Die Karte **Verlauf** zeigt Notizen und, mit Finanzrecht, ausgestellte Rechnungen in zeitlicher Reihenfolge.
-**Notiz hinzufügen** hält fest, was besprochen wurde; eigene Notizen lassen sich wieder löschen. Notizen
-sind nur intern sichtbar und gehen nie an den KI-Assistenten. Ansprechpersonen und Notizen reisen im vollständigen
+Der Reiter **Verlauf** zeigt Notizen und, mit Finanzrecht, ausgestellte Rechnungen in zeitlicher Reihenfolge;
+die Ansicht lässt sich auf **Notizen** oder **Ereignisse** einschränken. **Notiz hinzufügen** hält fest, was
+besprochen wurde; eigene Notizen lassen sich wieder löschen. Notizen sind nur intern sichtbar und gehen nie
+an den KI-Assistenten. Ansprechpersonen und Notizen reisen im vollständigen
 Organisations-Export und beim Klonen mit; wird ein Partner anonymisiert, werden seine Ansprechpersonen anonymisiert
 und seine Notizen gelöscht.
 
@@ -118,8 +139,8 @@ und seine Notizen gelöscht.
 Wurden Empfänger bisher von Hand in Rechnungen eingetippt, schlägt **Aus bisherigen Rechnungen übernehmen**
 sie als Geschäftspartner vor – gruppiert nach Name und PLZ, mit Anzahl Rechnungen und letztem Datum.
 Ähnliche Schreibweisen sind zusammengefasst. Gewählt ist nur, was keinem bestehenden Partner ähnelt;
-**Firma** oder **Person** lässt sich je Zeile wählen. **Nicht mehr vorschlagen** blendet einen Eintrag
-dauerhaft aus. Alte Rechnungen bleiben unverändert und werden nicht verknüpft. Adressen sieht und
+**Firma** oder **Person** lässt sich je Zeile wählen. **Nicht mehr vorschlagen** im Zeilenmenü blendet einen
+Eintrag dauerhaft aus. **Später** schliesst den Dialog ohne Änderung. Alte Rechnungen bleiben unverändert und werden nicht verknüpft. Adressen sieht und
 übernimmt nur, wer das Recht **Kontaktdaten ansehen** und den zweiten Faktor hat.
 
 ## Kunden aus CSV importieren {#import}

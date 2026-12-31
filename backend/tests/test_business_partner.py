@@ -220,6 +220,29 @@ def test_list_has_no_addresses_and_searches_names(db, org):
     assert routes.list_business_partners(q="100%", role=None, status="all", limit=50, offset=0, kind=None, source=None, db=db, user=reader).total == 0
 
 
+
+def test_list_role_counts_and_town_search_only_for_firms(db, org):
+    """1.19 Design Liste (Nr. 51): Reiter mit Anzahl je Rolle; die Suche findet den Ort von Firmen, nie den
+    einer Privatperson (der Ort ist dort Kontaktdatum)."""
+    tenant, actor = org
+    _create_person(db, _user(tenant.id, MANAGE_PRIVATE, user_id=actor.id))
+    manager = _user(tenant.id, MANAGE, user_id=actor.id)
+    routes.create_business_partner(sch.PartnerCreate(kind="organization", name="Holzbau Beispiel AG", postal_code="8000",
+                                                     town="Zürich", roles=["customer", "supplier"]), db=db, user=manager)
+    reader = _user(tenant.id, READ, user_id=actor.id)
+    listed = routes.list_business_partners(q=None, role=None, status="active", limit=50, offset=0, kind=None, source=None, db=db, user=reader)
+    assert listed.role_counts["all"] == listed.total == 2
+    assert listed.role_counts["customer"] == 1 and listed.role_counts["supplier"] == 1 and listed.role_counts["creditor"] == 0
+    filtered = routes.list_business_partners(q=None, role="customer", status="active", limit=50, offset=0, kind=None, source=None, db=db, user=reader)
+    # Die Anzahl gilt ohne den Rollenfilter selbst, damit alle Reiter ihre Zahl behalten
+    assert filtered.total == 1 and filtered.role_counts["all"] == 2
+    by_town = routes.list_business_partners(q="zürich", role=None, status="active", limit=50, offset=0, kind=None, source=None, db=db, user=reader)
+    assert [item.display_name for item in by_town.items] == ["Holzbau Beispiel AG"] and by_town.role_counts["all"] == 1
+    person = db.scalar(select(BusinessPartner).where(BusinessPartner.tenant_id == tenant.id, BusinessPartner.kind == "person"))
+    assert person.town
+    assert routes.list_business_partners(q=person.town, role=None, status="active", limit=50, offset=0, kind="person", source=None,
+                                         db=db, user=reader).total == 0
+
 # ── Mitglieds-Partner: ein Adressstamm ───────────────────────────────────
 
 
