@@ -221,6 +221,22 @@ def test_event_settlement_receipts_export_is_an_encrypted_zip(db, tmp_path):
         assert "Einkauf Migros" in index and receipt_member in index
 
 
+def test_receipts_export_storage_outage_is_503_not_500(db, monkeypatch):
+    """Speicher nicht erreichbar: StorageUnavailable muss zum Handler (503 + Retry-After) durchgehen,
+    nicht als «Export failed» (500) verschluckt werden."""
+    from app.core.objstore_client import StorageUnavailable
+
+    _tenant, _account, camp, kassier, tx = _setup(db, "Beleg Export Ausfall")
+    _upload(db, kassier, tx.id, (PDF, "quittung.pdf"))
+
+    def down(self, *args, **kwargs):
+        raise StorageUnavailable("Objektspeicher nicht erreichbar")
+
+    monkeypatch.setattr(type(receipt_routes.get_object_store()), "get_bytes", down)
+    with pytest.raises(StorageUnavailable):
+        receipt_routes.export_event_receipts(camp.public_id, EventSettlementReceiptsExport(password=PASSWORD), db=db, user=kassier)
+
+
 def _receipt_rows(db, tenant_id: int):
     return db.execute(
         select(FinanceReceipt, StoredFile)
