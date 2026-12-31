@@ -14,7 +14,7 @@ vi.mock("@/components/ui/rich-text-editor-lazy", () => ({
   ),
 }));
 
-import { blankEvent, clampParticipantCount, createEventBody, EVENT_PARTICIPANT_COUNT_MAX, EventDialog } from "./event-dialog";
+import { blankEvent, clampParticipantCount, createEventBody, EVENT_PARTICIPANT_COUNT_MAX, EventDialog, startDatePatch } from "./event-dialog";
 import { EVENT_TEXT_SAVE_DELAY_MS } from "./use-event-autosave";
 import { DEFAULT_EVENT_FIELD_CONFIG, publishEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { ConfirmProvider } from "@/contexts/confirm-context";
@@ -253,6 +253,18 @@ describe("Hilfsfunktionen", () => {
     expect(clampParticipantCount(1e12)).toBe(EVENT_PARTICIPANT_COUNT_MAX);
   });
 
+  it("verschiebt den Start hinter das Enddatum: das Enddatum wandert mit (gleiche Dauer)", async () => {
+    const onUpdate = vi.fn().mockResolvedValue(true);
+    renderDialog({ event: makeEvent({ event_date: "2026-05-02", event_end_date: "2026-05-04" }), onUpdate });
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Startdatum"), { target: { value: "10.05.2026" } });
+    });
+
+    // Sonst lehnt das Backend die Änderung ab («Enddatum liegt vor dem Start»): Lager lassen sich nicht verschieben.
+    expect(onUpdate).toHaveBeenCalledWith({ event_date: "2026-05-10", event_end_date: "2026-05-12" });
+  });
+
   it("schickt ein Enddatum nur, wenn es nach dem Start liegt", () => {
     const draft = { ...blankEvent("2026-05-02"), title: " Lager ", event_end_date: "2026-05-01" };
     expect(createEventBody(draft, undefined).event_end_date).toBeNull();
@@ -356,5 +368,21 @@ describe("EventDialog – Reiter «Aktivitäten» (Design 53288f050355)", () => 
     apiFetch.mockClear();
     renderDialog({ event: makeEvent() });
     expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining("/api/time-markers"));
+  });
+});
+
+describe("startDatePatch", () => {
+  it("lässt das Enddatum stehen, solange der Start nicht dahinter rutscht", () => {
+    expect(startDatePatch({ event_date: "2026-05-02", event_end_date: "2026-05-04" }, "2026-05-03")).toEqual({ event_date: "2026-05-03" });
+    expect(startDatePatch({ event_date: "2026-05-02", event_end_date: null }, "2026-06-01")).toEqual({ event_date: "2026-06-01" });
+  });
+
+  it("zieht das Enddatum bei gleicher Dauer nach, eintägig wird ohne Ende", () => {
+    expect(startDatePatch({ event_date: "2026-12-30", event_end_date: "2027-01-02" }, "2027-02-01")).toEqual({ event_date: "2027-02-01", event_end_date: "2027-02-04" });
+    expect(startDatePatch({ event_date: "2026-05-02", event_end_date: "2026-05-02" }, "2026-05-09")).toEqual({ event_date: "2026-05-09", event_end_date: null });
+  });
+
+  it("lässt das Ende weg, wenn es hinter 2999 läge", () => {
+    expect(startDatePatch({ event_date: "2999-12-01", event_end_date: "2999-12-05" }, "2999-12-30")).toEqual({ event_date: "2999-12-30", event_end_date: null });
   });
 });
