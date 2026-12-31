@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/event-import.css";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
