@@ -223,7 +223,7 @@ def list_markers(
         base = base.where(or_(TimeMarker.title.ilike(pattern, escape=LIKE_ESCAPE), TimeMarker.location.ilike(pattern, escape=LIKE_ESCAPE)))
     if date_from is not None:
         base = base.where(TimeMarker.ends_at > datetime(date_from.year, date_from.month, date_from.day).replace(tzinfo=UTC))
-    if date_to is not None:
+    if date_to is not None and date_to < date.max:  # 9999-12-31 + 1 Tag wäre ein OverflowError; «bis Kalenderende» schränkt nichts ein
         end = date_to + timedelta(days=1)
         base = base.where(TimeMarker.starts_at < datetime(end.year, end.month, end.day).replace(tzinfo=UTC))
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
