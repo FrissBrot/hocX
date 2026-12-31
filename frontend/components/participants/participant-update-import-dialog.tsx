@@ -72,6 +72,11 @@ export function ParticipantUpdateImportDialog({
   const tCommon = useTranslations("common");
   const showToast = useToast();
   const targets = useMemo(() => updateTargets(t, canContact), [t, canContact]);
+  // Beschriftung für die Änderungsliste: auch Felder, die ohne Recht nicht zuordenbar sind, bleiben lesbar
+  const fieldLabels = useMemo(
+    () => new Map(updateTargets(t, true).map((target) => [target.field as string, target.label])),
+    [t],
+  );
 
   async function loadPreview(file: File, columnMap: ColumnMap<UpdateField> | null) {
     return browserApiFetch<ParticipantUpdatePreview>("/api/participants/import/preview-update", {
@@ -151,7 +156,7 @@ export function ParticipantUpdateImportDialog({
                 <ul className="participant-change-list">
                   {row.changes.map((change) => (
                     <li key={change.field}>
-                      <span className="participant-change-field">{change.field}</span>: {change.old ?? "—"} → {change.new ?? "—"}
+                      <span className="participant-change-field">{fieldLabels.get(change.field) ?? change.field}</span>: {change.old ?? "—"} → {change.new ?? "—"}
                     </li>
                   ))}
                 </ul>

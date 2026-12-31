@@ -90,3 +90,11 @@ export function parseParticipantCsv(text: string): CsvPreview {
   }
   return { rows, recognizedColumns, missingEmailColumn: !recognizedColumns.includes("email") };
 }
+
+/** Eine CSV-Zelle in Anführungszeichen. Zellen, die mit =, +, -, @, Tab oder CR beginnen, bekommen ein
+ * vorangestelltes «'», damit Excel/Calc Texte aus einer Importdatei nie als Formel ausführen. */
+export function csvCell(value: string | null | undefined): string {
+  const text = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
