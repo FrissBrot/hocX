@@ -1,0 +1,68 @@
+/* Mitgliederliste am Smartphone (1.19, Design Nr. 94): components/mobile/areas/mobile-participants-list.tsx.
+   Eigenes Bündel, das die Komponente selbst importiert (CSS-Budget der globalen Datei). */
+.mobile-member-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-member-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.mobile-member-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.mobile-member-card-selected { border-color: var(--accent); background: var(--accent-soft); }
+.mobile-member-card-skeleton { min-height: 64px; background: var(--neutral-bg); border-color: transparent; }
+
+.mobile-member-card-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.mobile-member-card-name { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: baseline; }
+.mobile-member-card-meta { color: var(--muted); font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mobile-member-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--success);
+  border-radius: var(--radius-pill);
+}
+.mobile-member-dot-active { background: var(--success); }
+.mobile-member-dot-inactive,
+.mobile-member-dot-left { border-color: var(--border-strong); background: transparent; }
+
+.mobile-member-groups { display: grid; gap: var(--space-3); }
+.mobile-member-group { display: grid; gap: var(--space-2); }
+.mobile-member-group-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-1);
+  border: none;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.mobile-member-group-head:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.mobile-member-empty { justify-items: center; text-align: center; padding-block: var(--space-5); }
+.mobile-member-empty p { margin: 0; }
+.mobile-member-export { justify-items: end; padding-top: 0; }
+.mobile-filter-group { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: none; min-width: 0; }

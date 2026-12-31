@@ -285,3 +285,22 @@ def test_cross_book_refused_when_bank_book_year_closed(db):
         svc.confirm_line(db, line, actor_user_id=admin.user_id, has_invoicing=True)
     assert exc.value.code == "cross_book_fiscal_year_closed"
     assert db.scalar(select(func.count()).select_from(FinanceTransaction)) == tx_count
+
+
+def test_bank_line_read_names_invoice_book_only_for_cross_book(db):
+    """Design 1.19 Nr. 90 «Automatisch im Bankabgleich»: die gebuchte Zeile nennt das Buch der Rechnung (Hinweis
+    «Umbuchung automatisch · Lager» und der Rückgängig-Dialog mit beiden Buchungen); gleiches Buch ohne Angabe."""
+    from app.api.routes import finance_bank
+
+    tenant, admin, book_a, bank_a, book_b, cash_b = _two_books(db, "C2 Read")
+    cross = _line(db, tenant, book_a, bank_a, make_open_invoice(db, book_b, admin, amount_rappen=2400), 2400)
+    same = _line(db, tenant, book_a, bank_a, make_open_invoice(db, book_a, admin, amount_rappen=800), 800)
+    svc.confirm_line(db, cross, actor_user_id=admin.user_id, has_invoicing=True)
+    _flush(db)
+    db.refresh(cross)
+    reads = finance_bank._lines_read(db, [cross, same])
+    assert reads[0].status == "booked"
+    assert reads[0].suggestion.cross_book is True
+    assert (reads[0].suggestion.invoice_book_id, reads[0].suggestion.invoice_book_name) == (book_b.public_id, "Lager")
+    assert reads[1].suggestion.cross_book is False
+    assert reads[1].suggestion.invoice_book_id is None and reads[1].suggestion.invoice_book_name is None

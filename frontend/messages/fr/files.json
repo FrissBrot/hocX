@@ -466,7 +466,7 @@
       "confidential": "Confidentiel : visible uniquement par les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec le deuxième facteur. Jamais via des liens partagés, des liens de remise, des organisations partenaires ou Claude.",
       "strictly_confidential": "Strictement confidentiel : uniquement dans le coffre-fort."
     },
-    "rulesHelp": "Toutes les personnes qui gèrent les fichiers ou les photos peuvent relever le niveau. L’abaisser exige une justification et la confirmation avec le deuxième facteur.",
+    "rulesHelp": "Relever : qui peut gérer l’élément. Abaisser : avec justification et second facteur.",
     "reasonLabel": "Justification",
     "cancel": "Annuler",
     "save": "Enregistrer",
@@ -521,7 +521,7 @@
         }
       },
       "confidential": {
-        "text": "Uniquement pour les rôles qui voient « Confidentiel ».",
+        "text": "Uniquement pour les personnes autorisées à voir « confidentiel ».",
         "points": {
           "visible": "Visible uniquement avec autorisation et deuxième facteur",
           "links": "Jamais via liens, liens de remise ou partenaires",

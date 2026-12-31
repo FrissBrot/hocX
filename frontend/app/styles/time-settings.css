@@ -13,3 +13,25 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Rundung und Erfassung nebeneinander (Mockup «Einstellungen Zeit»), auf schmalen Bildschirmen untereinander */
+.time-settings-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.time-rounding-example {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .time-settings-split {
+    grid-template-columns: 1fr;
+  }
+}

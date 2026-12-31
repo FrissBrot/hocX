@@ -28,6 +28,19 @@ describe("Erinnerungen an Sitzungen (1.19 D2)", () => {
     expect(normalizeReminderDays([1, 2, 3, 4])).toHaveLength(MAX_REMINDER_TIMES);
   });
 
+  it("Zeitpunkt hinzufügen: erst Knopf, dann Tage wählen und übernehmen; Zeile mit «ab 07:00 Uhr»", async () => {
+    render(<EventReminderSettings />);
+    expect(await screen.findByText("2 Tage vorher")).toBeInTheDocument();
+    expect(screen.getByText("ab 07:00 Uhr")).toBeInTheDocument();
+    expect(screen.getByText(/hocX erinnert alle Eingeladenen ausser Abgemeldeten/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zeitpunkt hinzufügen" }));
+    fireEvent.change(screen.getByLabelText("Tage vorher"), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+    expect(screen.getByText("7 Tage vorher")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tage vorher")).toBeNull();
+    expect(screen.getByRole("button", { name: "7 Tage vorher entfernen" })).toBeEnabled();
+  });
+
   it("bietet nur Tage zwischen 1 und 30 an", () => {
     expect(REMINDER_DAY_OPTIONS.every((day) => day >= 1 && day <= 30)).toBe(true);
   });

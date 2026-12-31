@@ -37,6 +37,7 @@ from app.services import (
     bank_match,
     bank_statement_service,
     finance_book_service,
+    finance_confirm,
     invoice_reminder_service,
     invoice_service,
     public_id_service,
@@ -97,10 +98,14 @@ def _line_or_404(db: Session, user: CurrentUser, line_id: uuid.UUID) -> BankStat
 # ── Lesemodelle ────────────────────────────────────────────────────────────────────────────────
 
 
-def _suggestion_read(suggestion: dict | None) -> sch.BankLineSuggestion | None:
+def _suggestion_read(suggestion: dict | None, books: dict[int, tuple[uuid.UUID, str]] | None = None) -> sch.BankLineSuggestion | None:
     if not suggestion:
         return None
+    # Buchübergreifend (1.19 C2, Design Nr. 90): Buch der Rechnung für den Hinweis «Umbuchung automatisch · <Buch>»
+    invoice_book = (books or {}).get(suggestion.get("invoice_book_id")) if suggestion.get("cross_book") else None
     return sch.BankLineSuggestion(
+        invoice_book_id=invoice_book[0] if invoice_book else None,
+        invoice_book_name=invoice_book[1] if invoice_book else None,
         type=suggestion.get("type", ""),
         confidence=suggestion.get("confidence", ""),
         reason=suggestion.get("reason", ""),
@@ -116,13 +121,33 @@ def _suggestion_read(suggestion: dict | None) -> sch.BankLineSuggestion | None:
     )
 
 
-def _line_read(line: BankStatementLine) -> sch.BankLineRead:
+def _cross_books(db: Session, lines: list[BankStatementLine]) -> dict[int, tuple[uuid.UUID, str]]:
+    """Öffentliche ID und Name der Rechnungs-Bücher buchübergreifender Vorschläge (nur Bücher des Mandanten der Zeile)."""
+    wanted = {
+        (line.tenant_id, int(line.suggestion["invoice_book_id"])) for line in lines
+        if line.suggestion and line.suggestion.get("cross_book") and isinstance(line.suggestion.get("invoice_book_id"), int)
+    }
+    if not wanted:
+        return {}
+    rows = db.execute(
+        select(FinanceBook.id, FinanceBook.tenant_id, FinanceBook.public_id, FinanceBook.name)
+        .where(FinanceBook.id.in_({book_id for _tenant, book_id in wanted}))
+    ).all()
+    return {row[0]: (row[2], row[3]) for row in rows if (row[1], row[0]) in wanted}
+
+
+def _lines_read(db: Session, lines: list[BankStatementLine]) -> list[sch.BankLineRead]:
+    books = _cross_books(db, lines)
+    return [_line_read(line, books) for line in lines]
+
+
+def _line_read(line: BankStatementLine, books: dict[int, tuple[uuid.UUID, str]] | None = None) -> sch.BankLineRead:
     bucket = "booked" if line.status == "booked" else "ignored" if line.status == "ignored" else bank_match.confidence_bucket(line.suggestion)
     return sch.BankLineRead(
         id=line.public_id, booking_date=line.booking_date, value_date=line.value_date,
         amount_rappen=line.amount_rappen, currency=line.currency, reference=line.reference,
         remittance=line.remittance, counterparty_name=line.counterparty_name, counterparty_iban=line.counterparty_iban,
-        status=line.status, bucket=bucket, auto=line.auto, suggestion=_suggestion_read(line.suggestion),
+        status=line.status, bucket=bucket, auto=line.auto, suggestion=_suggestion_read(line.suggestion, books),
     )
 
 
@@ -311,7 +336,7 @@ async def _import_statement_impl(  # loop-ok: nur über run_coroutine_in_thread 
 
 async def _read_csv_statement(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
     *, file: UploadFile, account_id: uuid.UUID, column_map: str | None, date_format: str | None, decimal: str | None,
-    db: Session, user: CurrentUser,
+    db: Session, user: CurrentUser, undated_year: int | None = None,
 ) -> tuple[FinanceAccount, bytes, csv_statement.CsvStatement, bool]:
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
@@ -336,7 +361,8 @@ async def _read_csv_statement(  # loop-ok: nur über run_coroutine_in_thread (co
                     date_format = remembered_map["date_format"]
                 if not decimal and remembered_map.get("decimal") in csv_statement.DECIMALS:
                     decimal = remembered_map["decimal"]
-        statement = csv_statement.build(headers, body, header_row, mapping, date_format=date_format, decimal=decimal)
+        statement = csv_statement.build(headers, body, header_row, mapping, date_format=date_format, decimal=decimal,
+                                        undated_year=undated_year)
     except tabular_import.TabularImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
     except csv_statement.CsvStatementError as exc:
@@ -351,6 +377,7 @@ async def csv_preview(
     column_map: Annotated[str | None, Form()] = None,
     date_format: Annotated[str | None, Form()] = None,
     decimal: Annotated[str | None, Form()] = None,
+    undated_year: Annotated[int | None, Form(ge=csv_statement.MIN_YEAR, le=csv_statement.MAX_YEAR)] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -358,7 +385,7 @@ async def csv_preview(
     ersten Zeilen wie hocX sie liest, Fehler je Zeile, Saldo-Kontrolle und schon importierte Zeilen. Speichert nichts."""
     return await run_coroutine_in_thread(
         _csv_preview_impl, file=file, account_id=account_id, column_map=column_map, date_format=date_format,
-        decimal=decimal, db=db, user=user,
+        decimal=decimal, undated_year=undated_year, db=db, user=user,
     )
 
 
@@ -391,6 +418,7 @@ async def _csv_preview_impl(**kwargs) -> sch.CsvPreviewRead:  # loop-ok: nur üb
         credits_rappen=sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen > 0),
         debits_rappen=-sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen < 0),
         balance_check=statement.balance_check, opening_rappen=statement.opening_rappen, closing_rappen=statement.closing_rappen,
+        undated_rows=statement.undated_rows, undated_options=list(statement.undated_options),
     )
 
 
@@ -403,6 +431,7 @@ async def csv_import(
     decimal: Annotated[str | None, Form()] = None,
     remember: Annotated[bool, Form()] = True,
     accept_issues: Annotated[bool, Form()] = False,
+    undated_year: Annotated[int | None, Form(ge=csv_statement.MIN_YEAR, le=csv_statement.MAX_YEAR)] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -410,7 +439,7 @@ async def csv_import(
     Fehlerhafte Zeilen, eine nicht aufgehende Saldo-Kontrolle oder mögliche Doppelte verlangen ``accept_issues``."""
     return await run_coroutine_in_thread(
         _csv_import_impl, file=file, account_id=account_id, column_map=column_map, date_format=date_format,
-        decimal=decimal, remember=remember, accept_issues=accept_issues, db=db, user=user,
+        decimal=decimal, remember=remember, accept_issues=accept_issues, undated_year=undated_year, db=db, user=user,
     )
 
 
@@ -466,7 +495,7 @@ def get_import(import_id: uuid.UUID, db: Session = Depends(get_db), user: Curren
 
 def _detail(db: Session, record: BankStatementImport) -> sch.BankImportDetailRead:
     lines = db.scalars(select(BankStatementLine).where(BankStatementLine.import_id == record.id).order_by(BankStatementLine.id))
-    return sch.BankImportDetailRead(import_=_import_read(db, record), lines=[_line_read(line) for line in lines])
+    return sch.BankImportDetailRead(import_=_import_read(db, record), lines=_lines_read(db, list(lines)))
 
 
 # ── Zeilen-Aktionen ───────────────────────────────────────────────────────────────────────────
@@ -544,7 +573,7 @@ def assign_invoice(line_id: uuid.UUID, payload: sch.AssignInvoiceRequest,
         db.rollback()
         raise _db_error(exc) from exc
     db.refresh(line)
-    return _line_read(line)
+    return _lines_read(db, [line])[0]
 
 
 @router.post("/finance/bank/lines/{line_id}/assign-supplier-invoice", response_model=sch.BankLineRead)
@@ -565,7 +594,7 @@ def assign_supplier_invoice(line_id: uuid.UUID, payload: sch.AssignInvoiceReques
         db.rollback()
         raise _db_error(exc) from exc
     db.refresh(line)
-    return _line_read(line)
+    return _lines_read(db, [line])[0]
 
 
 @router.post("/finance/bank/lines/{line_id}/book", response_model=sch.BankLineRead)
@@ -584,7 +613,7 @@ def book_simple(line_id: uuid.UUID, payload: sch.BookSimpleRequest,
         db.rollback()
         raise _db_error(exc) from exc
     db.refresh(line)
-    return _line_read(line)
+    return _lines_read(db, [line])[0]
 
 
 @router.post("/finance/bank/lines/{line_id}/ignore", response_model=sch.BankLineRead)
@@ -599,18 +628,17 @@ def ignore_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: Current
         db.rollback()
         raise _error(exc) from exc
     db.refresh(line)
-    return _line_read(line)
+    return _lines_read(db, [line])[0]
 
 
 @router.post("/finance/bank/lines/{line_id}/undo", response_model=sch.BankLineRead)
 def undo_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
+    finance_confirm.require_confirmation(user, "finance.bank_line_undo")
     line = _line_or_404(db, user, line_id)
     if line.supplier_invoice_payment_id is not None:
         # Lieferantenzahlung (1.19 GP6): gleiche frische Bestätigung wie «Zahlung rückgängig» an der Rechnung
-        from app.services import finance_confirm
-
         finance_confirm.require_confirmation(user, "finance.supplier_payment_reverse")
     try:
         bank_statement_service.undo_line(db, line, actor_user_id=user.user_id, today=swiss_today())
@@ -626,7 +654,7 @@ def undo_line(line_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUs
         db.rollback()
         raise _db_error(exc) from exc
     db.refresh(line)
-    return _line_read(line)
+    return _lines_read(db, [line])[0]
 
 
 # ── Kandidaten-Rechnungen für «Andere Rechnung» ───────────────────────────────────────────────

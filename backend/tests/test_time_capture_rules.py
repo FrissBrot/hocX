@@ -375,3 +375,79 @@ def test_entry_trigger_answers_409_not_500(db, org, monkeypatch):
     assert rejected.value.status_code == 409 and _code(rejected) == "time_project_not_open"
     assert db.scalar(text("SELECT count(*) FROM time_entry WHERE tenant_id = :t"), {"t": org["tenant"].id}) == before
 
+
+
+# ── Finanz-Nacharbeit K-d: Projektwechsel über «Ändern» ─────────────────
+
+
+def _second_project(db, org, *, rate_rappen: int | None = None):
+    from app.models.project_entities import Project
+    from app.models.time_entities import ActivityRate
+    from tests.test_time_tracking import ALL, _type
+
+    admin = _user(org["tenant"].id, ALL, user_id=org["anna"].id)
+    created = project_routes.create_project(project_sch.ProjectCreate(
+        title="Kundenauftrag Meier", type_id=_type(db, org["tenant"].id, "customer_order").public_id,
+        leader_id=org["anna"].public_id, deputy_id=org["beat"].public_id), db=db, user=admin)
+    if rate_rappen is not None:
+        project_id = db.scalar(select(Project.id).where(Project.public_id == created.id))
+        activity_id = db.scalar(select(svc.ActivityType.id).where(svc.ActivityType.public_id == org["activity"].id))
+        db.add(ActivityRate(tenant_id=org["tenant"].id, activity_type_id=activity_id, project_id=project_id,
+                            valid_from=date(2020, 1, 1), rate_rappen=rate_rappen))
+        db.flush()
+    return created
+
+
+def _move(db, user, entry_id, project_id):
+    current = _row(db, entry_id)
+    return routes.update_entry(entry_id, sch.EntryUpdate(project_id=project_id, lock_version=current.lock_version), db=db, user=user)
+
+
+def test_update_entry_moves_project_and_takes_its_rate(db, org):
+    """Entwurf in ein anderes Projekt verschieben: Projekt und Satz wechseln (Projekt-Übersteuerung 150.00 statt
+    Grundsatz 120.00), Minuten und Rundung bleiben (50 → 45, 15er-Einheit kaufmännisch), Audit nennt die Felder."""
+    carla = _carla(org)
+    draft = _entry(db, carla, org, minutes=50, description="Montage")
+    row = _row(db, draft.id)
+    before = (row.project_id, row.rate_rappen, row.rounded_minutes, row.lock_version)  # Werte, nicht das Objekt (Identity-Map)
+    assert (row.rate_rappen, row.minutes, row.rounded_minutes) == (12000, 50, 45)
+    other = _second_project(db, org, rate_rappen=15000)
+    _move(db, carla, draft.id, other.id)
+    after = _row(db, draft.id)
+    from app.models.project_entities import Project
+
+    assert after.project_id == db.scalar(select(Project.id).where(Project.public_id == other.id))
+    assert (after.rate_rappen, after.minutes, after.rounded_minutes, after.status) == (15000, 50, 45, "draft")
+    assert after.project_id != before[0] and after.lock_version == before[3] + 1
+    # Unabhängig nachgerechnet: 45 min × 150.00/h = 112.50 (vorher 45 × 120.00/h = 90.00)
+    from app.services import time_math
+
+    assert time_math.amount_rappen(after.rounded_minutes, after.rate_rappen) == 11250
+    assert time_math.amount_rappen(before[2], before[1]) == 9000
+    assert _audit(db, org["tenant"].id, "time_entry.updated")[-1] == {"fields": ["project_id", "rate_rappen"]}
+
+
+def test_update_entry_into_closed_project_is_rejected_by_service_and_trigger(db, org, monkeypatch):
+    """In ein abgeschlossenes Projekt verschieben: die Dienstprüfung lehnt mit 409 ab; an ihr vorbei (simuliert)
+    lehnt der Trigger HX006 im Savepoint von ``_atomic`` gleich ab (409 ``time_project_not_open``, nicht 500). Der
+    Eintrag bleibt unverändert im alten Projekt, die Sitzung bleibt nutzbar."""
+    carla, anna = _carla(org), _anna(org)
+    draft = _entry(db, carla, org, minutes=30, description="Planung")
+    row = _row(db, draft.id)
+    before = (row.project_id, row.rate_rappen, row.lock_version)
+    other = _second_project(db, org)
+    current = project_routes.get_project(other.id, db=db, user=anna)
+    project_routes.close_project(other.id, project_sch.ProjectClose(reason=None, lock_version=current.lock_version), db=db, user=anna)
+    with pytest.raises(HTTPException) as service:
+        _move(db, carla, draft.id, other.id)
+    assert service.value.status_code == 409 and _code(service) == "time_project_not_open"
+    monkeypatch.setattr(svc, "TRACKABLE_PROJECT_STATUSES", (*svc.TRACKABLE_PROJECT_STATUSES, "closed"))
+    with pytest.raises(HTTPException) as trigger:
+        _move(db, carla, draft.id, other.id)
+    assert trigger.value.status_code == 409 and _code(trigger) == "time_project_not_open"
+    after = _row(db, draft.id)
+    assert (after.project_id, after.rate_rappen, after.lock_version) == before
+    # Sitzung nutzbar: eine gewöhnliche Änderung geht danach durch
+    current_entry = _row(db, draft.id)
+    routes.update_entry(draft.id, sch.EntryUpdate(minutes=45, lock_version=current_entry.lock_version), db=db, user=carla)
+    assert _row(db, draft.id).minutes == 45
