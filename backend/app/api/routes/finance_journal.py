@@ -41,7 +41,7 @@ from app.schemas.journal import (
     JournalTemplateRead,
     JournalTemplateWrite,
 )
-from app.services import finance_book_service, finance_event_service, finance_project_service, finance_receipt_service, finance_task_package_service, fiscal_year_service, journal_service, public_id_service
+from app.services import finance_book_service, finance_confirm, finance_event_service, finance_project_service, finance_receipt_service, finance_task_package_service, fiscal_year_service, journal_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.ledger_service import LedgerError
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, stage_upload_to_disk
@@ -274,6 +274,7 @@ def reverse_journal(
 ):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
+    finance_confirm.require_confirmation(user, "finance.journal_reverse")
     original = _entry_or_404(db, user, entry_id)
     try:
         entry = journal_service.reverse_journal(
