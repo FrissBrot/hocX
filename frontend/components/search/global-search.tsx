@@ -17,6 +17,9 @@ import { rankEntries } from "@/lib/search/match";
 import { crossLanguageKeywords, loadOtherLanguages, type LanguageBundle } from "@/lib/search/multilingual";
 import { useShortcutLabel } from "@/lib/search/shortcuts";
 import { buildStaticEntries, type SearchEntry, type SearchGroup } from "@/lib/search/static-entries";
+import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
+import { formatDate } from "@/lib/utils/format";
 import type { GlobalSearchResult, RoleRead, SessionInfo } from "@/types/api";
 
 const REMOTE_DEBOUNCE_MS = 200;
@@ -246,8 +249,8 @@ export function GlobalSearch({
         href: `${file.is_image || file.is_video ? "/photos" : "/files"}?open=${file.id}`,
       });
     }
-    // Treffer im Dateiinhalt (1.19): Auszug als Unterzeile; Dateien, die schon über den Namen
-    // gefunden wurden, nur einmal
+    // Treffer im Dateiinhalt (1.19, Design Nr. 84): Auszug mit markiertem Suchwort, rechts Ort, Datum,
+    // Stufe und «aus Texterkennung»; Dateien, die schon über den Namen gefunden wurden, nur einmal
     const byName = new Set((remote?.files ?? []).map((file) => file.id));
     for (const file of remote?.file_texts ?? []) {
       if (byName.has(file.id)) continue;
@@ -256,6 +259,8 @@ export function GlobalSearch({
         group: "fileTexts",
         label: file.name,
         sublabel: file.excerpt || file.context || undefined,
+        excerpt: Boolean(file.excerpt),
+        textHit: { context: file.excerpt ? file.context : "", date: file.created_at ?? null, level: file.classification ?? 1, ocr: Boolean(file.ocr) },
         icon: file.is_video ? "video" : file.is_image ? "photos" : "files",
         href: `${file.is_image || file.is_video ? "/photos" : "/files"}?open=${file.id}`,
       });
@@ -305,6 +310,16 @@ export function GlobalSearch({
     group: entry.group,
     label: entry.label,
     sublabel: entry.sublabel,
+    // Einstellungen (Design Nr. 124): Seite › Abschnitt mit markiertem Suchwort
+    excerpt: entry.excerpt || entry.group === "settings",
+    meta: entry.textHit ? (
+      <>
+        {entry.textHit.ocr ? <Badge variant="violet">{t("fromOcr")}</Badge> : null}
+        {entry.textHit.context ? <span>{entry.textHit.context}</span> : null}
+        {entry.textHit.date ? <span className="num">{formatDate(entry.textHit.date)}</span> : null}
+        {entry.textHit.level >= 2 ? <ClassificationBadge level={entry.textHit.level} /> : null}
+      </>
+    ) : undefined,
     icon: entry.icon ? <NavIcon name={entry.icon} /> : undefined,
   }));
 
@@ -319,7 +334,13 @@ export function GlobalSearch({
       groupLabel={(group) => (group === "list" ? null : t(`groups.${group}`))}
       onSelect={(entry) => { const original = byId.get(entry.id); if (original) select(original); }}
       placeholder={t(searchesPeople || searchesFiles ? "placeholder" : "placeholderMenus")}
-      emptyText={!trimmed ? t("emptyStart") : remoteState === "loading" ? t("loading") : t("noResults", { query: trimmed })}
+      emptyText={!trimmed ? t("emptyStart") : remoteState === "loading" ? t("loading") : (
+        <>
+          <strong>{t("noResults", { query: trimmed })}</strong>
+          {/* Design Nr. 84: Inhalt von Dateien wird mitdurchsucht */}
+          <span className="global-search-empty-hint">{searchesFiles ? t("noResultsFilesHint") : t("noResultsSettingsHint")}</span>
+        </>
+      )}
       status={
         <>
           {trimmed && remoteState === "loading" && entries.length > 0 ? <div className="global-search-status">{t("loading")}</div> : null}

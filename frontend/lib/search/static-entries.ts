@@ -22,6 +22,9 @@ export type SearchEntry = {
   group: SearchGroup;
   label: string;
   sublabel?: string;
+  /** Treffer im Dateiinhalt: Unterzeile ist ein Auszug (Design Nr. 84). */
+  excerpt?: boolean;
+  textHit?: { context: string; date: string | null; level: number; ocr: boolean };
   keywords?: string;
   icon?: NavIconKey;
   href?: string;

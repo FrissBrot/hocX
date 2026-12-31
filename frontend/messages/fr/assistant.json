@@ -90,7 +90,7 @@
       "slow": "Trop lent"
     },
     "dataPaused": "Le contingent de votre organisation ne suffit plus ce mois-ci pour des questions sur vos données. Les questions d'aide sur l'utilisation de hocX restent possibles. En attendant, vous trouvez les contenus ici :",
-    "deepQuota": "Le contingent ne suffit pas pour une analyse plus approfondie ; cette réponse provient du niveau standard.",
+    "deepQuota": "Le quota ne suffit pas pour une analyse plus approfondie. La réponse provient du niveau standard.",
     "inserted": "inséré par hocX",
     "insertedHint": "hocX a inséré les passages surlignés après la réponse (noms, montants, etc.) ; le fournisseur d'IA ne les a pas vus.",
     "helpSources": "Aide",
@@ -108,15 +108,13 @@
     "unavailable": "Cette réponse n'est plus disponible : au moins une source ne t'est plus visible (p. ex. classée plus haut, droits modifiés ou supprimée).",
     "contextWithheld": "{count, plural, one {Une réponse précédente avec des contenus confidentiels n'a pas été envoyée comme contexte.} other {# réponses précédentes avec des contenus confidentiels n'ont pas été envoyées comme contexte.}}",
     "deepOffer": "La réponse s’appuie sur ce que le niveau standard a trouvé. De manière plus approfondie, l’assistant lit des listes plus longues et davantage de passages.",
-    "deepOfferButton": "Essayer de manière plus approfondie (compte comme {tariff, plural, one {# question} other {# questions}})",
     "sourcePdf": "Ouvre le PDF dans un nouvel onglet et recherche le passage",
     "sourceMarked": "Ouvre la page et met le passage en évidence",
-    "capabilities": "Voici ce que je sais faire : répondre aux questions sur l’utilisation de hocX et consulter ces domaines de votre organisation – toujours avec tes droits.",
-    "capabilitiesHelpOnly": "Je réponds aux questions sur l’utilisation de hocX. Les questions sur vos données ne sont pas activées pour toi.",
+    "capabilities": "Je réponds aux questions sur l’utilisation de hocX et je consulte ces domaines de votre organisation, toujours avec tes droits.",
+    "capabilitiesHelpOnly": "Je réponds aux questions sur l’utilisation de hocX. Les questions sur vos données sont désactivées.",
     "capabilitiesAvailable": "Je consulte",
-    "explainSearched": "Recherché dans",
-    "explainUnavailable": "{count, plural, one {# domaine non consulté} other {# domaines non consultés}}",
-    "topicWithReason": "{topic} : {reason}",
+    "explainSearched": "Où j’ai cherché",
+    "explainUnavailable": "Pas consulté",
     "fallbackHelp": "Je n’ai rien trouvé dans vos données – voici ce que dit l’aide hocX.",
     "fallbackData": "L’aide ne disait rien à ce sujet – voici ce que j’ai trouvé dans vos données.",
     "topic": {
@@ -141,7 +139,24 @@
       "no_permission": "il te manque le droit",
       "admin_only": "seulement pour les admins avec « Gérer utilisateurs et rôles »",
       "data_off": "les questions sur les données sont désactivées"
-    }
+    },
+    "topicReasonDash": "– {reason}",
+    "examplesLabel": "Par exemple",
+    "refusal": {
+      "protected": {
+        "title": "Je ne communique pas cela",
+        "text": "Je ne donne jamais de coordonnées, de numéros d’identification ni les vrais noms derrière les surnoms.",
+        "way": "Avec le droit adéquat, tu les trouves sur la page de la personne."
+      },
+      "send": {
+        "title": "Je n’envoie pas de messages",
+        "text": "Toi seul·e peux les envoyer.",
+        "way": "Par exemple, ouvre le rendez-vous et choisis « Envoyer l’invitation »."
+      }
+    },
+    "free": "Ne consomme pas de quota.",
+    "deepOfferLabel": "Essayer plus en détail",
+    "deepOfferTariff": "compte comme {tariff, plural, one {# question} other {# questions}}"
   },
   "access": {
     "title": "Pourquoi tu ne vois pas cela",
@@ -356,11 +371,11 @@
       "other": "Cherche dans vos données …"
     },
     "toolCount": {
-      "todos": "Lit les tâches ({count, number})",
-      "protocols": "Cherche dans les procès-verbaux ({count, number})",
-      "events": "Lit les rendez-vous ({count, number})",
-      "files": "Cherche dans les fichiers ({count, number})",
-      "lists": "Lit les listes ({count, number})",
+      "todos": "Je consulte {count, plural, one {# tâche} other {# tâches}} …",
+      "protocols": "Je consulte {count, plural, one {# procès-verbal} other {# procès-verbaux}} …",
+      "events": "Je consulte {count, plural, one {# rendez-vous} other {# rendez-vous}} …",
+      "files": "Je consulte {count, plural, one {# fichier} other {# fichiers}} …",
+      "lists": "Je consulte {count, plural, one {# liste} other {# listes}} …",
       "stats": "Compte ({count, number})",
       "other": "Cherche dans vos données ({count, number})"
     }
@@ -438,7 +453,9 @@
     "nearlyEmpty": "Encore {remaining, number} questions sur {quota, number} ce mois-ci · bientôt épuisé",
     "emptyTitle": "Quota épuisé",
     "emptyText": "Les questions sur vos données sont suspendues jusqu'au changement de mois. Les questions d'aide continuent, avec une limite quotidienne par personne.",
-    "requestPackage": "Demander un paquet"
+    "requestPackage": "Demander un paquet",
+    "emptyTitleMonth": "Le quota de {month} est épuisé",
+    "emptyTextUntil": "Les questions sur l’utilisation restent possibles. Il sera de nouveau disponible dès le {date}."
   },
   "import": {
     "attach": "Joindre un fichier ou un texte",
@@ -537,6 +554,8 @@
   "sourceMark": {
     "found": "Passage mis en évidence. Échap supprime la mise en évidence.",
     "section": "Section du passage mise en évidence. Échap supprime la mise en évidence.",
-    "missing": "Le passage n’est pas visible sur cette page."
+    "missing": "Le passage n’est pas visible sur cette page.",
+    "remove": "Retirer",
+    "missingHint": "Le texte a peut-être été modifié depuis."
   }
 }

@@ -36,6 +36,7 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 from fastapi import HTTPException
 from sqlalchemy import BigInteger, any_, func, literal, or_, select, text
@@ -85,6 +86,10 @@ class TextHit:
     is_video: bool
     context: str
     excerpt: str
+    # Design Nr. 84 (1.19): Angaben unter dem Auszug - Datum, Stufe, Text aus der Texterkennung
+    created_at: datetime | None = None
+    classification: int = 1
+    ocr: bool = False
 
 
 def query_terms(query: str) -> list[str]:
@@ -329,16 +334,16 @@ def _infix_candidates(db: Session, scope: _Scope, groups: list[list[str]]) -> li
     return [(stored_file_id, public_ids[stored_file_id]) for stored_file_id in pool if stored_file_id in public_ids]
 
 
-def _texts(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, str]:
+def _texts(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, tuple[str, bool]]:
     rows = db.execute(
-        select(DocumentFile.stored_file_id, func.left(DocumentExtraction.plain_text, EXCERPT_SOURCE_CHARS))
+        select(DocumentFile.stored_file_id, func.left(DocumentExtraction.plain_text, EXCERPT_SOURCE_CHARS), DocumentExtraction.ocr_applied)
         .select_from(DocumentExtraction)
         .join(DocumentFile, (DocumentFile.document_version_id == DocumentExtraction.document_version_id)
               & (DocumentFile.role == FILE_ROLE_ORIGINAL))
         .join(Document, Document.current_version_id == DocumentFile.document_version_id)
         .where(DocumentFile.stored_file_id.in_(stored_file_ids), Document.tenant_id == tenant_id)
     ).all()
-    return {stored_file_id: text or "" for stored_file_id, text in rows}
+    return {stored_file_id: (text or "", bool(ocr)) for stored_file_id, text, ocr in rows}
 
 
 def _document_ids(db: Session, tenant_id: int, stored_file_ids: list[int]) -> dict[int, uuid.UUID]:
@@ -431,7 +436,8 @@ def search(db: Session, user: CurrentUser, query: str, *, limit: int = 5) -> lis
         TextHit(
             id=item.id, name=item.original_name, is_image=item.is_image, is_video=item.is_video,
             context=item.origin_tag or item.ref_label or "",
-            excerpt=excerpt(texts.get(internal[item.id], ""), [*words, *(word for group in groups for word in group)], width=EXCERPT_WIDTH),
+            excerpt=excerpt(texts.get(internal[item.id], ("", False))[0], [*words, *(word for group in groups for word in group)], width=EXCERPT_WIDTH),
+            created_at=item.created_at, classification=item.classification, ocr=texts.get(internal[item.id], ("", False))[1],
         )
         for item in allowed
     ]

@@ -387,5 +387,9 @@
   "settingSections": {
     "invoiceSettings": "Paramètres des factures",
     "bankSettings": "Rapprochement bancaire et rappels"
-  }
+  },
+  "fromOcr": "par reconnaissance de texte",
+  "noResultsFilesHint": "Le texte des fichiers est aussi consulté. Vérifie l’orthographe ou utilise un mot plus court.",
+  "anchorMissing": "Ce champ n’existe plus ici",
+  "noResultsSettingsHint": "Vérifie l’orthographe. Les réglages auxquels tu n’as pas accès n’apparaissent pas."
 }

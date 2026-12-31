@@ -353,3 +353,36 @@ def summaries_for_files(db: Session, tenant_id: int, stored_file_ids: list[int])
             detail_url=f"/api/documents/{document.public_id}",
         )
     return result
+
+
+# ── Sammelstatus Texterkennung (1.19, Design Nr. 85) ──────────────────────────
+
+
+def text_recognition_summary(db: Session, tenant_id: int) -> dict[str, int]:
+    """Anzahl Dateien je Stand der Texterkennung (aktuelle Version jedes Dokuments des Mandanten): gelesen
+    (durchsuchbar / kein Text / nicht lesbar), noch offen (Auftrag wartet oder läuft). Nur Zahlen."""
+    extract_status = (
+        select(DocumentJob.status)
+        .where(DocumentJob.document_version_id == Document.current_version_id, DocumentJob.kind == JOB_KIND_EXTRACT)
+        .scalar_subquery()
+    )
+    rows = db.execute(
+        select(DocumentExtraction.status, extract_status, func.count())
+        .select_from(Document)
+        .outerjoin(DocumentExtraction, DocumentExtraction.document_version_id == Document.current_version_id)
+        .where(Document.tenant_id == tenant_id, Document.current_version_id.is_not(None))
+        .group_by(DocumentExtraction.status, extract_status)
+    ).all()
+    counts = {"searchable": 0, "no_text": 0, "unreadable": 0, "pending": 0}
+    for extraction, job, total in rows:
+        if extraction == "ready":
+            counts["searchable"] += int(total)
+        elif extraction == "empty":
+            counts["no_text"] += int(total)
+        elif extraction in ("ocr_required", "failed"):
+            counts["unreadable"] += int(total)
+        elif extraction is None and job in ("queued", "running"):
+            counts["pending"] += int(total)
+    counts["read"] = counts["searchable"] + counts["no_text"] + counts["unreadable"]
+    counts["total"] = counts["read"] + counts["pending"]
+    return counts
