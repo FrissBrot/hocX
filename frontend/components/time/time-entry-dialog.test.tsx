@@ -28,7 +28,7 @@ const activity = { id: "a1", name: "Montage", billable_default: false, rate_rapp
 function base(locked = false): TimeBase {
   return {
     projects: [project], activities: [activity], settings: { rounding_unit: 15, lock_version: 1 }, locks: [], loading: false, failed: false,
-    reload: vi.fn(), isLocked: () => locked, projectById: (id) => (id === "p1" ? project : undefined), activityById: (id) => (id === "a1" ? activity : undefined),
+    reload: vi.fn(), isLocked: () => locked, lockFor: () => undefined, projectById: (id) => (id === "p1" ? project : undefined), activityById: (id) => (id === "a1" ? activity : undefined),
   };
 }
 

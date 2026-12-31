@@ -213,7 +213,7 @@
     "lightOk": "Nessuna anomalia.",
     "lightNoData": "Ancora nessun dato per una valutazione (appuntamenti, compiti o data di fine).",
     "tileTodos": "Compiti aperti",
-    "tileTodosOverdue": "{count, plural, one {di cui # scaduto} other {di cui # scaduti}}",
+    "tileTodosOverdue": "{count} in ritardo",
     "tileNextEvent": "Prossimo appuntamento",
     "tileHours": "Ore",
     "hours": "{hours} h",
@@ -238,7 +238,13 @@
       "overdue": "In ritardo",
       "due": "In scadenza",
       "open": "Aperto"
-    }
+    },
+    "tileBilled": "Fatturato",
+    "unbilled": "{amount} aperto",
+    "used": "{percent} % utilizzato",
+    "allTodos": "Tutte le pendenze",
+    "dueOn": "scadenza {date}",
+    "locationLine": "Luogo: {location}"
   },
   "links": {
     "title": {
@@ -321,7 +327,17 @@
     "milestoneCleared": "Traguardo rimosso",
     "groupMilestones": "Traguardi",
     "groupOthers": "Altre",
-    "noOthers": "Nessun’altra attività."
+    "noOthers": "Nessun’altra attività.",
+    "count": {
+      "todo": "{count, plural, one {# pendenza} other {# pendenze}}",
+      "event": "{count, plural, one {# appuntamento} other {# appuntamenti}}",
+      "protocol": "{count, plural, one {# verbale} other {# verbali}}",
+      "file": "{count, plural, one {# file} other {# file}}",
+      "album": "{count, plural, one {# album} other {# album}}",
+      "submission": "{count, plural, one {# consegna} other {# consegne}}",
+      "template": "{count, plural, one {# modello} other {# modelli}}"
+    },
+    "assignShort": "Assegna"
   },
   "history": {
     "title": "Cronologia",
@@ -490,13 +506,12 @@
     "colName": "Nome",
     "colTerm": "Termine",
     "colTime": "Registrazione del tempo",
-    "colStatus": "Stato",
     "system": "predefinito",
     "timeOn": "attiva",
     "timeOff": "disattiva",
     "timeWithApproval": "attiva, con approvazione",
     "active": "Attivo",
-    "inactive": "Disattivato",
+    "inactive": "Inattivo",
     "activate": "Attiva",
     "deactivate": "Disattiva",
     "activated": "Tipo di progetto attivato",
@@ -517,7 +532,15 @@
     "approvalRequired": "Approvazione del responsabile necessaria",
     "approvalHelp": "Senza approvazione, il tempo inviato vale come approvato.",
     "projectRequired": "Progetto obbligatorio per il tempo",
-    "notBooked": "La registrazione del tempo non è inclusa nell’abbonamento."
+    "notBooked": "La registrazione del tempo non è inclusa nell’abbonamento.",
+    "colProjects": "Progetti",
+    "colActive": "Attivo",
+    "activeFor": "«{name}» attivo",
+    "usedBanner": "Usato da {count, plural, one {# progetto} other {# progetti}}. Non si può eliminare; puoi disattivare il tipo.",
+    "systemBanner": "Tipo predefinito: si può rinominare e disattivare, non eliminare.",
+    "behaviour": "Comportamento",
+    "defaults": "Predefiniti",
+    "defaultCircle": "Cerchia predefinita"
   },
   "adopt": {
     "title": "Creare manifestazioni da appuntamenti esistenti",

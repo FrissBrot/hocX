@@ -130,9 +130,11 @@ describe("EventAttendanceTab", () => {
     const toggle = screen.getByRole("switch", { name: "An-/Abmelden per Link erlauben" });
     expect(toggle).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(/2 aktive Links/)).toBeInTheDocument();
-    expect(screen.getByText(/1 Antwort per Link/)).toBeInTheDocument();
+    expect(screen.getByText(/1 per Link beantwortet/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Links zurückziehen" }));
     const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("2 Links zurückziehen?")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Niemand kann mehr per Link antworten\. Die bisherige Antwort bleibt\./)).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Links zurückziehen" }));
     });
@@ -147,7 +149,7 @@ describe("EventAttendanceTab", () => {
     expect(screen.getByText("nie (vertraulich)")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     expect(screen.getByRole("switch", { name: "An-/Abmelden per Link erlauben" })).toBeDisabled();
-    expect(screen.getByText("Vertrauliche Termine lassen sich nie per Link beantworten.")).toBeInTheDocument();
+    expect(screen.getByText("Vertraulich: nie per Link.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Links zurückziehen" })).toBeNull();
   });
 

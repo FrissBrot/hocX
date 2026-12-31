@@ -65,13 +65,17 @@ oder **Noch keine Angaben**. Darunter stehen die Gründe, zum Beispiel «2 Pende
 «Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).
 Ein Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder
 85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes
-Enddatum. Dazu kommen die Kennzahlen **Offene Pendenzen**, **Nächster Termin** und (mit Zeiterfassung)
-**Stunden** sowie **Nächste Schritte**, **Nächste Termine** und **Team**.
+Enddatum. Dazu kommen die Kennzahlen **Offene Pendenzen** (mit der Zahl überfälliger), **Nächster Termin**,
+(mit Zeiterfassung) **Stunden** mit dem verbrauchten Anteil und (mit Leserecht der Verrechnung)
+**Verrechnet** mit dem noch offenen Betrag – dieselben Zahlen wie in der Prüfliste «Abschliessen» und in
+der Nachkalkulation. Darunter **Meilensteine** (mit **Alle Pendenzen**), **Nächste Schritte**,
+**Nächste Termine** und **Team**.
 
 ### Reiter mit Einträgen {#reiter}
 
 **Pendenzen**, **Termine**, **Protokolle**, **Dateien**, **Fotos** und **Abgaben** zeigen die
-Einträge des Projekts. Mit **Bestehende zuordnen** wählst du Einträge aus, die du bearbeiten darfst;
+Einträge des Projekts; oben stehen Anzahl und Suche. Mit **Bestehende zuordnen** (am Smartphone
+**Zuordnen** in der festen Leiste unten) wählst du Einträge aus, die du bearbeiten darfst;
 ein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im
 Zeilen-Menü löst **Vom Projekt lösen** die Zuordnung, der Eintrag selbst bleibt bestehen.
 
@@ -99,11 +103,11 @@ Notizen gehen nicht an den Assistenten.
 
 ### Finanzen {#finanzen}
 
-Mit Leserecht Finanzen zeigt der Reiter **Finanzen** **Budget und Ist** der Kostenstelle (mit
-Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und
-die Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter **Leistungen und Verrechnung** –
-dieselbe Nachkalkulation wie unter [Kasse › Projekte verrechnen](finanzen.md#projekte-verrechnen),
-mit Positionen von Hand und **Verrechnen**. Die Nachkalkulation arbeitet ohne interne Kostensätze.
+Mit Verrechnung zeigt der Reiter **Finanzen** zuerst **Leistungen und Verrechnung** – dieselbe
+Nachkalkulation wie unter [Kasse › Projekte verrechnen](finanzen.md#projekte-verrechnen), mit
+Positionen von Hand und **Verrechnen**. Danach folgt mit Leserecht Finanzen **Budget und Ist** der
+Kostenstelle (mit Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des
+Projekts und die Buchungen mit diesem Projekt. Die Nachkalkulation arbeitet ohne interne Kostensätze.
 
 ### Zeit {#zeit}
 
@@ -148,7 +152,10 @@ Je Art wählst du **Name**, **Begriff** (Anlass, Projekt, Auftrag oder Mandat), 
 (Übersicht und Verlauf sind immer dabei) sowie **Zeiterfassung an**, **Freigabe durch Projektleitung
 nötig** und **Projekt ist Pflicht für Zeit** – die Zeit-Schalter nur mit gebuchter Zeiterfassung.
 Ein ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den
-Pfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.
+Pfeilen. Die Liste zeigt je Art die Zahl der **Projekte** und den Schalter **Aktiv**; eine verwendete
+Art lässt sich nicht löschen, nur deaktivieren. Unter **Vorgaben** wählst du den **Standard-Kreis**, den
+neue Projekte dieser Art erhalten. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar;
+bestehende Projekte behalten sie.
 
 ## Feld «Projekt» in Termin, Pendenz, Protokoll, Abgabe und Rechnung {#feld-projekt}
 
@@ -157,7 +164,7 @@ Feld **Projekt**. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekre
 das Feld. Die Suche findet offene Projekte über Titel oder Nummer; **Kein Projekt** löst die
 Zuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei
 einem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu
-einem anderen Projekt».
+einem anderen Projekt»; bei einem abgeschlossenen Projekt «Das Projekt ist abgeschlossen.».
 
 Im **Rechnungs-Editor** steht das Feld **Projekt** nach dem Termin. Es ordnet den Entwurf einem
 offenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung

@@ -57,7 +57,8 @@ test.describe("An-/Abmelden per Link ohne Anmeldung", () => {
     await test.step("vorgewählte Zusage aus der Mail: Öffnen ändert nichts, Bestätigen per Tastatur speichert", async () => {
       const calls = await mockRsvp(page);
       await page.goto("/termin#token=e2e-token-abcdefghijklmnop&answer=yes");
-      await expect(page.getByRole("heading", { name: "Hallo Anna" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "An- oder abmelden" })).toBeVisible();
+      await expect(page.getByText("Hallo Anna")).toBeVisible();
       await expect(page).toHaveURL(/\/termin$/); // Token sofort aus der Adresszeile
       await expect(page.getByText("Höck Leitungsteam")).toBeVisible();
       await expect(page.getByText("Pfarreiheim")).toBeVisible();

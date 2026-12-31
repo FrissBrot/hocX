@@ -653,6 +653,7 @@
     "saved": "Progetto salvato",
     "failed": "Impossibile salvare il progetto.",
     "chip": "Progetto: {name}",
-    "protocolHint": "Un verbale appartiene al massimo a un progetto. La scelta viene salvata subito."
+    "protocolHint": "Un verbale appartiene al massimo a un progetto. La scelta viene salvata subito.",
+    "endedHint": "Il progetto è chiuso."
   }
 }

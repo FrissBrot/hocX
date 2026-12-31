@@ -404,7 +404,9 @@
     "formatCsv": "CSV",
     "encryptedHint": "The export is always encrypted (AES-256 ZIP). Member lists leave hocX only encrypted.",
     "download": "Export",
-    "button": "Export"
+    "button": "Export",
+    "countAt": "{count, plural, one {# person} other {# people}}, as of {date}",
+    "limitHint": "The export contains at most {max, number} rows. If your selection has more, split it up with filters."
   },
   "table": {
     "columns": {
@@ -478,5 +480,46 @@
       "town": "Town",
       "addressExtra": "Address extra"
     }
+  },
+  "mobileList": {
+    "filter": "Filter",
+    "filterCount": "Filter ({count})",
+    "group": "Group",
+    "asOf": "As of {date}",
+    "nickname": "“{name}”",
+    "groupHeader": "{label} · {count}",
+    "state": {
+      "active": "active",
+      "inactive": "inactive",
+      "left": "left"
+    },
+    "filterTitle": "Filter",
+    "status": "Status",
+    "login": "Login",
+    "loginOption": {
+      "all": "All",
+      "with": "With login",
+      "without": "Without login"
+    },
+    "dues": {
+      "paid": "Paid",
+      "open": "Open",
+      "overdue": "Overdue"
+    },
+    "reset": "Reset",
+    "show": "Show {count}",
+    "apply": "Apply",
+    "groupTitle": "Group",
+    "groupNone": "No groups",
+    "groupByList": "By {name}",
+    "chooseFields": "Choose details on the card",
+    "done": "Done",
+    "fieldsTitle": "Details on the card",
+    "fieldsHint": "Choose up to two",
+    "contactNeedsRight": "Requires the “View contact details” permission and a second factor.",
+    "emptyTitle": "No one matches",
+    "emptyText": "With {count, plural, one {# filter} other {# filters}} there are no results.",
+    "resetFilters": "Reset filters",
+    "retry": "Load again"
   }
 }

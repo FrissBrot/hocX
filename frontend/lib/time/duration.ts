@@ -48,6 +48,11 @@ export function formatHours(minutes: number): string {
   return `${Math.floor(hundredths / 100)}.${String(hundredths % 100).padStart(2, "0")}`;
 }
 
+/** Minuten als Stunden ohne überflüssige Nullen («2.5», «4», «2.75») für die Zellen des Wochenblatts. */
+export function formatHoursShort(minutes: number): string {
+  return formatHours(minutes).replace(/\.?0+$/, "");
+}
+
 /** Minuten als «1:30» (Stunden:Minuten). */
 export function formatClock(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
