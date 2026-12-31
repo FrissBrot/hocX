@@ -121,9 +121,37 @@ describe("AssistantPanel (Dock-Design 1.19)", () => {
     const input = screen.getAllByRole("textbox", { name: "Deine Frage" }).at(-1)!;
     fireEvent.change(input, { target: { value: "Wann ist das Skilager?" } });
     await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
-    await waitFor(() => expect(screen.getAllByText("Gesucht in").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText("Hier habe ich gesucht").length).toBeGreaterThan(0));
     expect(screen.getAllByRole("link", { name: "Termine" }).at(-1)!.getAttribute("href")).toBe("/events");
-    expect(screen.getAllByText("Fotos: kann ich noch nicht").length).toBeGreaterThan(0);
+    // Design Nr. 118: «Nicht durchsucht» offen, Bereich mit Grund
+    expect(screen.getAllByText("Nicht durchsucht").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("– kann ich noch nicht").length).toBeGreaterThan(0);
+  });
+
+  it("«Was kannst du?» zeigt Bereiche, Beispiele zum Anklicken und «Verbraucht kein Kontingent»", async () => {
+    askMock.mockResolvedValue({
+      ...answer, kind: "capabilities", segments: [], data_sources: [], sources: [], text: "", charged: 0, question_id: null,
+      capabilities: { data: true, available: ["todos", "protocols"], unavailable: [] },
+    });
+    renderPanel({ dataAvailable: true });
+    const input = screen.getAllByRole("textbox", { name: "Deine Frage" }).at(-1)!;
+    fireEvent.change(input, { target: { value: "Was kannst du?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    await waitFor(() => expect(screen.getAllByText("Zum Beispiel").length).toBeGreaterThan(0));
+    expect(screen.getAllByText("Verbraucht kein Kontingent.").length).toBeGreaterThan(0);
+    askMock.mockClear();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Welche Pendenzen sind überfällig?" }).at(-1)!); });
+    expect(askMock.mock.calls[0][0]).toMatchObject({ question: "Welche Pendenzen sind überfällig?" });
+  });
+
+  it("feste Ablehnung als ruhige Karte mit Titel und Weg", async () => {
+    askMock.mockResolvedValue({ ...answer, kind: "refused", notice: "protected", segments: [], data_sources: [], sources: [], text: "", charged: 0, question_id: null });
+    renderPanel({ dataAvailable: true });
+    const input = screen.getAllByRole("textbox", { name: "Deine Frage" }).at(-1)!;
+    fireEvent.change(input, { target: { value: "Telefonnummer?" } });
+    await act(async () => { fireEvent.keyDown(input, { key: "Enter" }); });
+    await waitFor(() => expect(screen.getAllByText("Das gebe ich nicht heraus").length).toBeGreaterThan(0));
+    expect(screen.getAllByText("Mit dem passenden Recht findest du sie auf der Personenseite.").length).toBeGreaterThan(0);
   });
 
   it("Daumen runter bietet feste Gründe an (kein Freitext), ein Klick sendet den Code", async () => {

@@ -1,0 +1,21 @@
+{
+  "assistant": {
+    "tabs": {
+      "feedback": "Feedback"
+    },
+    "feedbackTab": {
+      "title": "Feedback by path ({days} days)",
+      "hint": "Thumbs up and down with fixed reasons, by path, outcome and level. No questions or texts.",
+      "csv": "CSV",
+      "up": "{count, plural, one {# helpful} other {# helpful}}",
+      "down": "· {count, plural, one {# not helpful} other {# not helpful}}",
+      "total": "Total",
+      "loading": "Loading",
+      "loadFailed": "The figures could not be loaded. Please try again.",
+      "retry": "Try again",
+      "emptyTitle": "No data yet",
+      "emptyText": "As soon as someone rates an answer, figures appear here.",
+      "cardNumbers": "Level {stage} · {questions, number} questions · {up, number} up · {down, number} down"
+    }
+  }
+}

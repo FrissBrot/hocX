@@ -114,7 +114,12 @@ Fragst du **«Was kannst du?»** (auch als Beispielfrage im Startbildschirm), ze
 KI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,
 Termine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»
 (z. B. Fotos, Abgaben, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht
-freigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».
+freigegeben», «dir fehlt das Recht dafür» oder «nur für Admins». Unter **Zum Beispiel** stehen Fragen, die
+du mit einem Klick stellst; «Verbraucht kein Kontingent.» steht darunter.
+
+Feste Ablehnungen (Kontaktangaben, Kennnummern, echte Namen hinter Übernamen; Nachrichten versenden)
+zeigt der Assistent als ruhige graue Karte mit Schloss: ein Satz, warum, und ein Weg, der geht – ebenfalls
+ohne Kontingent.
 
 ### Beispielfragen {#beispiele}
 
@@ -142,8 +147,9 @@ mit dem Lieferanten als Platzhalter), nie einzelne Buchungen, Rechnungsnummern o
 - **Quellen:** Unter der Antwort stehen die Pendenzen, Protokolle, Termine oder Dateien, auf die sie
   sich stützt. Ein Klick öffnet sie in hocX. hocX bestimmt diese Quellen selbst aus dem, was der
   Assistent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten
-  Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» und darunter **Gesucht in**
-  (die durchsuchten Bereiche, ein Klick öffnet die Seite) sowie die nicht durchsuchten Bereiche mit Grund
+  Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» und darunter **Hier habe
+  ich gesucht** (die durchsuchten Bereiche, ein Klick öffnet die Seite) sowie unter **Nicht durchsucht** die
+  übrigen Bereiche mit Grund
   (siehe [Das kann ich](#das-kann-ich)). Er sucht dabei nur in
   dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als
   Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –
@@ -174,7 +180,8 @@ mit dem Lieferanten als Platzhalter), nie einzelne Buchungen, Rechnungsnummern o
   der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die
   Adresse der Seite.
   - **Protokoll:** hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.
-    Der Fokus steht auf der Stelle; **Escape** entfernt die Markierung. Findet hocX den Satz nicht
+    Der Fokus steht auf der Stelle; **Escape** oder **Entfernen** in der Meldung «Fundstelle markiert»
+    entfernt die Markierung. Findet hocX den Satz nicht
     (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.
   - **Pendenz, Termin, Liste:** die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende
     Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).

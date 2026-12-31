@@ -68,7 +68,8 @@ werden. Für mehrere Dateien: Kästchen in der Liste oder auf den Kacheln anwäh
 ## Texterkennung und Suche im Inhalt {#texterkennung}
 
 hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche ([Ctrl+K / ⌘K](erste-schritte.md))
-auch nach Wörtern im Inhalt suchen kannst (Gruppe **Im Dateiinhalt**):
+auch nach Wörtern im Inhalt suchen kannst (Gruppe **Im Dateiinhalt**: Auszug mit markiertem Suchwort,
+daneben Ort, Datum, Stufe und – bei Text aus Bildern und Scans – «aus Texterkennung»):
 
 - PDF-, Office- und Textdateien direkt,
 - gescannte PDFs und **Bilder** (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung

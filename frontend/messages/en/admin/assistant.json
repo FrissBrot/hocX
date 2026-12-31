@@ -121,8 +121,6 @@
       "yes": "Yes",
       "no": "No",
       "empty": "No questions yet.",
-      "feedbackBy": "Feedback by path (30 days)",
-      "feedbackByHint": "Thumbs up/down and the fixed reasons for thumbs down by path, outcome and stage. No questions or texts.",
       "feedbackPath": "Path",
       "feedbackStage": "Stage",
       "feedbackUp": "Up",
