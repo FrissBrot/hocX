@@ -127,21 +127,22 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
 
   const hasNoProtocols = protocols.length === 0 && !hasMore;
 
+  // Leerzeichen am Rand (Handy-Tastatur) zählen nicht zum Suchbegriff - wie bei der Serversuche.
+  const trimmedSearch = search.trim();
   const sortedProtocols = useMemo(() => {
     return [...protocols]
       .filter((protocol) => {
         const haystack = `${protocol.protocol_number} ${protocol.title ?? ""}`.toLowerCase();
-        const matchesSearch = !search || haystack.includes(search.toLowerCase());
+        const matchesSearch = !trimmedSearch || haystack.includes(trimmedSearch.toLowerCase());
         const matchesStatus = statusFilter === "all" || protocol.status === statusFilter;
         return matchesSearch && matchesStatus;
       })
       .sort((a, b) => (b.protocol_date ?? "").localeCompare(a.protocol_date ?? ""));
-  }, [protocols, search, statusFilter]);
+  }, [protocols, trimmedSearch, statusFilter]);
 
   // Suche und Statusfilter wirken sofort auf die geladenen Einträge. Sind noch nicht alle
   // geladen (über 100 Protokolle), fragt die Liste zusätzlich den Server (?q=&status=) und
   // mischt die Treffer ein - sonst hiess es «Keine Protokolle gefunden», obwohl es sie gab.
-  const trimmedSearch = search.trim();
   useEffect(() => {
     if (!hasMore || (!trimmedSearch && statusFilter === "all")) {
       setServerSearching(false);
@@ -172,7 +173,7 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
 
   const cycleGroups = useMemo(() => groupProtocolsByCycle(sortedProtocols), [sortedProtocols]);
   // Beim Suchen/Filtern alles zeigen - sonst verstecken sich Treffer in eingeklappten Zyklen.
-  const isFiltering = !!search || statusFilter !== "all";
+  const isFiltering = !!trimmedSearch || statusFilter !== "all";
   const visibleGroupCount = showOlderCycles || isFiltering ? cycleGroups.length : visibleCycleGroupCount(cycleGroups);
   const visibleGroups = cycleGroups.slice(0, visibleGroupCount);
   const olderGroups = cycleGroups.slice(visibleGroupCount);

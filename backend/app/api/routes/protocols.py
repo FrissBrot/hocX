@@ -29,7 +29,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_agenda_service import ChangesOutdated, ProtocolAgendaService
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.models.collaboration_entities import ProtocolRevision
-from app.models.entities import AttendanceFine, CycleConfig, FinanceTransaction, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference
+from app.models.entities import AttendanceFine, CycleConfig, Event, FinanceTransaction, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference
 
 router = APIRouter()
 service = ProtocolService()
@@ -608,6 +608,11 @@ def patch_protocol(
             status_code=409,
             detail="Die Sitzungsnotizen wurden zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.",
         )
+    if payload.event_id is not None:
+        # Wie beim Anlegen aus der Vorlage: ein Termin über der eigenen Stufe gilt als unbekannt (K6/K7)
+        linked_event = public_id_service.get_by_public_id(db, Event, payload.event_id, tenant_id=user.current_tenant_id)
+        if linked_event is not None and not event_read_scope(user).can_read(linked_event):
+            raise HTTPException(status_code=400, detail="Event does not belong to current tenant")
     changed_fields = set(payload.model_fields_set) - {"expected_session_notes"}
     _note_protocol_update(db, protocol_id, changed_fields, user)
     try:
