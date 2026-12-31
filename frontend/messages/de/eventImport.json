@@ -110,8 +110,8 @@
     "recognized": "{count, plural, one {# Termin erkannt} other {# Termine erkannt}}",
     "otherInput": "Andere Liste",
     "questions": {
-      "yearTitle": "Welches Jahr ist gemeint?",
-      "year": "Welches Jahr ist gemeint? In der Liste steht nirgends ein Jahr."
+      "yearTitle": "Welches Jahr?",
+      "year": "Welches Jahr? {count, plural, one {Ein Termin hat} other {# Termine haben}} kein Jahr, und das nächste Vorkommen war erst vor Kurzem."
     },
     "series": {
       "title": "Wiederholung",
