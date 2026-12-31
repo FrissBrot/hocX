@@ -49,7 +49,8 @@ test.describe("Projekte 1.19", () => {
     await page.locator(".projects-new").click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("radio", { name: /Lager/ }).click();
-    await dialog.getByLabel("Titel", { exact: true }).fill(title);
+    await dialog.getByRole("button", { name: "Weiter" }).click();
+    await dialog.getByLabel(/^Titel/).fill(title);
     await dialog.getByLabel("Ort", { exact: true }).fill("Zeltplatz Muster");
     await screenshots(page, testInfo, "dialog-neu");
     await dialog.getByRole("button", { name: /anlegen/ }).click();
@@ -83,8 +84,7 @@ test.describe("Projekte 1.19", () => {
     await expect(page.getByRole("button", { name: "Bearbeiten" })).toHaveCount(0);
 
     // Wiederöffnen verlangt eine Begründung
-    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
-    await page.getByRole("menuitem", { name: "Wiederöffnen" }).click();
+    await page.getByRole("button", { name: "Wiederöffnen" }).click();
     const reopen = page.getByRole("dialog", { name: "Projekt wiederöffnen" });
     await reopen.getByRole("textbox").fill("Nachtrag Abrechnung");
     await reopen.getByRole("button", { name: "Wiederöffnen" }).click();
