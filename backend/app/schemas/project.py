@@ -111,6 +111,25 @@ class ProjectListItem(BaseModel):
     partner: PartnerRef | None
     archived: bool
     location: str | None = None
+    # Nur mit ``stats=true`` (Projektliste): Stand wie in der Übersicht, nur aus Sichtbarem (Entscheid 7)
+    stats: "ProjectListStats | None" = None
+
+
+class NextEventRef(BaseModel):
+    id: uuid.UUID
+    title: str
+    date: date
+
+
+class ProjectListStats(BaseModel):
+    light: str
+    # Wichtigster Grund der Ampel (rot vor gelb), für das Wort in der Liste
+    reason: "TrafficReasonRead | None" = None
+    # ``None`` = ohne Leserecht der Pendenzen bzw. ohne Stunden-Sicht
+    todos_open: int | None = None
+    minutes_recorded: int | None = None
+    budget_minutes: int | None = None
+    next_event: NextEventRef | None = None
 
 
 class ProjectListResponse(BaseModel):
@@ -147,6 +166,8 @@ class ProjectRead(BaseModel):
     finances_visible: bool = False
     hours_visible: bool = False
     closed_at: datetime | None
+    # Wer abgeschlossen/abgebrochen hat (Banner im Kopf der Akte)
+    closed_by: PersonRef | None = None
     closed_reason: str | None
     reopened_at: datetime | None
     reopened_reason: str | None
@@ -159,6 +180,8 @@ class ProjectRead(BaseModel):
     can_edit: bool = False
     # Darf sie Leitung/Stellvertretung, Archiv und Löschen bedienen (projects.manage)?
     can_manage: bool = False
+    # Art fix: Zeit, Rechnungen/Buchungen oder Positionen hängen am Projekt (project_service.type_locked)
+    type_locked: bool = False
 
 
 class LinkedItemRead(BaseModel):
@@ -341,3 +364,7 @@ class ProjectTypeRead(BaseModel):
     sort_index: int
     archived_at: datetime | None
     lock_version: int
+
+
+# Vorwärtsverweise (Liste → Ampel-Grund, weiter unten definiert)
+ProjectListItem.model_rebuild()

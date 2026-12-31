@@ -127,7 +127,7 @@
     "pastedText": "Texte collé",
     "questions": {
       "yearTitle": "Quelle année ?",
-      "year": "Quelle année est concernée ? La liste n'indique aucune année."
+      "year": "Quelle année ? {count, plural, one {Un événement n'a} other {# événements n'ont}} pas d'année, et la prochaine occurrence était il y a peu."
     },
     "series": {
       "title": "Répétition",

@@ -4,11 +4,10 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterTabs } from "@/components/ui/filter-tabs";
 import { LoadState } from "@/components/ui/load-state";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
@@ -19,11 +18,12 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { swissTodayIso } from "@/lib/submissions/outstanding";
-import { formatDateRange } from "@/lib/utils/format";
+import { formatDateRange, formatWeekdayDate } from "@/lib/utils/format";
 
 import { ProjectAdoptDialog } from "./project-adopt-dialog";
 import { ProjectDialog } from "./project-dialog";
-import { ProjectStatusBadge, projectNumber, projectTypeName } from "./project-labels";
+import { hoursLabel } from "./project-overview-tab";
+import { ProjectAmpel, ProjectStatusBadge, projectNumber, projectTypeName } from "./project-labels";
 import type { ProjectAccess, ProjectListItem, ProjectListResponse, ProjectPersonRef, ProjectTypeRead } from "./types";
 
 type StatusFilter = "open" | "planned" | "active" | "paused" | "ended" | "all";
@@ -57,10 +57,13 @@ export function ProjectsView({
   canSuggestFromBudgets?: boolean;
 }) {
   const t = useTranslations("projects");
+  const locale = useLocale();
   const router = useRouter();
   const showToast = useToast();
   const eventView = access.eventView;
-  const [status, setStatus] = useState<StatusFilter>("open");
+  // Anlässe: alle (gruppiert nach kommend/vergangen), Projekte: aktiv und geplant
+  const defaultStatus: StatusFilter = eventView ? "all" : "open";
+  const [status, setStatus] = useState<StatusFilter>(defaultStatus);
   const [typeId, setTypeId] = useState("");
   const [leaderId, setLeaderId] = useState<string | null>(null);
   const [partner, setPartner] = useState<{ id: string; display_name: string } | null>(null);
@@ -91,7 +94,7 @@ export function ProjectsView({
 
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset), stats: "true" });
     if (status !== "all") params.set("status", status);
     if (typeId) params.set("type_id", typeId);
     const leader = mine ? ownUserId : leaderId;
@@ -115,8 +118,34 @@ export function ProjectsView({
   }, []);
 
   const today = swissTodayIso();
-  const filtered = status !== "open" || Boolean(typeId || leaderId || partner || mine || debounced);
+  const filtered = status !== defaultStatus || Boolean(typeId || leaderId || partner || mine || debounced);
   const items = page?.items ?? [];
+  // Spalte «Stunden» nur, wenn mindestens eine Zeile Stunden zeigen darf (sonst gäbe es nur Striche)
+  const showHours = items.some((item) => item.stats?.minutes_recorded != null);
+  const resetFilters = () => {
+    setStatus(defaultStatus);
+    setTypeId("");
+    setLeaderId(null);
+    setPartner(null);
+    setMine(false);
+    setQuery("");
+  };
+  const hoursText = (item: ProjectListItem) => {
+    const stats = item.stats;
+    if (stats?.minutes_recorded == null) return "–";
+    return stats.budget_minutes
+      ? `${hoursLabel(stats.minutes_recorded)} / ${hoursLabel(stats.budget_minutes)}`
+      : hoursLabel(stats.minutes_recorded);
+  };
+  const nextEventText = (item: ProjectListItem) => {
+    const next = item.stats?.next_event;
+    return next ? t("list.nextEventLine", { title: next.title, date: formatWeekdayDate(next.date, locale) }) : null;
+  };
+  const newButton = access.manage ? (
+    <button type="button" className="button-primary projects-new" onClick={() => setCreating(true)} data-help-id="projects.new">
+      {eventView ? t("list.newEvent") : t("list.new")}
+    </button>
+  ) : null;
   const groups = useMemo(() => {
     if (!eventView) return [{ key: "all", label: null as string | null, rows: items }];
     const upcoming = items.filter((item) => !isPastProject(item, today));
@@ -134,15 +163,18 @@ export function ProjectsView({
         { key: "location", label: t("list.colLocation") },
         { key: "leader", label: t("list.colLeader") },
         { key: "status", label: t("list.colStatus") },
+        { key: "next", label: t("list.colNextEvent") },
       ]
     : [
         { key: "number", label: t("list.colNumber") },
         { key: "title", label: t("list.colTitle") },
-        { key: "type", label: t("list.colType") },
         ...(access.partners ? [{ key: "partner", label: t("list.colCustomer") }] : []),
         { key: "leader", label: t("list.colLeader") },
         { key: "period", label: t("list.colPeriod") },
         { key: "status", label: t("list.colStatus") },
+        { key: "light", label: t("list.colLight") },
+        { key: "todos", label: t("list.colTodos"), numeric: true },
+        ...(showHours ? [{ key: "hours", label: t("list.colHours"), numeric: true }] : []),
       ];
 
   const statusOptions: { value: StatusFilter; label: string }[] = [
@@ -171,17 +203,17 @@ export function ProjectsView({
                 {t("list.adopt")}
               </button>
             ) : null}
-            <button type="button" className="button-primary projects-new" onClick={() => setCreating(true)} data-help-id="projects.new">
-              {eventView ? t("list.newEvent") : t("list.new")}
-            </button>
+            {newButton}
           </div>
         ) : null}
       </div>
 
       <div className="projects-filters">
-        <FilterTabs<StatusFilter> options={statusOptions} value={status} onChange={setStatus} variant="chips" ariaLabel={t("filter.status")} />
         <div className="projects-filter-row">
-          <SearchInput value={query} onChange={setQuery} placeholder={t("filter.search")} clearLabel={t("filter.clear")} />
+          <SearchInput value={query} onChange={setQuery} placeholder={eventView ? t("filter.searchEvents") : t("filter.search")} clearLabel={t("filter.clear")} />
+          <Select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)} aria-label={t("filter.status")}>
+            {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </Select>
           {types.length > 1 ? (
             <Select value={typeId} onChange={(event) => setTypeId(event.target.value)} aria-label={t("filter.type")}>
               <option value="">{t("filter.allTypes")}</option>
@@ -248,7 +280,11 @@ export function ProjectsView({
           ) : undefined}
         />
       ) : empty ? (
-        <EmptyState title={t("list.noMatchTitle")} description={t("list.noMatchText")} />
+        <EmptyState
+          title={eventView ? t("list.noMatchTitleEvents") : t("list.noMatchTitle")}
+          description={debounced ? t("list.noMatchSearch", { query: debounced }) : t("list.noMatchText")}
+          actions={<button type="button" className="button-secondary" onClick={resetFilters}>{t("list.resetFilters")}</button>}
+        />
       ) : (
         <>
           {failed ? <LoadState failed onRetry={() => setRound((value) => value + 1)} /> : null}
@@ -261,22 +297,29 @@ export function ProjectsView({
                     <tr key={item.id}>
                       {eventView ? null : <td className="num">{projectNumber(item.number)}</td>}
                       <td>
-                        <Link className="table-row-link" href={href(item)}>{item.title}</Link>
+                        <span className="projects-cell-main">
+                          <Link className="table-row-link" href={href(item)}>{item.title}</Link>
+                          {item.type ? <span className="muted projects-cell-sub">{projectTypeName(item.type, t)}</span> : null}
+                        </span>
                       </td>
                       {eventView ? (
                         <>
                           <td className="num">{formatDateRange(item.start_date, item.end_date) || "–"}</td>
                           <td>{item.location ?? "–"}</td>
                         </>
-                      ) : (
-                        <>
-                          <td>{projectTypeName(item.type, t)}</td>
-                          {access.partners ? <td>{item.partner?.display_name ?? "–"}</td> : null}
-                        </>
-                      )}
+                      ) : access.partners ? <td>{item.partner?.display_name ?? "–"}</td> : null}
                       <td>{item.leader?.display_name ?? "–"}</td>
                       {eventView ? null : <td className="num">{formatDateRange(item.start_date, item.end_date) || "–"}</td>}
                       <td><ProjectStatusBadge status={item.status} /></td>
+                      {eventView ? (
+                        <td>{nextEventText(item) ?? <span className="muted">–</span>}</td>
+                      ) : (
+                        <>
+                          <td>{item.stats ? <ProjectAmpel stats={item.stats} /> : "–"}</td>
+                          <td className="num num-end">{item.stats?.todos_open ?? "–"}</td>
+                          {showHours ? <td className="num num-end">{hoursText(item)}</td> : null}
+                        </>
+                      )}
                     </tr>
                   ))}
                 </DataTable>
@@ -289,11 +332,16 @@ export function ProjectsView({
                         <span className="projects-card-title">{item.title}</span>
                         <ProjectStatusBadge status={item.status} />
                       </span>
-                      <span className="muted num">
-                        {[eventView ? null : projectNumber(item.number), formatDateRange(item.start_date, item.end_date)].filter(Boolean).join(" · ") || t("list.noDate")}
+                      <span className="muted num projects-card-sub">
+                        {(eventView
+                          ? [formatDateRange(item.start_date, item.end_date) || t("list.noDate"), item.location]
+                          : [projectNumber(item.number), item.partner?.display_name ?? projectTypeName(item.type, t)]
+                        ).filter(Boolean).join(" · ")}
                       </span>
-                      {item.leader ? <span className="muted">{t("list.leaderLine", { name: item.leader.display_name })}</span> : null}
-                      {!eventView && item.partner ? <span className="muted">{item.partner.display_name}</span> : null}
+                      {!eventView && item.stats ? <ProjectAmpel stats={item.stats} /> : null}
+                      <span className="projects-card-divider" aria-hidden="true" />
+                      <span className="projects-card-line">{item.leader?.display_name ?? t("list.noLeader")}</span>
+                      <span className="projects-card-line">{nextEventText(item) ?? t("list.noNextEvent")}</span>
                     </Link>
                   </li>
                 ))}
@@ -304,9 +352,18 @@ export function ProjectsView({
         </>
       )}
 
+      {access.manage ? (
+        <div className="projects-mobile-foot">
+          <button type="button" className="button-primary" onClick={() => setCreating(true)}>
+            {eventView ? t("list.newEvent") : t("list.new")}
+          </button>
+        </div>
+      ) : null}
+
       {adopting ? (
         <ProjectAdoptDialog
           types={types}
+          onCreate={access.manage ? () => { setAdopting(false); setCreating(true); } : undefined}
           onClose={() => setAdopting(false)}
           onDone={(count) => {
             setAdopting(false);

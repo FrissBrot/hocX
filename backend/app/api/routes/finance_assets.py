@@ -37,7 +37,7 @@ from app.schemas.finance_asset import (
     DepreciationPeriodRead,
     DepreciationReverse,
 )
-from app.services import finance_asset_service, finance_book_service, public_id_service
+from app.services import finance_asset_service, finance_confirm, finance_book_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.finance_asset_service import AssetError
 from app.services.ledger_service import LedgerError
@@ -297,6 +297,7 @@ def reverse_depreciation(
 ):
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
+    finance_confirm.require_confirmation(user, "finance.depreciation_reverse")
     asset = _asset_or_404(db, user, asset_id)
     book = _book_or_404(db, user.current_tenant_id, asset.book_id)
     try:

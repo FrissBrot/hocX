@@ -127,7 +127,7 @@
     "pastedText": "Pasted text",
     "questions": {
       "yearTitle": "Which year?",
-      "year": "Which year is meant? The list doesn't give a year anywhere."
+      "year": "Which year? {count, plural, one {One event has} other {# events have}} no year, and the next occurrence was only recently."
     },
     "series": {
       "title": "Recurrence",
