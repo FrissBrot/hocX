@@ -89,20 +89,18 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
   // Datenhoheit hitobito (1.12): die Login-Adresse kommt aus hitobito und lässt sich nur dort ändern
   const managed = isHitobitoManaged(account, "email");
   const source = hitobitoSourceName(tManaged, account?.external_source, account?.external_source_name);
-  const pendingText = (value: string) => account?.external_pending_email
+  const pendingText = (value: string) => account?.pending_email_effective_at
+    // Haltefrist (1.13): bestätigt, wirksam erst ab diesem Zeitpunkt (Konto ohne zweiten Faktor)
+    ? t("pendingHeld", { email: value, at: formatDateTime(account.pending_email_effective_at, locale) })
+    : account?.external_pending_email
     ? account.pending_email_expires_at
       ? tManaged("pending", { source, email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
       : tManaged("pendingQueued", { source, email: value })
     : account?.pending_email_expires_at
       ? t("pending", { email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
       : t("pendingQueued", { email: value });
-  const status = pending && account?.pending_email_effective_at
-    // Haltefrist (1.13): bestätigt, wirksam erst ab diesem Zeitpunkt (Konto ohne zweiten Faktor)
-    ? t("pendingHeld", { email: pending, at: formatDateTime(account.pending_email_effective_at, locale) })
-    : pending
-    ? account?.external_pending_email ? pendingText(pending) : account?.pending_email_expires_at
-      ? t("pending", { email: pending, expires: formatDateTime(account.pending_email_expires_at, locale) })
-      : t("pendingQueued", { email: pending })
+  const status = pending
+    ? pendingText(pending)
     : managed
       ? tManaged("loginEmail", { source })
       : mailOff
