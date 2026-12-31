@@ -404,7 +404,9 @@
     "formatCsv": "CSV",
     "encryptedHint": "Der Export ist immer verschlüsselt (AES-256-ZIP). Mitgliederlisten verlassen hocX nur verschlüsselt.",
     "download": "Exportieren",
-    "button": "Exportieren"
+    "button": "Exportieren",
+    "countAt": "{count, plural, one {# Person} other {# Personen}}, Stand {date}",
+    "limitHint": "Der Export enthält höchstens {max, number} Zeilen. Hat deine Auswahl mehr, teile sie mit Filtern auf."
   },
   "table": {
     "columns": {
@@ -478,5 +480,46 @@
       "town": "Ort",
       "addressExtra": "Adresszusatz"
     }
+  },
+  "mobileList": {
+    "filter": "Filter",
+    "filterCount": "Filter ({count})",
+    "group": "Gruppieren",
+    "asOf": "Stand {date}",
+    "nickname": "«{name}»",
+    "groupHeader": "{label} · {count}",
+    "state": {
+      "active": "aktiv",
+      "inactive": "inaktiv",
+      "left": "ausgetreten"
+    },
+    "filterTitle": "Filter",
+    "status": "Status",
+    "login": "Login",
+    "loginOption": {
+      "all": "Alle",
+      "with": "Mit Login",
+      "without": "Ohne Login"
+    },
+    "dues": {
+      "paid": "Bezahlt",
+      "open": "Offen",
+      "overdue": "Überfällig"
+    },
+    "reset": "Zurücksetzen",
+    "show": "{count} anzeigen",
+    "apply": "Anwenden",
+    "groupTitle": "Gruppieren",
+    "groupNone": "Ohne Gruppen",
+    "groupByList": "Nach {name}",
+    "chooseFields": "Angaben auf der Karte wählen",
+    "done": "Fertig",
+    "fieldsTitle": "Angaben auf der Karte",
+    "fieldsHint": "Wähle höchstens zwei",
+    "contactNeedsRight": "Braucht das Recht «Kontaktdaten ansehen» und den zweiten Faktor.",
+    "emptyTitle": "Keine Person passt",
+    "emptyText": "Mit {count, plural, one {# Filter} other {# Filtern}} gibt es keinen Treffer.",
+    "resetFilters": "Filter zurücksetzen",
+    "retry": "Nochmals laden"
   }
 }

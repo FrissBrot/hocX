@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { useLocale, useTranslations } from "next-intl";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 
 import { ArchiveImportDialog } from "@/components/finances/archive-import-dialog";
 import { KasseHeader } from "@/components/finances/kasse-header";
@@ -17,7 +17,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
-import { formatDate, formatMoney, formatTimestampDate } from "@/lib/utils/format";
+import { formatTimestampDate } from "@/lib/utils/format";
 import type { FinanceBook } from "@/types/api";
 import type { ArchiveBatch } from "@/types/finance-archive";
 
@@ -27,14 +27,11 @@ type Props = { books: FinanceBook[]; initialBatches: ArchiveBatch[]; canManage: 
  * und Kontrolle - nie Teil der Buchhaltung. Lesen mit finances.read (auch Revisor), Import/Löschen mit finances.manage. */
 export function ArchiveView({ books, initialBatches, canManage, currency }: Props) {
   const t = useTranslations("finances");
-  const locale = useLocale();
   const showToast = useToast();
   const confirm = useConfirm();
-  const router = useRouter();
   const bookQ = useSearchParams()?.get("book") ?? null;
   const [batches, setBatches] = useState<ArchiveBatch[]>(initialBatches);
   const [importing, setImporting] = useState(false);
-  const money = (rappen: number, cur: string) => formatMoney(rappen / 100, cur || currency, locale, { currencyFirst: true });
   const detailHref = (id: string) => withBook(`/finances/archive/${id}`, bookQ) as Route;
 
   async function reload() {
@@ -47,6 +44,7 @@ export function ArchiveView({ books, initialBatches, canManage, currency }: Prop
 
   async function remove(batch: ArchiveBatch) {
     const ok = await confirm({
+      title: t("archive.deleteTitle", { year: batch.year_label }),
       message: t("archive.deleteMessage", { year: batch.year_label, rows: batch.rows }),
       confirmLabel: t("archive.deleteConfirm"),
       tone: "danger",
@@ -77,41 +75,43 @@ export function ArchiveView({ books, initialBatches, canManage, currency }: Prop
         <DataTable
           columns={[
             { key: "year", label: t("archive.colYear") },
+            { key: "book", label: t("archive.book") },
             { key: "file", label: t("archive.colFile") },
             { key: "imported", label: t("archive.colImported") },
             { key: "rows", label: t("archive.colRows"), numeric: true },
-            { key: "issues", label: t("archive.colIssuesCount"), numeric: true },
-            { key: "income", label: t("archive.colIncome"), numeric: true },
-            { key: "expense", label: t("archive.colExpense"), numeric: true },
+            { key: "issues", label: t("archive.colIssuesCount") },
             { key: "actions", label: t("archive.colActions") },
           ]}
         >
           {batches.map((batch) => (
             <tr key={batch.id}>
               <td>
-                <Link className="finance-link-button" href={detailHref(batch.id)}>{batch.year_label}</Link>{" "}
-                <Badge variant="warning">{t("archive.badge")}</Badge>
+                <Link className="finance-link-button" href={detailHref(batch.id)}>{batch.year_label}</Link>
               </td>
+              <td>{batch.book_name}</td>
               <td>{batch.source_filename}</td>
               <td className="num">
-                {formatTimestampDate(batch.imported_at)}
-                {batch.imported_by_name ? <span className="muted"> · {batch.imported_by_name}</span> : null}
+                {batch.imported_by_name
+                  ? t("archive.importedBy", { date: formatTimestampDate(batch.imported_at), name: batch.imported_by_name })
+                  : formatTimestampDate(batch.imported_at)}
               </td>
               <td className="num num-end">{batch.rows}</td>
-              <td className="num num-end">{batch.warning_count > 0 ? <Badge variant="warning">{batch.warning_count}</Badge> : 0}</td>
-              <td className="num num-end">{money(batch.income_rappen, batch.currency)}</td>
-              <td className="num num-end">{money(batch.expense_rappen, batch.currency)}</td>
               <td>
+                {batch.warning_count > 0
+                  ? <Badge variant="warning">{t("archive.issuesCount", { count: batch.warning_count })}</Badge>
+                  : <span className="muted">–</span>}
+              </td>
+              <td className="archive-row-actions">
+                <Link className="button-secondary" href={detailHref(batch.id)}>{t("archive.open")}</Link>
+                {canManage ? (
                 <ActionMenu
                   ariaLabel={t("archive.actionsFor", { year: batch.year_label })}
                   items={[
-                    { label: t("archive.open"), onClick: () => router.push(detailHref(batch.id)) },
-                    ...(canManage ? [
                       { label: t("archive.replace"), onClick: () => setImporting(true) },
                       { label: t("archive.delete"), onClick: () => void remove(batch), danger: true, separatorBefore: true },
-                    ] : []),
                   ]}
                 />
+                ) : null}
               </td>
             </tr>
           ))}
@@ -120,6 +120,7 @@ export function ArchiveView({ books, initialBatches, canManage, currency }: Prop
       <ArchiveImportDialog
         open={importing}
         bookId={bookQ}
+        bookName={(books.find((book) => book.id === bookQ) ?? books.find((book) => book.is_default))?.name ?? null}
         currency={currency}
         onClose={() => setImporting(false)}
         onImported={() => {

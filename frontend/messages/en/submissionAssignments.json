@@ -846,11 +846,11 @@
   },
   "notify": {
     "label": "Notify about new submissions",
-    "help": "hocX notifies when new files have arrived – only the number, never file names or contents. Each person chooses in their notifications whether by e-mail or only in hocX.",
+    "help": "hocX notifies when new files have arrived – only the number, never file names or content.",
     "mode": {
       "off": "Off",
       "instant": "Right away",
-      "daily": "Daily at 18:00"
+      "daily": "Daily 18:00"
     },
     "targetLabel": "To whom",
     "target": {
@@ -858,10 +858,16 @@
       "chosen": "Specific people"
     },
     "noneChosen": "Nobody selected",
-    "chosenLabel": "People to notify",
-    "chosenHint": "Only people who may see this submission. Without a selection, notifications go to the reviewers or management.",
-    "reviewersHint": "The reviewers of this submission are notified.",
-    "managersHint": "Without reviewers, everyone with “Manage submissions” is notified."
+    "chosenLabel": "People",
+    "chosenHint": "Only people allowed to see the submission receive the notification. Without a choice, notifications go to the reviewers or the administration.",
+    "reviewersHint": "Notification to the reviewers of this submission.",
+    "managersHint": "Without reviewers, everyone with “Manage submissions” is notified.",
+    "modeHelp": {
+      "off": "No notification.",
+      "instant": "With every new submission.",
+      "daily": "One combined notification per day, if anything arrived."
+    },
+    "channelHint": "Each person chooses app or e-mail in their own profile."
   },
   "displayDate": {
     "noticeSingle": "{count, plural, one {Display date of 1 image set to {date}} other {Display date of # images set to {date}}}",

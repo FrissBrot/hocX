@@ -15,7 +15,8 @@
       "location": "Standort",
       "people": "Personen",
       "more": "Weitere Felder",
-      "select": "Übernehmen"
+      "select": "Übernehmen",
+      "date": "Datum"
     },
     "requiredFields": "Pflicht: Startdatum und Titel",
     "rowValid": "Gültig",
@@ -52,20 +53,39 @@
     "locationSuggestion": "Vorschlag: {location}",
     "decisions": {
       "title": "Vor dem Übernehmen",
-      "newTag": "‹{tag}› gibt es noch nicht ({count, plural, one {# Zeile} other {# Zeilen}})",
-      "choose": "Bitte wählen",
+      "newTag": "Den Tag «{tag}» gibt es noch nicht ({count, plural, one {# Zeile} other {# Zeilen}})",
       "create": "Neu anlegen",
       "clear": "Leer lassen",
-      "mapTo": "Zuordnen zu ‹{tag}›",
-      "locations": "Schreibweise bestehender Orte übernehmen ({count, plural, one {# Zeile} other {# Zeilen}})"
+      "mapTo": "Zuordnen zu «{tag}»",
+      "locations": "Schreibweise bestehender Orte ({count, plural, one {# Zeile} other {# Zeilen}})",
+      "missing": "{count, plural, one {# Entscheid fehlt noch: Wähle, was mit dem Tag «{tag}» geschieht.} other {# Entscheide fehlen noch: Wähle, was mit den neuen Tags geschieht.}}",
+      "mapShort": "Zuordnen",
+      "mapChoose": "Zuordnen zu …",
+      "mapAria": "Tag «{tag}» zuordnen zu",
+      "location": "Ort «{location}» · Vorschlag: {suggestion}",
+      "useSuggestion": "{suggestion} verwenden",
+      "useSuggestions": "Vorschläge verwenden",
+      "keep": "So lassen"
     },
     "confirm": {
       "title": "Termine übernehmen?",
       "create": "{count, plural, one {# Termin anlegen} other {# Termine anlegen}}",
       "skip": "{count, plural, one {# Zeile wird ausgelassen} other {# Zeilen werden ausgelassen}}",
       "newTags": "{count, plural, one {# neuer Tag} other {# neue Tags}}",
-      "action": "Anlegen"
-    }
+      "action": "Anlegen",
+      "newTagsNamed": "{count, plural, one {# neuer Tag} other {# neue Tags}}: {tags}",
+      "undoHint": "Du kannst den Import 30 Tage lang rückgängig machen.",
+      "back": "Zurück"
+    },
+    "locationCheck": "Ort prüfen",
+    "noneUsable": {
+      "startDate": "Keine Zeile lässt sich übernehmen. In allen {count} Zeilen fehlt das Startdatum. Prüfe die Spalte «{column}» in deiner Datei.",
+      "generic": "Keine Zeile lässt sich übernehmen. Alle {count} Zeilen haben einen Fehler; prüfe die Angaben in deiner Datei."
+    },
+    "allDuplicates": "Alle {count} Termine gibt es schon. Du kannst einzelne trotzdem anhaken.",
+    "participantsCount": "{count, plural, one {# Teilnehmende Person} other {# Teilnehmende}}",
+    "tagNewNamed": "{tag}: neu",
+    "takeOver": "{count, plural, one {# Termin übernehmen} other {# Termine übernehmen}}"
   },
   "csvErrors": {
     "startDateMissing": "Zeile {row}: Startdatum fehlt",
@@ -89,29 +109,25 @@
     "textTruncated": "Zeile {row}: Text in «{column}» wurde auf {max} Zeichen gekürzt"
   },
   "freeImport": {
-    "hint": "Liste ohne hocX-Vorlage, z. B. ein Jahresprogramm oder Text aus einer Nachricht?",
     "open": "Liste frei deuten",
     "title": "Termine aus einer Liste übernehmen",
-    "description": "Text einfügen oder eine Excel-, CSV- oder Textdatei wählen. hocX erkennt Datum, Uhrzeit, Ort und Wiederholungen und zeigt einen Vorschlag.",
-    "localNote": "hocX liest die Liste hier, ohne KI. Angelegt wird erst nach deiner Bestätigung.",
+    "localNote": "hocX liest die Liste hier, ohne KI.",
     "tabs": {
       "text": "Text einfügen",
       "file": "Datei"
     },
-    "textLabel": "Terminliste",
+    "textLabel": "Deine Liste",
     "textPlaceholder": "Sa 14.3. Waldweihnacht 14–17 Uhr Pfarreiheim\njeden Dienstag 19–21 Uhr Probe bis 30.6.",
-    "textHelp": "Eine Zeile je Termin. Monatsnamen, «Sa 14.3.», «14–17 Uhr» und «jeden Dienstag bis …» werden erkannt.",
+    "textHelp": "Eine Zeile je Termin. Datum, Zeit, Titel und Ort in beliebiger Reihenfolge.",
     "analyze": "Vorschlag erstellen",
-    "analyzing": "Wird gelesen …",
-    "fileTitle": "Excel, CSV, Text, Foto oder PDF",
+    "analyzing": "hocX liest die Liste …",
+    "fileTitle": "Excel, CSV, Text, Foto oder PDF (bis 3 Seiten)",
     "fileHelp": "Auch ohne passende Spaltennamen, mit Titelzeilen und Monats-Überschriften. Fotos und PDFs (bis 3 Seiten) liest hocX selbst, ohne KI.",
     "analyzeFailed": "Die Liste konnte nicht gelesen werden.",
     "pastedText": "Eingefügter Text",
-    "recognized": "{count, plural, one {# Termin erkannt} other {# Termine erkannt}}",
-    "otherInput": "Andere Liste",
     "questions": {
-      "yearTitle": "Welches Jahr ist gemeint?",
-      "year": "Welches Jahr ist gemeint? In der Liste steht nirgends ein Jahr."
+      "yearTitle": "Welches Jahr?",
+      "year": "Welches Jahr? {count, plural, one {Ein Termin hat} other {# Termine haben}} kein Jahr, und das nächste Vorkommen war erst vor Kurzem."
     },
     "series": {
       "title": "Wiederholung",
@@ -123,20 +139,24 @@
       "selectAll": "Alle Termine der Wiederholung «{label}» übernehmen",
       "problem": {
         "missing_start": "Ab wann gilt die Wiederholung? Bitte Beginn und Ende angeben.",
-        "missing_end": "Bis wann gilt die Wiederholung? Bitte das Ende angeben – hocX rät es nicht.",
+        "missing_end": "Bis wann gilt die Wiederholung? hocX rät es nicht. Gib ein Enddatum ein.",
         "end_before_start": "Das Ende liegt vor dem Beginn.",
         "too_many": "Das wären mehr als {max} Termine. Bitte ein früheres Ende wählen."
-      }
+      },
+      "endOpen": "Ende offen",
+      "allIncluded": "Alle Termine der Wiederholung werden übernommen.",
+      "show": "{count, plural, one {# Termin zeigen} other {# Termine zeigen}}",
+      "hide": "Termine ausblenden"
     },
     "year": {
-      "heading": "Jahr: {year} – aus der Überschrift",
-      "weekday": "Jahr: {year} – passt zu den Wochentagen",
+      "heading": "Jahr: {year} aus der Überschrift",
+      "weekday": "Jahr: {year} passt zu den Wochentagen",
       "next": "Jahr: {year} – angenommen (nächstes Vorkommen)",
-      "answer": "Jahr: {year} – gewählt",
+      "answer": "Jahr: {year} gewählt",
       "question": "Jahr: {year}",
       "change": "Jahr ändern"
     },
-    "empty": "Keine Termine erkannt. Steht in jeder Zeile ein Datum?",
+    "empty": "Steht in jeder Zeile ein Datum? Beispiel: Sa 14.3. Waldputztag 14–17 Uhr.",
     "selectRow": "Zeile {row} übernehmen: {title}",
     "allDay": "ganztägig",
     "notes": {
@@ -152,32 +172,37 @@
     "reading": {
       "words": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}",
       "wordsCropped": "{count, plural, one {# Wort erkannt} other {# Wörter erkannt}}, Rand zugeschnitten",
-      "fewWords": "Ich konnte nur wenig lesen ({count, plural, one {# Wort} other {# Wörter}}). Tipp: das Blatt gerade, hell und ganz fotografieren oder die Liste als Text einfügen.",
-      "checkHint": "Aus einem Bild gelesen: bitte Daten und Uhrzeiten prüfen. Unsicher gelesene Zeilen sind abgewählt."
+      "fewWords": "Ich konnte nur wenig lesen ({count, plural, one {# Wort} other {# Wörter}}). Fotografiere das Blatt gerade, hell und ganz.",
+      "checkHint": "Aus einem Bild gelesen: Prüfe Daten und Uhrzeiten. Unsicher gelesene Zeilen sind abgewählt.",
+      "retake": "Neues Foto"
     },
     "cardsLabel": "Erkannte Termine",
     "noDate": "ohne Datum",
-    "evidence": "Quelle: Zeile {line} · {text}"
+    "evidence": "Quelle: Zeile {line} · {text}",
+    "dropTitle": "Datei hierher ziehen",
+    "takePhoto": "Foto aufnehmen",
+    "photoName": "Foto {name}",
+    "recognizedWithSeries": "{count, plural, =0 {{series, plural, one {# Wiederholung} other {# Wiederholungen}}} one {# Termin{series, plural, =0 {} one { und # Wiederholung} other { und # Wiederholungen}}} other {# Termine{series, plural, =0 {} one { und # Wiederholung} other { und # Wiederholungen}}}} erkannt",
+    "emptyTitle": "Keine Termine erkannt",
+    "editInput": "Text anpassen",
+    "back": "Zurück"
   },
   "importBatches": {
     "open": "Frühere Importe",
-    "title": "Importe",
-    "description": "Importe der letzten Zeit. Innerhalb von 30 Tagen lässt sich ein Import rückgängig machen; Termine, die seither geändert oder verknüpft wurden, bleiben.",
+    "title": "Frühere Importe",
+    "description": "Rückgängig geht 30 Tage lang",
     "undo": "Rückgängig",
     "loadFailed": "Der Import konnte nicht geladen werden.",
     "undone": "{count, plural, one {# Termin gelöscht} other {# Termine gelöscht}}{kept, plural, =0 {} one {, # bleibt} other {, # bleiben}}",
-    "undoFailed": "Der Import konnte nicht rückgängig gemacht werden.",
+    "undoFailed": "Rückgängig machen ist fehlgeschlagen.",
     "alreadyUndone": "Dieser Import wurde schon rückgängig gemacht.",
     "expired": "Die Frist von 30 Tagen ist abgelaufen. Termine dieses Imports lassen sich nur noch einzeln löschen.",
-    "empty": "Noch keine Importe.",
-    "countCell": "{count}{skipped, plural, =0 {} other { (# ausgelassen)}}",
     "columns": {
-      "date": "Datum",
-      "person": "Person",
       "source": "Herkunft",
       "count": "Termine",
       "status": "Status",
-      "action": "Aktion"
+      "action": "Aktionen",
+      "import": "Import"
     },
     "source": {
       "file": "Datei",
@@ -199,9 +224,17 @@
       "question": "Import vom {date} rückgängig machen?",
       "deletes": "{count, plural, =0 {Kein Termin kann gelöscht werden.} one {# Termin wird gelöscht.} other {# Termine werden gelöscht.}}",
       "kept": "{count, plural, one {# Termin bleibt, weil er seither geändert oder verknüpft wurde:} other {# Termine bleiben, weil sie seither geändert oder verknüpft wurden:}}",
-      "keptHidden": "{count, plural, one {# weiterer Termin, den du nicht siehst} other {# weitere Termine, die du nicht siehst}}",
+      "keptHidden": "Dazu {count, plural, one {bleibt # weiterer Termin, den du nicht siehst.} other {bleiben # weitere Termine, die du nicht siehst.}}",
       "back": "Abbrechen",
-      "action": "{count, plural, one {# Termin löschen} other {# Termine löschen}}"
-    }
+      "action": "{count, plural, one {# Termin löschen} other {# Termine löschen}}",
+      "summary": "{source} · {count, plural, one {# Termin} other {# Termine}}",
+      "keptTitle": "{count, plural, one {# Termin bleibt} other {# Termine bleiben}}"
+    },
+    "skippedCell": "{count} ausgelassen",
+    "emptyTitle": "Noch keine Importe",
+    "emptyText": "Importierst du Termine, erscheinen sie hier und lassen sich rückgängig machen.",
+    "expiredNote": "Nach Ablauf der Frist lassen sich Termine nur noch einzeln löschen.",
+    "undoFailedNothing": "{message} Es wurde nichts gelöscht.",
+    "retry": "Nochmals"
   }
 }

@@ -111,6 +111,11 @@ export function TimeEntryDialog({ base, entry, preset, fixedProjectId, proxyPeop
   }, [base.projects, projectId, recentProjectIds]);
 
   const project = base.projectById(projectId);
+  // Handy: zuletzt benutzte Projekte zuerst als Auswahl, «Alle Projekte» öffnet die Suche
+  const [showAllProjects, setShowAllProjects] = useState(false);
+  const recentOptions = isMobile && entry === null && !fixedProjectId
+    ? projectOptions.filter((option) => recentProjectIds.includes(option.id)).slice(0, 3) : [];
+  const pickRecent = recentOptions.length > 0 && !showAllProjects && (projectId === null || recentOptions.some((option) => option.id === projectId));
   const pause = pauseText.trim() === "" ? 0 : Number(pauseText);
   const minutes = mode === "duration" ? parseDuration(durationText) : Number.isInteger(pause) && pause >= 0 ? spanMinutes(start, end, pause) : null;
   const unit = base.settings?.rounding_unit ?? 15;
@@ -271,6 +276,25 @@ export function TimeEntryDialog({ base, entry, preset, fixedProjectId, proxyPeop
           </label>
         ) : null}
 
+        {pickRecent ? (
+          <fieldset className="field-stack time-fieldset">
+            <legend className="time-recent-head">
+              <span className="field-label">{t("entry.project")}</span>
+              <button type="button" className="button-ghost" onClick={() => setShowAllProjects(true)}>{t("entry.allProjects")}</button>
+            </legend>
+            <div className="time-recent-list">
+              {recentOptions.map((option) => (
+                <label key={option.id} className="time-recent-option">
+                  <input type="radio" name="time-recent-project" checked={projectId === option.id} onChange={() => setProjectId(option.id)} disabled={readOnly} />
+                  <span className="time-recent-text">
+                    <strong>{option.number} · {option.title}</strong>
+                    <span className="muted">{t("entry.recentUsed")}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
         <label className="field-stack">
           <span className="field-label">{t("entry.project")}</span>
           <SearchableSelect
@@ -285,6 +309,7 @@ export function TimeEntryDialog({ base, entry, preset, fixedProjectId, proxyPeop
           />
           {project && !project.open ? <span className="field-help">{t("entry.projectClosed")}</span> : null}
         </label>
+        )}
 
         <fieldset className="field-stack time-fieldset">
           <legend className="field-label">{t("entry.activity")}</legend>

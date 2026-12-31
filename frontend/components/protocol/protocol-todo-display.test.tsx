@@ -126,7 +126,7 @@ describe("SessionTodosSection", () => {
 
   it("Fälligkeit nur einmal je Zeile; erledigte zeigen «Erledigt TT.MM.»", () => {
     const next = { ...todo("t-1", "Nächste", "open"), due_marker: "next_session", resolved_due_date: "2026-12-17" } as unknown as ProtocolTodo;
-    const done = { ...todo("t-2", "Fertig", "done"), completed_at: new Date(2026, 11, 8, 10).toISOString() } as unknown as ProtocolTodo;
+    const done = { ...todo("t-2", "Fertig", "done"), completed_at: "2026-12-08T09:00:00Z" } as unknown as ProtocolTodo;
     render(
       <SessionTodosSection
         sectionTag="Vorstand"
@@ -152,8 +152,8 @@ describe("SessionTodosSection", () => {
 describe("Design «Pendenzen im Protokoll»", () => {
   const t = (key: string, values?: Record<string, string | number>) => (key === "todoDoneOn" ? `Erledigt ${values?.date}` : key);
 
-  it("«Erledigt TT.MM.» nach dem lokalen Abschlussdatum, ohne Datum nichts", () => {
-    expect(todoDoneLabel(new Date(2026, 11, 8, 23, 30).toISOString(), t)).toBe("Erledigt 08.12.");
+  it("«Erledigt TT.MM.» nach dem Schweizer Abschlussdatum, ohne Datum nichts", () => {
+    expect(todoDoneLabel("2026-12-08T22:30:00Z", t)).toBe("Erledigt 08.12.");
     expect(todoDoneLabel(null, t)).toBeNull();
     expect(todoDoneLabel("kein Datum", t)).toBeNull();
   });

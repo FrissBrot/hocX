@@ -652,7 +652,13 @@ def timesheet_report_pdf(payload: sch.TimesheetRequest, db: Session = Depends(ge
 @router.get("/time/locks", response_model=list[sch.LockRead])
 def list_locks(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _read_access(user)
-    return [sch.LockRead(month=row.month, locked_at=row.locked_at) for row in svc.list_locks(db, user.current_tenant_id)]
+    from app.services import business_partner_service
+
+    rows = svc.list_locks(db, user.current_tenant_id)
+    # Anzeigename der sperrenden Person, nur aus dem eigenen Mandanten
+    names = business_partner_service.member_names(db, user.current_tenant_id, {row.locked_by for row in rows if row.locked_by})
+    return [sch.LockRead(month=row.month, locked_at=row.locked_at,
+                         locked_by=(names[row.locked_by].display_name or None) if row.locked_by in names else None) for row in rows]
 
 
 @router.post("/time/locks", response_model=sch.LockRead, status_code=201)

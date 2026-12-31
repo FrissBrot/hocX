@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
@@ -307,12 +307,31 @@ function ReminderBellIcon() {
   );
 }
 
-function statusBadge(state: MemberState, t: Translate) {
-  if (state === "done") return <Badge variant="success">{t("status.done")}</Badge>;
-  if (state === "cancelled") return <Badge variant="neutral">{t("status.cancelled")}</Badge>;
+function statusBadge(state: MemberState, submission: boolean, t: Translate) {
+  if (state === "done") return <Badge variant="success" dot>{submission ? t("status.submitted") : t("status.done")}</Badge>;
+  if (state === "cancelled") return <Badge variant="neutral">{submission ? t("status.waived") : t("status.cancelled")}</Badge>;
+  if (state === "overdue") return <Badge variant="danger" dot>{t("status.overdue")}</Badge>;
   if (state === "in_progress") return <Badge variant="info" dot>{t("status.inProgress")}</Badge>;
   if (state === "later") return <Badge variant="neutral">{t("status.later")}</Badge>;
   return <Badge variant="neutral">{t("status.open")}</Badge>;
+}
+
+/** Gleicher Text ohne Gross-/Kleinschreibung und Leerraum: dann entfällt die Unterzeile (Design 1.19 Nr. 120). */
+function sameLabel(a: string | null | undefined, b: string | null | undefined): boolean {
+  return (a ?? "").trim().toLocaleLowerCase() === (b ?? "").trim().toLocaleLowerCase();
+}
+
+/** Felder derselben Person stehen beieinander (Reihenfolge der Personen bleibt die erste Nennung). */
+export function groupByPerson(members: TodoCollectiveMember[]): TodoCollectiveMember[] {
+  const order = new Map<string, number>();
+  members.forEach((member, index) => {
+    const key = member.participant_id ?? member.todo_id;
+    if (!order.has(key)) order.set(key, index);
+  });
+  return members
+    .map((member, index) => ({ member, index, group: order.get(member.participant_id ?? member.todo_id) ?? index }))
+    .sort((a, b) => a.group - b.group || a.index - b.index)
+    .map((entry) => entry.member);
 }
 
 function DueCell({ member, state, today, fallbackLabel, submission, t }: {
@@ -347,63 +366,72 @@ function DueCell({ member, state, today, fallbackLabel, submission, t }: {
 }
 
 /**
- * Personentabelle: Person | Anlass | Pendenz | Frist | Busse | Aktionen. «Anlass» nur bei einer
- * Termin-/Listen-Abgabe, «Busse» mit Beträgen nur mit Kassen-/Berichtsrecht (Entscheid 9) - sonst das
- * Badge «Busse läuft» neben dem Status. Bei ausgeschalteten Bussen (fine_running null) keine Spur.
+ * Personentabelle (Design 1.19 «Sammelpendenz Detail breit»): Person | Frist | Status | Busse | Aktionen.
+ * Unter dem Namen stehen das Abgabefeld (entfällt, wenn es wie die Pendenz heisst) und bei einer
+ * Termin-/Listen-Abgabe der Anlass mit Datum; Felder derselben Person stehen beieinander. «Busse» mit
+ * Beträgen nur mit Kassen-/Berichtsrecht (Entscheid 9) - sonst das Badge «Busse läuft» neben dem Status.
+ * Bei ausgeschalteten Bussen (fine_running null) keine Spur. Offene Personen haben «Erinnern» direkt in der Zeile.
  */
-export function CollectiveMembersTable({ members, today, fallbackDueLabel, submission, showAmounts, currency, actionsFor, emptyText }: {
+export function CollectiveMembersTable({ members, today, fallbackDueLabel, submission, showAmounts, currency, actionsFor, emptyText, taskTitle, onRemind, remindBusy = false, emptyAction }: {
   members: TodoCollectiveMember[];
   today: string;
   fallbackDueLabel: string;
-  /** Personen einer Abgabe: «eingereicht» statt «erledigt» */
+  /** Personen einer Abgabe: «abgegeben» statt «erledigt» */
   submission: boolean;
   /** Spalte «Busse» mit Beträgen (Kassen-/Berichtsrecht) */
   showAmounts: boolean;
   currency: string;
   actionsFor: (member: TodoCollectiveMember) => ActionMenuItem[];
   emptyText: string | null;
+  /** Titel der Sammelpendenz: gleich lautendes Abgabefeld ohne Unterzeile */
+  taskTitle?: string;
+  /** «Erinnern» in der Zeile (nur offene Personen) */
+  onRemind?: (member: TodoCollectiveMember) => void;
+  remindBusy?: boolean;
+  /** Leerzustand mit Erklärung und Knopf (z. B. «Personen wählen») statt der Tabelle */
+  emptyAction?: ReactNode;
 }) {
   const t = useTranslations("todosCollective");
   const locale = useLocale();
-  const withOccasion = members.some((member) => member.occasion_title);
+  if (emptyAction) return <>{emptyAction}</>;
   const finesTracked = members.some((member) => member.fine_running != null);
   const fineColumn = finesTracked && showAmounts;
-  const anyActions = members.some((member) => actionsFor(member).length > 0);
+  const rows = groupByPerson(members);
+  const anyActions = Boolean(onRemind) || rows.some((member) => actionsFor(member).length > 0);
   const columns: DataTableColumn[] = [
     { key: "person", label: t("col.person") },
-    ...(withOccasion ? [{ key: "occasion", label: t("col.occasion") }] : []),
-    { key: "status", label: t("col.status") },
     { key: "due", label: t("col.due") },
+    { key: "status", label: t("col.status") },
     ...(fineColumn ? [{ key: "fine", label: t("col.fine") }] : []),
     ...(anyActions ? [{ key: "actions", label: t("col.actions"), header: <span className="visually-hidden">{t("col.actions")}</span> }] : []),
   ];
   return (
     <DataTable columns={columns} density="compact" className="todo-coll-table" emptyMessage={emptyText ?? undefined}>
-      {emptyText ? null : members.map((member) => {
+      {emptyText ? null : rows.map((member) => {
         const state = memberState(member, today);
         const name = member.name ?? "?";
         const items = anyActions ? actionsFor(member) : [];
+        const remindable = Boolean(onRemind) && memberIsOpen(member) && state !== "later";
+        const field = member.element_label && !sameLabel(member.element_label, taskTitle) ? member.element_label : null;
+        const occasion = member.occasion_title
+          ? (member.occasion_date ? t("occasionLine", { title: member.occasion_title, date: formatDate(member.occasion_date) }) : member.occasion_title)
+          : null;
         return (
           <tr key={member.todo_id} className={state === "done" || state === "cancelled" ? "todo-coll-row-closed" : undefined}>
             <td><span className="todo-coll-person"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name } : null} size="sm" />
-              <span className="todo-coll-person-text">{name}
-                {member.element_label ? <span className="todo-coll-due-sub muted">{member.element_label}</span> : null}
+              <span className="todo-coll-person-text"><strong>{name}</strong>
+                {field ? <span className="todo-coll-due-sub muted">{field}</span> : null}
+                {occasion ? <span className="todo-coll-due-sub muted">{occasion}</span> : null}
                 {member.last_reminded_at ? <span className="todo-coll-rem"><ReminderBellIcon />{member.last_reminded_by
                   ? t("lastReminded", { date: formatTimestampDate(member.last_reminded_at), name: member.last_reminded_by })
                   : t("lastRemindedNoName", { date: formatTimestampDate(member.last_reminded_at) })}</span> : null}
               </span>
             </span></td>
-            {withOccasion ? <td>
-              {member.occasion_title ? <span className="todo-coll-occasion">
-                <span>{member.occasion_title}</span>
-                {member.occasion_date ? <span className="todo-coll-due-sub muted num">{formatDate(member.occasion_date)}</span> : null}
-              </span> : <span className="muted">–</span> /* i18n-ok: Platzhalter-Strich */}
-            </td> : null}
+            <td><DueCell member={member} state={state} today={today} fallbackLabel={fallbackDueLabel} submission={submission} t={t} /></td>
             <td><span className="todo-coll-status">
-              {statusBadge(state, t)}
+              {statusBadge(state, submission, t)}
               {member.fine_running && !fineColumn && !CLOSED.has(member.todo_status_code ?? "") ? <Badge variant="danger">{t("fine.runningBadge")}</Badge> : null}
             </span></td>
-            <td><DueCell member={member} state={state} today={today} fallbackLabel={fallbackDueLabel} submission={submission} t={t} /></td>
             {fineColumn ? <td>
               {member.fine_running
                 ? <Badge variant="danger">{member.fine_running_amount != null
@@ -412,7 +440,10 @@ export function CollectiveMembersTable({ members, today, fallbackDueLabel, submi
                 : <span className="muted">–</span> /* i18n-ok: Platzhalter-Strich */}
             </td> : null}
             {anyActions ? <td className="todo-coll-actions">
-              {items.length > 0 ? <ActionMenu items={items} ariaLabel={t("actionsFor", { name })} triggerClassName="button-icon-soft-sm" /> : null}
+              <span className="todo-coll-actions-row">
+                {remindable ? <button type="button" className="button-secondary" disabled={remindBusy} aria-label={t("remindPerson", { name })} onClick={() => onRemind?.(member)}>{t("action.remind")}</button> : null}
+                {items.length > 0 ? <ActionMenu items={items} ariaLabel={t("actionsFor", { name })} triggerClassName="button-icon-soft-sm" /> : null}
+              </span>
             </td> : null}
           </tr>
         );

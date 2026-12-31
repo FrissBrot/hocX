@@ -3,9 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { ActionIcon, type ActionIconKey } from "@/components/ui/action-icons";
 import { Select } from "@/components/ui/select";
-import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode } from "@/lib/api/error-message";
@@ -158,26 +157,31 @@ export function EventRsvpPage() {
 
   const footer = (
     <footer className="event-rsvp-footer">
-      <p className="field-help">{t("privacy")}</p>
-      <p className="event-rsvp-powered">{t("poweredBy")}</p>
+      <p>{t("privacy")}</p>
+      <p>{t("poweredBy")}</p>
     </footer>
   );
 
   if (state.kind !== "ready") {
     return (
       <main className="login-frame event-rsvp-frame">
-        <section className="login-panel event-rsvp-panel">
-          <div className="login-heading"><h1>{t("title")}</h1></div>
-          {state.kind === "loading" ? <p className="muted">{t("loading")}</p> : null}
-          {state.kind === "invalid" ? (
-            <div className="event-rsvp-invalid" role="alert">
-              <p className="login-status">{t("invalid")}</p>
-              <p className="muted">{t("invalidHint")}</p>
+        <section className="login-panel event-rsvp-panel" aria-busy={state.kind === "loading" || undefined}>
+          <div className="event-rsvp-heading"><h1>{t("title")}</h1></div>
+          {state.kind === "loading" ? (
+            <div className="event-rsvp-loading">
+              <div className="event-rsvp-card" aria-hidden="true">
+                <span className="skeleton skeleton-line event-rsvp-skeleton-title" />
+                <span className="skeleton skeleton-line event-rsvp-skeleton-short" />
+                <span className="skeleton skeleton-line event-rsvp-skeleton-short" />
+              </div>
+              <p className="muted event-rsvp-small">{t("loading")}</p>
             </div>
           ) : null}
-          {state.kind === "error" ? <p className="login-status" role="alert">{t("failed")}</p> : null}
-          {state.kind === "limited" ? <p className="login-status" role="alert">{t("rateLimited")}</p> : null}
+          {state.kind === "invalid" ? <ResultBlock tone="neutral" icon="link" title={t("invalid")} text={t("invalidHint")} alert /> : null}
+          {state.kind === "error" ? <ResultBlock tone="danger" icon="close" title={t("failed")} alert /> : null}
+          {state.kind === "limited" ? <ResultBlock tone="warning" icon="postpone" title={t("rateLimitedTitle")} text={t("rateLimitedHint")} alert /> : null}
         </section>
+        {footer}
       </main>
     );
   }
@@ -190,49 +194,66 @@ export function EventRsvpPage() {
     ? `${formatWeekdayDate(view.event_date, locale)} – ${formatWeekdayDate(view.event_end_date, locale)}`
     : formatWeekdayDate(view.event_date, locale);
   const answerText = view.rsvp === "accepted" ? t("accepted") : view.rsvp_late ? t("declinedLate") : t("declined");
+  const reasonText = view.rsvp === "declined" && view.reason_category && view.reason_category !== "none"
+    ? t("reasonShown", { reason: t(`reasons.${view.reason_category}`) })
+    : undefined;
   const choosing = open && (view.rsvp === null || editing);
+  const deadlineAt = view.deadline_at ? formatDateTime(view.deadline_at, locale) : "";
 
   return (
     <main className="login-frame event-rsvp-frame">
+      <div className="event-rsvp-brand">
+        <span className="event-rsvp-avatar" aria-hidden="true">{initialsOf(view.tenant_name)}</span>
+        <strong>{view.tenant_name}</strong>
+      </div>
       <section className="login-panel event-rsvp-panel">
-        <div className="login-heading">
-          <p className="event-rsvp-eyebrow">{view.tenant_name}</p>
-          <h1>{view.first_name ? t("greeting", { name: view.first_name }) : t("greetingNeutral")}</h1>
+        <div className="event-rsvp-heading">
+          <h1>{t("title")}</h1>
+          <p className="muted">{view.first_name ? t("greeting", { name: view.first_name }) : t("greetingNeutral")}</p>
         </div>
 
         <div className="event-rsvp-card">
           <strong className="event-rsvp-title">{view.title}</strong>
-          <span>{dateLabel}{timeLabel ? ` · ${timeLabel}` : ""}</span>
-          {view.location ? <span className="muted">{view.location}</span> : null}
-          {open && view.deadline_at ? <span className="muted">{t("deadline", { at: formatDateTime(view.deadline_at, locale) })}</span> : null}
+          <span className="event-rsvp-meta"><ActionIcon name="calendar" />{dateLabel}</span>
+          {timeLabel ? <span className="event-rsvp-meta">{timeLabel}</span> : null}
+          {view.location ? <span className="event-rsvp-meta">{view.location}</span> : null}
         </div>
+        {choosing && deadlineAt ? <p className="muted event-rsvp-small">{t("deadline", { at: deadlineAt })}</p> : null}
 
         {!open ? (
-          <StatusBanner
-            tone={view.state === "cancelled" ? "warning" : "info"}
-            message={view.state === "deadline"
-              ? t("state.deadline", { at: view.deadline_at ? formatDateTime(view.deadline_at, locale) : "" })
-              : t(`state.${view.state}`)}
-          />
+          view.state === "cancelled" ? (
+            <ResultBlock tone="danger" icon="close" title={t("state.cancelled")} text={t("state.cancelledHint")} />
+          ) : (
+            <ResultBlock
+              tone="neutral"
+              icon="lock"
+              title={t("state.closedTitle")}
+              text={view.state === "deadline"
+                ? t("state.deadline", { at: deadlineAt })
+                : t(`state.${view.state}`)}
+            />
+          )
         ) : null}
+        {!open && view.rsvp !== null ? <p className="muted event-rsvp-small" role="status">{answerText}{reasonText ? ` · ${reasonText}` : ""}</p> : null}
 
-        {view.rsvp !== null && !choosing ? (
-          <div className="event-rsvp-answer" role="status">
-            <Badge variant={view.rsvp === "accepted" ? "success" : "warning"} dot>{answerText}</Badge>
-            {view.rsvp === "declined" && view.reason_category && view.reason_category !== "none" ? (
-              <span className="muted">{t(`reasons.${view.reason_category}`)}</span>
-            ) : null}
-            {open ? (
-              <button type="button" className="button-ghost" onClick={() => { setEditing(true); setChoice(null); }}>
+        {open && view.rsvp !== null && !choosing ? (
+          <ResultBlock
+            tone={view.rsvp === "accepted" ? "success" : "neutral"}
+            icon={view.rsvp === "accepted" ? "check" : "close"}
+            title={answerText}
+            text={reasonText}
+            status
+            action={(
+              <button type="button" className="button-secondary" onClick={() => { setEditing(true); setChoice(null); }}>
                 {t("change")}
               </button>
-            ) : null}
-          </div>
+            )}
+          />
         ) : null}
 
         {choosing ? (
           <div className="event-rsvp-choose">
-            <p className="event-rsvp-question">{t("question")}</p>
+            <h2 className="event-rsvp-question">{t("question")}</h2>
             <div className="event-rsvp-buttons" role="group" aria-label={t("question")}>
               <button
                 type="button"
@@ -241,6 +262,7 @@ export function EventRsvpPage() {
                 disabled={busy}
                 onClick={() => setChoice("accepted")}
               >
+                <ActionIcon name="check" />
                 {t("accept")}
               </button>
               <button
@@ -250,6 +272,7 @@ export function EventRsvpPage() {
                 disabled={busy}
                 onClick={() => setChoice("declined")}
               >
+                <ActionIcon name="close" />
                 {t("decline")}
               </button>
             </div>
@@ -263,26 +286,48 @@ export function EventRsvpPage() {
                 </Select>
               </label>
             ) : null}
+            <p className="field-help event-rsvp-note">{t("confirmHint")}</p>
             {choice ? (
-              <div className="event-rsvp-confirm">
-                <span className="field-help">{t("confirmHint")}</span>
-                <div className="event-rsvp-confirm-actions">
-                  {view.rsvp !== null ? (
-                    <button type="button" className="button-ghost" disabled={busy} onClick={() => { setEditing(false); setChoice(null); }}>
-                      {t("cancel")}
-                    </button>
-                  ) : null}
-                  <button type="button" className="button-primary" disabled={busy} onClick={() => void submit()}>
-                    {choice === "accepted" ? t("confirmAccept") : t("confirmDecline")}
+              <div className="event-rsvp-confirm-actions">
+                {view.rsvp !== null ? (
+                  <button type="button" className="button-ghost" disabled={busy} onClick={() => { setEditing(false); setChoice(null); }}>
+                    {t("cancel")}
                   </button>
-                </div>
+                ) : null}
+                <button type="button" className="button-primary" disabled={busy} onClick={() => void submit()}>
+                  <ActionIcon name="check" />
+                  {choice === "accepted" ? t("confirmAccept") : t("confirmDecline")}
+                </button>
               </div>
             ) : null}
           </div>
         ) : null}
-
-        {footer}
       </section>
+      {footer}
     </main>
+  );
+}
+
+function initialsOf(name: string): string {
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
+}
+
+/** Ergebnis bzw. Zustand: Symbol im getönten Kreis, Titel, ein Satz, optional eine Aktion (Mockup Nr. 97). */
+function ResultBlock({ tone, icon, title, text, action, alert, status }: {
+  tone: "success" | "neutral" | "danger" | "warning";
+  icon: ActionIconKey;
+  title: string;
+  text?: string;
+  action?: React.ReactNode;
+  alert?: boolean;
+  status?: boolean;
+}) {
+  return (
+    <div className="event-rsvp-result" role={alert ? "alert" : status ? "status" : undefined}>
+      <span className={`event-rsvp-result-icon event-rsvp-result-icon-${tone}`} aria-hidden="true"><ActionIcon name={icon} width={22} height={22} /></span>
+      <h2 className="event-rsvp-result-title">{title}</h2>
+      {text ? <p className="muted">{text}</p> : null}
+      {action}
+    </div>
   );
 }

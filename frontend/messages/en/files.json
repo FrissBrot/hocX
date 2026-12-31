@@ -466,7 +466,7 @@
       "confidential": "Confidential: visible only to people whose role sees «Confidential» and who signed in with their second factor. Never via shared links, submission links, partner organisations or Claude.",
       "strictly_confidential": "Strictly confidential: only in the vault."
     },
-    "rulesHelp": "Anyone who manages files or photos may raise the level. Lowering it requires a reason and confirmation with the second factor.",
+    "rulesHelp": "Raise: whoever may manage the item. Lower: with a reason and second factor.",
     "reasonLabel": "Reason",
     "cancel": "Cancel",
     "save": "Save",
@@ -521,7 +521,7 @@
         }
       },
       "confidential": {
-        "text": "Only for roles that see «Confidential».",
+        "text": "Only for people cleared for “confidential”.",
         "points": {
           "visible": "Visible only with clearance and second factor",
           "links": "Never via links, submission links or partners",

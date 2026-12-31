@@ -4,6 +4,8 @@ import "@/app/styles/bank.css";
 
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import type { Route } from "next";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { BankCsvImport } from "@/components/finances/bank-csv-import";
@@ -15,7 +17,7 @@ import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Badge } from "@/components/ui/badge";
 import { LONG_RUNNING_TIMEOUT_MS, browserApiFetch } from "@/lib/api/client";
-import { withBook } from "@/lib/finances/book";
+import { resolveActiveBook, withBook } from "@/lib/finances/book";
 import { useToast } from "@/contexts/toast-context";
 import { useConfirm } from "@/contexts/confirm-context";
 import { formatDate, formatMoney } from "@/lib/utils/format";
@@ -166,7 +168,21 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
     return act(() => browserApiFetch(`/api/finance/bank/lines/${line.id}/ignore`, { method: "POST" }), "bank.ignored");
   }
   async function undoLine(line: BankLine) {
-    if (!(await confirm({ title: t("bank.undoTitle"), message: t("bank.undoBody"), confirmLabel: t("bank.undo"), tone: "danger" }))) return;
+    // Buchübergreifend (Design 1.19 Nr. 90 «Rückgängig machen»): Zahlung im Buch der Rechnung und Innentransfer
+    // werden zusammen storniert - der Dialog nennt beide Buchungen.
+    const crossBook = line.suggestion?.cross_book && line.suggestion.invoice_book_name ? line.suggestion.invoice_book_name : null;
+    const options = crossBook
+      ? {
+          title: t("bank.undoTitle"),
+          message: t("bank.undoCrossBookBody", {
+            invoice: line.suggestion?.invoice_number ?? "", invoiceBook: crossBook,
+            book: resolveActiveBook(books, bookQ)?.name ?? "", amount: money(Math.abs(line.amount_rappen)),
+          }),
+          confirmLabel: t("bank.undoBoth"),
+          tone: "danger" as const,
+        }
+      : { title: t("bank.undoTitle"), message: t("bank.undoBody"), confirmLabel: t("bank.undo"), tone: "danger" as const };
+    if (!(await confirm(options))) return;
     return act(() => browserApiFetch(`/api/finance/bank/lines/${line.id}/undo`, { method: "POST" }), "bank.undone");
   }
   function bookSimple(line: BankLine, categoryId: string) {
@@ -423,6 +439,12 @@ function ReconcileView({
               <li key={line.id}>
                 <span className="num">{money(line.amount_rappen)}</span> · {line.counterparty_name ?? t("bank.unknownParty")}
                 {line.auto ? <Badge variant="info">{t("bank.autoBadge")}</Badge> : null}
+                {line.suggestion?.cross_book && line.suggestion.invoice_book_id ? (
+                  <span className="muted bank-done-transfer">
+                    {t("bank.crossBookBooked")}{" "}
+                    <Link href={withBook("/finances", line.suggestion.invoice_book_id) as Route}>{line.suggestion.invoice_book_name}</Link>
+                  </span>
+                ) : null}
                 {canWrite ? <button type="button" className="button-secondary button-ghost" onClick={() => onUndo(line)} disabled={busy}>{t("bank.undo")}</button> : null}
               </li>
             ))}

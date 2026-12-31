@@ -455,6 +455,11 @@ class EventService:
             event = db.scalar(select(Event).where(Event.id == event_id).with_for_update().execution_options(populate_existing=True))
             if event is None:
                 return False
+            # Ein Protokoll, das nach der ersten Prüfung angelegt wurde (es hält per FK einen
+            # Key-Share-Lock und wartet, bis wir die Sperre haben), gehört in dieselbe 409-Antwort.
+            if db.scalar(select(Protocol.id).where(Protocol.event_id == event_id).limit(1)) is not None:
+                db.rollback()
+                raise EventHasProtocolError()
             remaining = db.scalar(
                 select(SubmissionUploadFile.id)
                 .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)

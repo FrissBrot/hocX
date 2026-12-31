@@ -4,7 +4,6 @@
   "track": "Registrare tempo",
   "today": "Oggi",
   "hours": "{hours} h",
-  "offline": "Offline – impossibile salvare.",
   "roundingHint15": "Viene registrato ciò che digiti. Per la fatturazione ogni registrazione è arrotondata al quarto d'ora.",
   "roundingHint6": "Viene registrato ciò che digiti. Per la fatturazione ogni registrazione è arrotondata a 6 minuti.",
   "status": {
@@ -12,7 +11,8 @@
     "submitted": "Inviato",
     "approved": "Approvato",
     "rejected": "Respinto",
-    "billed": "Fatturato"
+    "billed": "Fatturato",
+    "partial": "Parzialmente approvato"
   },
   "week": {
     "label": "Sett. {week} · {from} – {to}",
@@ -21,12 +21,9 @@
     "sum": "Settimana: {hours} h",
     "submit": "{count, plural, =0 {Inviare la settimana} one {Inviare la settimana (# registrazione)} other {Inviare la settimana (# registrazioni)}}",
     "submitted": "{count, plural, one {# registrazione inviata.} other {# registrazioni inviate.}}",
-    "rejectedBanner": "{count, plural, one {# registrazione è stata respinta. Aprila per vedere il motivo e correggerla.} other {# registrazioni sono state respinte. Aprile per vedere il motivo e correggerle.}}",
-    "lockedBanner": "{month} è bloccato. Le registrazioni di questo mese sono solo consultabili.",
     "person": "Registrare per",
-    "proxyBanner": "Stai registrando tempo per {name}. Viene approvato nei tuoi progetti, ma non da te.",
     "caption": "Foglio ore: righe per progetto e attività, colonne da lunedì a domenica",
-    "colRow": "Progetto · attività",
+    "colRow": "Progetto e attività",
     "colSum": "Totale",
     "daySum": "Totale del giorno",
     "rowClosed": "Progetto chiuso",
@@ -37,21 +34,42 @@
     "addEntry": "Registrare un'altra voce",
     "addRow": "Aggiungere riga",
     "copyPrevious": "Riprendere le righe della settimana precedente",
-    "emptyTitle": "Questa settimana è ancora vuota",
-    "emptyText": "Aggiungi una riga con progetto e attività o riprendi le righe della settimana precedente.",
+    "emptyTitle": "Ancora nessun tempo questa settimana",
+    "emptyText": "Aggiungi una riga o inizia con le righe della settimana precedente.",
     "hiddenProject": "{count, plural, one {# registrazione appartiene a un progetto che non vedi più. È inclusa nel totale.} other {# registrazioni appartengono a progetti che non vedi più. Sono incluse nel totale.}}",
-    "submitTitle": "Inviare la settimana"
+    "submitTitle": "Inviare la settimana",
+    "copyPreviousShort": "Riprendi la settimana precedente",
+    "resubmit": "Inviare di nuovo",
+    "withdraw": "Ritirare",
+    "withdrawn": "{count, plural, one {# registrazione ritirata, è di nuovo una bozza.} other {# registrazioni ritirate, sono di nuovo bozze.}}",
+    "rejectedTitle": "{count, plural, one {# registrazione respinta} other {# registrazioni respinte}}",
+    "rejectedItem": "{day} {activity}: «{reason}»",
+    "rejectedFirst": "Alla prima registrazione",
+    "lockedTitle": "{month} è bloccato",
+    "lockedBy": "Bloccato il {date} da {name}. Puoi vedere tutto.",
+    "lockedAt": "Bloccato il {date}. Puoi vedere tutto.",
+    "lockedView": "Puoi vedere tutto.",
+    "proxyTitle": "Stai registrando per {name}",
+    "proxyText": "{name} non ha un accesso. Nella cronologia risulta che hai registrato tu.",
+    "submittedTitle": "La settimana è stata inviata",
+    "submittedText": "Per modificarla, ritirala."
   },
   "day": {
     "previous": "Giorno precedente",
     "next": "Giorno successivo",
     "weekStrip": "Giorni di questa settimana",
-    "sum": "Registrato oggi: {hours} h",
-    "empty": "Per questo giorno non è ancora registrato nulla.",
     "likeYesterday": "{count, plural, one {Come ieri (# registrazione)} other {Come ieri (# registrazioni)}}",
     "copied": "{count, plural, one {# registrazione ripresa come bozza.} other {# registrazioni riprese come bozze.}}",
     "rejected": "Respinto: {reason}",
-    "fix": "Correggere"
+    "fix": "Correggere",
+    "sumLabel": "Totale del giorno",
+    "rejectedCount": "{count} respinte",
+    "emptyTitle": "Ancora nulla registrato",
+    "emptyText": "Registra il tuo tempo o riprendi le registrazioni di ieri.",
+    "rejectedLabel": "Respinta:",
+    "actions": "Altre azioni",
+    "edit": "Modifica",
+    "view": "Visualizza"
   },
   "entry": {
     "createTitle": "Registrare tempo",
@@ -103,7 +121,9 @@
       "approved": "Approvato – la registrazione non può più essere modificata. Solo la direzione del progetto può correggerla, con un motivo.",
       "billed": "Fatturato – la registrazione è su una fattura ed è bloccata."
     },
-    "descriptionRequired": "Testo (obbligatorio)"
+    "descriptionRequired": "Testo (obbligatorio)",
+    "allProjects": "Tutti i progetti",
+    "recentUsed": "usato di recente"
   },
   "project": {
     "title": "Tempo",
@@ -112,14 +132,7 @@
     "onlyOwn": "In questo progetto vedi solo il tuo tempo.",
     "noApproval": "Per questo tipo di progetto il tempo inviato è considerato approvato.",
     "truncated": "Sono mostrate solo le 2000 registrazioni più recenti. I totali completi sono nella valutazione.",
-    "tileAll": "Registrato",
-    "tileBillable": "Fatturabile",
-    "tileWaiting": "In attesa di approvazione",
-    "tileApproved": "Approvato",
     "colActivity": "Attività",
-    "colEntries": "Registrazioni",
-    "colBillable": "Fatturabile (h)",
-    "colHours": "Ore",
     "colDate": "Data",
     "colPerson": "Persona",
     "colText": "Testo",
@@ -127,7 +140,10 @@
     "empty": "Nessun tempo registrato finora.",
     "roundedTitle": "Registrato: {typed} h",
     "roundedNote": "Ore arrotondate per registrazione, come in fattura. Le registrazioni respinte non contano.",
-    "titleWith": "Tempo · {project}"
+    "titleWith": "Tempo · {project}",
+    "noApprovalTitle": "Nessuna approvazione necessaria",
+    "byActivity": "Ore per attività",
+    "billableHint": "di cui fatturabili {hours} h"
   },
   "errors": {
     "generic": "Non ha funzionato. Riprova.",
@@ -207,9 +223,8 @@
     "approved": "{count, plural, one {# registrazione approvata.} other {# registrazioni approvate.}}",
     "rejected": "{count, plural, one {# registrazione respinta.} other {# registrazioni respinte.}}",
     "selection": "Selezione",
-    "selected": "{count, plural, one {# registrazione scelta} other {# registrazioni scelte}}",
     "selectEntry": "Scegliere la registrazione del {date} ({hours} h)",
-    "notBillable": "Non fatturabile",
+    "notBillable": "non fatturabile",
     "flag": {
       "long": "Più di 10 h in un giorno",
       "sunday": "Registrazione di domenica",
@@ -223,7 +238,17 @@
     "correctTitle": "Correggere una registrazione approvata",
     "correctReason": "Motivo",
     "correctHelp": "Obbligatorio. La persona vede il motivo sulla registrazione; la registrazione resta approvata.",
-    "corrected": "Registrazione corretta."
+    "corrected": "Registrazione corretta.",
+    "rejectHelp": "{name} vede il motivo e può correggere la registrazione.",
+    "budgetUsed": "{percent} % utilizzato",
+    "lockedText": "Non è più possibile approvare né respingere.",
+    "selectedHours": "{count} selezionate · {hours} h",
+    "rowActions": "Altre azioni per la registrazione del {date}",
+    "correctWithReason": "Correggere con motivazione",
+    "billable": "fatturabile",
+    "selectAll": "Seleziona tutto",
+    "actions": "Azioni",
+    "approveCount": "Approva {count}"
   },
   "settings": {
     "intro": "Attività e tariffe, arrotondamento e blocco mensile della registrazione del tempo.",
@@ -301,10 +326,15 @@
     "incomeAccount": "Conto ricavi",
     "incomeAccountHelp": "La riga di fattura di questa attività viene registrata su questo conto. Senza scelta vale il conto scelto alla fatturazione. Un conto vale solo per il suo libro.",
     "incomeAccountReadOnly": "Conto ricavi: {account}",
-    "accountSet": "Conto proprio impostato"
+    "accountSet": "Conto proprio impostato",
+    "roundingConfirmTo": "Passare a {unit}?",
+    "archiveTitle": "Archiviare {name}?",
+    "archiveText": "Una volta archiviata, l'attività non è più selezionabile. Il tempo registrato resta.",
+    "lockedBadge": "Bloccato",
+    "lockedAtBy": "bloccato il {at} da {name}"
   },
   "reports": {
-    "title": "Valutazione",
+    "title": "Valutazione del tempo",
     "intro": "Ore per progetto, persona, attività o settimana, come CSV o rapporto ore.",
     "introOwn": "Le tue ore per progetto, attività o settimana, come rapporto ore.",
     "csv": "CSV",
@@ -356,11 +386,13 @@
     "chartTitle": "Ore per settimana",
     "chartLabel": "Grafico delle ore per settimana, {count} settimane, al massimo {max} h",
     "chartTable": "Valori come tabella",
-    "roundedNote": "Ore arrotondate per registrazione, come in fattura. «Aperto» è tempo approvato, fatturabile e non ancora fatturato."
+    "roundedNote": "Ore arrotondate per registrazione, come in fattura. «Aperto» è tempo approvato, fatturabile e non ancora fatturato.",
+    "emptyTitle": "Nessuna ora in questo periodo",
+    "emptyText": "Scegli un altro periodo o rimuovi un filtro.",
+    "resetFilters": "Reimposta i filtri"
   },
   "suggestions": {
     "title": "Riprendere il tempo dagli appuntamenti",
-    "intro": "Appuntamenti dei tuoi progetti ai quali hai partecipato.",
     "banner": "{count, plural, one {# appuntamento di questa settimana può essere ripreso come tempo.} other {# appuntamenti di questa settimana possono essere ripresi come tempo.}}",
     "show": "Vedere",
     "more": "{count, plural, one {Proposta da un appuntamento} other {# proposte da appuntamenti}}",
@@ -369,8 +401,18 @@
     "takeCount": "{count, plural, =0 {Riprendere} one {Riprendere # registrazione} other {Riprendere # registrazioni}}",
     "taken": "{count, plural, one {# registrazione ripresa come bozza.} other {# registrazioni riprese come bozze.}}",
     "nothingAutomatic": "Nulla viene registrato automaticamente. Decidi tu.",
-    "noEnd": "Appuntamento senza fine – inserire la durata",
     "dismiss": "Non proporre più",
-    "cancel": "Annullare"
-  }
+    "cancel": "Annullare",
+    "introWeek": "Settimana {week} · appuntamenti a cui hai partecipato",
+    "noEndError": "Appuntamento senza fine. Inserisci la durata.",
+    "durationError": "Inserisci una durata valida, per esempio 1.5.",
+    "durationHours": "Durata (h)",
+    "undo": "Annulla",
+    "undone": "Ripresa annullata.",
+    "today": "oggi",
+    "timeSpan": "{start} – {end}",
+    "timeFrom": "dalle {start}"
+  },
+  "offlineTitle": "Offline – impossibile salvare",
+  "offlineText": "hocX non salva nulla in background. Registra il tempo appena hai di nuovo la rete."
 }

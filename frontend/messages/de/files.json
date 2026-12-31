@@ -466,7 +466,7 @@
       "confidential": "Vertraulich: sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind. Nie über geteilte Links, Abgabe-Links, Partner-Organisationen oder Claude.",
       "strictly_confidential": "Streng vertraulich: nur im Tresor."
     },
-    "rulesHelp": "Hochstufen dürfen alle, die Dateien bzw. Fotos verwalten. Herabstufen braucht eine Begründung und die Bestätigung mit dem zweiten Faktor.",
+    "rulesHelp": "Heben: wer das Objekt verwalten darf. Senken: mit Begründung und zweitem Faktor.",
     "reasonLabel": "Begründung",
     "cancel": "Abbrechen",
     "save": "Speichern",
@@ -521,7 +521,7 @@
         }
       },
       "confidential": {
-        "text": "Nur für Rollen, die «Vertraulich» sehen.",
+        "text": "Nur für Personen mit der Freigabe «vertraulich».",
         "points": {
           "visible": "Nur mit Freigabe und zweitem Faktor sichtbar",
           "links": "Nie über Links, Abgabe-Links oder Partner",
