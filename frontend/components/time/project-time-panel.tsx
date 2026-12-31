@@ -87,12 +87,7 @@ export function ProjectTimePanel({ projectId, session, showProjectTitle = false 
   const totals = useMemo(() => {
     const counted = entries.filter((entry) => entry.status !== "rejected");
     const sum = (list: TimeEntry[]) => list.reduce((acc, entry) => acc + entry.rounded_minutes, 0);
-    return {
-      all: sum(counted),
-      billable: sum(counted.filter((entry) => entry.billable)),
-      waiting: sum(counted.filter((entry) => entry.status === "submitted")),
-      approved: sum(counted.filter((entry) => entry.status === "approved" || entry.status === "billed")),
-    };
+    return { all: sum(counted) };
   }, [entries]);
   const onlyOwn = entries.length > 0 && ownUserId !== null && entries.every((entry) => entry.person.id === ownUserId)
     && !can(session, "time.read_all") && !(can(session, "time.approve") && project?.leaderId === ownUserId);
@@ -114,39 +109,19 @@ export function ProjectTimePanel({ projectId, session, showProjectTitle = false 
       {project && !project.open ? <StatusBanner tone="info" message={t("project.closed")} /> : null}
       {!project && !base.loading && !loading ? <StatusBanner tone="info" message={t("project.noTime")} /> : null}
       {onlyOwn ? <StatusBanner tone="info" message={t("project.onlyOwn")} /> : null}
-      {project && !project.approvalRequired ? <StatusBanner tone="neutral" message={t("project.noApproval")} /> : null}
+      {project && !project.approvalRequired ? <StatusBanner tone="info" title={t("project.noApprovalTitle")} message={t("project.noApproval")} /> : null}
       {truncated ? <StatusBanner tone="warning" message={t("project.truncated")} /> : null}
 
       {loading || failed ? (
         <LoadState failed={failed} onRetry={reload} />
       ) : (
         <>
-          <div className="time-tiles">
-            <StatTile label={t("project.tileAll")} value={t("hours", { hours: formatHours(totals.all) })} />
-            <StatTile label={t("project.tileBillable")} value={t("hours", { hours: formatHours(totals.billable) })} />
-            <StatTile label={t("project.tileWaiting")} value={t("hours", { hours: formatHours(totals.waiting) })} />
-            <StatTile label={t("project.tileApproved")} value={t("hours", { hours: formatHours(totals.approved) })} />
-          </div>
-
           {sums.length > 0 ? (
-            <DataTable
-              density="compact"
-              columns={[
-                { key: "activity", label: t("project.colActivity") },
-                { key: "entries", label: t("project.colEntries"), numeric: true },
-                { key: "billable", label: t("project.colBillable"), numeric: true },
-                { key: "hours", label: t("project.colHours"), numeric: true },
-              ]}
-            >
+            <div className="time-tiles" aria-label={t("project.byActivity")} role="group">
               {sums.map((row) => (
-                <tr key={row.name}>
-                  <td>{row.name}</td>
-                  <td className="num num-end">{row.entries}</td>
-                  <td className="num num-end">{formatHours(row.billable)}</td>
-                  <td className="num num-end">{formatHours(row.minutes)}</td>
-                </tr>
+                <StatTile key={row.name} label={row.name} value={t("hours", { hours: formatHours(row.minutes) })} hint={t("project.billableHint", { hours: formatHours(row.billable) })} />
               ))}
-            </DataTable>
+            </div>
           ) : null}
 
           <DataTable
@@ -155,7 +130,7 @@ export function ProjectTimePanel({ projectId, session, showProjectTitle = false 
               { key: "person", label: t("project.colPerson") },
               { key: "activity", label: t("project.colActivity") },
               { key: "text", label: t("project.colText") },
-              { key: "hours", label: t("project.colHours"), numeric: true },
+              { key: "hours", label: t("entry.duration"), numeric: true },
               { key: "status", label: t("project.colStatus") },
             ]}
             emptyMessage={t("project.empty")}
@@ -178,6 +153,13 @@ export function ProjectTimePanel({ projectId, session, showProjectTitle = false 
                 </td>
               </tr>
             ))}
+            {entries.length > 0 ? (
+              <tr className="time-sum">
+                <th scope="row" colSpan={4}>{t("reports.total")}</th>
+                <td className="num num-end">{formatHours(totals.all)}</td>
+                <td />
+              </tr>
+            ) : null}
           </DataTable>
           <p className="field-help">{t("project.roundedNote")}</p>
         </>

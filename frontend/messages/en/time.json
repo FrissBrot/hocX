@@ -132,14 +132,7 @@
     "onlyOwn": "You only see your own time in this project.",
     "noApproval": "For this project type, submitted time counts as approved.",
     "truncated": "Only the latest 2000 entries are shown. The complete totals are in the report.",
-    "tileAll": "Recorded",
-    "tileBillable": "Billable",
-    "tileWaiting": "Awaiting approval",
-    "tileApproved": "Approved",
     "colActivity": "Activity",
-    "colEntries": "Entries",
-    "colBillable": "Billable (h)",
-    "colHours": "Hours",
     "colDate": "Date",
     "colPerson": "Person",
     "colText": "Text",
@@ -147,7 +140,10 @@
     "empty": "No time recorded yet.",
     "roundedTitle": "Recorded: {typed} h",
     "roundedNote": "Hours rounded per entry, as on the invoice. Rejected entries are not counted.",
-    "titleWith": "Time · {project}"
+    "titleWith": "Time · {project}",
+    "noApprovalTitle": "No approval needed",
+    "byActivity": "Hours per activity",
+    "billableHint": "of which billable {hours} h"
   },
   "errors": {
     "generic": "That did not work. Please try again.",
@@ -227,9 +223,8 @@
     "approved": "{count, plural, one {# entry approved.} other {# entries approved.}}",
     "rejected": "{count, plural, one {# entry rejected.} other {# entries rejected.}}",
     "selection": "Selection",
-    "selected": "{count, plural, one {# entry selected} other {# entries selected}}",
     "selectEntry": "Select entry of {date} ({hours} h)",
-    "notBillable": "Not billable",
+    "notBillable": "not billable",
     "flag": {
       "long": "More than 10 h in one day",
       "sunday": "Entry on a Sunday",
@@ -243,7 +238,17 @@
     "correctTitle": "Correct approved entry",
     "correctReason": "Reason",
     "correctHelp": "Required. The person sees the reason on the entry; the entry stays approved.",
-    "corrected": "Entry corrected."
+    "corrected": "Entry corrected.",
+    "rejectHelp": "{name} sees the reason and can correct the entry.",
+    "budgetUsed": "{percent} % used",
+    "lockedText": "Approving and rejecting are no longer possible.",
+    "selectedHours": "{count} selected · {hours} h",
+    "rowActions": "More actions for the entry of {date}",
+    "correctWithReason": "Correct with reason",
+    "billable": "billable",
+    "selectAll": "Select all",
+    "actions": "Actions",
+    "approveCount": "Approve {count}"
   },
   "settings": {
     "intro": "Activities and rates, rounding and month lock of time tracking.",
@@ -321,10 +326,15 @@
     "incomeAccount": "Income account",
     "incomeAccountHelp": "The invoice line of this activity is posted to this account. Without a choice, the account chosen when billing applies. An account only applies to its own book.",
     "incomeAccountReadOnly": "Income account: {account}",
-    "accountSet": "Own account set"
+    "accountSet": "Own account set",
+    "roundingConfirmTo": "Switch to {unit}?",
+    "archiveTitle": "Archive {name}?",
+    "archiveText": "Once archived, the activity can no longer be selected. Recorded time remains.",
+    "lockedBadge": "Locked",
+    "lockedAtBy": "locked on {at} by {name}"
   },
   "reports": {
-    "title": "Report",
+    "title": "Time report",
     "intro": "Hours by project, person, activity or week, as CSV or timesheet.",
     "introOwn": "Your own hours by project, activity or week, as a timesheet.",
     "csv": "CSV",
@@ -376,7 +386,10 @@
     "chartTitle": "Hours per week",
     "chartLabel": "Bar chart of hours per week, {count} weeks, at most {max} h",
     "chartTable": "Values as table",
-    "roundedNote": "Hours rounded per entry, as on the invoice. “Open” is approved, billable time not yet billed."
+    "roundedNote": "Hours rounded per entry, as on the invoice. “Open” is approved, billable time not yet billed.",
+    "emptyTitle": "No hours in this period",
+    "emptyText": "Choose another period or remove a filter.",
+    "resetFilters": "Reset filters"
   },
   "suggestions": {
     "title": "Take time from events",
