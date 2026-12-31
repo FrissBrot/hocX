@@ -120,3 +120,18 @@ export function canUploadMoreAfterSuccess({ maxFiles, uploadedSoFar, elementClos
   }
   return maxFiles === null || maxFiles - uploadedSoFar > 0;
 }
+
+// Stand «bereits hochgeladen» nach einer erfolgreichen Abgabe. Der Server verwirft identische Dateien
+// still und meldet sie trotzdem als empfangen (die Antwort verrät Duplikate nicht): «vorher + gesendet»
+// überschätzt den Stand dann, die Auswahl wäre zu früh gesperrt und «Weitere Datei hochladen» fehlte.
+// Massgebend ist der Zähler der Elementliste (öffentlich, uploaded_count); ohne ihn (Abruf gescheitert,
+// Element inzwischen geschlossen) bleibt die Schätzung.
+export function uploadedCountAfterSuccess({ previous, sent, elements, elementRef }: {
+  previous: number;
+  sent: number;
+  elements: { element_ref: string; uploaded_count: number }[] | null;
+  elementRef: string;
+}): number {
+  const count = elements?.find((element) => element.element_ref === elementRef)?.uploaded_count;
+  return typeof count === "number" && Number.isInteger(count) && count >= 0 ? count : previous + sent;
+}

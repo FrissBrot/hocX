@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canUploadMoreAfterSuccess, getExtension, isImageFile, isVideoFile, mayCarryLocation, supportedExtensions, validateUploadFiles } from "./validate-upload";
+import { canUploadMoreAfterSuccess, getExtension, isImageFile, isVideoFile, mayCarryLocation, supportedExtensions, uploadedCountAfterSuccess, validateUploadFiles } from "./validate-upload";
 
 function fakeFile(name: string, sizeBytes: number): File {
   return new File([new Uint8Array(sizeBytes)], name);
@@ -170,5 +170,26 @@ describe("canUploadMoreAfterSuccess", () => {
     expect(canUploadMoreAfterSuccess({ maxFiles: null, uploadedSoFar: 3, elementClosed: false })).toBe(true);
     expect(canUploadMoreAfterSuccess({ maxFiles: 3, uploadedSoFar: 2, elementClosed: false })).toBe(true);
     expect(canUploadMoreAfterSuccess({ maxFiles: 3, uploadedSoFar: 3, elementClosed: false })).toBe(false);
+  });
+});
+
+describe("uploadedCountAfterSuccess", () => {
+  // Der Server verwirft identische Dateien still und meldet sie trotzdem als empfangen
+  // (files_received bleibt stabil, damit die Antwort Duplikate nicht verrät): der Zähler darf
+  // deshalb nicht blind um die Zahl der gesendeten Dateien wachsen.
+  const elements = [{ element_ref: "event-a", uploaded_count: 1 }, { element_ref: "event-b", uploaded_count: 7 }];
+
+  it("übernimmt den Stand des Servers statt vorher + gesendet (Duplikat wurde verworfen)", () => {
+    expect(uploadedCountAfterSuccess({ previous: 1, sent: 1, elements, elementRef: "event-a" })).toBe(1);
+  });
+
+  it("zählt gesendete Dateien dazu, wenn der Stand nicht lesbar ist (Fehler, Element inzwischen geschlossen)", () => {
+    expect(uploadedCountAfterSuccess({ previous: 1, sent: 2, elements: null, elementRef: "event-a" })).toBe(3);
+    expect(uploadedCountAfterSuccess({ previous: 1, sent: 2, elements, elementRef: "event-zu" })).toBe(3);
+  });
+
+  it("ignoriert unbrauchbare Zähler des Servers", () => {
+    const kaputt = [{ element_ref: "event-a", uploaded_count: -1 }];
+    expect(uploadedCountAfterSuccess({ previous: 1, sent: 1, elements: kaputt, elementRef: "event-a" })).toBe(2);
   });
 });

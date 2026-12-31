@@ -8,7 +8,7 @@ import { CaptchaWidget } from "@/components/captcha-widget";
 import { clearCaptchaSession, readCaptchaSession, storeCaptchaSession } from "@/lib/captcha-session";
 import { useFlowDone } from "@/components/flow-steps";
 import { publicApiUrl } from "@/lib/api";
-import { canUploadMoreAfterSuccess, mayCarryLocation, isVideoFile, supportedExtensions, validateUploadFiles, VIDEO_UPLOAD_EXTENSIONS } from "@/lib/validate-upload";
+import { canUploadMoreAfterSuccess, uploadedCountAfterSuccess, mayCarryLocation, isVideoFile, supportedExtensions, validateUploadFiles, VIDEO_UPLOAD_EXTENSIONS } from "@/lib/validate-upload";
 import { MAX_BUSY_RETRIES, isRetryableBusy, retryDelaySeconds } from "@/lib/upload-retry";
 import { sendUpload, type UploadPhase } from "@/lib/upload-request";
 import { duplicateWarnings, serverErrorMessage } from "@/lib/upload-error";
@@ -40,6 +40,22 @@ type Props = {
 // Bewusst erzeugte Fehler mit fertig übersetzter Meldung - alles andere (Netzwerkfehler,
 // Zeitüberschreitung) bekommt im catch-Block eine eigene, übersetzte Meldung.
 class UploadMessageError extends Error {}
+
+// Aktueller Stand der Elemente nach einer Abgabe (öffentlicher Endpunkt, wie ihn die Seite beim Laden
+// nutzt); null, wenn der Abruf scheitert - dann bleibt die Schätzung (uploadedCountAfterSuccess).
+async function fetchServerElements(linkToken: string, assignmentSlug: string): Promise<{ element_ref: string; uploaded_count: number }[] | null> {
+  try {
+    const response = await fetch(
+      publicApiUrl(`/api/public/${encodeURIComponent(linkToken)}/assignments/${encodeURIComponent(assignmentSlug)}/elements`),
+      { cache: "no-store", signal: AbortSignal.timeout(10_000) }
+    );
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    return Array.isArray(body) ? (body as { element_ref: string; uploaded_count: number }[]) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTitle, elementLabel, allowedFileTypes, maxFiles, maxFileSizeMb, maxVideoSizeMb = 0, alreadyUploadedCount, sitekey, puzzleEndpoint, tenantName, privacyNoticeUrl, singleElement = false }: Props) {
   const t = useTranslations("abgabebox.upload");
@@ -254,7 +270,8 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
       const result = await response.json().catch(() => null);
       setWarnings(duplicateWarnings(t, result));
       setElementClosed(result?.element_closed === true);
-      setUploadedSoFar((prev) => prev + files.length);
+      const serverElements = await fetchServerElements(linkToken, assignmentSlug);
+      setUploadedSoFar((prev) => uploadedCountAfterSuccess({ previous: prev, sent: files.length, elements: serverElements, elementRef }));
       setReceipt({ files: files.length, at: new Date() });
       setFiles([]);
       setDone(true);
