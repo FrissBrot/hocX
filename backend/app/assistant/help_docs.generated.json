@@ -331,7 +331,7 @@
    "anchor": "anzeigedatum",
    "page_title": "Abgabebox",
    "heading": "Anzeigedatum der Bilder bei Termin-Abgaben",
-   "text": "tes Aufnahmedatum gesetzt und auch in die Bilddateien\n geschrieben. Das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich in den\n Bilddetails mit Original wiederherstellen zurückholen.\n- Mehrere Uploads zum selben Termin stehen in einer Zeile («3 Uploads · …») mit Alle\n rückgängig und Alle bestätigen; Uploads einzeln anzeigen öffnet die einzelnen Uploads.\n- In den Bilddetails steht beim Aufnahmedatum zusätzlich «Angezeigt am … – Termin-Datum der\n Abgabe.».\n- Abgabe-Bilder, die schon vor diesem Update eingereicht wurden, behandelt hocX nach dem Update\n von selbst nach denselben Regeln.\nIn der Foto-Zeitleiste nennt die Tagesüberschrift bei Abgabe-Bildern auch den Termin des Tages,\nz. B. «Waldtag · Bilder Scharanlass». Abgabe-Bilder ohne eigenen Termin bekommen ihn wie direkt\nhochgeladene Fotos über ihr Aufnahmedatum. Vertrauliche Termine erscheinen dort nie.",
+   "text": "tes Aufnahmedatum gesetzt und auch in die Bilddateien\n geschrieben. Das ursprüngliche Aufnahmedatum bleibt in hocX gespeichert und lässt sich in den\n Bilddetails mit Original wiederherstellen zurückholen.\n Ohne dieses Recht steht beim Hinweis «Ändern kann es, wer die Abgabe verwaltet.». Konnten beim\n Überschreiben nicht alle Bilder geändert werden, steht darüber rot «2 von 12 Bildern konnten nicht\n geändert werden».\n- Mehrere Uploads zum selben Termin stehen in einer Zeile («3 Uploads · …») mit Alle\n rückgängig und Alle bestätigen; Uploads einzeln anzeigen öffnet die einzelnen Uploads.\n- In den Bilddetails steht beim Aufnahmedatum zusätzlich «Angezeigt am … – Termin-Datum der\n Abgabe.».\n- Abgabe-Bilder, die schon vor diesem Update eingereicht wurden, behandelt hocX nach dem Update\n von selbst nach denselben Regeln.\nIn der Foto-Zeitleiste nennt die Tagesüberschrift bei Abgabe-Bildern auch den Termin des Tages,\nz. B. «Waldtag · Bilder Scharanlass». Abgabe-Bilder ohne eigenen Termin bekommen ihn wie direkt\nhochgeladene Fotos über ihr Aufnahmedatum. Vertrauliche Termine erscheinen dort nie.",
    "part": 1
   },
   {
@@ -511,7 +511,7 @@
    "anchor": "das-kann-ich",
    "page_title": "KI-Assistent",
    "heading": "Das kann ich",
-   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos, Abgaben, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins».",
+   "text": "Fragst du «Was kannst du?» (auch als Beispielfrage im Startbildschirm), zeigt der Assistent ohne\nKI-Anbieter und ohne Kontingent, in welchen Bereichen er für dich nachliest (z. B. Pendenzen, Protokolle,\nTermine, Dateien, Listen) und welche Bereiche er nicht durchsucht – mit dem Grund: «kann ich noch nicht»\n(z. B. Fotos, Abgaben, einzelne Rechnungen, Einstellungen), «für eure Organisation nicht\nfreigegeben», «dir fehlt das Recht dafür» oder «nur für Admins». Unter Zum Beispiel stehen Fragen, die\ndu mit einem Klick stellst; «Verbraucht kein Kontingent.» steht darunter.\nFeste Ablehnungen (Kontaktangaben, Kennnummern, echte Namen hinter Übernamen; Nachrichten versenden)\nzeigt der Assistent als ruhige graue Karte mit Schloss: ein Satz, warum, und ein Weg, der geht – ebenfalls\nohne Kontingent.",
    "part": 0
   },
   {
@@ -538,7 +538,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "istent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten\n Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» und darunter Gesucht in\n (die durchsuchten Bereiche, ein Klick öffnet die Seite) sowie die nicht durchsuchten Bereiche mit Grund\n (siehe Das kann ich). Er sucht dabei nur in\n dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als\n Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –\n im Bereich Dateien zuerst dort.\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Ähnliche Wörter: In Protokollen, Dateitexten und Listennamen sucht der Assistent seit 1.19 auch\n nach dem Wortstamm und nach Synonymen – aus dem Grundstock der hocX-Suche und",
+   "text": "istent nachgelesen hat (Titel oder Datum in der Antwort, sonst die Fundstellen der letzten\n Abfrage). Findet der Assistent nichts, sagt er «Dazu habe ich nichts gefunden.» und darunter Hier habe\n ich gesucht (die durchsuchten Bereiche, ein Klick öffnet die Seite) sowie unter Nicht durchsucht die\n übrigen Bereiche mit Grund\n (siehe Das kann ich). Er sucht dabei nur in\n dem, was du sehen darfst; die Antwort ist dieselbe, ob es Verborgenes gibt oder nicht. Inhalte, die als\n Datei abgelegt sind (z. B. eine Gruppeneinteilung als Word oder PDF), liest er über die Dateisuche –\n im Bereich Dateien zuerst dort.\n- Zahlen rechnet hocX: Anzahlen und Quoten kommen nie vom KI-Modell, sondern aus hocX selbst. Sie\n stehen in einer Karte (z. B. Pendenzen in Zahlen) mit dem Stand und dem Knopf Gefilterte\n Liste öffnen. Schreibt das Modell bei einer Zählfrage trotzdem eine eigene Zahl, ersetzt hocX sie\n durch den Wert aus hocX oder lässt den Satz weg. Auch Zeiträume wie «überfällig» oder «in den\n nächsten 30 Tagen» rechnet hocX ab dem heutigen Datum.\n- Ähnliche Wörter: In Protokollen, Dateitexten und Listennamen sucht der Assistent seit 1.19 auch\n nach dem Wortstamm und nach Synonymen – aus dem Grund",
    "part": 1
   },
   {
@@ -547,7 +547,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": " aus eurer eigenen Liste unter\n Einstellungen › Suche & Synonyme. So findet «Sponsoren» die Liste «Sponsoring» und «Mietvertrag» auch einen\n «Pachtvertrag».\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher versuchen: Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,\n antwortet er mit dem, was er gefunden hat, und bietet den Knopf Gründlicher versuchen an (mit der\n Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,\n bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch\n stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,\n bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten mit Kennnummern (z. B. «",
+   "text": "stock der hocX-Suche und aus eurer eigenen Liste unter\n Einstellungen › Suche & Synonyme. So findet «Sponsoren» die Liste «Sponsoring» und «Mietvertrag» auch einen\n «Pachtvertrag».\n- Beschlüsse: hocX führt kein eigenes Beschlussregister. Der Assistent sucht in den Protokollen\n nach dem Thema und nennt die Fundstelle (Protokoll und Datum).\n- Markierte Stellen: Namen, Beträge und andere ersetzte Angaben setzt hocX erst nach der Antwort\n wieder ein (siehe Datenschutz). Diese Stellen sind in der Antwort markiert («von hocX eingesetzt»).\n- Gründlicher versuchen: Wird der Assistent mit einer Frage auf der Standardstufe nicht fertig,\n antwortet er mit dem, was er gefunden hat, und bietet den Knopf Gründlicher versuchen an (mit der\n Anzahl Fragen, wie sie zählt). Erst nach deinem Klick prüft er gründlicher (er liest dabei längere Listen,\n bis 30 Zeilen) und sagt das in der Antwort («Gründlicher beantwortet – zählt wie 25 Fragen»). Automatisch\n stuft er nie hoch. Findet er auch so nichts, wird nichts abgebucht. Reicht das Kontingent dafür nicht,\n bleibt es bei der Standardstufe.\n- Quellen: Antworten aus Listen und Dateitexten tragen ebenfalls einen Quellen-Chip (Liste bzw.\n Datei). Spalten ",
    "part": 2
   },
   {
@@ -556,7 +556,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Fundstelle markieren: Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf\n die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst aus dem Text der Quelle (der Satz,\n der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die\n Adresse der Seite.\n - Protokoll: hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.\n Der Fokus steht auf der Stelle; Escape entfernt die Markierung. Findet hocX den Satz nicht\n (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.\n - Pendenz, Termin, Liste: die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbeg",
+   "text": "mit Kennnummern (z. B. «Mitglieder-Nr.») liest der Assistent wie Kontaktspalten nie.\n- Fundstelle markieren: Ein Klick auf eine Quelle öffnet das Objekt und markiert die Stelle, auf\n die sich die Antwort stützt. Den Ausschnitt bestimmt hocX selbst aus dem Text der Quelle (der Satz,\n der am besten zur Antwort passt), nie das KI-Modell; er geht weder an den KI-Anbieter noch in die\n Adresse der Seite.\n - Protokoll: hocX springt zum Traktandum, umrandet den Abschnitt und hebt den Satz farbig hervor.\n Der Fokus steht auf der Stelle; Escape oder Entfernen in der Meldung «Fundstelle markiert»\n entfernt die Markierung. Findet hocX den Satz nicht\n (z. B. weil das Protokoll inzwischen geändert wurde), bleibt nur der Abschnitt umrandet.\n - Pendenz, Termin, Liste: die Seite öffnet sich mit der Pendenz bzw. dem Termin, der passende\n Text ist hervorgehoben (im Bearbeiten-Dialog einer Pendenz ausgewählt).\n - Datei: PDFs öffnen in einem neuen Tab im PDF-Viewer des Browsers, Word- und Excel-Dateien in\n ihrer PDF-Fassung – auf der Seite der Fundstelle (wenn bekannt) und mit dem Suchbegriff. Chrome und\n Edge markieren die Textstelle, Firefox sucht den Begriff; Safari öffnet nur die Seite. Bilder mit\n",
    "part": 3
   },
   {
@@ -565,7 +565,7 @@
    "anchor": "daten",
    "page_title": "KI-Assistent",
    "heading": "Fragen zu euren Daten",
-   "text": "riff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Nachfragen: Der Assistent kennt die letzten drei Fragen im offenen Fenster – mit Verlauf aus dem\n Verlauf, sonst aus dem Kurzgedächtnis von 30 Minuten.",
+   "text": " Texterkennung und Dateien ohne PDF-Fassung öffnen in hocX. Seite und Suchbegriff stehen dabei hinter\n dem «#» in der Adresse des PDF-Tabs: sie gehen nicht an den Server, bleiben aber im Verlauf deines\n Browsers.\n - Hilfe-Seiten: öffnen die Hilfe beim passenden Abschnitt.\n- Nachfragen: Der Assistent kennt die letzten drei Fragen im offenen Fenster – mit Verlauf aus dem\n Verlauf, sonst aus dem Kurzgedächtnis von 30 Minuten.",
    "part": 4
   },
   {
@@ -1483,7 +1483,7 @@
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
    "heading": "Texterkennung und Suche im Inhalt",
-   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.\nIn der Dateiliste zeigt die Spalte Text (auf dem Smartphone eine Zeile in der Karte) den Stand:\ndurchsuchbar, wird gelesen, wartet, kein Text gefunden, nicht lesbar (mit dem\nGrund darunter, z. B. «zu viele Seiten») oder nicht vorgesehen. In den Details zeigt der Reiter\nErkannter Text während der Erkennung «Text wird erkannt …»; mit Schreibrecht liest Nochmals\nlesen die Datei erneut.\nZuschnitt-Vorschlag: Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das\nBild und schneidet es für die Texterkennung zu. ",
+   "text": "hocX liest den Text jeder hochgeladenen Datei aus, damit du in der Suche (Ctrl+K / ⌘K)\nauch nach Wörtern im Inhalt suchen kannst (Gruppe Im Dateiinhalt: Auszug mit markiertem Suchwort,\ndaneben Ort, Datum, Stufe und – bei Text aus Bildern und Scans – «aus Texterkennung»):\n- PDF-, Office- und Textdateien direkt,\n- gescannte PDFs und Bilder (JPG, PNG, WebP, HEIC) aus Dateien und Abgaben per Texterkennung\n – lokal auf dem Server von hocX, ohne externen Dienst. Fotos der Galerie (Termine, Lager) werden\n nicht ausgelesen.\nDie Erkennung läuft im Hintergrund nach dem Hochladen; der Upload wartet nicht darauf. Bereits\nvorhandene Dateien liest hocX nach dem Update nach und nach aus, neue Uploads haben dabei Vorrang.\nSehr grosse Bilder und Scans mit sehr vielen Seiten werden übersprungen.\nWie weit hocX ist, zeigt Abo & Nutzung › Speicher in der Karte Texterkennung: «Dateien: x von y\ngelesen» und die Anzahl Durchsuchbar, Kein Text und Nicht lesbar (für Personen mit dem Recht\n«Einstellungen verwalten»).\nIn der Dateiliste zeigt die Spalte Text (auf dem Smartphone eine Zeile in der Karte) den Stand:\ndurchsuchbar, wird gelesen, wartet, kein Text gefunden, nicht lesbar (mit dem\nGrund darunter, z. B",
    "part": 0
   },
   {
@@ -1492,7 +1492,7 @@
    "anchor": "texterkennung",
    "page_title": "Dateien und Dokumente",
    "heading": "Texterkennung und Suche im Inhalt",
-   "text": "Das Original bleibt immer unverändert. In der\nFoto-Ansicht des Bildes steht dazu der Abschnitt Zuschnitt-Vorschlag mit einer Vorschau:\nÜbernehmen bestätigt ihn, Verwerfen lässt den Text aus dem ganzen Bild neu lesen. Beides\nbraucht die Berechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen\ndarfst.",
+   "text": ". «zu viele Seiten») oder nicht vorgesehen. In den Details zeigt der Reiter\nErkannter Text während der Erkennung «Text wird erkannt …»; mit Schreibrecht liest Nochmals\nlesen die Datei erneut.\nZuschnitt-Vorschlag: Bei fotografierten Belegen und Seiten erkennt hocX den Rand, entzerrt das\nBild und schneidet es für die Texterkennung zu. Das Original bleibt immer unverändert. In der\nFoto-Ansicht des Bildes steht dazu der Abschnitt Zuschnitt-Vorschlag mit einer Vorschau.\nZuschnitt prüfen zeigt Original und zugeschnittene Fassung nebeneinander: Annehmen bestätigt\nden Vorschlag, Verwerfen lässt den Text aus dem ganzen Bild neu lesen, Nachjustieren legt vier\nGriffe auf die Ecken (ziehen oder mit den Pfeiltasten schieben, mit Umschalt in grossen Schritten) und\nÜbernehmen liest den Text aus dem neuen Ausschnitt. Waren die Ränder schwer zu erkennen, sagt der\nDialog das. Später nimmt Zuschnitt rückgängig einen angenommenen Zuschnitt zurück. Alles braucht die\nBerechtigung «Dateien & Fotos verwalten» oder «Fotos verwalten». Erkannter Text kann\nLesefehler enthalten. In der Suche erscheinen nur Dateien, die du mit deinen Rechten auch öffnen\ndarfst.",
    "part": 1
   },
   {
@@ -3283,7 +3283,7 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger entweder eine Person der Organisation («Person wählen») oder erfasst eine freie Adresse. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Dasselbe gilt für eine frei erfasste Adresse, sobald die Rechnung gespeichert ist: Adresse, PDF und Sammeldruck zeigt hocX nur mit «Kontaktdaten ansehen» und zweitem Faktor (ausgenommen Firmen, die als Geschäftspartner erfasst sind); wer sie ansieht, wird ohne die Werte protokolliert. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplante",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse Rechnungen mit Schweizer QR-Zahlteil aus. Die Rechnungen gehören zum aktiven Buch; QR-IBAN, Nummernkürzel und Zahlungsfrist stellst du je Buch unter Rechnungen › Einstellungen ein.\nRechnung erstellen. Unter Rechnungen › Neue Rechnung wählst du beim Empfänger einen von drei Wegen: Mitglied (eine Person der Organisation), Geschäftspartner (nur mit dem Recht «Geschäftspartner sehen»; aktive Partner mit Ort und Rolle, darunter Partner öffnen; fehlt die Adresse, warnt hocX «Für den QR-Zahlteil fehlt die Adresse» mit Partner ergänzen) oder Adresse eingeben (eine freie Adresse). Zahlt der Geschäftspartner bestätigt für Mitglieder (Zahler-Zuordnung), wählst du darunter Betrifft Mitglied: Die Rechnung zählt dann zum Beitragsstand dieses Mitglieds, und das Rechnungs-Detail zeigt «Betrifft: …». Nach dem Ausstellen sind Empfänger und «Betrifft» unveränderlich; die Rechnung behält die Adresse vom Ausstelltag. Bei einer Person zeigt hocX nur, ob eine Adresse und eine E-Mail hinterlegt sind; die Adresse selbst siehst du nur mit dem Recht «Kontaktdaten ansehen» und hocX setzt sie erst beim Ausstellen ein. Dasselbe gilt für eine frei erfasste Adres",
    "part": 0
   },
   {
@@ -3292,7 +3292,7 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, steht oben im Editor der Hinweis IBAN fehlt in den Organisationsangaben: Der Entwurf bleibt gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Mit dem Recht, die Finanzen zu bearbeiten, öffnet IBAN erfassen die Rechnungs-Einstellungen direkt beim IBAN-Feld, ohne den Entwurf zu verlassen; ohne dieses Recht sagt der Hinweis, wer die IBAN erfassen kann. Ergibt die Summe der Positionen 0.00 (oder weniger), zeigt der Editor unter dem Total Der Zahlbetrag ist …: Eine Rechnung braucht einen positiven Betrag – für eine Gratis-Leistung stellst du keine Rechnung aus. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl ",
+   "text": "se, sobald die Rechnung gespeichert ist: Adresse, PDF und Sammeldruck zeigt hocX nur mit «Kontaktdaten ansehen» und zweitem Faktor (ausgenommen Firmen, die als Geschäftspartner erfasst sind); wer sie ansieht, wird ohne die Werte protokolliert. Unter Daten wählst du das Rechnungsdatum; Fällig am rechnet hocX aus der eingestellten Zahlungsfrist. Dazu erfasst du einen Betreff (steht im Brief und auf dem Zahlteil) und die Positionen (Bezeichnung, Menge, Einzelpreis, Ertragskonto). Der Abschnitt Zahlungsangaben zeigt Konto, Referenzart, Währung und die geplanten Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, steht oben im Editor der Hinweis IBAN fehlt in den Organisationsangaben: Der Entwurf bleibt gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Mit dem Recht, die Finanzen zu bearbeiten, öffnet IBAN erfassen die Rechnungs-Einstellungen direkt beim IBAN-Feld, ohne den Ent",
    "part": 1
   },
   {
@@ -3301,11 +3301,20 @@
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile Rechnung an zahlende Person mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
+   "text": "wurf zu verlassen; ohne dieses Recht sagt der Hinweis, wer die IBAN erfassen kann. Ergibt die Summe der Positionen 0.00 (oder weniger), zeigt der Editor unter dem Total Der Zahlbetrag ist …: Eine Rechnung braucht einen positiven Betrag – für eine Gratis-Leistung stellst du keine Rechnung aus. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstel",
    "part": 2
   },
   {
-   "id": "finanzen#mwst#58",
+   "id": "finanzen#rechnungen#58",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "len «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Zahlt jemand anderes für sie (siehe «Zahler» unten), steht dort nur eine Zeile Rechnung an zahlende Person mit dem Stand offen oder bezahlt – ohne Betrag, PDF und Adresse des Zahlers. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
+   "part": 3
+  },
+  {
+   "id": "finanzen#mwst#59",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3314,7 +3323,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#mwst#59",
+   "id": "finanzen#mwst#60",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3323,7 +3332,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#mwst#60",
+   "id": "finanzen#mwst#61",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3332,7 +3341,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#61",
+   "id": "finanzen#mwst#62",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3341,25 +3350,34 @@
    "part": 3
   },
   {
-   "id": "finanzen#mwst#62",
-   "page": "benutzer/finanzen/",
-   "anchor": "mwst",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Mehrwertsteuer",
-   "text": "ocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»).\n- Lieferantenrechnungen mit einem Rechnungsdatum bis zu diesem Tag (z. B. eine verspätet eingetroffene Rechnung) erfasst hocX trotzdem: Das Rechnungsdatum bleibt, Aufwand und Vorsteuer zählen ab dem ersten Tag danach (MWST-Datum, siehe «Lieferantenrechnungen»). Skonto und Abschreibungen mit einem Datum in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach.\n- Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.\n- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.\n- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.\n- Zahlungen sind keine MWST-Belege und bleiben möglich.\n- Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).\nEin späteres Datum kannst du jederzeit eintragen. Ein früh",
-   "part": 4
-  },
-  {
    "id": "finanzen#mwst#63",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "eres Datum oder ein leeres Feld lockert die Sperre: Beim Speichern bestätigst du das erneut mit deinem zweiten Faktor. Jede Änderung steht im Audit-Log.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "text": "ocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»).\n- Lieferantenrechnungen mit einem Rechnungsdatum bis zu diesem Tag (z. B. eine verspätet eingetroffene Rechnung) erfasst hocX trotzdem: Das Rechnungsdatum bleibt, Aufwand und Vorsteuer zählen ab dem ersten Tag danach (MWST-Datum, siehe «Lieferantenrechnungen»). Skonto und Abschreibungen mit einem Datum in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach.\n- Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.\n- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.\n- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.\n- Zahlungen sind keine MWST-Belege und bleiben möglich. Ausnahme Kassenbuch: Bucht die Zahlung einer Lieferantenrechnung Vorsteuer (Kassenbuch ohne Buchhaltung), lehnt hocX ein Zahlungsdatum bis zu diesem Tag ab – in «Zahlung erfassen» un",
+   "part": 4
+  },
+  {
+   "id": "finanzen#mwst#64",
+   "page": "benutzer/finanzen/",
+   "anchor": "mwst",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Mehrwertsteuer",
+   "text": "d im Bankabgleich – und nennt den ersten offenen Tag; der automatische Abgleich lässt solche Zeilen als Vorschlag stehen. Wähle ein Datum in einer offenen Periode oder erfasse die Korrektur in der nächsten MWST-Abrechnung. Die Rückbuchung einer solchen Zahlung bucht hocX am ersten Tag nach der Sperre.\n- Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).\nEin späteres Datum kannst du jederzeit eintragen. Ein früheres Datum oder ein leeres Feld lockert die Sperre: Beim Speichern bestätigst du das erneut mit deinem zweiten Faktor. Jede Änderung steht im Audit-Log.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST-Auswertung (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Halbjahr, ein Jahr oder einen frei gewählten Zeitraum. Oben stehen Umsatz netto, Geschuldete MWST und – mit Lieferantenrechnungen – Vorsteuer und Differenz (geschuldete MWST minus Vorsteuer; keine Abrechnung). Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit ",
    "part": 5
   },
   {
-   "id": "finanzen#beitraege#64",
+   "id": "finanzen#mwst#65",
+   "page": "benutzer/finanzen/",
+   "anchor": "mwst",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Mehrwertsteuer",
+   "text": "Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "part": 6
+  },
+  {
+   "id": "finanzen#beitraege#66",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3368,7 +3386,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#65",
+   "id": "finanzen#beitraege#67",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3377,7 +3395,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#66",
+   "id": "finanzen#beitraege#68",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3386,7 +3404,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#67",
+   "id": "finanzen#bankabgleich#69",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3395,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bankabgleich#68",
+   "id": "finanzen#bankabgleich#70",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3404,7 +3422,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#69",
+   "id": "finanzen#bankabgleich#71",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3413,7 +3431,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#guthaben#70",
+   "id": "finanzen#guthaben#72",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3422,7 +3440,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#guthaben#71",
+   "id": "finanzen#guthaben#73",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3431,31 +3449,13 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#72",
-   "page": "benutzer/finanzen/",
-   "anchor": "erinnerungen",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Erinnerungen",
-   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs legt ihr je Buch die Anzahl Stufen fest (1 bis 3) und je Stufe, nach wie vielen Tagen nach Fälligkeit sie kommt: eine Stufe ist die Zahlungserinnerung, bei zwei Stufen folgt die Letzte Mahnung, bei drei Stufen 1. Mahnung und Letzte Mahnung. Unter Neue Zahlungsfrist je Mahnung (Tage) (Standard 10) steht die Frist, die jede Erinnerung bzw. Mahnung nennt; die nächste Stufe kommt erst, wenn diese Frist abgelaufen ist. Ihr wählt auch, ob hocX sie automatisch per E-Mail versendet. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.\nMahnsperre: Bei einer offenen Rechnung setzt ihr mit Mahnsperre einen Grund (z. B. vereinbarte Ratenzahlung) und optional ein Datum Gesperrt bis und mit; solange schlägt hocX für diese Rechnung keine Erinnerung vor und versendet keine. Sperre aufheben hebt sie wieder auf. Eine Sperre lässt sich auch für einen Geschäftspartn",
-   "part": 0
-  },
-  {
-   "id": "finanzen#erinnerungen#73",
-   "page": "benutzer/finanzen/",
-   "anchor": "erinnerungen",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Erinnerungen",
-   "text": "er als Zahler setzen (Recht «Geschäftspartner verwalten»); sie gilt dann für alle seine Rechnungen, und die Rechnung zeigt «Mahnsperre über den Zahler». Gesperrte Vorschläge tragen in der Liste den Hinweis gesperrt und werden nicht versendet. Hat ein Empfänger keine E-Mail-Adresse, haltet ihr mit Per Post versendet fest, dass ihr die Erinnerung per Brief geschickt habt; damit gilt die neue Frist und die nächste Stufe wird möglich.\nMahngebühren: Je Stufe könnt ihr unter Gebühr … einen festen Betrag in CHF eintragen (leer = keine Gebühr, das ist der Standard). Die Gebühr hat keine MWST und es gibt keinen Verzugszins. Sobald eine Stufe mit Gebühr versendet ist (per E-Mail, automatisch, mit Per Post versendet oder Briefe drucken), schlägt hocX sie auf die Rechnung: der offene Betrag steigt, und das Mahnschreiben nennt die Gebühr und den neuen offenen Betrag im QR-Zahlteil. In der Liste zeigt + Gebühr …, welche Gebühr mit dem Versand dazukommt. Zahlungen tilgen zuerst die offenen Gebühren, dann die Rechnung (Art. 85 OR) – auch im Bankabgleich; zahlt jemand nur den ursprünglichen Rechnungsbetrag, schlägt hocX die Zeile unter Zu prüfen vor («Rechnungsbetrag ohne Mahngebühr bezahlt»), und ",
-   "part": 1
-  },
-  {
    "id": "finanzen#erinnerungen#74",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Erinnerungen",
-   "text": "es bleibt die Gebühr offen. Eine Gutschrift mindert nur die Rechnung, nie die Gebühren. Mit Gebühren erlassen in der Rechnung erlasst ihr die offenen Gebühren mit Grund; bezahlte Gebühren bleiben. Ein Storno erlässt offene Gebühren mit. Doppelte Buchhaltung: «Debitoren an Mahngebühren» beim Versand; einfaches Kassenbuch: Einnahme auf Mahngebühren erst bei der Zahlung. Das Konto Mahngebühren legt hocX beim ersten Mal selbst an.\nAls Verlust ausbuchen: Ist die letzte Mahnstufe versendet und die Rechnung noch offen, bucht ihr den offenen Betrag (Rechnung und Mahngebühren) in der Rechnung mit Als Verlust ausbuchen aus – mit Grund und Bestätigung mit dem zweiten Faktor. Die Rechnung steht danach auf Als Verlust ausgebucht; Zahlungen, Gutschriften und Mahnungen sind nicht mehr möglich. Doppelte Buchhaltung: hocX bucht den Nettoanteil und die Gebühren auf Debitorenverluste (das Konto legt hocX beim ersten Mal an) und mindert die MWST anteilig (Entgeltsminderung, erscheint in der MWST-Auswertung im Datum der Ausbuchung); im einfachen Kassenbuch ändert sich nur der Status. In einer bereits abgerechneten MWST-Periode ist keine Ausbuchung möglich. Mit Ausbuchung stornieren (Grund, zweiter Fakt",
-   "part": 2
+   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs (Bankabgleich und Erinnerungen, Abschnitt Erinnerungen) legt ihr je Buch die Anzahl Stufen fest (1 bis 3). Je Stufe steht eine eigene Karte mit Tage nach Fälligkeit und Gebühr (CHF); die Tage müssen von Stufe zu Stufe grösser werden, sonst nennt hocX die Stufe und speichert nicht. Die Stufen heissen: eine Stufe ist die Zahlungserinnerung, bei zwei Stufen folgt die Letzte Mahnung, bei drei Stufen 1. Mahnung und Letzte Mahnung. Unter Neue Zahlungsfrist je Mahnung (Tage) (Standard 10) steht die Frist, die jede Erinnerung bzw. Mahnung nennt; die nächste Stufe kommt erst, wenn diese Frist abgelaufen ist. Ihr wählt auch, ob hocX sie automatisch per E-Mail versendet. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.\nMahnsperre: Bei einer offenen Rechnung setzt ihr mit Mahnsperre einen Grund (z. B. vereinbarte Ratenzahlung) und optional ein Datum Gesp",
+   "part": 0
   },
   {
    "id": "finanzen#erinnerungen#75",
@@ -3463,11 +3463,38 @@
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Erinnerungen",
-   "text": "or) ist die Rechnung wieder offen; alle Buchungen gehen spiegelbildlich zurück. Eine Zahlung lässt sich im Bankabgleich erst rückgängig machen, wenn die Ausbuchung storniert ist.\nMahnschreiben: Per E-Mail verschickt hocX ein eigenes Schreiben (Zahlungserinnerung, 1. Mahnung oder Letzte Mahnung) mit Rechnungsbetrag, allfälligen Mahngebühren, bereits bezahltem Betrag, offenem Betrag und der neuen Frist, mit QR-Zahlteil über den offenen Betrag; die Originalrechnung hängt an. In der Liste öffnet Schreiben das PDF; Briefe drucken erstellt für die ausgewählten Erinnerungen an Empfänger ohne E-Mail ein Sammel-PDF (je Schreiben und Originalrechnung) für den Briefversand – mit zweitem Faktor, wie der Sammeldruck der Rechnungen.",
+   "text": "errt bis und mit; solange schlägt hocX für diese Rechnung keine Erinnerung vor und versendet keine. Sperre aufheben hebt sie wieder auf. Eine Sperre lässt sich auch für einen Geschäftspartner als Zahler setzen (Recht «Geschäftspartner verwalten»); sie gilt dann für alle seine Rechnungen, und die Rechnung zeigt «Mahnsperre über den Zahler». Gesperrte Vorschläge tragen in der Liste den Hinweis gesperrt (mit dem Grund), lassen sich nicht auswählen und werden nicht versendet. Hat ein Empfänger keine E-Mail-Adresse, haltet ihr mit Per Post versendet fest, dass ihr die Erinnerung per Brief geschickt habt; damit gilt die neue Frist und die nächste Stufe wird möglich.\nMahngebühren: Je Stufe könnt ihr in ihrer Karte unter Gebühr (CHF) einen festen Betrag in CHF eintragen (leer = keine Gebühr, das ist der Standard). Die Gebühr hat keine MWST und es gibt keinen Verzugszins. Sobald eine Stufe mit Gebühr versendet ist (per E-Mail, automatisch, mit Per Post versendet oder Briefe drucken), schlägt hocX sie auf die Rechnung: der offene Betrag steigt, und das Mahnschreiben nennt die Gebühr und den neuen offenen Betrag im QR-Zahlteil. In der Liste zeigt + Gebühr …, welche Gebühr mit dem Versand dazu",
+   "part": 1
+  },
+  {
+   "id": "finanzen#erinnerungen#76",
+   "page": "benutzer/finanzen/",
+   "anchor": "erinnerungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Erinnerungen",
+   "text": "kommt. Zahlungen tilgen zuerst die offenen Gebühren, dann die Rechnung (Art. 85 OR) – auch im Bankabgleich; zahlt jemand nur den ursprünglichen Rechnungsbetrag, schlägt hocX die Zeile unter Zu prüfen vor («Rechnungsbetrag ohne Mahngebühr bezahlt»), und es bleibt die Gebühr offen. Eine Gutschrift mindert nur die Rechnung, nie die Gebühren. Mit Gebühren erlassen in der Rechnung erlasst ihr die offenen Gebühren mit Grund; bezahlte Gebühren bleiben. Ein Storno erlässt offene Gebühren mit. Doppelte Buchhaltung: «Debitoren an Mahngebühren» beim Versand; einfaches Kassenbuch: Einnahme auf Mahngebühren erst bei der Zahlung. Das Konto Mahngebühren legt hocX beim ersten Mal selbst an.\nAls Verlust ausbuchen: Ist die letzte Mahnstufe versendet und die Rechnung noch offen, bucht ihr den offenen Betrag (Rechnung und Mahngebühren) in der Rechnung mit Als Verlust ausbuchen aus – mit Grund und Bestätigung mit dem zweiten Faktor. Die Rechnung steht danach auf Als Verlust ausgebucht; Zahlungen, Gutschriften und Mahnungen sind nicht mehr möglich. Doppelte Buchhaltung: hocX bucht den Nettoanteil und die Gebühren auf Debitorenverluste (das Konto legt hocX beim ersten Mal an) und mindert die MWST anteili",
+   "part": 2
+  },
+  {
+   "id": "finanzen#erinnerungen#77",
+   "page": "benutzer/finanzen/",
+   "anchor": "erinnerungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Erinnerungen",
+   "text": "g (Entgeltsminderung, erscheint in der MWST-Auswertung im Datum der Ausbuchung); im einfachen Kassenbuch ändert sich nur der Status. In einer bereits abgerechneten MWST-Periode ist keine Ausbuchung möglich. Mit Ausbuchung stornieren (Grund, zweiter Faktor) ist die Rechnung wieder offen; alle Buchungen gehen spiegelbildlich zurück. Eine Zahlung lässt sich im Bankabgleich erst rückgängig machen, wenn die Ausbuchung storniert ist.\nMahnschreiben: Per E-Mail verschickt hocX ein eigenes Schreiben (Zahlungserinnerung, 1. Mahnung oder Letzte Mahnung) mit Rechnungsbetrag, allfälligen Mahngebühren, bereits bezahltem Betrag, offenem Betrag und der neuen Frist, mit QR-Zahlteil über den offenen Betrag; die Originalrechnung hängt an. Der Text richtet sich nach der Stufe; die letzte Mahnung bietet eine Ratenzahlung an. Im Reiter Erinnerungen zeigt jede Zeile die Stufe als farbiges Abzeichen, die Tage seit Fälligkeit und «ohne E-Mail, geht per Post». Schreiben öffnet das PDF; Per Post versendet und Verwerfen stehen im Menü der Zeile. Alle … senden und … ausgewählte senden fragen vorher nach (mit Liste und Zahl der Schreiben mit Mahngebühr); danach nennt hocX, was gesendet und was übersprungen wurd",
    "part": 3
   },
   {
-   "id": "finanzen#kassenuebergabe#76",
+   "id": "finanzen#erinnerungen#78",
+   "page": "benutzer/finanzen/",
+   "anchor": "erinnerungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Erinnerungen",
+   "text": "e (z. B. Mahnsperre, ohne E-Mail). Briefe drucken erstellt für die Erinnerungen an Empfänger ohne E-Mail ein Sammel-PDF (je Schreiben und Originalrechnung) für den Briefversand – mit zweitem Faktor, wie der Sammeldruck der Rechnungen.",
+   "part": 4
+  },
+  {
+   "id": "finanzen#kassenuebergabe#79",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3476,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#77",
+   "id": "finanzen#lieferantenrechnungen#80",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3485,7 +3512,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#78",
+   "id": "finanzen#lieferantenrechnungen#81",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3494,7 +3521,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#79",
+   "id": "finanzen#lieferantenrechnungen#82",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3503,7 +3530,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#80",
+   "id": "finanzen#lieferantenrechnungen#83",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3512,7 +3539,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#81",
+   "id": "finanzen#lieferantenrechnungen#84",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3521,7 +3548,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#82",
+   "id": "finanzen#lieferantenrechnungen#85",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3530,7 +3557,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#lieferantenrechnungen#83",
+   "id": "finanzen#lieferantenrechnungen#86",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3539,7 +3566,7 @@
    "part": 6
   },
   {
-   "id": "finanzen#lieferantenrechnungen#84",
+   "id": "finanzen#lieferantenrechnungen#87",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3548,7 +3575,7 @@
    "part": 7
   },
   {
-   "id": "finanzen#zahlungsauftraege#85",
+   "id": "finanzen#zahlungsauftraege#88",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3557,7 +3584,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#86",
+   "id": "finanzen#zahlungsauftraege#89",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
