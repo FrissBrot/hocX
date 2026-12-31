@@ -1,0 +1,21 @@
+{
+  "assistant": {
+    "tabs": {
+      "feedback": "Rückmeldungen"
+    },
+    "feedbackTab": {
+      "title": "Rückmeldungen je Pfad ({days} Tage)",
+      "hint": "Daumen hoch und runter samt festen Gründen, je Pfad, Ergebnis und Stufe. Keine Fragen oder Texte.",
+      "csv": "CSV",
+      "up": "{count, plural, one {# hilfreich} other {# hilfreich}}",
+      "down": "· {count, plural, one {# nicht hilfreich} other {# nicht hilfreich}}",
+      "total": "Total",
+      "loading": "Wird geladen",
+      "loadFailed": "Die Zahlen liessen sich nicht laden. Versuche es nochmals.",
+      "retry": "Nochmals",
+      "emptyTitle": "Noch keine Daten",
+      "emptyText": "Sobald jemand eine Antwort bewertet, erscheinen hier Zahlen.",
+      "cardNumbers": "Stufe {stage} · {questions, number} Fragen · {up, number} hoch · {down, number} runter"
+    }
+  }
+}

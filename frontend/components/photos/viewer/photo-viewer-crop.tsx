@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -7,6 +8,9 @@ import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import type { DocumentCrop } from "@/types/api";
+
+// Dialog samt CSS (styles/crop-review.css) erst beim Öffnen laden: hält das CSS-Budget der Routen
+const CropReviewModal = dynamic(() => import("./crop-review-modal").then((m) => m.CropReviewModal), { ssr: false });
 
 const STATUS_VARIANT: Record<DocumentCrop["status"], BadgeVariant> = {
   proposed: "info",
@@ -18,14 +22,27 @@ const STATUS_VARIANT: Record<DocumentCrop["status"], BadgeVariant> = {
 /**
  * Zuschnitt-Vorschlag (1.19 B+) für Bilder aus Dateien/Abgaben mit Texterkennung: hocX hat den Rand
  * erkannt, entzerrt und zugeschnitten und liest den Text daraus. Das Original bleibt unverändert.
- * Minimal: Vorschau, Status, «Übernehmen» / «Verwerfen» (Ecken anpassen bietet nur die API - eigenes
- * Design steht aus). Ohne Vorschlag (404) erscheint nichts.
+ * Vorschau und Status; mit Schreibrecht «Zuschnitt prüfen» (Dialog Design Nr. 86: Original/Zugeschnitten,
+ * Verwerfen, Nachjustieren mit Ecken-Griffen, Annehmen) und nach dem Entscheid «Zuschnitt rückgängig».
+ * Ohne Vorschlag (404) erscheint nichts.
  */
-export function PhotoViewerCrop({ documentId, canManage }: { documentId: string | null | undefined; canManage: boolean }) {
+export function PhotoViewerCrop({
+  documentId,
+  canManage,
+  imageUrl = null,
+  name = "",
+}: {
+  documentId: string | null | undefined;
+  canManage: boolean;
+  /** Bild in Anzeigegrösse für die Griffe beim Nachjustieren. */
+  imageUrl?: string | null;
+  name?: string;
+}) {
   const t = useTranslations("photos.viewer.crop");
   const showToast = useToast();
   const [crop, setCrop] = useState<DocumentCrop | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,15 +56,16 @@ export function PhotoViewerCrop({ documentId, canManage }: { documentId: string 
 
   if (!documentId || !crop) return null;
 
-  async function decide(action: "accept" | "reject") {
+  async function decide(action: "accept" | "reject" | "adjust", corners?: number[][]) {
     setBusy(true);
     try {
       const updated = await browserApiFetch<DocumentCrop>(`/api/documents/${documentId}/crop`, {
         method: "POST",
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(action === "adjust" ? { action, corners } : { action }),
       });
       setCrop(updated);
-      showToast(t(action === "accept" ? "accepted" : "rejected"), "success");
+      setReviewing(false);
+      showToast(t(action === "accept" ? "accepted" : action === "adjust" ? "adjusted" : "rejected"), "success");
     } catch {
       showToast(t("error"), "error");
     } finally {
@@ -67,9 +85,24 @@ export function PhotoViewerCrop({ documentId, canManage }: { documentId: string 
       ) : null}
       {canManage && crop.status === "proposed" ? (
         <div className="photo-viewer-crop-actions">
-          <button type="button" className="button-primary" disabled={busy} onClick={() => void decide("accept")}>{t("accept")}</button>
-          <button type="button" className="button-secondary" disabled={busy} onClick={() => void decide("reject")}>{t("reject")}</button>
+          <button type="button" className="button-primary" disabled={busy} onClick={() => setReviewing(true)}>{t("review")}</button>
         </div>
+      ) : canManage && (crop.status === "accepted" || crop.status === "adjusted") ? (
+        // Rückgängig geht auch später (Design Nr. 86): Text wird wieder aus dem ganzen Bild gelesen
+        <div className="photo-viewer-crop-actions">
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => void decide("reject")}>{t("undo")}</button>
+        </div>
+      ) : null}
+      {reviewing ? (
+        <CropReviewModal
+          crop={crop}
+          imageUrl={imageUrl}
+          previewUrl={crop.preview_url ? `${browserApiBaseUrl}${crop.preview_url}` : null}
+          name={name}
+          busy={busy}
+          onDecide={(action, corners) => void decide(action, corners)}
+          onClose={() => setReviewing(false)}
+        />
       ) : null}
     </section>
   );

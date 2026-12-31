@@ -72,7 +72,10 @@ def _book_or_404(db: Session, tenant_id: int, book: uuid.UUID | None) -> Finance
 
 def _error(exc: Exception, status_code: int = 409) -> HTTPException:
     code = getattr(exc, "code", "conflict")
-    return HTTPException(status_code=status_code, detail={"code": code, "message": str(exc)})
+    detail: dict = {"code": code, "message": str(exc)}
+    if getattr(exc, "params", None):
+        detail["params"] = exc.params  # z. B. Sperrdatum bei «MWST abgerechnet bis» (Kassenbuch, 1.19)
+    return HTTPException(status_code=status_code, detail=detail)
 
 
 def _db_error(exc: Exception) -> HTTPException:

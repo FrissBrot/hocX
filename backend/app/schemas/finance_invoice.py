@@ -514,6 +514,9 @@ class VatReportRead(BaseModel):
     credit_count: int
     # «MWST abgerechnet bis» des Buchs (Anzeige in der Auswertung)
     settled_until: date | None = None
+    # Vorsteuer aus Lieferantenrechnungen im Zeitraum (erfasst − gemindert/storniert, nach MWST-Datum; 1.19 Design
+    # Nr. 126). None ohne Feature Geschäftspartner (keine Lieferantenrechnungen).
+    input_vat_rappen: int | None = None
 
 
 InvoiceSettingsRead.model_rebuild()

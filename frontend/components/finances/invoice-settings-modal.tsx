@@ -14,7 +14,14 @@ import { ratePercent } from "@/components/finances/vat-format";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
 import { parseAmountInput } from "@/lib/utils/amount";
+import { formatDate } from "@/lib/utils/format";
 import type { InvoiceSettings, LedgerAccountChart, LedgerAccountNode, VatRate } from "@/types/api";
+
+/** Tag nach einem ISO-Datum (UTC, ohne Zeitzonen-Verschiebung). */
+function nextDayIso(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
 
 type RateDraft = { key: string; code: string | null; label: string; percent: string; valid_from: string };
 
@@ -224,7 +231,7 @@ export function InvoiceSettingsModal({
               label={t("invoices.vat.enabled")}
               help={t("invoices.vat.enabledHelp")}
             />
-            <StatusBanner tone="info" message={t("invoices.vat.noReturnHint")} />
+            <StatusBanner tone="info" title={t("invoices.vat.noReturnTitle")} message={t("invoices.vat.noReturnText")} />
             {vatEnabled ? (
               <div className="field-stack-group">
                 <label className="field-stack">
@@ -339,7 +346,12 @@ export function InvoiceSettingsModal({
                 />
                 <span className="field-help">{t("invoices.vat.settledUntilHelp")}</span>
                 {settledInvalid ? <span className="field-error">{t("invoices.vat.settledUntilFuture")}</span> : null}
-                {settledLowered && canWrite ? <StatusBanner tone="warning" message={t("invoices.vat.settledUntilLowered")} /> : null}
+                {settledLowered && canWrite ? (
+                  <StatusBanner tone="warning" title={t("invoices.vat.settledUntilLoweredTitle")}
+                    message={settledUntil
+                      ? t("invoices.vat.settledUntilLoweredRange", { from: formatDate(nextDayIso(settledUntil)), to: formatDate(settledBefore) })
+                      : t("invoices.vat.settledUntilLoweredAll", { to: formatDate(settledBefore) })} />
+                ) : null}
               </label>
             ) : null}
           </fieldset>

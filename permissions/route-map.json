@@ -83,6 +83,11 @@
       "admin_level": "O",
       "serves_files": true
     },
+    "GET /api/admin/assistant/feedback": {
+      "handler": "admin_assistant.get_assistant_feedback",
+      "platform": true,
+      "admin_level": "O"
+    },
     "DELETE /api/admin/assistant/packages/{code}": {
       "handler": "admin_assistant.delete_assistant_package",
       "platform": true,
@@ -8506,6 +8511,12 @@
     },
     "GET /api/storage/history": {
       "handler": "storage.get_storage_history",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/storage/text-recognition": {
+      "handler": "storage.get_text_recognition_summary",
       "requires": [
         "settings.manage"
       ]

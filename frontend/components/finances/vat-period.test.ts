@@ -15,6 +15,9 @@ describe("vatPeriodRange", () => {
     expect(vatPeriodRange({ ...base, kind: "semester", semester: 1 })).toEqual({ from: "2027-01-01", to: "2027-06-30" });
     expect(vatPeriodRange({ ...base, kind: "semester", semester: 2 })).toEqual({ from: "2027-07-01", to: "2027-12-31" });
   });
+  it("Jahr", () => {
+    expect(vatPeriodRange({ ...base, kind: "year" })).toEqual({ from: "2027-01-01", to: "2027-12-31" });
+  });
   it("frei: gültig, leer oder Ende vor Beginn", () => {
     expect(vatPeriodRange({ ...base, kind: "free", from: "2027-02-01", to: "2027-02-28" })).toEqual({ from: "2027-02-01", to: "2027-02-28" });
     expect(vatPeriodRange({ ...base, kind: "free", from: "", to: "2027-02-28" })).toBeNull();
