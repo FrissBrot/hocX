@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/api/client";
 import type { MyInvoice } from "@/types/api";
 
 import { InvoiceSuggestionsModal } from "./invoice-suggestions-modal";
+import { MemberBillingCard } from "./member-billing-card";
 import { PartnerContactsPanel } from "./partner-contacts-card";
 import { PartnerDetail } from "./partner-detail";
 import { PartnerFormModal } from "./partner-form-modal";
@@ -270,8 +271,63 @@ describe("Geschäftspartner (1.19)", () => {
     const section = screen.getByTestId("my-invoices-paid-for");
     expect(section).toHaveTextContent("Wird für dich bezahlt");
     expect(section).toHaveTextContent("Rechnung vom 10.01.2027");
-    expect(screen.getByText("Du hast keine eigenen Rechnungen.")).toBeTruthy();
+    // Nur fremdbezahlt (Mockup 57): der Abschnitt steht allein, ohne «Du hast keine Rechnungen»
+    expect(screen.queryByText("Du hast keine Rechnungen")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("button", { name: "QR-Rechnung (PDF)" })).toBeNull();
+  });
+
+  it("Meine Rechnungen: Bezeichnung statt nur Nummer, ganz leer mit Erklärung, Ladefehler mit «Nochmals laden»", () => {
+    const own: MyInvoice = { id: "i-2", number: "R-2027-0051", status: "issued", currency: "CHF", total_rappen: 6000, open_rappen: 6000,
+      issue_date: "2027-04-01", due_date: "2099-04-30", paid_on: null, label: "Kursbeitrag Leiterkurs 2027" };
+    const paidFor: MyInvoice = { id: "i-3", number: null, status: "paid", currency: "CHF", total_rappen: null, open_rappen: null,
+      issue_date: "2027-01-10", due_date: null, paid_on: null, concerns_only: true, label: "Mitgliederbeitrag 2027" };
+    const { unmount } = render(<MyInvoicesTable invoices={[own, paidFor]} />);
+    const rows = screen.getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("Kursbeitrag Leiterkurs 2027");
+    expect(rows[1]).toHaveTextContent("R-2027-0051");
+    expect(screen.getByTestId("my-invoices-paid-for")).toHaveTextContent("Mitgliederbeitrag 2027");
+    unmount();
+    const { unmount: second } = render(<MyInvoicesTable invoices={[]} />);
+    expect(screen.getByText("Du hast keine Rechnungen")).toBeTruthy();
+    second();
+    render(<MyInvoicesTable invoices={[]} failed />);
+    const error = screen.getByTestId("my-invoices-error");
+    expect(error).toHaveTextContent("Deine Rechnungen liessen sich nicht laden");
+    expect(within(error).getByRole("button", { name: "Nochmals laden" })).toBeTruthy();
+    expect(screen.queryByText("Du hast keine Rechnungen")).toBeNull();
+  });
+
+  it("Personenseite: Beiträge und Rechnungen mit Zahler-Zeile, Rechnung an den Zahler und offener Summe", async () => {
+    apiFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/finance/payers")) {
+        return { items: [{ id: "l-1", member_id: "m-1", member_name: "Lena Beispiel", partner_id: "p-1", partner_number: 41, partner_name: "Familie Beispiel",
+          status: "confirmed", source: "manual", valid_from: "2027-01-01", valid_to: null, confirmed_at: null, lock_version: 1 }] };
+      }
+      return { currency: "CHF", open_rappen: 24000, items: [
+        { id: "i-1", book_id: null, number: "R-2027-0042", label: "Lagerbeitrag Sommerlager 2027", status: "issued", currency: "CHF", total_rappen: 24000,
+          open_rappen: 24000, issue_date: "2027-03-01", due_date: "2099-04-01", paid_on: null, to_payer: true, payer_name: "Familie Beispiel" },
+        { id: "i-2", book_id: null, number: "R-2027-0012", label: "Mitgliederbeitrag 2027", status: "paid", currency: "CHF", total_rappen: 8000,
+          open_rappen: 0, issue_date: "2027-01-10", due_date: "2027-02-10", paid_on: "2027-01-14", to_payer: true, payer_name: "Familie Beispiel" },
+      ] };
+    });
+    render(<MemberBillingCard member={{ id: "m-1", name: "Lena Beispiel" }} payerRead payerWrite={false} />);
+    const line = await screen.findByTestId("person-payer-line");
+    await waitFor(() => expect(line).toHaveTextContent("Familie Beispiel"));
+    expect(line).toHaveTextContent("bestätigt, seit 01.01.2027");
+    const fees = await screen.findByTestId("person-fee-invoices");
+    expect(fees).toHaveTextContent("Lagerbeitrag Sommerlager 2027");
+    expect(fees).toHaveTextContent("R-2027-0042 · an Familie Beispiel");
+    expect(fees).toHaveTextContent("am 14.01.2027");
+    expect(screen.getByText("Offen gesamt:").parentElement).toHaveTextContent("240.00");
+    expect(apiFetch).toHaveBeenCalledWith("/api/finance/members/m-1/invoices");
+  });
+
+  it("Personenseite ohne Zahler-Recht: Karte nur mit Beiträgen; leer mit Erklärung", async () => {
+    apiFetch.mockResolvedValue({ currency: "CHF", open_rappen: 0, items: [] });
+    render(<MemberBillingCard member={{ id: "m-1", name: "Lena Beispiel" }} payerRead={false} payerWrite={false} />);
+    expect(await screen.findByText("Für diese Person gibt es keine Beiträge")).toBeTruthy();
+    expect(screen.queryByTestId("person-payer-line")).toBeNull();
   });
 });
 

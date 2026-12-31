@@ -353,7 +353,19 @@
     "selectAll": "Seleziona tutte le proposte",
     "selectRow": "Seleziona {name}",
     "selected": "{count, plural, one {# selezionato} other {# selezionati}}",
-    "bulkLabel": "Selezione"
+    "bulkLabel": "Selezione",
+    "goesToLabel": "Le fatture vanno a:",
+    "selfName": "{name} stesso",
+    "confirmedSince": "confermato, dal {date}",
+    "withoutPayer": "senza pagatore",
+    "perChild": "Per ogni figlio viene emessa una fattura separata.",
+    "dialogLeadMember": "Chi riceve le fatture per questo membro",
+    "paysSelf": "{name} paga di nuovo da sé",
+    "save": "Salva pagatore",
+    "futureTitle": "Vale per le fatture future",
+    "futureBody": "Le fatture emesse restano invariate.",
+    "emptyAllSelfTitle": "Tutti i membri pagano da sé",
+    "emptyAllSelfDescription": "Se genitori o aziende ricevono la fattura, assegnali come pagatori nella pagina della persona."
   },
   "errors": {
     "generic": "Non ha funzionato. Riprova.",
@@ -511,5 +523,23 @@
     "message": "Creali una volta come partner commerciali e non dovrai più digitare l’indirizzo.",
     "view": "Vedi",
     "dismiss": "Non mostrare più"
+  },
+  "billing": {
+    "title": "Quote e fatture",
+    "emptyTitle": "Non ci sono quote per questa persona",
+    "emptyDescription": "Crea una fattura o includi la persona nel prossimo ciclo di fatturazione.",
+    "toPayer": "al pagatore",
+    "toPayerName": "a {name}",
+    "paidOn": "il {date}",
+    "openTotal": "Aperto in totale:",
+    "status": {
+      "issued": "Aperta",
+      "partially_paid": "Pagata in parte",
+      "paid": "Pagata",
+      "cancelled": "Stornata",
+      "credited": "Accreditata",
+      "written_off": "Registrata come perdita",
+      "draft": "Bozza"
+    }
   }
 }

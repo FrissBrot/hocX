@@ -5003,6 +5003,18 @@
         "finances.read"
       ]
     },
+    "GET /api/finance/members/{member_id}/invoices": {
+      "handler": "finance_invoices.member_invoices",
+      "requires": [
+        "finances.read"
+      ],
+      "features": [
+        "invoicing (lesen)"
+      ],
+      "branches": [
+        "partners.read"
+      ]
+    },
     "DELETE /api/finance/partners/{partner_id}/reminder-block": {
       "handler": "finance_bank.clear_partner_reminder_block",
       "requires": [

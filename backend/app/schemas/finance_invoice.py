@@ -487,6 +487,34 @@ class MyInvoiceRead(BaseModel):
     paid_on: date | None
     # Nur «betrifft mich»: Stand offen (issued) / bezahlt (paid), ohne Nummer, Betrag, PDF
     concerns_only: bool = False
+    # Bezeichnung (1.19, Mockup Nr. 57): Titel des Beitragslaufs oder erste Position, nie Angaben des Zahlers
+    label: str | None = None
+
+
+class MemberInvoiceRead(BaseModel):
+    """Rechnung, die ein Mitglied betrifft (1.19 Personenseite «Beiträge und Rechnungen», Mockup Nr. 96),
+    auch wenn sie an seinen Zahler ging."""
+
+    id: uuid.UUID
+    book_id: uuid.UUID | None
+    number: str | None
+    label: str | None
+    status: InvoiceStatus
+    currency: str
+    total_rappen: int
+    open_rappen: int
+    issue_date: date | None
+    due_date: date | None
+    paid_on: date | None
+    # An einen Zahler (Geschäftspartner) statt ans Mitglied; Name nur mit partners.read
+    to_payer: bool
+    payer_name: str | None = None
+
+
+class MemberInvoiceList(BaseModel):
+    items: list[MemberInvoiceRead]
+    open_rappen: int
+    currency: str
 
 
 class VatReportRowRead(BaseModel):

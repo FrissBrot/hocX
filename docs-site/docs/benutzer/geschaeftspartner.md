@@ -92,8 +92,10 @@ Zahlt ein Partner bestätigt für Mitglieder, verlangt hocX zuerst das Beenden d
 ## Zahler: wer zahlt für ein Mitglied {#zahler}
 
 Ein Mitglied zahlt seine Beiträge selbst, solange kein Zahler festgelegt ist. Auf der Personenseite
-zeigt die Karte **Rechnungen gehen an**, wer die Rechnungen erhält; **Zahler ändern** wählt einen
-Geschäftspartner mit der Rolle Debitor und das Datum **Gültig ab**. Auf der Partner-Detailseite fügt
+zeigt die Karte **Beiträge und Rechnungen** mit **Rechnungen gehen an:**, wer die Rechnungen erhält;
+**Zahler ändern** wählt einen Geschäftspartner mit der Rolle Debitor und das Datum **Gültig ab** und
+speichert mit **Zahler speichern**. Hat das Mitglied einen Zahler, beendet **… zahlt wieder selbst** im
+selben Dialog die Zuordnung. Auf der Partner-Detailseite fügt
 **Mitglied hinzufügen** in der Karte **Zahlt für** ein Mitglied hinzu. Die Zuordnung gilt für künftige
 Rechnungen; ausgestellte Rechnungen bleiben unverändert.
 

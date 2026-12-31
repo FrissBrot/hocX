@@ -3637,6 +3637,8 @@ export type MyInvoice = {
   paid_on: string | null;
   /** Nur «betrifft mich» (1.19 GP4): Stand offen/bezahlt, ohne Nummer, Betrag und PDF. */
   concerns_only?: boolean;
+  /** Bezeichnung (1.19): Titel des Beitragslaufs oder erste Position */
+  label?: string | null;
 };
 
 /** Kontenplan-Knoten (Buchhaltung F1, GET /api/finance/ledger-accounts): Ertragskonto an einer

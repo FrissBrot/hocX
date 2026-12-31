@@ -353,7 +353,19 @@
     "selectAll": "Alle Vorschläge wählen",
     "selectRow": "{name} wählen",
     "selected": "{count, plural, one {# gewählt} other {# gewählt}}",
-    "bulkLabel": "Auswahl"
+    "bulkLabel": "Auswahl",
+    "goesToLabel": "Rechnungen gehen an:",
+    "selfName": "{name} selbst",
+    "confirmedSince": "bestätigt, seit {date}",
+    "withoutPayer": "ohne Zahler",
+    "perChild": "Je Kind entsteht eine eigene Rechnung.",
+    "dialogLeadMember": "Wer die Rechnungen für dieses Mitglied bekommt",
+    "paysSelf": "{name} zahlt wieder selbst",
+    "save": "Zahler speichern",
+    "futureTitle": "Gilt für künftige Rechnungen",
+    "futureBody": "Ausgestellte Rechnungen bleiben unverändert.",
+    "emptyAllSelfTitle": "Alle Mitglieder zahlen selbst",
+    "emptyAllSelfDescription": "Bekommen Eltern oder Firmen die Rechnung, ordne sie auf der Personenseite als Zahler zu."
   },
   "errors": {
     "generic": "Das hat nicht geklappt. Bitte erneut versuchen.",
@@ -511,5 +523,23 @@
     "message": "Lege sie einmalig als Geschäftspartner an, dann musst du die Adresse nie mehr eintippen.",
     "view": "Ansehen",
     "dismiss": "Nicht mehr zeigen"
+  },
+  "billing": {
+    "title": "Beiträge und Rechnungen",
+    "emptyTitle": "Für diese Person gibt es keine Beiträge",
+    "emptyDescription": "Erstelle eine Rechnung oder nimm sie in den nächsten Rechnungslauf auf.",
+    "toPayer": "an den Zahler",
+    "toPayerName": "an {name}",
+    "paidOn": "am {date}",
+    "openTotal": "Offen gesamt:",
+    "status": {
+      "issued": "Offen",
+      "partially_paid": "Teilweise bezahlt",
+      "paid": "Bezahlt",
+      "cancelled": "Storniert",
+      "credited": "Gutgeschrieben",
+      "written_off": "Als Verlust ausgebucht",
+      "draft": "Entwurf"
+    }
   }
 }

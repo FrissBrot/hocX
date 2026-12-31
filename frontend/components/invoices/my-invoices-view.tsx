@@ -2,9 +2,12 @@
 
 import "@/app/styles/invoices.css";
 
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
 import { getAndDownload } from "@/lib/download";
 import { useToast } from "@/contexts/toast-context";
@@ -35,9 +38,40 @@ function useDownload() {
   };
 }
 
-/** «Meine Rechnungen» als Tabelle (Desktop): eigene Rechnungen mit Status, Betrag, Fälligkeit und
- * QR-Rechnung als PDF. */
-export function MyInvoicesTable({ invoices: all }: { invoices: MyInvoice[] }) {
+/** Zustände ohne eigene Liste (Mockup Nr. 57): Ladefehler mit «Nochmals laden», ganz leer mit Erklärung. */
+function MyInvoicesState({ failed, empty }: { failed: boolean; empty: boolean }) {
+  const t = useTranslations("finances");
+  const router = useRouter();
+  if (failed) {
+    return (
+      <StatusBanner
+        tone="error"
+        title={t("myInvoices.loadErrorTitle")}
+        message={t("myInvoices.loadErrorBody")}
+        actions={<button type="button" className="button-secondary" onClick={() => router.refresh()}>{t("myInvoices.reload")}</button>}
+        testId="my-invoices-error"
+      />
+    );
+  }
+  if (empty) return <EmptyState title={t("myInvoices.emptyTitle")} description={t("myInvoices.emptyDescription")} />;
+  return null;
+}
+
+/** Bezeichnung einer Rechnung (Titel des Beitragslaufs oder erste Position), sonst die Nummer. */
+function InvoiceLabel({ invoice }: { invoice: MyInvoice }) {
+  if (!invoice.label) return <span className="num">{invoice.number ?? "–"}</span>;
+  return (
+    <span className="my-invoice-label">
+      <strong>{invoice.label}</strong>
+      {invoice.number ? <span className="muted num">{invoice.number}</span> : null}
+    </span>
+  );
+}
+
+/** «Meine Rechnungen» als Tabelle (Desktop): eigene Rechnungen zuerst (Bezeichnung, Status, Betrag,
+ * Fälligkeit, QR-Rechnung als PDF), darunter «Wird für dich bezahlt». Gibt es nur fremdbezahlte, steht der
+ * Abschnitt allein (Mockup Nr. 57). */
+export function MyInvoicesTable({ invoices: all, failed = false }: { invoices: MyInvoice[]; failed?: boolean }) {
   const t = useTranslations("finances");
   const money = useMoney();
   const download = useDownload();
@@ -51,7 +85,8 @@ export function MyInvoicesTable({ invoices: all }: { invoices: MyInvoice[] }) {
           <p className="muted">{t("myInvoices.lead")}</p>
         </div>
       </div>
-      <DataTable
+      <MyInvoicesState failed={failed} empty={!failed && all.length === 0} />
+      {invoices.length ? <DataTable
         columns={[
           t("invoices.colNumber"),
           t("invoices.colStatus"),
@@ -61,12 +96,12 @@ export function MyInvoicesTable({ invoices: all }: { invoices: MyInvoice[] }) {
           t("myInvoices.colPaidOn"),
           t("myInvoices.colPdf"),
         ]}
-        emptyMessage={paidFor.length ? t("myInvoices.emptyOwn") : t("myInvoices.empty")}
+        emptyMessage={t("myInvoices.empty")}
       >
         {invoices.map((invoice) => (
           <tr key={invoice.id}>
             <td>
-              {invoice.concerns_only ? <span className="muted" title={t("myInvoices.payerInvoiceHint")}>{t("myInvoices.payerInvoice")}</span> : invoice.number ?? "–"}
+              <InvoiceLabel invoice={invoice} />
             </td>
             <td>
               <InvoiceStatusBadge status={invoice.status} overdue={isOverdue(invoice)} />
@@ -86,14 +121,14 @@ export function MyInvoicesTable({ invoices: all }: { invoices: MyInvoice[] }) {
             </td>
           </tr>
         ))}
-      </DataTable>
+      </DataTable> : null}
       <PaidForSection invoices={paidFor} />
     </div>
   );
 }
 
 /** «Meine Rechnungen» als Karten (Smartphone). */
-export function MyInvoicesCards({ invoices: all }: { invoices: MyInvoice[] }) {
+export function MyInvoicesCards({ invoices: all, failed = false }: { invoices: MyInvoice[]; failed?: boolean }) {
   const t = useTranslations("finances");
   const money = useMoney();
   const download = useDownload();
@@ -104,14 +139,13 @@ export function MyInvoicesCards({ invoices: all }: { invoices: MyInvoice[] }) {
       <div className="page-header">
         <h1 className="page-title">{t("myInvoices.title")}</h1>
       </div>
-      {invoices.length === 0 ? (
-        paidFor.length ? null : <p className="muted">{t("myInvoices.empty")}</p>
-      ) : (
+      <MyInvoicesState failed={failed} empty={!failed && all.length === 0} />
+      {invoices.length === 0 ? null : (
         <ul className="my-invoices-cards">
           {invoices.map((invoice) => (
             <li key={invoice.id} className="card my-invoice-card">
               <div className="my-invoice-card-head">
-                <span className="num">{invoice.concerns_only ? t("myInvoices.payerInvoice") : invoice.number ?? "–"}</span>
+                <InvoiceLabel invoice={invoice} />
                 <InvoiceStatusBadge status={invoice.status} overdue={isOverdue(invoice)} />
               </div>
               {invoice.concerns_only ? (
@@ -163,7 +197,7 @@ function PaidForSection({ invoices }: { invoices: MyInvoice[] }) {
       <ul className="my-invoices-paid-for-list">
         {invoices.map((invoice) => (
           <li key={invoice.id}>
-            <span>{invoice.issue_date ? t("myInvoices.paidForItem", { date: formatDate(invoice.issue_date) }) : t("myInvoices.payerInvoice")}</span>
+            <span>{invoice.label ?? (invoice.issue_date ? t("myInvoices.paidForItem", { date: formatDate(invoice.issue_date) }) : t("myInvoices.payerInvoice"))}</span>
             <InvoiceStatusBadge status={invoice.status} overdue={false} />
           </li>
         ))}

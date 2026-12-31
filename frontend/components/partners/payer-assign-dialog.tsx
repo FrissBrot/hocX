@@ -11,6 +11,8 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 
+import { decidePayer } from "./payer-actions";
+
 import type { PartnerListResponse, PayerLink } from "./partner-types";
 import { partnerErrorCode, usePartnerError } from "./partner-ui";
 
@@ -19,9 +21,11 @@ type Option = { id: string; label: string };
 /** Dialog M «Zahler für {Mitglied}» bzw. «Zahlt für …» (Brief Nr. 55). Entweder ist das Mitglied fest
  * (Personenseite: Zahler wählen) oder der Partner (Detailseite: Mitglied wählen). Festlegen = bestätigt;
  * gilt für künftige Rechnungen. Hat das Mitglied schon einen Zahler, fragt der Dialog vor dem Ersetzen. */
-export function PayerAssignDialog({ member, partner, onClose, onSaved }: {
+export function PayerAssignDialog({ member, partner, current, onClose, onSaved }: {
   member?: { id: string; name: string };
   partner?: { id: string; name: string };
+  /** Bestätigter Zahler des Mitglieds: «… zahlt wieder selbst» beendet ihn (Mockup Nr. 55) */
+  current?: PayerLink | null;
   onClose: () => void;
   onSaved: (link: PayerLink) => void;
 }) {
@@ -77,20 +81,39 @@ export function PayerAssignDialog({ member, partner, onClose, onSaved }: {
     }
   }
 
+  async function paysSelf() {
+    if (!current || !member) return;
+    if (!(await confirm({ message: t("payer.endQuestion", { name: member.name }), confirmLabel: t("payer.end") }))) return;
+    setBusy(true);
+    try {
+      const ended = await decidePayer(current, "end");
+      showToast(t("payer.done.end"), "success");
+      onSaved(ended);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const title = member ? t("payer.dialogTitleMember", { name: member.name }) : t("payer.dialogTitlePartner", { name: partner?.name ?? "" });
   return (
     <Modal
       open
       size="m"
       title={title}
-      description={t("payer.dialogLead")}
+      description={member ? t("payer.dialogLeadMember") : t("payer.dialogLead")}
       onClose={onClose}
-      footerStart={<span className="field-help">{t("payer.futureOnly")}</span>}
+      footerStart={current && member ? (
+        <button type="button" className="button-ghost" disabled={busy} onClick={() => void paysSelf()} data-testid="payer-pays-self">
+          {t("payer.paysSelf", { name: member.name })}
+        </button>
+      ) : undefined}
       footer={
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{t("form.cancel")}</button>
           <button type="submit" form="payer-assign-form" className="button-primary" disabled={busy || !selected} data-testid="payer-assign-submit">
-            {t("payer.assign")}
+            {t("payer.save")}
           </button>
         </div>
       }
@@ -98,7 +121,7 @@ export function PayerAssignDialog({ member, partner, onClose, onSaved }: {
       <form id="payer-assign-form" className="partner-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         {error ? <StatusBanner tone="error" message={error} /> : null}
         <div className="field-stack">
-          <span className="field-label" id={pickLabelId}>{member ? t("payer.payerLabel") : t("payer.memberLabel")}</span>
+          <span className="field-label" id={pickLabelId}>{member ? t("payer.payerLabel") : t("payer.memberLabel")} <span aria-hidden="true">*</span></span>
           <SearchableSelect<Option, string>
             options={options ?? []}
             getId={(o) => o.id}
@@ -116,6 +139,7 @@ export function PayerAssignDialog({ member, partner, onClose, onSaved }: {
           <DateInput value={validFrom} onChange={setValidFrom} />
           <span className="field-help">{t("payer.validFromHelp")}</span>
         </label>
+        <StatusBanner tone="info" title={t("payer.futureTitle")} message={t("payer.futureBody")} />
       </form>
     </Modal>
   );

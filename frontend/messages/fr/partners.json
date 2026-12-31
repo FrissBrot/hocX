@@ -353,7 +353,19 @@
     "selectAll": "Sélectionner toutes les propositions",
     "selectRow": "Sélectionner {name}",
     "selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
-    "bulkLabel": "Sélection"
+    "bulkLabel": "Sélection",
+    "goesToLabel": "Les factures vont à :",
+    "selfName": "{name} (soi-même)",
+    "confirmedSince": "confirmé, depuis le {date}",
+    "withoutPayer": "sans payeur",
+    "perChild": "Chaque enfant reçoit sa propre facture.",
+    "dialogLeadMember": "Qui reçoit les factures de ce membre",
+    "paysSelf": "{name} paie de nouveau soi-même",
+    "save": "Enregistrer le payeur",
+    "futureTitle": "S’applique aux factures futures",
+    "futureBody": "Les factures émises restent inchangées.",
+    "emptyAllSelfTitle": "Tous les membres paient eux-mêmes",
+    "emptyAllSelfDescription": "Si des parents ou des entreprises reçoivent la facture, attribue-les comme payeur sur la page de la personne."
   },
   "errors": {
     "generic": "Cela n’a pas fonctionné. Merci de réessayer.",
@@ -511,5 +523,23 @@
     "message": "Crée-les une fois comme partenaires commerciaux et tu n’auras plus jamais à saisir l’adresse.",
     "view": "Voir",
     "dismiss": "Ne plus afficher"
+  },
+  "billing": {
+    "title": "Cotisations et factures",
+    "emptyTitle": "Il n’y a pas de cotisations pour cette personne",
+    "emptyDescription": "Crée une facture ou inclus la personne dans la prochaine série de factures.",
+    "toPayer": "au payeur",
+    "toPayerName": "à {name}",
+    "paidOn": "le {date}",
+    "openTotal": "Ouvert au total :",
+    "status": {
+      "issued": "Ouverte",
+      "partially_paid": "Partiellement payée",
+      "paid": "Payée",
+      "cancelled": "Annulée",
+      "credited": "Créditée",
+      "written_off": "Passée en perte",
+      "draft": "Brouillon"
+    }
   }
 }

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadState } from "@/components/ui/load-state";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -67,7 +68,9 @@ export function PayerOverview({ canWrite }: { canWrite: boolean }) {
   }
 
   const rows = items ?? [];
-  let emptyMessage: React.ReactNode = t(`payer.empty.${filter}`);
+  let emptyMessage: React.ReactNode = filter === "suggested" ? t("payer.empty.suggested") : (
+    <EmptyState title={t("payer.emptyAllSelfTitle")} description={t("payer.emptyAllSelfDescription")} />
+  );
   if (failed) emptyMessage = <LoadState failed onRetry={() => void load()} />;
   else if (items === null) emptyMessage = <LoadState failed={false} onRetry={() => void load()} />;
   const suggestions = rows.filter((link) => link.status === "suggested");

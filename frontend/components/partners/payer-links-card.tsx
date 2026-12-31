@@ -31,11 +31,15 @@ function PayerIcon() {
 /** Zahler-Zuordnung als Karte (Brief Nr. 55). Am Mitglied: «Rechnungen gehen an» mit «Zahler ändern».
  * Am Geschäftspartner: «Zahlt für» (nur Rolle Debitor) mit «Mitglied hinzufügen». Lesen braucht
  * finances.read + partners.read, Ändern finances.manage (die Seite reicht canWrite durch). */
-export function PayerLinksCard({ member, partner, canWrite, onChanged }: {
+export function PayerLinksCard({ member, partner, canWrite, onChanged, title, children }: {
   member?: { id: string; name: string };
   partner?: { id: string; name: string; archived: boolean };
   canWrite: boolean;
   onChanged?: () => void;
+  /** Eigener Kartentitel (Personenseite: «Beiträge und Rechnungen», Mockup Nr. 96) */
+  title?: string;
+  /** Weitere Inhalte unter der Zahler-Zeile (Personenseite: Beiträge und offene Summe) */
+  children?: React.ReactNode;
 }) {
   const t = useTranslations("partners");
   const errorText = usePartnerError();
@@ -73,7 +77,9 @@ export function PayerLinksCard({ member, partner, canWrite, onChanged }: {
   const open = (items ?? []).filter((link) => link.status === "confirmed" || link.status === "suggested");
   const history = (items ?? []).filter((link) => link.status === "ended");
   const confirmed = open.find((link) => link.status === "confirmed") ?? null;
-  const visible = all ? open : open.slice(0, SHOWN);
+  // Personenseite: der bestätigte Zahler steht in der Zeile oben, darunter nur offene Vorschläge
+  const listed = member ? open.filter((link) => link.status === "suggested") : open;
+  const visible = all ? listed : listed.slice(0, SHOWN);
   const id = member ? "person-payer" : "partner-pays-for";
 
   const actions = canWrite && !partner?.archived ? (
@@ -85,25 +91,30 @@ export function PayerLinksCard({ member, partner, canWrite, onChanged }: {
   ) : null;
 
   return (
-    <PartnerCard id={id} icon={<PayerIcon />} title={member ? t("payer.memberCardTitle") : t("payer.partnerCardTitle")} actions={actions} testId={id}>
+    <PartnerCard id={id} icon={<PayerIcon />} title={title ?? (member ? t("payer.memberCardTitle") : t("payer.partnerCardTitle"))} actions={actions} testId={id}>
       {items === null || failed ? (
         <LoadState failed={failed} onRetry={() => void load()} />
       ) : (
         <>
           {member ? (
-            <p data-testid="person-payer-line">
-              {confirmed ? (
-                <>
-                  {t("payer.goesTo")}{" "}
-                  <Link href={`/partners/${confirmed.partner_id}`} className="partner-link">{confirmed.partner_name}</Link>{" "}
-                  <span className="muted">{t("payer.since", { date: formatDate(confirmed.valid_from) })}</span>
-                </>
-              ) : t("payer.self")}
-            </p>
+            <div className="payer-line" data-testid="person-payer-line">
+              <span className="partner-contact-main">
+                <span>
+                  {t("payer.goesToLabel")}{" "}
+                  {confirmed ? (
+                    <Link href={`/partners/${confirmed.partner_id}`} className="partner-link"><strong>{confirmed.partner_name}</strong></Link>
+                  ) : <strong>{t("payer.selfName", { name: member.name })}</strong>}
+                </span>
+                <span className="partner-name-sub">
+                  {confirmed ? t("payer.confirmedSince", { date: formatDate(confirmed.valid_from) }) : t("payer.withoutPayer")}
+                </span>
+              </span>
+              {confirmed ? <Badge variant="success">{t("payer.status.confirmed")}</Badge> : null}
+            </div>
           ) : open.length === 0 ? (
             <p className="muted">{t("payer.nobody")}</p>
           ) : null}
-          {open.length > 0 ? (
+          {listed.length > 0 ? (
             <ul className="partner-rows">
               {visible.map((link) => (
                 <li key={link.id} className="partner-row">
@@ -132,16 +143,19 @@ export function PayerLinksCard({ member, partner, canWrite, onChanged }: {
               ))}
             </ul>
           ) : null}
-          {!all && open.length > SHOWN ? (
-            <button type="button" className="button-ghost" onClick={() => setAll(true)}>{t("payer.showAll", { count: open.length })}</button>
+          {!all && listed.length > SHOWN ? (
+            <button type="button" className="button-ghost" onClick={() => setAll(true)}>{t("payer.showAll", { count: listed.length })}</button>
           ) : null}
           {history.length > 0 ? <p className="muted">{t("payer.endedCount", { count: history.length })}</p> : null}
-          <p className="pp-foot"><span>{t("payer.futureOnly")}</span></p>
+          {partner ? <p className="field-help">{t("payer.perChild")}</p> : null}
+          {children}
+          {member ? null : <p className="pp-foot"><span>{t("payer.futureOnly")}</span></p>}
         </>
       )}
       {dialog ? (
         <PayerAssignDialog
           member={member}
+          current={member ? confirmed : null}
           partner={partner ? { id: partner.id, name: partner.name } : undefined}
           onClose={() => setDialog(false)}
           onSaved={() => { setDialog(false); void load(); onChanged?.(); }}
