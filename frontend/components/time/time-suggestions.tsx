@@ -7,7 +7,7 @@ import type { TimeBase } from "@/components/time/use-time-base";
 import { useTimeError } from "@/components/time/use-time-base";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
-import { StatusBanner } from "@/components/ui/status-banner";
+import { TimeBanner } from "@/components/time/time-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { createEntry, deleteEntry } from "@/lib/time/api";
@@ -173,7 +173,7 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
           </div>
         )
       ) : (
-        <StatusBanner
+        <TimeBanner
           tone="info"
           title={t("suggestions.banner", { count: visible.length })}
           message=""

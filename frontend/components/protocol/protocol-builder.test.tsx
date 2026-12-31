@@ -151,6 +151,15 @@ describe("ProtocolBuilder: Liste (Audit 2026-11)", () => {
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/protocols?limit=100&q=Gr%C3%BCndung");
   });
 
+  it("ignoriert Leerzeichen am Anfang und Ende des Suchbegriffs (z. B. von der Handy-Tastatur)", () => {
+    render(<ProtocolBuilder initialProtocols={[makeProtocol()]} templates={[]} />);
+    const input = screen.getByPlaceholderText("Protokolle durchsuchen");
+    fireEvent.change(input, { target: { value: "Hock " } });
+    expect(screen.getByRole("link", { name: "7. Hock" })).toBeTruthy();
+    fireEvent.change(input, { target: { value: "  7. Hock" } });
+    expect(screen.getByRole("link", { name: "7. Hock" })).toBeTruthy();
+  });
+
   it("fragt den Server nicht, wenn alles geladen ist", async () => {
     render(<ProtocolBuilder initialProtocols={[makeProtocol()]} templates={[]} />);
     fireEvent.change(screen.getByPlaceholderText("Protokolle durchsuchen"), { target: { value: "xyz" } });

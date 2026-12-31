@@ -648,3 +648,33 @@
     flex: 1 0 22%;
   }
 }
+
+/* Hinweis mit Titel und Aktion (TimeBanner, Mockups 1.19): Text unter dem Titel, Aktion rechts, am Handy darunter */
+.time-banner-body {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.time-banner-text {
+  font-size: var(--text-sm);
+}
+
+.time-banner-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .time-banner {
+    flex-wrap: wrap;
+  }
+
+  .time-banner-action {
+    flex-basis: 100%;
+  }
+}

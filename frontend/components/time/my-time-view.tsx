@@ -16,7 +16,7 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
-import { StatusBanner } from "@/components/ui/status-banner";
+import { TimeBanner } from "@/components/time/time-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useContentIsMobile } from "@/lib/hooks/use-is-mobile";
@@ -79,7 +79,7 @@ function LockBanner({ base, iso }: { base: TimeBase; iso: string }) {
   const lock = base.lockFor(iso);
   const date = lock ? formatDate(lock.locked_at.slice(0, 10)) : "";
   return (
-    <StatusBanner
+    <TimeBanner
       tone="info"
       title={t("week.lockedTitle", { month: formatMonthYear(`${iso.slice(0, 7)}-01`, locale) })}
       message={lock?.locked_by ? t("week.lockedBy", { date, name: lock.locked_by }) : lock ? t("week.lockedAt", { date }) : t("week.lockedView")}
@@ -186,7 +186,7 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
         {!isMobile ? weekAction : null}
       </div>
 
-      {!online ? <StatusBanner tone="warning" title={t("offlineTitle")} message={t("offlineText")} /> : null}
+      {!online ? <TimeBanner tone="warning" title={t("offlineTitle")} message={t("offlineText")} /> : null}
 
       <div className="time-toolbar">
         <div className="u-flex u-gap-2 u-center time-week-nav">
@@ -215,9 +215,9 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
           )}
         </div>
       </div>
-      {proxyName ? <StatusBanner tone="info" title={t("week.proxyTitle", { name: proxyName })} message={t("week.proxyText", { name: proxyName })} /> : null}
+      {proxyName ? <TimeBanner tone="info" title={t("week.proxyTitle", { name: proxyName })} message={t("week.proxyText", { name: proxyName })} /> : null}
       {rejected.length > 0 ? (
-        <StatusBanner
+        <TimeBanner
           tone="error"
           title={t("week.rejectedTitle", { count: rejected.length })}
           message={rejectedList}
@@ -226,7 +226,7 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
       ) : null}
       {lockedMonths.map((month) => <LockBanner key={month} base={base} iso={`${month}-01`} />)}
       {isMobile && weekSubmitted && canTrack ? (
-        <StatusBanner
+        <TimeBanner
           tone="info"
           title={t("week.submittedTitle")}
           message={t("week.submittedText")}
@@ -435,7 +435,7 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
           </tfoot>
         </table>
       </div>
-      {hiddenEntries.length > 0 ? <StatusBanner tone="neutral" message={t("week.hiddenProject", { count: hiddenEntries.length })} /> : null}
+      {hiddenEntries.length > 0 ? <TimeBanner tone="neutral" message={t("week.hiddenProject", { count: hiddenEntries.length })} /> : null}
       <div className="time-legend" aria-hidden="true">
         {(["draft", "submitted", "approved", "rejected", "billed"] as const).map((status) => (
           <span key={status} className={`time-legend-item time-cell-${status}`}>{t(`status.${status}`)}</span>
