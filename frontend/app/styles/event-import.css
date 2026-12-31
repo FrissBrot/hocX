@@ -1,129 +1,9 @@
-/* Termin-Import (1.19 I1–I4, Design Nr. 121–123): Datei-Import, freie Liste, frühere Importe und die
-   Vorschau-Karten im Assistent-Dock. Geladen von den Komponenten in components/events/event-import*,
-   event-free-import-dialog.tsx und use-event-import-selection.tsx (nicht über globals.css, CSS-Budget). */
+/* Termin-Import im Design 1.19 (Nr. 121–123): nur das, was über die Grundregeln in globals.css
+   («Termin-Import: Entscheidungen …», «Freie Liste») hinausgeht. Geladen von den Komponenten in
+   components/events/event-import*, event-free-import-dialog.tsx und use-event-import-selection.tsx.
+   Abweichende Grundregeln werden hier mit höherer Spezifität übersteuert (Ladereihenfolge offen). */
 
-/* Termin-Import: Entscheidungen vor dem Übernehmen (neue Tags, Orts-Schreibweise) und Vorschläge */
-.event-import-decision-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-/* Status-Badges einer Importzeile (Termin-Import, freie Liste, Assistent-Dock) */
-.event-import-status {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-}
-
-.event-import-suggestion {
-  display: block;
-}
-
-/* Freie Liste (1.19 I2, components/events/event-free-import-dialog.tsx) */
-/* Reiter «Text einfügen» / «Datei» gleich hoch (DESIGN.md 8): der Dialog springt beim Wechsel nicht */
-.event-free-import-input {
-  min-height: 18rem;
-  align-content: start;
-}
-
-.event-free-import-text {
-  width: 100%;
-  resize: vertical;
-  font-family: inherit;
-}
-
-.event-free-import-actions,
-.event-free-import-question-actions,
-.event-free-import-series-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2) var(--space-3);
-}
-
-.event-free-import-question {
-  display: grid;
-  gap: var(--space-2);
-}
-
-/* Vorschau als Karten (Brief 108): auf dem Smartphone statt der Tabelle, im Dock immer */
-.event-import-cards {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  gap: var(--space-2);
-}
-
-.event-import-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--panel-solid);
-}
-
-
-.event-import-card-skipped {
-  color: var(--muted);
-}
-
-.event-import-card-error {
-  border-color: var(--danger);
-}
-
-
-.event-import-card-body {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.event-import-card-date {
-  font-size: var(--text-lg);
-}
-
-.event-import-card-title {
-  overflow-wrap: anywhere;
-}
-
-.event-import-card-raw {
-  overflow-wrap: anywhere;
-}
-
-.event-free-import-year {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.event-import-kept {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.event-import-kept li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-}
-
-.event-import-kept-title {
-  overflow-wrap: anywhere;
-}
-
-/* Design 1.19 Nr. 121–123: Entscheide als Umschalter, Fusslinks, zweizeilige Zellen, unsichere Karten gelb */
+/* Entscheide als Umschalter, Fusslinks «Frühere Importe · Liste frei deuten» */
 .event-import-decision-choices {
   display: flex;
   flex-wrap: wrap;
@@ -138,6 +18,7 @@
   gap: var(--space-1);
 }
 
+/* Zweizeilige Zellen: Titel mit weiteren Angaben, Import mit Person, Anzahl mit «ausgelassen» */
 .event-import-title-cell,
 .event-import-batch-cell {
   display: grid;
@@ -149,9 +30,16 @@
   font-size: var(--text-sm);
 }
 
-.event-import-card-uncertain {
+/* Karten: unsichere Zeilen gelb, Wiederholung als eigene Karte mit aufklappbaren Terminen */
+.event-import-card.event-import-card-uncertain {
   border-color: var(--warning);
   background: var(--warning-bg);
+}
+
+.event-import-card.event-import-card-group {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
 }
 
 .event-import-card-badges {
@@ -171,8 +59,21 @@
   align-content: start;
 }
 
-@media (max-width: 640px) {
-  .event-import-decision-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* Bleibende Termine in der Rückfrage «Import vom … rückgängig machen?»: Titel, Datum und Grund */
+ul.event-import-kept {
+  padding: 0;
+  list-style: none;
+  gap: var(--space-2);
+}
+
+ul.event-import-kept li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.event-import-kept-title {
+  overflow-wrap: anywhere;
 }
