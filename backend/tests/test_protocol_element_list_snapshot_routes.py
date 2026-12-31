@@ -154,3 +154,59 @@ def test_row_link_with_entry_of_other_own_list_is_not_resolved(db):
 
     snapshot = list_snapshot_service.compute_row_list_snapshot(db, list_one.id, entry_two.id, tenant.id)
     assert snapshot["entry_exists"] is False
+
+
+def _whole_list_block(db, tenant, definition):
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id)
+    element = make_protocol_element(db, protocol.id)
+    block = make_protocol_element_block(db, element.id, configuration_snapshot_json={"linked_list_id": definition.id})
+    return protocol, block
+
+
+def test_preview_shows_new_state_without_writing(db):
+    """Design 1.19 «Daten aktualisieren · Änderungen prüfen»: die Vorschau liefert den neuen
+    Stand der Liste, der gespeicherte Stand im Block bleibt unverändert."""
+    tenant = make_tenant(db)
+    definition = make_list_definition(db, tenant.id)
+    entry = make_list_entry(db, definition.id, first_value={"text_value": "Juli 2027"})
+    _protocol, block = _whole_list_block(db, tenant, definition)
+    user = make_current_user(tenant.id)
+    key = list_column_key(definition, 0)
+
+    refreshed = protocol_elements.refresh_block_list_snapshot(block.public_id, db=db, user=user)
+    assert refreshed.configuration_snapshot_json["list_snapshot"]["synced_at"]
+    entry.values_json = {key: {"text_value": "Juni 2027"}}
+    db.add(entry)
+    db.commit()
+
+    preview = protocol_elements.preview_block_list_snapshot(block.public_id, db=db, user=user)
+    assert preview["list_snapshot"]["entries"][0]["values"][key]["text_value"] == "Juni 2027"
+    assert preview["list_changed_at"]
+    db.refresh(block)
+    assert block.configuration_snapshot_json["list_snapshot"]["entries"][0]["values"][key]["text_value"] == "Juli 2027"
+
+
+def test_preview_needs_edit_right_and_own_tenant(db):
+    tenant_a = make_tenant(db, "Tenant A")
+    tenant_b = make_tenant(db, "Tenant B")
+    definition = make_list_definition(db, tenant_a.id)
+    make_list_entry(db, definition.id)
+    _protocol, block = _whole_list_block(db, tenant_a, definition)
+
+    with pytest.raises(HTTPException) as exc_info:
+        protocol_elements.preview_block_list_snapshot(block.public_id, db=db, user=make_current_user(tenant_b.id))
+    assert exc_info.value.status_code in (403, 404)
+    with pytest.raises(HTTPException) as exc_info:
+        protocol_elements.preview_block_list_snapshot(block.public_id, db=db, user=make_current_user(tenant_a.id, role="reader"))
+    assert exc_info.value.status_code == 403
+
+
+def test_preview_rejects_blocks_without_whole_list(db):
+    tenant = make_tenant(db)
+    definition = make_list_definition(db, tenant.id)
+    entry = make_list_entry(db, definition.id)
+    _protocol, block = _row_block(db, tenant, definition, entry)
+    with pytest.raises(HTTPException) as exc_info:
+        protocol_elements.preview_block_list_snapshot(block.public_id, db=db, user=make_current_user(tenant.id))
+    assert exc_info.value.status_code == 400

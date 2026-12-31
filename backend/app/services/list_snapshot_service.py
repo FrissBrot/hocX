@@ -9,9 +9,10 @@ responsible_label_service.py.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import ListDefinition, ListEntry, Protocol, ProtocolElement, ProtocolElementBlock, TableSnapshot
@@ -483,6 +484,8 @@ def refresh_block_list_snapshot(
                 track_changes_active=track_changes_active,
             )
             _carry_or_stash_previous(new_snapshot, old_list_snapshot, keep_undo=keep_undo)
+            # Zeitpunkt der Momentaufnahme für «Stand im Protokoll» im Vorschau-Dialog (Design 1.19)
+            new_snapshot["synced_at"] = datetime.now(UTC).isoformat()
             config["list_snapshot"] = new_snapshot
             changed = True
         else:
@@ -531,6 +534,27 @@ def refresh_block_list_snapshot(
         else:
             db.flush()
     return block
+
+
+def preview_whole_list_snapshot(
+    db: Session, block: ProtocolElementBlock, tenant_id: int
+) -> tuple[dict[str, Any] | None, datetime | None]:
+    """Vorschau für «Daten aktualisieren» (Design 1.19): der Stand, den refresh_block_list_snapshot
+    schreiben würde, und wann die Liste zuletzt geändert wurde. Schreibt nichts. Nur für Blöcke mit
+    ganzer Liste (linked_list_id); sonst (None, None)."""
+    config = dict(block.configuration_snapshot_json or {})
+    linked_list_id = config.get("linked_list_id")
+    if not linked_list_id:
+        return None, None
+    snapshot = compute_whole_list_snapshot(db, int(linked_list_id), tenant_id)
+    if snapshot is None:
+        return None, None
+    definition = db.get(ListDefinition, int(linked_list_id))
+    last_entry_change = db.scalar(
+        select(func.max(ListEntry.updated_at)).where(ListEntry.list_definition_id == int(linked_list_id))
+    )
+    changed_at = max((value for value in (definition.updated_at if definition else None, last_entry_change) if value), default=None)
+    return snapshot, changed_at
 
 
 def accept_tracked_list_entry(db: Session, block: ProtocolElementBlock, entry_id: int) -> ProtocolElementBlock:

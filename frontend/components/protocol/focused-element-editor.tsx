@@ -55,6 +55,9 @@ import { TagInput } from "@/components/ui/tag-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { bumpStatsCharts } from "@/components/protocol/chart-block";
 import { BlockLastChanged, LockBadge } from "@/components/protocol/collaboration-presence";
+import { ListSnapshotStatus } from "@/components/protocol/list-snapshot-status";
+import dynamic from "next/dynamic";
+import { hiddenBlockCount } from "@/components/protocol/hidden-block";
 import type { BlockChangesStore } from "@/lib/collab/block-changes-store";
 import { storedMatrixCell, withMatrixCell } from "@/lib/collab/matrix-cells";
 import { type CollabFieldLocks, useFieldLocksSignature } from "@/lib/hooks/use-protocol-collaboration";
@@ -184,6 +187,7 @@ function FocusedElementEditorImpl({
   canEditEvents = false,
   onOpenBlockSettings,
   onToggleBlockPdf,
+  onShowBlock,
   onToggleElementVisible,
   updateImageCaption,
   todosByBlock,
@@ -303,6 +307,8 @@ function FocusedElementEditorImpl({
   canEditEvents?: boolean;
   onOpenBlockSettings?: (blockId: string) => void;
   onToggleBlockPdf?: (blockId: string, exportVisible: boolean) => void;
+  /** «Wieder einblenden» (Design 1.19): in der Vorlage ausgeblendeten Block in diesem Protokoll zeigen */
+  onShowBlock?: (blockId: string) => void;
   onToggleElementVisible: (elementId: string, visible: boolean) => void;
   /** Bildunterschrift nachträglich ändern (API PATCH protocol-images) */
   updateImageCaption: (blockId: string, imageId: string, caption: string) => Promise<void>;
@@ -439,6 +445,10 @@ function FocusedElementEditorImpl({
   const didMountRef = useRef(false);
   // Block, dessen Titel gerade am Ort bearbeitet wird (1.16)
   const [editingBlockTitleId, setEditingBlockTitleId] = useState<string | null>(null);
+  // Ausgeblendete Blöcke (Vorbereitung) sind eingeklappt; aufgeklappt nur zum Ansehen (Design 1.19)
+  const [expandedHiddenBlocks, setExpandedHiddenBlocks] = useState<ReadonlySet<string>>(() => new Set());
+  // Block, dessen Listen-Änderungen gerade geprüft werden (Dialog vor «Daten aktualisieren»)
+  const [listDiffBlockId, setListDiffBlockId] = useState<string | null>(null);
   // Blöcke im Editor, Teil 2: Ziehen am Griff und Taste «/» (Menü nach diesem Block)
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
   const [blockDropTarget, setBlockDropTarget] = useState<string | null>(null);
@@ -1948,7 +1958,13 @@ function FocusedElementEditorImpl({
           const blockFieldKey = `block-${block.id}`;
           const blockLockHolder = elementType !== "matrix" ? collab.isLockedByOther(blockFieldKey) : null;
           // Effective editability: forced open in geplant/durchgeführt, locked in abgeschlossen
-          const blockEditable = !isReadOnly && !blockLockHolder && (forceEditable || block.is_editable_snapshot);
+          const isHidden = !block.is_visible_snapshot;
+          // Termine einer Serie («Pro Termin») blenden sich über ihre eigene Karte ein und aus
+          const isSeriesEventBlock = blockConfig.repeat_source_type === "event" && blockConfig.repeat_source_id != null && kind !== "event_link";
+          // Ausgeblendet, aber in der Vorbereitung sichtbar: eingeklappte Kopfzeile, Inhalt nur zum Ansehen
+          const isCollapsibleHidden = isHidden && !isSeriesEventBlock && blockConfig.manually_hidden !== true;
+          const hiddenExpanded = isCollapsibleHidden && expandedHiddenBlocks.has(block.id);
+          const blockEditable = !isReadOnly && !blockLockHolder && !isCollapsibleHidden && (forceEditable || block.is_editable_snapshot);
           // In planning mode ("geplant"), the Terminliste is read-only inline; adding/
           // editing/deleting Termine moves into the Terminübersicht popup.
           const eventListInlineEditable = blockEditable && !isPlanningMode;
@@ -1991,7 +2007,6 @@ function FocusedElementEditorImpl({
             : [];
           const isEventLink = kind === "event_link" && blockConfig.repeat_source_id != null;
           const isAutoEventBlock = !isEventLink && blockConfig.repeat_source_type === "event" && blockConfig.repeat_source_id != null;
-          const isHidden = !block.is_visible_snapshot;
           // L4: Text, Aufzählung und Pendenzen zeigen ausserhalb des aktiven Blocks nur die statische
           // Darstellung; erst «Bearbeiten» (oder Strg+Enter) hängt den Editor ein.
           const hasStaticView = STATIC_VIEW_TYPES.has(elementType);
@@ -2006,6 +2021,15 @@ function FocusedElementEditorImpl({
           const shownBlockTitle = blockTitle && normalizeTitle(blockTitle) !== normalizeTitle(element.section_name_snapshot) ? blockTitle : null;
           const typeLabel = elementTypeLabel[kind] ?? kind;
           const blockLabel = shownBlockTitle || typeLabel;
+          // Ganze Liste im Block: Stand der Momentaufnahme im Blockkopf (Design 1.19 «Daten aktualisiert»)
+          const wholeListSnapshotHead = elementType === "form" && blockConfig.linked_list_id
+            ? (blockConfig.list_snapshot as WholeListSnapshot | undefined)
+            : undefined;
+          const wholeListLive = wholeListSnapshotHead ? listDefinitionsById.get(String(blockConfig.linked_list_id)) : undefined;
+          const wholeListStale = !isReadOnly && !!wholeListSnapshotHead && !!wholeListLive && wholeListLive.content_version > wholeListSnapshotHead.synced_version;
+          const wholeListUndo = !isReadOnly && !!wholeListSnapshotHead?.previous;
+          // Zähler in der eingeklappten Kopfzeile eines ausgeblendeten Blocks
+          const hiddenCountLabel = isCollapsibleHidden ? hiddenBlockCount(t, block, blockConfig, todosByBlock[block.id]?.length ?? 0, listEntriesByDefinition) : null;
           const blockMenuItems: ActionMenuItem[] = canManageBlock ? [
             { label: t("editor.blocks.menu.settings"), onClick: () => onOpenBlockSettings?.(block.id) },
             ...(canEditBlockTitle ? [{ label: shownBlockTitle ? t("editor.blocks.menu.rename") : t("editor.blocks.menu.addTitle"), onClick: () => { setEditingBlockTitleId(block.id); collab.lockField(blockFieldKey); } }] : []),
@@ -2025,7 +2049,7 @@ function FocusedElementEditorImpl({
           return (
             <Fragment key={block.id}>
             <section
-              className={`card editor-block-card${blockDropTarget === block.id ? " editor-block-card-drop" : ""}${isBlockActive ? " editor-block-card-active" : ""}${elementType === "event_list" ? " editor-block-card-event-list" : ""}${isHidden ? " editor-block-card-hidden" : ""}${blockLockHolder ? " editor-block-card-locked" : ""}${isAutoEventBlock ? " editor-block-card-in-series" : ""}${matrixPlanningManageable ? " editor-block-card-auto-generated" : ""}`}
+              className={`card editor-block-card${blockDropTarget === block.id ? " editor-block-card-drop" : ""}${isBlockActive ? " editor-block-card-active" : ""}${elementType === "event_list" ? " editor-block-card-event-list" : ""}${isHidden ? " editor-block-card-hidden" : ""}${isCollapsibleHidden ? " editor-block-card-hidden-view" : ""}${isCollapsibleHidden && !hiddenExpanded ? " editor-block-card-collapsed" : ""}${blockLockHolder ? " editor-block-card-locked" : ""}${isAutoEventBlock ? " editor-block-card-in-series" : ""}${matrixPlanningManageable ? " editor-block-card-auto-generated" : ""}`}
               key={block.id}
               data-block-id={block.id}
               data-block-type={elementType}
@@ -2083,10 +2107,32 @@ function FocusedElementEditorImpl({
                         </span>
                       ) : null}
                     </div>
+                  ) : isCollapsibleHidden ? (
+                    <div className="editor-block-hidden-head">
+                      <button
+                        type="button"
+                        className="editor-block-hidden-toggle"
+                        aria-expanded={hiddenExpanded}
+                        onClick={() => setExpandedHiddenBlocks((current) => {
+                          const next = new Set(current);
+                          if (next.has(block.id)) next.delete(block.id);
+                          else next.add(block.id);
+                          return next;
+                        })}
+                      >
+                        <ActionIcon name={hiddenExpanded ? "chevronDown" : "chevronRight"} aria-hidden="true" />
+                        <span className="eyebrow">{typeLabel}</span>
+                        {shownBlockTitle ? <strong>{shownBlockTitle}</strong> : null}
+                        {hiddenCountLabel ? <span className="muted">{hiddenCountLabel}</span> : null}
+                      </button>
+                      <Badge variant="neutral" className="editor-block-hidden-chip">
+                        <ActionIcon name="hide" aria-hidden="true" /> {t(block.export_visible_snapshot ? "editor.blocks.hidden.chipPdf" : "editor.blocks.hidden.chipNoPdf")}
+                      </Badge>
+                    </div>
                   ) : (
                     <div className="eyebrow">{typeLabel}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} />{block.export_visible_snapshot ? null : ` · ${t("editor.blocks.notInPdf")}`} <BlockOriginBadge origin={block.origin} customized={block.config_customized} /></div>
                   )}
-                  {(shownBlockTitle || (canEditBlockTitle && editingBlockTitleId === block.id)) && !isAutoEventBlock ? (
+                  {(shownBlockTitle || (canEditBlockTitle && editingBlockTitleId === block.id)) && !isAutoEventBlock && !isCollapsibleHidden ? (
                     // Titel am Ort ändern (1.16): wie Traktandum-Titel nur mit Bearbeitungsrecht und offenem
                     // Protokoll, nicht während jemand anderes den Block sperrt; gilt nur in diesem Protokoll
                     <ProtocolInlineTitle
@@ -2108,7 +2154,7 @@ function FocusedElementEditorImpl({
                       {shownBlockTitle}
                     </ProtocolInlineTitle>
                   ) : null}
-                  {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
+                  {block.description_snapshot && (!isCollapsibleHidden || hiddenExpanded) ? <p className="muted">{block.description_snapshot}</p> : null}
                   {blockChanges ? <BlockLastChanged store={blockChanges} blockId={block.id} /> : null}
                   {blockLockHolder ? (
                     <LockBadge
@@ -2122,6 +2168,14 @@ function FocusedElementEditorImpl({
                   ) : null}
                 </div>
                 <div className="protocol-block-head-actions">
+                {wholeListSnapshotHead ? (
+                  <ListSnapshotStatus
+                    stale={wholeListStale}
+                    canUndo={wholeListUndo}
+                    onRefresh={() => setListDiffBlockId(block.id)}
+                    onUndo={() => void undoBlockListSnapshot(block.id)}
+                  />
+                ) : null}
                 {canActivate ? (
                   isBlockActive ? (
                     <button type="button" className="button-secondary editor-block-done" onClick={() => onActivateBlock(null)}>
@@ -2172,6 +2226,29 @@ function FocusedElementEditorImpl({
                 ) : null}
                 </div>
               </div>
+              {listDiffBlockId === block.id && wholeListSnapshotHead ? (
+                <ListSnapshotDiffDialog
+                  blockId={block.id}
+                  title={blockLabel}
+                  current={wholeListSnapshotHead}
+                  participantNames={{
+                    ...Object.fromEntries(availableParticipants.map((participant) => [participant.id, participant.display_name])),
+                    ...(block.participant_names ?? {}),
+                  }}
+                  onClose={() => setListDiffBlockId(null)}
+                  onConfirm={() => { setListDiffBlockId(null); void refreshBlockListSnapshot(block.id); }}
+                />
+              ) : null}
+              {hiddenExpanded ? (
+                <p className="editor-block-hidden-note">
+                  <span>{t(block.export_visible_snapshot ? "editor.blocks.hidden.notePdf" : "editor.blocks.hidden.noteNoPdf")}</span>
+                  {onShowBlock && !isReadOnly ? (
+                    <button type="button" className="button-ghost" onClick={() => onShowBlock(block.id)}>
+                      {t("editor.blocks.hidden.showAgain")}
+                    </button>
+                  ) : null}
+                </p>
+              ) : null}
 
               {(elementType === "text" || elementType === "static_text") && (
                 <ProtocolTextBlock
@@ -2672,22 +2749,6 @@ function FocusedElementEditorImpl({
                             .map((entry) => [entry.id, { status: entry._tracked!, before: entry._tracked_before }])
                         )
                       : undefined;
-                    const isListStale = !isReadOnly && !!wholeListSnapshot && linkedListDefinition.content_version > wholeListSnapshot.synced_version;
-                    const hasListUndo = !!wholeListSnapshot?.previous;
-                    const listSnapshotBanner = (isListStale || hasListUndo) && (
-                      <div className="list-snapshot-banner">
-                        {isListStale && (
-                          <button type="button" className="list-snapshot-refresh-button" onClick={() => void refreshBlockListSnapshot(block.id)}>
-                            {t("refreshDataAction")}
-                          </button>
-                        )}
-                        {hasListUndo && (
-                          <button type="button" className="list-snapshot-undo-button" onClick={() => void undoBlockListSnapshot(block.id)}>
-                            {t("undoAction")}
-                          </button>
-                        )}
-                      </div>
-                    );
                     // Spalten-Keys aus der Block-Konfiguration; unbekannte ignoriert die Tabelle selbst
                     const linkedListGroupBy = typeof blockConfig.linked_list_group_by === "string" ? blockConfig.linked_list_group_by : "";
                     const linkedListSortBy = typeof blockConfig.linked_list_sort_by === "string" ? blockConfig.linked_list_sort_by : "";
@@ -2705,7 +2766,6 @@ function FocusedElementEditorImpl({
                           <div className="editor-planning-toolbar">
                             <PlanningIconTrigger title={t("editListTitle")} onClick={() => { void refreshListEntries(linkedListId).then(() => setListEditModalBlockId(block.id)); }} />
                           </div>
-                          {listSnapshotBanner}
                           <StructuredListTable
                             definition={displayDefinition}
                             entries={displayEntries}
@@ -2750,7 +2810,6 @@ function FocusedElementEditorImpl({
                     }
                     return (
                       <div className="grid">
-                        {listSnapshotBanner}
                         <StructuredListTable
                           definition={displayDefinition}
                           entries={displayEntries}
@@ -2957,16 +3016,12 @@ function FocusedElementEditorImpl({
                         if (!rowsAreStale && !rowsHaveUndo) return null;
                         return (
                           <div className="list-snapshot-banner">
-                            {rowsAreStale && (
-                              <button type="button" className="list-snapshot-refresh-button" onClick={() => void refreshBlockListSnapshot(block.id)}>
-                                {t("refreshDataAction")}
-                              </button>
-                            )}
-                            {rowsHaveUndo && (
-                              <button type="button" className="list-snapshot-undo-button" onClick={() => void undoBlockListSnapshot(block.id)}>
-                                {t("undoAction")}
-                              </button>
-                            )}
+                            <ListSnapshotStatus
+                              stale={rowsAreStale}
+                              canUndo={rowsHaveUndo}
+                              onRefresh={() => void refreshBlockListSnapshot(block.id)}
+                              onUndo={() => void undoBlockListSnapshot(block.id)}
+                            />
                           </div>
                         );
                       })()}
@@ -3410,10 +3465,7 @@ function FocusedElementEditorImpl({
                     <MatrixBoardHeader source={sourceLabel} view={matrixView} onViewChange={changeMatrixView} actions={headerActions} />
                     {listSyncColumns ? (
                       <div className="list-snapshot-banner">
-                        <span className="muted">{t("matrixBoard.listChanged")}</span>
-                        <button type="button" className="list-snapshot-refresh-button" onClick={() => saveMatrixColumns(block.id, blockConfig, listSyncColumns)}>
-                          {t("refreshDataAction")}
-                        </button>
+                        <ListSnapshotStatus stale onRefresh={() => saveMatrixColumns(block.id, blockConfig, listSyncColumns)} />
                       </div>
                     ) : null}
                     {!rows.length ? (
@@ -4858,6 +4910,12 @@ function FocusedElementEditorImpl({
 }
 
 type FocusedElementEditorProps = Parameters<typeof FocusedElementEditorImpl>[0];
+
+// Vorschau «Daten aktualisieren · Änderungen prüfen» (Design 1.19), erst beim Öffnen geladen
+const ListSnapshotDiffDialog = dynamic(
+  () => import("@/components/protocol/list-snapshot-diff-dialog").then((module) => module.ListSnapshotDiffDialog),
+  { ssr: false },
+);
 
 /** Titelvergleich wie im PDF (protocol.py _norm_title): ohne Gross/klein und Mehrfach-Leerzeichen. */
 function normalizeTitle(value: string | null | undefined): string {
