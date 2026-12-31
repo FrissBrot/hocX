@@ -75,6 +75,7 @@ export function VatReportPanel({ bk, currency }: { bk: (path: string) => string;
           options={[
             { value: "quarter", label: t("quarter") },
             { value: "semester", label: t("semester") },
+            { value: "year", label: t("year") },
             { value: "free", label: t("free") },
           ]}
           value={kind}
@@ -137,17 +138,22 @@ export function VatReportPanel({ bk, currency }: { bk: (path: string) => string;
       )}
 
       {report?.settled_until ? (
-        <StatusBanner tone="info" message={t("settledUntil", { date: formatDate(report.settled_until) })} />
+        <StatusBanner tone="info" title={t("settledUntilTitle", { date: formatDate(report.settled_until) })}
+          message={range && range.from <= report.settled_until ? t("settledUntilInRange") : t("settledUntilBefore")} />
       ) : null}
       {report ? (
-        <section className="finance-invoices-tiles" aria-label={t("tilesAria")}>
-          <StatTile label={t("net")} value={money(report.net_rappen)} />
-          <StatTile label={t("vat")} value={money(report.vat_rappen)} />
-          <StatTile
-            label={t("total")}
-            value={money(report.total_rappen)}
-            hint={t("counts", { invoices: report.invoice_count, credits: report.credit_count })}
-          />
+        <section className="finance-invoices-tiles invoice-vat-report-tiles" aria-label={t("tilesAria")}>
+          <StatTile label={t("net")} value={money(report.net_rappen)}
+            hint={t("counts", { invoices: report.invoice_count, credits: report.credit_count })} />
+          <StatTile label={t("vatOwed")} value={money(report.vat_rappen)} />
+          {report.input_vat_rappen != null ? (
+            <>
+              <StatTile label={t("inputVat")} value={money(report.input_vat_rappen)} />
+              <StatTile label={t("difference")} value={money(report.vat_rappen - report.input_vat_rappen)} hint={t("differenceHint")} />
+            </>
+          ) : (
+            <StatTile label={t("total")} value={money(report.total_rappen)} />
+          )}
         </section>
       ) : null}
 

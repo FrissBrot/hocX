@@ -520,7 +520,9 @@
       "too_many_items": "Au maximum {max} prestations par brouillon - choisissez une date limite antérieure.",
       "charge_has_history": "La position figurait dans une facture annulée. Rendez-la « non facturable » au lieu de la supprimer."
     },
-    "activity_account_in_use": "Ce compte est le compte de produits d’une activité (Paramètres › Temps). Choisis d’abord un autre compte à cet endroit."
+    "activity_account_in_use": "Ce compte est le compte de produits d’une activité (Paramètres › Temps). Choisis d’abord un autre compte à cet endroit.",
+    "cashbook_vat_period_settled": "La TVA est décomptée jusqu’au {date}, et ce paiement comptabilise de l’impôt préalable dans le livre de caisse. Choisis une date à partir du {next} ou saisis la correction dans le prochain décompte TVA.",
+    "cashbook_vat_period_settled_generic": "La période TVA de cette date est déjà décomptée, et ce paiement comptabilise de l’impôt préalable dans le livre de caisse. Choisis une date dans une période ouverte ou saisis la correction dans le prochain décompte TVA."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -1619,8 +1621,7 @@
     "vat": {
       "sectionTitle": "TVA",
       "enabled": "Assujetti à la TVA : indiquer la TVA sur les factures",
-      "enabledHelp": "Les prix sont saisis hors TVA. hocX calcule l’impôt par taux sur le total, l’indique sur la facture et le comptabilise sur le compte d’impôt.",
-      "noReturnHint": "hocX indique et comptabilise seulement la TVA. Il n’établit pas de décompte TVA pour l’administration fiscale.",
+      "enabledHelp": "Les factures indiquent le taux, le montant et le numéro TVA. Les prix sont saisis hors TVA ; hocX calcule l’impôt par taux et le comptabilise sur le compte fiscal.",
       "number": "Numéro TVA",
       "numberHelp": "Format CHE-123.456.789 TVA. Il figure sur chaque facture de ce livre.",
       "account": "Compte d’impôt",
@@ -1661,20 +1662,24 @@
       "rateOptionNone": "{label} – aucun taux à cette date",
       "rateDateHint": "Taux déterminant au {date} (date de la prestation, sinon date de la facture).",
       "settledUntil": "TVA décomptée jusqu’au",
-      "settledUntilHelp": "Jusqu’à ce jour, tu as décompté la TVA avec l’AFC. Les factures, notes de crédit, factures fournisseurs ainsi que les escomptes et amortissements datés jusqu’à ce jour sont alors bloqués ; hocX comptabilise les annulations et extournes le premier jour suivant. Une date antérieure ou un champ vide demande une nouvelle confirmation.",
+      "settledUntilHelp": "Jusqu’à ce jour, tu as décompté la TVA avec l’AFC. hocX refuse les factures, notes de crédit, escomptes et amortissements ainsi que, dans le livre de caisse, les paiements avec impôt préalable datés jusque-là. Les factures fournisseurs comptent dès le lendemain ; hocX comptabilise annulations et contre-passations le premier jour suivant.",
       "settledUntilFuture": "La date ne doit pas être dans le futur.",
-      "settledUntilLowered": "Tu assouplis le blocage d’une période TVA déjà décomptée. Tu le confirmeras à nouveau en enregistrant."
+      "noReturnTitle": "hocX indique la TVA, mais n’établit pas de décompte",
+      "noReturnText": "Tu établis le décompte pour l’administration fiscale en dehors de hocX.",
+      "settledUntilLoweredTitle": "Tu assouplis le blocage",
+      "settledUntilLoweredRange": "Les pièces du {from} au {to} redeviennent modifiables. À l’enregistrement, tu le confirmes avec le deuxième facteur.",
+      "settledUntilLoweredAll": "Toutes les pièces jusqu’au {to} redeviennent modifiables. À l’enregistrement, tu le confirmes avec le deuxième facteur."
     },
     "serviceDate": "Date de la prestation",
     "serviceDateHint": "Facultatif. Figure sur la facture si renseigné.",
     "serviceDateVatHint": "Facultatif. Le taux de TVA dépend de la date de la prestation, sinon de la date de la facture.",
     "vatReport": {
-      "tab": "TVA",
+      "tab": "Évaluation TVA",
       "title": "TVA par taux",
       "lead": "Chiffre d’affaires net et TVA des factures clients par taux pour la période choisie.",
       "quarter": "Trimestre",
       "semester": "Semestre",
-      "free": "Libre",
+      "free": "Période",
       "periodAria": "Période de l’évaluation TVA",
       "year": "Année",
       "quarterOption": "{n}e trimestre",
@@ -1700,7 +1705,13 @@
       "rules": "Les factures comptent selon la date de facture, les notes de crédit et annulations selon leur date (déduites). Les arrondis à 5 centimes ne sont pas du chiffre d’affaires.",
       "noFiling": "hocX indique la TVA mais n’établit pas de décompte pour l’administration fiscale.",
       "loadFailed": "L’évaluation TVA n’a pas pu être chargée.",
-      "settledUntil": "TVA décomptée jusqu’au {date} : plus aucune nouvelle pièce TVA dans cette période."
+      "vatOwed": "TVA due",
+      "inputVat": "Impôt préalable",
+      "difference": "Différence",
+      "differenceHint": "TVA due moins impôt préalable, pas un décompte",
+      "settledUntilTitle": "TVA décomptée jusqu’au {date}",
+      "settledUntilInRange": "Plus aucune nouvelle pièce TVA n’est créée dans cette période.",
+      "settledUntilBefore": "La période choisie se situe après ce jour et est ouverte."
     },
     "linesTotal": "Total des positions",
     "reminderBlock": {

@@ -504,6 +504,14 @@ def list_invoices(
 
 # --- MWST-Auswertung (1.19 MW2) ----------------------------------------------------------------
 
+def _input_vat_total(db: Session, book_row: FinanceBook, date_from: date, date_to: date) -> int:
+    """Vorsteuer im Zeitraum (Summe über die Sätze, erfasst − gemindert), wie der Assistent und der Prüflauf."""
+    from app.services import supplier_invoice_service
+
+    rows = supplier_invoice_service.input_vat_report(db, book_row, date_from, date_to)
+    return sum(int(v["captured"]) - int(v["reduced"]) for v in rows.values())
+
+
 @router.get("/finance/invoices/vat-report", response_model=sch.VatReportRead)
 def get_vat_report(
     date_from: Annotated[date, Query(alias="from")],
@@ -535,6 +543,7 @@ def get_vat_report(
         net_rappen=report.net_rappen, vat_rappen=report.vat_rappen, total_rappen=report.total_rappen,
         invoice_count=report.invoice_count, credit_count=report.credit_count,
         settled_until=book_row.vat_settled_until,
+        input_vat_rappen=_input_vat_total(db, book_row, date_from, date_to) if user.has_feature(F.BUSINESS_PARTNERS, write=False) else None,
     )
 
 

@@ -3346,7 +3346,7 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "ocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»).\n- Lieferantenrechnungen mit einem Rechnungsdatum bis zu diesem Tag (z. B. eine verspätet eingetroffene Rechnung) erfasst hocX trotzdem: Das Rechnungsdatum bleibt, Aufwand und Vorsteuer zählen ab dem ersten Tag danach (MWST-Datum, siehe «Lieferantenrechnungen»). Skonto und Abschreibungen mit einem Datum in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach.\n- Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.\n- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.\n- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.\n- Zahlungen sind keine MWST-Belege und bleiben möglich.\n- Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).\nEin späteres Datum kannst du jederzeit eintragen. Ein früh",
+   "text": "ocX ab («Die MWST-Periode dieses Datums ist schon abgerechnet. Wähle ein Datum nach «MWST abgerechnet bis».»).\n- Lieferantenrechnungen mit einem Rechnungsdatum bis zu diesem Tag (z. B. eine verspätet eingetroffene Rechnung) erfasst hocX trotzdem: Das Rechnungsdatum bleibt, Aufwand und Vorsteuer zählen ab dem ersten Tag danach (MWST-Datum, siehe «Lieferantenrechnungen»). Skonto und Abschreibungen mit einem Datum in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach.\n- Ein Storno oder die Rückbuchung eines Skontos mit einem Datum in diesem Zeitraum bucht hocX am ersten Tag danach; die MWST-Auswertung zählt es dann in der offenen Periode.\n- Ein Skonto aus dem Bankabgleich mit Valuta in diesem Zeitraum bucht hocX ebenfalls am ersten Tag danach. Liegt dieser Tag noch in der Zukunft (abgerechnet bis heute), bleibt die Zeile ein Vorschlag.\n- Beitragsläufe mit einem Rechnungsdatum bis zu diesem Tag lehnt hocX beim Anlegen und vor dem Ausstellen ab.\n- Zahlungen sind keine MWST-Belege und bleiben möglich. Ausnahme Kassenbuch: Bucht die Zahlung einer Lieferantenrechnung Vorsteuer (Kassenbuch ohne Buchhaltung), lehnt hocX ein Zahlungsdatum bis zu diesem Tag ab – in «Zahlung erfassen» un",
    "part": 4
   },
   {
@@ -3355,11 +3355,20 @@
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
    "heading": "Mehrwertsteuer",
-   "text": "eres Datum oder ein leeres Feld lockert die Sperre: Beim Speichern bestätigst du das erneut mit deinem zweiten Faktor. Jede Änderung steht im Audit-Log.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Semester oder einen freien Zeitraum. Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "text": "d im Bankabgleich – und nennt den ersten offenen Tag; der automatische Abgleich lässt solche Zeilen als Vorschlag stehen. Wähle ein Datum in einer offenen Periode oder erfasse die Korrektur in der nächsten MWST-Abrechnung. Die Rückbuchung einer solchen Zahlung bucht hocX am ersten Tag nach der Sperre.\n- Die MWST-Auswertung zeigt das Datum an, und der KI-Assistent kennt es («Bis wann haben wir die MWST schon abgerechnet?»).\nEin späteres Datum kannst du jederzeit eintragen. Ein früheres Datum oder ein leeres Feld lockert die Sperre: Beim Speichern bestätigst du das erneut mit deinem zweiten Faktor. Jede Änderung steht im Audit-Log.\nMWST je Satz. Unter Rechnungen zeigt der Reiter MWST-Auswertung (nur bei Büchern mit MWST) Umsatz netto, MWST und Total je Satz für ein Quartal, ein Halbjahr, ein Jahr oder einen frei gewählten Zeitraum. Oben stehen Umsatz netto, Geschuldete MWST und – mit Lieferantenrechnungen – Vorsteuer und Differenz (geschuldete MWST minus Vorsteuer; keine Abrechnung). Rechnungen zählen nach dem Rechnungsdatum, Gutschriften und Stornos nach ihrem Datum und werden abgezogen (Spalte davon abgezogen). Rundungen auf 5 Rappen sind kein Umsatz. Die Auswertung sehen alle mit ",
    "part": 5
   },
   {
-   "id": "finanzen#beitraege#64",
+   "id": "finanzen#mwst#64",
+   "page": "benutzer/finanzen/",
+   "anchor": "mwst",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Mehrwertsteuer",
+   "text": "Leserecht Finanzen. Ist «Fragen zu Finanzzahlen» eingeschaltet, beantwortet der KI-Assistent Fragen wie «Wie viel MWST im 1. Quartal?» aus denselben Zahlen (Beträge pseudonymisiert). hocX erstellt keine Abrechnung für die Steuerverwaltung.\nBeitragsläufe erstellen ihre Positionen «Ohne MWST». Schaltest du die MWST aus, verlieren offene Entwürfe ihre Sätze beim nächsten Speichern oder Ausstellen; ausgestellte Rechnungen bleiben, wie sie sind.",
+   "part": 6
+  },
+  {
+   "id": "finanzen#beitraege#65",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3368,7 +3377,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#65",
+   "id": "finanzen#beitraege#66",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3377,7 +3386,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#66",
+   "id": "finanzen#beitraege#67",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3386,7 +3395,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#67",
+   "id": "finanzen#bankabgleich#68",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3395,7 +3404,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bankabgleich#68",
+   "id": "finanzen#bankabgleich#69",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3404,7 +3413,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#69",
+   "id": "finanzen#bankabgleich#70",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3413,7 +3422,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#guthaben#70",
+   "id": "finanzen#guthaben#71",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3422,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#guthaben#71",
+   "id": "finanzen#guthaben#72",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3431,7 +3440,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#72",
+   "id": "finanzen#erinnerungen#73",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3440,7 +3449,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#73",
+   "id": "finanzen#erinnerungen#74",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3449,7 +3458,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#74",
+   "id": "finanzen#erinnerungen#75",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3458,7 +3467,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#erinnerungen#75",
+   "id": "finanzen#erinnerungen#76",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3467,7 +3476,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#erinnerungen#76",
+   "id": "finanzen#erinnerungen#77",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3476,7 +3485,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#kassenuebergabe#77",
+   "id": "finanzen#kassenuebergabe#78",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3485,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#78",
+   "id": "finanzen#lieferantenrechnungen#79",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3494,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#79",
+   "id": "finanzen#lieferantenrechnungen#80",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3503,7 +3512,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#80",
+   "id": "finanzen#lieferantenrechnungen#81",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3512,7 +3521,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#81",
+   "id": "finanzen#lieferantenrechnungen#82",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3521,7 +3530,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#82",
+   "id": "finanzen#lieferantenrechnungen#83",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3530,7 +3539,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#83",
+   "id": "finanzen#lieferantenrechnungen#84",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3539,7 +3548,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#lieferantenrechnungen#84",
+   "id": "finanzen#lieferantenrechnungen#85",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3548,7 +3557,7 @@
    "part": 6
   },
   {
-   "id": "finanzen#lieferantenrechnungen#85",
+   "id": "finanzen#lieferantenrechnungen#86",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3557,7 +3566,7 @@
    "part": 7
   },
   {
-   "id": "finanzen#zahlungsauftraege#86",
+   "id": "finanzen#zahlungsauftraege#87",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3566,7 +3575,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#87",
+   "id": "finanzen#zahlungsauftraege#88",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

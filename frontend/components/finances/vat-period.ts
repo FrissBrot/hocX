@@ -1,5 +1,5 @@
-/** Zeitraum der MWST-Auswertung (1.19): Quartal, Semester oder frei (ISO-Daten JJJJ-MM-TT). */
-export type VatPeriodKind = "quarter" | "semester" | "free";
+/** Zeitraum der MWST-Auswertung (1.19): Quartal, Halbjahr, Jahr oder frei (ISO-Daten JJJJ-MM-TT). */
+export type VatPeriodKind = "quarter" | "semester" | "year" | "free";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -27,6 +27,7 @@ export function vatPeriodRange(input: {
       ? { from: `${input.year}-01-01`, to: `${input.year}-06-30` }
       : { from: `${input.year}-07-01`, to: `${input.year}-12-31` };
   }
+  if (input.kind === "year") return { from: `${input.year}-01-01`, to: `${input.year}-12-31` };
   if (!ISO.test(input.from) || !ISO.test(input.to) || input.to < input.from) return null;
   return { from: input.from, to: input.to };
 }
