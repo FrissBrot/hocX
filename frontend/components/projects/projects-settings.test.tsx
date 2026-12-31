@@ -15,6 +15,7 @@ const CAMP: ProjectTypeRead = { id: "t-camp", system_key: "camp", name: null, te
 
 beforeEach(() => {
   fetchMock.mockReset();
+  fetchMock.mockResolvedValue(null);
 });
 
 describe("Übernahme aus Lagerbudgets", () => {
@@ -60,6 +61,19 @@ describe("Projektarten", () => {
   });
 });
 
+describe("Projektarten: Anzahl und Aktiv", () => {
+  it("zeigt die Zahl der Projekte, den Schalter «Aktiv» und sperrt das Löschen verwendeter Arten", async () => {
+    const own: ProjectTypeRead = { ...CAMP, id: "t-own", system_key: null, name: "Mandat", term: "mandate", project_count: 3, sort_index: 10 };
+    render(<ProjectTypesSettings initialTypes={[{ ...CAMP, project_count: 0 }, own]} timeBooked={false} canManage />);
+    expect(screen.getByRole("columnheader", { name: "Projekte" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "«Mandat» aktiv" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Mandat" }));
+    expect(screen.queryByRole("menuitem", { name: "Löschen" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mandat" }));
+    expect(within(screen.getByRole("dialog")).getByText(/Wird von 3 Projekten verwendet/)).toBeInTheDocument();
+  });
+});
+
 describe("Projektarten: Bedienung", () => {
   const EVENT: ProjectTypeRead = { ...CAMP, id: "t-event", system_key: "event", sort_index: 10 };
 
@@ -78,7 +92,8 @@ describe("Projektarten: Bedienung", () => {
     render(<ProjectTypesSettings initialTypes={[CAMP, EVENT]} timeBooked={false} canManage />);
     const down = screen.getByRole("button", { name: /«Lager» nach unten/ });
     fireEvent.click(down);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    // Der erste Aufruf lädt die Kreise (Standard-Kreis), danach genau ein Speichern
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/project-types/"))).toHaveLength(1));
     for (const button of screen.getAllByRole("button", { name: /nach (oben|unten) verschieben/ })) expect(button).toBeDisabled();
     release({ ...CAMP, sort_index: 10, lock_version: 2 });
   });

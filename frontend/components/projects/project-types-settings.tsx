@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
@@ -33,15 +34,18 @@ type Draft = {
   time_enabled: boolean;
   approval_required: boolean;
   project_required_for_time: boolean;
+  default_circle_id: string | null;
+  project_count: number | null;
 };
 
 function draftOf(row: ProjectTypeRead | null): Draft {
   if (!row) {
-    return { id: null, system_key: null, lock_version: null, name: "", term: "project", tabs: [...PROJECT_TABS], time_enabled: false, approval_required: false, project_required_for_time: false };
+    return { id: null, system_key: null, lock_version: null, name: "", term: "project", tabs: [...PROJECT_TABS], time_enabled: false, approval_required: false, project_required_for_time: false, default_circle_id: null, project_count: 0 };
   }
   return {
     id: row.id, system_key: row.system_key, lock_version: row.lock_version, name: row.name ?? "", term: row.term,
     tabs: row.tabs, time_enabled: row.time_enabled, approval_required: row.approval_required, project_required_for_time: row.project_required_for_time,
+    default_circle_id: row.default_circle_id, project_count: row.project_count ?? null,
   };
 }
 
@@ -60,6 +64,14 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
   const [saving, setSaving] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Standard-Kreis: Auswahl der Kreise (ohne Recht darauf bleibt das Feld weg)
+  const [circles, setCircles] = useState<{ id: string; name: string }[] | null>(null);
+  useEffect(() => {
+    if (!canManage) return;
+    browserApiFetch<{ id: string; name: string; archived?: boolean; frozen?: boolean }[]>("/api/reading-circles?include_archived=false")
+      .then((rows) => setCircles((rows ?? []).filter((row) => !row.archived && !row.frozen).map((row) => ({ id: row.id, name: row.name }))))
+      .catch(() => setCircles(null));
+  }, [canManage]);
 
   const replace = (row: ProjectTypeRead) => setTypes((current) => {
     const exists = current.some((item) => item.id === row.id);
@@ -77,6 +89,7 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
       approval_required: draft.approval_required,
       project_required_for_time: draft.project_required_for_time,
     };
+    if (circles) body.default_circle_id = draft.default_circle_id;
     // Mitgelieferte Art: leerer Name = übersetzte Standardbezeichnung
     body.name = draft.name.trim() || (draft.system_key ? null : "");
     try {
@@ -145,6 +158,8 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
     }
   }
 
+  const showCounts = types.some((row) => row.project_count != null);
+
   const toggleTab = (tab: ProjectTab) => setDraft((current) => current && ({
     ...current, tabs: current.tabs.includes(tab) ? current.tabs.filter((item) => item !== tab) : PROJECT_TABS.filter((item) => item === tab || current.tabs.includes(item)),
   }));
@@ -166,7 +181,8 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
         { key: "name", label: t("typeSettings.colName") },
         { key: "term", label: t("typeSettings.colTerm") },
         { key: "time", label: t("typeSettings.colTime") },
-        { key: "status", label: t("typeSettings.colStatus") },
+        ...(showCounts ? [{ key: "count", label: t("typeSettings.colProjects"), numeric: true }] : []),
+        { key: "status", label: t("typeSettings.colActive") },
         { key: "actions", label: t("links.colActions") },
       ]}>
         {types.map((row, index) => {
@@ -175,7 +191,8 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
             row.archived_at
               ? { label: t("typeSettings.activate"), onClick: () => void setArchived(row, false) }
               : { label: t("typeSettings.deactivate"), onClick: () => void setArchived(row, true) },
-            ...(row.system_key ? [] : [{ label: t("file.delete"), onClick: () => void remove(row), danger: true, separatorBefore: true }]),
+            // Mitgelieferte und verwendete Arten lassen sich nur deaktivieren
+            ...(row.system_key || row.project_count ? [] : [{ label: t("file.delete"), onClick: () => void remove(row), danger: true, separatorBefore: true }]),
           ];
           return (
             <tr key={row.id}>
@@ -184,11 +201,21 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
                 {canManage ? (
                   <button type="button" className="table-row-link" onClick={() => setDraft(draftOf(row))}>{projectTypeName(row, t)}</button>
                 ) : projectTypeName(row, t)}
-                {row.system_key ? <span className="muted"> · {t("typeSettings.system")}</span> : null}
+                {row.system_key ? <span className="muted projects-cell-sub project-types-sub">{t("typeSettings.system")}</span> : null}
               </td>
               <td>{t(`terms.${row.term}`)}</td>
               <td>{row.time_enabled ? (row.approval_required ? t("typeSettings.timeWithApproval") : t("typeSettings.timeOn")) : t("typeSettings.timeOff")}</td>
-              <td>{row.archived_at ? <Badge variant="neutral">{t("typeSettings.inactive")}</Badge> : <Badge variant="success">{t("typeSettings.active")}</Badge>}</td>
+              {showCounts ? <td className="num num-end">{row.project_count ?? "–"}</td> : null}
+              <td>
+                {canManage ? (
+                  <Switch
+                    checked={!row.archived_at}
+                    onChange={(value) => void setArchived(row, !value)}
+                    label={row.archived_at ? t("typeSettings.inactive") : t("typeSettings.active")}
+                    ariaLabel={t("typeSettings.activeFor", { name: projectTypeName(row, t) })}
+                  />
+                ) : row.archived_at ? <Badge variant="neutral">{t("typeSettings.inactive")}</Badge> : <Badge variant="success">{t("typeSettings.active")}</Badge>}
+              </td>
               <td>{canManage ? <ActionMenu items={items} ariaLabel={t("links.rowActions", { title: projectTypeName(row, t) })} /> : null}</td>
             </tr>
           );
@@ -202,7 +229,7 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
             {error ? <StatusBanner tone="error" message={error} /> : null}
             <div className="field-stack">
               <label className="field-stack">
-                <span className="field-label">{t("typeSettings.name")}</span>
+                <span className="field-label">{t("typeSettings.name")}{draft.system_key ? null : <span className="project-req" aria-hidden="true">*</span>}</span>
                 <input
                   value={draft.name}
                   maxLength={100}
@@ -224,8 +251,13 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
               </label>
               <span className="field-help" id="project-type-term-help">{t("typeSettings.termHelp", { term: t(`terms.${draft.term}`) })}</span>
             </div>
+            {draft.id && (draft.system_key || draft.project_count) ? (
+              <StatusBanner tone="info" message={draft.project_count
+                ? t("typeSettings.usedBanner", { count: draft.project_count })
+                : t("typeSettings.systemBanner")} />
+            ) : null}
             <fieldset className="project-types-tabs">
-              <legend className="field-label">{t("typeSettings.tabs")}</legend>
+              <legend className="project-dialog-heading">{t("typeSettings.tabs")}</legend>
               {PROJECT_TABS.map((tab) => (
                 <label key={tab} className="project-assign-row">
                   <input type="checkbox" checked={FIXED_TABS.includes(tab) || draft.tabs.includes(tab)} disabled={FIXED_TABS.includes(tab)} onChange={() => toggleTab(tab)} />
@@ -235,6 +267,7 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
               <span className="field-help">{t("typeSettings.tabsHelp")}</span>
             </fieldset>
             <div className="project-dialog-section">
+              <h3 className="project-dialog-heading">{t("typeSettings.behaviour")}</h3>
               <Switch checked={draft.time_enabled} disabled={!timeBooked} onChange={(value) => setDraft({ ...draft, time_enabled: value })}
                 label={t("typeSettings.timeEnabled")} help={timeBooked ? undefined : t("typeSettings.notBooked")} />
               <Switch checked={draft.approval_required} disabled={!timeBooked || !draft.time_enabled} onChange={(value) => setDraft({ ...draft, approval_required: value })}
@@ -242,6 +275,26 @@ export function ProjectTypesSettings({ initialTypes, timeBooked, canManage }: { 
               <Switch checked={draft.project_required_for_time} disabled={!timeBooked || !draft.time_enabled} onChange={(value) => setDraft({ ...draft, project_required_for_time: value })}
                 label={t("typeSettings.projectRequired")} />
             </div>
+            {circles && circles.length > 0 ? (
+              <div className="project-dialog-section">
+                <h3 className="project-dialog-heading">{t("typeSettings.defaults")}</h3>
+                <div className="field-stack">
+                  <span className="field-label" id="project-type-circle">{t("typeSettings.defaultCircle")}</span>
+                  <SearchableSelect<{ id: string; name: string }, string>
+                    options={circles}
+                    getId={(row) => row.id}
+                    getLabel={(row) => row.name}
+                    value={draft.default_circle_id}
+                    onChange={(row) => setDraft({ ...draft, default_circle_id: row?.id ?? null })}
+                    nullLabel={t("dialog.noCircle")}
+                    placeholder={t("dialog.noCircle")}
+                    searchPlaceholder={t("dialog.searchCircle")}
+                    emptyLabel={t("filter.noMatches")}
+                    triggerProps={{ "aria-labelledby": "project-type-circle" }}
+                  />
+                </div>
+              </div>
+            ) : null}
             <div className="modal-actions">
               <button type="button" className="button-ghost" onClick={() => setDraft(null)}>{t("dialog.cancel")}</button>
               <button type="submit" className="button-primary" disabled={saving || (!draft.system_key && !draft.name.trim())}>{t("dialog.save")}</button>

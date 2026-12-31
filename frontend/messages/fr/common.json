@@ -477,7 +477,21 @@
     "noRows": "Aucune ligne de données trouvée.",
     "cancel": "Annuler",
     "importing": "Importation…",
-    "sampleValue": "Exemple : {value}"
+    "sampleValue": "Exemple : {value}",
+    "back": "Retour",
+    "next": "Suivant",
+    "colColumn": "Colonne du fichier",
+    "colSample": "Exemple",
+    "colField": "Champ dans hocX",
+    "fieldFor": "Champ pour la colonne « {column} »",
+    "steps": {
+      "label": "Étapes",
+      "stepOf": "Étape {step} sur {count} :",
+      "file": "Fichier",
+      "mapping": "Correspondance",
+      "review": "Vérifier",
+      "confirm": "Importer"
+    }
   },
   "cycleFilterOnly": "Uniquement le cycle annuel « {name} »",
   "hitobitoManaged": {
@@ -639,6 +653,7 @@
     "saved": "Projet enregistré",
     "failed": "Le projet n’a pas pu être enregistré.",
     "chip": "Projet : {name}",
-    "protocolHint": "Un procès-verbal appartient à un seul projet au plus. Le choix est enregistré immédiatement."
+    "protocolHint": "Un procès-verbal appartient à un seul projet au plus. Le choix est enregistré immédiatement.",
+    "endedHint": "Le projet est clôturé."
   }
 }

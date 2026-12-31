@@ -76,18 +76,41 @@ def year_bounds(db: Session, tenant_id: int, book: FinanceBook) -> parser.YearOf
 
 
 def read_table(db: Session, tenant_id: int, book: FinanceBook, data: bytes, filename: str | None, column_map: dict | None, *,
-               date_format: str | None, decimal: str | None, forced_year: date | None) -> parser.ArchiveTable:
-    """Datei lesen und nach Zuordnung auswerten. ``forced_year`` = Beginn eines Geschäftsjahrs (alle Zeilen dorthin)."""
+               date_format: str | None, decimal: str | None, forced_year: date | None,
+               undated_year: date | None = None) -> parser.ArchiveTable:
+    """Datei lesen und nach Zuordnung auswerten. ``forced_year`` = Beginn eines Geschäftsjahrs (alle Zeilen dorthin,
+    nur noch für API-Aufrufer; die Oberfläche legt jede Zeile ins Jahr ihres Datums). ``undated_year`` = Beginn des
+    Geschäftsjahrs für Daten ohne Jahr (``finance_archive_import._resolve_partials``)."""
     source_format = detect_format(data, filename)
     headers, body, header_row = csv_statement.read_table(data, filename)
     year_of = year_bounds(db, tenant_id, book)
-    forced = None
-    if forced_year is not None:
-        forced = year_of(forced_year)
-        if forced[0] != forced_year:
+
+    def exact(start: date | None) -> tuple[date, date, str] | None:
+        if start is None:
+            return None
+        bounds = year_of(start)
+        if bounds[0] != start:
             raise ArchiveError("year_invalid", "Das gewählte Geschäftsjahr passt nicht zum Buch.")
+        return bounds
+
     return parser.build(headers, body, header_row, column_map, year_of=year_of, source_format=source_format,
-                        date_format=date_format, decimal=decimal, forced_year=forced)
+                        date_format=date_format, decimal=decimal, forced_year=exact(forced_year),
+                        undated_year=exact(undated_year))
+
+
+# Wahl «Geschäftsjahr für Daten ohne Jahr»: vom nächsten Jahr bis so weit zurück (alte Kassenbücher)
+UNDATED_CHOICE_YEARS = 40
+
+
+def undated_year_options(db: Session, tenant_id: int, book: FinanceBook, today: date) -> list[tuple[date, date, str]]:
+    """Geschäftsjahre zur Wahl für Daten ohne Jahr, neuestes zuerst (je Kalenderjahr das Jahr, das den 1. Januar
+    enthält; so kommt bei abweichendem Vereinsjahr jedes Geschäftsjahr genau einmal vor)."""
+    year_of = year_bounds(db, tenant_id, book)
+    seen: dict[date, tuple[date, date, str]] = {}
+    for year in range(today.year + 1, max(parser.MIN_YEAR, today.year - UNDATED_CHOICE_YEARS) - 1, -1):
+        bounds = year_of(date(year, 1, 1))
+        seen.setdefault(bounds[0], bounds)
+    return sorted(seen.values(), key=lambda b: b[0], reverse=True)
 
 
 # ── Kontovorschlag ───────────────────────────────────────────────────────────────────────

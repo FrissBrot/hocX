@@ -1707,6 +1707,7 @@ export function SubmissionAssignmentFormModal({
                   onChange={(mode) => setForm((c) => ({ ...c, notify_mode: mode }))}
                   options={(["off", "instant", "daily"] as const).map((mode) => ({ value: mode, label: t(`notify.mode.${mode}`) }))}
                 />
+                <p className="subm-field-description">{t(`notify.modeHelp.${form.notify_mode}`)}</p>
                 {form.notify_mode === "off" ? null : (
                   <>
                     <div className="subm-field-inline">
@@ -1719,6 +1720,9 @@ export function SubmissionAssignmentFormModal({
                       />
                     </div>
                     {form.notify_target === "chosen" ? (
+                      <span className="field-label" id={ids("notify-people")}>{t("notify.chosenLabel")}</span>
+                    ) : null}
+                    {form.notify_target === "chosen" ? (
                       <SearchableMultiSelect
                         options={availableReviewers}
                         getId={(person) => person.id}
@@ -1727,7 +1731,7 @@ export function SubmissionAssignmentFormModal({
                         onChange={(selected) => setForm((c) => ({ ...c, notify_recipients: selected }))}
                         emptySelectionLabel={t("notify.noneChosen")}
                         emptyLabel={t("reviewers.noCandidates")}
-                        triggerProps={{ "aria-label": t("notify.chosenLabel") }}
+                        triggerProps={{ "aria-labelledby": ids("notify-people") }}
                       />
                     ) : null}
                     <p className="subm-field-description">
@@ -1735,6 +1739,7 @@ export function SubmissionAssignmentFormModal({
                         ? t("notify.chosenHint")
                         : form.reviewer_ids.length > 0 ? t("notify.reviewersHint") : t("notify.managersHint")}
                     </p>
+                    <p className="subm-field-description">{t("notify.channelHint")}</p>
                   </>
                 )}
               </div>

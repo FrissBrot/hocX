@@ -17,6 +17,8 @@ export type TimeBase = {
   failed: boolean;
   reload: () => void;
   isLocked: (iso: string) => boolean;
+  /** Sperre des Monats eines Datums (für «Gesperrt am … von …») */
+  lockFor: (iso: string) => TimeLock | undefined;
   projectById: (id: string | null | undefined) => TimeProjectOption | undefined;
   activityById: (id: string | null | undefined) => TimeActivity | undefined;
 };
@@ -50,13 +52,14 @@ export function useTimeBase(): TimeBase {
     };
   }, [round]);
 
-  const lockedMonths = useMemo(() => new Set(locks.map((lock) => lock.month.slice(0, 10))), [locks]);
+  const lockMap = useMemo(() => new Map(locks.map((lock) => [lock.month.slice(0, 10), lock])), [locks]);
   const projectMap = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
   const activityMap = useMemo(() => new Map(activities.map((activity) => [activity.id, activity])), [activities]);
   return {
     projects, activities, settings, locks, loading, failed,
     reload: useCallback(() => setRound((value) => value + 1), []),
-    isLocked: useCallback((iso: string) => lockedMonths.has(monthStart(iso)), [lockedMonths]),
+    isLocked: useCallback((iso: string) => lockMap.has(monthStart(iso)), [lockMap]),
+    lockFor: useCallback((iso: string) => lockMap.get(monthStart(iso)), [lockMap]),
     projectById: useCallback((id) => (id ? projectMap.get(id) : undefined), [projectMap]),
     activityById: useCallback((id) => (id ? activityMap.get(id) : undefined), [activityMap]),
   };

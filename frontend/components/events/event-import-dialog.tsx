@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/event-import.css";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -8,6 +9,7 @@ import { ColumnMap, ColumnMappingModal } from "@/components/import/column-mappin
 import { ImportFormat, ImportFormatColumn, ImportFormatExample } from "@/components/import/import-format-example";
 import { Badge } from "@/components/ui/badge";
 import { HelpPopover } from "@/components/ui/help-popover";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
@@ -136,7 +138,12 @@ export function EventImportDialog({
     // Teilimport nur nach ausdrücklicher Wahl (E8), neue Kategorien nur nach Rückfrage (E10)
     const parts = choice.confirmParts(preview);
     if (parts) {
-      const ok = await confirm({ title: tImp("importModal.confirm.title"), message: parts.join(" · "), confirmLabel: tImp("importModal.confirm.action") });
+      const ok = await confirm({
+        title: tImp("importModal.confirm.title"),
+        message: parts.join("\n"),
+        confirmLabel: tImp("importModal.confirm.action"),
+        cancelLabel: tImp("importModal.confirm.back"),
+      });
       if (!ok) throw new Error("cancelled"); // i18n-ok: interner Abbruch, nie angezeigt (ColumnMappingModal fängt ihn)
     }
     try {
@@ -172,7 +179,26 @@ export function EventImportDialog({
         </Badge>
       );
     }
+    if (row.location_suggestion) return <Badge variant="warning">{tImp("importModal.locationCheck")}</Badge>;
     return <Badge variant="success">{tImp("importModal.rowValid")}</Badge>;
+  }
+
+  /** Hinweis über der Tabelle, wenn nichts oder nur Dubletten übernommen würden (Design 1.19 Nr. 121). */
+  function previewNotice(current: EventImportPreview): ReactNode {
+    const total = current.rows.length;
+    if (total === 0) return null;
+    const errors = current.rows.filter((row) => row.error);
+    if (errors.length === total) {
+      const sameMissingDate = errors.every((row) => row.error_code === "startDateMissing");
+      return (
+        <StatusBanner
+          tone="warning"
+          message={sameMissingDate ? tImp("importModal.noneUsable.startDate", { count: total, column: labelOf.get("event_date") ?? "" }) : tImp("importModal.noneUsable.generic", { count: total })}
+        />
+      );
+    }
+    if ((current.duplicate_count ?? 0) === total) return <StatusBanner tone="info" message={tImp("importModal.allDuplicates", { count: total })} />;
+    return null;
   }
 
   return (
@@ -187,14 +213,6 @@ export function EventImportDialog({
       errorMessage={(error) => apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.previewFailed"))}
       help={
         <>
-        {onFreeImport ? (
-          <div className="event-import-free-hint">
-            <span className="muted">{tImp("freeImport.hint")}</span>
-            <button type="button" className="button-secondary button-ghost" onClick={onFreeImport} data-help-id="events.import_free">
-              {tImp("freeImport.open")}
-            </button>
-          </div>
-        ) : null}
         <ImportFormatExample
           loadFormat={() => (format ? Promise.resolve(format) : browserApiFetch<ImportFormat>("/api/events/import-format"))}
           describe={describeColumn}
@@ -213,29 +231,41 @@ export function EventImportDialog({
       }
       onPreview={handlePreview}
       secondaryAction={
-        onShowBatches ? (
-          <button type="button" className="button-secondary button-ghost" onClick={onShowBatches} data-help-id="events.import_batches">
-            {tImp("importBatches.open")}
-          </button>
+        onShowBatches || onFreeImport ? (
+          <span className="event-import-footer-links">
+            {onShowBatches ? (
+              <button type="button" className="button-secondary button-ghost" onClick={onShowBatches} data-help-id="events.import_batches">
+                {tImp("importBatches.open")}
+              </button>
+            ) : null}
+            {onShowBatches && onFreeImport ? <span className="muted" aria-hidden="true">·</span> : null}
+            {onFreeImport ? (
+              <button type="button" className="button-secondary button-ghost" onClick={onFreeImport} data-help-id="events.import_free">
+                {tImp("freeImport.open")}
+              </button>
+            ) : null}
+          </span>
         ) : null
       }
-      options={preview ? choice.decisionsPanel(preview) : null}
+      options={
+        preview ? (
+          <>
+            {previewNotice(preview)}
+            {choice.decisionsPanel(preview)}
+          </>
+        ) : null
+      }
       footerNote={(current) => {
         const { selected, skipped } = choice.selection(current);
         return tImp("importModal.selectionSummary", { selected: selected.length, total: current.rows.length, skipped });
       }}
       previewColumns={[
         tImp("importModal.previewColumns.select"),
-        tImp("importModal.previewColumns.number"),
-        tImp("importModal.previewColumns.startDate"),
-        tImp("importModal.previewColumns.endDate"),
-        tImp("importModal.previewColumns.time"),
-        tImp("importModal.previewColumns.tag"),
         tImp("importModal.previewColumns.title"),
+        tImp("importModal.previewColumns.date"),
+        tImp("importModal.previewColumns.time"),
         tImp("importModal.previewColumns.location"),
-        tImp("importModal.previewColumns.participants"),
-        tImp("importModal.previewColumns.people"),
-        tImp("importModal.previewColumns.more"),
+        tImp("importModal.previewColumns.tag"),
         tImp("importModal.previewColumns.status"),
       ]}
       renderSummary={(preview) => {
@@ -256,6 +286,12 @@ export function EventImportDialog({
           const people = Object.values(row.people ?? {}).flat();
           const extra = (row.extra_fields ?? []).map((field) => labelOf.get(field) ?? field);
           const time = [row.start_time, row.end_time].filter(Boolean).join("–");
+          // Weitere Angaben der Zeile als ruhige zweite Zeile unter dem Titel (statt eigener Spalten)
+          const more = [
+            row.participant_count != null ? tImp("importModal.participantsCount", { count: row.participant_count }) : null,
+            people.length ? tImp("importModal.peopleCount", { count: people.length }) : null,
+            ...extra,
+          ].filter((value): value is string => Boolean(value));
           return (
             <tr key={row.row_number} className={row.error ? "table-row-error" : choice.isSelected(row) ? undefined : "table-row-skipped"}>
               <td>
@@ -267,25 +303,29 @@ export function EventImportDialog({
                   aria-label={tImp("importModal.selectRow", { row: row.row_number })}
                 />
               </td>
-              <td>{row.row_number}</td>
-              <td>{row.event_date ? formatDate(row.event_date) : <Empty />}</td>
-              <td>{row.event_end_date ? formatDate(row.event_end_date) : <Empty />}</td>
-              <td>{time || <Empty />}</td>
-              <td>{row.tag ? <span className="pill">{row.tag}</span> : <Empty />}</td>
-              <td>{row.title ?? <Empty />}</td>
+              <td>
+                <div className="event-import-title-cell">
+                  <span>{row.title ?? <Empty />}</span>
+                  {more.length ? <span className="muted event-import-title-sub">{more.join(" · ")}</span> : null}
+                </div>
+              </td>
+              <td className="num">
+                {row.event_date ? formatDate(row.event_date) : <Empty />}
+                {row.event_end_date ? ` – ${formatDate(row.event_end_date)}` : null}
+              </td>
+              <td className="num">{time || <Empty />}</td>
               <td>
                 {row.location ?? <Empty />}
                 {row.location_suggestion ? (
                   <small className="muted event-import-suggestion">{tImp("importModal.locationSuggestion", { location: row.location_suggestion })}</small>
                 ) : null}
               </td>
-              <td>{row.participant_count ?? <Empty />}</td>
-              <td title={people.join(", ") || undefined}>{people.length ? tImp("importModal.peopleCount", { count: people.length }) : <Empty />}</td>
-              <td>{extra.length ? extra.join(", ") : <Empty />}</td>
+              <td>
+                {row.tag ? <span className="pill">{row.tag_new && !row.error ? tImp("importModal.tagNewNamed", { tag: row.tag }) : row.tag}</span> : <Empty />}
+              </td>
               <td>
                 <div className="event-import-status">
                   {statusBadge(row)}
-                  {row.tag_new && !row.error ? <Badge variant="warning">{tImp("importModal.tagNew")}</Badge> : null}
                   {row.is_cancelled ? <Badge variant="neutral">{t("columns.cancelled")}</Badge> : null}
                   {(row.warnings ?? []).map((warning, index) => (
                     <Badge key={`${warning.code}-${index}`} variant="warning">
@@ -302,7 +342,7 @@ export function EventImportDialog({
         const { selected, missingDecision } = choice.selection(current);
         return selected.length > 0 && !missingDecision;
       }}
-      importLabel={(current) => tImp("importModal.importRows", { count: choice.selection(current).selected.length })}
+      importLabel={(current) => tImp("importModal.takeOver", { count: choice.selection(current).selected.length })}
     />
   );
 }

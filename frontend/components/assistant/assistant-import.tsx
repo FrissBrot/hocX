@@ -298,7 +298,7 @@ export function ImportPreviewView({
         <h3 id="assistant-import-preview-title" className="assistant-history-title" ref={titleRef} tabIndex={-1}>{tImport("preview.title")}</h3>
         <ProposalNotices analysis={item.analysis} answers={item.answers} loading={loading} onAnswer={onAnswer} />
         {selection.decisionsPanel(preview)}
-        <EventImportCards analysis={item.analysis} selection={selection} />
+        <EventImportCards analysis={item.analysis} selection={selection} answers={item.answers} loading={loading} onAnswer={onAnswer} />
       </div>
       <div className="assistant-import-preview-foot">
         <span className="muted assistant-small" aria-live="polite">

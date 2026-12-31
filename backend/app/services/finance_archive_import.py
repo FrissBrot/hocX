@@ -53,10 +53,11 @@ WARNINGS = (
     "date_missing", "date_invalid", "date_outside_year",
     "amount_missing", "amount_invalid", "amount_too_large", "amount_implausible", "amount_both", "amount_zero",
     "income_negative", "expense_sign", "category_missing", "balance_invalid", "balance_mismatch", "date_future",
-    "sum_row", "carry_forward",
+    "sum_row", "carry_forward", "year_missing", "year_from_weekday",
 )
-# Nur Information (Art der Zeile), keine Auffälligkeit: zählt nicht als «auffällig» (Finanz-Review F9)
-INFO_WARNINGS = frozenset({"sum_row", "carry_forward"})
+# Nur Information (Art der Zeile bzw. Jahr aus dem Wochentag), keine Auffälligkeit: zählt nicht als «auffällig»
+# (Finanz-Review F9)
+INFO_WARNINGS = frozenset({"sum_row", "carry_forward", "year_from_weekday"})
 _UNREADABLE = {"amount_invalid", "amount_too_large"}
 
 # Spaltenköpfe (gefaltet: klein, ohne Akzente/Satzzeichen). «Soll/Haben» bewusst nicht: in der Kasse heisst Soll
@@ -128,6 +129,7 @@ class ArchiveRow:
     warnings: list[str] = field(default_factory=list)
     year_start: date | None = None
     expense_sign: int = 0  # Vorzeichen der Ausgabe-Zelle (nur zur Prüfung der Spalten-Konvention)
+    partial: csv_statement.DayMonth | None = None  # Datum ohne Jahr («3.1.», «Sa 3.1.»), Jahr folgt in _resolve_years
 
     @property
     def flagged(self) -> bool:
@@ -169,6 +171,8 @@ class ArchiveTable:
     samples: dict[str, str]
     years: list[YearGroup]
     source_format: str  # csv | xlsx
+    # Zeilen mit Datum ohne Jahr, deren Wochentag kein nahes Jahr eindeutig ergibt (die Vorschau fragt)
+    undated_rows: int = 0
 
     @property
     def warning_count(self) -> int:
@@ -384,6 +388,8 @@ def _assign_years(rows: list[ArchiveRow], year_of: YearOf, forced: tuple[date, d
             target.rows.append(row)
         return [target]
     dated: list[tuple[date, date, str] | None] = [year_of(r.entry_date) if r.entry_date else None for r in rows]
+    # Datum ohne Jahr und ohne Wahl: nie das Jahr der Nachbarzeile erben (sonst läge «3.1.» still im Vorjahr)
+    open_year = ["year_missing" in r.warnings for r in rows]
     previous: list[tuple[date, date, str] | None] = []
     last: tuple[date, date, str] | None = None
     for bounds in dated:
@@ -400,8 +406,8 @@ def _assign_years(rows: list[ArchiveRow], year_of: YearOf, forced: tuple[date, d
         dated[i] or ((following[i] or previous[i]) if rows[i].kind == "carry" else (previous[i] or following[i]))
         for i in range(len(rows))
     ]
-    for row, bounds in zip(rows, bounds_of, strict=True):
-        if bounds is None:
+    for row, bounds, unknown in zip(rows, bounds_of, open_year, strict=True):
+        if bounds is None or unknown:
             continue  # gar kein Datum in der Datei: require_complete meldet es
         group = group_for(bounds)
         row.year_start = group.start
@@ -409,10 +415,46 @@ def _assign_years(rows: list[ArchiveRow], year_of: YearOf, forced: tuple[date, d
     return sorted(groups.values(), key=lambda g: g.start)
 
 
+def _resolve_partials(rows: list[ArchiveRow], window: tuple[date, date, str] | None, today: date) -> int:
+    """Jahr für Daten ohne Jahr (gemeinsame Regel ``csv_statement.resolve_day_month`` / ``app.year_guess``): Bezug ist
+    das nächste vollständige Datum davor (sonst danach) in der Datei, ohne solches die Mitte des gewählten Geschäftsjahrs,
+    sonst heute. Gibt die Anzahl Zeilen zurück, deren Jahr gewählt werden muss (auch nach der Wahl, damit die Vorschau
+    die Wahl weiter zeigt)."""
+    full = [r.entry_date if r.partial is None else None for r in rows]
+    fallback = window[0] + (window[1] - window[0]) / 2 if window else today
+    bounds = (window[0], window[1]) if window else None
+    count = 0
+    for index, row in enumerate(rows):
+        if row.partial is None:
+            continue
+        before = next((d for d in reversed(full[:index]) if d is not None), None)
+        after = next((d for d in full[index + 1:] if d is not None), None)
+        resolved, kind = csv_statement.resolve_day_month(row.partial, reference=before or after or fallback, window=bounds)
+        if kind != "weekday":
+            count += 1
+        if row.kind != "entry":
+            row.entry_date = resolved
+            continue
+        if kind == "weekday":
+            row.warnings.append("year_from_weekday")
+        elif kind == "missing":
+            row.warnings.append("year_missing")
+        elif kind == "invalid":
+            row.warnings.append("date_invalid")  # z. B. 29.2. im gewählten Jahr ohne Schalttag: Rohwert bleibt
+        row.entry_date = resolved
+        if resolved is not None and resolved > today:
+            row.warnings.append("date_future")
+    return count
+
+
 def build(headers: list[str], body: list[list[str]], header_row: int, column_map: dict[str, str] | None, *,
           year_of: YearOf, source_format: str, date_format: str | None = None, decimal: str | None = None,
-          forced_year: tuple[date, date, str] | None = None, today: date | None = None) -> ArchiveTable:
-    """Zeilen nach Zuordnung lesen (``column_map`` None = Vorschlag), Auffälligkeiten setzen, Jahre bilden."""
+          forced_year: tuple[date, date, str] | None = None, undated_year: tuple[date, date, str] | None = None,
+          today: date | None = None) -> ArchiveTable:
+    """Zeilen nach Zuordnung lesen (``column_map`` None = Vorschlag), Auffälligkeiten setzen, Jahre bilden.
+
+    ``undated_year`` = gewähltes Geschäftsjahr für Daten ohne Jahr, die der Wochentag nicht eindeutig einem nahen Jahr
+    zuordnet (``_resolve_partials``)."""
     mapping = {k: v for k, v in (column_map if column_map is not None else suggest_map(headers)).items()
                if k in FIELDS and v in headers}
     if "amount" in mapping and ("income" in mapping or "expense" in mapping):
@@ -435,6 +477,8 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
         row = ArchiveRow(row_number=header_row + 1 + offset)
         row.date_raw = _cell(raw, headers, mapping.get("date"))[:MAX_RAW]
         row.entry_date = parse_date(row.date_raw, options.date_format, xlsx=xlsx, today=today)
+        if row.entry_date is None and row.date_raw:
+            row.partial = csv_statement.parse_day_month(row.date_raw, options.date_format)
         row.text = _cell(raw, headers, mapping.get("text"))[:MAX_TEXT]
         row.category = _cell(raw, headers, mapping.get("category"))[:MAX_CATEGORY]
         row.receipt = _cell(raw, headers, mapping.get("receipt"))[:MAX_RECEIPT]
@@ -450,7 +494,7 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
             row.warnings = [w for w in row.warnings if w in _UNREADABLE or w == "balance_invalid"]
             row.warnings.append("sum_row" if row.kind == "sum" else "carry_forward")
         else:
-            if row.entry_date is None:
+            if row.entry_date is None and row.partial is None:
                 row.warnings.append("date_invalid" if row.date_raw else "date_missing")
             if row.amount_rappen is None and not (_UNREADABLE & set(row.warnings)):
                 row.warnings.append("amount_missing")
@@ -463,6 +507,7 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
             if row.entry_date is not None and row.entry_date > (today or swiss_today()):
                 row.warnings.append("date_future")  # Tippfehler im Jahr (2091 statt 2019) ergäbe sonst ein Phantomjahr
         rows.append(row)
+    undated = _resolve_partials(rows, undated_year, today or swiss_today())
     _flag_expense_signs(rows)
     if "balance" in mapping:
         _check_balances(rows)
@@ -474,7 +519,7 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
         value = next((_cell(r, headers, header) for r in body if _cell(r, headers, header)), "")
         samples[header] = value[:80]
     return ArchiveTable(headers=headers, column_map=mapping, options=options, rows=rows, samples=samples, years=years,
-                        source_format=source_format)
+                        source_format=source_format, undated_rows=undated)
 
 
 def require_complete(table: ArchiveTable) -> None:
@@ -487,6 +532,9 @@ def require_complete(table: ArchiveTable) -> None:
         raise CsvStatementError("amount_required", "Die Spalte Betrag (oder Einnahme/Ausgabe) fehlt.")
     if not table.rows:
         raise CsvStatementError("no_rows", "Die Datei enthält keine Zeilen.")
+    if any("year_missing" in r.warnings for r in table.rows):
+        # Die Vorschau fragt nach dem Jahr; ohne Antwort nie still ein Jahr nehmen (Entscheid 30.12.2026)
+        raise CsvStatementError("year_required", "Für Daten ohne Jahr bitte das Geschäftsjahr wählen.")
     if not table.years or any(r.year_start is None for r in table.rows):
         raise CsvStatementError("no_dates", "Kein lesbares Datum: Geschäftsjahr fest wählen oder Datumsformat prüfen.")
 

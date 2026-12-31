@@ -22,7 +22,7 @@ export default async function FinanceSupplierInvoicesPage({ searchParams }: { se
     backendFetchWithSession<FinanceAccount[]>(withBook("/api/finance/accounts", activeBookId)),
   ]);
   const empty: SupplierInvoiceListResponse = {
-    items: [], total: 0, four_eyes: false,
+    items: [], total: 0, four_eyes: false, filter_counts: {},
     summary: { open_count: 0, open_rappen: 0, due_week_count: 0, due_week_rappen: 0, overdue_count: 0, overdue_rappen: 0,
       paid_year_count: 0, paid_year_rappen: 0, to_approve_count: 0 },
   };
@@ -35,6 +35,7 @@ export default async function FinanceSupplierInvoicesPage({ searchParams }: { se
         currency={session.current_tenant?.finance_currency ?? "CHF"}
         canWrite={can(session, "finances.manage") && can(session, "partners.read") && finance === "full" && partners === "full"}
         canSettings={can(session, "settings.manage") && finance === "full"}
+        loadFailed={list === null}
       />
     </AppShell>
   );

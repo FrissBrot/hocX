@@ -136,7 +136,7 @@ for (const theme of THEMES) {
       const eventChooser = page.waitForEvent("filechooser");
       await eventDialog.getByRole("button", { name: "Datei wählen", exact: true }).click();
       await (await eventChooser).setFiles({ name: "termine.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: eventsFile });
-      const eventImport = eventDialog.getByRole("button", { name: "1 Termine importieren", exact: true });
+      const eventImport = eventDialog.getByRole("button", { name: "1 Termin übernehmen", exact: true });
       await expect(eventImport).toBeEnabled({ timeout: 20_000 });
       await eventImport.focus();
       const importResponse = page.waitForResponse((response) => response.url().endsWith("/api/events/import-csv") && response.request().method() === "POST");

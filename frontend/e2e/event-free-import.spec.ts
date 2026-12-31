@@ -31,18 +31,19 @@ test("Freie Terminliste einfügen, Wiederholung auflösen und übernehmen", asyn
     await page.getByRole("button", { name: "Import (CSV/Excel)" }).click();
     await page.getByRole("dialog", { name: "Termine importieren (CSV/Excel)" }).getByRole("button", { name: "Liste frei deuten" }).click();
     const dialog = page.getByRole("dialog", { name: "Termine aus einer Liste übernehmen" });
-    await dialog.getByLabel(/^Terminliste/).fill(
+    await dialog.getByLabel(/^Deine Liste/).fill(
       [`Jahresprogramm ${year}`, "März", `14. E2E Waldtag ${suffix} 14–17 Uhr Pfarreiheim`,
         `jeden Dienstag 19–21 Uhr E2E Probe ${suffix} ab 1.6.${year} bis 22.6.${year}`].join("\n"),
     );
     await dialog.getByRole("button", { name: "Vorschlag erstellen" }).click();
-    await expect(dialog.getByText(`Jahr: ${year} – aus der Überschrift`)).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByText(`Jahr: ${year} aus der Überschrift`)).toBeVisible({ timeout: 30_000 });
     await expect(dialog.getByText(`E2E Waldtag ${suffix}`)).toBeVisible();
     const series = dialog.getByRole("checkbox", { name: /Alle Termine der Wiederholung/ });
     await expect(series).toBeChecked();
     await shot(page, "preview");
 
-    // Tastatur: eine Probe per Leertaste abwählen
+    // Termine der Wiederholung aufklappen (Design 1.19 Nr. 122), dann eine Probe per Leertaste abwählen
+    await dialog.getByRole("button", { name: `${tuesdays} Termine zeigen` }).click();
     const rows = dialog.getByRole("checkbox", { name: new RegExp(`^Zeile .*E2E Probe ${suffix}`) });
     await expect(rows).toHaveCount(tuesdays);
     await rows.nth(1).focus();
@@ -52,9 +53,9 @@ test("Freie Terminliste einfügen, Wiederholung auflösen und übernehmen", asyn
 
     const response = page.waitForResponse((r) => r.url().endsWith("/api/events/import-rows") && r.request().method() === "POST");
     const chosen = tuesdays; // Waldtag + alle Proben ausser einer
-    await dialog.getByRole("button", { name: `${chosen} Termine importieren` }).click();
+    await dialog.getByRole("button", { name: `${chosen} Termine übernehmen` }).click();
     const confirmDialog = page.getByRole("alertdialog");
-    await expect(confirmDialog.getByText(`${chosen} ${plural(chosen)} anlegen · 1 Zeile wird ausgelassen`)).toBeVisible();
+    await expect(confirmDialog.getByText(new RegExp(`${chosen} ${plural(chosen)} anlegen\\s+1 Zeile wird ausgelassen`))).toBeVisible();
     await confirmDialog.getByRole("button", { name: "Anlegen" }).click();
     const result = await (await response).json();
     created.push(...result.events.map((event: { id: string }) => event.id));
@@ -62,7 +63,7 @@ test("Freie Terminliste einfügen, Wiederholung auflösen und übernehmen", asyn
     await expect(dialog).not.toBeVisible({ timeout: 20_000 });
 
     await page.locator(".app-toast-action", { hasText: "Rückgängig" }).click();
-    const undo = page.getByRole("dialog", { name: "Import rückgängig machen" });
+    const undo = page.getByRole("dialog", { name: /^Import vom .+ rückgängig machen\?$/ });
     await expect(undo.getByText(`${chosen} Termine werden gelöscht.`)).toBeVisible({ timeout: 20_000 });
     await undo.getByRole("button", { name: `${chosen} Termine löschen` }).click();
     await expect(page.getByText(`${chosen} Termine gelöscht`)).toBeVisible({ timeout: 20_000 });

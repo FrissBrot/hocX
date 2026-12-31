@@ -195,6 +195,8 @@ class SupplierInvoiceListResponse(BaseModel):
     summary: SupplierInvoiceSummary
     four_eyes: bool
     total: int
+    # Anzahl je Reiter (open, in_order, paid, draft, cancelled, all) im Buch, ohne Suche
+    filter_counts: dict[str, int] = Field(default_factory=dict)
 
 
 class SupplierInvoiceSettings(BaseModel):
@@ -239,6 +241,7 @@ class PaymentTakeoverCheck(BaseModel):
     id: uuid.UUID
     number: str | None
     partner_name: str | None
+    partner_id: uuid.UUID | None = None
     due_date: date | None
     open_rappen: int
     discount_rappen: int = 0

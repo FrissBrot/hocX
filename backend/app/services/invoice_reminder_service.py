@@ -38,6 +38,7 @@ from app.models.entities import (
     InvoiceDelivery,
     InvoicePayment,
     InvoiceReminder,
+    TenantFeature,
 )
 from app.services import public_id_service
 
@@ -185,6 +186,11 @@ def scan(db: Session, *, now: datetime | None = None) -> dict[str, int]:
             Invoice.status.in_(_OPEN_STATUS),
             Invoice.due_date.is_not(None),
             Invoice.due_date < today,
+            # Abo-Feature wie in den Routen (require_feature INVOICING, Schreiben = voll gebucht):
+            # nach einem Downgrade keine neuen Erinnerungen und keine Auto-Mails mehr
+            Invoice.tenant_id.in_(
+                select(TenantFeature.tenant_id).where(TenantFeature.feature_code == "invoicing", TenantFeature.access == "full")
+            ),
         )
     )
     for invoice in invoices:

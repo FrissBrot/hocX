@@ -92,6 +92,15 @@ export function financeErrorMessage(error: unknown, t: TFunc, fallbackKey: strin
   return t(fallbackKey);
 }
 
+/** Code und Parameter eines Verrechnungs-Fehlers («billing_<code>», 1.19 P8) ohne Präfix, sonst `null`. */
+export function billingErrorOf(error: unknown): { code: string; params: Record<string, unknown> } | null {
+  const { detail } = (error ?? {}) as { detail?: unknown };
+  const code = detailCodeOf(detail);
+  if (!code.startsWith("billing_")) return null;
+  const params = detail && typeof detail === "object" && "params" in detail ? ((detail as { params?: Record<string, unknown> }).params ?? {}) : {};
+  return { code: code.slice("billing_".length), params };
+}
+
 /** 409 «stale_version» (E12): die Buchung hat sich seit dem Laden geändert - neu laden statt überschreiben. */
 export function isStaleVersion(error: unknown): boolean {
   const { status, detail } = (error ?? {}) as { status?: number; detail?: unknown };

@@ -10,6 +10,7 @@ import { IbanMissingBanner } from "@/components/finances/iban-missing-banner";
 import { InvoiceSettingsModal } from "@/components/finances/invoice-settings-modal";
 import { InvoiceA4Preview, type A4Address, type A4Line } from "@/components/finances/invoice-a4-preview";
 import { Badge } from "@/components/ui/badge";
+import { ActionIcon } from "@/components/ui/action-icons";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -36,6 +37,11 @@ import type {
   LedgerAccountNode,
 } from "@/types/api";
 import { swissDateToday } from "@/lib/utils/participant-membership";
+
+/** Projektnummer wie «PR-14» (wie `projectNumber` in components/projects/project-labels.tsx, ohne dessen Namensraum). */
+function projectNumberLabel(number: number): string {
+  return `PR-${number}`;
+}
 
 // «partner» (1.19 GP3/P8, Design Nr. 54): Rechnung an einen Geschäftspartner - wählbar mit «Geschäftspartner sehen»;
 // fest bei Entwürfen aus der Verrechnung (Kunde des Projekts)
@@ -336,6 +342,11 @@ export function InvoiceEditor({
   const billingLines = lines.filter((line) => line.billing_key);
   const hasTimeLines = billingLines.some((line) => line.billing_source === "time");
   const billingMinutes = billing?.lines.filter((l) => l.source === "time" && !l.released).reduce((sum, l) => sum + l.minutes, 0) ?? 0;
+  // Positionen von Hand in aktiven Leistungs-Zeilen (Banner und Rückfrage «Entwurf löschen?», Mockup Leistungspositionen)
+  const billingChargeCount = billing?.lines.filter((l) => l.source === "charge" && !l.released).reduce((sum, l) => sum + l.charge_ids.length, 0) ?? 0;
+  // Alle Zeilen aus dem Projekt entfernt: nur freie Zeilen bleiben (Hinweis mit «Entwurf löschen»)
+  const billingEmptied = Boolean(billing && billing.lines.length > 0 && billingLines.length === 0);
+  const billingByKey = new Map((billing?.lines ?? []).map((l) => [l.billing_key, l]));
 
   async function reloadInvoice(id: string) {
     const fresh = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${id}`);
@@ -378,7 +389,9 @@ export function InvoiceEditor({
     }
     const ok = await confirm({
       title: t("invoices.billing.deleteDraftTitle"),
-      message: billingLines.length > 0 ? t("invoices.billing.deleteDraftReleaseMessage", { hours: hoursText(billingMinutes) }) : t("invoices.billing.deleteDraftMessage"),
+      message: billingLines.length > 0
+        ? t("invoices.billing.deleteDraftReleaseMessage", { hours: hoursText(billingMinutes), count: billingChargeCount })
+        : t("invoices.billing.deleteDraftMessage"),
       tone: "danger",
       confirmLabel: t("invoices.billing.deleteDraftConfirm"),
     });
@@ -579,7 +592,7 @@ export function InvoiceEditor({
   return (
     <div className="invoice-editor">
       {!hasIban ? (
-        <IbanMissingBanner canWrite={canWrite} error={current?.account ? null : settings?.effective_iban_error} onCapture={() => setIbanOpen(true)} />
+        <IbanMissingBanner canWrite={canWrite} error={current?.account ? null : settings?.effective_iban_error} capturing={ibanOpen} onCapture={() => setIbanOpen(true)} />
       ) : null}
       <InvoiceSettingsModal
         bk={bk}
@@ -605,13 +618,20 @@ export function InvoiceEditor({
           {billingLines.length > 0 ? (
             <StatusBanner
               tone="info"
-              title={billing?.project_title
-                ? t("invoices.billing.fromProject", { number: billing.project_number ?? 0, title: billing.project_title, hours: hoursText(billingMinutes) })
-                : t("invoices.billing.fromProjectHidden", { hours: hoursText(billingMinutes) })}
-              message={t("invoices.billing.lockedHint")}
+              title={billing?.project_title && billing.project_number !== null
+                ? t("invoices.billing.fromProjectTitle", { number: projectNumberLabel(billing.project_number) })
+                : t("invoices.billing.fromProjectHiddenTitle")}
+              message={t("invoices.billing.fromProjectText", { hours: hoursText(billingMinutes), count: billingChargeCount })}
               actions={billing?.project_id && billing.project_title ? (
-                <Link className="button-secondary" href={`/projects/${billing.project_id}` as Route}>{t("invoices.billing.openProject")}</Link>
+                <a className="button-secondary" href={`/projects/${billing.project_id}`}>{t("invoices.billing.openProject")}</a>
               ) : undefined}
+            />
+          ) : billingEmptied ? (
+            <StatusBanner
+              tone="warning"
+              title={t("invoices.billing.emptiedTitle")}
+              message={t("invoices.billing.emptiedText")}
+              actions={<button type="button" className="button-danger" onClick={() => void deleteDraft()}>{t("invoices.billing.deleteDraft")}</button>}
             />
           ) : null}
 
@@ -801,11 +821,14 @@ export function InvoiceEditor({
             <legend className="field-label">{t("invoices.positions")}</legend>
             <div className="invoice-lines">
               {lines.map((line, index) => (
-                <div key={line.key} className="invoice-line">
+                <div key={line.key} className={line.billing_key ? "invoice-line invoice-line-locked" : "invoice-line"}>
                   <div className="invoice-line-head">
                     <span className="invoice-line-index num">{index + 1}</span>
                     {line.billing_key ? (
-                      <Badge variant="info">{line.billing_source === "time" ? t("invoices.billing.fromTime") : t("invoices.billing.fromCharge")}</Badge>
+                      <Badge variant="neutral">
+                        <ActionIcon name="lock" width={12} height={12} aria-hidden="true" />{" "}
+                        {line.billing_source === "time" ? t("invoices.billing.fromTime") : t("invoices.billing.fromCharge")}
+                      </Badge>
                     ) : null}
                     <button
                       type="button"
@@ -867,6 +890,18 @@ export function InvoiceEditor({
                     <EventPicker value={line.event_id} onChange={(option) => updateLine(line.key, { event_id: option?.id ?? null })} nullLabel={t("invoices.noEvent")} ariaLabel={t("invoices.lineEvent")} />
                   </label>
                   <div className="invoice-line-amount num num-end">{money(lineAmount(line))}</div>
+                  {line.billing_key && (billingByKey.get(line.billing_key)?.entries.length ?? 0) > 0 ? (
+                    <ul className="invoice-line-entries" aria-label={t("invoices.billing.entriesLabel")}>
+                      {(billingByKey.get(line.billing_key)?.entries ?? []).map((entry) => (
+                        <li key={entry.id}>
+                          <span className="num">{formatDate(entry.work_date)}</span>
+                          {entry.person_name ? <span>{entry.person_name}</span> : null}
+                          <span className="invoice-line-entries-text">{entry.description ?? ""}</span>
+                          <span className="num num-end">{t("invoices.billing.entryHours", { hours: hoursText(entry.rounded_minutes) })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -933,6 +968,15 @@ export function InvoiceEditor({
                   <dt className="invoice-vat-summary-total">{t("invoices.total")}</dt>
                   <dd className="num-end invoice-vat-summary-total">{money(total + payableRounding(total))}</dd>
                 </dl>
+              </div>
+            ) : zeroTotal ? (
+              // Design 1.19 «Zahlbetrag 0.00»: Total sichtbar, darunter was es bewirkt und was zu tun ist
+              <div className="invoice-field-spaced">
+                <dl className="invoice-vat-summary num">
+                  <dt className="invoice-vat-summary-total">{t("invoices.total")}</dt>
+                  <dd className="num-end invoice-vat-summary-total">{money(total + payableRounding(total))}</dd>
+                </dl>
+                <StatusBanner tone="warning" title={t("invoices.zeroTotalTitle", { amount: money(total + payableRounding(total)) })} message={t("invoices.zeroTotalHint")} />
               </div>
             ) : null}
           </fieldset>
@@ -1011,7 +1055,7 @@ export function InvoiceEditor({
           <span className="invoice-issue-error" role="alert">
             {issueError}
           </span>
-        ) : zeroTotal ? (
+        ) : zeroTotal && vatEnabled ? (
           <span className="invoice-issue-error" role="status">
             {t("errors.total_not_positive")}
           </span>

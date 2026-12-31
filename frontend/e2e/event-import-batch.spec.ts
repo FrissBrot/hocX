@@ -44,9 +44,9 @@ test("Termine teilweise importieren und rückgängig machen", async ({ page }) =
     await expect(dialog.getByRole("checkbox", { name: "Zeile 4 übernehmen" })).not.toBeChecked();
     await expect(dialog.getByRole("checkbox", { name: "Zeile 5 übernehmen" })).toBeDisabled();
     // Neuer Tag: Import gesperrt, bis entschieden ist
-    await expect(dialog.getByRole("button", { name: "2 Termine importieren" })).toBeDisabled();
-    await dialog.getByRole("button", { name: new RegExp(`‹E2E-Neu-${suffix}› gibt es noch nicht`) }).click();
-    await page.getByRole("option", { name: "Leer lassen" }).click();
+    await expect(dialog.getByRole("button", { name: "2 Termine übernehmen" })).toBeDisabled();
+    await expect(dialog.getByText(`1 Entscheid fehlt noch: Wähle, was mit dem Tag «E2E-Neu-${suffix}» geschieht.`)).toBeVisible();
+    await dialog.getByRole("radio", { name: "Leer lassen" }).click();
     await shot(page, "preview");
 
     // Tastatur: Zeile 3 per Leertaste wieder abwählen und anwählen
@@ -59,9 +59,9 @@ test("Termine teilweise importieren und rückgängig machen", async ({ page }) =
     await expect(dialog.getByText("2 von 4 gewählt · 2 werden ausgelassen")).toBeVisible();
 
     const importResponse = page.waitForResponse((r) => r.url().endsWith("/api/events/import-csv") && r.request().method() === "POST");
-    await dialog.getByRole("button", { name: "2 Termine importieren" }).click();
+    await dialog.getByRole("button", { name: "2 Termine übernehmen" }).click();
     const confirmDialog = page.getByRole("alertdialog");
-    await expect(confirmDialog.getByText("2 Termine anlegen · 2 Zeilen werden ausgelassen")).toBeVisible();
+    await expect(confirmDialog.getByText(/2 Termine anlegen\s+2 Zeilen werden ausgelassen/)).toBeVisible();
     await confirmDialog.getByRole("button", { name: "Anlegen" }).click();
     const result = await (await importResponse).json();
     created.push(...result.events.map((event: { id: string }) => event.id));
@@ -69,7 +69,7 @@ test("Termine teilweise importieren und rückgängig machen", async ({ page }) =
     await expect(dialog).not.toBeVisible({ timeout: 20_000 });
 
     await page.locator(".app-toast-action", { hasText: "Rückgängig" }).click();
-    const undo = page.getByRole("dialog", { name: "Import rückgängig machen" });
+    const undo = page.getByRole("dialog", { name: /^Import vom .+ rückgängig machen\?$/ });
     await expect(undo.getByText("2 Termine werden gelöscht.")).toBeVisible({ timeout: 20_000 });
     await shot(page, "undo");
     await undo.getByRole("button", { name: "2 Termine löschen" }).click();

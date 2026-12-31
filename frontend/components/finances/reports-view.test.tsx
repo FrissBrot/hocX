@@ -111,7 +111,44 @@ describe("Berichte – Gesamtsicht (konsolidierte Erfolgsrechnung)", () => {
     expect(row?.textContent).toContain("1'800.00");
     expect(row?.textContent).toContain("920.50");
     expect(row?.textContent).toContain("879.50");
-    await waitFor(() => expect(screen.getByText(/davon Innentransfers/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Innentransfers (herausgerechnet)")).toBeInTheDocument());
+    expect(screen.getByText("Innentransfers (herausgerechnet)").closest(".finance-consolidated-transfers")?.textContent).toContain("200.00");
     expect(screen.getByRole("button", { name: /Innentransfers/ })).toBeInTheDocument();
+    // Methode je Buch und Kennzahl-Hinweis «alle Bücher» (keine Kassenbücher daneben)
+    expect(screen.getAllByText("doppelte Buchhaltung")).toHaveLength(2);
+    expect(screen.getAllByText("alle Bücher").length).toBeGreaterThan(0);
+  });
+
+  it("zeigt mit «Vorjahr zeigen» die Vorjahresspalte aus dem gleichen Zeitraum ein Jahr früher", async () => {
+    const twoBooks: FinanceBook[] = [
+      { id: "b1", name: "Hauptbuch", method: "double", chart: "jugendverein", currency: "CHF", is_default: true, is_archived: false, created_at: "2026-01-01" },
+      { id: "b2", name: "Lagerkasse", method: "double", chart: "jugendverein", currency: "CHF", is_default: false, is_archived: false, created_at: "2026-01-01" },
+    ];
+    render(
+      <ReportsView books={twoBooks} initialYears={years} initialBalanceSheet={balance} initialIncomeStatement={income} initialLiquidity={liquidity} initialKpis={kpis} currency="CHF" openFineCount={null} />
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Gesamtsicht" }));
+    await screen.findByText("Total konsolidiert");
+    fetchMock.mockClear();
+    fireEvent.click(screen.getByRole("switch", { name: "Vorjahr zeigen" }));
+    await waitFor(() => expect(screen.getByRole("columnheader", { name: "Vorjahr" })).toBeInTheDocument());
+    const paths = fetchMock.mock.calls.map((call) => String(call[0])).filter((path) => path.includes("consolidated/income-statement"));
+    // Vorjahr = gleiche Daten ein Jahr früher (Server rechnet, hocX zählt nichts selbst zusammen)
+    const current = paths.find((path) => !path.includes(`from=${Number(new Date().getFullYear()) - 1}`));
+    const previous = paths.find((path) => path.includes(`from=${Number(new Date().getFullYear()) - 1}-01-01`));
+    expect(current).toBeTruthy();
+    expect(previous).toBeTruthy();
+    const total = screen.getByText("Total konsolidiert").closest("tr");
+    expect(total?.querySelectorAll("td")).toHaveLength(5);
+  });
+});
+
+describe("shiftYear", () => {
+  it("verschiebt ein ISO-Datum um ganze Jahre, 29.02. wird im Nicht-Schaltjahr zum 28.02.", async () => {
+    const { shiftYear } = await import("./reports-view");
+    expect(shiftYear("2027-03-24", -1)).toBe("2026-03-24");
+    expect(shiftYear("2028-02-29", -1)).toBe("2027-02-28");
+    expect(shiftYear("2027-12-31", -1)).toBe("2026-12-31");
+    expect(shiftYear("2024-02-29", 4)).toBe("2028-02-29");
   });
 });

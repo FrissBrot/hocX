@@ -404,7 +404,9 @@
     "formatCsv": "CSV",
     "encryptedHint": "L'esportazione è sempre cifrata (ZIP AES-256). Gli elenchi dei membri lasciano hocX solo cifrati.",
     "download": "Esporta",
-    "button": "Esporta"
+    "button": "Esporta",
+    "countAt": "{count, plural, one {# persona} other {# persone}}, stato al {date}",
+    "limitHint": "L’esportazione contiene al massimo {max, number} righe. Se la tua selezione ne ha di più, suddividila con i filtri."
   },
   "table": {
     "columns": {
@@ -478,5 +480,46 @@
       "town": "Località",
       "addressExtra": "Indirizzo aggiuntivo"
     }
+  },
+  "mobileList": {
+    "filter": "Filtro",
+    "filterCount": "Filtro ({count})",
+    "group": "Raggruppa",
+    "asOf": "Stato al {date}",
+    "nickname": "«{name}»",
+    "groupHeader": "{label} · {count}",
+    "state": {
+      "active": "attivo",
+      "inactive": "inattivo",
+      "left": "uscito"
+    },
+    "filterTitle": "Filtro",
+    "status": "Stato",
+    "login": "Login",
+    "loginOption": {
+      "all": "Tutti",
+      "with": "Con login",
+      "without": "Senza login"
+    },
+    "dues": {
+      "paid": "Pagato",
+      "open": "Aperto",
+      "overdue": "Scaduto"
+    },
+    "reset": "Reimposta",
+    "show": "Mostra {count}",
+    "apply": "Applica",
+    "groupTitle": "Raggruppa",
+    "groupNone": "Senza gruppi",
+    "groupByList": "Per {name}",
+    "chooseFields": "Scegli i dati sulla scheda",
+    "done": "Fatto",
+    "fieldsTitle": "Dati sulla scheda",
+    "fieldsHint": "Scegline al massimo due",
+    "contactNeedsRight": "Richiede il diritto «Vedere i dati di contatto» e il secondo fattore.",
+    "emptyTitle": "Nessuna persona corrisponde",
+    "emptyText": "Con {count, plural, one {# filtro} other {# filtri}} non ci sono risultati.",
+    "resetFilters": "Reimposta i filtri",
+    "retry": "Ricarica"
   }
 }

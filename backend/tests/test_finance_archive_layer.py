@@ -46,7 +46,7 @@ def _call(fn, **kwargs):
 
 def _preview(db, user, book, raw: bytes = CSV, **kw):
     return _call(routes._preview_impl, file=_upload(raw), column_map=kw.get("column_map"), date_format=None, decimal=None,
-                 year=kw.get("year"), db=db, user=user, book=book.public_id)
+                 year=kw.get("year"), undated_year=kw.get("undated_year"), db=db, user=user, book=book.public_id)
 
 
 def _import(db, user, book, raw: bytes = CSV, *, replace: bool = False, accounts: dict | None = None, **kw):
@@ -54,7 +54,8 @@ def _import(db, user, book, raw: bytes = CSV, *, replace: bool = False, accounts
 
     extra = ArchiveImportPayload(category_accounts=accounts or {}, replace=replace)
     return _call(routes._import_impl, extra=extra, file=_upload(raw), column_map=kw.get("column_map"), date_format=None,
-                 decimal=None, year=kw.get("year"), db=db, user=user, book=book.public_id)
+                 decimal=None, year=kw.get("year"), undated_year=kw.get("undated_year"), db=db, user=user,
+                 book=book.public_id)
 
 
 def _fingerprint(db, tenant_id: int, book) -> tuple:
@@ -433,3 +434,27 @@ def _import_overlap(db, admin, book, year: int):
         cfg.reset_month, cfg.reset_day = 12, 31
     db.flush()
     return _import(db, admin, book, f"Datum;Betrag\n01.12.{year};5.00\n".encode(), replace=True)
+
+
+def test_dates_without_year_ask_for_fiscal_year_then_import(db):
+    """Entscheid 30.12.2026: «3.1.» ohne Wochentag nie still einem Jahr zuordnen; Vorschau bietet die Geschäftsjahre an,
+    nach der Wahl liegt jede Zeile im gewählten Jahr. Ohne Wahl ist nur das Übernehmen gesperrt."""
+    tenant, bank, book, admin = setup_book(db, "B0 ohne Jahr", method="cashbook")
+    raw = "Datum;Text;Betrag\n3.1.;Beitrag;80.00\n15.3.;Porto;-12.00\n".encode()
+    preview = _preview(db, admin, book, raw)
+    assert preview.undated_rows == 2 and preview.years == []
+    assert all(r.warnings == ["year_missing"] for r in preview.rows)
+    labels = {o.label: o.start for o in preview.undated_options}
+    assert "2019" in labels and preview.undated_options[0].start > preview.undated_options[-1].start
+    with pytest.raises(HTTPException) as exc:
+        _import(db, admin, book, raw)
+    assert exc.value.detail["code"] == "year_required"
+    assert db.scalar(select(func.count()).select_from(FinanceArchiveBatch).where(FinanceArchiveBatch.book_id == book.id)) == 0
+    chosen = _preview(db, admin, book, raw, undated_year=labels["2019"])
+    assert [r.entry_date for r in chosen.rows] == [date(2019, 1, 3), date(2019, 3, 15)]
+    assert [(y.label, y.rows, y.income_rappen, y.expense_rappen) for y in chosen.years] == [("2019", 2, 8_000, 1_200)]
+    result = _import(db, admin, book, raw, undated_year=labels["2019"])
+    assert [(b.year_label, b.rows) for b in result.batches] == [("2019", 2)]
+    with pytest.raises(HTTPException) as exc:
+        _preview(db, admin, book, raw, undated_year=labels["2019"] + timedelta(days=1))
+    assert exc.value.detail["code"] == "year_invalid"

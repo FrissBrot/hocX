@@ -626,3 +626,16 @@ def test_todo_of_closed_protocol_stays_frozen(db, org):
 def test_app_role_may_seed_project_types(db):
     """Der Mandanten-Trigger ruft die Seed-Funktion mit den Rechten der App-Rolle auf (Review L5)."""
     assert db.scalar(text("SELECT has_function_privilege('hocx_app', 'public.hocx_seed_project_types(bigint)', 'EXECUTE')")) is True
+
+
+def test_project_type_counts_only_for_managers(db, org):
+    tenant, actor = org
+    manager = _user(tenant.id, MANAGE, user_id=actor.id)
+    camp = next(row for row in routes.list_project_types(include_archived=False, db=db, user=manager) if row.system_key == "camp")
+    for title in ("Sommerlager", "Pfingstlager"):
+        routes.create_project(sch.ProjectCreate(title=title, type_id=camp.id), db=db, user=manager)
+    counts = {row.system_key: row.project_count for row in routes.list_project_types(include_archived=False, db=db, user=manager)}
+    assert counts["camp"] == 2 and counts["event"] == 0
+    # Wer nicht alle Projekte sieht, bekommt keine Zahl (verborgene zählten sonst mit)
+    reader = routes.list_project_types(include_archived=False, db=db, user=_user(tenant.id, READ, user_id=actor.id))
+    assert all(row.project_count is None for row in reader)

@@ -11,7 +11,10 @@ export function getCycleYear(isoDate: string, resetMonth: number, resetDay: numb
   if (!isoDate) return new Date().getFullYear();
   const d = new Date(isoDate + "T00:00:00");
   const year = d.getFullYear();
-  return d > resetBoundary(year, resetMonth, resetDay) ? year : year - 1;
+  // Wie get_cycle_year im Backend: Start = Tag nach dem Stichtag. Bei Stichtag 31.12. fällt der
+  // Start auf den 01.01. des Folgejahres (Zyklusjahr = Jahr des Datums).
+  const boundary = d <= resetBoundary(year, resetMonth, resetDay) ? resetBoundary(year - 1, resetMonth, resetDay) : resetBoundary(year, resetMonth, resetDay);
+  return new Date(boundary.getFullYear(), boundary.getMonth(), boundary.getDate() + 1).getFullYear();
 }
 
 /**

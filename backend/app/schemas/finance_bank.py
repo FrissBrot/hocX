@@ -88,6 +88,9 @@ class BankLineSuggestion(BaseModel):
     supplier_invoice_number: str | None = None
     # Überzahlung (1.19 Ü1/Ü4): Vorschlag für den Rest (credit | keep)
     overpayment_default: str | None = None
+    # Buchübergreifend (1.19 C2, Design Nr. 90): Buch der Rechnung (Zahlung dort gebucht, Umbuchung automatisch)
+    invoice_book_id: uuid.UUID | None = None
+    invoice_book_name: str | None = None
 
 
 class BankLineRead(BaseModel):
@@ -242,6 +245,9 @@ class CsvPreviewRead(BaseModel):
     balance_check: str
     opening_rappen: int | None = None
     closing_rappen: int | None = None
+    # Datum ohne Jahr, Wochentag ergibt kein eindeutiges nahes Jahr: Vorschau fragt (Entscheid 30.12.2026)
+    undated_rows: int = 0
+    undated_options: list[int] = []
 
 
 class ReminderBlockWrite(BaseModel):

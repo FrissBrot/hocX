@@ -3,11 +3,14 @@
 import "@/app/styles/payment-orders.css";
 
 import { useState } from "react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { financeErrorMessage, needsNotExecutedConfirm } from "@/components/finances/finance-errors";
+import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
@@ -21,7 +24,7 @@ import { withBook } from "@/lib/finances/book";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { parseAmountToRappen } from "@/lib/utils/amount";
-import { formatDate, formatMoney } from "@/lib/utils/format";
+import { formatDate, formatMoney, formatTime } from "@/lib/utils/format";
 import type {
   FinanceAccount,
   FinanceBook,
@@ -261,6 +264,7 @@ function OrderEditor({
   const showToast = useToast();
   const confirm = useConfirm();
   const money = (rp: number) => formatMoney(rp / 100, currency, locale, { currencyFirst: true });
+  const amount = (rp: number) => formatMoney(rp / 100, "", locale);
 
   const [headerOpen, setHeaderOpen] = useState(false);
   const [lineEditor, setLineEditor] = useState<{ line: PaymentOrderRead["lines"][number] | null } | null>(null);
@@ -308,16 +312,29 @@ function OrderEditor({
     }
   }
 
+  const editable = canWrite && !exported;
+  const accountName = accounts.find((a) => a.id === order.account_id)?.name ?? null;
+  const subtitle = order.execution_date
+    ? accountName
+      ? t("paymentOrders.orderSubtitleAccount", { date: formatDate(order.execution_date), account: accountName })
+      : t("paymentOrders.orderSubtitle", { date: formatDate(order.execution_date) })
+    : accountName;
+
   return (
     <div className="po-page">
       <div className="po-editor-head">
         <button type="button" className="button-secondary button-ghost" onClick={onBack} aria-label={t("paymentOrders.back")}>←</button>
-        <h1 className="po-editor-title">{order.title}</h1>
-        <Badge variant={exported ? "info" : "neutral"} dot={exported}>
-          {exported ? t("paymentOrders.statusExported") : t("paymentOrders.statusDraft")}
-        </Badge>
+        <div className="po-editor-heading">
+          <h1 className="po-editor-title">
+            {order.title}{" "}
+            <Badge variant={exported ? "info" : "neutral"} dot={exported}>
+              {exported ? t("paymentOrders.statusExported") : t("paymentOrders.statusDraft")}
+            </Badge>
+          </h1>
+          {subtitle ? <p className="muted po-editor-sub">{subtitle}</p> : null}
+        </div>
         <div className="po-editor-actions">
-          {canWrite && !exported ? (
+          {editable ? (
             <button type="button" className="button-secondary" onClick={() => setHeaderOpen(true)}>{t("paymentOrders.editOrder")}</button>
           ) : null}
           <button
@@ -333,63 +350,83 @@ function OrderEditor({
       </div>
 
       {exported && order.exported_at ? (
-        <StatusBanner tone="info" message={t("paymentOrders.lockedHint", { date: formatDate(order.exported_at) })} />
+        <StatusBanner tone="info" message={t("paymentOrders.lockedHint", { date: formatDate(order.exported_at), time: formatTime(order.exported_at, locale) })} />
       ) : null}
 
       <section className="panel">
         <dl className="po-summary">
           <div><dt>{t("paymentOrders.debtorNameLabel")}</dt><dd>{order.debtor_name}</dd></div>
           <div><dt>{t("paymentOrders.debtorIbanLabel")}</dt><dd>{order.debtor_iban}</dd></div>
-          <div><dt>{t("paymentOrders.executionDateLabel")}</dt><dd>{order.execution_date ? formatDate(order.execution_date) : "–"}</dd></div>
-          <div><dt>{t("paymentOrders.colTotal")}</dt><dd>{money(order.total_rappen)}</dd></div>
         </dl>
       </section>
 
       <section className="panel">
-        <DataToolbar
-          title={t("paymentOrders.linesTitle")}
-          actions={canWrite && !exported ? (
-            <button type="button" className="button-secondary" onClick={() => setLineEditor({ line: null })}>
-              {t("paymentOrders.addLine")}
-            </button>
-          ) : undefined}
-        />
+        <DataToolbar title={t("paymentOrders.linesTitle")} />
         <DataTable
           columns={[
             t("paymentOrders.creditorNameLabel"),
-            t("paymentOrders.creditorIbanLabel"),
-            t("paymentOrders.referenceTypeLabel"),
+            t("paymentOrders.colOrigin"),
+            t("paymentOrders.colIban"),
             { key: "amount", label: t("paymentOrders.amountLabel"), numeric: true },
-            ...(canWrite && !exported ? [{ key: "actions", label: "" }] : []),
+            { key: "actions", label: t("paymentOrders.rowActions", { title: order.title }), header: <span className="sr-only">{t("paymentOrders.rowActions", { title: order.title })}</span> },
           ]}
           emptyMessage={t("paymentOrders.noLines")}
         >
           {order.lines.map((line) => (
             <tr key={line.id}>
               <td>
-                {line.creditor_name}
-                {line.supplier_invoice_id ? (
-                  <span className="po-supplier-mark">
-                    <Badge variant="info">{t("paymentOrders.fromSupplierInvoice", { number: line.supplier_invoice_number ?? "" })}</Badge>
-                    {line.supplier_discount_rappen ? <> {t("paymentOrders.supplierDiscount", { amount: money(line.supplier_discount_rappen) })}</> : null}
-                  </span>
-                ) : null}
+                <span className="po-cell-main">{line.creditor_name}</span>
+                <span className="po-cell-sub muted">
+                  {line.supplier_invoice_id
+                    ? t("paymentOrders.lineInvoice", { number: line.supplier_invoice_number ?? "" })
+                    : line.reference_type === "NON" ? (line.message || "–") : `${line.reference_type} ${line.reference ?? ""}`}
+                  {line.supplier_discount_rappen ? <> · {t("paymentOrders.supplierDiscount", { amount: money(line.supplier_discount_rappen) })}</> : null}
+                </span>
+              </td>
+              <td>
+                {line.supplier_invoice_id
+                  ? <Badge variant="neutral">{t("paymentOrders.originSupplier")}</Badge>
+                  : <span className="muted">{t("paymentOrders.originManual")}</span>}
               </td>
               <td className="po-iban">{line.address_hidden ? t("paymentOrders.protectedValue") : line.creditor_iban}</td>
-              <td>{line.reference_type === "NON" ? (line.message || "–") : `${line.reference_type} ${line.reference ?? ""}`}</td>
-              <td className="num num-end">{money(line.amount_rappen)}</td>
-              {canWrite && !exported ? (
-                <td className="po-row-actions">
-                  {/* Zeilen aus Lieferantenrechnungen sind gesperrt (1.19 GP6): nur entfernen, nie ändern */}
-                  {line.supplier_invoice_id ? null : (
-                    <button type="button" className="button-secondary button-ghost" onClick={() => setLineEditor({ line })}>{t("paymentOrders.editLine")}</button>
-                  )}
-                  <button type="button" className="button-secondary button-ghost" onClick={() => void removeLine(line.id)}>{t("paymentOrders.deleteLabel")}</button>
-                </td>
-              ) : null}
+              <td className="num num-end">{amount(line.amount_rappen)}</td>
+              <td className="po-row-actions">
+                {/* Zeilen aus Lieferantenrechnungen sind gesperrt und verlinkt (1.19 GP6): nur öffnen oder entfernen, nie ändern */}
+                {line.supplier_invoice_id ? (
+                  <>
+                    <Link className="button-icon-soft" href={withBook(`/finances/supplier-invoices?invoice=${line.supplier_invoice_id}`, order.book_id) as Route}
+                          aria-label={t("paymentOrders.openInvoice")} title={t("paymentOrders.openInvoice")}>
+                      <ActionIcon name="link" aria-hidden="true" />
+                    </Link>
+                    {editable ? (
+                      <button type="button" className="button-icon-soft button-icon-soft-danger" onClick={() => void removeLine(line.id)}
+                              aria-label={t("paymentOrders.deleteLabel")}>
+                        <ActionIcon name="delete" aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </>
+                ) : editable ? (
+                  <ActionMenu ariaLabel={t("paymentOrders.lineActions", { name: line.creditor_name })} items={[
+                    { label: t("paymentOrders.editLine"), onClick: () => setLineEditor({ line }) },
+                    { label: t("paymentOrders.deleteLabel"), onClick: () => void removeLine(line.id), danger: true, separatorBefore: true },
+                  ]} />
+                ) : null}
+              </td>
             </tr>
           ))}
         </DataTable>
+        {order.lines.length > 0 ? (
+          <p className="po-sum-row num">
+            <span>{t("paymentOrders.footerCount", { count: order.lines.length })}</span>
+            <span>{money(order.total_rappen)}</span>
+          </p>
+        ) : null}
+        {editable ? (
+          <div className="po-add-row">
+            <Link className="button-secondary" href={withBook("/finances/supplier-invoices", order.book_id) as Route}>{t("paymentOrders.addFromSupplier")}</Link>
+            <button type="button" className="button-secondary" onClick={() => setLineEditor({ line: null })}>{t("paymentOrders.addLine")}</button>
+          </div>
+        ) : null}
       </section>
 
       {headerOpen ? (
