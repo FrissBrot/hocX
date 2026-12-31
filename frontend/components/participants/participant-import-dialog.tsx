@@ -9,7 +9,7 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { CSV_TEMPLATE } from "@/lib/utils/participant-csv";
+import { CSV_TEMPLATE, csvCell } from "@/lib/utils/participant-csv";
 import { formatDate } from "@/lib/utils/format";
 import type { ParticipantImportPreview, ParticipantSummary } from "@/types/api";
 
@@ -110,7 +110,7 @@ export function ParticipantImportDialog({
   function downloadRejectedRows(preview: ParticipantImportPreview) {
     const rejected = preview.rows.filter((row) => row.status !== "new");
     if (!rejected.length) return;
-    const cell = (value: string | null | undefined) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const cell = csvCell;
     const header = [t("importModal.columns.row"), t("csvPreview.displayName"), t("columns.email"), t("importModal.errorCsv.reason")];
     const lines = [header.map(cell).join(";")];
     for (const row of rejected) {
