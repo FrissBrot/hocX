@@ -169,7 +169,7 @@
    "anchor": "melden",
    "page_title": "Abgabebox",
    "heading": "Bei neuen Abgaben melden",
-   "text": "Im Formular der Abgabe (Schritt mit den Prüfern) legst du unter Bei neuen Abgaben melden fest,\nob und wann hocX meldet, dass neue Dateien eingegangen sind:\n- Aus: keine Meldung.\n- Sofort: kurz nach dem Eingang; mehrere Dateien innert weniger Minuten kommen in einer Meldung.\n- Täglich um 18:00: alle neuen Dateien des Tages gesammelt in einer Meldung.\nNeue Abgaben stehen zu Beginn auf Täglich um 18:00, bestehende Abgaben auf Aus. Gemeldet\nwerden nur Dateien, die nach dem Einschalten eingehen und die Virenprüfung bestanden haben; jede\nDatei genau einmal. Zurückgezogene Dateien zählen nicht.\nAn wen: Mit Prüfer bzw. Verwaltung geht die Meldung an die Prüfer der\nAbgabe, ohne Prüfer an alle mit dem Recht «Abgaben verwalten». Mit Bestimmte Personen wählst du\ndie Empfänger selbst – nur Personen, die diese Abgabe sehen dürfen. Wer die Abgabe beim Versand\nnicht (mehr) sehen darf, bekommt nichts.\nDie Meldung nennt nur den Titel der Abgabe und die Anzahl neuer Dateien, nie Dateinamen, Inhalte\noder die Namen der Einreichenden; bei einer vertraulichen Abgabe enthält die E-Mail auch den Titel\nnicht. Ob sie per E-Mail oder nur in hocX kommt, wählt jede Person in ihren\nBenachrichtigungen («Neue Abga",
+   "text": "Im Formular der Abgabe (Schritt mit den Prüfern) legst du unter Bei neuen Abgaben melden fest,\nob und wann hocX meldet, dass neue Dateien eingegangen sind:\n- Aus: keine Meldung.\n- Sofort: kurz nach dem Eingang; mehrere Dateien innert weniger Minuten kommen in einer Meldung.\n- Täglich 18:00: alle neuen Dateien des Tages gesammelt in einer Meldung.\nNeue Abgaben stehen zu Beginn auf Täglich 18:00, bestehende Abgaben auf Aus. Gemeldet\nwerden nur Dateien, die nach dem Einschalten eingehen und die Virenprüfung bestanden haben; jede\nDatei genau einmal. Zurückgezogene Dateien zählen nicht.\nAn wen: Mit Prüfer bzw. Verwaltung geht die Meldung an die Prüfer der\nAbgabe, ohne Prüfer an alle mit dem Recht «Abgaben verwalten». Mit Bestimmte Personen wählst du\ndie Empfänger selbst – nur Personen, die diese Abgabe sehen dürfen. Wer die Abgabe beim Versand\nnicht (mehr) sehen darf, bekommt nichts.\nDie Meldung nennt nur den Titel der Abgabe und die Anzahl neuer Dateien, nie Dateinamen, Inhalte\noder die Namen der Einreichenden; bei einer vertraulichen Abgabe enthält die E-Mail auch den Titel\nnicht. Ob sie per E-Mail oder nur in hocX kommt, wählt jede Person in ihren\nBenachrichtigungen («Neue Abgaben»).",
    "part": 0
   },
   {
@@ -178,7 +178,7 @@
    "anchor": "melden",
    "page_title": "Abgabebox",
    "heading": "Bei neuen Abgaben melden",
-   "text": "ben»). In hocX erscheint der\nEintrag gleich nach dem Eingang, die E-Mail zum gewählten Zeitpunkt.",
+   "text": " In hocX erscheint der\nEintrag gleich nach dem Eingang, die E-Mail zum gewählten Zeitpunkt.",
    "part": 1
   },
   {
@@ -4430,16 +4430,25 @@
    "part": 1
   },
   {
-   "id": "mitglieder#export#20",
+   "id": "mitglieder#smartphone#20",
+   "page": "benutzer/mitglieder/",
+   "anchor": "smartphone",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Auf dem Smartphone",
+   "text": "Die Mitgliederliste zeigt Karten mit Name, Übername, zwei wählbaren Angaben und einem Punkt für den\nStatus (gefüllt = aktiv). Oben stehen die Suche und die Knöpfe Filter, Gruppieren und der\nStand (Stichtag):\n- Filter: Status, je Profil-Liste die Bezeichnungen, Login (Mit Login / Ohne Login) und\n – mit Finanzrecht – der Beitrag. Zurücksetzen oder {n} anzeigen.\n- Gruppieren: Ohne Gruppen oder nach einer Profil-Liste; die Überschriften («Leitungsteam ·\n 7») bleiben beim Scrollen oben und lassen sich einklappen. Dort auch Angaben auf der Karte\n wählen (höchstens zwei; Telefon und Adresse nur mit dem Recht «Kontaktdaten ansehen» und zweitem\n Faktor).\n- Lange drücken auf eine Karte startet die Mehrfachauswahl.\nFilter und Stichtag wirken wie in der Tabellenansicht am Computer.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#export#21",
    "page": "benutzer/mitglieder/",
    "anchor": "export",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitgliederliste exportieren",
-   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
+   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab. Der Dialog zeigt die Anzahl Personen\nund den Stand; der Export enthält höchstens 2’000 Zeilen – hat deine Auswahl mehr, teile sie mit\nFiltern auf.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#21",
+   "id": "mitglieder#loeschen#22",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -4448,7 +4457,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#22",
+   "id": "mitglieder#datenauskunft#23",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -4507,7 +4516,7 @@
    "anchor": "ampel",
    "page_title": "Projekte und Anlässe",
    "heading": "Übersicht und Ampel",
-   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen, Nächster Termin und (mit Zeiterfassung)\nStunden sowie Nächste Schritte, Nächste Termine und Team.",
+   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen (mit der Zahl überfälliger), Nächster Termin,\n(mit Zeiterfassung) Stunden mit dem verbrauchten Anteil und (mit Leserecht der Verrechnung)\nVerrechnet mit dem noch offenen Betrag – dieselben Zahlen wie in der Prüfliste «Abschliessen» und in\nder Nachkalkulation. Darunter Meilensteine (mit Alle Pendenzen), Nächste Schritte,\nNächste Termine und Team.",
    "part": 0
   },
   {
@@ -4516,7 +4525,7 @@
    "anchor": "reiter",
    "page_title": "Projekte und Anlässe",
    "heading": "Reiter mit Einträgen",
-   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts. Mit Bestehende zuordnen wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
+   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts; oben stehen Anzahl und Suche. Mit Bestehende zuordnen (am Smartphone\nZuordnen in der festen Leiste unten) wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
    "part": 0
   },
   {
@@ -4543,7 +4552,7 @@
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
    "heading": "Finanzen",
-   "text": "Mit Leserecht Finanzen zeigt der Reiter Finanzen Budget und Ist der Kostenstelle (mit\nBuchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und\ndie Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter Leistungen und Verrechnung –\ndieselbe Nachkalkulation wie unter Kasse › Projekte verrechnen,\nmit Positionen von Hand und Verrechnen. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
+   "text": "Mit Verrechnung zeigt der Reiter Finanzen zuerst Leistungen und Verrechnung – dieselbe\nNachkalkulation wie unter Kasse › Projekte verrechnen, mit\nPositionen von Hand und Verrechnen. Danach folgt mit Leserecht Finanzen Budget und Ist der\nKostenstelle (mit Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des\nProjekts und die Buchungen mit diesem Projekt. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
    "part": 0
   },
   {
@@ -4579,7 +4588,7 @@
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
    "heading": "Projektarten",
-   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.",
+   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Die Liste zeigt je Art die Zahl der Projekte und den Schalter Aktiv; eine verwendete\nArt lässt sich nicht löschen, nur deaktivieren. Unter Vorgaben wählst du den Standard-Kreis, den\nneue Projekte dieser Art erhalten. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar;\nbestehende Projekte behalten sie.",
    "part": 0
   },
   {
@@ -4588,7 +4597,7 @@
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",
    "heading": "Feld «Projekt» in Termin, Pendenz, Protokoll, Abgabe und Rechnung",
-   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
+   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt»; bei einem abgeschlossenen Projekt «Das Projekt ist abgeschlossen.».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
    "part": 0
   },
   {
@@ -4885,7 +4894,7 @@
    "anchor": "versenden",
    "page_title": "Protokolle",
    "heading": "Einladung und Protokoll versenden",
-   "text": "Im Protokoll öffnet Export › Protokoll versenden den Versand-Dialog; nach dem Abschliessen bietet\nder Abschlussdialog Jetzt versenden an. hocX versendet nie automatisch. Die Einladung zu einer\nSitzung verschickst du im Termin mit Einladung senden (siehe Termine).\n- Empfänger bestimmt hocX: beim Protokoll alle Personen der Organisation, die es lesen dürfen\n (Lesekreis, Stufe; ein noch nicht abgeschlossenes Protokoll nur an Personen, die Entwürfe lesen\n dürfen, als «Entwurf zur Durchsicht»). Im Reiter Empfänger wählst du einzelne ab. Frei\n eingetippte Adressen gibt es nicht. Personen ohne E-Mail-Adresse oder ohne Login sind\n ausgegraut; wer E-Mails abgestellt hat, erhält es nur in hocX.\n- Betreff und Text (höchstens 4000 Zeichen, ohne Formatierung) gelten für alle; jede Person\n bekommt eine eigene E-Mail.\n- Protokoll als PDF anhängen geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und\n wenn das PDF klein genug für eine E-Mail ist; sonst enthält die Mail nur den Link (Anmeldung nötig).\n Vertrauliche Protokolle gehen nie als Anhang und ohne Traktandentitel – nur ein Hinweis mit Link.\n- Test an mich senden schickt die Nachricht nur an dich (höchstens fünf pro Stunde).\n- Unte",
+   "text": "Im Protokoll öffnet Export › Protokoll versenden den Versand-Dialog; nach dem Abschliessen bietet\nder Abschlussdialog Jetzt versenden an. hocX versendet nie automatisch. Die Einladung zu einer\nSitzung verschickst du im Termin mit Einladung senden (siehe Termine).\n- Empfänger bestimmt hocX: beim Protokoll alle Personen der Organisation, die es lesen dürfen\n (Lesekreis, Stufe; ein noch nicht abgeschlossenes Protokoll nur an Personen, die Entwürfe lesen\n dürfen, als «Entwurf zur Durchsicht»). Im Reiter Empfänger wählst du einzelne ab. Frei\n eingetippte Adressen gibt es nicht. Personen ohne E-Mail-Adresse oder ohne Login sind\n ausgegraut und als «nicht erreichbar» markiert; wer E-Mails abgestellt hat, erhält es nur in hocX\n («App»). Mit Person suchen findest du jemanden in einer langen Liste.\n- Betreff und Text (höchstens 4000 Zeichen, ohne Formatierung) gelten für alle; jede Person\n bekommt eine eigene E-Mail.\n- Unter Protokoll wählst du Als PDF anhängen oder Nur Link (Anmeldung nötig). Als PDF geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und\n wenn das PDF klein genug für eine E-Mail ist; sonst enthält die Mail nur den Link (Anmeldung nötig).\n Vertrauliche Protokolle ge",
    "part": 0
   },
   {
@@ -4894,7 +4903,7 @@
    "anchor": "versenden",
    "page_title": "Protokolle",
    "heading": "Einladung und Protokoll versenden",
-   "text": "r Verlauf steht jeder Versand: «Gesendet am … an … Personen, … fehlgeschlagen». Mit\n Nochmals senden geht er nur an die Fehlgeschlagenen erneut.\n- Es gibt keine Lese- oder Öffnungsbestätigung. Jeder Versand mit PDF-Anhang wird ohne Inhalt\n protokolliert.\n Protokolle: Konten mit «Sitzungen bearbeiten», die das Protokoll selbst lesen dürfen.\n Einladungen: Konten mit «Sitzungen bearbeiten» und die Leitung des Termins.",
+   "text": "hen nie als Anhang und ohne Traktandentitel – nur ein Hinweis mit Link.\n- Test an mich senden schickt die Nachricht nur an dich (höchstens fünf pro Stunde).\n- Unter Verlauf steht jeder Versand («Protokoll gesendet» bzw. «Einladung gesendet», an wie viele\n Personen, wie viele fehlgeschlagen). Wurde schon gesendet, weist ein Hinweis darauf hin. Mit\n Nochmals senden geht er nur an die Fehlgeschlagenen erneut.\n- Es gibt keine Lese- oder Öffnungsbestätigung. Jeder Versand mit PDF-Anhang wird ohne Inhalt\n protokolliert.\n Protokolle: Konten mit «Sitzungen bearbeiten», die das Protokoll selbst lesen dürfen.\n Einladungen: Konten mit «Sitzungen bearbeiten» und die Leitung des Termins.",
    "part": 1
   },
   {
@@ -5884,7 +5893,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz ablesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pende",
+   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen\nmit Frist und Status («Offen», «Überfällig», bei Abgaben «Abgegeben» oder «Erlassen»). Unter dem Namen steht das\nAbgabefeld (heisst es wie die Pendenz, entfällt die Zeile) und bei Termin- oder Listen-Abgaben der Anlass mit Datum. Ist\nnoch niemand zugewiesen, führt Personen wählen zur Personenauswahl. Du kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz a",
    "part": 0
   },
   {
@@ -5893,7 +5902,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Perso",
+   "text": "blesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pendenz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort ",
    "part": 1
   },
   {
@@ -5902,7 +5911,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nen von Hand: in der\nSammelpendenz über das Aktionen-Menü einer Person mit Erinnern oder alle auf einmal mit Alle\nOffenen erinnern, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "text": "Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der\nSammelpendenz mit Erinnern in der Zeile einer offenen Person oder alle auf einmal mit Alle\nOffenen erinnern (neben den Filtern), bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
    "part": 2
   },
   {
@@ -6361,11 +6370,20 @@
    "anchor": "meine-zeit",
    "page_title": "Zeiterfassung",
    "heading": "Meine Zeit",
-   "text": "Meine Zeit steht in der Seitenleiste unter Meine Aufgaben. Am Computer zeigt die Seite das\nWochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag, rechts die Summe der Zeile, unten\ndie Tagessumme. Mit den Pfeilen wechselst du die Woche, Heute springt zur aktuellen Woche.\n- Zeile hinzufügen öffnet den Dialog Zeit erfassen. Ein Klick in eine leere Zelle erfasst direkt für\n dieses Projekt, diese Tätigkeit und diesen Tag; eine gefüllte Zelle öffnet den Eintrag (bei mehreren Einträgen\n zuerst die Liste Einträge des Tages).\n- Zeilen der Vorwoche übernehmen setzt die Zeilen der letzten Woche ins Raster, ohne Zeit zu erfassen.\n- Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund\n steht im Hinweis der Zelle) und Verrechnet.\n- Woche einreichen reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne\n Freigabe gilt eingereichte Zeit sofort als freigegeben.\nWer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei Erfassen für die Person.",
+   "text": "Meine Zeit steht in der Seitenleiste unter Meine Aufgaben. Am Computer zeigt die Seite das\nWochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag, rechts die Summe der Zeile, unten\ndie Tagessumme. Mit den Pfeilen wechselst du die Woche, Heute springt zur aktuellen Woche.\n- Zeile hinzufügen öffnet den Dialog Zeit erfassen. Ein Klick in eine leere Zelle erfasst direkt für\n dieses Projekt, diese Tätigkeit und diesen Tag; eine gefüllte Zelle öffnet den Eintrag (bei mehreren Einträgen\n zuerst die Liste Einträge des Tages).\n- Zeilen der Vorwoche übernehmen setzt die Zeilen der letzten Woche ins Raster, ohne Zeit zu erfassen.\n- Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund\n steht im Hinweis der Zelle) und Verrechnet.\n- Woche einreichen reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne\n Freigabe gilt eingereichte Zeit sofort als freigegeben. Sind Einträge zurückgewiesen, heisst der Knopf\n Nochmals einreichen, und ein Hinweis nennt Tag, Tätigkeit und Grund; Zum ersten Eintrag öffnet den\n ersten davon. Ist alles eingereicht, steht dort Zurückziehen: die Einträge werden wieder ",
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-erfassen#3",
+   "id": "zeiterfassung#meine-zeit#3",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "meine-zeit",
+   "page_title": "Zeiterfassung",
+   "heading": "Meine Zeit",
+   "text": "Entwürfe.\n- Ist ein Monat gesperrt, nennt der Hinweis, wann und von wem.\nWer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei Erfassen für die Person; der Hinweis\nDu erfasst für … bleibt dann stehen.",
+   "part": 1
+  },
+  {
+   "id": "zeiterfassung#zeit-erfassen#4",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-erfassen",
    "page_title": "Zeiterfassung",
@@ -6374,16 +6392,16 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#tagesrapport#4",
+   "id": "zeiterfassung#tagesrapport#5",
    "page": "benutzer/zeiterfassung/",
    "anchor": "tagesrapport",
    "page_title": "Zeiterfassung",
    "heading": "Tagesrapport am Handy",
-   "text": "Auf dem Handy zeigt Meine Zeit den Tagesrapport: oben die Tage der Woche mit ihrer Summe, darunter die\nEinträge des gewählten Tages als Karten. Der grosse Knopf Zeit erfassen öffnet das Blatt von unten.\nWie gestern übernimmt die Einträge des Vortags als Entwürfe. Ohne Netz steht der Hinweis Offline –\nSpeichern nicht möglich.; hocX speichert dann nichts im Hintergrund.",
+   "text": "Auf dem Handy zeigt Meine Zeit den Tagesrapport: oben der Tag mit seinem Zustand und der Tagessumme, die\nTage der Woche mit ihrer Summe, darunter die Einträge des gewählten Tages als Karten. Über Weitere Aktionen\neiner Karte öffnest oder löschst du einen Eintrag, ein zurückgewiesener Eintrag zeigt den Grund und\nKorrigieren. Der grosse Knopf Zeit erfassen öffnet das Blatt von unten; zuletzt benutzte Projekte stehen\ndort zur Auswahl, Alle Projekte öffnet die Suche. Wie gestern übernimmt die Einträge des Vortags als\nEntwürfe. Ohne Netz steht der Hinweis Offline – Speichern nicht möglich; hocX speichert dann nichts im\nHintergrund.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-im-projekt#5",
+   "id": "zeiterfassung#zeit-im-projekt#6",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-im-projekt",
    "page_title": "Zeiterfassung",
@@ -6392,16 +6410,16 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-aus-terminen#6",
+   "id": "zeiterfassung#zeit-aus-terminen#7",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-aus-terminen",
    "page_title": "Zeiterfassung",
    "heading": "Zeit aus Terminen übernehmen",
-   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Hast du am Tag schon\nZeit auf das Projekt erfasst, erscheint der Termin nicht mehr.",
+   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Nach dem Übernehmen\nmacht Rückgängig im Hinweis die eben angelegten Entwürfe wieder weg. Am Handy erscheint der Vorschlag als Karte\nmit Übernehmen und Später. Hast du am Tag schon Zeit auf das Projekt erfasst, erscheint der Termin nicht\nmehr.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#freigaben#7",
+   "id": "zeiterfassung#freigaben#8",
    "page": "benutzer/zeiterfassung/",
    "anchor": "freigaben",
    "page_title": "Zeiterfassung",
@@ -6410,7 +6428,7 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#auswertung#8",
+   "id": "zeiterfassung#auswertung#9",
    "page": "benutzer/zeiterfassung/",
    "anchor": "auswertung",
    "page_title": "Zeiterfassung",
@@ -6419,7 +6437,7 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#einstellungen#9",
+   "id": "zeiterfassung#einstellungen#10",
    "page": "benutzer/zeiterfassung/",
    "anchor": "einstellungen",
    "page_title": "Zeiterfassung",
@@ -6428,7 +6446,7 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#einstellungen#10",
+   "id": "zeiterfassung#einstellungen#11",
    "page": "benutzer/zeiterfassung/",
    "anchor": "einstellungen",
    "page_title": "Zeiterfassung",
