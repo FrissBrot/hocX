@@ -6888,6 +6888,9 @@
       ],
       "features": [
         "projects (lesen)"
+      ],
+      "branches": [
+        "projects.manage"
       ]
     },
     "POST /api/project-types": {
