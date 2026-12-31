@@ -113,6 +113,15 @@ class AttendanceSettingsUpdate(BaseModel):
     # Organisation (Feld weglassen = unverändert).
     attendance_list_visible: bool | None = None
 
+    @field_validator("rsvp_deadline_at")
+    @classmethod
+    def _deadline_in_range(cls, value: datetime | None) -> datetime | None:
+        # Wie Termindaten (1900-2999): Zeitpunkte am Rand des Datumsbereichs scheiterten sonst erst in
+        # der Datenbank (DataError, 500) bzw. beim Umrechnen nach Europe/Zurich.
+        if value is not None and not (1900 <= value.year <= 2999):
+            raise ValueError("rsvp_deadline_at must be between 1900 and 2999")
+        return value
+
 
 class RsvpUpdate(BaseModel):
     rsvp: Rsvp | None
