@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/styles/dispatch.css";
 // Einladung und Protokoll versenden (1.19, Roadmap D3; Brief 99). Modal L mit Reitern «Nachricht»,
 // «Empfänger», «Vorschau» (feste Höhe). Empfänger bestimmt der Server (Einladungskreis bzw. Leser des
 // Protokolls); hier nur abwählen. Vertraulich: Hinweis, kein PDF/keine Traktanden. Test an mich,
