@@ -33,7 +33,7 @@ for (const width of [1440, 390] as const) {
     await dialog.getByText("Anwesenheit erfassen", { exact: true }).click();
     await dialog.getByLabel("Erinnerungen dieser Terminart").selectOption("own");
     await dialog.getByRole("button", { name: "Zeitpunkt hinzufügen" }).click();
-    await dialog.getByLabel("Tage vorher", { exact: true }).selectOption("7");
+    await dialog.getByRole("combobox", { name: /^Tage vorher/ }).selectOption("7");
     await dialog.getByRole("button", { name: "Hinzufügen", exact: true }).click();
     await page.screenshot({ path: testInfo.outputPath(`event-tags-${width}-dialog.png`) });
     await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
