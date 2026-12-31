@@ -162,7 +162,10 @@ def role_labels(db: Session, tenant_id: int, user_ids: Iterable[int], language: 
     rows = db.execute(
         select(UserRole.user_id, TenantRole.name, TenantRole.system_key)
         .join(TenantRole, TenantRole.id == UserRole.role_id)
-        .where(UserRole.user_id.in_(ids), TenantRole.tenant_id == tenant_id)
+        .where(
+            UserRole.user_id.in_(ids), TenantRole.tenant_id == tenant_id,
+            or_(UserRole.expires_at.is_(None), UserRole.expires_at > func.now()),  # abgelaufene Befristung: keine Rolle mehr
+        )
     ).all()
     labels: dict[int, list[str]] = {}
     for user_id, name, system_key in rows:
