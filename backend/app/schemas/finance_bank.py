@@ -229,6 +229,9 @@ class CsvPreviewRead(BaseModel):
     balance_check: str
     opening_rappen: int | None = None
     closing_rappen: int | None = None
+    # Datum ohne Jahr, Wochentag ergibt kein eindeutiges nahes Jahr: Vorschau fragt (Entscheid 30.12.2026)
+    undated_rows: int = 0
+    undated_options: list[int] = []
 
 
 class ReminderBlockWrite(BaseModel):

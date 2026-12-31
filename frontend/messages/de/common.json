@@ -477,7 +477,21 @@
     "noRows": "Keine Datenzeilen gefunden.",
     "cancel": "Abbrechen",
     "importing": "Importiere…",
-    "sampleValue": "Beispiel: {value}"
+    "sampleValue": "Beispiel: {value}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "colColumn": "Spalte in der Datei",
+    "colSample": "Beispiel",
+    "colField": "Feld in hocX",
+    "fieldFor": "Feld für Spalte «{column}»",
+    "steps": {
+      "label": "Schritte",
+      "stepOf": "Schritt {step} von {count}:",
+      "file": "Datei",
+      "mapping": "Zuordnung",
+      "review": "Prüfen",
+      "confirm": "Importieren"
+    }
   },
   "cycleFilterOnly": "Nur Jahreszyklus «{name}»",
   "hitobitoManaged": {

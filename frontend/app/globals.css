@@ -5636,20 +5636,6 @@ body:has(.mobile-shell) .bg-upload-indicator-icon { width: 28px; height: 28px; }
   100% { background-position: calc(200px + 100%) 0; }
 }
 
-/* ── Assignment list ── */
-
-.subm-row-actions {
-  display: flex;
-  gap: 3px;
-  opacity: 0;
-  transition: opacity var(--dur-fast) ease;
-}
-
-.record-list-row:hover .subm-row-actions,
-.record-list-row:focus-within .subm-row-actions {
-  opacity: 1;
-}
-
 /* ── Domain setup wizard ── */
 .wizard-steps {
   display: flex;
@@ -7567,7 +7553,6 @@ body:has(.mobile-shell) {
   text-align: left;
   box-shadow: none;
 }
-.mobile-excuse-card,
 .mobile-picker-option {
   --button-bg: transparent;
   --button-hover-bg: transparent;
@@ -9484,9 +9469,6 @@ a.mobile-list-row { color: var(--text); }
 .studio-readonly > :first-child {
   flex: 1;
   min-width: 240px;
-}
-.studio-workspace-split .studio-center {
-  grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
 }
 .studio-simple-fields .field-help {
   margin: 0;

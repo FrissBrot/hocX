@@ -5230,10 +5230,10 @@
     "it": "Registrare il proprio tempo"
    },
    "title": {
-    "de": "Auswertung",
-    "en": "Report",
-    "fr": "Évaluation",
-    "it": "Valutazione"
+    "de": "Zeit-Auswertung",
+    "en": "Time report",
+    "fr": "Évaluation du temps",
+    "it": "Valutazione del tempo"
    },
    "hint": {
     "de": "Stunden nach Projekt, Person, Tätigkeit oder Woche mit verrechenbar, verrechnet und offen.",

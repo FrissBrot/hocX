@@ -20,6 +20,7 @@ Import idempotent; zwei echte, gleiche Buchungen am selben Tag bleiben zwei Zeil
 
 from __future__ import annotations
 
+import calendar
 import hashlib
 import re
 import unicodedata
@@ -27,7 +28,10 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from app import year_guess
+from app.core.swiss_date import swiss_today
 from app.services import tabular_import
+from app.services.event_free_parse import WEEKDAYS
 
 FIELDS = ("booking_date", "value_date", "text", "amount", "credit", "debit", "balance", "reference",
           "counterparty", "counterparty_iban")
@@ -58,6 +62,8 @@ _DATE_RE = re.compile(r"^\s*([0-9]{1,4})([.\-/])([0-9]{1,2})[.\-/]([0-9]{1,4})(?
 _CURRENCY_RE = re.compile(r"(?i)^(?:chf|eur|sfr\.?|fr\.|€)\s*|\s*(?:chf|eur|sfr\.?|fr\.|€)$")
 _GROUP_CHARS = {".": "',’ \u00a0\u202f", ",": "'.’ \u00a0\u202f"}
 MIN_YEAR, MAX_YEAR = 1990, 2100
+# Datum ohne Jahr («3.1.», «Sa 3.1.», «Sa, 03.01»): Tag vor Monat, optional ein Wochentag davor
+_DAY_MONTH_RE = re.compile(r"^\s*(?:(?P<wd>[^\W\d_]{2,12})\.?,?\s*)?(?P<d>[0-9]{1,2})[./](?P<m>[0-9]{1,2})\.?\s*$")
 
 
 class CsvStatementError(ValueError):
@@ -98,6 +104,9 @@ class CsvStatement:
     balance_check: str  # ok | mismatch | incomplete | unavailable
     opening_rappen: int | None = None
     closing_rappen: int | None = None
+    # Zeilen mit Datum ohne Jahr, deren Wochentag kein Jahr eindeutig ergibt (Vorschau fragt nach dem Jahr)
+    undated_rows: int = 0
+    undated_options: tuple[int, ...] = ()
 
     @property
     def valid_rows(self) -> list[CsvRow]:
@@ -260,6 +269,58 @@ def parse_date(value: str, fmt: str, *, min_year: int = MIN_YEAR) -> date | None
     return result if min_year <= result.year <= MAX_YEAR else None
 
 
+@dataclass(frozen=True)
+class DayMonth:
+    """Datum ohne Jahr aus einer Zelle; ``weekdays`` = genannter Wochentag (0 = Montag), «di»/«do» sind mehrdeutig."""
+
+    day: int
+    month: int
+    weekdays: frozenset[int] = frozenset()
+
+
+def parse_day_month(value: str, fmt: str) -> DayMonth | None:
+    """«3.1.», «Sa 3.1.», «Sa, 03.01» oder «3/1» als Tag und Monat (Entscheid 30.12.2026: Daten ohne Jahr werden
+    angenommen, das Jahr kommt aus ``resolve_day_month``). Nie bei Monat-vor-Tag (``mm/dd/yyyy``); ein Wort davor, das
+    kein Wochentag ist, macht die Zelle unlesbar. 29.2. ist möglich (Schaltjahr), 30.2. nie."""
+    if fmt == "mm/dd/yyyy":
+        return None
+    match = _DAY_MONTH_RE.match(value or "")
+    if not match:
+        return None
+    weekdays: frozenset[int] = frozenset()
+    if match.group("wd"):
+        word = "".join(ch for ch in unicodedata.normalize("NFKD", match.group("wd").casefold()) if not unicodedata.combining(ch))
+        found = WEEKDAYS.get(word)
+        if found is None:
+            return None
+        weekdays = found
+    day, month = int(match.group("d")), int(match.group("m"))
+    if not 1 <= month <= 12 or not 1 <= day <= (29 if month == 2 else calendar.monthrange(2001, month)[1]):
+        return None
+    return DayMonth(day, month, weekdays)
+
+
+def resolve_day_month(value: DayMonth, *, reference: date, window: tuple[date, date] | None) -> tuple[date | None, str]:
+    """Jahr für ein Datum ohne Jahr nach der gemeinsamen Regel (``app.year_guess``): passt der Wochentag eindeutig zu
+    einem nahen Jahr, gilt dieses (``weekday``); sonst das von der Person gewählte Jahr bzw. Geschäftsjahr ``window``
+    (``chosen``). Ohne Wahl ``missing`` (Vorschau fragt), gibt es den Tag im gewählten Zeitraum nicht (29.2.)
+    ``invalid``. Nie still ein Jahr raten."""
+    guess = year_guess.guess_year(value.day, value.month, reference=reference, weekdays=value.weekdays)
+    if guess.year is not None:
+        return date(guess.year, value.month, value.day), "weekday"
+    if window is None:
+        return None, "missing"
+    start, end = window
+    for year in range(start.year, end.year + 1):
+        try:
+            candidate = date(year, value.month, value.day)
+        except ValueError:
+            continue
+        if start <= candidate <= end:
+            return candidate, "chosen"
+    return None, "invalid"
+
+
 def parse_amount(value: str, decimal: str) -> int | None:
     """Betrag als Rappen-Ganzzahl oder None (leer). Streng (Qualitätsregel Finanzen: lieber Fehler als falscher Betrag):
     nur ASCII-Ziffern; Tausendertrenner nur in gültigen Dreiergruppen (``'``, ``’``, Leerzeichen und der jeweils andere
@@ -329,8 +390,34 @@ def _balance_check(rows: list[CsvRow]) -> tuple[str, int | None, int | None]:
 
 
 def build(headers: list[str], body: list[list[str]], header_row: int, column_map: dict[str, str] | None,
-          options: CsvOptions | None = None, *, date_format: str | None = None, decimal: str | None = None) -> CsvStatement:
-    """Zeilen nach Zuordnung lesen. ``column_map`` None = Vorschlag; fehlende Optionen werden aus allen Werten erkannt."""
+          options: CsvOptions | None = None, *, date_format: str | None = None, decimal: str | None = None,
+          undated_year: int | None = None, today: date | None = None) -> CsvStatement:
+    """Zeilen nach Zuordnung lesen. ``column_map`` None = Vorschlag; fehlende Optionen werden aus allen Werten erkannt.
+
+    Daten ohne Jahr («3.1.», «Sa 3.1.»): Jahr aus dem Wochentag, wenn er eindeutig ein nahes Jahr ergibt (Bezug heute),
+    sonst aus ``undated_year``; ohne Wahl bekommt die Zeile ``year_missing`` und die Vorschau fragt (nie still raten)."""
+    reference = today or swiss_today()
+    window = (date(undated_year, 1, 1), date(undated_year, 12, 31)) if undated_year else None
+    undated_first: DayMonth | None = None
+    undated_seen: set[int] = set()
+
+    def read_date(raw: str, row_number: int) -> tuple[date | None, str | None]:
+        """(Datum, Fehlercode) einer Datumszelle; merkt Zeilen mit Datum ohne eindeutiges Jahr für die Rückfrage."""
+        nonlocal undated_first
+        parsed_full = parse_date(raw, options.date_format)
+        if parsed_full is not None:
+            return parsed_full, None
+        partial = parse_day_month(raw, options.date_format)
+        if partial is None:
+            return None, "date_invalid"
+        resolved, kind = resolve_day_month(partial, reference=reference, window=window)
+        if kind != "weekday":
+            undated_seen.add(row_number)
+            undated_first = undated_first or partial
+        if kind == "missing":
+            return None, "year_missing"
+        return resolved, None if resolved else "date_invalid"
+
     mapping = {k: v for k, v in (column_map if column_map is not None else suggest_map(headers)).items()
                if k in FIELDS and v in headers}
     if options is None:
@@ -347,16 +434,16 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
             continue
         row = CsvRow(row_number=header_row + 1 + offset)
         booked = _cell(raw, headers, mapping.get("booking_date"))
-        parsed = parse_date(booked, options.date_format)
+        parsed, problem = read_date(booked, row.row_number) if booked else (None, "date_missing")
         if parsed is None:
-            row.errors.append("date_invalid" if booked else "date_missing")
+            row.errors.append(problem or "date_invalid")
         else:
             row.booking_date = parsed.isoformat()
         value_raw = _cell(raw, headers, mapping.get("value_date"))
         if value_raw:
-            value_parsed = parse_date(value_raw, options.date_format)
+            value_parsed, problem = read_date(value_raw, row.row_number)
             if value_parsed is None:
-                row.errors.append("value_date_invalid")
+                row.errors.append("year_missing" if problem == "year_missing" else "value_date_invalid")
             else:
                 row.value_date = value_parsed.isoformat()
         try:
@@ -392,8 +479,13 @@ def build(headers: list[str], body: list[list[str]], header_row: int, column_map
     for header in headers:
         value = next((_cell(r, headers, header) for r in body if _cell(r, headers, header)), "")
         samples[header] = value[:80]
+    for row in rows:
+        row.errors = list(dict.fromkeys(row.errors))  # «year_missing» aus Buchungs- und Valutadatum nur einmal
+    options_years = (year_guess.year_options(undated_first.day, undated_first.month, reference)
+                     if undated_first is not None else ())
     return CsvStatement(headers=headers, column_map=mapping, options=options, rows=rows, samples=samples,
-                        balance_check=status, opening_rappen=opening, closing_rappen=closing)
+                        balance_check=status, opening_rappen=opening, closing_rappen=closing, undated_rows=len(undated_seen),
+                        undated_options=options_years)
 
 
 def require_complete(statement: CsvStatement) -> None:
@@ -402,6 +494,9 @@ def require_complete(statement: CsvStatement) -> None:
         raise CsvStatementError("booking_date_required", "Die Spalte Buchungsdatum fehlt.")
     if "amount" not in mapping and not ("credit" in mapping and "debit" in mapping):
         raise CsvStatementError("amount_required", "Die Spalte Betrag (oder Gutschrift und Belastung) fehlt.")
+    if any("year_missing" in row.errors for row in statement.rows):
+        # Die Vorschau fragt nach dem Jahr; ohne Antwort nie still ein Jahr nehmen oder die Zeilen auslassen
+        raise CsvStatementError("year_required", "Für Daten ohne Jahr bitte das Jahr wählen.")
     if not statement.valid_rows:
         raise CsvStatementError("no_valid_rows", "Keine lesbare Zeile.")
 
