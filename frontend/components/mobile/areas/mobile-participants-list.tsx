@@ -10,6 +10,7 @@ import { MobileAvatar, MobileChip, MobileChipRow } from "@/components/mobile/mob
 import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { browserApiFetch } from "@/lib/api/client";
+import { useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 import { columnLabel } from "@/lib/participants/table-columns";
 import { formatDate } from "@/lib/utils/format";
 import { swissDateToday } from "@/lib/utils/participant-membership";
@@ -210,6 +211,7 @@ function MemberCard({ row, summary, fields, available, selecting, selected, onOp
   const t = useTranslations("participants");
   const tList = useTranslations("participants.mobileList");
   const press = useLongPress(onLongPress);
+  const sourceName = useHitobitoSourceName();
   const byKey = new Map(available.map((column) => [column.key, column]));
   const nickname = typeof row.cells.nickname === "string" && row.cells.nickname ? row.cells.nickname : null;
   const meta = fields.map((key) => cellText(byKey.get(key), row.cells[key], t)).filter(Boolean).join(" · ");
@@ -236,6 +238,10 @@ function MemberCard({ row, summary, fields, available, selecting, selected, onOp
             {nickname ? <span className="muted">{tList("nickname", { name: nickname })}</span> : null}
           </span>
           {meta ? <span className="mobile-member-card-meta">{meta}</span> : null}
+          {/* «Verwaltet über …» (Brief 95) bleibt an der Karte sichtbar: die Herkunft gilt überall in der Liste */}
+          {summary?.external_source ? (
+            <span className="mobile-status-pill">{t(`externalSource.${summary.external_source}`, { source: sourceName(summary.external_source, summary.external_source_name) })}</span>
+          ) : null}
         </span>
         <span className={`mobile-member-dot mobile-member-dot-${state}`} aria-hidden="true" />
         <span className="visually-hidden">{tList(`state.${state}`)}</span>
