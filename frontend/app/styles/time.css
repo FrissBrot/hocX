@@ -61,11 +61,16 @@
 }
 
 .time-row-activity {
-  font-size: var(--text-sm);
-  font-weight: 400;
+  font-weight: 600;
 }
 
-.time-row-closed .time-row-project {
+.time-row-project {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.time-row-closed .time-row-activity {
   color: var(--muted);
 }
 
@@ -91,6 +96,10 @@
 .time-cell:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.time-cell-empty {
+  color: var(--muted);
 }
 
 .time-cell:disabled {
@@ -228,6 +237,50 @@
   white-space: pre-line;
 }
 
+/* Dialog am Handy: zuletzt benutzte Projekte als Auswahl (Mockup «Zeit Tagesrapport») */
+.time-recent-head {
+  width: 100%;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.time-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.time-recent-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  cursor: pointer;
+}
+
+.time-recent-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.time-recent-option:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.time-recent-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 /* Tagesrapport (Handy) */
 .time-week-strip {
   display: grid;
@@ -280,7 +333,6 @@
 .time-day-sum {
   font-size: var(--text-lg);
   font-weight: 600;
-  margin: 0;
 }
 
 .time-cards {
@@ -304,8 +356,31 @@
   border-radius: var(--radius-md);
   background: var(--panel);
   color: var(--text);
+}
+
+.time-card-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+
+.time-card-activity {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.time-card-project {
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .time-card-rejected {
@@ -316,7 +391,11 @@
 .time-card-head {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: var(--space-2);
+}
+
+.time-card-hours {
   font-weight: 600;
 }
 
@@ -329,11 +408,6 @@
   font-size: var(--text-sm);
 }
 
-.time-card-fix {
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-
 .time-mobile-actions {
   display: flex;
   flex-direction: column;
@@ -342,15 +416,16 @@
 }
 
 /* Vorschlag aus Termin (Brief 74) */
-.time-suggestion-banner {
+.time-suggestion-head {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
-.time-suggestion-banner > :first-child {
-  flex: 1;
+.time-suggestion-what {
+  font-weight: 600;
 }
 
 .time-suggestion-card {
@@ -382,9 +457,9 @@
 
 .time-suggestion-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 8rem auto;
+  grid-template-columns: minmax(0, 1fr) 10rem;
   gap: var(--space-3);
-  align-items: end;
+  align-items: start;
 }
 
 /* Auswertung (Brief 77) */
