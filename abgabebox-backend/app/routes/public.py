@@ -1134,7 +1134,7 @@ def _admission_precheck_sync(scope) -> PublicError | None:
     """Link-Token, Abgabe und Captcha-Sitzung eines Uploads, bevor er einen Platz belegt oder ein
     Byte des Bodys gelesen wird (Security-Review 1.10, UploadAdmissionMiddleware). Gleiche
     Antworten wie die Route (404/403/401), damit nichts über Links verraten wird."""
-    from sqlalchemy.exc import TimeoutError as PoolTimeout
+    from sqlalchemy.exc import SQLAlchemyError, TimeoutError as PoolTimeout
 
     match = _UPLOAD_PATH.match(scope.get("path", ""))
     if match is None:
@@ -1160,6 +1160,14 @@ def _admission_precheck_sync(scope) -> PublicError | None:
     except PublicError as error:
         return error
     except PoolTimeout:
+        return PublicError(503, "db_busy", "Die Abgabebox ist gerade ausgelastet. Bitte gleich erneut versuchen.",
+                           headers={"Retry-After": "5"})
+    except SQLAlchemyError as exc:
+        # Datenbank nicht erreichbar o. ä.: wie die Route 503 mit Wiederholhinweis statt ungefangener
+        # Ausnahme (500 ohne Retry-After); die Ursache gehört ins Fehlerprotokoll.
+        from app.main import _record_error
+
+        _record_error(request, exc, 503)
         return PublicError(503, "db_busy", "Die Abgabebox ist gerade ausgelastet. Bitte gleich erneut versuchen.",
                            headers={"Retry-After": "5"})
     return None
