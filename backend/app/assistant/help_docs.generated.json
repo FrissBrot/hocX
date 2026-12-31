@@ -3220,7 +3220,7 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": " unter «Projekt als Kostenstelle».\nPositionen von Hand. Mit Position hinzufügen erfasst du Material, Spesen oder eine Pauschale mit Datum, Text, Menge, Einheit und Einzelpreis; den Betrag rechnet hocX (Menge × Preis, auf den Rappen gerundet). Eine Position im Rechnungsentwurf oder eine verrechnete Position lässt sich nicht mehr ändern oder löschen.\nVerrechnen. Verrechnen führt in drei Schritten zum Entwurf:\n1. Leistungen wählen: «Leistungen bis und mit» begrenzt den Zeitraum. Wählbar sind nur freigegebene, verrechenbare Einträge (bei Projektarten ohne Freigabe: eingereichte) und offene Positionen, gruppiert je Tätigkeit und Satz; aufgeklappt siehst du die einzelnen Einträge mit «erfasst → verrechnet». Person und Text eines fremden Eintrags siehst du nur als Leitung des Projekts oder mit «Alle Zeiten ansehen». Nicht wählbar sind Einträge, die auf Freigabe warten, nicht verrechenbare Einträge, Einträge, die gerundet 0 h ergeben, und Leistungen, die schon in einem Entwurf stehen.\n2. Vorschau: je Tätigkeit und Satz eine Rechnungszeile (Stunden × Satz), Positionen einzeln, MWST wie bei jeder Rechnung, Total und die Rundungszeile. Die Spalte Konto zeigt das Ertragskonto jeder Zeile: Hat ",
+   "text": " unter «Projekt als Kostenstelle».\nPositionen von Hand. Mit Position hinzufügen erfasst du Material, Spesen oder eine Pauschale mit Datum, Einheit und Text. Bei Material und Spesen gibst du Menge und Einzelpreis ein, den Betrag rechnet hocX (Menge × Preis, auf den Rappen gerundet) und zeigt ihn gesperrt; eine Pauschale erfasst du direkt mit ihrem Betrag. Eine Menge von 0 meldet hocX am Feld. Mit Verrechenbar entscheidest du, ob die Position zur Verrechnung kommt. In der Liste steht jede Position mit Status: Offen lässt sich über das Menü bearbeiten oder löschen, in Entwurf ist gesperrt, bis der Entwurf gelöscht ist, Verrechnet führt zur Rechnung. Ist das Projekt abgeschlossen, gehen neue Positionen erst nach dem Wiederöffnen.\nVerrechnen. Verrechnen führt in drei Schritten zum Entwurf (auf dem Smartphone als Vollbild mit Schrittanzeige):\n1. Leistungen: «Leistungen bis und mit» begrenzt den Zeitraum. Unter Zeit steht je Tätigkeit und Satz eine Karte mit Stunden × Satz und Betrag; Einträge zeigen klappt die einzelnen Einträge mit Datum, Person, «Erfasst» und «Gerundet» auf. Wählbar sind nur freigegebene, verrechenbare Einträge (bei Projektarten ohne Freigabe: eingereichte) und offene ",
    "part": 1
   },
   {
@@ -3229,7 +3229,7 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": "die Tätigkeit unter Einstellungen › Zeit ein eigenes Ertragskonto in diesem Buch, steht «Konto der Tätigkeit»; sonst gilt das im ersten Schritt gewählte Ertragskonto (auch für Positionen von Hand). Gerundet wird je Eintrag auf die Einheit der Zeiterfassung (Viertelstunde oder 6 Minuten), schon beim Erfassen; die Rechnung zeigt dieselben Stunden wie die Zeitauswertung.\n3. Entwurf erstellen: hocX legt den Entwurf an den Kunden des Projekts an. Hat sich seit der Vorschau ein Satz oder eine Leistung geändert, verlangt hocX eine neue Vorschau; ist eine Leistung inzwischen in einem anderen Entwurf, erscheint ein Hinweis.\nIm Rechnungs-Editor. Zeilen aus der Verrechnung tragen das Abzeichen «aus Zeit» bzw. «aus Position». Menge und Satz sind fest; Text, Ertragskonto und MWST lassen sich ändern, freie Zusatzzeilen sind wie immer möglich. Mit ✕ entfernst du eine Leistungs-Zeile, die Leistungen werden wieder zur Verrechnung frei. Entwurf löschen gibt alle Leistungen des Entwurfs frei. Unter Beilage «Stundennachweis» wählst du, ob der Stundennachweis mit oder ohne Personen beiliegt oder nicht (Standard: ohne Personen); er geht mit der E-Mail an den Kunden, bei vertraulichen Projekten nie. In d",
+   "text": "Positionen von Hand. Nicht wählbare Einträge und Positionen bleiben gedämpft sichtbar, mit Grund (z. B. «noch nicht freigegeben», «schon in einem Entwurf»). Person und Text eines fremden Eintrags siehst du nur als Leitung des Projekts oder mit «Alle Zeiten ansehen». Unter Konto und MWST wählst du das Ertragskonto für Positionen von Hand und Tätigkeiten ohne eigenes Konto. Im Fuss steht das Total der Auswahl «exkl. MWST». Gibt es nichts zu verrechnen, sagt hocX, wie viele Stunden auf Freigabe warten (Zu den Freigaben); fehlt dem Projekt der Kunde, führt Kunde wählen zum Projekt. Ergäbe die Auswahl mehr als 200 Rechnungszeilen, wählst du einen kürzeren Zeitraum.\n2. Vorschau: Empfänger, Rechnungsdatum (leer: Datum beim Ausstellen) und Fällig am (aus der Zahlungsfrist), je Tätigkeit und Satz eine Rechnungszeile (Stunden × Satz), Positionen einzeln, je Zeile MWST und Konto («Konto der Tätigkeit», wenn die Tätigkeit unter Einstellungen › Zeit ein eigenes Ertragskonto in diesem Buch hat), Zwischensumme, MWST, Total und die Rundungszeile. Stundennachweis beilegen legt die einzelnen Stunden als Beilage bei (ohne Personen). Ist die Adresse des Kunden unvollständig, entsteht der Entwurf trotz",
    "part": 2
   },
   {
@@ -3238,7 +3238,7 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": "er Rechnungsansicht lädst du ihn über Stundennachweis als PDF; Personen und Texte darin siehst du nur, wenn du sie auch in der Zeiterfassung sehen darfst oder als Kasse die Beilage gewählt ist.\nStorno und Gutschrift. Ein Storno der Rechnung gibt die Leistungen wieder zur Verrechnung frei. Eine Gutschrift (auch über den ganzen Betrag) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal verrechnet wird.\nNach der Aufbewahrungsfrist. Löscht hocX ausgestellte Rechnungen nach Ablauf der Aufbewahrungsfrist, bleiben die Leistungen verrechnet. Die Kachel Verrechnet zeigt den Betrag weiterhin (aus der Verrechnung, mit dem Hinweis «davon … aus gelöschten Rechnungen»); in den Rechnungen des Projekts stehen sie als Rechnungen nach Ablauf der Aufbewahrungsfrist mit «nicht mehr vorhanden» – Nummer, Datum und Zahlungen gibt es dann nicht mehr. Entwürfe ohne Rechnungsdatum (das geplante Datum im Editor zählt nicht) löscht die Aufbewahrung nicht. Trägt ein älterer Entwurf (etwa aus einem Import) ein Rechnungsdatum im gelöschten Geschäftsjahr, wird er mitgelöscht; seine Leistungen werden dabei wie bei Entwurf löschen wieder zur Verrechnung frei. D",
+   "text": "dem; ausstellen lässt er sich erst mit Strasse und Ort (Partner ergänzen). Gerundet wird je Eintrag auf die Einheit der Zeiterfassung (Viertelstunde oder 6 Minuten), schon beim Erfassen; die Rechnung zeigt dieselben Stunden wie die Zeitauswertung.\n3. Entwurf: Entwurf erstellen legt den Entwurf an den Kunden des Projekts an; Entwurf öffnen führt in den Rechnungs-Editor, ausstellen kann die Kasse. Hat sich seit der Vorschau ein Satz oder eine Leistung geändert, meldet hocX «Vorschau veraltet» (Neu laden); ist eine Leistung inzwischen in einem anderen Entwurf, lädst du mit Auswahl neu laden die Auswahl neu.\nIm Rechnungs-Editor. Ein Hinweis oben nennt das Projekt («Erstellt aus dem Projekt …») mit Stunden und Positionen; Projektakte öffnen führt zum Projekt. Zeilen aus der Verrechnung sind getönt und tragen das Schloss-Abzeichen «aus Zeit» bzw. «aus Position»; unter einer Zeitzeile stehen ihre Einträge (Datum, Person, Text, Stunden). Menge und Satz sind fest; Text, Ertragskonto und MWST lassen sich ändern, freie Zusatzzeilen sind wie immer möglich. Mit ✕ entfernst du eine Leistungs-Zeile, die Leistungen werden wieder zur Verrechnung frei. Sind alle Zeilen aus dem Projekt entfernt, weis",
    "part": 3
   },
   {
@@ -3247,11 +3247,20 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": "ie Löschvorschau zählt solche Entwürfe mit.",
+   "text": "t hocX darauf hin («Keine Leistungen mehr in diesem Entwurf»). Entwurf löschen gibt alle Leistungen des Entwurfs frei; freie Zeilen gehen dabei verloren. Unter Beilage «Stundennachweis» wählst du, ob der Stundennachweis mit oder ohne Personen beiliegt oder nicht (Standard: ohne Personen); er geht mit der E-Mail an den Kunden, bei vertraulichen Projekten nie. Beim Senden einer Rechnung mit verrechneter Zeit zeigt der Dialog Per E-Mail senden die Anhänge: Rechnung als PDF immer, dazu Stundennachweis beilegen und Personen in der Beilage zeigen; hocX sendet nur an die Adresse des Empfängers. In der Rechnungsansicht lädst du den Stundennachweis über Stundennachweis als PDF («Stundennachweis zu …» mit Projekt, Kunde, Zeitraum, Stunden je Tätigkeit, Gesamt sowie erfassten und verrechneten Stunden); Personen und Texte darin siehst du nur, wenn du sie auch in der Zeiterfassung sehen darfst oder als Kasse die Beilage gewählt ist. Nach einem Storno sind die Leistungen wieder frei (Neu verrechnen führt zum Projekt); eine Gutschrift gibt keine Stunden frei.\nStorno und Gutschrift. Ein Storno der Rechnung gibt die Leistungen wieder zur Verrechnung frei. Eine Gutschrift (auch über den ganzen Betra",
    "part": 4
   },
   {
-   "id": "finanzen#rechnungen#53",
+   "id": "finanzen#projekte-verrechnen#53",
+   "page": "benutzer/finanzen/",
+   "anchor": "projekte-verrechnen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Projekte verrechnen",
+   "text": "g) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal verrechnet wird.\nNach der Aufbewahrungsfrist. Löscht hocX ausgestellte Rechnungen nach Ablauf der Aufbewahrungsfrist, bleiben die Leistungen verrechnet. Die Kachel Verrechnet zeigt den Betrag weiterhin (aus der Verrechnung, mit dem Hinweis «davon … aus gelöschten Rechnungen»); in den Rechnungen des Projekts stehen sie als Rechnungen nach Ablauf der Aufbewahrungsfrist mit «nicht mehr vorhanden» – Nummer, Datum und Zahlungen gibt es dann nicht mehr. Entwürfe ohne Rechnungsdatum (das geplante Datum im Editor zählt nicht) löscht die Aufbewahrung nicht. Trägt ein älterer Entwurf (etwa aus einem Import) ein Rechnungsdatum im gelöschten Geschäftsjahr, wird er mitgelöscht; seine Leistungen werden dabei wie bei Entwurf löschen wieder zur Verrechnung frei. Die Löschvorschau zählt solche Entwürfe mit.",
+   "part": 5
+  },
+  {
+   "id": "finanzen#rechnungen#54",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3260,7 +3269,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#54",
+   "id": "finanzen#rechnungen#55",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3269,7 +3278,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#55",
+   "id": "finanzen#rechnungen#56",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3278,7 +3287,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#56",
+   "id": "finanzen#mwst#57",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3287,7 +3296,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#mwst#57",
+   "id": "finanzen#mwst#58",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3296,7 +3305,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#mwst#58",
+   "id": "finanzen#mwst#59",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3305,7 +3314,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#59",
+   "id": "finanzen#mwst#60",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3314,7 +3323,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#mwst#60",
+   "id": "finanzen#mwst#61",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3323,7 +3332,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#mwst#61",
+   "id": "finanzen#mwst#62",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3332,7 +3341,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#beitraege#62",
+   "id": "finanzen#beitraege#63",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3341,7 +3350,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#beitraege#63",
+   "id": "finanzen#beitraege#64",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3350,7 +3359,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#beitraege#64",
+   "id": "finanzen#beitraege#65",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
@@ -3359,7 +3368,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#bankabgleich#65",
+   "id": "finanzen#bankabgleich#66",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3368,7 +3377,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bankabgleich#66",
+   "id": "finanzen#bankabgleich#67",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3377,7 +3386,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#67",
+   "id": "finanzen#bankabgleich#68",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3386,7 +3395,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#guthaben#68",
+   "id": "finanzen#guthaben#69",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3395,7 +3404,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#guthaben#69",
+   "id": "finanzen#guthaben#70",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3404,7 +3413,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#70",
+   "id": "finanzen#erinnerungen#71",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3413,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#71",
+   "id": "finanzen#erinnerungen#72",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3422,7 +3431,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#72",
+   "id": "finanzen#erinnerungen#73",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3431,7 +3440,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#erinnerungen#73",
+   "id": "finanzen#erinnerungen#74",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3440,7 +3449,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#kassenuebergabe#74",
+   "id": "finanzen#kassenuebergabe#75",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3449,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#75",
+   "id": "finanzen#lieferantenrechnungen#76",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3458,7 +3467,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#76",
+   "id": "finanzen#lieferantenrechnungen#77",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3467,7 +3476,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#77",
+   "id": "finanzen#lieferantenrechnungen#78",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3476,7 +3485,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#78",
+   "id": "finanzen#lieferantenrechnungen#79",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3485,7 +3494,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#79",
+   "id": "finanzen#lieferantenrechnungen#80",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3494,7 +3503,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#80",
+   "id": "finanzen#lieferantenrechnungen#81",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3503,7 +3512,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#zahlungsauftraege#81",
+   "id": "finanzen#zahlungsauftraege#82",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3512,7 +3521,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#82",
+   "id": "finanzen#zahlungsauftraege#83",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -4462,7 +4471,7 @@
    "anchor": "projektliste",
    "page_title": "Projekte und Anlässe",
    "heading": "Projektliste",
-   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst. Standard ist der\nFilter Offen (geplant, aktiv, pausiert); daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
+   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst, mit ihrem Stand:\nAmpel (Kreis «Im Plan», Raute «Achtung», Quadrat «Kritisch», jeweils mit dem wichtigsten Grund),\noffene Pendenzen und Stunden bzw. bei Anlässen der Nächste Termin. Gezählt wird nur, was du\nselbst sehen darfst. Standard ist bei Projekten der Status Offen (geplant, aktiv, pausiert), bei\nAnlässen Alle; daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Passt nichts, setzt Filter zurücksetzen alle Filter zurück. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten, und Neues Projekt steht in der festen Leiste unten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
    "part": 0
   },
   {
@@ -4471,11 +4480,20 @@
    "anchor": "anlegen",
    "page_title": "Projekte und Anlässe",
    "heading": "Projekt anlegen",
-   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Unter Art die Projektart wählen.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung und Stufe (intern oder vertraulich)\n wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung «Nach Aufwand». Kostenziel und Verrechnung\n sieht und ändert nur, wer den Reiter Finanzen sieht (Leserecht Finanzen mit Buchhaltung) oder\n die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im\n Verlauf.\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten.",
+   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Zuerst die Art wählen (je Art steht, was sie mitbringt, z. B. Kunde, Zeiterfassung, Verrechnung)\n und Weiter klicken. Mit Ändern kommst du zur Auswahl zurück.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung, Kreis (wer es sieht; nur wer\n Projekte verwaltet) und Stufe (intern oder vertraulich) wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung Keine oder Nach Aufwand. Kostenziel und Verrechnung\n sieht und ändert nur, wer den Reiter Finanzen sieht (Leserecht Finanzen mit Buchhaltung) oder\n die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im\n Verlauf.\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten. Sobald Zeit, Rechnungen oder\nPositionen am Projekt hängen, ist die Art fix («Die Ar",
    "part": 0
   },
   {
-   "id": "projekte#projektakte#3",
+   "id": "projekte#anlegen#3",
+   "page": "benutzer/projekte/",
+   "anchor": "anlegen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projekt anlegen",
+   "text": "t ist fix»). Hat jemand das Projekt inzwischen\ngespeichert, lädt Neu laden den aktuellen Stand.",
+   "part": 1
+  },
+  {
+   "id": "projekte#projektakte#4",
    "page": "benutzer/projekte/",
    "anchor": "projektakte",
    "page_title": "Projekte und Anlässe",
@@ -4484,7 +4502,7 @@
    "part": 0
   },
   {
-   "id": "projekte#ampel#4",
+   "id": "projekte#ampel#5",
    "page": "benutzer/projekte/",
    "anchor": "ampel",
    "page_title": "Projekte und Anlässe",
@@ -4493,7 +4511,7 @@
    "part": 0
   },
   {
-   "id": "projekte#reiter#5",
+   "id": "projekte#reiter#6",
    "page": "benutzer/projekte/",
    "anchor": "reiter",
    "page_title": "Projekte und Anlässe",
@@ -4502,7 +4520,7 @@
    "part": 0
   },
   {
-   "id": "projekte#meilensteine#6",
+   "id": "projekte#meilensteine#7",
    "page": "benutzer/projekte/",
    "anchor": "meilensteine",
    "page_title": "Projekte und Anlässe",
@@ -4511,7 +4529,7 @@
    "part": 0
   },
   {
-   "id": "projekte#verlauf#7",
+   "id": "projekte#verlauf#8",
    "page": "benutzer/projekte/",
    "anchor": "verlauf",
    "page_title": "Projekte und Anlässe",
@@ -4520,7 +4538,7 @@
    "part": 0
   },
   {
-   "id": "projekte#finanzen#8",
+   "id": "projekte#finanzen#9",
    "page": "benutzer/projekte/",
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
@@ -4529,7 +4547,7 @@
    "part": 0
   },
   {
-   "id": "projekte#zeit#9",
+   "id": "projekte#zeit#10",
    "page": "benutzer/projekte/",
    "anchor": "zeit",
    "page_title": "Projekte und Anlässe",
@@ -4538,16 +4556,16 @@
    "part": 0
   },
   {
-   "id": "projekte#abschliessen#10",
+   "id": "projekte#abschliessen#11",
    "page": "benutzer/projekte/",
    "anchor": "abschliessen",
    "page_title": "Projekte und Anlässe",
    "heading": "Abschliessen, abbrechen, wiederöffnen",
-   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Abbrechen (Projekt) und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste: offene Pendenzen (dürfen offen\nbleiben), Zeit im Entwurf oder noch nicht freigegeben, noch nicht verrechnete Leistungen und offene\nRechnungen. Zeit, die noch nicht freigegeben ist, sperrt den Abschluss. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nWiederöffnen verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
+   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Projekt abbrechen und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste, je Punkt mit Zeichen und direktem Weg\n(Ansehen, Verrechnen, Öffnen): offene Pendenzen (dürfen offen bleiben), Zeit im Entwurf oder\nnoch nicht freigegeben, noch nicht verrechnete Leistungen, offene Rechnungen und Lieferantenrechnungen.\nZeit, die noch nicht freigegeben ist, sperrt den Abschluss («Abschliessen geht noch nicht»).\nProjekt abbrechen verlangt einen Grund; Zeit, Rechnungen und Dateien bleiben. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nEin beendetes Projekt zeigt oben, wann und von wem es abgeschlossen wurde. Wiederöffnen (Knopf im\nKopf der Akte) verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
    "part": 0
   },
   {
-   "id": "projekte#uebernahme#11",
+   "id": "projekte#uebernahme#12",
    "page": "benutzer/projekte/",
    "anchor": "uebernahme",
    "page_title": "Projekte und Anlässe",
@@ -4556,7 +4574,7 @@
    "part": 0
   },
   {
-   "id": "projekte#projektarten#12",
+   "id": "projekte#projektarten#13",
    "page": "benutzer/projekte/",
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
@@ -4565,7 +4583,7 @@
    "part": 0
   },
   {
-   "id": "projekte#feld-projekt#13",
+   "id": "projekte#feld-projekt#14",
    "page": "benutzer/projekte/",
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",
@@ -5614,7 +5632,7 @@
    "anchor": "freie-liste",
    "page_title": "Termine",
    "heading": "Liste ohne Vorlage",
-   "text": "ach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,\n Leitung).\n- Jahr: Fehlt es, nimmt hocX das Jahr aus einer Überschrift oder dem Dateinamen\n («Jahresprogramm 2027», «2026/27») oder das Jahr, auf das die genannten Wochentage eindeutig\n passen («Sa 3.1.»; nur ein Jahr nah an heute). Sonst wählst du das Jahr in der Vorschau («Welches\n Jahr ist gemeint?»), etwa ohne Wochentag oder beim 29.2. ohne nahes Schaltjahr. hocX legt nie still\n ein Jahr fest und bricht deswegen nie ab. Fällt der Monat in der Liste (Dezember → Januar), zählt\n das Jahr hoch. Das Jahr steht über der Vorschau und lässt sich für alle Zeilen ändern.\n- Wiederholungen: «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten\n Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis\n zum Ende (höchstens 60). In der Vorschau stehen sie als Wiederholung beisammen; jeder Termin\n lässt sich einzeln abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.\n- Unsicher markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag\n mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ",
+   "text": "ach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,\n Leitung).\n- Jahr: Fehlt es, nimmt hocX in dieser Reihenfolge: das Jahr aus einer Überschrift oder dem\n Dateinamen («Jahresprogramm 2027», «2026/27»), das Jahr, zu dem alle Wochentage passen, sonst das\n nächste Vorkommen ab heute. Lag dieses erst vor Kurzem, fragt hocX nach («Welches Jahr?»). Fällt\n der Monat in der Liste (Dezember → Januar), zählt das Jahr hoch. Das Jahr steht über der\n Vorschau und lässt sich für alle Zeilen ändern.\n- Wiederholungen: «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten\n Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis\n zum Ende (höchstens 60). In der Vorschau stehen sie als Wiederholung beisammen; jeder Termin\n lässt sich einzeln abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.\n- Unsicher markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag\n mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ob eine Zahl ein Datum\n oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.\n- Foto und PDF: hocX liest den Tex",
    "part": 1
   },
   {
@@ -5623,7 +5641,7 @@
    "anchor": "freie-liste",
    "page_title": "Termine",
    "heading": "Liste ohne Vorlage",
-   "text": "ob eine Zahl ein Datum\n oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.\n- Foto und PDF: hocX liest den Text selbst (Texterkennung auf dem Server, ohne KI, nichts wird\n gespeichert). Ein schräg fotografiertes Blatt wird vorher am Rand erkannt, entzerrt und\n zugeschnitten. Aus der Lage der Wörter entstehen Zeilen und Spalten. Zeilen, die hocX nur\n unsicher lesen konnte, sind als unsicher gelesen markiert und abgewählt; Daten und Uhrzeiten\n aus einem Bild bitte immer prüfen. Konnte hocX nur wenig lesen, sagt es das und schlägt vor, neu\n zu fotografieren oder die Liste als Text einzufügen. Handschrift liest die Texterkennung\n unzuverlässig. Höchstens 15 MB und 10 Bilder je Stunde.\n- Danach gilt alles wie beim Datei-Import: Gibt es schon, neue Tags nur nach Rückfrage, Orte\n mit Vorschlag, Rückfrage vor dem Anlegen und Rückgängig 30 Tage lang.",
+   "text": "t selbst (Texterkennung auf dem Server, ohne KI, nichts wird\n gespeichert). Ein schräg fotografiertes Blatt wird vorher am Rand erkannt, entzerrt und\n zugeschnitten. Aus der Lage der Wörter entstehen Zeilen und Spalten. Zeilen, die hocX nur\n unsicher lesen konnte, sind als unsicher gelesen markiert und abgewählt; Daten und Uhrzeiten\n aus einem Bild bitte immer prüfen. Konnte hocX nur wenig lesen, sagt es das und schlägt vor, neu\n zu fotografieren oder die Liste als Text einzufügen. Handschrift liest die Texterkennung\n unzuverlässig. Höchstens 15 MB und 10 Bilder je Stunde.\n- Danach gilt alles wie beim Datei-Import: Gibt es schon, neue Tags nur nach Rückfrage, Orte\n mit Vorschlag, Rückfrage vor dem Anlegen und Rückgängig 30 Tage lang.",
    "part": 2
   },
   {
