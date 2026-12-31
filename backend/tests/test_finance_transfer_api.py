@@ -80,3 +80,31 @@ def test_reverse_unknown_transfer_group_404(db):
     with pytest.raises(HTTPException) as exc:
         routes.reverse_transfer(uuid.uuid4(), TransferReverse(reason="unbekannt"), db=db, user=admin)
     assert exc.value.status_code == 404
+
+
+def test_journal_shows_transfer_counterpart_book(db):
+    """Design 1.19 Nr. 90 «Gegenseite»: im Journal trägt jedes Bein den Namen und die ID des anderen Buchs;
+    gewöhnliche Buchungen bleiben ohne Gegenseite."""
+    from sqlalchemy import select
+
+    from app.api.routes import finance_journal
+    from app.models.entities import FinanceTransaction, LedgerEntry
+
+    tenant, admin, main, main_cash, _my, lager, lager_cash, _ly = _two_books(db)
+    result = _create(db, admin, main, main_cash, lager, lager_cash)
+    _flush_triggers(db)
+    legs = db.scalars(select(FinanceTransaction).where(FinanceTransaction.transfer_group == result.transfer_group)).all()
+    assert len(legs) == 2
+    entries = db.scalars(select(LedgerEntry).where(LedgerEntry.finance_transaction_id.in_([leg.id for leg in legs]))).all()
+    assert len(entries) == 2
+    other = db.scalars(select(LedgerEntry).where(LedgerEntry.book_id == main.id, LedgerEntry.finance_transaction_id.not_in([leg.id for leg in legs]))).all()
+    reads = {read.id: read for read in finance_journal._assemble(db, admin, [*entries, *other])}
+    for entry in entries:
+        read = reads[entry.public_id]
+        if entry.book_id == main.id:
+            assert (read.transfer_counterpart_book_id, read.transfer_counterpart_book_name) == (lager.public_id, "Lagerkasse")
+        else:
+            assert read.transfer_counterpart_book_id == main.public_id
+            assert read.transfer_counterpart_book_name == main.name
+    for entry in other:
+        assert reads[entry.public_id].transfer_counterpart_book_id is None

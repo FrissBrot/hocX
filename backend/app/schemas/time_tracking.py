@@ -216,6 +216,8 @@ class LockRequest(BaseModel):
 class LockRead(BaseModel):
     month: date
     locked_at: datetime
+    # Wer gesperrt hat (Anzeigename, «Gesperrt am … von …»); None, wenn das Konto gelöscht ist
+    locked_by: str | None = None
 
 
 class ExportRequest(BaseModel):

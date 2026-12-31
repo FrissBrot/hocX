@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { dueInfo, type TodoDueInfo, type TodoDueTone } from "@/components/todos/todo-overview-utils";
 import { ActionIcon } from "@/components/ui/action-icons";
-import { formatDate } from "@/lib/utils/format";
+import { appCalendarDate, formatDate } from "@/lib/utils/format";
 import type { ProtocolTodo, TodoListItem } from "@/types/api";
 import type { AssignmentVisibility } from "@/lib/participants/assignment-visibility";
 
@@ -77,13 +77,13 @@ export function TodoProgress({ done, total }: { done: number; total: number }) {
   return <p className="todo-progress">{t("todoSummary", { open: total - done, done })}</p>;
 }
 
-/** «Erledigt 08.12.» (lokales Datum des Abschlusses) - steht bei erledigten Pendenzen statt der Fälligkeit. */
+/** «Erledigt 08.12.» (Schweizer Kalendertag des Abschlusses, nicht der Zeitzone von Gerät oder Server) - steht bei erledigten Pendenzen statt der Fälligkeit. */
 export function todoDoneLabel(completedAt: string | null | undefined, t: TFunc): string | null {
   if (!completedAt) return null;
-  const date = new Date(completedAt);
-  if (Number.isNaN(date.getTime())) return null;
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return t("todoDoneOn", { date: `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.` });
+  const day = appCalendarDate(completedAt);
+  if (!day) return null;
+  const [, month, date] = day.split("-");
+  return t("todoDoneOn", { date: `${date}.${month}.` });
 }
 
 /** Häkchen im runden Erledigt-Knopf (offen: leerer Kreis). */

@@ -63,8 +63,9 @@ export function DuesTypeEditor({
   const [lists, setLists] = useState<StructuredListDefinition[]>([]);
   const [roles, setRoles] = useState<RoleRead[]>([]);
 
-  useEffect(() => {
-    // Ohne Buchhaltung (nur Kassenbuch) die Ertrags-Kategorien des Buchs (1.19: vorher 403 → «Keine Ergebnisse»)
+  function loadIncomeAccounts() {
+    // Ohne Buchhaltung (nur Kassenbuch) die Ertrags-Kategorien des Buchs (1.19: vorher 403 → «Keine Ergebnisse»).
+    // «Neu laden» im Hinweis lädt nur die Konten neu, die Eingaben im Formular bleiben.
     loadPostingAccounts(bk)
       .then((accounts) => {
         const income = accounts.filter((a) => a.kind === "income" && !a.is_group && !a.is_archived);
@@ -75,6 +76,10 @@ export function DuesTypeEditor({
         setIncomeAccounts([]);
         setAccountsState("error");
       });
+  }
+
+  useEffect(() => {
+    loadIncomeAccounts();
     browserApiFetch<StructuredListDefinition[]>("/api/lists").then((data) => setLists(data ?? [])).catch(() => setLists([]));
     browserApiFetch<RoleRead[]>("/api/roles").then((data) => setRoles(data ?? [])).catch(() => setRoles([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,7 +143,7 @@ export function DuesTypeEditor({
             placeholder={t("dues.typeIncomeAccountPlaceholder")}
           />
         </label>
-        <PostingAccountsHint state={accountsState} kind="income" />
+        <PostingAccountsHint state={accountsState} kind="income" onRetry={loadIncomeAccounts} />
 
         <fieldset className="dues-assign-fieldset">
           <legend className="field-label">{t("dues.assignment")}</legend>

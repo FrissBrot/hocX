@@ -64,7 +64,7 @@
     "versionOf": "Version {current} of {total}",
     "tabDetails": "Details & tags",
     "tabHistory": "History",
-    "originLocked": "Origin – set automatically",
+    "originLocked": "System tag, cannot be changed",
     "frequentTags": "Frequent:",
     "autoSaved": "Saved automatically",
     "original": "Original",
@@ -81,12 +81,10 @@
       "video": "Video",
       "file": "File"
     },
-    "openNewTab": "Open in new tab",
     "downloadOriginalShort": "Download original",
     "trashHintPermission": "Deleting requires the “Manage files” permission.",
     "trashHintSubmission": "Belongs to a submission – remove it there.",
     "trashHintProtocol": "Belongs to a protocol – remove it there.",
-    "trashConfirm": "Move to the trash?",
     "trashedTitle": "In the trash",
     "trashedText": "“{name}” can be restored from the trash until {date}. Until then the file counts towards the storage quota.",
     "nextFileAction": "Next file →",
@@ -96,7 +94,6 @@
     "renameSave": "Save",
     "renamedToast": "File renamed.",
     "renameError": "The file could not be renamed.",
-    "trashConfirmHint": "{count, plural, =0 {} one {} other {All # versions go with it. }}It can be restored for {days} days, after that it is deleted permanently.",
     "uploadJobLink": "via upload with {count, plural, one {1 file} other {# files}} ›",
     "uploadJobLinkReconstructed": "via upload with {count, plural, one {1 file} other {# files}} (reconstructed) ›",
     "confidentialNote": "Confidential: visible only with the second factor, never via links, partner organisations or Claude.",
@@ -112,7 +109,25 @@
       "reference": "Reference",
       "element": "Element",
       "project": "Project"
-    }
+    },
+    "trashConfirmTitle": "Move to trash",
+    "trashConfirmText": "“{name}” stays in the trash for {days} days and can be restored until then.",
+    "trashConfirmVersions": "{count, plural, one {The version is included.} other {All # versions are included.}}",
+    "readOnlyShort": "Read only",
+    "download": "Download",
+    "open": "Open",
+    "downloadPdfItem": "PDF",
+    "downloadOriginalItem": "Original ({details})",
+    "pdfPendingButton": "Creating PDF …",
+    "pdfPendingNote": "The PDF is being created. You can already download the original.",
+    "pdfFailedNote": "No PDF could be created from this file.",
+    "scanBlockedNote": "Virus scan failed. The file is blocked for everyone.",
+    "scanPendingTitle": "Virus scan running",
+    "scanPendingText": "The preview appears as soon as the file has been checked as clean. This usually takes a few seconds.",
+    "scanBlockedTitle": "File blocked",
+    "scanBlockedText": "The virus scan found a threat. Preview and download are blocked.",
+    "noPreviewTitle": "No preview for this file type",
+    "noPreviewText": "This file can’t be shown here. Download it to open it."
   },
   "table": {
     "columnName": "Name",
@@ -133,7 +148,8 @@
       "text": "Text extraction"
     },
     "selectAll": "Select all loaded",
-    "selectFile": "Select {name}"
+    "selectFile": "Select {name}",
+    "columnText": "Text"
   },
   "view": {
     "title": "Files",
@@ -280,7 +296,11 @@
     "noVersion": "No version available.",
     "textSourceFile": "Source: text from the file",
     "textSourceOcr": "Source: text recognition (OCR)",
-    "textPages": "{count, plural, one {# page} other {# pages}}"
+    "textPages": "{count, plural, one {# page} other {# pages}}",
+    "textPendingTitle": "Recognising text …",
+    "textPendingText": "After that, the file can be found in search.",
+    "readAgain": "Read again",
+    "ocrLocalNote": "Text recognition runs on the hocX server, without external AI. The original stays unchanged."
   },
   "uploadResults": {
     "title": "Upload result",
@@ -466,7 +486,7 @@
       "confidential": "Confidential: visible only to people whose role sees «Confidential» and who signed in with their second factor. Never via shared links, submission links, partner organisations or Claude.",
       "strictly_confidential": "Strictly confidential: only in the vault."
     },
-    "rulesHelp": "Anyone who manages files or photos may raise the level. Lowering it requires a reason and confirmation with the second factor.",
+    "rulesHelp": "Raise: whoever may manage the item. Lower: with a reason and second factor.",
     "reasonLabel": "Reason",
     "cancel": "Cancel",
     "save": "Save",
@@ -521,13 +541,39 @@
         }
       },
       "confidential": {
-        "text": "Only for roles that see «Confidential».",
+        "text": "Only for people cleared for “confidential”.",
         "points": {
           "visible": "Visible only with clearance and second factor",
           "links": "Never via links, submission links or partners",
           "ai": "Never to Claude; the assistant only after confirmation per question"
         }
       }
+    }
+  },
+  "textStatus": {
+    "label": {
+      "searchable": "searchable",
+      "reading": "being read",
+      "waiting": "waiting",
+      "noText": "no text found",
+      "unreadable": "not readable",
+      "notPlanned": "not applicable"
+    },
+    "reasonShort": {
+      "too_many_pages_for_ocr": "too many pages",
+      "image_too_large_for_ocr": "image too large",
+      "ocr_unavailable": "text recognition unavailable",
+      "input_too_large": "file too large",
+      "blocked": "virus scan",
+      "unknown": "text could not be read"
+    },
+    "reason": {
+      "too_many_pages_for_ocr": "The file has too many pages for text recognition. Split it so hocX can read the text.",
+      "image_too_large_for_ocr": "The image is too large for text recognition.",
+      "ocr_unavailable": "Text recognition is currently unavailable.",
+      "input_too_large": "The file is too large to read its text.",
+      "blocked": "The virus scan blocked the file.",
+      "unknown": "hocX could not read the text of this file."
     }
   }
 }

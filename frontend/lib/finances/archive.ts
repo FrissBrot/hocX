@@ -59,6 +59,9 @@ export function suggestArchiveAccount(category: ArchiveCategory, accounts: Archi
 }
 
 /** Auffällig = mindestens eine Warnung ausser den rein informativen Arten (Summen-/Übertragszeile), wie im Backend. */
+/** Nur Information, keine Auffälligkeit (wie INFO_WARNINGS im Backend). */
+export const ARCHIVE_INFO_WARNINGS: ReadonlySet<string> = new Set(["sum_row", "carry_forward", "year_from_weekday"]);
+
 export function isFlagged(warnings: readonly string[]): boolean {
-  return warnings.some((code) => code !== "sum_row" && code !== "carry_forward");
+  return warnings.some((code) => !ARCHIVE_INFO_WARNINGS.has(code));
 }

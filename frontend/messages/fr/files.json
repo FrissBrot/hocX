@@ -64,7 +64,7 @@
     "versionOf": "Version {current} sur {total}",
     "tabDetails": "Détails et tags",
     "tabHistory": "Historique",
-    "originLocked": "Origine – définie automatiquement",
+    "originLocked": "Tag système, non modifiable",
     "frequentTags": "Fréquents :",
     "autoSaved": "Enregistré automatiquement",
     "original": "Original",
@@ -81,12 +81,10 @@
       "video": "Vidéo",
       "file": "Fichier"
     },
-    "openNewTab": "Dans un nouvel onglet",
     "downloadOriginalShort": "Télécharger l’original",
     "trashHintPermission": "La suppression nécessite l’autorisation « Gérer les fichiers ».",
     "trashHintSubmission": "Appartient à une remise – à retirer depuis celle-ci.",
     "trashHintProtocol": "Appartient à un procès-verbal – à retirer depuis celui-ci.",
-    "trashConfirm": "Mettre à la corbeille ?",
     "trashedTitle": "Dans la corbeille",
     "trashedText": "« {name} » peut être restauré depuis la corbeille jusqu’au {date}. D’ici là, le fichier compte dans le quota de stockage.",
     "nextFileAction": "Fichier suivant →",
@@ -96,7 +94,6 @@
     "renameSave": "Enregistrer",
     "renamedToast": "Fichier renommé.",
     "renameError": "Le fichier n’a pas pu être renommé.",
-    "trashConfirmHint": "{count, plural, =0 {} one {} other {Les # versions suivent. }}La restauration est possible pendant {days} jours, ensuite la suppression est définitive.",
     "uploadJobLink": "via téléversement de {count, plural, one {1 fichier} other {# fichiers}} ›",
     "uploadJobLinkReconstructed": "via téléversement de {count, plural, one {1 fichier} other {# fichiers}} (reconstitué) ›",
     "confidentialNote": "Confidentiel : visible uniquement avec le deuxième facteur, jamais via des liens, des organisations partenaires ou Claude.",
@@ -112,7 +109,25 @@
       "reference": "Référence",
       "element": "Élément",
       "project": "Projet"
-    }
+    },
+    "trashConfirmTitle": "Mettre à la corbeille",
+    "trashConfirmText": "« {name} » reste {days} jours dans la corbeille et peut être restauré jusque-là.",
+    "trashConfirmVersions": "{count, plural, one {La version est incluse.} other {Les # versions sont incluses.}}",
+    "readOnlyShort": "Lecture seule",
+    "download": "Télécharger",
+    "open": "Ouvrir",
+    "downloadPdfItem": "PDF",
+    "downloadOriginalItem": "Original ({details})",
+    "pdfPendingButton": "Création du PDF …",
+    "pdfPendingNote": "Le PDF est en cours de création. Tu peux déjà télécharger l’original.",
+    "pdfFailedNote": "Impossible de créer un PDF à partir de ce fichier.",
+    "scanBlockedNote": "Échec de l’analyse antivirus. Le fichier est bloqué pour tout le monde.",
+    "scanPendingTitle": "Analyse antivirus en cours",
+    "scanPendingText": "L’aperçu apparaît dès que le fichier est vérifié comme sain. Cela prend généralement quelques secondes.",
+    "scanBlockedTitle": "Fichier bloqué",
+    "scanBlockedText": "L’analyse antivirus a détecté une menace. L’aperçu et le téléchargement sont bloqués.",
+    "noPreviewTitle": "Pas d’aperçu pour ce type de fichier",
+    "noPreviewText": "Ce fichier ne peut pas être affiché ici. Télécharge-le pour l’ouvrir."
   },
   "table": {
     "columnName": "Nom",
@@ -133,7 +148,8 @@
       "text": "Extraction du texte"
     },
     "selectAll": "Sélectionner tous les fichiers chargés",
-    "selectFile": "Sélectionner {name}"
+    "selectFile": "Sélectionner {name}",
+    "columnText": "Texte"
   },
   "view": {
     "title": "Fichiers",
@@ -280,7 +296,11 @@
     "noVersion": "Aucune version disponible.",
     "textSourceFile": "Source : texte du fichier",
     "textSourceOcr": "Source : reconnaissance de texte (OCR)",
-    "textPages": "{count, plural, one {# page} other {# pages}}"
+    "textPages": "{count, plural, one {# page} other {# pages}}",
+    "textPendingTitle": "Reconnaissance du texte …",
+    "textPendingText": "Ensuite, le fichier sera trouvable dans la recherche.",
+    "readAgain": "Relire",
+    "ocrLocalNote": "La reconnaissance de texte s’exécute sur le serveur hocX, sans IA externe. L’original reste inchangé."
   },
   "uploadResults": {
     "title": "Résultat de l'envoi",
@@ -466,7 +486,7 @@
       "confidential": "Confidentiel : visible uniquement par les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec le deuxième facteur. Jamais via des liens partagés, des liens de remise, des organisations partenaires ou Claude.",
       "strictly_confidential": "Strictement confidentiel : uniquement dans le coffre-fort."
     },
-    "rulesHelp": "Toutes les personnes qui gèrent les fichiers ou les photos peuvent relever le niveau. L’abaisser exige une justification et la confirmation avec le deuxième facteur.",
+    "rulesHelp": "Relever : qui peut gérer l’élément. Abaisser : avec justification et second facteur.",
     "reasonLabel": "Justification",
     "cancel": "Annuler",
     "save": "Enregistrer",
@@ -521,13 +541,39 @@
         }
       },
       "confidential": {
-        "text": "Uniquement pour les rôles qui voient « Confidentiel ».",
+        "text": "Uniquement pour les personnes autorisées à voir « confidentiel ».",
         "points": {
           "visible": "Visible uniquement avec autorisation et deuxième facteur",
           "links": "Jamais via liens, liens de remise ou partenaires",
           "ai": "Jamais à Claude ; l’assistant seulement après confirmation par question"
         }
       }
+    }
+  },
+  "textStatus": {
+    "label": {
+      "searchable": "consultable",
+      "reading": "lecture en cours",
+      "waiting": "en attente",
+      "noText": "aucun texte trouvé",
+      "unreadable": "illisible",
+      "notPlanned": "non prévu"
+    },
+    "reasonShort": {
+      "too_many_pages_for_ocr": "trop de pages",
+      "image_too_large_for_ocr": "image trop grande",
+      "ocr_unavailable": "reconnaissance de texte indisponible",
+      "input_too_large": "fichier trop volumineux",
+      "blocked": "analyse antivirus",
+      "unknown": "le texte n’a pas pu être lu"
+    },
+    "reason": {
+      "too_many_pages_for_ocr": "Le fichier a trop de pages pour la reconnaissance de texte. Divise-le pour que hocX puisse lire le texte.",
+      "image_too_large_for_ocr": "L’image est trop grande pour la reconnaissance de texte.",
+      "ocr_unavailable": "La reconnaissance de texte n’est pas disponible pour le moment.",
+      "input_too_large": "Le fichier est trop volumineux pour en lire le texte.",
+      "blocked": "L’analyse antivirus a bloqué le fichier.",
+      "unknown": "hocX n’a pas pu lire le texte de ce fichier."
     }
   }
 }

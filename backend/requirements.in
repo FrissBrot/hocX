@@ -1,9 +1,9 @@
 # Direkte Abhängigkeiten, exakt gepinnt. Installiert wird die daraus erzeugte Lockdatei
 # requirements.txt (alle transitiven Pakete mit Version und SHA-256, pip --require-hashes).
 # Nach jeder Änderung: ./scripts/lock-python-deps.sh (Security-Audit G-07).
-fastapi==0.165.0
+fastapi==0.168.0
 starlette==1.10.0  # CVE-2026-48710 (BadHost) fix, siehe security-audit/FINDINGS.md DEP-02
-uvicorn[standard]==0.55.0
+uvicorn[standard]==0.56.0
 sqlalchemy==2.1.9
 alembic==1.20.1
 psycopg[binary]==3.3.9
@@ -26,12 +26,12 @@ Pillow==13.0.0
 # fest, damit Dev, CI und Produktion identisch rendern.
 typst==0.15.2
 markdown-it-py==4.3.0
-pypdf==7.3.0
+pypdf==7.3.1
 # Vorschau/Thumbnails: nur die benötigten Seiten aus dem PDF rastern (TYPST-005, STUDIO-015)
 pypdfium2==5.15.2
 openpyxl==3.1.5
 # Zeichenabdeckung der Schriften (PDF/A verbietet fehlende Glyphen, siehe renderer.py)
-fonttools==4.68.0
+fonttools==4.69.1
 # WOFF2-Schriften (Document Studio, eigene Schriften): fontTools entpackt sie nur mit Brotli
 brotli==1.2.1
 pillow-heif==1.9.0
@@ -65,7 +65,7 @@ google-re2==1.1.20251105  # Regel-Engine Datei-Import: lineare Regex (ReDoS-Schu
 # neu hinzukommenden Abhängigkeiten des SDK sind mit fester Version gepinnt (pip-audit sauber).
 mcp==2.3.0
 mcp-types==2.3.0
-httpx2==2.18.0
+httpx2==2.18.1
 sse-starlette==3.7.1
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1

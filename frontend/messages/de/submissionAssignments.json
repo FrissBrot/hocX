@@ -846,11 +846,11 @@
   },
   "notify": {
     "label": "Bei neuen Abgaben melden",
-    "help": "hocX meldet, wenn neue Dateien eingegangen sind – nur die Anzahl, nie Dateinamen oder Inhalte. Ob per E-Mail oder nur in hocX, wählt jede Person in ihren Benachrichtigungen.",
+    "help": "hocX meldet, wenn neue Dateien eingegangen sind – nur die Anzahl, nie Dateinamen oder Inhalte.",
     "mode": {
       "off": "Aus",
       "instant": "Sofort",
-      "daily": "Täglich um 18:00"
+      "daily": "Täglich 18:00"
     },
     "targetLabel": "An wen",
     "target": {
@@ -858,10 +858,16 @@
       "chosen": "Bestimmte Personen"
     },
     "noneChosen": "Niemand gewählt",
-    "chosenLabel": "Personen für die Meldung",
-    "chosenHint": "Nur Personen, die diese Abgabe sehen dürfen. Ohne Auswahl gehen Meldungen an die Prüfer bzw. die Verwaltung.",
-    "reviewersHint": "Die Prüfer dieser Abgabe erhalten die Meldung.",
-    "managersHint": "Ohne Prüfer erhalten alle mit «Abgaben verwalten» die Meldung."
+    "chosenLabel": "Personen",
+    "chosenHint": "Nur wer die Abgabe sehen darf, erhält die Meldung. Ohne Auswahl gehen Meldungen an die Prüfer bzw. die Verwaltung.",
+    "reviewersHint": "Meldung an die Prüfer dieser Abgabe.",
+    "managersHint": "Ohne Prüfer erhalten alle mit «Abgaben verwalten» die Meldung.",
+    "modeHelp": {
+      "off": "Es gibt keine Meldung.",
+      "instant": "Bei jeder neuen Abgabe.",
+      "daily": "Eine gesammelte Meldung pro Tag, falls etwas eingegangen ist."
+    },
+    "channelHint": "App oder E-Mail wählt jede Person im eigenen Profil."
   },
   "displayDate": {
     "noticeSingle": "{count, plural, one {Anzeigedatum von 1 Bild auf {date} gesetzt} other {Anzeigedatum von # Bildern auf {date} gesetzt}}",

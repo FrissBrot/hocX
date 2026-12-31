@@ -2,7 +2,8 @@
 
 import "@/app/styles/supplier-invoices.css";
 
-import { useEffect, useRef, useState } from "react";
+import { type DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
@@ -12,10 +13,12 @@ import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { categoryLabel } from "@/components/finances/ledger-labels";
 import { PostingAccountsHint } from "@/components/finances/posting-accounts-hint";
+import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
@@ -23,6 +26,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
@@ -100,16 +104,21 @@ export function todayIso(now: Date = new Date()): string {
   return swissTodayIso(now);
 }
 
-export function SupplierStatusBadge({ status, inOrder, approved, fourEyes }: {
+export function SupplierStatusBadge({ status, inOrder, approved, fourEyes, due }: {
   status: SupplierInvoiceStatus; inOrder?: boolean; approved?: boolean; fourEyes?: boolean;
+  /** Fälligkeit (ISO): eine offene, nicht in einen Auftrag übernommene Rechnung nach Fälligkeit heisst «Überfällig» */
+  due?: string | null;
 }) {
   const t = useTranslations("finances");
   if ((status === "open" || status === "partially_paid") && inOrder) {
     return <Badge variant="info" dot>{t("supplierInvoices.status.in_order")}</Badge>;
   }
   if (status === "open" && fourEyes && !approved) return <Badge variant="warning">{t("supplierInvoices.status.to_approve")}</Badge>;
+  if (status === "open" && due && daysBetween(todayIso(), due) < 0) {
+    return <Badge variant="danger" dot>{t("supplierInvoices.status.overdue")}</Badge>;
+  }
   const variant = status === "paid" ? "success" : status === "partially_paid" ? "warning" : status === "open" ? "info" : "neutral";
-  return <Badge variant={variant} dot={status === "paid"}>{t(`supplierInvoices.status.${status}`)}</Badge>;
+  return <Badge variant={variant} dot={status !== "draft" && status !== "cancelled"}>{t(`supplierInvoices.status.${status}`)}</Badge>;
 }
 
 function DueCell({ due, status, t }: { due: string | null; status: SupplierInvoiceStatus; t: TFunc }) {
@@ -123,6 +132,7 @@ function DueCell({ due, status, t }: { due: string | null; status: SupplierInvoi
       {formatDate(due)}
       {overdue ? <span className="si-due si-due-overdue">{t("supplierInvoices.dueSince", { days: -days })}</span> : null}
       {soon ? <span className="si-due si-due-soon">{t("supplierInvoices.dueIn", { days })}</span> : null}
+      {open && !overdue && !soon ? <span className="si-due muted">{t("supplierInvoices.dueIn", { days })}</span> : null}
     </>
   );
 }
@@ -133,7 +143,7 @@ function DueCell({ due, status, t }: { due: string | null; status: SupplierInvoi
  * Alle Abrufe laufen im aktiven Buch (`?book=`); das Backend prüft Rechte, Features und Regeln selbst.
  */
 export function SupplierInvoicesView({
-  books, initialList, accounts, currency, canWrite, canSettings,
+  books, initialList, accounts, currency, canWrite, canSettings, loadFailed = false,
 }: {
   books: FinanceBook[];
   initialList: SupplierInvoiceListResponse;
@@ -141,16 +151,24 @@ export function SupplierInvoicesView({
   currency: string;
   canWrite: boolean;
   canSettings: boolean;
+  /** Server konnte die Liste nicht laden (Fehlerzustand mit «Nochmals laden») */
+  loadFailed?: boolean;
 }) {
   const t = useTranslations("finances");
   const locale = useLocale();
   const showToast = useToast();
-  const bookQ = useSearchParams()?.get("book") ?? null;
+  const params = useSearchParams();
+  const bookQ = params?.get("book") ?? null;
   const bk = (path: string) => withBook(path, bookQ);
   const money = (rp: number) => formatMoney(rp / 100, currency, locale, { currencyFirst: true });
+  // Beträge in Tabellenzellen ohne Währung (Kopf und Summen tragen sie), wie im Mockup «Offene Posten»
+  const amount = (rp: number) => formatMoney(rp / 100, "", locale);
 
   const [list, setList] = useState(initialList);
+  const [failed, setFailed] = useState(loadFailed);
   const [filter, setFilter] = useState<Filter>("open");
+  const [due, setDue] = useState<DueFilter>("all");
+  const [grouped, setGrouped] = useState<"list" | "supplier">("list");
   const [search, setSearch] = useState("");
   const [view, setView] = useState<View>({ kind: "list" });
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -162,11 +180,12 @@ export function SupplierInvoicesView({
   async function reload(nextFilter: Filter = filter, q: string = search) {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ filter: nextFilter });
-      if (q.trim()) params.set("q", q.trim());
-      setList(await browserApiFetch<SupplierInvoiceListResponse>(bk(`/api/finance/supplier-invoices?${params.toString()}`)));
-    } catch (error) {
-      showToast(supplierErrorMessage(error, t, "supplierInvoices.loadFailed"), "error");
+      const query = new URLSearchParams({ filter: nextFilter });
+      if (q.trim()) query.set("q", q.trim());
+      setList(await browserApiFetch<SupplierInvoiceListResponse>(bk(`/api/finance/supplier-invoices?${query.toString()}`)));
+      setFailed(false);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -187,26 +206,49 @@ export function SupplierInvoicesView({
     }
   }
 
+  // Direkter Weg aus dem Zahlungsauftrag («Rechnung öffnen», ?invoice=<id>)
+  const deepLink = params?.get("invoice") ?? null;
+  useEffect(() => {
+    if (deepLink) void open(deepLink, "detail");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deepLink]);
+
   function back() {
     setView({ kind: "list" });
     void reload();
   }
 
   if (view.kind === "editor") {
-    return <SupplierInvoiceEditor invoice={view.invoice} bk={bk} money={money} onBack={back}
+    return <SupplierInvoiceEditor invoice={view.invoice} bk={bk} money={money} currency={currency} onBack={back}
+      onOpen={(id) => void open(id, "detail")}
       onSaved={(invoice) => setView(invoice.status === "draft" ? { kind: "editor", invoice } : { kind: "detail", invoice })} />;
   }
   if (view.kind === "detail") {
     return <SupplierInvoiceDetail invoice={view.invoice} accounts={accounts} money={money} canWrite={canWrite}
       fourEyes={list.four_eyes} onBack={back} onChange={(invoice) => setView({ kind: "detail", invoice })}
-      onPay={(id) => setTakeover([id])} onEdit={() => setView({ kind: "editor", invoice: view.invoice })} />;
+      onPay={(id) => setTakeover([id])} onEdit={() => setView({ kind: "editor", invoice: view.invoice })}
+      takeover={takeover ? (
+        <PaymentTakeoverModal ids={takeover} accounts={accounts} money={money} bk={bk} onClose={() => setTakeover(null)}
+          onDone={(result) => {
+            setTakeover(null);
+            showToast(t("supplierInvoices.takeoverDone", { count: result.added, title: result.order_title }), "success");
+            void open(view.invoice.id, "detail");
+          }} />
+      ) : null} />;
   }
 
+  const today = todayIso();
   const payable = (item: SupplierInvoiceListItem) =>
     (item.status === "open" || item.status === "partially_paid") && !item.in_payment_order && (!list.four_eyes || item.approved);
-  const selectedItems = list.items.filter((item) => selected.has(item.id));
+  const rows = list.items.filter((item) => matchesDue(item, due, today));
+  const selectableRows = rows.filter(payable);
+  const selectedItems = rows.filter((item) => selected.has(item.id));
   const selectedTotal = selectedItems.reduce((sum, item) => sum + item.open_rappen, 0);
+  const allSelected = selectableRows.length > 0 && selectableRows.every((item) => selected.has(item.id));
   const s = list.summary;
+  const counts = list.filter_counts ?? {};
+  // Leerer Einstieg (Mockup «Leer»): im Buch gibt es noch gar keine Lieferantenrechnung
+  const nothingYet = !failed && !loading && (counts.all ?? list.total) === 0 && !search.trim();
 
   function toggle(id: string) {
     setSelected((cur) => {
@@ -216,12 +258,64 @@ export function SupplierInvoicesView({
     });
   }
 
+  function toggleAll() {
+    setSelected(allSelected ? new Set() : new Set(selectableRows.map((item) => item.id)));
+  }
+
   function rowActions(item: SupplierInvoiceListItem): ActionMenuItem[] {
     const items: ActionMenuItem[] = [{ label: t("supplierInvoices.open"), onClick: () => void open(item.id, "detail") }];
     if (canWrite && item.status === "draft") items.push({ label: t("supplierInvoices.edit"), onClick: () => void open(item.id, "editor") });
     if (canWrite && payable(item)) items.push({ label: t("supplierInvoices.takeover"), onClick: () => setTakeover([item.id]) });
     return items;
   }
+
+  const newButton = canWrite ? (
+    <button type="button" className="button-primary" onClick={() => setView({ kind: "editor", invoice: null })}
+            data-help-id="finances.supplier_invoices.new">
+      {t("supplierInvoices.new")}
+    </button>
+  ) : undefined;
+
+  const renderRow = (item: SupplierInvoiceListItem, inGroup: boolean) => (
+    <tr key={item.id} className={selected.has(item.id) ? "si-row-selected" : undefined}>
+      {canWrite ? (
+        <td>
+          <input type="checkbox" checked={selected.has(item.id)} disabled={!payable(item)} onChange={() => toggle(item.id)}
+                 aria-label={t("supplierInvoices.selectAria", { name: item.partner_name ?? "", number: item.supplier_reference ?? item.number ?? "" })} />
+        </td>
+      ) : null}
+      {inGroup ? null : (
+        <td>
+          <button type="button" className="table-row-link" onClick={() => void open(item.id, item.status === "draft" && canWrite ? "editor" : "detail")}>
+            {item.partner_name ?? "–"}
+          </button>
+        </td>
+      )}
+      <td>
+        {inGroup ? (
+          <button type="button" className="table-row-link" onClick={() => void open(item.id, item.status === "draft" && canWrite ? "editor" : "detail")}>
+            {item.supplier_reference ?? item.number ?? "–"}
+          </button>
+        ) : (item.supplier_reference ?? item.number ?? "–")}
+      </td>
+      <td className="num si-hide-m">{item.invoice_date ? formatDate(item.invoice_date) : "–"}</td>
+      <td className="num"><DueCell due={item.due_date} status={item.status} t={t} /></td>
+      <td className="num num-end si-hide-m">{amount(item.total_rappen)}</td>
+      <td className="num num-end">{amount(item.open_rappen)}</td>
+      <td><SupplierStatusBadge status={item.status} inOrder={item.in_payment_order} approved={item.approved} fourEyes={list.four_eyes} due={item.due_date} /></td>
+      <td className="si-hide-m">
+        {item.receipt_count > 0 ? (
+          <span className="si-receipt-mark" title={t("supplierInvoices.hasReceipt")} role="img" aria-label={t("supplierInvoices.hasReceipt")}>
+            <ActionIcon name="receipt" aria-hidden="true" />
+          </span>
+        ) : null}
+      </td>
+      <td><ActionMenu items={rowActions(item)} ariaLabel={t("supplierInvoices.rowActionsAria", { name: item.partner_name ?? "" })} /></td>
+    </tr>
+  );
+
+  const groups = grouped === "supplier" ? groupBySupplier(rows) : [];
+  const columnCount = (canWrite ? 1 : 0) + 9;
 
   return (
     <div className="si-page">
@@ -231,114 +325,156 @@ export function SupplierInvoicesView({
         openCount={null}
         books={books}
         lead={t("supplierInvoices.pageDescription")}
-        actions={canWrite ? (
-          <button type="button" className="button-primary" onClick={() => setView({ kind: "editor", invoice: null })}
-                  data-help-id="finances.supplier_invoices.new">
-            {t("supplierInvoices.new")}
-          </button>
-        ) : undefined}
+        actions={newButton}
       />
 
-      <section className="si-tiles" aria-label={t("supplierInvoices.summaryAria")}>
-        <StatTile label={t("supplierInvoices.tileOpen")} value={money(s.open_rappen)} hint={t("supplierInvoices.count", { count: s.open_count })} />
-        <StatTile label={t("supplierInvoices.tileDueWeek")} value={money(s.due_week_rappen)} hint={t("supplierInvoices.count", { count: s.due_week_count })} />
-        <StatTile label={t("supplierInvoices.tileOverdue")} value={money(s.overdue_rappen)} hint={t("supplierInvoices.count", { count: s.overdue_count })} />
-        <StatTile label={t("supplierInvoices.tilePaidYear")} value={money(s.paid_year_rappen)} hint={t("supplierInvoices.count", { count: s.paid_year_count })} />
-      </section>
+      {!canWrite ? <StatusBanner tone="info" message={t("supplierInvoices.readOnlyBanner")} /> : null}
 
-      {list.four_eyes && s.to_approve_count > 0 ? (
-        <StatusBanner tone="warning" message={t("supplierInvoices.toApproveBanner", { count: s.to_approve_count })} />
-      ) : null}
-
-      <section className="panel">
-        <DataToolbar
-          title={t("supplierInvoices.pageTitle")}
-          actions={
-            <>
-              <FilterTabs<Filter>
-                options={[
-                  { value: "open", label: t("supplierInvoices.filter.open") },
-                  { value: "in_order", label: t("supplierInvoices.filter.in_order") },
-                  ...(list.four_eyes ? [{ value: "to_approve" as const, label: t("supplierInvoices.filter.to_approve"), count: s.to_approve_count }] : []),
-                  { value: "paid", label: t("supplierInvoices.filter.paid") },
-                  { value: "draft", label: t("supplierInvoices.filter.draft") },
-                  { value: "cancelled", label: t("supplierInvoices.filter.cancelled") },
-                  { value: "all", label: t("supplierInvoices.filter.all") },
-                ]}
-                value={filter}
-                onChange={(value) => { setFilter(value); setSelected(new Set()); void reload(value); }}
-                variant="chips"
-                ariaLabel={t("supplierInvoices.filterAria")}
-              />
-              <SearchInput value={search} onChange={setSearch} placeholder={t("supplierInvoices.searchPlaceholder")}
-                           clearLabel={t("supplierInvoices.searchClear")} className="si-search" />
-              <button type="button" className="button-secondary button-ghost" onClick={() => setVatOpen(true)}
-                      data-help-id="finances.supplier_invoices.vat_report">
-                {t("supplierInvoices.vatReport")}
-              </button>
-              {canSettings ? (
-                <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)}
-                        data-help-id="finances.supplier_invoices.settings">
-                  {t("supplierInvoices.settings")}
-                </button>
-              ) : null}
-            </>
-          }
-        />
-        <DataTable
-          columns={[
-            ...(canWrite ? [{ key: "select", label: t("supplierInvoices.colSelect"), header: <span className="sr-only">{t("supplierInvoices.colSelect")}</span> }] : []),
-            t("supplierInvoices.colSupplier"),
-            t("supplierInvoices.colReference"),
-            t("supplierInvoices.colDate"),
-            t("supplierInvoices.colDue"),
-            { key: "total", label: t("supplierInvoices.colTotal"), numeric: true },
-            { key: "open", label: t("supplierInvoices.colOpen"), numeric: true },
-            t("supplierInvoices.colStatus"),
-            { key: "actions", label: t("supplierInvoices.colActions"), header: <span className="sr-only">{t("supplierInvoices.colActions")}</span> },
-          ]}
-          emptyMessage={loading ? t("supplierInvoices.loading") : t("supplierInvoices.empty")}
-        >
-          {list.items.map((item) => (
-            <tr key={item.id}>
-              {canWrite ? (
-                <td>
-                  <input type="checkbox" checked={selected.has(item.id)} disabled={!payable(item)} onChange={() => toggle(item.id)}
-                         aria-label={t("supplierInvoices.selectAria", { name: item.partner_name ?? "", number: item.number ?? "" })} />
-                </td>
-              ) : null}
-              <td>
-                <button type="button" className="table-row-link" onClick={() => void open(item.id, item.status === "draft" && canWrite ? "editor" : "detail")}>
-                  {item.partner_name ?? "–"}
-                </button>
-                {item.receipt_count > 0 ? <span className="si-receipt-mark" title={t("supplierInvoices.hasReceipt")}>{t("supplierInvoices.receiptShort")}</span> : null}
-              </td>
-              <td>{item.supplier_reference ?? "–"}{item.number ? <span className="muted si-own-number"> · {item.number}</span> : null}</td>
-              <td className="num">{item.invoice_date ? formatDate(item.invoice_date) : "–"}</td>
-              <td className="num"><DueCell due={item.due_date} status={item.status} t={t} /></td>
-              <td className="num num-end">{money(item.total_rappen)}</td>
-              <td className="num num-end">{money(item.open_rappen)}</td>
-              <td><SupplierStatusBadge status={item.status} inOrder={item.in_payment_order} approved={item.approved} fourEyes={list.four_eyes} /></td>
-              <td><ActionMenu items={rowActions(item)} ariaLabel={t("supplierInvoices.rowActionsAria", { name: item.partner_name ?? "" })} /></td>
-            </tr>
-          ))}
-        </DataTable>
-        {list.items.length > 0 ? (
-          <p className="si-sum-row num">
-            {t("supplierInvoices.sumRow", { count: list.items.length })}: {money(list.items.reduce((sum, item) => sum + item.open_rappen, 0))}
-          </p>
-        ) : null}
-      </section>
-
-      {canWrite && selectedItems.length > 0 ? (
-        <div className="si-bulk-bar" role="region" aria-label={t("supplierInvoices.bulkAria")}>
-          <span className="num">{t("supplierInvoices.bulkSelected", { count: selectedItems.length })} · {money(selectedTotal)}</span>
-          <button type="button" className="button-primary" onClick={() => setTakeover(selectedItems.map((item) => item.id))}
-                  data-help-id="finances.supplier_invoices.pay">
-            {t("supplierInvoices.takeover")}
-          </button>
+      {failed ? (
+        <div className="si-banner-row">
+          <StatusBanner tone="error" message={t("supplierInvoices.loadFailedBanner")} />
+          <button type="button" className="button-secondary" onClick={() => void reload()}>{t("supplierInvoices.retry")}</button>
         </div>
       ) : null}
+
+      {nothingYet ? (
+        <EmptyState title={t("supplierInvoices.emptyTitle")} description={t("supplierInvoices.emptyText")} actions={newButton} />
+      ) : (
+        <>
+          <section className="si-tiles" aria-label={t("supplierInvoices.summaryAria")}>
+            <StatTile label={t("supplierInvoices.tileOpen")} value={money(s.open_rappen)} hint={t("supplierInvoices.count", { count: s.open_count })} />
+            <StatTile label={t("supplierInvoices.tileDueWeek")} value={money(s.due_week_rappen)}
+                      hint={<span className={s.due_week_count ? "si-tile-warn" : undefined}>{t("supplierInvoices.count", { count: s.due_week_count })}</span>} />
+            <StatTile label={t("supplierInvoices.tileOverdue")} value={money(s.overdue_rappen)}
+                      hint={<span className={s.overdue_count ? "si-tile-bad" : undefined}>{t("supplierInvoices.count", { count: s.overdue_count })}</span>} />
+            <StatTile label={t("supplierInvoices.tilePaidYear", { year: today.slice(0, 4) })} value={money(s.paid_year_rappen)}
+                      hint={<span className={s.paid_year_count ? "si-tile-good" : undefined}>{t("supplierInvoices.count", { count: s.paid_year_count })}</span>} />
+          </section>
+
+          {list.four_eyes && s.to_approve_count > 0 ? (
+            <StatusBanner tone="warning" message={t("supplierInvoices.toApproveBanner", { count: s.to_approve_count })} />
+          ) : null}
+
+          <section className="panel si-list-panel">
+            <DataToolbar
+              title={t("supplierInvoices.pageTitle")}
+              actions={
+                <>
+                  <button type="button" className="button-secondary button-ghost" onClick={() => setVatOpen(true)}
+                          data-help-id="finances.supplier_invoices.vat_report">
+                    {t("supplierInvoices.vatReport")}
+                  </button>
+                  {canSettings ? (
+                    <button type="button" className="button-secondary button-ghost" onClick={() => setSettingsOpen(true)}
+                            data-help-id="finances.supplier_invoices.settings">
+                      {t("supplierInvoices.settings")}
+                    </button>
+                  ) : null}
+                </>
+              }
+            />
+            <FilterTabs<Filter>
+              options={[
+                { value: "open", label: t("supplierInvoices.filter.open"), count: counts.open },
+                { value: "in_order", label: t("supplierInvoices.filter.in_order"), count: counts.in_order },
+                ...(list.four_eyes ? [{ value: "to_approve" as const, label: t("supplierInvoices.filter.to_approve"), count: s.to_approve_count }] : []),
+                { value: "paid", label: t("supplierInvoices.filter.paid"), count: counts.paid },
+                { value: "draft", label: t("supplierInvoices.filter.draft"), count: counts.draft },
+                { value: "cancelled", label: t("supplierInvoices.filter.cancelled"), count: counts.cancelled },
+                { value: "all", label: t("supplierInvoices.filter.all"), count: counts.all },
+              ]}
+              value={filter}
+              onChange={(value) => { setFilter(value); setSelected(new Set()); void reload(value); }}
+              ariaLabel={t("supplierInvoices.filterAria")}
+            />
+            <div className="list-filter-row si-filter-row">
+              <SearchInput value={search} onChange={setSearch} placeholder={t("supplierInvoices.searchPlaceholder")}
+                           clearLabel={t("supplierInvoices.searchClear")} className="si-search" />
+              <Select value={due} onChange={(e) => { setDue(e.target.value as DueFilter); setSelected(new Set()); }}
+                      aria-label={t("supplierInvoices.dueFilterAria")} className="si-due-filter">
+                <option value="all">{t("supplierInvoices.dueFilter.all")}</option>
+                <option value="overdue">{t("supplierInvoices.dueFilter.overdue")}</option>
+                <option value="week">{t("supplierInvoices.dueFilter.week")}</option>
+              </Select>
+              <SegmentedControl<"list" | "supplier">
+                value={grouped}
+                onChange={setGrouped}
+                options={[{ value: "list", label: t("supplierInvoices.viewList") }, { value: "supplier", label: t("supplierInvoices.viewBySupplier") }]}
+                aria-label={t("supplierInvoices.viewAria")}
+                className="si-view-switch"
+              />
+            </div>
+
+            {canWrite && selectedItems.length > 0 ? (
+              <div className="si-bulk-bar" role="region" aria-label={t("supplierInvoices.bulkAria")}>
+                <span className="num si-bulk-text">{t("supplierInvoices.bulkSelected", { count: selectedItems.length })} · {money(selectedTotal)}</span>
+                <span className="num si-bulk-text-m">{t("supplierInvoices.bulkMobile", { count: selectedItems.length, sum: amount(selectedTotal) })}</span>
+                <button type="button" className="button-ghost si-bulk-clear" onClick={() => setSelected(new Set())}>{t("supplierInvoices.bulkClear")}</button>
+                <button type="button" className="button-primary" onClick={() => setTakeover(selectedItems.map((item) => item.id))}
+                        data-help-id="finances.supplier_invoices.pay">
+                  {t("supplierInvoices.takeover")}
+                </button>
+              </div>
+            ) : null}
+
+            {loading && list.items.length === 0 ? (
+              <div className="si-skeleton" aria-busy="true" aria-label={t("supplierInvoices.loadingAria")} role="status">
+                {[0, 1, 2, 3, 4].map((index) => (
+                  <div className="si-skeleton-row" key={index}>
+                    <Skeleton /><Skeleton /><Skeleton />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="si-table" aria-busy={loading || undefined}>
+                <DataTable
+                  columns={[
+                    ...(canWrite ? [{
+                      key: "select", label: t("supplierInvoices.selectAll"),
+                      header: (
+                        <input type="checkbox" checked={allSelected} disabled={selectableRows.length === 0} onChange={toggleAll}
+                               aria-label={t("supplierInvoices.selectAll")} />
+                      ),
+                    }] : []),
+                    ...(grouped === "supplier" ? [] : [t("supplierInvoices.colSupplier")]),
+                    t("supplierInvoices.colReference"),
+                    { key: "date", label: t("supplierInvoices.colDate"), header: <span className="si-hide-m-inline">{t("supplierInvoices.colDate")}</span> },
+                    t("supplierInvoices.colDue"),
+                    { key: "total", label: t("supplierInvoices.colTotal"), numeric: true, header: <span className="si-hide-m-inline">{t("supplierInvoices.colTotal")}</span> },
+                    { key: "open", label: t("supplierInvoices.colOpen"), numeric: true },
+                    t("supplierInvoices.colStatus"),
+                    { key: "receipt", label: t("supplierInvoices.colReceipt"), header: <span className="si-hide-m-inline">{t("supplierInvoices.colReceipt")}</span> },
+                    { key: "actions", label: t("supplierInvoices.colActions"), header: <span className="sr-only">{t("supplierInvoices.colActions")}</span> },
+                  ]}
+                  emptyMessage={failed ? t("supplierInvoices.loadFailed") : t("supplierInvoices.empty")}
+                >
+                  {grouped === "supplier"
+                    ? groups.flatMap((group) => [
+                        <tr key={`g-${group.key}`} className="si-group-row">
+                          <th scope="rowgroup" colSpan={columnCount - 1}>
+                            <span className="si-group-head">
+                              <strong>{group.name}</strong>
+                              <span className="muted">{t("supplierInvoices.count", { count: group.items.length })}</span>
+                              <span className="num si-group-sum">{money(group.open)}</span>
+                            </span>
+                          </th>
+                        </tr>,
+                        ...group.items.map((item) => renderRow(item, true)),
+                      ])
+                    : rows.map((item) => renderRow(item, false))}
+                </DataTable>
+                {rows.length > 0 ? (
+                  <p className="si-sum-row num">
+                    <span>{t("supplierInvoices.totalRow")}</span>
+                    <span className="si-hide-m">{t("supplierInvoices.colTotal")} {money(rows.reduce((sum, item) => sum + item.total_rappen, 0))}</span>
+                    <span>{t("supplierInvoices.colOpen")} {money(rows.reduce((sum, item) => sum + item.open_rappen, 0))}</span>
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
       {takeover ? (
         <PaymentTakeoverModal ids={takeover} accounts={accounts} money={money} bk={bk}
@@ -354,6 +490,33 @@ export function SupplierInvoicesView({
       {settingsOpen ? <SettingsModal bk={bk} onClose={() => { setSettingsOpen(false); void reload(); }} /> : null}
     </div>
   );
+}
+
+type DueFilter = "all" | "overdue" | "week";
+
+/** Fälligkeits-Filter wie die Kacheln: «überfällig» = offen und vor heute fällig, «diese Woche» = offen, heute bis in 6 Tagen. */
+export function matchesDue(item: Pick<SupplierInvoiceListItem, "status" | "due_date">, due: DueFilter, today: string): boolean {
+  if (due === "all") return true;
+  const open = item.status === "open" || item.status === "partially_paid";
+  if (!open || !item.due_date) return false;
+  const days = daysBetween(today, item.due_date);
+  if (due === "overdue") return days < 0;
+  return days >= 0 && days <= 6; // i18n-ok: Vergleich, kein Text
+}
+
+type SupplierGroup = { key: string; name: string; items: SupplierInvoiceListItem[]; open: number };
+
+/** «Je Lieferant»: Zeilen nach Lieferant gruppiert (Reihenfolge der ersten Fälligkeit), offene Summe je Gruppe in Rappen. */
+export function groupBySupplier(items: SupplierInvoiceListItem[]): SupplierGroup[] {
+  const groups = new Map<string, SupplierGroup>();
+  for (const item of items) {
+    const key = item.partner_id;
+    const group = groups.get(key) ?? { key, name: item.partner_name ?? "–", items: [], open: 0 };
+    group.items.push(item);
+    group.open += item.open_rappen;
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 // --- Einstellungen (Vier-Augen) -------------------------------------------------------------------
@@ -447,16 +610,22 @@ function newLine(partial?: Partial<LineDraft>): LineDraft {
 
 type Suggested = Partial<Record<"partner" | "reference" | "invoiceDate" | "dueDate" | "amount" | "iban" | "payRef", boolean>>;
 
-function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
+function SupplierInvoiceEditor({ invoice, bk, money, currency, onBack, onOpen, onSaved }: {
   invoice: SupplierInvoice | null;
   bk: (path: string) => string;
   money: (rp: number) => string;
+  currency: string;
   onBack: () => void;
+  /** Andere Rechnung öffnen (Dublette) */
+  onOpen: (id: string) => void;
   onSaved: (invoice: SupplierInvoice) => void;
 }) {
   const t = useTranslations("finances");
   const showToast = useToast();
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const cameraInput = useRef<HTMLInputElement | null>(null);
+  // Vom Nutzer gesetztes Rechnungsdatum überschreibt die Texterkennung nie (Banner «Deine Eingaben werden nicht überschrieben»)
+  const invoiceDateTouched = useRef(!!invoice);
   const [partners, setPartners] = useState<PartnerOption[]>([]);
   const [accountsChart, setAccountsChart] = useState<LedgerAccountNode[]>([]);
   const [accountsState, setAccountsState] = useState<"error" | "empty" | null>(null);
@@ -555,7 +724,7 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
     if (result.partner_id && !partner) { setPartner(result.partner_id); marks.partner = true; }
     if (!result.partner_id && result.vendor) setVendorHint(result.vendor);
     if (result.supplier_reference && !reference) { setReference(result.supplier_reference); marks.reference = true; }
-    if (result.invoice_date) { setInvoiceDate(result.invoice_date); marks.invoiceDate = true; }
+    if (result.invoice_date && !invoiceDateTouched.current) { setInvoiceDate(result.invoice_date); marks.invoiceDate = true; }
     if (result.due_date && !dueDate) { setDueDate(result.due_date); marks.dueDate = true; }
     if (result.amount_rappen && !amount) {
       const value = (result.amount_rappen / 100).toFixed(2);
@@ -655,28 +824,47 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
   const canSave = !!partner && lines.every((line) => line.description.trim() && line.account && (parseAmountToRappen(line.amount) ?? 0) > 0)
     && !discountInvalid && (!discountBp || !!discountUntil);
   const mark = (key: keyof Suggested) => (suggested[key] ? <Badge variant="info">{t("supplierInvoices.suggestion")}</Badge> : null);
+  const sugClass = (key: keyof Suggested) => (suggested[key] ? "si-suggested" : undefined);
   const updateLine = (key: string, patch: Partial<LineDraft>) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const diff = total === null ? 0 : total - lineSum;
+  const hasReceipt = !!file || receipts.length > 0;
+
+  function onDrop(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    void pickFile(event.dataTransfer.files?.[0] ?? null);
+  }
 
   const receiptPane = (
-    <section className="panel si-receipt-pane" aria-label={t("supplierInvoices.receiptTitle")}>
-      <h2 className="si-section-title">{t("supplierInvoices.receiptTitle")}</h2>
+    <section className="panel si-receipt-pane" aria-label={t("supplierInvoices.receiptTitle")}
+             onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+      <h2 className="si-section-title">{file ? file.name : receipts[0]?.file_name ?? t("supplierInvoices.receiptTitle")}</h2>
       {preview ? <img className="si-receipt-preview" src={preview} alt={t("supplierInvoices.receiptPreviewAlt")} /> : null}
-      {file && !preview ? <p className="si-receipt-file">{file.name}</p> : null}
       {receipts.map((receipt) => (
         <a key={receipt.id} className="si-receipt-file" href={`${browserApiBaseUrl}/api/finance/receipts/${receipt.id}/content`} target="_blank" rel="noreferrer">
           {receipt.file_name}
         </a>
       ))}
-      {!file && receipts.length === 0 ? <p className="muted si-drop-hint">{t("supplierInvoices.dropHint")}</p> : null}
-      <input ref={fileInput} type="file" className="sr-only" accept="application/pdf,image/*" capture="environment"
+      <div className={hasReceipt ? "si-drop si-drop-compact" : "si-drop"}>
+        {hasReceipt ? null : (
+          <>
+            <span className="si-drop-icon" aria-hidden="true"><ActionIcon name="upload" /></span>
+            <strong>{t("supplierInvoices.dropTitle")}</strong>
+            <span className="muted si-drop-hint">{t("supplierInvoices.dropHint")}</span>
+          </>
+        )}
+        <div className="si-drop-actions">
+          <button type="button" className="button-secondary" onClick={() => fileInput.current?.click()} data-help-id="finances.supplier_invoices.receipt">
+            {t("supplierInvoices.receiptChoose")}
+          </button>
+          <button type="button" className="button-secondary" onClick={() => cameraInput.current?.click()}>
+            {t("supplierInvoices.receiptPhoto")}
+          </button>
+        </div>
+      </div>
+      <input ref={fileInput} type="file" className="sr-only" accept="application/pdf,image/*"
              onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} tabIndex={-1} aria-hidden="true" />
-      <button type="button" className="button-secondary" onClick={() => fileInput.current?.click()} data-help-id="finances.supplier_invoices.receipt">
-        {file || receipts.length ? t("supplierInvoices.receiptReplace") : t("supplierInvoices.receiptChoose")}
-      </button>
-      {scanState === "busy" ? <StatusBanner tone="info" message={t("supplierInvoices.scanBusy")} /> : null}
-      {scanState === "nothing" ? <StatusBanner tone="info" message={t("supplierInvoices.scanNothing")} /> : null}
-      {scanState === "unavailable" ? <StatusBanner tone="info" message={t("supplierInvoices.scanUnavailable")} /> : null}
-      {scanState === "failed" ? <StatusBanner tone="info" message={t("supplierInvoices.scanFailed")} /> : null}
+      <input ref={cameraInput} type="file" className="sr-only" accept="image/*" capture="environment"
+             onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} tabIndex={-1} aria-hidden="true" />
     </section>
   );
 
@@ -700,20 +888,40 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
       <div className="si-editor-grid" data-tab={tab}>
         {receiptPane}
         <section className="panel si-form-pane">
+          {scanState === "busy" ? <StatusBanner tone="info" message={t("supplierInvoices.scanBusy")} /> : null}
           {scanState === "done" ? (
-            <div className="si-suggest-banner">
+            <div className="si-banner-row">
               <StatusBanner tone="info" message={t("supplierInvoices.suggestBanner", { count: scanCount })} />
-              <button type="button" className="button-secondary button-ghost" onClick={discardSuggestions}>{t("supplierInvoices.discardSuggestions")}</button>
+              <button type="button" className="button-secondary" onClick={discardSuggestions}>{t("supplierInvoices.discardSuggestions")}</button>
+            </div>
+          ) : null}
+          {scanState === "nothing" ? (
+            <div className="si-banner-row">
+              <StatusBanner tone="warning" message={t("supplierInvoices.scanNothing")} />
+              {file ? <button type="button" className="button-secondary" onClick={() => void pickFile(file)}>{t("supplierInvoices.rescan")}</button> : null}
+            </div>
+          ) : null}
+          {scanState === "unavailable" ? <StatusBanner tone="info" message={t("supplierInvoices.scanUnavailable")} /> : null}
+          {scanState === "failed" ? (
+            <div className="si-banner-row">
+              <StatusBanner tone="warning" message={t("supplierInvoices.scanFailed")} />
+              {file ? <button type="button" className="button-secondary" onClick={() => void pickFile(file)}>{t("supplierInvoices.rescan")}</button> : null}
             </div>
           ) : null}
           {current?.duplicate_of ? (
-            <StatusBanner tone="warning" message={t("supplierInvoices.duplicateWarning", { number: current.duplicate_of.number ?? "" })} />
+            <div className="si-banner-row">
+              <StatusBanner tone="warning" message={current.duplicate_of.captured_on
+                ? t("supplierInvoices.duplicateWarningDate", { number: current.duplicate_of.number ?? "", name: current.partner_name ?? "",
+                    date: formatDate(current.duplicate_of.captured_on) })
+                : t("supplierInvoices.duplicateWarning", { number: current.duplicate_of.number ?? "", name: current.partner_name ?? "" })} />
+              <button type="button" className="button-secondary" onClick={() => onOpen(current.duplicate_of!.id)}>{t("supplierInvoices.open")}</button>
+            </div>
           ) : null}
-          {current?.partner_iban_differs ? <StatusBanner tone="warning" message={t("supplierInvoices.ibanDiffers")} /> : null}
 
-          <div className="si-form-grid">
-            <div className="field-stack si-span-2">
-              <span className="field-label" id="si-partner-label">{t("supplierInvoices.supplierLabel")} {mark("partner")}</span>
+          <section className="si-fsec" aria-labelledby="si-sec-supplier">
+            <h2 className="si-section-title" id="si-sec-supplier">{t("supplierInvoices.secSupplier")}</h2>
+            <div className={`field-stack ${sugClass("partner") ?? ""}`}>
+              <span className="field-label si-label-row" id="si-partner-label">{t("supplierInvoices.supplierLabel")} {mark("partner")}</span>
               <SearchableSelect
                 options={partners}
                 getId={(p) => p.id}
@@ -726,156 +934,181 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
               {suggested.partner ? <span className="field-help">{t("supplierInvoices.recognizedByIban")}</span> : null}
               {vendorHint && !partner ? <span className="field-help">{t("supplierInvoices.vendorHint", { name: vendorHint })}</span> : null}
               {partners.length === 0 ? <span className="field-help">{t("supplierInvoices.noSuppliers")}</span> : null}
-            </div>
-            <label className="field-stack">
-              <span className="field-label">{t("supplierInvoices.referenceLabel")} {mark("reference")}</span>
-              <input value={reference} maxLength={60} onChange={(e) => setReference(e.target.value)} />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("supplierInvoices.amountLabel")} {mark("amount")}</span>
-              <input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} className="num" />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("supplierInvoices.invoiceDateLabel")} {mark("invoiceDate")}</span>
-              <DateInput value={invoiceDate} onChange={setInvoiceDate} />
-              {settings?.locked_until && invoiceDate && invoiceDate <= settings.locked_until ? (
-                <span className="field-help">
-                  {t("supplierInvoices.vatDateShiftHint", { date: formatDate(nextDayIso(settings.locked_until)) })}
-                </span>
+              {!partner ? (
+                <Link href="/partners" className="si-inline-link" target="_blank" rel="noreferrer">{t("supplierInvoices.newPartner")}</Link>
               ) : null}
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("supplierInvoices.dueDateLabel")} {mark("dueDate")}</span>
-              <DateInput value={dueDate} onChange={setDueDate} />
-            </label>
-            <label className="field-stack si-span-2">
-              <span className="field-label">{t("supplierInvoices.ibanLabel")} {mark("iban")}</span>
-              <input value={paymentLocked ? t("supplierInvoices.protectedValue") : iban} maxLength={42} autoComplete="off"
-                     disabled={paymentLocked} onChange={(e) => setIban(e.target.value)} />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("supplierInvoices.refTypeLabel")}</span>
-              <Select value={refType} disabled={paymentLocked} onChange={(e) => setRefType(e.target.value as PaymentReferenceType)}>
-                <option value="NON">{t("paymentOrders.refNON")}</option>
-                <option value="QRR">{t("paymentOrders.refQRR")}</option>
-                <option value="SCOR">{t("paymentOrders.refSCOR")}</option>
-              </Select>
-            </label>
-            {refType === "NON" ? (
-              <label className="field-stack">
-                <span className="field-label">{t("supplierInvoices.messageLabel")}</span>
-                <input value={message} maxLength={140} onChange={(e) => setMessage(e.target.value)} />
-              </label>
-            ) : (
-              <label className="field-stack">
-                <span className="field-label">{t("supplierInvoices.payReferenceLabel")} {mark("payRef")}</span>
-                <input value={paymentLocked ? t("supplierInvoices.protectedValue") : payRef} maxLength={40} disabled={paymentLocked}
-                       onChange={(e) => setPayRef(e.target.value)} />
-              </label>
-            )}
-          </div>
-
-          <h2 className="si-section-title">{t("supplierInvoices.linesTitle")}</h2>
-          <div className="si-lines">
-            {lines.map((line, index) => (
-              <div className="si-line" key={line.key}>
-                <label className="field-stack si-line-text">
-                  <span className="field-label">{t("supplierInvoices.lineText")}</span>
-                  <input value={line.description} maxLength={200} onChange={(e) => updateLine(line.key, { description: e.target.value })} />
-                </label>
-                <label className="field-stack si-line-amount">
-                  <span className="field-label">{t("supplierInvoices.lineAmount")}</span>
-                  <input value={line.amount} inputMode="decimal" className="num" onChange={(e) => updateLine(line.key, { amount: e.target.value })} />
-                </label>
-                <div className="field-stack si-line-account">
-                  <span className="field-label" id={`${line.key}-acc`}>{t("supplierInvoices.lineAccount")}</span>
-                  <SearchableSelect options={accountsChart} getId={(a) => a.id} getLabel={accountLabel} value={line.account}
-                    onChange={(a) => updateLine(line.key, { account: a ? a.id : "" })} triggerProps={{ "aria-labelledby": `${line.key}-acc` }} />
-                </div>
-                {vatRates.length > 0 ? (
-                  <label className="field-stack si-line-vat">
-                    <span className="field-label">{t("supplierInvoices.lineVat")}</span>
-                    <Select value={line.vat} onChange={(e) => updateLine(line.key, { vat: e.target.value })}>
-                      <option value="">{t("supplierInvoices.noVat")}</option>
-                      {vatRates.map((rate) => <option key={rate.code} value={rate.code}>{rate.label} ({(rate.rate_bp / 100).toFixed(1)} %)</option>)}
-                    </Select>
-                  </label>
-                ) : null}
-                <div className="field-stack si-line-event">
-                  <span className="field-label" id={`${line.key}-ev`}>{t("supplierInvoices.lineEvent")}</span>
-                  <EventPicker value={line.event} onChange={(option) => updateLine(line.key, { event: option ? option.id : null })} labelledBy={`${line.key}-ev`} nullLabel={t("supplierInvoices.none")} />
-                </div>
-                <div className="field-stack si-line-project">
-                  <span className="field-label" id={`${line.key}-pr`}>{t("supplierInvoices.lineProject")}</span>
-                  <ProjectPicker value={line.project} onChange={(option) => updateLine(line.key, { project: option ? option.id : null })} labelledBy={`${line.key}-pr`} nullLabel={t("supplierInvoices.none")} />
-                </div>
-                {lines.length > 1 ? (
-                  <button type="button" className="button-secondary button-ghost si-line-remove" onClick={() => setLines((cur) => cur.filter((l) => l.key !== line.key))}
-                          aria-label={t("supplierInvoices.removeLine", { index: index + 1 })}>
-                    {t("supplierInvoices.remove")}
-                  </button>
-                ) : null}
-              </div>
-            ))}
-            <button type="button" className="button-secondary" onClick={() => setLines((cur) => [...cur, newLine()])}>{t("supplierInvoices.addLine")}</button>
-            <PostingAccountsHint state={accountsState} kind="expense" />
-          </div>
-
-          <p className={`si-control num ${total === null ? "" : sumMatches ? "si-control-ok" : "si-control-diff"}`} aria-live="polite">
-            {total === null
-              ? t("supplierInvoices.controlNoTotal", { sum: money(lineSum) })
-              : sumMatches
-                ? t("supplierInvoices.controlOk", { sum: money(lineSum), total: money(total) })
-                : t("supplierInvoices.controlDiff", { sum: money(lineSum), total: money(total), diff: money(Math.abs(total - lineSum)) })}
-          </p>
-
-          {vatCodes.length > 0 ? (
-            <div className="si-declared">
-              <h2 className="si-section-title">{t("supplierInvoices.vatDeclaredTitle")}</h2>
-              <p className="muted">{t("supplierInvoices.vatDeclaredHelp")}</p>
-              {vatCodes.map((code) => {
-                const computed = computedVat(code);
-                const value = declared[code] ?? "";
-                const diff = value.trim() && computed !== null ? (parseAmountToRappen(value) ?? 0) - computed : 0;
-                const rate = vatRates.find((r) => r.code === code);
-                return (
-                  <label className="field-stack" key={code}>
-                    <span className="field-label">
-                      {t("supplierInvoices.vatDeclaredLabel", { rate: rate ? rate.label : code, computed: computed !== null ? money(computed) : "–" })}
-                    </span>
-                    <input value={value} inputMode="decimal" className="num" placeholder={computed !== null ? (computed / 100).toFixed(2) : ""}
-                           onChange={(e) => setDeclared((cur) => ({ ...cur, [code]: e.target.value }))} />
-                    {diff ? <span className="field-help">{t("supplierInvoices.vatDeclaredDiff", { diff: money(diff) })}</span> : null}
-                  </label>
-                );
-              })}
             </div>
-          ) : null}
+          </section>
 
-          <div className="si-form-grid">
+          <section className="si-fsec" aria-labelledby="si-sec-invoice">
+            <h2 className="si-section-title" id="si-sec-invoice">{t("supplierInvoices.secInvoice")}</h2>
+            <div className="si-form-grid">
+              <label className={`field-stack ${sugClass("reference") ?? ""}`}>
+                <span className="field-label si-label-row">{t("supplierInvoices.referenceLabel")} {mark("reference")}</span>
+                <input value={reference} maxLength={60} onChange={(e) => setReference(e.target.value)} />
+              </label>
+              <label className={`field-stack ${sugClass("amount") ?? ""}`}>
+                <span className="field-label si-label-row">{t("supplierInvoices.amountCurrencyLabel", { currency })} {mark("amount")}</span>
+                <input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} className="num si-input-num" />
+              </label>
+              <label className={`field-stack ${sugClass("invoiceDate") ?? ""}`}>
+                <span className="field-label si-label-row">{t("supplierInvoices.invoiceDateLabel")} {mark("invoiceDate")}</span>
+                <DateInput value={invoiceDate} onChange={(value) => { invoiceDateTouched.current = true; setInvoiceDate(value); }} />
+                {settings?.locked_until && invoiceDate && invoiceDate <= settings.locked_until ? (
+                  <span className="field-help">
+                    {t("supplierInvoices.vatDateShiftHint", { date: formatDate(nextDayIso(settings.locked_until)) })}
+                  </span>
+                ) : null}
+              </label>
+              <label className={`field-stack ${sugClass("dueDate") ?? ""}`}>
+                <span className="field-label si-label-row">{t("supplierInvoices.dueDateLabel")} {mark("dueDate")}</span>
+                <DateInput value={dueDate} onChange={setDueDate} />
+              </label>
+            </div>
+          </section>
+
+          <section className="si-fsec" aria-labelledby="si-sec-payment">
+            <h2 className="si-section-title" id="si-sec-payment">{t("supplierInvoices.secPayment")}</h2>
+            {current?.partner_iban_differs ? <StatusBanner tone="warning" message={t("supplierInvoices.ibanDiffers")} /> : null}
+            <div className="si-form-grid">
+              <label className={`field-stack si-span-2 ${sugClass("iban") ?? ""}`}>
+                <span className="field-label si-label-row">{t("supplierInvoices.ibanLabel")} {mark("iban")}</span>
+                <input value={paymentLocked ? t("supplierInvoices.protectedValue") : iban} maxLength={42} autoComplete="off"
+                       disabled={paymentLocked} onChange={(e) => setIban(e.target.value)} />
+              </label>
+              <label className="field-stack">
+                <span className="field-label">{t("supplierInvoices.refTypeLabel")}</span>
+                <Select value={refType} disabled={paymentLocked} onChange={(e) => setRefType(e.target.value as PaymentReferenceType)}>
+                  <option value="NON">{t("paymentOrders.refNON")}</option>
+                  <option value="QRR">{t("paymentOrders.refQRR")}</option>
+                  <option value="SCOR">{t("paymentOrders.refSCOR")}</option>
+                </Select>
+              </label>
+              {refType === "NON" ? (
+                <label className="field-stack">
+                  <span className="field-label">{t("supplierInvoices.messageLabel")}</span>
+                  <input value={message} maxLength={140} placeholder={t("supplierInvoices.optional")} onChange={(e) => setMessage(e.target.value)} />
+                </label>
+              ) : (
+                <label className={`field-stack ${sugClass("payRef") ?? ""}`}>
+                  <span className="field-label si-label-row">{t("supplierInvoices.payReferenceLabel")} {mark("payRef")}</span>
+                  <input value={paymentLocked ? t("supplierInvoices.protectedValue") : payRef} maxLength={40} disabled={paymentLocked}
+                         onChange={(e) => setPayRef(e.target.value)} />
+                </label>
+              )}
+              <label className="field-stack">
+                <span className="field-label">{t("supplierInvoices.discountLabel")}</span>
+                <input value={discountPct} inputMode="decimal" className="num" placeholder={t("supplierInvoices.optional")} onChange={(e) => setDiscountPct(e.target.value)}
+                       aria-invalid={discountInvalid || undefined} aria-describedby="si-discount-pct-help" />
+                <span className={discountInvalid ? "field-error" : "field-help"} id="si-discount-pct-help">
+                  {discountInvalid ? t("supplierInvoices.discountInvalid") : t("supplierInvoices.discountHelp")}
+                </span>
+              </label>
+              <label className="field-stack">
+                <span className="field-label">{t("supplierInvoices.discountUntilLabel")}</span>
+                <DateInput value={discountUntil} onChange={setDiscountUntil} />
+              </label>
+            </div>
+          </section>
+
+          <section className="si-fsec" aria-labelledby="si-sec-lines">
+            <div className="si-fsec-head">
+              <h2 className="si-section-title" id="si-sec-lines">{t("supplierInvoices.linesTitle")}</h2>
+              <button type="button" className="button-secondary" onClick={() => setLines((cur) => [...cur, newLine()])}>{t("supplierInvoices.addLine")}</button>
+            </div>
+            <div className="si-lines">
+              {lines.map((line, index) => (
+                <div className="si-line" key={line.key}>
+                  <label className="field-stack si-line-text">
+                    <span className="field-label">{t("supplierInvoices.lineText")}</span>
+                    <input value={line.description} maxLength={200} onChange={(e) => updateLine(line.key, { description: e.target.value })} />
+                  </label>
+                  <label className="field-stack si-line-amount">
+                    <span className="field-label">{t("supplierInvoices.lineAmount")}</span>
+                    <input value={line.amount} inputMode="decimal" className="num si-input-num" onChange={(e) => updateLine(line.key, { amount: e.target.value })} />
+                  </label>
+                  <div className="field-stack si-line-account">
+                    <span className="field-label" id={`${line.key}-acc`}>{t("supplierInvoices.lineAccount")}</span>
+                    <SearchableSelect options={accountsChart} getId={(a) => a.id} getLabel={accountLabel} value={line.account}
+                      onChange={(a) => updateLine(line.key, { account: a ? a.id : "" })} triggerProps={{ "aria-labelledby": `${line.key}-acc` }} />
+                  </div>
+                  {vatRates.length > 0 ? (
+                    <label className="field-stack si-line-vat">
+                      <span className="field-label">{t("supplierInvoices.lineVat")}</span>
+                      <Select value={line.vat} onChange={(e) => updateLine(line.key, { vat: e.target.value })}>
+                        <option value="">{t("supplierInvoices.noVat")}</option>
+                        {vatRates.map((rate) => <option key={rate.code} value={rate.code}>{rate.label} ({(rate.rate_bp / 100).toFixed(1)} %)</option>)}
+                      </Select>
+                    </label>
+                  ) : null}
+                  <div className="field-stack si-line-event">
+                    <span className="field-label" id={`${line.key}-ev`}>{t("supplierInvoices.lineEvent")}</span>
+                    <EventPicker value={line.event} onChange={(option) => updateLine(line.key, { event: option ? option.id : null })} labelledBy={`${line.key}-ev`} nullLabel={t("supplierInvoices.none")} />
+                  </div>
+                  <div className="field-stack si-line-project">
+                    <span className="field-label" id={`${line.key}-pr`}>{t("supplierInvoices.lineProject")}</span>
+                    <ProjectPicker value={line.project} onChange={(option) => updateLine(line.key, { project: option ? option.id : null })} labelledBy={`${line.key}-pr`} nullLabel={t("supplierInvoices.none")} />
+                  </div>
+                  {lines.length > 1 ? (
+                    <button type="button" className="button-icon-soft si-line-remove" onClick={() => setLines((cur) => cur.filter((l) => l.key !== line.key))}
+                            aria-label={t("supplierInvoices.removeLine", { index: index + 1 })}>
+                      <ActionIcon name="delete" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+              <PostingAccountsHint state={accountsState} kind="expense" />
+            </div>
+
+            <p className={`si-control num ${total === null ? "" : diff === 0 ? "si-control-ok" : "si-control-diff"}`} aria-live="polite">
+              <span>{t("supplierInvoices.controlSum", { sum: money(lineSum) })}</span>
+              {total === null ? null : (
+                <span>
+                  {diff === 0
+                    ? t("supplierInvoices.controlTotalOk", { total: money(total) })
+                    : diff > 0
+                      ? t("supplierInvoices.controlMissing", { diff: money(diff) })
+                      : t("supplierInvoices.controlExcess", { diff: money(-diff) })}
+                </span>
+              )}
+            </p>
+
+            {vatCodes.length > 0 ? (
+              <div className="si-declared">
+                <h3 className="si-subsection-title">{t("supplierInvoices.vatDeclaredTitle")}</h3>
+                <p className="muted">{t("supplierInvoices.vatDeclaredHelp")}</p>
+                {vatCodes.map((code) => {
+                  const computed = computedVat(code);
+                  const value = declared[code] ?? "";
+                  const delta = value.trim() && computed !== null ? (parseAmountToRappen(value) ?? 0) - computed : 0;
+                  const rate = vatRates.find((r) => r.code === code);
+                  return (
+                    <label className="field-stack" key={code}>
+                      <span className="field-label">
+                        {t("supplierInvoices.vatDeclaredLabel", { rate: rate ? rate.label : code, computed: computed !== null ? money(computed) : "–" })}
+                      </span>
+                      <input value={value} inputMode="decimal" className="num" placeholder={computed !== null ? (computed / 100).toFixed(2) : ""}
+                             onChange={(e) => setDeclared((cur) => ({ ...cur, [code]: e.target.value }))} />
+                      {delta ? <span className="field-help">{t("supplierInvoices.vatDeclaredDiff", { diff: money(delta) })}</span> : null}
+                    </label>
+                  );
+                })}
+              </div>
+            ) : null}
+          </section>
+
+          <section className="si-fsec" aria-labelledby="si-sec-filing">
+            <h2 className="si-section-title" id="si-sec-filing">{t("supplierInvoices.secFiling")}</h2>
             <label className="field-stack">
-              <span className="field-label">{t("supplierInvoices.discountLabel")}</span>
-              <input value={discountPct} inputMode="decimal" className="num" placeholder="2" onChange={(e) => setDiscountPct(e.target.value)}
-                     aria-invalid={discountInvalid || undefined} aria-describedby="si-discount-pct-help" />
-              <span className={discountInvalid ? "field-error" : "field-help"} id="si-discount-pct-help">
-                {discountInvalid ? t("supplierInvoices.discountInvalid") : t("supplierInvoices.discountHelp")}
-              </span>
+              <span className="field-label">{t("supplierInvoices.noteLabel")}</span>
+              <textarea value={note} maxLength={2000} placeholder={t("supplierInvoices.optional")} onChange={(e) => setNote(e.target.value)} />
             </label>
-            <label className="field-stack">
-              <span className="field-label">{t("supplierInvoices.discountUntilLabel")}</span>
-              <DateInput value={discountUntil} onChange={setDiscountUntil} />
-            </label>
-          </div>
+            {settings?.method === "double" ? <p className="muted">{t("supplierInvoices.bookingHintDouble")}</p> : <p className="muted">{t("supplierInvoices.bookingHintCash")}</p>}
+          </section>
 
-          <label className="field-stack">
-            <span className="field-label">{t("supplierInvoices.noteLabel")}</span>
-            <textarea value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-          </label>
-          {settings?.method === "double" ? <p className="muted">{t("supplierInvoices.bookingHintDouble")}</p> : <p className="muted">{t("supplierInvoices.bookingHintCash")}</p>}
-
-          <div className="si-editor-actions">
-            <button type="button" className="button-secondary" onClick={onBack}>{t("supplierInvoices.cancel")}</button>
-            <button type="button" className="button-secondary" disabled={saving || !canSave} onClick={() => void save(false)}>{t("supplierInvoices.saveDraft")}</button>
+          <div className="si-editor-foot">
+            <span className="muted si-editor-foot-hint">{t("supplierInvoices.captureHint")}</span>
+            <button type="button" className="button-ghost" disabled={saving || !canSave} onClick={() => void save(false)}>{t("supplierInvoices.saveDraft")}</button>
             <button type="button" className="button-primary" disabled={saving || !canSave || !dueDate || !invoiceDate || (total !== null && !sumMatches)}
                     onClick={() => void save(true)} data-help-id="finances.supplier_invoices.capture">
               {t("supplierInvoices.capture")}
@@ -889,8 +1122,10 @@ function SupplierInvoiceEditor({ invoice, bk, money, onBack, onSaved }: {
 
 // --- Detail ---------------------------------------------------------------------------------------
 
-function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, onBack, onChange, onPay, onEdit }: {
+function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, onBack, onChange, onPay, onEdit, takeover }: {
   invoice: SupplierInvoice;
+  /** Dialog «Zur Zahlung übernehmen», vom Elternteil gesteuert */
+  takeover?: ReactNode;
   accounts: FinanceAccount[];
   money: (rp: number) => string;
   canWrite: boolean;
@@ -925,7 +1160,8 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
   }
 
   async function cancelInvoice() {
-    const reason = await requestReason({ title: t("supplierInvoices.cancelTitle"), description: t("supplierInvoices.cancelDescription"),
+    const reason = await requestReason({ title: t("supplierInvoices.cancelTitle"),
+      description: t("supplierInvoices.cancelDescription", { number: invoice.supplier_reference ?? invoice.number ?? "", name: invoice.partner_name ?? "" }),
       confirmLabel: t("supplierInvoices.cancelConfirm"), tone: "danger" });
     if (reason) await act("/cancel", { reason }, "supplierInvoices.cancelled");
   }
@@ -955,33 +1191,55 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
     }
   }
 
+  const canTakeover = canWrite && open && !invoice.payment_order && invoice.approved;
+  const canCancel = canWrite && invoice.status === "open" && !invoice.payment_order;
   const actions: ActionMenuItem[] = [];
   if (canWrite && invoice.status === "draft") actions.push({ label: t("supplierInvoices.edit"), onClick: onEdit });
   if (canWrite && open) actions.push({ label: t("supplierInvoices.addPayment"), onClick: () => setPaymentOpen(true) });
   if (canWrite && open && !invoice.payment_order) {
     actions.push({ label: t("supplierInvoices.writeOffAction"), onClick: () => void writeOff() });
   }
-  if (canWrite && invoice.status === "open" && !invoice.payment_order) {
-    actions.push({ label: t("supplierInvoices.cancelAction"), onClick: () => void cancelInvoice(), danger: true, separatorBefore: true });
-  }
 
   return (
     <div className="si-page">
       <div className="si-editor-head">
         <button type="button" className="button-secondary button-ghost" onClick={onBack} aria-label={t("supplierInvoices.back")}>←</button>
-        <h1 className="si-editor-title">{invoice.partner_name ?? "–"}{invoice.number ? <span className="muted"> · {invoice.number}</span> : null}</h1>
-        <SupplierStatusBadge status={invoice.status} inOrder={!!invoice.payment_order} approved={invoice.approved} fourEyes={fourEyes} />
-        <div className="si-editor-actions">
-          {invoice.can_approve ? (
-            <button type="button" className="button-primary" onClick={() => void act("/approve", undefined, "supplierInvoices.approvedToast")}
-                    data-help-id="finances.supplier_invoices.approve">{t("supplierInvoices.approve")}</button>
-          ) : null}
-          {canWrite && open && !invoice.payment_order && invoice.approved ? (
-            <button type="button" className="button-secondary" onClick={() => onPay(invoice.id)}>{t("supplierInvoices.takeover")}</button>
-          ) : null}
-          {actions.length ? <ActionMenu items={actions} ariaLabel={t("supplierInvoices.detailActionsAria")} /> : null}
-        </div>
       </div>
+
+      <section className="panel si-detail-head">
+        <div className="si-detail-top">
+          <div className="si-detail-title">
+            <h1 className="page-title">{t("supplierInvoices.detailTitle", { number: invoice.supplier_reference ?? invoice.number ?? "–" })}</h1>
+            <SupplierStatusBadge status={invoice.status} inOrder={!!invoice.payment_order} approved={invoice.approved} fourEyes={fourEyes} due={invoice.due_date} />
+          </div>
+          <span className="num si-detail-amount">{money(invoice.total_rappen)}</span>
+        </div>
+        <dl className="si-kv">
+          <div>
+            <dt>{t("supplierInvoices.supplierLabel")}</dt>
+            <dd>{invoice.partner_id ? <Link href={`/partners/${invoice.partner_id}`}>{invoice.partner_name ?? "–"}</Link> : invoice.partner_name ?? "–"}</dd>
+          </div>
+          <div><dt>{t("supplierInvoices.invoiceDateLabel")}</dt><dd className="num">{invoice.invoice_date ? formatDate(invoice.invoice_date) : "–"}</dd></div>
+          <div><dt>{t("supplierInvoices.dueShort")}</dt><dd className="num"><DueInline due={invoice.due_date} status={invoice.status} t={t} /></dd></div>
+          <div><dt>{t("supplierInvoices.ibanLabel")}</dt><dd>{invoice.address_hidden ? t("supplierInvoices.protectedValue") : invoice.creditor_iban ?? "–"}</dd></div>
+        </dl>
+        {invoice.status !== "draft" && invoice.status !== "cancelled" ? <p className="muted si-locked-note">{t("supplierInvoices.lockedHint")}</p> : null}
+        {invoice.can_approve || canTakeover || canCancel || actions.length ? (
+          <div className="si-detail-actions">
+            {invoice.can_approve ? (
+              <button type="button" className="button-primary" onClick={() => void act("/approve", undefined, "supplierInvoices.approvedToast")}
+                      data-help-id="finances.supplier_invoices.approve">{t("supplierInvoices.approve")}</button>
+            ) : null}
+            {canTakeover ? (
+              <button type="button" className={invoice.can_approve ? "button-secondary" : "button-primary"} onClick={() => onPay(invoice.id)}>
+                {t("supplierInvoices.takeover")}
+              </button>
+            ) : null}
+            {canCancel ? <button type="button" className="button-secondary" onClick={() => void cancelInvoice()}>{t("supplierInvoices.cancelAction")}</button> : null}
+            {actions.length ? <ActionMenu items={actions} ariaLabel={t("supplierInvoices.detailActionsAria")} /> : null}
+          </div>
+        ) : null}
+      </section>
 
       {invoice.needs_approval ? (
         <StatusBanner tone="warning" message={invoice.can_approve ? t("supplierInvoices.needsApprovalOther") : t("supplierInvoices.needsApprovalSelf")} />
@@ -989,20 +1247,21 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
       {invoice.status === "cancelled" ? (
         <StatusBanner tone="info" message={t("supplierInvoices.cancelledBanner", { date: invoice.cancelled_on ? formatDate(invoice.cancelled_on) : "", reason: invoice.cancel_reason ?? "" })} />
       ) : null}
-      {invoice.status !== "draft" && invoice.status !== "cancelled" ? <p className="muted">{t("supplierInvoices.lockedHint")}</p> : null}
       {invoice.vat_date_shifted && invoice.vat_date ? (
         <StatusBanner tone="info" message={t("supplierInvoices.vatDateShifted", { date: formatDate(invoice.vat_date) })} />
       ) : null}
 
       <section className="panel">
+        <DataToolbar title={t("supplierInvoices.historyTitle")} />
+        <SupplierHistory invoice={invoice} money={money} />
+      </section>
+
+      <section className="panel">
         <dl className="si-summary">
-          <div><dt>{t("supplierInvoices.referenceLabel")}</dt><dd>{invoice.supplier_reference ?? "–"}</dd></div>
-          <div><dt>{t("supplierInvoices.invoiceDateLabel")}</dt><dd className="num">{invoice.invoice_date ? formatDate(invoice.invoice_date) : "–"}</dd></div>
+          {invoice.number ? <div><dt>{t("supplierInvoices.ownNumberLabel")}</dt><dd>{invoice.number}</dd></div> : null}
           {invoice.vat_date_shifted && invoice.vat_date ? (
             <div><dt>{t("supplierInvoices.vatDateLabel")}</dt><dd className="num">{formatDate(invoice.vat_date)}</dd></div>
           ) : null}
-          <div><dt>{t("supplierInvoices.dueDateLabel")}</dt><dd className="num"><DueCell due={invoice.due_date} status={invoice.status} t={t} /></dd></div>
-          <div><dt>{t("supplierInvoices.amountLabel")}</dt><dd className="num">{money(invoice.total_rappen)}</dd></div>
           <div><dt>{t("supplierInvoices.colOpen")}</dt><dd className="num">{money(invoice.open_rappen)}</dd></div>
           {invoice.vat_rappen > 0 ? (
             <div>
@@ -1021,10 +1280,6 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
           ) : null}
           {invoice.discount_total_rappen ? <div><dt>{t("supplierInvoices.discountTaken")}</dt><dd className="num">{money(invoice.discount_total_rappen)}</dd></div> : null}
           {invoice.write_off_rappen ? <div><dt>{t("supplierInvoices.writtenOffLabel")}</dt><dd className="num">{money(invoice.write_off_rappen)}</dd></div> : null}
-          <div>
-            <dt>{t("supplierInvoices.ibanLabel")}</dt>
-            <dd>{invoice.address_hidden ? t("supplierInvoices.protectedValue") : invoice.creditor_iban ?? "–"}</dd>
-          </div>
           <div>
             <dt>{t("supplierInvoices.addressLabel")}</dt>
             <dd>{invoice.address_hidden ? t("supplierInvoices.protectedValue")
@@ -1115,8 +1370,73 @@ function SupplierInvoiceDetail({ invoice, accounts, money, canWrite, fourEyes, o
         <PaymentModal invoice={invoice} accounts={accounts} money={money} onClose={() => setPaymentOpen(false)}
           onSubmit={async (body) => { await act("/payments", body, "supplierInvoices.paymentSaved"); setPaymentOpen(false); }} />
       ) : null}
+      {takeover}
       {dialog}
     </div>
+  );
+}
+
+/** Kurzform der Fälligkeit für den Kopf: «11.04.2027 · in 12 Tagen» (überfällig «seit …»). */
+function DueInline({ due, status, t }: { due: string | null; status: SupplierInvoiceStatus; t: TFunc }) {
+  if (!due) return <>–</>;
+  const open = status === "open" || status === "partially_paid";
+  const days = daysBetween(todayIso(), due);
+  if (!open) return <>{formatDate(due)}</>;
+  return (
+    <>
+      {formatDate(due)} · <span className={days < 0 ? "si-due-overdue" : days <= 6 ? "si-due-soon" : undefined}>
+        {days < 0 ? t("supplierInvoices.dueSince", { days: -days }) : t("supplierInvoices.dueIn", { days })}
+      </span>
+    </>
+  );
+}
+
+type HistoryEntry = { key: string; tone: "ok" | "run" | "skip"; title: string; detail?: string; date?: string | null };
+
+/** Verlauf einer Rechnung (Mockup «Detail mit Verlauf»): nur, was hocX gespeichert hat; «Bezahlt» bleibt offen bis zur Zahlung. */
+export function historyEntries(invoice: SupplierInvoice, t: TFunc, money: (rp: number) => string): HistoryEntry[] {
+  const out: HistoryEntry[] = [];
+  if (invoice.status === "draft") {
+    out.push({ key: "draft", tone: "run", title: t("supplierInvoices.history.draft") });
+    return out;
+  }
+  if (invoice.captured_at) out.push({ key: "captured", tone: "ok", title: t("supplierInvoices.history.captured"), date: swissTodayIso(new Date(invoice.captured_at)) });
+  if (invoice.approved_at && invoice.approved_at !== invoice.captured_at) {
+    out.push({ key: "approved", tone: "ok", title: t("supplierInvoices.history.approved"), date: swissTodayIso(new Date(invoice.approved_at)) });
+  }
+  if (invoice.payment_order) {
+    out.push({ key: "ordered", tone: invoice.status === "paid" ? "ok" : "run", title: t("supplierInvoices.history.ordered", { title: invoice.payment_order.title }) });
+  }
+  for (const payment of invoice.payments) {
+    const title = payment.kind === "payment" ? t("supplierInvoices.history.payment", { amount: money(payment.amount_rappen) })
+      : `${t(`supplierInvoices.kind_${payment.kind}`)} ${money(payment.amount_rappen)}`;
+    out.push({ key: payment.id, tone: "ok", title, date: payment.paid_on });
+  }
+  if (invoice.status === "cancelled") {
+    out.push({ key: "cancelled", tone: "ok", title: t("supplierInvoices.history.cancelled"), detail: invoice.cancel_reason ?? undefined, date: invoice.cancelled_on });
+  } else if (invoice.status === "paid") {
+    out.push({ key: "paid", tone: "ok", title: t("supplierInvoices.history.paid") });
+  } else {
+    out.push({ key: "paid", tone: "skip", title: t("supplierInvoices.history.paid"), detail: t("supplierInvoices.history.paidPending") });
+  }
+  return out;
+}
+
+function SupplierHistory({ invoice, money }: { invoice: SupplierInvoice; money: (rp: number) => string }) {
+  const t = useTranslations("finances");
+  return (
+    <ol className="si-timeline">
+      {historyEntries(invoice, t, money).map((entry) => (
+        <li key={entry.key} className={`si-tl si-tl-${entry.tone}`}>
+          <span className="si-tl-dot" aria-hidden="true" />
+          <span className="si-tl-body">
+            <span className="si-tl-title">{entry.title}</span>
+            {entry.detail ? <span className="muted si-tl-detail">{entry.detail}</span> : null}
+          </span>
+          <span className="num muted si-tl-date">{entry.date ? formatDate(entry.date) : ""}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -1182,7 +1502,18 @@ function PaymentModal({ invoice, accounts, money, onClose, onSubmit }: {
   );
 }
 
-// --- Zur Zahlung übernehmen (Brief Nr. 61) --------------------------------------------------------
+// --- Zur Zahlung übernehmen (Brief Nr. 61, Mockup «Zahlungsauftrag aus Lieferantenrechnungen») -----------------
+
+/** Auffälligkeiten, die eine Übernahme verhindern (Fälligkeit vor Ausführung ist nur ein Hinweis). */
+export function blockingIssues(check: PaymentTakeoverCheck): string[] {
+  return check.issues.filter((issue) => issue !== "due_before_execution");
+}
+
+/** Summe der gewählten, übernehmbaren Zeilen in Rappen: offen minus Skonto je Zeile. */
+export function takeoverSum(checks: PaymentTakeoverCheck[], chosen: Set<string>): { count: number; rappen: number } {
+  const rows = checks.filter((check) => chosen.has(check.id) && blockingIssues(check).length === 0);
+  return { count: rows.length, rappen: rows.reduce((total, check) => total + check.open_rappen - check.discount_rappen, 0) };
+}
 
 function PaymentTakeoverModal({ ids, accounts, money, bk, onClose, onDone }: {
   ids: string[];
@@ -1193,22 +1524,25 @@ function PaymentTakeoverModal({ ids, accounts, money, bk, onClose, onDone }: {
   onDone: (result: PaymentTakeoverResult) => void;
 }) {
   const t = useTranslations("finances");
+  const locale = useLocale();
   const showToast = useToast();
+  const amount = (rp: number) => formatMoney(rp / 100, "", locale);
   const [chosen, setChosen] = useState<Set<string>>(new Set(ids));
   const [checks, setChecks] = useState<PaymentTakeoverCheck[] | null>(null);
   const [mode, setMode] = useState<"new" | "existing">("new");
-  const [drafts, setDrafts] = useState<{ id: string; title: string }[]>([]);
+  const [drafts, setDrafts] = useState<{ id: string; title: string; lines: number }[]>([]);
   const [orderId, setOrderId] = useState("");
   const [title, setTitle] = useState(t("supplierInvoices.defaultOrderTitle", { date: formatDate(todayIso()) }));
   const [debtorName, setDebtorName] = useState("");
   const [debtorIban, setDebtorIban] = useState("");
-  const [account, setAccount] = useState("");
+  const [account, setAccount] = useState(accounts[0]?.id ?? "");
   const [execution, setExecution] = useState(todayIso());
   const [busy, setBusy] = useState(false);
+  const seeded = useRef(false);
 
   useEffect(() => {
     browserApiFetch<PaymentOrderListResponse>(bk("/api/finance/payment-orders"))
-      .then((data) => setDrafts(data.orders.filter((o) => o.status === "draft").map((o) => ({ id: o.id, title: o.title }))))
+      .then((data) => setDrafts(data.orders.filter((o) => o.status === "draft").map((o) => ({ id: o.id, title: o.title, lines: o.line_count }))))
       .catch(() => setDrafts([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1216,24 +1550,43 @@ function PaymentTakeoverModal({ ids, accounts, money, bk, onClose, onDone }: {
   useEffect(() => {
     browserApiFetch<PaymentTakeoverCheck[]>("/api/finance/supplier-invoices/payment-check", {
       method: "POST", body: JSON.stringify({ invoice_ids: ids, execution_date: execution || null }),
-    }).then(setChecks).catch(() => setChecks([]));
+    }).then((data) => {
+      setChecks(data);
+      // Zeilen mit Auffälligkeit sind abgewählt (Mockup-Regel «Betroffene Zeilen sind abgewählt»)
+      if (!seeded.current) {
+        seeded.current = true;
+        setChosen(new Set(data.filter((check) => blockingIssues(check).length === 0).map((check) => check.id)));
+      }
+    }).catch(() => setChecks([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [execution]);
 
-  const blocking = (check: PaymentTakeoverCheck) => check.issues.some((issue) => issue !== "due_before_execution");
-  const selectedChecks = (checks ?? []).filter((check) => chosen.has(check.id));
-  const sum = selectedChecks.reduce((total, check) => total + check.open_rappen - check.discount_rappen, 0);
+  const all = checks ?? [];
+  const usable = all.filter((check) => blockingIssues(check).length === 0);
+  const blocked = all.filter((check) => blockingIssues(check).length > 0);
+  const { count, rappen: sum } = takeoverSum(all, chosen);
+  const allChosen = usable.length > 0 && usable.every((check) => chosen.has(check.id));
   const headerOk = mode === "existing" ? !!orderId : !!(title.trim() && debtorName.trim() && debtorIban.trim());
-  const canSubmit = !busy && selectedChecks.length > 0 && selectedChecks.every((check) => !blocking(check)) && headerOk;
+  const canSubmit = !busy && count > 0 && headerOk;
+  const reasons = [...new Set(blocked.flatMap(blockingIssues))].map((issue) => t(`supplierInvoices.issue.${issue}`)).join(", ");
+
+  function toggle(id: string) {
+    setChosen((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
 
   async function submit() {
     setBusy(true);
     try {
+      const invoiceIds = usable.filter((check) => chosen.has(check.id)).map((check) => check.id);
       const result = await browserApiFetch<PaymentTakeoverResult>(bk("/api/finance/supplier-invoices/payment-order"), {
         method: "POST",
         body: JSON.stringify(mode === "existing"
-          ? { invoice_ids: selectedChecks.map((c) => c.id), order_id: orderId }
-          : { invoice_ids: selectedChecks.map((c) => c.id), title: title.trim(), debtor_name: debtorName.trim(), debtor_iban: debtorIban.trim(),
+          ? { invoice_ids: invoiceIds, order_id: orderId }
+          : { invoice_ids: invoiceIds, title: title.trim(), debtor_name: debtorName.trim(), debtor_iban: debtorIban.trim(),
               account_id: account || null, execution_date: execution || null }),
       });
       onDone(result);
@@ -1244,69 +1597,72 @@ function PaymentTakeoverModal({ ids, accounts, money, bk, onClose, onDone }: {
     }
   }
 
-  return (
-    <Modal open title={t("supplierInvoices.takeoverTitle")} onClose={onClose} size="wide">
-      <div className="si-takeover">
-        <h2 className="si-section-title">{t("supplierInvoices.takeoverWhat")}</h2>
-        <ul className="si-takeover-list">
-          {(checks ?? []).map((check) => (
-            <li key={check.id} className="si-takeover-row">
-              <label className="si-takeover-choice">
-                <input type="checkbox" checked={chosen.has(check.id)} onChange={() => setChosen((cur) => {
-                  const next = new Set(cur);
-                  if (next.has(check.id)) next.delete(check.id); else next.add(check.id);
-                  return next;
-                })} />
-                <span>{check.partner_name ?? "–"} · {check.number ?? ""}</span>
-              </label>
-              <span className="num">{check.due_date ? formatDate(check.due_date) : "–"}</span>
-              <span className="num num-end">
-                {money(check.open_rappen - check.discount_rappen)}
-                {check.discount_rappen ? <span className="si-due">{t("supplierInvoices.takeoverDiscount", { amount: money(check.discount_rappen) })}</span> : null}
-              </span>
-              {check.issues.length ? (
-                <span className="si-takeover-issues">
-                  {check.issues.map((issue) => (
-                    <Badge key={issue} variant={issue === "due_before_execution" ? "info" : "warning"}>{t(`supplierInvoices.issue.${issue}`)}</Badge>
-                  ))}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+  if (checks !== null && checks.length === 0) {
+    return (
+      <Modal open title={t("supplierInvoices.takeoverTitle")} onClose={onClose}>
+        <StatusBanner tone="neutral" message={t("supplierInvoices.noPayable")} />
+      </Modal>
+    );
+  }
 
-        <h2 className="si-section-title">{t("supplierInvoices.takeoverHow")}</h2>
-        <SegmentedControl<"new" | "existing">
-          value={mode}
-          onChange={setMode}
-          options={[{ value: "new", label: t("supplierInvoices.orderNew") }, ...(drafts.length ? [{ value: "existing" as const, label: t("supplierInvoices.orderExisting") }] : [])]}
-          aria-label={t("supplierInvoices.takeoverHow")}
-        />
-        {mode === "existing" ? (
-          <label className="field-stack">
-            <span className="field-label">{t("supplierInvoices.orderExistingLabel")}</span>
-            <Select value={orderId} onChange={(e) => setOrderId(e.target.value)}>
-              <option value="">{t("supplierInvoices.choose")}</option>
-              {drafts.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-            </Select>
-          </label>
-        ) : (
+  return (
+    <Modal open title={t("supplierInvoices.takeoverTitle")} description={t("supplierInvoices.takeoverSubtitle", { count: ids.length })}
+           onClose={onClose} size="wide">
+      <div className="si-takeover">
+        <section className="si-fsec" aria-labelledby="si-to-what">
+          <h3 className="si-subsection-title" id="si-to-what">{t("supplierInvoices.takeoverWhat")}</h3>
+          <DataTable
+            columns={[
+              { key: "select", label: t("supplierInvoices.selectAll"), header: (
+                <input type="checkbox" checked={allChosen} disabled={usable.length === 0} aria-label={t("supplierInvoices.selectAll")}
+                       onChange={() => setChosen(allChosen ? new Set() : new Set(usable.map((check) => check.id)))} />
+              ) },
+              t("supplierInvoices.colSupplier"),
+              t("supplierInvoices.colReference"),
+              t("supplierInvoices.colDue"),
+              { key: "amount", label: t("supplierInvoices.colTotal"), numeric: true },
+            ]}
+            emptyMessage={checks === null ? t("supplierInvoices.loading") : undefined}
+          >
+            {all.map((check) => {
+              const issues = blockingIssues(check);
+              const hint = check.issues.includes("due_before_execution");
+              return (
+                <tr key={check.id}>
+                  <td>
+                    <input type="checkbox" checked={chosen.has(check.id) && issues.length === 0} disabled={issues.length > 0} onChange={() => toggle(check.id)}
+                           aria-label={t("supplierInvoices.selectAria", { name: check.partner_name ?? "", number: check.number ?? "" })} />
+                  </td>
+                  <td>
+                    <span className="si-cell-main">{check.partner_name ?? "–"}</span>
+                    {issues.length || hint ? (
+                      <span className="si-cell-sub">
+                        {issues.map((issue) => <span key={issue} className="si-issue">{t(`supplierInvoices.issue.${issue}`)}</span>)}
+                        {hint ? <span className="muted">{t("supplierInvoices.issue.due_before_execution")}</span> : null}
+                        {check.partner_id && (issues.includes("iban_missing") || issues.includes("address_incomplete")) ? (
+                          <> · <Link href={`/partners/${check.partner_id}`} target="_blank" rel="noreferrer">{t("supplierInvoices.fixPartner")}</Link></>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>{check.number ?? "–"}</td>
+                  <td className="num">{check.due_date ? formatDate(check.due_date) : "–"}</td>
+                  <td className="num num-end">
+                    {amount(check.open_rappen - check.discount_rappen)}
+                    {check.discount_rappen ? <span className="si-due">{t("supplierInvoices.takeoverDiscount", { amount: money(check.discount_rappen) })}</span> : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </DataTable>
+        </section>
+
+        <section className="si-fsec" aria-labelledby="si-to-how">
+          <h3 className="si-subsection-title" id="si-to-how">{t("supplierInvoices.takeoverHow")}</h3>
           <div className="si-form-grid">
-            <label className="field-stack si-span-2">
-              <span className="field-label">{t("paymentOrders.orderTitleLabel")}</span>
-              <input value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)} />
-            </label>
             <label className="field-stack">
-              <span className="field-label">{t("paymentOrders.debtorNameLabel")}</span>
-              <input value={debtorName} maxLength={70} onChange={(e) => setDebtorName(e.target.value)} />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("paymentOrders.debtorIbanLabel")}</span>
-              <input value={debtorIban} maxLength={34} autoComplete="off" onChange={(e) => setDebtorIban(e.target.value)} />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("paymentOrders.accountLabel")}</span>
-              <Select value={account} onChange={(e) => setAccount(e.target.value)}>
+              <span className="field-label">{t("supplierInvoices.debitAccountLabel")}</span>
+              <Select value={account} disabled={mode === "existing"} onChange={(e) => setAccount(e.target.value)}>
                 <option value="">{t("paymentOrders.accountNone")}</option>
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </Select>
@@ -1316,14 +1672,71 @@ function PaymentTakeoverModal({ ids, accounts, money, bk, onClose, onDone }: {
               <DateInput value={execution} onChange={setExecution} />
             </label>
           </div>
-        )}
+          <div className="si-choice-cards" role="radiogroup" aria-label={t("supplierInvoices.orderModeAria")}>
+            <label className={mode === "new" ? "si-choice si-choice-on" : "si-choice"}>
+              <input type="radio" name="si-order-mode" checked={mode === "new"} onChange={() => setMode("new")} />
+              <span className="si-choice-text">
+                <strong>{t("supplierInvoices.orderNew")}</strong>
+                <span className="muted">{t("supplierInvoices.orderNewSub")}</span>
+              </span>
+            </label>
+            <label className={mode === "existing" ? "si-choice si-choice-on" : "si-choice"}>
+              <input type="radio" name="si-order-mode" checked={mode === "existing"} disabled={drafts.length === 0}
+                     onChange={() => { setMode("existing"); if (!orderId && drafts.length === 1) setOrderId(drafts[0].id); }} />
+              <span className="si-choice-text">
+                <strong>{t("supplierInvoices.orderExisting")}</strong>
+                <span className="muted">
+                  {drafts.length === 0 ? t("supplierInvoices.orderExistingNone")
+                    : drafts.length === 1 ? t("supplierInvoices.orderExistingSub", { title: drafts[0].title, count: drafts[0].lines }) : null}
+                </span>
+              </span>
+            </label>
+          </div>
+          {mode === "existing" ? (
+            drafts.length > 1 ? (
+              <label className="field-stack">
+                <span className="field-label">{t("supplierInvoices.orderExistingLabel")}</span>
+                <Select value={orderId} onChange={(e) => setOrderId(e.target.value)}>
+                  <option value="">{t("supplierInvoices.choose")}</option>
+                  {drafts.map((d) => <option key={d.id} value={d.id}>{t("supplierInvoices.orderExistingSub", { title: d.title, count: d.lines })}</option>)}
+                </Select>
+              </label>
+            ) : null
+          ) : (
+            <div className="si-form-grid">
+              <label className="field-stack si-span-2">
+                <span className="field-label">{t("paymentOrders.orderTitleLabel")}</span>
+                <input value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)} />
+              </label>
+              <label className="field-stack">
+                <span className="field-label">{t("paymentOrders.debtorNameLabel")}</span>
+                <input value={debtorName} maxLength={70} onChange={(e) => setDebtorName(e.target.value)} />
+              </label>
+              <label className="field-stack">
+                <span className="field-label">{t("paymentOrders.debtorIbanLabel")}</span>
+                <input value={debtorIban} maxLength={34} autoComplete="off" onChange={(e) => setDebtorIban(e.target.value)} />
+              </label>
+            </div>
+          )}
+        </section>
 
-        <h2 className="si-section-title">{t("supplierInvoices.takeoverCheck")}</h2>
-        <p className="num">{t("supplierInvoices.takeoverSum", { count: selectedChecks.length, sum: money(sum) })}</p>
-        <StatusBanner tone="info" message={t("supplierInvoices.takeoverHint")} />
+        <section className="si-fsec" aria-labelledby="si-to-check">
+          <h3 className="si-subsection-title" id="si-to-check">{t("supplierInvoices.takeoverCheck")}</h3>
+          <p className={`si-control num ${checks === null ? "" : blocked.length === 0 ? "si-control-ok" : "si-control-warn"}`} aria-live="polite">
+            <span>{t("supplierInvoices.takeoverSum", { count, sum: money(sum) })}</span>
+            {checks === null ? null : (
+              <span>
+                {blocked.length === 0 ? t("supplierInvoices.takeoverOk")
+                  : usable.length === 0 ? t("supplierInvoices.takeoverAllBlocked", { count: blocked.length })
+                    : t("supplierInvoices.takeoverSkipped", { count: blocked.length, reasons })}
+              </span>
+            )}
+          </p>
+        </section>
       </div>
-      <div className="modal-actions">
-        <button type="button" className="button-secondary" onClick={onClose}>{t("supplierInvoices.cancel")}</button>
+      <div className="modal-actions si-takeover-actions">
+        <span className="muted si-takeover-note">{t("supplierInvoices.takeoverHint")}</span>
+        <button type="button" className="button-ghost" onClick={onClose}>{t("supplierInvoices.cancel")}</button>
         <button type="button" className="button-primary" disabled={!canSubmit} onClick={() => void submit()}>{t("supplierInvoices.takeoverSubmit")}</button>
       </div>
     </Modal>

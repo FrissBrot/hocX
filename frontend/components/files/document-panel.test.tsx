@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DocumentDetail, FileOverviewItem } from "@/types/api";
+import { ConfirmProvider } from "@/contexts/confirm-context";
 
 const browserApiFetchMock = vi.fn();
 const showToastMock = vi.fn();
@@ -17,6 +19,11 @@ vi.mock("@/contexts/toast-context", () => ({
 
 import { FileDetailModal } from "./file-detail-modal";
 import { FilesTable } from "./files-table";
+
+// Rückfragen (Papierkorb) laufen über useConfirm
+function render(ui: ReactElement) {
+  return rtlRender(<ConfirmProvider>{ui}</ConfirmProvider>);
+}
 
 const DOC_ID = "doc-1";
 
@@ -169,12 +176,14 @@ describe("Dokumente im Dateien-Tab", () => {
     expect(preview.getAttribute("src")).toBe(`/api/documents/${DOC_ID}/versions/v2/files/preview`);
     // Ein Klick auf die Vorschau öffnet das vollständige PDF im eigenen Tab.
     expect(preview.closest("a")?.getAttribute("href")).toBe(`/api/documents/${DOC_ID}/versions/v2/files/pdf`);
-    expect((screen.getByRole("link", { name: /Originaldatei herunterladen \(DOCX\)/ }) as HTMLAnchorElement).getAttribute("href")).toContain(
-      "/versions/v2/files/original?download=1"
-    );
-    // Fuss: mit PDF «In neuem Tab» und primär «PDF herunterladen»
-    expect((screen.getByRole("link", { name: "PDF herunterladen" }) as HTMLAnchorElement).getAttribute("href")).toContain("/versions/v2/files/pdf?download=1");
-    expect(screen.getByRole("link", { name: "In neuem Tab" })).toBeInTheDocument();
+    // Fuss (Design Nr. 110): primär «Öffnen», «Herunterladen» mit Auswahl PDF/Original, kein «In neuem Tab»
+    expect((screen.getByRole("link", { name: "Öffnen" }) as HTMLAnchorElement).getAttribute("href")).toBe(`/api/documents/${DOC_ID}/versions/v2/files/pdf`);
+    expect(screen.queryByRole("link", { name: "In neuem Tab" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Originaldatei herunterladen/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Herunterladen" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: "PDF · 100 B" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Original (Word-Dokument · DOCX · 100 B)" })).toBeInTheDocument();
     expect(screen.getByText("Version 2 von 2")).toBeInTheDocument();
     expect(screen.getByText("Word-Dokument · 100 B", { exact: false })).toBeInTheDocument();
 
@@ -207,10 +216,13 @@ describe("Dokumente im Dateien-Tab", () => {
       <FileDetailModal item={makeItem({ scan_status: "clean" })} tagSuggestions={[]} onClose={() => {}} onNavigate={() => {}} onTagsSaved={() => {}} />
     );
     expect(await screen.findByText("Die PDF-Ansicht wird gerade erstellt …")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Erkannter Text" })).toBeDisabled();
-    // Ohne PDF: primär «Original herunterladen», kein «In neuem Tab»
+    // PDF wird erstellt (Design Nr. 110): Original schon herunterladbar, Hauptknopf wartet
     expect(screen.getByRole("link", { name: "Original herunterladen" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "In neuem Tab" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "PDF wird erstellt …" })).toBeDisabled();
+    expect(screen.getByText("Das PDF wird erstellt. Das Original kannst du schon herunterladen.")).toBeInTheDocument();
+    // Texterkennung wartet: Reiter offen mit Hinweis (Design Nr. 101 «Text wird erkannt»)
+    fireEvent.click(screen.getByRole("tab", { name: "Erkannter Text" }));
+    expect(await screen.findByText("Text wird erkannt …")).toBeInTheDocument();
   });
 
   it("bietet erneute Verarbeitung nur an, wenn sie erlaubt und nötig ist", async () => {
@@ -234,7 +246,7 @@ describe("FileDetailModal: Element der Abgabe und Blättern", () => {
     render(
       <FileDetailModal
         item={makeItem({ document: null, source: "submission_upload", ref_label: "Gliähwurm Berichte", element_label: "Scharanlass", element_date: "2026-10-25" })}
-        tagSuggestions={[]} onClose={() => {}} onNavigate={() => {}} onTagsSaved={() => {}}
+        tagSuggestions={[]} onClose={() => {}} onNavigate={() => {}} onTagsSaved={() => {}} canManage
       />
     );
     // Verknüpfungen (1.19): Element mit Datum als Zeile
@@ -298,5 +310,24 @@ describe("useDocumentDetail", () => {
     });
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/documents/alt");
     expect(result.current.detail?.id).toBe("neu");
+  });
+});
+
+describe("Texterkennung-Status in der Liste (Design Nr. 85)", () => {
+  it("zeigt je Datei den Zustand und bei «nicht lesbar» den Grund", () => {
+    const base = makeItem().document!;
+    const items = [
+      makeItem({ id: "a", document: { ...base, extraction_status: "ready" } }),
+      makeItem({ id: "b", document: { ...base, extraction_status: "running" } }),
+      makeItem({ id: "c", document: { ...base, extraction_status: "ocr_required", extraction_reason: "too_many_pages_for_ocr" } }),
+      makeItem({ id: "d", document: null }),
+    ];
+    render(<FilesTable items={items} onOpenDetail={() => {}} onNavigate={() => {}} actionsFor={() => []} />);
+    expect(screen.getByRole("columnheader", { name: "Text" })).toBeInTheDocument();
+    expect(screen.getByText("durchsuchbar")).toBeInTheDocument();
+    expect(screen.getByText("wird gelesen")).toBeInTheDocument();
+    expect(screen.getByText("nicht lesbar")).toBeInTheDocument();
+    expect(screen.getByText("zu viele Seiten")).toBeInTheDocument();
+    expect(screen.getByText("nicht vorgesehen")).toBeInTheDocument();
   });
 });

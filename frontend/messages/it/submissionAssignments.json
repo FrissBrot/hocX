@@ -846,11 +846,11 @@
   },
   "notify": {
     "label": "Segnala nuove consegne",
-    "help": "hocX segnala l’arrivo di nuovi file – solo il numero, mai i nomi dei file o i contenuti. Ogni persona sceglie nelle proprie notifiche se per e-mail o solo in hocX.",
+    "help": "hocX segnala quando arrivano nuovi file – solo il numero, mai nomi di file o contenuti.",
     "mode": {
       "off": "Disattivato",
       "instant": "Subito",
-      "daily": "Ogni giorno alle 18:00"
+      "daily": "Ogni giorno 18:00"
     },
     "targetLabel": "A chi",
     "target": {
@@ -858,10 +858,16 @@
       "chosen": "Persone scelte"
     },
     "noneChosen": "Nessuno scelto",
-    "chosenLabel": "Persone da avvisare",
-    "chosenHint": "Solo persone autorizzate a vedere questa consegna. Senza scelta, le segnalazioni vanno ai revisori o alla gestione.",
-    "reviewersHint": "I revisori di questa consegna vengono avvisati.",
-    "managersHint": "Senza revisori, vengono avvisate tutte le persone con «Gestire le consegne»."
+    "chosenLabel": "Persone",
+    "chosenHint": "Ricevono la notifica solo le persone che possono vedere la consegna. Senza scelta, le notifiche vanno ai revisori o all’amministrazione.",
+    "reviewersHint": "Notifica ai revisori di questa consegna.",
+    "managersHint": "Senza revisori, vengono avvisate tutte le persone con «Gestire le consegne».",
+    "modeHelp": {
+      "off": "Nessuna notifica.",
+      "instant": "A ogni nuova consegna.",
+      "daily": "Una notifica raggruppata al giorno, se è arrivato qualcosa."
+    },
+    "channelHint": "Ognuno sceglie app o e-mail nel proprio profilo."
   },
   "displayDate": {
     "noticeSingle": "{count, plural, one {Data di visualizzazione di 1 immagine impostata al {date}} other {Data di visualizzazione di # immagini impostata al {date}}}",

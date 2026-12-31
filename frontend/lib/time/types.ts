@@ -67,7 +67,8 @@ export type TimeRate = {
 };
 
 export type TimeSettings = { rounding_unit: 15 | 6; text_required: boolean; week_reminder: boolean; lock_version: number };
-export type TimeLock = { month: string; locked_at: string };
+/** Gesperrter Monat; `locked_by` = Anzeigename der sperrenden Person (null: Konto gelöscht) */
+export type TimeLock = { month: string; locked_at: string; locked_by?: string | null };
 
 export type TimeReportGroup = {
   key: TimeRef | TimeProjectRef | null;

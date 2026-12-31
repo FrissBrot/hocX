@@ -2994,13 +2994,16 @@ button.table-row-link.table-row-toggle {
   scroll-margin-top: var(--space-6);
 }
 /* Kurze Hervorhebung des Ziels (components/search/search-anchor-target.tsx) */
+/* Design Nr. 124: Akzentrahmen und Hintergrund, keine Warnfarbe; verblasst nach 3 Sekunden */
 .search-anchor-highlight {
+  border-radius: var(--radius-sm);
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-  animation: search-anchor-fade var(--dur-slow) var(--ease-out) 2s forwards;
+  background-color: var(--accent-soft);
+  animation: search-anchor-fade var(--dur-slow) var(--ease-out) 3s forwards;
 }
 @keyframes search-anchor-fade {
-  to { outline-color: transparent; }
+  to { outline-color: transparent; background-color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   .search-anchor-highlight { animation: none; }
@@ -5636,20 +5639,6 @@ body:has(.mobile-shell) .bg-upload-indicator-icon { width: 28px; height: 28px; }
   100% { background-position: calc(200px + 100%) 0; }
 }
 
-/* ── Assignment list ── */
-
-.subm-row-actions {
-  display: flex;
-  gap: 3px;
-  opacity: 0;
-  transition: opacity var(--dur-fast) ease;
-}
-
-.record-list-row:hover .subm-row-actions,
-.record-list-row:focus-within .subm-row-actions {
-  opacity: 1;
-}
-
 /* ── Domain setup wizard ── */
 .wizard-steps {
   display: flex;
@@ -7567,7 +7556,6 @@ body:has(.mobile-shell) {
   text-align: left;
   box-shadow: none;
 }
-.mobile-excuse-card,
 .mobile-picker-option {
   --button-bg: transparent;
   --button-hover-bg: transparent;
@@ -9485,9 +9473,6 @@ a.mobile-list-row { color: var(--text); }
   flex: 1;
   min-width: 240px;
 }
-.studio-workspace-split .studio-center {
-  grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
-}
 .studio-simple-fields .field-help {
   margin: 0;
 }
@@ -10407,6 +10392,47 @@ a.export-step-meta {
   white-space: nowrap;
 }
 
+.global-search-empty-hint {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+/* Treffer im Dateiinhalt (1.19, Design Nr. 84): Auszug über zwei Zeilen, Angaben rechts */
+.global-search-item-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.global-search-item-meta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  /* Smartphone: Angaben unter dem Auszug */
+  .global-search-item:has(.global-search-item-meta) {
+    flex-wrap: wrap;
+  }
+
+  .global-search-item-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    margin-left: calc(28px + var(--space-3));
+    gap: var(--space-2);
+  }
+}
+
 .global-search-empty,
 .global-search-status {
   padding: var(--space-4) var(--space-3);
@@ -10892,6 +10918,21 @@ a.export-step-meta {
   grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
   align-items: center;
   gap: var(--space-2) var(--space-3);
+}
+
+/* Texterkennung-Status einer Datei (1.19, Design Nr. 85): Badge, bei «nicht lesbar» der Grund darunter.
+   Dateien-Tabelle, Smartphone-Karte und Datei-Detail. */
+.file-text-status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.file-text-status-reason {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: normal;
 }
 
 /* Status-Badges einer Importzeile (Termin-Import, freie Liste, Assistent-Dock) */
@@ -12083,46 +12124,6 @@ p.assignment-visibility-note-inline { margin: var(--space-1) 0 0; padding-top: 0
 .source-mark-target:focus {
   outline: 2px solid var(--accent);
   box-shadow: var(--focus-ring);
-}
-
-/* Versand-Dialog Einladung/Protokoll (1.19 D3): feste Höhe je Reiter, nur der Inhalt scrollt */
-.dispatch-pane {
-  height: min(56vh, 520px);
-  overflow-y: auto;
-  align-content: start;
-}
-
-.dispatch-recipients,
-.dispatch-history {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dispatch-recipient,
-.dispatch-history-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.dispatch-preview {
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-
-.dispatch-preview-body {
-  white-space: pre-wrap;
-}
-
-.dispatch-preview-agenda {
-  margin: 0;
-  padding-left: var(--space-4);
 }
 
 /* Finanz-Archiv im Jahresvergleich (1.19 B0): Archivjahre schraffiert mit gestricheltem Rand, Legende mit Muster

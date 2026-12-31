@@ -290,9 +290,9 @@ ob und wann hocX meldet, dass neue Dateien eingegangen sind:
 
 - **Aus**: keine Meldung.
 - **Sofort**: kurz nach dem Eingang; mehrere Dateien innert weniger Minuten kommen in einer Meldung.
-- **Täglich um 18:00**: alle neuen Dateien des Tages gesammelt in einer Meldung.
+- **Täglich 18:00**: alle neuen Dateien des Tages gesammelt in einer Meldung.
 
-Neue Abgaben stehen zu Beginn auf **Täglich um 18:00**, bestehende Abgaben auf **Aus**. Gemeldet
+Neue Abgaben stehen zu Beginn auf **Täglich 18:00**, bestehende Abgaben auf **Aus**. Gemeldet
 werden nur Dateien, die nach dem Einschalten eingehen und die Virenprüfung bestanden haben; jede
 Datei genau einmal. Zurückgezogene Dateien zählen nicht.
 

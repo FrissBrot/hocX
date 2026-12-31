@@ -5,14 +5,14 @@
   "timesLabel": "Moments",
   "dayOption": "{count, plural, one {# jour avant} other {# jours avant}}",
   "add": "Ajouter un moment",
-  "remove": "Retirer « {label} »",
+  "remove": "Retirer {label}",
   "max": "Au maximum trois moments.",
   "save": "Enregistrer",
   "saved": "Enregistré",
   "saveFailed": "Impossible d’enregistrer.",
   "loadFailed": "Les paramètres n’ont pas pu être chargés.",
-  "emailOff": "L’envoi d’e-mails n’est pas encore configuré sur cette plateforme – d’ici là, les rappels n’apparaissent que dans hocX.",
-  "lateHint": "Les rendez-vous créés après le matin du rappel ne reçoivent pas de rappel tardif. Désactive un rendez-vous précis dans le rendez-vous, sous « Présences ».",
+  "emailOff": "L’envoi d’e-mails n’est pas encore configuré. D’ici là, hocX rappelle seulement dans l’app.",
+  "lateHint": "Les rendez-vous créés après le matin du rappel ne reçoivent pas de rappel ultérieur.",
   "audienceLabel": "Qui est rappelé",
   "audience": {
     "invited": "Tous les invités sauf les désinscrits",
@@ -44,5 +44,13 @@
     "noButtons": "Pas de boutons pour ce rendez-vous (lien désactivé ou délai dépassé).",
     "confidential": "Les rendez-vous confidentiels n’apparaissent que comme avis neutre, jamais avec titre ni boutons.",
     "failed": "L’aperçu n’a pas pu être chargé."
+  },
+  "sendFrom": "dès 07:00",
+  "daysBefore": "Jours avant",
+  "addConfirm": "Ajouter",
+  "enabledHelp": {
+    "invited": "hocX rappelle tous les invité·es sauf les personnes désinscrites. Qui n’a pas encore répondu peut s’inscrire ou se désinscrire tout de suite.",
+    "unanswered": "hocX rappelle seulement les personnes qui n’ont pas encore répondu. Elles peuvent s’inscrire ou se désinscrire tout de suite.",
+    "accepted": "hocX rappelle seulement les personnes inscrites."
   }
 }
