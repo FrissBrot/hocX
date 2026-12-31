@@ -668,6 +668,44 @@
         "confidentialChip": "riservato",
         "contactNeedsRight": "solo con il diritto «Vedere i dati di contatto»",
         "contactsConfidentialReaders": "Il verbale diventa «riservato», a causa di «{columns}». Potranno leggerlo solo le persone con abilitazione «riservato» e secondo fattore: {ready} su {total} nel circolo di lettura «{circle}» hanno configurato un secondo fattore."
+      },
+      "hidden": {
+        "chipPdf": "Nascosto · nel PDF",
+        "chipNoPdf": "Nascosto · non nel PDF",
+        "notePdf": "Qui solo in visione. Così appare nel PDF.",
+        "noteNoPdf": "Qui solo in visione. Non appare nel PDF.",
+        "showAgain": "Mostra di nuovo",
+        "showFailed": "Impossibile mostrare il blocco"
+      },
+      "count": {
+        "entries": "{count, plural, one {# voce} other {# voci}}",
+        "paragraphs": "{count, plural, one {# paragrafo} other {# paragrafi}}",
+        "todos": "{count, plural, one {# attività} other {# attività}}"
+      },
+      "listStatus": {
+        "changed": "Lista modificata",
+        "updated": "Aggiornato"
+      },
+      "listDiff": {
+        "title": "Aggiornare «{title}»?",
+        "syncedAt": "Versione nel verbale: {date}",
+        "changedAt": "Lista modificata: {date}",
+        "change": "Modifica",
+        "entry": "Voce",
+        "before": "{column} prima",
+        "after": "{column} nuovo",
+        "kind": {
+          "changed": "Modificato",
+          "added": "Nuovo",
+          "removed": "Rimosso"
+        },
+        "unchanged": "{count, plural, one {# altra voce resta invariata.} other {# altre voci restano invariate.}}",
+        "pdfHint": "Il PDF mostrerà poi la nuova versione.",
+        "noChanges": "Le voci sono invariate; è cambiata solo la lista stessa (p. es. le colonne).",
+        "loading": "Caricamento delle modifiche …",
+        "failed": "Impossibile caricare le modifiche.",
+        "cancel": "Annulla",
+        "confirm": "{count, plural, one {Applica la modifica} other {Applica le modifiche}}"
       }
     },
     "elementVisibilityFailed": "Impossibile modificare la visibilità",
@@ -1232,7 +1270,6 @@
     "columnFallback": "Colonna {index}",
     "columnNameLabel": "Nome della colonna",
     "notePlaceholder": "Nota …",
-    "listChanged": "L'elenco è cambiato.",
     "listRemoved": "Non più nell'elenco",
     "circleRow": "governa la cerchia di lettura {names}",
     "circleRowHint": "Ha effetto alla chiusura. Modifiche solo con un secondo fattore; iscrivere sé stessi solo con «Gestire cerchie di lettura».",

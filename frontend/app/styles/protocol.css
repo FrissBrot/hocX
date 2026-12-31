@@ -3061,7 +3061,31 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
 .todo-inline-collective { flex: none; width: 170px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--muted); }
 
 /* Blöcke im Editor (1.16): Kopf-Aktionen, «Block hinzufügen» (Menü und Dialoge: editor-popups.css) */
-.protocol-block-head-actions { display: flex; align-items: center; gap: var(--space-1); }
+.protocol-block-head-actions { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; justify-content: flex-end; }
+/* Design 1.19: ausgeblendete Blöcke in der Vorbereitung eingeklappt, Stand der Liste im Blockkopf */
+.editor-block-card-hidden.editor-block-card-hidden-view { opacity: 1; }
+.editor-block-card-collapsed > :not(.editor-panel-header) { display: none; }
+.editor-block-card-collapsed { padding-block: var(--space-2); }
+.editor-block-hidden-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.editor-block-hidden-toggle {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1); border: none; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.editor-block-hidden-toggle:hover { background: var(--neutral-bg); }
+.editor-block-hidden-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.editor-block-hidden-toggle .eyebrow { margin: 0; }
+.editor-block-hidden-chip svg { width: 13px; height: 13px; }
+.editor-block-hidden-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2);
+  margin: 0 0 var(--space-2); color: var(--muted); font-size: var(--text-sm);
+}
+.editor-block-card-hidden-view:not(.editor-block-card-collapsed) > :not(.editor-panel-header):not(.editor-block-hidden-note) { opacity: 0.75; }
+.list-snapshot-status { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.list-snapshot-status .badge svg { width: 12px; height: 12px; }
+@media (max-width: 640px) {
+  .editor-block-hidden-toggle { min-height: var(--touch-target); }
+}
 .protocol-block-origin { margin-left: var(--space-2); }
 .protocol-add-block { margin-top: var(--space-1); }
 /* Blöcke im Editor, Teil 2: «+» zwischen Blöcken, Griff, Auswahl Termin/Liste, verknüpfter Termin */
@@ -3075,3 +3099,7 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
 .protocol-outline-title-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .protocol-outline-only-here { flex: none; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-fg); font-size: var(--text-xs); }
 @media (max-width: 900px) { .protocol-add-block-plus { opacity: 1; } }
+/* Design 1.19 «Daten aktualisieren · Änderungen prüfen» */
+.list-diff-meta { display: flex; flex-direction: column; gap: var(--space-1); margin-top: 0; }
+.list-diff-shell { margin-block: var(--space-2); box-shadow: none; }
+.list-diff-table del { color: var(--muted); }

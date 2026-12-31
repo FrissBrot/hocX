@@ -668,6 +668,44 @@
         "confidentialChip": "confidentiel",
         "contactNeedsRight": "uniquement avec le droit «Voir les coordonnées»",
         "contactsConfidentialReaders": "Le procès-verbal devient «confidentiel», à cause de «{columns}». Seules les personnes habilitées «confidentiel» avec un second facteur pourront le lire: {ready} sur {total} dans le cercle de lecture «{circle}» ont configuré un second facteur."
+      },
+      "hidden": {
+        "chipPdf": "Masqué · dans le PDF",
+        "chipNoPdf": "Masqué · pas dans le PDF",
+        "notePdf": "Ici en lecture seule. Voici comment il figure dans le PDF.",
+        "noteNoPdf": "Ici en lecture seule. Il ne figure pas dans le PDF.",
+        "showAgain": "Afficher à nouveau",
+        "showFailed": "Le bloc n’a pas pu être affiché"
+      },
+      "count": {
+        "entries": "{count, plural, one {# entrée} other {# entrées}}",
+        "paragraphs": "{count, plural, one {# paragraphe} other {# paragraphes}}",
+        "todos": "{count, plural, one {# tâche} other {# tâches}}"
+      },
+      "listStatus": {
+        "changed": "Liste modifiée",
+        "updated": "Actualisé"
+      },
+      "listDiff": {
+        "title": "Actualiser «{title}» ?",
+        "syncedAt": "Version dans le procès-verbal : {date}",
+        "changedAt": "Liste modifiée : {date}",
+        "change": "Modification",
+        "entry": "Entrée",
+        "before": "{column} avant",
+        "after": "{column} nouveau",
+        "kind": {
+          "changed": "Modifié",
+          "added": "Nouveau",
+          "removed": "Supprimé"
+        },
+        "unchanged": "{count, plural, one {# autre entrée reste inchangée.} other {# autres entrées restent inchangées.}}",
+        "pdfHint": "Le PDF affichera ensuite la nouvelle version.",
+        "noChanges": "Les entrées sont inchangées ; seule la liste elle-même a changé (p. ex. les colonnes).",
+        "loading": "Chargement des modifications …",
+        "failed": "Les modifications n’ont pas pu être chargées.",
+        "cancel": "Annuler",
+        "confirm": "{count, plural, one {Appliquer la modification} other {Appliquer les modifications}}"
       }
     },
     "elementVisibilityFailed": "La visibilité n’a pas pu être modifiée",
@@ -1232,7 +1270,6 @@
     "columnFallback": "Colonne {index}",
     "columnNameLabel": "Nom de la colonne",
     "notePlaceholder": "Note …",
-    "listChanged": "La liste a changé.",
     "listRemoved": "N'est plus dans la liste",
     "circleRow": "pilote le cercle de lecture {names}",
     "circleRowHint": "Prend effet à la clôture. Modifier seulement avec un second facteur ; s'inscrire soi-même seulement avec «Gérer les cercles de lecture».",
