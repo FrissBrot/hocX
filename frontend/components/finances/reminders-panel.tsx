@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { useTranslations } from "next-intl";
 
 import { financeErrorMessage } from "@/components/finances/finance-errors";
@@ -194,7 +195,7 @@ export function RemindersPanel({ bk, money, canWrite }: {
       <EmptyState
         title={t("reminders.emptyTitle")}
         description={t("reminders.emptyHint")}
-        actions={canWrite ? <Link className="button-secondary" href={settingsHref}>{t("reminders.openSettings")}</Link> : undefined}
+        actions={canWrite ? <Link className="button-secondary" href={settingsHref as Route}>{t("reminders.openSettings")}</Link> : undefined}
       />
     );
   } else {

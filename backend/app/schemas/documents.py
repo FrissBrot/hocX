@@ -67,6 +67,9 @@ class DocumentSummary(BaseModel):
     processing_stage: Literal["scan", "pdf", "text"] | None = None
     pdf_status: JobStatus
     extraction_status: str | None
+    # Grund, warum der Text nicht lesbar ist (feste Codes aus EXTRACTION_REASONS, 1.19 Design Nr. 85);
+    # nie ein freier Fehlertext.
+    extraction_reason: str | None = None
     pdf_url: str | None
     pdf_download_url: str | None
     preview_url: str | None = None
