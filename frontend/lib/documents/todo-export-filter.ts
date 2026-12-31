@@ -1,6 +1,7 @@
 // Filter des Pendenzen-Exports. Rechnet im Browser dieselbe Auswahl wie der Server
 // (backend/app/documents/providers/todos.py: filter_rows), damit Liste, Zähler und Export
 // übereinstimmen. Abweichungen hier zeigen sich als «12 ausgewählt», aber 11 im PDF.
+import { appCalendarDate } from "@/lib/utils/format";
 import type { TodoListItem } from "@/types/api";
 
 export type TodoStatusFilter = "open" | "in_progress" | "done" | "all";
@@ -41,10 +42,9 @@ export function initialTodoExportFilter(pageParams: Record<string, unknown> = {}
   };
 }
 
-/** Heutiges Datum (lokal) als ISO-String. */
+/** Heutiges Datum als ISO-String, als Schweizer Kalendertag (wie der Server, unabhängig von der Gerätezeit). */
 export function localIsoDate(now: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return appCalendarDate(now);
 }
 
 export function endOfMonth(today: string): string {

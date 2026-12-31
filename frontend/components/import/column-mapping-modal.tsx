@@ -239,9 +239,9 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
         >
           {preview.detected_columns.map((column) => (
             <tr key={column}>
-              <th scope="row" className="tabular-import-column-name">{column}</th>
+              <td><strong>{column}</strong></td>
               <td className="muted num">{preview.samples?.[column] ?? ""}</td>
-              <td className="tabular-import-field-cell">
+              <td>
                 <SearchableSelect
                   className={!fieldOf(column) ? "mapping-unmapped" : undefined}
                   options={targets}
@@ -307,7 +307,7 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
       <div className="grid tabular-import">
         <input ref={inputRef} type="file" accept={accept} onChange={handleFileChange} hidden tabIndex={-1} aria-hidden="true" data-testid="tabular-import-file" />
         {stepped ? (
-          <ol className="wizard-steps tabular-import-steps" aria-label={t("steps.label")}>
+          <ol className="wizard-steps" aria-label={t("steps.label")}>
             {STEPS.map((entry, index) => (
               <li className="wizard-step" key={entry} aria-current={index === step ? "step" : undefined}>
                 <span className={`wizard-step-dot${index === step ? " is-active" : ""}${index < step ? " is-done" : ""}`} aria-hidden="true">{index + 1}</span>
