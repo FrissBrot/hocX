@@ -183,6 +183,7 @@ def _new_revision(
     note: str | None = None,
 ) -> DocumentTemplateRevision:
     data = content_json(content)
+    _share_lock_components(db, template.tenant_id, data)
     revision = DocumentTemplateRevision(
         template_id=template.id,
         revision_no=_next_revision_no(db, template),
@@ -295,6 +296,29 @@ def update_template_meta(
     return template
 
 
+def _share_lock_components(db: Session, tenant_id: int | None, data: dict[str, Any]) -> None:
+    """Eingebundene Komponenten bis zum Ende der Transaktion gegen Löschen sperren (FOR SHARE).
+    ``delete_component`` sperrt die Komponente zuerst und zählt danach die Verwendung: so sieht
+    es einen gleichzeitig gespeicherten, noch nicht festgeschriebenen Verweis. Feste Reihenfolge
+    (id) gegen Deadlocks; Verweise auf nicht vorhandene Komponenten bleiben erlaubt."""
+    found: set[str] = set()
+    _component_refs(data, found)
+    public_ids = []
+    for raw in found:
+        try:
+            public_ids.append(uuid.UUID(raw))
+        except ValueError:
+            continue
+    if tenant_id is None or not public_ids:
+        return
+    db.execute(
+        select(DocumentComponent.id)
+        .where(DocumentComponent.tenant_id == tenant_id, DocumentComponent.public_id.in_(public_ids))
+        .order_by(DocumentComponent.id)
+        .with_for_update(read=True)
+    ).all()
+
+
 def save_draft(
     db: Session,
     template: DocumentTemplate,
@@ -310,6 +334,7 @@ def save_draft(
     lock_row(db, template)
     draft = draft_revision(db, template, refresh=True)
     data = content_json(content)
+    _share_lock_components(db, template.tenant_id, data)
     if draft is None:
         published = published_revision(db, template)
         return _new_revision(
@@ -1102,6 +1127,9 @@ def delete_component(db: Session, component: DocumentComponent) -> None:
     """Nur unbenutzte Komponenten (kein Verweis in Entwürfen oder veröffentlichten Revisionen)."""
     from sqlalchemy import Text
 
+    # Zuerst sperren (wartet auf parallel gespeicherte Entwürfe mit Verweis), danach zählen
+    if db.execute(select(DocumentComponent.id).where(DocumentComponent.id == component.id).with_for_update()).first() is None:
+        return  # parallel schon gelöscht: nichts zu tun
     needle = str(component.public_id)
     used = db.scalar(
         select(func.count(DocumentTemplateRevision.id))
