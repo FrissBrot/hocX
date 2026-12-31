@@ -30,15 +30,32 @@ class LedgerError(ValueError):
         self.code = code
 
 
+def activity_names_for_account(db: Session, account: LedgerAccount, *, limit: int = 4) -> list[str]:
+    """Tätigkeiten (auch archivierte), deren Ertragskonto ``account`` ist - höchstens ``limit`` Namen."""
+    from app.models.time_entities import ActivityType
+
+    return list(db.scalars(select(ActivityType.name).where(ActivityType.tenant_id == account.tenant_id,
+                                                          ActivityType.income_account_id == account.id)
+                           .order_by(ActivityType.sort_index, ActivityType.name).limit(limit)))
+
+
+def _locked_activity_account(db: Session, account: LedgerAccount) -> bool:
+    """Konto ``FOR UPDATE`` sperren (wie ``ensure_not_activity_account``) und melden, ob es einer Tätigkeit dient."""
+    db.execute(select(LedgerAccount.id).where(LedgerAccount.id == account.id).with_for_update())
+    return bool(activity_names_for_account(db, account, limit=1))
+
+
 def ensure_not_activity_account(db: Session, account: LedgerAccount) -> None:
     """Ertragskonto einer Tätigkeit (Zeiterfassung, Migration 2460) weder archivieren noch löschen (Finanz-Review K6):
     archiviert lehnte die Verrechnung jede Zeile der Tätigkeit ab, gelöscht fiele die Tätigkeit still auf das Konto
-    der Verrechnung zurück (``ON DELETE SET NULL``). Zuerst unter Einstellungen › Zeit ein anderes Konto wählen."""
-    from app.models.time_entities import ActivityType
+    der Verrechnung zurück (``ON DELETE SET NULL``). Zuerst unter Einstellungen › Zeit ein anderes Konto wählen.
 
-    names = list(db.scalars(select(ActivityType.name).where(ActivityType.tenant_id == account.tenant_id,
-                                                             ActivityType.income_account_id == account.id)
-                            .order_by(ActivityType.sort_index, ActivityType.name).limit(4)))
+    Nebenläufigkeit (Nacharbeit K-a): die Kontozeile wird vor der Prüfung ``FOR UPDATE`` gesperrt. Wer das Konto
+    gleichzeitig einer Tätigkeit zuweist, sperrt sie ``FOR SHARE`` (``time_service._resolve_account``) - so wartet
+    immer einer auf den anderen und sieht danach dessen Stand: entweder ist das Konto schon zugewiesen (hier 409) oder
+    schon archiviert (dort 422). Ohne Sperre konnten beide durchgehen."""
+    db.execute(select(LedgerAccount.id).where(LedgerAccount.id == account.id).with_for_update())
+    names = activity_names_for_account(db, account)
     if names:
         shown = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
         raise LedgerError(f"Das Konto ist Ertragskonto der Tätigkeit {shown} (Einstellungen › Zeit).", code="activity_account_in_use")
@@ -383,7 +400,11 @@ def copy_category(db: Session, book_id: int, target_by_key: dict[str, int], valu
             number = values.get("number")
             if number and NUMBER_PATTERN.fullmatch(number) and not number_taken(db, book_id, number, exclude_id=target.id):
                 target.number = number
-            target.is_archived = bool(values.get("is_archived")) and not target.is_system
+            archive = bool(values.get("is_archived")) and not target.is_system
+            if archive and not target.is_archived and _locked_activity_account(db, target):
+                # K6 (Nacharbeit K-b): Ertragskonto einer Tätigkeit bleibt aktiv - eine Kopie bricht deswegen nicht ab
+                archive = False
+            target.is_archived = archive
             if values.get("description"):
                 target.description = values["description"]
             db.flush()
