@@ -29,4 +29,25 @@ describe("Methode umstellen – Vorschau (1.19 C3)", () => {
     expect(screen.getByText("Rechnung R-1")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/finance/books/b1/method-preview", expect.objectContaining({ method: "POST" }));
   });
+
+  it("meldet ohne offene Rechnungen als Auskunft, dass keine Eröffnungsbuchungen entstehen (Design 1.19 Nr. 91)", async () => {
+    fetchMock.mockResolvedValue({
+      book_id: "b1", chart: "verein", accounts_added: 12, receivables: 0, receivables_rappen: 0, payables: 0, payables_rappen: 0,
+      skipped: [], entries: [],
+    });
+    render(<MethodSwitchPreview bookId="b1" chart="verein" currency="CHF" />);
+    expect(await screen.findByText("Keine offenen Rechnungen")).toBeInTheDocument();
+    expect(screen.getByText("Es entstehen keine Eröffnungsbuchungen.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("warnt bei widersprüchlichen Rechnungen mit der Nummer im Titel", async () => {
+    fetchMock.mockResolvedValue({
+      book_id: "b1", chart: "verein", accounts_added: 0, receivables: 0, receivables_rappen: 0, payables: 0, payables_rappen: 0,
+      skipped: ["R-0012"], entries: [],
+    });
+    render(<MethodSwitchPreview bookId="b1" chart="verein" currency="CHF" />);
+    expect(await screen.findByText("Nicht eröffnet: R-0012")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Prüfe die Rechnung");
+  });
 });

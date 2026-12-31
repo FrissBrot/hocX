@@ -1106,7 +1106,7 @@
         "receivable": "Rechnung",
         "payable": "Lieferantenrechnung"
       },
-      "rules": "Datum = Rechnungsdatum; liegt es in einem abgeschlossenen Geschäftsjahr oder einer abgerechneten MWST-Periode, der erste offene Tag. Bisherige Buchungen und abgeschlossene Jahre bleiben unverändert. Zurück zum Kassenbuch geht es nicht.",
+      "rules": "Datum = Rechnungsdatum. Liegt es in einem abgeschlossenen Geschäftsjahr oder einer abgerechneten MWST-Periode, gilt der erste offene Tag. Bisherige Buchungen bleiben unverändert.",
       "errors": {
         "already_double": "Das Buch führt schon die doppelte Buchhaltung.",
         "book_archived": "Ein archiviertes Buch kann nicht umgestellt werden.",
@@ -1114,7 +1114,15 @@
         "open_items_inconsistent": "Offene Posten sind widersprüchlich; bitte zuerst den Prüflauf ansehen.",
         "chart_required": "Bitte einen Kontenrahmen wählen.",
         "generic": "Die Umstellung ist fehlgeschlagen."
-      }
+      },
+      "titleShort": "Auf doppelte Buchhaltung umstellen",
+      "doneBook": "{book}: jetzt doppelte Buchhaltung",
+      "closedYearsStay": "Abgeschlossene Jahre bleiben im Kassenbuch.",
+      "sectionOpening": "Eröffnungsbuchungen",
+      "skippedTitle": "Nicht eröffnet: {numbers}",
+      "skippedHint": "Betrag und Zahlungen widersprechen sich. Prüfe die Rechnung, du kannst sie später von Hand eröffnen.",
+      "noEntriesTitle": "Keine offenen Rechnungen",
+      "noEntriesHint": "Es entstehen keine Eröffnungsbuchungen."
     }
   },
   "budget": {
@@ -1383,7 +1391,18 @@
     "exportWorking": "Wird erstellt …",
     "consolidatedTotal": "Total konsolidiert",
     "internalTransfersTopic": "Innentransfers",
-    "internalTransfersHelp": "Eine Umbuchung zwischen zwei Büchern ist kein Ertrag und kein Aufwand. hocX rechnet sie in der Gesamtsicht heraus, damit nichts doppelt zählt. Der Betrag zeigt, wie viel im Zeitraum zwischen den Büchern umgebucht wurde."
+    "internalTransfersHelp": "Umbuchungen zwischen euren Büchern sind weder Ertrag noch Aufwand. hocX zählt sie darum nicht mit. Der Betrag zeigt, wie viel im Zeitraum zwischen den Büchern umgebucht wurde.",
+    "showPrior": "Vorjahr zeigen",
+    "priorColumn": "Vorjahr",
+    "priorHint": "Vorjahr {amount}",
+    "scopeAllBooks": "alle Bücher",
+    "scopeDoubleBooks": "Bücher mit doppelter Buchhaltung",
+    "methodDouble": "doppelte Buchhaltung",
+    "internalTransfersRow": "Innentransfers (herausgerechnet)",
+    "consolidatedEmptyTitle": "Keine Buchungen im Zeitraum",
+    "consolidatedEmptyHint": "Wähle einen anderen oder längeren Zeitraum.",
+    "consolidatedFailed": "Die konsolidierte Erfolgsrechnung liess sich nicht laden.",
+    "mixedMethodsNote": "Die Bücher nutzen verschiedene Methoden. Ertrag und Aufwand sind vergleichbar, offene Posten zählen nur in der doppelten Buchhaltung. Kassenbücher stehen daneben, nicht in der Summe."
   },
   "invoices": {
     "status": {
@@ -1551,10 +1570,10 @@
     "payInfoRemindersHint": "Nach Fälligkeit, ohne Mahngebühr. Tage einstellbar in den Finanz-Einstellungen.",
     "payInfoQrIbanHint": "Optional statt der IBAN: QR-IBAN mit QR-Referenz, einstellbar in den Finanz-Einstellungen.",
     "noIbanTitle": "IBAN fehlt in den Organisationsangaben",
-    "noIbanHint": "Ohne IBAN kann hocX keinen QR-Zahlteil erstellen. Der Entwurf bleibt gespeichert; ausstellen geht, sobald die IBAN erfasst ist.",
+    "noIbanHint": "Ohne IBAN kann hocX keinen QR-Zahlteil erstellen. Der Entwurf bleibt gespeichert. Ausstellen geht, sobald die IBAN erfasst ist.",
     "noIbanAction": "IBAN erfassen",
     "invalidIbanTitle": "IBAN ungültig",
-    "noIbanNoRight": "Die IBAN können nur Personen mit Bearbeitungsrecht für die Finanzen erfassen. Bitte eine Person mit diesem Recht oder die Verwaltung der Organisation fragen.",
+    "noIbanNoRight": "Die IBAN können nur Personen mit Bearbeitungsrecht für die Finanzen erfassen. Dein Entwurf bleibt gespeichert.",
     "previewA4": "Vorschau · A4",
     "watermarkDraft": "ENTWURF",
     "autosaving": "Wird gespeichert …",
@@ -1771,6 +1790,9 @@
     "projectHidden": "Projekt nicht sichtbar",
     "projectHiddenHint": "Die Rechnung gehört zu einem Projekt, das du nicht siehst; ändern kann es, wer das Projekt sieht.",
     "projectFixedHint": "Entwürfe aus der Verrechnung bleiben bei ihrem Projekt.",
+    "noIbanShort": "Ohne IBAN kann hocX keinen QR-Zahlteil erstellen.",
+    "zeroTotalTitle": "Der Zahlbetrag ist {amount}",
+    "zeroTotalHint": "Eine Rechnung braucht einen positiven Betrag. Prüfe die Positionen. Für eine Gratis-Leistung stellst du keine Rechnung aus.",
     "sendDialog": {
       "title": "Per E-Mail senden",
       "cancel": "Abbrechen",
@@ -2171,7 +2193,10 @@
       "orderPlaceholder": "Zahlungsauftrag (Entwurf) wählen",
       "noOrder": "Kein Zahlungsauftrag im Entwurf – zuerst unter Kasse › Zahlungsaufträge einen anlegen.",
       "cancel": "Abbrechen"
-    }
+    },
+    "crossBookBooked": "Zahlung im Buch der Rechnung gebucht, Umbuchung auf das Bankkonto automatisch ·",
+    "undoCrossBookBody": "Beide Buchungen werden zusammen storniert: die Zahlung {invoice} im Buch «{invoiceBook}» ({amount}) und die Umbuchung «{invoiceBook}» → «{book}» ({amount}). Nur im offenen Geschäftsjahr möglich.",
+    "undoBoth": "Beide stornieren"
   },
   "reminders": {
     "tab": "Erinnerungen",
@@ -2291,7 +2316,9 @@
       "project_not_found": "Projekt nicht gefunden oder nicht mehr wählbar.",
       "too_few_lines": "Eine Buchung braucht mindestens zwei Zeilen.",
       "already_reversed": "Diese Buchung ist bereits storniert."
-    }
+    },
+    "transferBadge": "Innentransfer",
+    "transferCounterpart": "↔ {book}"
   },
   "decision": {
     "schliff": {
@@ -2601,7 +2628,7 @@
     "cancel": "Abbrechen",
     "created": "Umbuchung gebucht.",
     "preview": "Es werden {amount} übertragen.",
-    "sameBookHint": "Von- und Nach-Buch müssen verschieden sein.",
+    "sameBookHint": "Wähle ein anderes Buch.",
     "reverseTitle": "Umbuchung stornieren",
     "reverseDescription": "Beide Buchungen der Umbuchung «{description}» ({amount}) werden storniert.",
     "reverseConfirm": "Umbuchung stornieren",
@@ -2624,7 +2651,21 @@
       "generic": "Die Umbuchung konnte nicht gebucht werden."
     },
     "accountsLoadFailed": "Die Konten konnten nicht geladen werden. Bitte das Buch erneut wählen oder später versuchen.",
-    "linkedTo": "Innentransfer ↔ {book}"
+    "linkedTo": "Innentransfer ↔ {book}",
+    "suggestTitle": "Als Umbuchung zwischen Büchern buchen?",
+    "suggestBody": "Der Text nennt das Buch «{book}». Als Umbuchung zählt das Geld in der Gesamtsicht nicht doppelt.",
+    "suggestAccept": "Als Umbuchung buchen",
+    "suggestDismiss": "Nein",
+    "summary": "{from} → {to}",
+    "summaryAmount": "{from} → {to} · {amount}",
+    "createdAmount": "{amount} umgebucht",
+    "yearClosedTitle": "Das Geschäftsjahr ist abgeschlossen",
+    "yearClosedHint": "Wähle ein Datum in einem offenen Geschäftsjahr beider Bücher.",
+    "book": "Buch",
+    "moneyAccount": "Geldkonto",
+    "balance": "Saldo {amount}",
+    "amountCurrency": "Betrag ({currency})",
+    "note": "hocX bucht beide Seiten zusammen. In der Gesamtsicht zählt die Umbuchung nicht als Ertrag oder Aufwand."
   },
   "handover": {
     "lead": "Beim Wechsel des Kassiers oder zur Prüfung durch den Revisor: den Stand je Geldkonto zum Stichtag festhalten und von beiden Seiten bestätigen lassen.",
@@ -3099,11 +3140,15 @@
     "ownNumberLabel": "Eigene Nummer"
   },
   "postingAccounts": {
-    "loadFailed": "Die Konten bzw. Kategorien liessen sich nicht laden. Bitte die Seite neu laden.",
-    "none_income": "Im Buch gibt es noch keine Ertrags-Kategorie.",
-    "none_expense": "Im Buch gibt es noch keine Aufwand-Kategorie.",
-    "none_any": "Im Buch gibt es noch keine Ertrags- oder Aufwand-Kategorie.",
-    "createLink": "Kategorie anlegen"
+    "loadFailed": "Lade die Seite neu.",
+    "none_income": "Im Buch gibt es noch keine Ertrags-Kategorie",
+    "none_expense": "Im Buch gibt es noch keine Aufwand-Kategorie",
+    "none_any": "Im Buch gibt es noch keine Ertrags- oder Aufwand-Kategorie",
+    "createLink": "Kategorie anlegen",
+    "loadFailedTitle": "Die Konten liessen sich nicht laden",
+    "loadFailedRetry": "Lade sie neu. Deine Eingaben bleiben.",
+    "retry": "Neu laden",
+    "createHint": "Lege eine an, damit hocX hier buchen kann."
   },
   "credits": {
     "tab": "Guthaben",

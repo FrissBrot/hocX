@@ -88,6 +88,9 @@ class BankLineSuggestion(BaseModel):
     supplier_invoice_number: str | None = None
     # Überzahlung (1.19 Ü1/Ü4): Vorschlag für den Rest (credit | keep)
     overpayment_default: str | None = None
+    # Buchübergreifend (1.19 C2, Design Nr. 90): Buch der Rechnung (Zahlung dort gebucht, Umbuchung automatisch)
+    invoice_book_id: uuid.UUID | None = None
+    invoice_book_name: str | None = None
 
 
 class BankLineRead(BaseModel):

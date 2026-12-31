@@ -1106,7 +1106,7 @@
         "receivable": "Facture",
         "payable": "Facture fournisseur"
       },
-      "rules": "Date = date de facture ; si elle tombe dans un exercice clôturé ou une période TVA décomptée, le premier jour ouvert. Les écritures existantes et les exercices clôturés restent inchangés. Le retour au livre de caisse n’est pas possible.",
+      "rules": "Date = date de facture. Si elle tombe dans un exercice clôturé ou une période TVA décomptée, le premier jour ouvert s’applique. Les écritures existantes restent inchangées.",
       "errors": {
         "already_double": "Le livre utilise déjà la comptabilité en partie double.",
         "book_archived": "Un livre archivé ne peut pas être changé.",
@@ -1114,7 +1114,15 @@
         "open_items_inconsistent": "Les postes ouverts sont contradictoires ; veuillez d’abord consulter le contrôle.",
         "chart_required": "Veuillez choisir un plan comptable.",
         "generic": "Le changement a échoué."
-      }
+      },
+      "titleShort": "Passer à la comptabilité en partie double",
+      "doneBook": "{book} : désormais en partie double",
+      "closedYearsStay": "Les exercices clôturés restent dans le livre de caisse.",
+      "sectionOpening": "Écritures d’ouverture",
+      "skippedTitle": "Non ouvertes : {numbers}",
+      "skippedHint": "Le montant et les paiements se contredisent. Vérifie la facture, tu pourras l’ouvrir à la main plus tard.",
+      "noEntriesTitle": "Aucune facture ouverte",
+      "noEntriesHint": "Aucune écriture d’ouverture ne sera créée."
     }
   },
   "budget": {
@@ -1383,7 +1391,18 @@
     "exportWorking": "Création …",
     "consolidatedTotal": "Total consolidé",
     "internalTransfersTopic": "Transferts internes",
-    "internalTransfersHelp": "Un virement entre deux livres n’est ni un produit ni une charge. hocX l’élimine de la vue d’ensemble pour que rien ne soit compté deux fois. Le montant indique combien a été viré entre les livres durant la période."
+    "internalTransfersHelp": "Les transferts entre vos livres ne sont ni des produits ni des charges. hocX ne les compte donc pas. Le montant indique combien a été transféré entre les livres pendant la période.",
+    "showPrior": "Afficher l’année précédente",
+    "priorColumn": "Année précédente",
+    "priorHint": "Année précédente {amount}",
+    "scopeAllBooks": "tous les livres",
+    "scopeDoubleBooks": "livres en comptabilité double",
+    "methodDouble": "comptabilité double",
+    "internalTransfersRow": "Transferts internes (exclus)",
+    "consolidatedEmptyTitle": "Aucune écriture dans la période",
+    "consolidatedEmptyHint": "Choisis une autre période ou une période plus longue.",
+    "consolidatedFailed": "Le compte de résultat consolidé n’a pas pu être chargé.",
+    "mixedMethodsNote": "Les livres utilisent des méthodes différentes. Produits et charges sont comparables ; les postes ouverts ne comptent qu’en comptabilité double. Les livres de caisse figurent à côté, pas dans le total."
   },
   "invoices": {
     "status": {
@@ -1551,10 +1570,10 @@
     "payInfoRemindersHint": "Après l’échéance, sans frais de rappel. Jours configurables dans les réglages financiers.",
     "payInfoQrIbanHint": "En option à la place de l’IBAN : QR-IBAN avec référence QR, configurable dans les réglages financiers.",
     "noIbanTitle": "IBAN manquant dans les informations de l’organisation",
-    "noIbanHint": "Sans IBAN, hocX ne peut pas créer de section paiement QR. Le brouillon reste enregistré ; l’émission est possible dès que l’IBAN est saisi.",
+    "noIbanHint": "Sans IBAN, hocX ne peut pas créer de section paiement QR. Le brouillon reste enregistré. L’émission est possible dès que l’IBAN est saisi.",
     "noIbanAction": "Saisir l’IBAN",
     "invalidIbanTitle": "IBAN invalide",
-    "noIbanNoRight": "Seules les personnes disposant du droit de modification des finances peuvent saisir l’IBAN. Veuillez en demander une ou l’administration de l’organisation.",
+    "noIbanNoRight": "Seules les personnes disposant du droit de modification des finances peuvent saisir l’IBAN. Ton brouillon reste enregistré.",
     "previewA4": "Aperçu · A4",
     "watermarkDraft": "BROUILLON",
     "autosaving": "Enregistrement …",
@@ -1771,6 +1790,9 @@
     "projectHidden": "Projet non visible",
     "projectHiddenHint": "La facture appartient à un projet que tu ne vois pas ; seule une personne qui le voit peut le modifier.",
     "projectFixedHint": "Les brouillons issus de la facturation restent liés à leur projet.",
+    "noIbanShort": "Sans IBAN, hocX ne peut pas créer de section paiement QR.",
+    "zeroTotalTitle": "Le montant à payer est de {amount}",
+    "zeroTotalHint": "Une facture doit avoir un montant positif. Vérifie les positions. Pour une prestation gratuite, n’émets pas de facture.",
     "sendDialog": {
       "title": "Envoyer par e-mail",
       "cancel": "Annuler",
@@ -2171,7 +2193,10 @@
       "orderPlaceholder": "Choisir un ordre de paiement (brouillon)",
       "noOrder": "Aucun ordre de paiement en brouillon – en créer un d’abord sous Caisse › Ordres de paiement.",
       "cancel": "Annuler"
-    }
+    },
+    "crossBookBooked": "Paiement comptabilisé dans le livre de la facture, transfert vers le compte bancaire automatique ·",
+    "undoCrossBookBody": "Les deux écritures sont contre-passées ensemble : le paiement {invoice} dans le livre « {invoiceBook} » ({amount}) et le transfert « {invoiceBook} » → « {book} » ({amount}). Possible uniquement dans un exercice ouvert.",
+    "undoBoth": "Contre-passer les deux"
   },
   "reminders": {
     "tab": "Rappels",
@@ -2291,7 +2316,9 @@
       "project_not_found": "Projet introuvable ou plus sélectionnable.",
       "too_few_lines": "Une écriture a besoin d’au moins deux lignes.",
       "already_reversed": "Cette écriture est déjà extournée."
-    }
+    },
+    "transferBadge": "Transfert interne",
+    "transferCounterpart": "↔ {book}"
   },
   "decision": {
     "schliff": {
@@ -2601,7 +2628,7 @@
     "cancel": "Annuler",
     "created": "Transfert enregistré.",
     "preview": "{amount} seront transférés.",
-    "sameBookHint": "Le livre source et le livre cible doivent être différents.",
+    "sameBookHint": "Choisis un autre livre.",
     "reverseTitle": "Annuler le transfert",
     "reverseDescription": "Les deux écritures du transfert « {description} » ({amount}) seront annulées.",
     "reverseConfirm": "Annuler le transfert",
@@ -2624,7 +2651,21 @@
       "generic": "Le transfert n’a pas pu être enregistré."
     },
     "accountsLoadFailed": "Les comptes n’ont pas pu être chargés. Veuillez choisir à nouveau le livre ou réessayer plus tard.",
-    "linkedTo": "Transfert interne ↔ {book}"
+    "linkedTo": "Transfert interne ↔ {book}",
+    "suggestTitle": "Comptabiliser comme transfert entre livres ?",
+    "suggestBody": "Le texte mentionne le livre « {book} ». En tant que transfert, l’argent n’est pas compté deux fois dans la vue d’ensemble.",
+    "suggestAccept": "Comptabiliser comme transfert",
+    "suggestDismiss": "Non",
+    "summary": "{from} → {to}",
+    "summaryAmount": "{from} → {to} · {amount}",
+    "createdAmount": "{amount} transférés",
+    "yearClosedTitle": "L’exercice est clôturé",
+    "yearClosedHint": "Choisis une date dans un exercice ouvert des deux livres.",
+    "book": "Livre",
+    "moneyAccount": "Compte de trésorerie",
+    "balance": "Solde {amount}",
+    "amountCurrency": "Montant ({currency})",
+    "note": "hocX comptabilise les deux côtés ensemble. Dans la vue d’ensemble, le transfert ne compte ni comme produit ni comme charge."
   },
   "handover": {
     "lead": "Lors d'un changement de caissier ou pour le contrôle par le vérificateur : figer le solde par compte de liquidités à la date de référence et le faire confirmer par les deux parties.",
@@ -3099,11 +3140,15 @@
     "ownNumberLabel": "Numéro interne"
   },
   "postingAccounts": {
-    "loadFailed": "Les comptes ou catégories n’ont pas pu être chargés. Veuillez recharger la page.",
-    "none_income": "Ce livre n’a pas encore de catégorie de produits.",
-    "none_expense": "Ce livre n’a pas encore de catégorie de charges.",
-    "none_any": "Ce livre n’a pas encore de catégorie de produits ou de charges.",
-    "createLink": "Créer une catégorie"
+    "loadFailed": "Recharge la page.",
+    "none_income": "Ce livre n’a pas encore de catégorie de produits",
+    "none_expense": "Ce livre n’a pas encore de catégorie de charges",
+    "none_any": "Ce livre n’a pas encore de catégorie de produits ou de charges",
+    "createLink": "Créer une catégorie",
+    "loadFailedTitle": "Les comptes n’ont pas pu être chargés",
+    "loadFailedRetry": "Recharge-les. Tes saisies restent.",
+    "retry": "Recharger",
+    "createHint": "Crées-en une pour que hocX puisse comptabiliser ici."
   },
   "credits": {
     "tab": "Avoirs",

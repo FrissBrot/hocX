@@ -35,4 +35,19 @@ describe("IbanMissingBanner", () => {
     expect(screen.getByText("IBAN-Prüfziffer ist ungültig.")).toBeTruthy();
     expect(screen.queryByText(/IBAN fehlt/)).toBeNull();
   });
+
+  it("ist mit Recht eine Warnung mit Titel und ohne Recht eine Auskunft (Design 1.19 «Hinweise in Finanz-Formularen»)", () => {
+    const { unmount } = render(<IbanMissingBanner canWrite onCapture={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Ausstellen geht, sobald die IBAN erfasst ist.");
+    unmount();
+    render(<IbanMissingBanner canWrite={false} onCapture={vi.fn()} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/Dein Entwurf bleibt gespeichert/)).toBeTruthy();
+  });
+
+  it("bleibt kurz und ohne Knopf, solange die Einstellungen zum Erfassen offen sind", () => {
+    render(<IbanMissingBanner canWrite capturing onCapture={vi.fn()} />);
+    expect(screen.getByText("Ohne IBAN kann hocX keinen QR-Zahlteil erstellen.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "IBAN erfassen" })).toBeNull();
+  });
 });

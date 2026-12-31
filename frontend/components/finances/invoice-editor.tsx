@@ -527,7 +527,7 @@ export function InvoiceEditor({
   return (
     <div className="invoice-editor">
       {!hasIban ? (
-        <IbanMissingBanner canWrite={canWrite} error={current?.account ? null : settings?.effective_iban_error} onCapture={() => setIbanOpen(true)} />
+        <IbanMissingBanner canWrite={canWrite} error={current?.account ? null : settings?.effective_iban_error} capturing={ibanOpen} onCapture={() => setIbanOpen(true)} />
       ) : null}
       <InvoiceSettingsModal
         bk={bk}
@@ -849,6 +849,15 @@ export function InvoiceEditor({
                   <dd className="num-end invoice-vat-summary-total">{money(total + payableRounding(total))}</dd>
                 </dl>
               </div>
+            ) : zeroTotal ? (
+              // Design 1.19 «Zahlbetrag 0.00»: Total sichtbar, darunter was es bewirkt und was zu tun ist
+              <div className="invoice-field-spaced">
+                <dl className="invoice-vat-summary num">
+                  <dt className="invoice-vat-summary-total">{t("invoices.total")}</dt>
+                  <dd className="num-end invoice-vat-summary-total">{money(total + payableRounding(total))}</dd>
+                </dl>
+                <StatusBanner tone="warning" title={t("invoices.zeroTotalTitle", { amount: money(total + payableRounding(total)) })} message={t("invoices.zeroTotalHint")} />
+              </div>
             ) : null}
           </fieldset>
 
@@ -926,7 +935,7 @@ export function InvoiceEditor({
           <span className="invoice-issue-error" role="alert">
             {issueError}
           </span>
-        ) : zeroTotal ? (
+        ) : zeroTotal && vatEnabled ? (
           <span className="invoice-issue-error" role="status">
             {t("errors.total_not_positive")}
           </span>
