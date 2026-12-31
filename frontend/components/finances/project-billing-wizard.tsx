@@ -240,13 +240,13 @@ export function ProjectBillingWizard({
     if (problem.code === "preview_stale") {
       return (
         <StatusBanner tone="warning" title={t("projectBilling.staleTitle")} message={t("projectBilling.staleText")}
-          action={<button type="button" className="button-secondary" onClick={() => void runPreview()} disabled={busy}>{t("projectBilling.staleReload")}</button>} />
+          actions={<button type="button" className="button-secondary" onClick={() => void runPreview()} disabled={busy}>{t("projectBilling.staleReload")}</button>} />
       );
     }
     if (problem.code === "selection_taken") {
       return (
         <StatusBanner tone="error" title={t("projectBilling.takenTitle", { count: problem.count ?? 0 })} message={t("projectBilling.takenText")}
-          action={<button type="button" className="button-secondary" onClick={() => void reloadSelection()}>{t("projectBilling.takenReload")}</button>} />
+          actions={<button type="button" className="button-secondary" onClick={() => void reloadSelection()}>{t("projectBilling.takenReload")}</button>} />
       );
     }
     return null;
@@ -254,7 +254,7 @@ export function ProjectBillingWizard({
 
   const noPartnerBanner = (
     <StatusBanner tone="error" title={t("projectBilling.noPartnerTitle")} message={t("projectBilling.noPartnerText")}
-      action={<Link className="button-secondary" href={`/projects/${project.id}` as Route}>{t("projectBilling.noPartnerAction")}</Link>} />
+      actions={<Link className="button-secondary" href={`/projects/${project.id}` as Route}>{t("projectBilling.noPartnerAction")}</Link>} />
   );
 
   const footerStart = step === 1 && !nothing && candidates && hasPartner ? (
@@ -439,7 +439,7 @@ export function ProjectBillingWizard({
         <div className="billing-wizard-body">
           {!preview.recipient_has_address ? (
             <StatusBanner tone="warning" title={t("projectBilling.addressTitle", { name: preview.recipient_name })} message={t("projectBilling.addressText")}
-              action={partner ? <Link className="button-secondary" href={`/partners/${partner.id}` as Route}>{t("projectBilling.addressAction")}</Link> : undefined} />
+              actions={partner ? <Link className="button-secondary" href={`/partners/${partner.id}` as Route}>{t("projectBilling.addressAction")}</Link> : undefined} />
           ) : null}
           <div className="card billing-wizard-recipient">
             <strong>{preview.recipient_name}</strong>

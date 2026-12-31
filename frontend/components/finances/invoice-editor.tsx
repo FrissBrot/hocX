@@ -554,7 +554,7 @@ export function InvoiceEditor({
                 ? t("invoices.billing.fromProjectTitle", { number: projectNumberLabel(billing.project_number) })
                 : t("invoices.billing.fromProjectHiddenTitle")}
               message={t("invoices.billing.fromProjectText", { hours: hoursText(billingMinutes), count: billingChargeCount })}
-              action={billing?.project_id && billing.project_title ? (
+              actions={billing?.project_id && billing.project_title ? (
                 <a className="button-secondary" href={`/projects/${billing.project_id}`}>{t("invoices.billing.openProject")}</a>
               ) : undefined}
             />
@@ -563,7 +563,7 @@ export function InvoiceEditor({
               tone="warning"
               title={t("invoices.billing.emptiedTitle")}
               message={t("invoices.billing.emptiedText")}
-              action={<button type="button" className="button-danger" onClick={() => void deleteDraft()}>{t("invoices.billing.deleteDraft")}</button>}
+              actions={<button type="button" className="button-danger" onClick={() => void deleteDraft()}>{t("invoices.billing.deleteDraft")}</button>}
             />
           ) : null}
 

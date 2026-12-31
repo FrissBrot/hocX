@@ -20,7 +20,7 @@ export function PostingAccountsHint({ state, kind, onRetry }: { state: "error" |
         tone="error"
         title={t("postingAccounts.loadFailedTitle")}
         message={onRetry ? t("postingAccounts.loadFailedRetry") : t("postingAccounts.loadFailed")}
-        action={onRetry ? <button type="button" className="button-secondary" onClick={onRetry}>{t("postingAccounts.retry")}</button> : undefined}
+        actions={onRetry ? <button type="button" className="button-secondary" onClick={onRetry}>{t("postingAccounts.retry")}</button> : undefined}
       />
     );
   }
@@ -29,7 +29,7 @@ export function PostingAccountsHint({ state, kind, onRetry }: { state: "error" |
       tone="info"
       title={t(`postingAccounts.none_${kind}`)}
       message={t("postingAccounts.createHint")}
-      action={<Link className="button-secondary" href="/finances/years">{t("postingAccounts.createLink")}</Link>}
+      actions={<Link className="button-secondary" href="/finances/years">{t("postingAccounts.createLink")}</Link>}
     />
   );
 }

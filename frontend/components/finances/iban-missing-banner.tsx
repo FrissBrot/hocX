@@ -22,7 +22,7 @@ export function IbanMissingBanner({ canWrite, error, onCapture, capturing = fals
       tone="warning"
       title={title}
       message={error ?? (capturing ? t("invoices.noIbanShort") : t("invoices.noIbanHint"))}
-      action={capturing ? undefined : (
+      actions={capturing ? undefined : (
         <button type="button" className="button-secondary" onClick={onCapture} data-help-id="finances.invoices.captureIban">
           {t("invoices.noIbanAction")}
         </button>

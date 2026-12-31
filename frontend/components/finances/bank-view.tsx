@@ -9,17 +9,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { BankCsvImport } from "@/components/finances/bank-csv-import";
+import { BankSettingsModal } from "@/components/finances/bank-settings-modal";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
-import { Switch } from "@/components/ui/switch";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Badge } from "@/components/ui/badge";
 import { LONG_RUNNING_TIMEOUT_MS, browserApiFetch } from "@/lib/api/client";
 import { resolveActiveBook, withBook } from "@/lib/finances/book";
 import { useToast } from "@/contexts/toast-context";
 import { useConfirm } from "@/contexts/confirm-context";
-import { parseFeeRappen, parseThresholdRappen } from "@/lib/finances/reminder-fees";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type {
   BankImport,
@@ -58,7 +57,8 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
   const locale = useLocale();
   const showToast = useToast();
   const confirm = useConfirm();
-  const bookQ = useSearchParams()?.get("book") ?? null;
+  const searchParams = useSearchParams();
+  const bookQ = searchParams?.get("book") ?? null;
   const bk = (path: string) => withBook(path, bookQ);
   const money = (rp: number | null | undefined) => (rp == null ? "–" : formatMoney(rp / 100, currency, locale, { currencyFirst: true }));
 
@@ -68,7 +68,8 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
   const [accountId, setAccountId] = useState<string | null>(initialAccounts[0]?.id ?? null);
   const [detail, setDetail] = useState<BankImportDetail | null>(null);
   const [busy, setBusy] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // «Mahnstufen einstellen» im leeren Reiter Erinnerungen öffnet die Einstellungen direkt (?settings=reminders)
+  const [settingsOpen, setSettingsOpen] = useState(searchParams?.get("settings") === "reminders");
   const [assigning, setAssigning] = useState<BankLine | null>(null);
   // 1.19 Ü1: Überzahlte Zeile - Wahl Guthaben / Rückzahlung / Einnahme vor dem Bestätigen
   const [overpaid, setOverpaid] = useState<BankLine | null>(null);
@@ -187,13 +188,15 @@ export function BankView({ books, initialAccounts, initialImports, initialSettin
     return act(() => browserApiFetch(`/api/finance/bank/lines/${line.id}/assign-invoice`, { method: "POST", body: JSON.stringify({ invoice_id: invoiceId }) }), "bank.confirmed");
   }
 
-  async function saveSettings(next: BankSettings) {
+  async function saveSettings(next: BankSettings): Promise<boolean> {
     try {
       const data = await browserApiFetch<BankSettings>(bk("/api/finance/bank/settings"), { method: "PUT", body: JSON.stringify(next), stepUpDescription: t("bank.settingsStepUp") });
       if (data) setSettings(data);
       showToast(t("bank.settingsSaved"), "success");
+      return true;
     } catch (error) {
       showToast(bankError(error, "bank.settingsFailed"), "error");
+      return false;
     }
   }
 
@@ -446,115 +449,6 @@ function ReconcileView({
       ) : null}
       {ignored.length > 0 ? <p className="muted">{t("bank.ignoredCount", { count: ignored.length })}</p> : null}
     </section>
-  );
-}
-
-/** Bezeichnung einer Stufe wie der Server (invoice_reminder_service.stage_kind). */
-export function stageKind(level: number, stageCount: number): "reminder" | "dunning_first" | "dunning_last" {
-  if (level <= 1) return "reminder";
-  if (stageCount === 2) return "dunning_last";
-  return level === 2 ? "dunning_first" : "dunning_last";
-}
-
-function BankSettingsModal({ open, settings, canWrite, t, onClose, onSave }: {
-  open: boolean; settings: BankSettings; canWrite: boolean; t: TFunc; onClose: () => void; onSave: (next: BankSettings) => void;
-}) {
-  const [draft, setDraft] = useState<BankSettings>(settings);
-  // 1.19 M-a (Entscheid M1): 1 bis 3 Stufen je Buch; die Tage gelten ab Fälligkeit, jede Stufe wartet zudem die Frist ab
-  const [stages, setStages] = useState(Math.min(3, Math.max(1, draft.reminder_after_days.length)));
-  const defaults = [10, 30, 60];
-  // Frist als Text erfassen und erst beim Verlassen/Speichern begrenzen (sonst wird «15» beim Tippen zu 5)
-  const [deadlineText, setDeadlineText] = useState(String(draft.reminder_deadline_days ?? 10));
-  const clampDeadline = (value: string) => Math.max(5, Math.min(60, Number(value) || 10));
-  // 1.19 M2 (Entscheid M2 B): optionale Gebühr je Stufe in CHF, leer/0 = keine Gebühr (Standard)
-  const [feeTexts, setFeeTexts] = useState<string[]>(
-    [0, 1, 2].map((i) => { const rp = draft.reminder_fees_rappen?.[i] ?? 0; return rp ? (rp / 100).toFixed(2) : ""; })
-  );
-  // 1.19 Ü4: Schwelle für kleine Überzahlungen (CHF, leer/0 = aus)
-  const [thresholdText, setThresholdText] = useState(
-    draft.overpayment_threshold_rappen ? (draft.overpayment_threshold_rappen / 100).toFixed(2) : ""
-  );
-  const feeInvalid = (i: number) => parseFeeRappen(feeTexts[i] ?? "") === null;
-  const thresholdInvalid = parseThresholdRappen(thresholdText) === null;
-  // Ungültiges nicht still zu 0 machen: Speichern bleibt gesperrt, bis alle Felder stimmen
-  const settingsInvalid = Array.from({ length: stages }, (_, i) => feeInvalid(i)).some(Boolean) || thresholdInvalid;
-  function setDay(index: number, value: number) {
-    const days = [...draft.reminder_after_days];
-    days[index] = value;
-    setDraft({ ...draft, reminder_after_days: days });
-  }
-  function submit() {
-    const days = Array.from({ length: stages }, (_, i) => draft.reminder_after_days[i] ?? defaults[i]).sort((a, b) => a - b);
-    const fees = Array.from({ length: stages }, (_, i) => parseFeeRappen(feeTexts[i] ?? "") ?? 0);
-    onSave({ ...draft, reminder_after_days: days, reminder_deadline_days: clampDeadline(deadlineText), reminder_fees_rappen: fees,
-      overpayment_threshold_rappen: parseThresholdRappen(thresholdText) ?? 0 });
-    onClose();
-  }
-  return (
-    <Modal open={open} title={t("bank.settingsTitle")} onClose={onClose}
-      footer={canWrite ? <button type="button" className="button-primary" onClick={submit} disabled={settingsInvalid}>{t("bank.save")}</button> : undefined}>
-      <div className="bank-settings">
-        <Switch
-          checked={draft.bank_match_mode === "auto"}
-          onChange={(checked) => setDraft({ ...draft, bank_match_mode: checked ? "auto" : "suggest" })}
-          disabled={!canWrite}
-          searchAnchor="bank-auto-match"
-          label={t("bank.autoMatchLabel")}
-          help={t("bank.autoMatchHelp")}
-        />
-        <Switch
-          checked={draft.reminder_mode === "auto"}
-          onChange={(checked) => setDraft({ ...draft, reminder_mode: checked ? "auto" : "suggest" })}
-          disabled={!canWrite}
-          searchAnchor="bank-reminders"
-          label={t("bank.autoReminderLabel")}
-          help={t("bank.autoReminderHelp")}
-        />
-        <div className="bank-reminder-days">
-          <label className="field-stack">
-            <span className="field-label">{t("bank.stageCount")}</span>
-            <SearchableSelect<number, number>
-              options={[1, 2, 3]}
-              getId={(n) => n}
-              getLabel={(n) => t("bank.stageCountOption", { count: n })}
-              value={stages}
-              onChange={(n) => n && setStages(n)}
-              disabled={!canWrite}
-            />
-          </label>
-          {Array.from({ length: stages }, (_, i) => (
-            <label key={i} className="field-stack">
-              <span className="field-label">{t("bank.stageDays", { kind: t(`bank.stageKind.${stageKind(i + 1, stages)}`) })}</span>
-              <input type="number" min={1} max={365} value={draft.reminder_after_days[i] ?? defaults[i]} disabled={!canWrite}
-                onChange={(e) => setDay(i, Math.max(1, Math.min(365, Number(e.target.value) || 1)))} />
-            </label>
-          ))}
-          {Array.from({ length: stages }, (_, i) => (
-            <label key={`fee-${i}`} className="field-stack">
-              <span className="field-label">{t("bank.stageFee", { kind: t(`bank.stageKind.${stageKind(i + 1, stages)}`) })}</span>
-              <input inputMode="decimal" value={feeTexts[i] ?? ""} placeholder="0.00" disabled={!canWrite} aria-invalid={feeInvalid(i) || undefined}
-                onChange={(e) => setFeeTexts(feeTexts.map((v, k) => (k === i ? e.target.value : v)))}
-                onBlur={() => setFeeTexts(feeTexts.map((v, k) => (k === i ? (parseFeeRappen(v) ? ((parseFeeRappen(v) ?? 0) / 100).toFixed(2) : parseFeeRappen(v) === 0 ? "" : v) : v)))} />
-            </label>
-          ))}
-          <label className="field-stack">
-            <span className="field-label">{t("bank.overpaymentThreshold")}</span>
-            <input inputMode="decimal" value={thresholdText} placeholder="0.00" disabled={!canWrite} aria-invalid={thresholdInvalid || undefined}
-              onChange={(e) => setThresholdText(e.target.value)}
-              onBlur={() => setThresholdText(parseThresholdRappen(thresholdText) ? ((parseThresholdRappen(thresholdText) ?? 0) / 100).toFixed(2) : parseThresholdRappen(thresholdText) === 0 ? "" : thresholdText)} />
-            <span className="field-help">{t("bank.overpaymentThresholdHelp")}</span>
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("bank.deadlineDays")}</span>
-            <input type="number" min={5} max={60} value={deadlineText} disabled={!canWrite}
-              onChange={(e) => setDeadlineText(e.target.value)}
-              onBlur={() => setDeadlineText(String(clampDeadline(deadlineText)))} />
-            <span className="field-help">{t("bank.deadlineHelp")}</span>
-          </label>
-        </div>
-        <p className="muted">{t("bank.feesNote")}</p>
-      </div>
-    </Modal>
   );
 }
 

@@ -177,7 +177,7 @@ export function TimeSuggestions({ base, monday, mobile, lastActivityId, onTaken 
           tone="info"
           title={t("suggestions.banner", { count: visible.length })}
           message=""
-          action={<button type="button" className="button-secondary" onClick={show} data-help-id="time.suggestions.open">{t("suggestions.show")}</button>}
+          actions={<button type="button" className="button-secondary" onClick={show} data-help-id="time.suggestions.open">{t("suggestions.show")}</button>}
         />
       )}
 

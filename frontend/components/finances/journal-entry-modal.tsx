@@ -205,7 +205,7 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
                 tone="info"
                 title={t("transfer.suggestTitle")}
                 message={t("transfer.suggestBody", { book: suggestBook.name })}
-                action={(
+                actions={(
                   <>
                     <button type="button" className="button-secondary" onClick={() => onSuggestTransfer({ toBookId: suggestBook.id, amountRappen: totalDebit > 0 ? totalDebit : null, date, description: description.trim() })}>
                       {t("transfer.suggestAccept")}

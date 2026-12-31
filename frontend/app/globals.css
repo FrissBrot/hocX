@@ -761,6 +761,13 @@ a.topbar-breadcrumb-link:hover {
 .status-banner.status-error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-fg); }
 .status-banner-icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
 .status-banner strong { font-weight: 600; }
+/* Mit Titel und Aktionen (1.19): Titel fett, Text darunter, Aktionen rechts bzw. unter 640 px darunter */
+.status-banner-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.status-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+@media (max-width: 640px) {
+  .status-banner-rich { flex-wrap: wrap; }
+  .status-banner-rich .status-banner-actions { flex-basis: 100%; }
+}
 
 /* Warnung beim Zuweisen (1.12.2): Person sieht die Pendenz bzw. Abgabe mit ihren Rollen nicht */
 .assignment-visibility-warning {
@@ -933,20 +940,7 @@ a.topbar-breadcrumb-link:hover {
   line-height: var(--leading-snug);
   transition: border-color var(--dur-base) ease, box-shadow var(--dur-base) ease, background var(--dur-base) ease;
 }
-.matrix-designer-inspector input:not(.tag-input-text):not([type="checkbox"]),
-.matrix-designer-inspector textarea,
-.matrix-designer-inspector select {
-  width: 100%;
-  min-height: var(--button-height);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--control-border);
-  background: var(--panel-solid);
-  color: var(--text);
-  font-size: var(--text-base);
-  line-height: var(--leading-snug);
-  transition: border-color var(--dur-base) ease, box-shadow var(--dur-base) ease, background var(--dur-base) ease;
-}
+
 button {
   width: 100%;
   min-height: 48px;
@@ -1028,12 +1022,6 @@ input[type="number"] {
   line-height: var(--leading-normal);
   resize: vertical;
 }
-.matrix-designer-inspector textarea {
-  min-height: 96px;
-  padding: var(--space-2) var(--space-3);
-  line-height: var(--leading-normal);
-  resize: vertical;
-}
 
 .grid input:focus,
 .grid textarea:focus,
@@ -1051,13 +1039,6 @@ input[type="number"] {
 }
 .block input:focus,
 .block textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-.matrix-designer-inspector input:not(.tag-input-text):not([type="checkbox"]):focus,
-.matrix-designer-inspector textarea:focus,
-.matrix-designer-inspector select:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
@@ -3981,146 +3962,6 @@ button.table-row-link.table-row-toggle {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
-.matrix-designer-cell {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  min-height: 110px;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  --button-bg: color-mix(in srgb, var(--panel-solid) 92%, transparent 8%);
-  --button-hover-bg: color-mix(in srgb, var(--accent) 8%, transparent 92%);
-  background: var(--button-bg);
-  color: var(--text);
-  text-align: left;
-}
-.matrix-designer-cell:hover {
-  border-color: color-mix(in srgb, var(--accent) 34%, transparent 66%);
-}
-.matrix-designer-cell strong {
-  font-size: var(--text-lg);
-}
-
-.matrix-designer-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--panel-solid) 80%, transparent);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  flex-shrink: 0;
-}
-
-.matrix-designer-strip-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.matrix-designer-strip-field {
-  min-width: 200px;
-}
-
-.matrix-designer-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.matrix-designer-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-3);
-}
-
-.matrix-designer-modal .button-secondary {
-  --button-bg: var(--panel-solid);
-  --button-hover-bg: var(--neutral-bg);
-  background: var(--button-bg);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
-}
-
-.matrix-designer-inspector-header .button-danger {
-  --button-bg: transparent;
-  --button-hover-bg: var(--danger-bg);
-  border-color: transparent;
-  color: var(--danger);
-}
-
-.matrix-designer-inspector-header .button-danger:hover {
-  --button-bg: var(--danger-bg);
-  color: var(--danger-fg);
-}
-
-.matrix-designer-modal .matrix-designer-grid-scroll {
-  flex: 1;
-  padding: 0 var(--space-5) var(--space-5);
-}
-
-.matrix-designer-head,
-.matrix-designer-row-head,
-.matrix-designer-modal .matrix-designer-cell {
-  --button-bg: var(--panel-solid);
-  --button-hover-bg: var(--panel-solid);
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  width: auto;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--button-bg);
-  color: var(--text);
-  text-align: left;
-  font-weight: 400;
-  box-shadow: none;
-  transform: none;
-}
-
-.matrix-designer-row-num {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-xs);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-size: var(--text-xs);
-  font-weight: 700;
-}
-
-.matrix-designer-row-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.matrix-designer-inspector {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-
-@media (max-width: 640px) {
-
-  .matrix-designer-strip-field {
-    min-width: 0;
-    width: 100%;
-  }
-}
 .matrix-static-value {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);

@@ -3436,7 +3436,7 @@
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Erinnerungen",
-   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs legt ihr je Buch die Anzahl Stufen fest (1 bis 3) und je Stufe, nach wie vielen Tagen nach Fälligkeit sie kommt: eine Stufe ist die Zahlungserinnerung, bei zwei Stufen folgt die Letzte Mahnung, bei drei Stufen 1. Mahnung und Letzte Mahnung. Unter Neue Zahlungsfrist je Mahnung (Tage) (Standard 10) steht die Frist, die jede Erinnerung bzw. Mahnung nennt; die nächste Stufe kommt erst, wenn diese Frist abgelaufen ist. Ihr wählt auch, ob hocX sie automatisch per E-Mail versendet. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.\nMahnsperre: Bei einer offenen Rechnung setzt ihr mit Mahnsperre einen Grund (z. B. vereinbarte Ratenzahlung) und optional ein Datum Gesperrt bis und mit; solange schlägt hocX für diese Rechnung keine Erinnerung vor und versendet keine. Sperre aufheben hebt sie wieder auf. Eine Sperre lässt sich auch für einen Geschäftspartn",
+   "text": "Im Reiter Erinnerungen unter Kasse › Rechnungen schlägt hocX für überfällige Rechnungen Zahlungserinnerungen vor. Ihr sendet einzelne mit Ausgewählte senden oder alle mit Alle senden; mit Verwerfen entfernt ihr einen Vorschlag.\nIn den Einstellungen des Bankabgleichs (Bankabgleich und Erinnerungen, Abschnitt Erinnerungen) legt ihr je Buch die Anzahl Stufen fest (1 bis 3). Je Stufe steht eine eigene Karte mit Tage nach Fälligkeit und Gebühr (CHF); die Tage müssen von Stufe zu Stufe grösser werden, sonst nennt hocX die Stufe und speichert nicht. Die Stufen heissen: eine Stufe ist die Zahlungserinnerung, bei zwei Stufen folgt die Letzte Mahnung, bei drei Stufen 1. Mahnung und Letzte Mahnung. Unter Neue Zahlungsfrist je Mahnung (Tage) (Standard 10) steht die Frist, die jede Erinnerung bzw. Mahnung nennt; die nächste Stufe kommt erst, wenn diese Frist abgelaufen ist. Ihr wählt auch, ob hocX sie automatisch per E-Mail versendet. hocX erinnert nicht, wenn gerade eine Zahlung zur Rechnung eingegangen ist oder ein offener Auszugsposten zur Referenz besteht.\nMahnsperre: Bei einer offenen Rechnung setzt ihr mit Mahnsperre einen Grund (z. B. vereinbarte Ratenzahlung) und optional ein Datum Gesp",
    "part": 0
   },
   {
@@ -3445,7 +3445,7 @@
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Erinnerungen",
-   "text": "er als Zahler setzen (Recht «Geschäftspartner verwalten»); sie gilt dann für alle seine Rechnungen, und die Rechnung zeigt «Mahnsperre über den Zahler». Gesperrte Vorschläge tragen in der Liste den Hinweis gesperrt und werden nicht versendet. Hat ein Empfänger keine E-Mail-Adresse, haltet ihr mit Per Post versendet fest, dass ihr die Erinnerung per Brief geschickt habt; damit gilt die neue Frist und die nächste Stufe wird möglich.\nMahngebühren: Je Stufe könnt ihr unter Gebühr … einen festen Betrag in CHF eintragen (leer = keine Gebühr, das ist der Standard). Die Gebühr hat keine MWST und es gibt keinen Verzugszins. Sobald eine Stufe mit Gebühr versendet ist (per E-Mail, automatisch, mit Per Post versendet oder Briefe drucken), schlägt hocX sie auf die Rechnung: der offene Betrag steigt, und das Mahnschreiben nennt die Gebühr und den neuen offenen Betrag im QR-Zahlteil. In der Liste zeigt + Gebühr …, welche Gebühr mit dem Versand dazukommt. Zahlungen tilgen zuerst die offenen Gebühren, dann die Rechnung (Art. 85 OR) – auch im Bankabgleich; zahlt jemand nur den ursprünglichen Rechnungsbetrag, schlägt hocX die Zeile unter Zu prüfen vor («Rechnungsbetrag ohne Mahngebühr bezahlt»), und ",
+   "text": "errt bis und mit; solange schlägt hocX für diese Rechnung keine Erinnerung vor und versendet keine. Sperre aufheben hebt sie wieder auf. Eine Sperre lässt sich auch für einen Geschäftspartner als Zahler setzen (Recht «Geschäftspartner verwalten»); sie gilt dann für alle seine Rechnungen, und die Rechnung zeigt «Mahnsperre über den Zahler». Gesperrte Vorschläge tragen in der Liste den Hinweis gesperrt (mit dem Grund), lassen sich nicht auswählen und werden nicht versendet. Hat ein Empfänger keine E-Mail-Adresse, haltet ihr mit Per Post versendet fest, dass ihr die Erinnerung per Brief geschickt habt; damit gilt die neue Frist und die nächste Stufe wird möglich.\nMahngebühren: Je Stufe könnt ihr in ihrer Karte unter Gebühr (CHF) einen festen Betrag in CHF eintragen (leer = keine Gebühr, das ist der Standard). Die Gebühr hat keine MWST und es gibt keinen Verzugszins. Sobald eine Stufe mit Gebühr versendet ist (per E-Mail, automatisch, mit Per Post versendet oder Briefe drucken), schlägt hocX sie auf die Rechnung: der offene Betrag steigt, und das Mahnschreiben nennt die Gebühr und den neuen offenen Betrag im QR-Zahlteil. In der Liste zeigt + Gebühr …, welche Gebühr mit dem Versand dazu",
    "part": 1
   },
   {
@@ -3454,7 +3454,7 @@
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Erinnerungen",
-   "text": "es bleibt die Gebühr offen. Eine Gutschrift mindert nur die Rechnung, nie die Gebühren. Mit Gebühren erlassen in der Rechnung erlasst ihr die offenen Gebühren mit Grund; bezahlte Gebühren bleiben. Ein Storno erlässt offene Gebühren mit. Doppelte Buchhaltung: «Debitoren an Mahngebühren» beim Versand; einfaches Kassenbuch: Einnahme auf Mahngebühren erst bei der Zahlung. Das Konto Mahngebühren legt hocX beim ersten Mal selbst an.\nAls Verlust ausbuchen: Ist die letzte Mahnstufe versendet und die Rechnung noch offen, bucht ihr den offenen Betrag (Rechnung und Mahngebühren) in der Rechnung mit Als Verlust ausbuchen aus – mit Grund und Bestätigung mit dem zweiten Faktor. Die Rechnung steht danach auf Als Verlust ausgebucht; Zahlungen, Gutschriften und Mahnungen sind nicht mehr möglich. Doppelte Buchhaltung: hocX bucht den Nettoanteil und die Gebühren auf Debitorenverluste (das Konto legt hocX beim ersten Mal an) und mindert die MWST anteilig (Entgeltsminderung, erscheint in der MWST-Auswertung im Datum der Ausbuchung); im einfachen Kassenbuch ändert sich nur der Status. In einer bereits abgerechneten MWST-Periode ist keine Ausbuchung möglich. Mit Ausbuchung stornieren (Grund, zweiter Fakt",
+   "text": "kommt. Zahlungen tilgen zuerst die offenen Gebühren, dann die Rechnung (Art. 85 OR) – auch im Bankabgleich; zahlt jemand nur den ursprünglichen Rechnungsbetrag, schlägt hocX die Zeile unter Zu prüfen vor («Rechnungsbetrag ohne Mahngebühr bezahlt»), und es bleibt die Gebühr offen. Eine Gutschrift mindert nur die Rechnung, nie die Gebühren. Mit Gebühren erlassen in der Rechnung erlasst ihr die offenen Gebühren mit Grund; bezahlte Gebühren bleiben. Ein Storno erlässt offene Gebühren mit. Doppelte Buchhaltung: «Debitoren an Mahngebühren» beim Versand; einfaches Kassenbuch: Einnahme auf Mahngebühren erst bei der Zahlung. Das Konto Mahngebühren legt hocX beim ersten Mal selbst an.\nAls Verlust ausbuchen: Ist die letzte Mahnstufe versendet und die Rechnung noch offen, bucht ihr den offenen Betrag (Rechnung und Mahngebühren) in der Rechnung mit Als Verlust ausbuchen aus – mit Grund und Bestätigung mit dem zweiten Faktor. Die Rechnung steht danach auf Als Verlust ausgebucht; Zahlungen, Gutschriften und Mahnungen sind nicht mehr möglich. Doppelte Buchhaltung: hocX bucht den Nettoanteil und die Gebühren auf Debitorenverluste (das Konto legt hocX beim ersten Mal an) und mindert die MWST anteili",
    "part": 2
   },
   {
@@ -3463,11 +3463,20 @@
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Erinnerungen",
-   "text": "or) ist die Rechnung wieder offen; alle Buchungen gehen spiegelbildlich zurück. Eine Zahlung lässt sich im Bankabgleich erst rückgängig machen, wenn die Ausbuchung storniert ist.\nMahnschreiben: Per E-Mail verschickt hocX ein eigenes Schreiben (Zahlungserinnerung, 1. Mahnung oder Letzte Mahnung) mit Rechnungsbetrag, allfälligen Mahngebühren, bereits bezahltem Betrag, offenem Betrag und der neuen Frist, mit QR-Zahlteil über den offenen Betrag; die Originalrechnung hängt an. In der Liste öffnet Schreiben das PDF; Briefe drucken erstellt für die ausgewählten Erinnerungen an Empfänger ohne E-Mail ein Sammel-PDF (je Schreiben und Originalrechnung) für den Briefversand – mit zweitem Faktor, wie der Sammeldruck der Rechnungen.",
+   "text": "g (Entgeltsminderung, erscheint in der MWST-Auswertung im Datum der Ausbuchung); im einfachen Kassenbuch ändert sich nur der Status. In einer bereits abgerechneten MWST-Periode ist keine Ausbuchung möglich. Mit Ausbuchung stornieren (Grund, zweiter Faktor) ist die Rechnung wieder offen; alle Buchungen gehen spiegelbildlich zurück. Eine Zahlung lässt sich im Bankabgleich erst rückgängig machen, wenn die Ausbuchung storniert ist.\nMahnschreiben: Per E-Mail verschickt hocX ein eigenes Schreiben (Zahlungserinnerung, 1. Mahnung oder Letzte Mahnung) mit Rechnungsbetrag, allfälligen Mahngebühren, bereits bezahltem Betrag, offenem Betrag und der neuen Frist, mit QR-Zahlteil über den offenen Betrag; die Originalrechnung hängt an. Der Text richtet sich nach der Stufe; die letzte Mahnung bietet eine Ratenzahlung an. Im Reiter Erinnerungen zeigt jede Zeile die Stufe als farbiges Abzeichen, die Tage seit Fälligkeit und «ohne E-Mail, geht per Post». Schreiben öffnet das PDF; Per Post versendet und Verwerfen stehen im Menü der Zeile. Alle … senden und … ausgewählte senden fragen vorher nach (mit Liste und Zahl der Schreiben mit Mahngebühr); danach nennt hocX, was gesendet und was übersprungen wurd",
    "part": 3
   },
   {
-   "id": "finanzen#kassenuebergabe#76",
+   "id": "finanzen#erinnerungen#76",
+   "page": "benutzer/finanzen/",
+   "anchor": "erinnerungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Erinnerungen",
+   "text": "e (z. B. Mahnsperre, ohne E-Mail). Briefe drucken erstellt für die Erinnerungen an Empfänger ohne E-Mail ein Sammel-PDF (je Schreiben und Originalrechnung) für den Briefversand – mit zweitem Faktor, wie der Sammeldruck der Rechnungen.",
+   "part": 4
+  },
+  {
+   "id": "finanzen#kassenuebergabe#77",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3476,7 +3485,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#77",
+   "id": "finanzen#lieferantenrechnungen#78",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3485,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#78",
+   "id": "finanzen#lieferantenrechnungen#79",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3494,7 +3503,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#lieferantenrechnungen#79",
+   "id": "finanzen#lieferantenrechnungen#80",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3503,7 +3512,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#lieferantenrechnungen#80",
+   "id": "finanzen#lieferantenrechnungen#81",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3512,7 +3521,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#lieferantenrechnungen#81",
+   "id": "finanzen#lieferantenrechnungen#82",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3521,7 +3530,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#lieferantenrechnungen#82",
+   "id": "finanzen#lieferantenrechnungen#83",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3530,7 +3539,7 @@
    "part": 5
   },
   {
-   "id": "finanzen#lieferantenrechnungen#83",
+   "id": "finanzen#lieferantenrechnungen#84",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3539,7 +3548,7 @@
    "part": 6
   },
   {
-   "id": "finanzen#lieferantenrechnungen#84",
+   "id": "finanzen#lieferantenrechnungen#85",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3548,7 +3557,7 @@
    "part": 7
   },
   {
-   "id": "finanzen#zahlungsauftraege#85",
+   "id": "finanzen#zahlungsauftraege#86",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
@@ -3557,7 +3566,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#86",
+   "id": "finanzen#zahlungsauftraege#87",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",

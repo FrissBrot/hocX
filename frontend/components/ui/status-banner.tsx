@@ -37,36 +37,39 @@ function ToneIcon({ tone }: { tone: StatusBannerTone }) {
 }
 
 /** Dauerhafter Hinweis im Inhalt in fünf Tönen, immer mit Icon und Text (design/DESIGN.md Abschnitt 4).
- *  warning und error sind `role="alert"`. Optional mit fettem Titel über dem Text und einer Aktion rechts
- *  (`action`, z. B. ein `button-secondary`), dann als `div` statt `p`. */
+ *  warning und error sind `role="alert"`. Optional mit fettem Titel über dem Text (`title`) und Aktionen
+ *  rechts, unter 640 px darunter (`actions`, z. B. ein `button-secondary` «Sperre aufheben»); dann als
+ *  `div` statt `p`. `testId` setzt `data-testid` für Tests (1.19: eine API für alle Bereiche). */
 export function StatusBanner({
   tone,
   message,
   title,
-  action,
+  actions,
+  testId,
 }: {
   tone: StatusBannerTone;
   message: string;
   title?: string;
-  action?: ReactNode;
+  actions?: ReactNode;
+  testId?: string;
 }) {
   const role = tone === "warning" || tone === "error" ? "alert" : undefined;
-  if (!title && !action) {
+  if (!title && !actions) {
     return (
-      <p className={`status-banner status-${tone}`} role={role}>
+      <p className={`status-banner status-${tone}`} role={role} data-testid={testId}>
         <ToneIcon tone={tone} />
         <span>{message}</span>
       </p>
     );
   }
   return (
-    <div className={`status-banner status-${tone}`} role={role}>
+    <div className={`status-banner status-${tone} status-banner-rich`} role={role} data-testid={testId}>
       <ToneIcon tone={tone} />
-      <span className="u-grid u-gap-1 u-flex-1 u-minw-0">
-        {title ? <strong>{title}</strong> : null}
+      <div className="status-banner-body">
+        {title ? <strong className="status-banner-title">{title}</strong> : null}
         {message ? <span>{message}</span> : null}
-      </span>
-      {action ? <span className="u-flex">{action}</span> : null}
+      </div>
+      {actions ? <div className="status-banner-actions">{actions}</div> : null}
     </div>
   );
 }

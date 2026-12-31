@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import type { Route } from "next";
 
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
@@ -24,7 +26,7 @@ import type { FinanceAccount, InvoiceRead } from "@/types/api";
 import { isDueDatePassed } from "@/lib/invoices/overdue";
 import { swissDateToday } from "@/lib/utils/participant-membership";
 
-type ActionModal = "none" | "pay" | "credit" | "cancel" | "block" | "send";
+type ActionModal = "none" | "pay" | "credit" | "cancel" | "block" | "writeOffDate" | "send";
 
 function todayIso(): string {
   return swissDateToday();
@@ -203,7 +205,7 @@ export function InvoiceDetail({
   async function waiveFees() {
     const reason = await requestReason({
       title: t("invoices.fees.waiveTitle"),
-      description: t("invoices.fees.waiveDescription", { amount: money(feesOpen) }),
+      description: t("invoices.fees.waiveDescriptionOpen", { fees: money(feesOpen), total: money(invoice.total_rappen) }),
       confirmLabel: t("invoices.fees.waive"),
     });
     if (!reason) return;
@@ -235,26 +237,45 @@ export function InvoiceDetail({
     }
   }
 
-  async function writeOff() {
+  // Ausbuchen gesperrt (MWST-Periode abgerechnet, 1.19 Design Nr. 112/126): Hinweis mit «Datum wählen»
+  const [writeOffBlocked, setWriteOffBlocked] = useState<string | null>(null);
+  const [writeOffDate, setWriteOffDate] = useState("");
+
+  async function writeOff(on?: string) {
     const reason = await requestReason({
-      title: t("invoices.writeOff.title"),
+      title: t("invoices.writeOff.titleQuestion"),
       description: t("invoices.writeOff.description", { amount: money(invoice.open_rappen) }),
       confirmLabel: t("invoices.writeOff.confirm"),
       tone: "danger",
+      notice: { title: t("invoices.writeOff.stepUpTitle"), message: t("invoices.writeOff.stepUpHint") },
     });
     if (!reason) return;
-    void run(
-      () => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/write-off`, {
-        method: "POST", body: JSON.stringify({ reason }), stepUpDescription: t("invoices.writeOff.stepUp"),
-      }),
-      "invoices.writeOff.done"
-    );
+    setBusy(true);
+    try {
+      const updated = await browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/write-off`, {
+        method: "POST", body: JSON.stringify(on ? { reason, on } : { reason }), stepUpDescription: t("invoices.writeOff.stepUp"),
+      });
+      setWriteOffBlocked(null);
+      setModal("none");
+      showToast(t("invoices.writeOff.done"), "success");
+      onChanged(updated);
+    } catch (error) {
+      const detail = (error ?? {}) as { detail?: { code?: string; message?: string } };
+      if (detail.detail && typeof detail.detail === "object" && detail.detail.code === "vat_period_settled") {
+        setWriteOffBlocked(detail.detail.message || t("errors.vat_period_settled"));
+      } else {
+        showToast(financeErrorMessage(error, t, "invoices.actionFailed"), "error");
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function reverseWriteOff() {
     const reason = await requestReason({
-      title: t("invoices.writeOff.reverseTitle"),
-      description: t("invoices.writeOff.reverseDescription"),
+      title: t("invoices.writeOff.reverseTitleQuestion"),
+      description: t("invoices.writeOff.reverseDescriptionAmount", { amount: money(writtenOff) }),
+      notice: { title: t("invoices.writeOff.stepUpTitle"), message: t("invoices.writeOff.stepUpHint") },
       confirmLabel: t("invoices.writeOff.reverse"),
     });
     if (!reason) return;
@@ -354,13 +375,13 @@ export function InvoiceDetail({
             </button>
           ) : null}
           {canWrite && canPay && !invoice.reminder_block_reason ? (
-            <button type="button" className="button-secondary button-ghost" disabled={busy}
+            <button type="button" className="button-secondary" disabled={busy}
               onClick={() => { setBlockReason(""); setBlockUntil(""); setModal("block"); }}>
               {t("invoices.reminderBlock.open")}
             </button>
           ) : null}
           {canWrite && canWaive ? (
-            <button type="button" className="button-secondary button-ghost" onClick={() => void waiveFees()} disabled={busy}>
+            <button type="button" className="button-secondary" onClick={() => void waiveFees()} disabled={busy}>
               {t("invoices.fees.waive")}
             </button>
           ) : null}
@@ -370,7 +391,7 @@ export function InvoiceDetail({
             </button>
           ) : null}
           {canWrite && invoice.write_off_allowed ? (
-            <button type="button" className="button-danger" onClick={() => void writeOff()} disabled={busy} data-help-id="finances.invoices.write_off">
+            <button type="button" className="button-secondary" onClick={() => void writeOff()} disabled={busy} data-help-id="finances.invoices.write_off">
               {t("invoices.writeOff.open")}
             </button>
           ) : null}
@@ -385,7 +406,7 @@ export function InvoiceDetail({
             </button>
           ) : null}
           {canWrite && canPay ? (
-            <button type="button" className="button-secondary" onClick={openPay} disabled={busy} data-help-id="finances.invoices.pay">
+            <button type="button" className="button-primary" onClick={openPay} disabled={busy} data-help-id="finances.invoices.pay">
               {t("invoices.markPaid")}
             </button>
           ) : null}
@@ -402,7 +423,7 @@ export function InvoiceDetail({
           tone="info"
           title={billingNotice.title}
           message={billingNotice.message}
-          action={billingNotice.reBill && invoice.project_id ? (
+          actions={billingNotice.reBill && invoice.project_id ? (
             <a className="button-secondary" href={`/projects/${invoice.project_id}`}>{t("invoices.billing.rebill")}</a>
           ) : undefined}
         />
@@ -433,21 +454,35 @@ export function InvoiceDetail({
             </button>
           </div>
         ) : null}
+        {writeOffBlocked ? (
+          <StatusBanner tone="error" title={t("invoices.writeOff.blockedTitle")} message={writeOffBlocked}
+            actions={canWrite ? (
+              <button type="button" className="button-secondary" disabled={busy} onClick={() => { setWriteOffDate(""); setModal("writeOffDate"); }}>
+                {t("invoices.writeOff.pickDate")}
+              </button>
+            ) : undefined} />
+        ) : null}
         {invoice.reminder_block_reason ? (
           <StatusBanner
-            tone="info"
-            message={invoice.reminder_block_until
+            tone="warning"
+            title={invoice.reminder_block_until
               ? t("invoices.reminderBlock.activeUntil", { reason: invoice.reminder_block_reason, date: formatDate(invoice.reminder_block_until) })
               : t("invoices.reminderBlock.active", { reason: invoice.reminder_block_reason })}
+            message={t("invoices.reminderBlock.activeHint")}
+            actions={canWrite ? (
+              <button type="button" className="button-secondary" disabled={busy} onClick={() => void clearBlock()}>{t("invoices.reminderBlock.clear")}</button>
+            ) : undefined}
           />
         ) : null}
         {invoice.partner_reminder_block_reason ? (
-          <StatusBanner tone="info" message={t("invoices.reminderBlock.viaPartner", { reason: invoice.partner_reminder_block_reason })} />
-        ) : null}
-        {invoice.reminder_block_reason && canWrite ? (
-          <div className="modal-actions">
-            <button type="button" className="button-secondary button-ghost" disabled={busy} onClick={() => void clearBlock()}>{t("invoices.reminderBlock.clear")}</button>
-          </div>
+          <StatusBanner
+            tone="info"
+            title={t("invoices.reminderBlock.viaPartnerTitle", { name: invoice.recipient.name })}
+            message={t("invoices.reminderBlock.viaPartnerHint", { reason: invoice.partner_reminder_block_reason })}
+            actions={invoice.recipient_partner_id ? (
+              <Link className="button-secondary" href={`/partners/${invoice.recipient_partner_id}` as Route}>{t("invoices.reminderBlock.openPayer")}</Link>
+            ) : undefined}
+          />
         ) : null}
         <div className="invoice-detail-grid">
           <div>
@@ -603,7 +638,8 @@ export function InvoiceDetail({
       </section>
 
       {reasonDialog}
-      <Modal open={modal === "block"} title={t("invoices.reminderBlock.title")} onClose={() => setModal("none")}
+      <Modal open={modal === "block"} size="s" title={t("invoices.reminderBlock.title")}
+        description={[invoice.number, invoice.recipient.name].filter(Boolean).join(" · ")} onClose={() => setModal("none")}
         footer={<div className="modal-actions">
           <button type="button" className="button-ghost" onClick={() => setModal("none")}>{t("invoices.reminderBlock.cancel")}</button>
           <button type="button" className="button-primary" disabled={busy || !blockReason.trim()} onClick={() => void saveBlock()}>{t("invoices.reminderBlock.save")}</button>
@@ -612,7 +648,7 @@ export function InvoiceDetail({
           <p className="field-help">{t("invoices.reminderBlock.help")}</p>
           <label className="field-stack">
             <span className="field-label">{t("invoices.reminderBlock.reason")}</span>
-            <input value={blockReason} maxLength={200} onChange={(e) => setBlockReason(e.target.value)} autoFocus />
+            <input value={blockReason} maxLength={200} required aria-required="true" onChange={(e) => setBlockReason(e.target.value)} autoFocus />
           </label>
           <label className="field-stack">
             <span className="field-label">{t("invoices.reminderBlock.until")}</span>
@@ -620,6 +656,19 @@ export function InvoiceDetail({
             <span className="field-help">{t("invoices.reminderBlock.untilHelp")}</span>
           </label>
         </div>
+      </Modal>
+      <Modal open={modal === "writeOffDate"} size="s" title={t("invoices.writeOff.pickDateTitle")} onClose={() => setModal("none")}
+        footer={<div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={() => setModal("none")}>{t("invoices.reminderBlock.cancel")}</button>
+          <button type="button" className="button-danger" disabled={busy || !writeOffDate} onClick={() => { setModal("none"); void writeOff(writeOffDate); }}>
+            {t("invoices.writeOff.open")}
+          </button>
+        </div>}>
+        <label className="field-stack">
+          <span className="field-label">{t("invoices.writeOff.date")}</span>
+          <DateInput value={writeOffDate} onChange={setWriteOffDate} />
+          <span className="field-help">{t("invoices.writeOff.dateHelp")}</span>
+        </label>
       </Modal>
       <Modal open={modal === "pay"} title={t("invoices.markPaid")} onClose={() => setModal("none")}>
         <div className="field-stack-group">

@@ -23,18 +23,45 @@ _TITLES = {
 }
 _TEXTS = {
     "de": {"invoice": "Rechnung {number} vom {date}", "paid": "Bereits bezahlt", "credit": "Gutschrift", "fees": "Mahngebühren", "open": "Offener Betrag",
-           "deadline": "Bitte bezahlen bis", "message": "Wir bitten Sie, den offenen Betrag bis {date} zu bezahlen. "
-           "Haben Sie in den letzten Tagen bezahlt, betrachten Sie dieses Schreiben als gegenstandslos."},
+           "date": "Datum", "number": "Rechnung", "deadline": "Neue Frist",
+           "reminder": "Vielleicht ist diese Rechnung untergegangen. Bitte bezahle sie bis {date} mit dem Zahlteil unten.",
+           "dunning_first": "Zu dieser Rechnung ist noch ein Betrag offen. Bitte überweise den offenen Betrag bis {date} mit dem Zahlteil unten.",
+           "partial": "Zu dieser Rechnung fehlt uns noch ein Teil der Zahlung. Bitte überweise den offenen Betrag bis {date} mit dem Zahlteil unten.",
+           "dunning_last": "Trotz unserer Schreiben ist die Rechnung noch offen. Bitte bezahle den Betrag bis {date}. Geht bis dahin keine "
+                           "Zahlung ein, prüfen wir weitere Schritte. Melde dich vorher bei uns, wenn du eine Ratenzahlung brauchst.",
+           "closing": "Hast du schon bezahlt, betrachte dieses Schreiben als erledigt. Bei Fragen melde dich bei der Kasse."},
     "en": {"invoice": "Invoice {number} of {date}", "paid": "Already paid", "credit": "Credit note", "fees": "Reminder fees", "open": "Amount due",
-           "deadline": "Please pay by", "message": "Please pay the amount due by {date}. If you have paid in the last "
-           "few days, please disregard this letter."},
+           "date": "Date", "number": "Invoice", "deadline": "New deadline",
+           "reminder": "Perhaps this invoice slipped through. Please pay it by {date} using the payment part below.",
+           "dunning_first": "An amount is still open on this invoice. Please transfer the amount due by {date} using the payment part below.",
+           "partial": "Part of the payment for this invoice is still missing. Please transfer the amount due by {date} using the payment part below.",
+           "dunning_last": "Despite our letters, the invoice is still open. Please pay the amount by {date}. If no payment is received by "
+                           "then, we will consider further steps. Please contact us beforehand if you need to pay in instalments.",
+           "closing": "If you have already paid, please consider this letter settled. If you have any questions, please contact the treasurer."},
     "fr": {"invoice": "Facture {number} du {date}", "paid": "Déjà payé", "credit": "Note de crédit", "fees": "Frais de rappel", "open": "Montant ouvert",
-           "deadline": "Merci de payer d’ici au", "message": "Nous vous prions de régler le montant ouvert d’ici au {date}. "
-           "Si vous avez payé ces derniers jours, veuillez ne pas tenir compte de ce courrier."},
+           "date": "Date", "number": "Facture", "deadline": "Nouveau délai",
+           "reminder": "Cette facture vous a peut-être échappé. Merci de la régler d’ici au {date} avec la section paiement ci-dessous.",
+           "dunning_first": "Un montant de cette facture est encore ouvert. Merci de virer le montant ouvert d’ici au {date} avec la section paiement ci-dessous.",
+           "partial": "Il nous manque encore une partie du paiement de cette facture. Merci de virer le montant ouvert d’ici au {date} avec la section paiement ci-dessous.",
+           "dunning_last": "Malgré nos courriers, la facture est toujours ouverte. Merci de régler le montant d’ici au {date}. Sans paiement "
+                           "d’ici là, nous examinerons d’autres démarches. Contactez-nous avant si vous avez besoin d’un paiement échelonné.",
+           "closing": "Si vous avez déjà payé, ce courrier est sans objet. Pour toute question, adressez-vous à la caisse."},
     "it": {"invoice": "Fattura {number} del {date}", "paid": "Già pagato", "credit": "Nota di credito", "fees": "Spese di sollecito", "open": "Importo aperto",
-           "deadline": "Si prega di pagare entro il", "message": "Vi preghiamo di pagare l’importo aperto entro il {date}. "
-           "Se avete pagato negli ultimi giorni, considerate questa lettera come non avvenuta."},
+           "date": "Data", "number": "Fattura", "deadline": "Nuovo termine",
+           "reminder": "Forse questa fattura è sfuggita. Vi preghiamo di pagarla entro il {date} con la sezione pagamento qui sotto.",
+           "dunning_first": "Su questa fattura è ancora aperto un importo. Vi preghiamo di versare l’importo aperto entro il {date} con la sezione pagamento qui sotto.",
+           "partial": "Ci manca ancora una parte del pagamento di questa fattura. Vi preghiamo di versare l’importo aperto entro il {date} con la sezione pagamento qui sotto.",
+           "dunning_last": "Nonostante i nostri scritti, la fattura è ancora aperta. Vi preghiamo di pagare l’importo entro il {date}. Senza "
+                           "pagamento entro tale data valuteremo ulteriori passi. Contattateci prima se vi serve un pagamento rateale.",
+           "closing": "Se avete già pagato, considerate questa lettera come evasa. Per domande rivolgetevi alla cassa."},
 }
+
+
+def letter_message(texts: dict, kind: str, *, deadline_text: str, partially_paid: bool) -> str:
+    """Text je Stufe (1.19 Design Nr. 114): sachlich und freundlich; die letzte Mahnung droht nicht, sondern bietet eine
+    Ratenzahlung an. Bei einer Teilzahlung nennt die 1. Mahnung den fehlenden Teil."""
+    key = "partial" if kind == "dunning_first" and partially_paid else kind
+    return f"{texts[key].format(date=deadline_text)} {texts['closing']}"
 
 
 class ReminderPdfError(ValueError):
@@ -98,23 +125,27 @@ def build_data(db: Session, reminder: InvoiceReminder, invoice: Invoice) -> dict
     data["amount"] = invoice_pdf._amount_display(rest)
     letter = data["letter"]
     letter["title"] = titles[kind]
-    letter["dates_line"] = f"{texts['deadline']}: {deadline.strftime('%d.%m.%Y')}"
+    sent_on = reminder.sent_at.astimezone(invoice_reminder_service.TZ).date() if reminder.sent_at else today
+    deadline_text = deadline.strftime("%d.%m.%Y")
+    # Kopfzeile wie im Design Nr. 114: Datum · Rechnung · Neue Frist
+    letter["dates_line"] = (f"{texts['date']}: {sent_on.strftime('%d.%m.%Y')} · {texts['number']}: {invoice.number or ''}"
+                            f" · {texts['deadline']}: {deadline_text}")
+    # Reihenfolge wie im Design: Rechnung, bereits bezahlt, Gutschrift, Mahngebühren, dann der offene Betrag (Total)
     letter["lines"] = [
         {"description": texts["invoice"].format(number=invoice.number or "", date=issue.strftime("%d.%m.%Y") if issue else ""),
          "quantity": "1", "unit": invoice_pdf._amount_display(int(invoice.total_rappen)),
          "amount": invoice_pdf._amount_display(int(invoice.total_rappen))},
-        *([{"description": texts["fees"], "quantity": "", "unit": "",
-            "amount": invoice_pdf._amount_display(fees)}] if fees else []),
         *([{"description": texts["paid"], "quantity": "", "unit": "",
             "amount": invoice_pdf._signed_amount_display(-paid)}] if paid else []),
         *([{"description": texts["credit"], "quantity": "", "unit": "",
             "amount": invoice_pdf._signed_amount_display(credited)}] if credited else []),
+        *([{"description": texts["fees"], "quantity": "", "unit": "",
+            "amount": invoice_pdf._amount_display(fees)}] if fees else []),
     ]
-    sent_on = reminder.sent_at.astimezone(invoice_reminder_service.TZ).date() if reminder.sent_at else today
     letter["place_date"] = f"{creditor.get('town', '')}, {sent_on.strftime('%d.%m.%Y')}"
     letter["headings"] = {**letter["headings"], "total": texts["open"]}
     letter["total"] = invoice_pdf._amount_display(rest)
-    letter["message"] = texts["message"].format(date=deadline.strftime("%d.%m.%Y"))
+    letter["message"] = letter_message(texts, kind, deadline_text=deadline_text, partially_paid=paid > 0)
     letter.pop("vat", None)
     letter.pop("rounding", None)
     return data

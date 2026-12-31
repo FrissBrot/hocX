@@ -221,7 +221,7 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
           tone="error"
           title={t("week.rejectedTitle", { count: rejected.length })}
           message={rejectedList}
-          action={<button type="button" className="button-secondary" onClick={() => setDialog({ entry: rejected[0] })}>{t("week.rejectedFirst")}</button>}
+          actions={<button type="button" className="button-secondary" onClick={() => setDialog({ entry: rejected[0] })}>{t("week.rejectedFirst")}</button>}
         />
       ) : null}
       {lockedMonths.map((month) => <LockBanner key={month} base={base} iso={`${month}-01`} />)}
@@ -230,7 +230,7 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
           tone="info"
           title={t("week.submittedTitle")}
           message={t("week.submittedText")}
-          action={<button type="button" className="button-secondary" onClick={() => void withdrawWeek()} disabled={submitting || !online}>{t("week.withdraw")}</button>}
+          actions={<button type="button" className="button-secondary" onClick={() => void withdrawWeek()} disabled={submitting || !online}>{t("week.withdraw")}</button>}
         />
       ) : null}
       {canTrack && online && !personId && !base.loading ? (
