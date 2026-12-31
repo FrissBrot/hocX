@@ -2734,7 +2734,7 @@
    "anchor": "alte-buchhaltung-importieren",
    "page_title": "Finanz-Archiv",
    "heading": "Alte Buchhaltung importieren",
-   "text": "1. Kasse › Archiv öffnen und Alte Buchhaltung importieren wählen.\n2. Eine Excel-Datei (.xlsx) oder CSV-Datei wählen (höchstens 5 MB und 2000 Zeilen; grössere Dateien\n bitte aufteilen). Steht über der Tabelle eine Titelzeile, findet hocX die Kopfzeile selbst.\n3. Die Spalten zuordnen: Datum (Pflicht), Text, entweder Betrag (+ Einnahme, − Ausgabe)\n oder getrennt Einnahme und Ausgabe, dazu optional Kategorie, Saldo und\n Beleg-Nr. Unter jeder Zuordnung steht ein Beispielwert aus der Datei. Datumsformat und\n Dezimalzeichen erkennt hocX; beides lässt sich ändern. Beträge wie «1’234.50», «1'234.50» oder\n «1.234,50» werden verstanden.\n4. Geschäftsjahr: Standard ist Aus dem Datum (je Jahr ein Import) – eine Datei darf mehrere\n Jahre enthalten, je Geschäftsjahr entsteht ein eigener Import. Ein abweichendes Geschäftsjahr des\n Buchs (z. B. 01.08.–31.07.) wird berücksichtigt. Wird ein Jahr fest gewählt, kommen alle Zeilen in\n dieses Jahr; Daten ausserhalb werden markiert.\n5. Kategorie → Konto: Die Kategorie bleibt als Text erhalten. hocX schlägt dazu ein Konto aus dem\n heutigen Kontenplan vor; den Vorschlag bestätigen oder Kein Konto wählen.\n6. Die Vorschau prüfen. Jede Zeile wird übernommen – a",
+   "text": "Der Import führt in vier Schritten durch: Datei, Zuordnung, Prüfen und Importieren.\n1. Datei: Kasse › Archiv öffnen, Alte Buchhaltung importieren wählen und eine Excel-Datei\n (.xlsx) oder CSV-Datei wählen (höchstens 5 MB und 2000 Zeilen; grössere Dateien bitte aufteilen).\n Steht über der Tabelle eine Titelzeile, findet hocX die Kopfzeile selbst. Jede Zeile kommt ins\n Geschäftsjahr ihres Datums; eine Datei darf mehrere Jahre füllen, auch bei einem abweichenden\n Geschäftsjahr des Buchs (z. B. 01.07.–30.06.). Je Geschäftsjahr entsteht ein eigener Import.\n2. Zuordnung: Je Spalte in der Datei stehen ein Beispiel und das Feld in hocX:\n Datum (Pflicht), Text, entweder Betrag (+ Einnahme, − Ausgabe) oder getrennt\n Einnahme und Ausgabe, dazu optional Kategorie, Saldo und Beleg-Nr. – oder\n nicht zuordnen. Darunter steht, was hocX erkannt hat («Erkannt: Datum als …, Zahlen als …»);\n Datumsformat und Dezimalzeichen lassen sich ändern. Beträge wie «1’234.50», «1'234.50» oder\n «1.234,50» werden verstanden. Bei Kategorie → Konto bleibt die Kategorie als Text erhalten;\n hocX schlägt ein Konto aus dem heutigen Kontenplan vor – bestätigen oder Kein Konto wählen.\n3. Prüfen: Oben stehen die Zahl der Z",
    "part": 0
   },
   {
@@ -2743,20 +2743,29 @@
    "anchor": "alte-buchhaltung-importieren",
    "page_title": "Finanz-Archiv",
    "heading": "Alte Buchhaltung importieren",
-   "text": "uch fehlerhafte. Auffälligkeiten stehen in der\n Spalte Auffälligkeiten, zum Beispiel «Betrag fehlt», «Betrag nicht lesbar», «Kategorie fehlt»,\n «Datum ungültig» oder «Saldo stimmt nicht». Was hocX nicht lesen kann, steht kursiv als Rohwert.\n Mit Nur Auffällige lassen sich die betroffenen Zeilen herausfiltern.\n7. Als Archiv importieren wählen.\nZeilen wie «Total» oder «Saldovortrag» erkennt hocX als Summenzeile bzw. Übertrag: Sie\nwerden mit abgelegt, zählen aber nicht als Einnahme oder Ausgabe.\nGibt es für ein Geschäftsjahr schon einen Import, fragt hocX nach («Bisherigen Import ersetzen?»).\nEin neuer Import ersetzt den alten vollständig; dieselbe Datei ergibt dabei wieder genau dasselbe\nArchiv. Gibt es für ein Jahr schon Buchungen in hocX, weist hocX darauf hin – das Archiv wird nie mit\nihnen verrechnet.",
+   "text": "eilen (alle werden übernommen), der auffälligen und\n der Zeilen ohne Hinweis, darunter die Aufteilung je Geschäftsjahr mit Zeilen, Einnahmen und\n Ausgaben. Jede Zeile wird übernommen – auch fehlerhafte. Auffälligkeiten stehen in der Spalte\n Auffälligkeiten, zum Beispiel «Betrag fehlt», «Betrag nicht lesbar», «Kategorie fehlt», «Datum\n ungültig» oder «Saldo stimmt nicht». Was hocX nicht lesen kann, steht kursiv als Rohwert. Mit Nur\n Auffällige lassen sich die betroffenen Zeilen herausfiltern.\n4. Importieren: Die Zusammenfassung zeigt Geschäftsjahre, Datei, Zeilen und die Kennzeichnung.\n Als Archiv importieren wählen.\nDatum ohne Jahr («3.1.», «Sa 3.1.»): Ergibt der Wochentag eindeutig ein nahes Jahr, nimmt hocX\ndieses (Hinweis «Jahr aus Wochentag»). Sonst – ohne Wochentag oder etwa beim «29.2.» ohne nahes\nSchaltjahr – steht bei der Zeile «Jahr wählen», und im Schritt Prüfen wählt ihr das\nGeschäftsjahr für Daten ohne Jahr. hocX legt solche Zeilen nie still in ein Jahr; weiter geht es\nerst nach der Wahl.\nZeilen wie «Total» oder «Saldovortrag» erkennt hocX als Summenzeile bzw. Übertrag: Sie\nwerden mit abgelegt, zählen aber nicht als Einnahme oder Ausgabe.\nGibt es für ein Geschäftsjahr s",
    "part": 1
   },
   {
-   "id": "finanzarchiv#archiv-ansehen#4",
+   "id": "finanzarchiv#alte-buchhaltung-importieren#4",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "alte-buchhaltung-importieren",
+   "page_title": "Finanz-Archiv",
+   "heading": "Alte Buchhaltung importieren",
+   "text": "chon einen Import, fragt hocX nach («Bisherigen Import ersetzen?»).\nEin neuer Import ersetzt den alten vollständig; dieselbe Datei ergibt dabei wieder genau dasselbe\nArchiv. Gibt es für ein Jahr schon Buchungen in hocX, weist hocX darauf hin – das Archiv wird nie mit\nihnen verrechnet.",
+   "part": 2
+  },
+  {
+   "id": "finanzarchiv#archiv-ansehen#5",
    "page": "benutzer/finanzarchiv/",
    "anchor": "archiv-ansehen",
    "page_title": "Finanz-Archiv",
    "heading": "Archiv ansehen",
-   "text": "Die Liste zeigt je Import das Geschäftsjahr, die Ursprungsdatei, wann und von wem importiert wurde,\ndie Zahl der Zeilen, die auffälligen Zeilen sowie Einnahmen und Ausgaben. Über das Menü lässt sich\nein Jahr Öffnen, Ersetzen oder Löschen.\nEin geöffnetes Archivjahr zeigt oben die Kennzeichnung Import/Archiv (ungeprüft) und die Herkunft\n(Datei, Datum), darunter die Summen je Kategorie mit Total (ungeprüft) und alle Zeilen mit\nSuche und dem Filter Nur Auffällige. Archivzeilen lassen sich nicht bearbeiten, nur als Ganzes\nersetzen oder löschen.",
+   "text": "Die Liste zeigt je Import das Geschäftsjahr, das Buch, die Ursprungsdatei, wann und von wem\nimportiert wurde, die Zahl der Zeilen und die auffälligen Zeilen. Öffnen zeigt das Jahr; über das\nMenü lässt es sich Ersetzen oder Löschen («Import löschen» – das Archivjahr verschwindet auch\naus der Statistik, die laufende Buchhaltung ist nicht betroffen).\nEin geöffnetes Archivjahr zeigt oben die Herkunft (Datei, Datum), die Kennzeichnung Import/Archiv\n(ungeprüft) und – mit dem Recht Finanzen verwalten – Ersetzen und im Menü Löschen, sonst\nNur Lesen. Darunter stehen alle Zeilen mit Suche und dem Schalter Nur Auffällige und einer\nZeile Total (ungeprüft), danach die Summen je Kategorie. Archivzeilen lassen sich nicht\nbearbeiten, nur als Ganzes ersetzen oder löschen.",
    "part": 0
   },
   {
-   "id": "finanzarchiv#statistik#5",
+   "id": "finanzarchiv#statistik#6",
    "page": "benutzer/finanzarchiv/",
    "anchor": "statistik",
    "page_title": "Finanz-Archiv",
@@ -2765,7 +2774,7 @@
    "part": 0
   },
   {
-   "id": "finanzarchiv#aufbewahrung#6",
+   "id": "finanzarchiv#aufbewahrung#7",
    "page": "benutzer/finanzarchiv/",
    "anchor": "aufbewahrung",
    "page_title": "Finanz-Archiv",
@@ -3382,7 +3391,7 @@
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
    "heading": "Bankabgleich",
-   "text": ", IBAN der Gegenpartei – und erkennt Datumsformat und Dezimalzeichen (beides änderbar). Die Vorschau zeigt die ersten Zeilen so, wie hocX sie liest, mit Fehlern je Zeile (z. B. «Datum ungültig», «Betrag unlesbar»; Beträge werden nie gerundet). Ist der Saldo zugeordnet, prüft hocX Anfangssaldo + Bewegungen = Endsaldo. Schon eingelesene Zeilen werden übersprungen (auch nach einer geänderten Zuordnung), zwei gleiche Buchungen am selben Tag bleiben zwei. Gibt es auf dem Konto schon eine Buchung mit gleichem Datum und Betrag aus einer anderen Quelle (z. B. camt), weist hocX auf ein mögliches Duplikat hin. Haben Zeilen Fehler (alle werden aufgeführt), geht die Saldo-Kontrolle nicht auf oder gibt es mögliche Duplikate, liest hocX erst nach dem Häkchen Hinweise geprüft – trotzdem einlesen ein; fehlerhafte Zeilen werden nie eingelesen. Gutschrift und Belastung gehören zusammen: eine Gutschrift mit Minus ist ein Fehler, eine Belastung zählt als Abgang, ob mit oder ohne Minus. Mit Zuordnung für dieses Konto merken (Standard an) ist die Zuordnung beim nächsten Mal schon gewählt. Danach läuft derselbe Abgleich wie bei camt.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Im",
+   "text": ", IBAN der Gegenpartei – und erkennt Datumsformat und Dezimalzeichen (beides änderbar). Die Vorschau zeigt die ersten Zeilen so, wie hocX sie liest, mit Fehlern je Zeile (z. B. «Datum ungültig», «Betrag unlesbar»; Beträge werden nie gerundet). Ist der Saldo zugeordnet, prüft hocX Anfangssaldo + Bewegungen = Endsaldo. Schon eingelesene Zeilen werden übersprungen (auch nach einer geänderten Zuordnung), zwei gleiche Buchungen am selben Tag bleiben zwei. Gibt es auf dem Konto schon eine Buchung mit gleichem Datum und Betrag aus einer anderen Quelle (z. B. camt), weist hocX auf ein mögliches Duplikat hin. Haben Zeilen Fehler (alle werden aufgeführt), geht die Saldo-Kontrolle nicht auf oder gibt es mögliche Duplikate, liest hocX erst nach dem Häkchen Hinweise geprüft – trotzdem einlesen ein; fehlerhafte Zeilen werden nie eingelesen. Gutschrift und Belastung gehören zusammen: eine Gutschrift mit Minus ist ein Fehler, eine Belastung zählt als Abgang, ob mit oder ohne Minus. Die Zuordnung steht als Tabelle je Spalte in der Datei mit Beispiel und Feld in hocX. Ein Datum ohne Jahr («4.1.», «Sa 3.1.») nimmt das Jahr aus dem Wochentag, wenn dieser eindeutig ein nahes Jahr ergibt; sonst wählt ih",
    "part": 1
   },
   {
@@ -3391,7 +3400,7 @@
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
    "heading": "Bankabgleich",
-   "text": "port bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
+   "text": "r in der Vorschau das Jahr für Daten ohne Jahr – ohne Wahl liest hocX nichts ein. Mit Zuordnung für dieses Konto merken (Standard an) ist die Zuordnung beim nächsten Mal schon gewählt. Danach läuft derselbe Abgleich wie bei camt.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
    "part": 2
   },
   {

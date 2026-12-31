@@ -312,7 +312,7 @@ async def _import_statement_impl(  # loop-ok: nur über run_coroutine_in_thread 
 
 async def _read_csv_statement(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
     *, file: UploadFile, account_id: uuid.UUID, column_map: str | None, date_format: str | None, decimal: str | None,
-    db: Session, user: CurrentUser,
+    db: Session, user: CurrentUser, undated_year: int | None = None,
 ) -> tuple[FinanceAccount, bytes, csv_statement.CsvStatement, bool]:
     require_permission(user, P.FINANCES_MANAGE)
     require_feature(user, F.ACCOUNTING)
@@ -337,7 +337,8 @@ async def _read_csv_statement(  # loop-ok: nur über run_coroutine_in_thread (co
                     date_format = remembered_map["date_format"]
                 if not decimal and remembered_map.get("decimal") in csv_statement.DECIMALS:
                     decimal = remembered_map["decimal"]
-        statement = csv_statement.build(headers, body, header_row, mapping, date_format=date_format, decimal=decimal)
+        statement = csv_statement.build(headers, body, header_row, mapping, date_format=date_format, decimal=decimal,
+                                        undated_year=undated_year)
     except tabular_import.TabularImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail()) from exc
     except csv_statement.CsvStatementError as exc:
@@ -352,6 +353,7 @@ async def csv_preview(
     column_map: Annotated[str | None, Form()] = None,
     date_format: Annotated[str | None, Form()] = None,
     decimal: Annotated[str | None, Form()] = None,
+    undated_year: Annotated[int | None, Form(ge=csv_statement.MIN_YEAR, le=csv_statement.MAX_YEAR)] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -359,7 +361,7 @@ async def csv_preview(
     ersten Zeilen wie hocX sie liest, Fehler je Zeile, Saldo-Kontrolle und schon importierte Zeilen. Speichert nichts."""
     return await run_coroutine_in_thread(
         _csv_preview_impl, file=file, account_id=account_id, column_map=column_map, date_format=date_format,
-        decimal=decimal, db=db, user=user,
+        decimal=decimal, undated_year=undated_year, db=db, user=user,
     )
 
 
@@ -392,6 +394,7 @@ async def _csv_preview_impl(**kwargs) -> sch.CsvPreviewRead:  # loop-ok: nur üb
         credits_rappen=sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen > 0),
         debits_rappen=-sum(r.amount_rappen for r in valid if r.amount_rappen and r.amount_rappen < 0),
         balance_check=statement.balance_check, opening_rappen=statement.opening_rappen, closing_rappen=statement.closing_rappen,
+        undated_rows=statement.undated_rows, undated_options=list(statement.undated_options),
     )
 
 
@@ -404,6 +407,7 @@ async def csv_import(
     decimal: Annotated[str | None, Form()] = None,
     remember: Annotated[bool, Form()] = True,
     accept_issues: Annotated[bool, Form()] = False,
+    undated_year: Annotated[int | None, Form(ge=csv_statement.MIN_YEAR, le=csv_statement.MAX_YEAR)] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -411,7 +415,7 @@ async def csv_import(
     Fehlerhafte Zeilen, eine nicht aufgehende Saldo-Kontrolle oder mögliche Doppelte verlangen ``accept_issues``."""
     return await run_coroutine_in_thread(
         _csv_import_impl, file=file, account_id=account_id, column_map=column_map, date_format=date_format,
-        decimal=decimal, remember=remember, accept_issues=accept_issues, db=db, user=user,
+        decimal=decimal, remember=remember, accept_issues=accept_issues, undated_year=undated_year, db=db, user=user,
     )
 
 

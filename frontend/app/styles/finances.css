@@ -1356,3 +1356,19 @@ a.finance-tx-event:focus-visible { color: var(--accent); }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Finanz-Archiv (1.19, Mockups «Finanz-Archiv Import/Ansicht») */
+.archive-year-title { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.archive-year-actions,
+.archive-row-actions { display: flex; align-items: center; gap: var(--space-2); }
+.archive-import-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.archive-import-facts dt { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.archive-import-facts dd { margin: 0; }
+.archive-import-fact-line { display: block; }
+.archive-import-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+
+@media (max-width: 640px) {
+  .archive-import-facts { grid-template-columns: 1fr; gap: var(--space-1); }
+  .archive-import-facts dd { margin-bottom: var(--space-2); }
+  .archive-import-kpis { grid-template-columns: 1fr; }
+}

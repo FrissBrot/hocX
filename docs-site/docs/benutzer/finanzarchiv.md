@@ -16,25 +16,34 @@ Es gibt kein eigenes Recht für das Archiv; es gelten dieselben Rechte wie für 
 
 ## Alte Buchhaltung importieren {#alte-buchhaltung-importieren}
 
-1. **Kasse › Archiv** öffnen und **Alte Buchhaltung importieren** wählen.
-2. Eine Excel-Datei (.xlsx) oder CSV-Datei wählen (höchstens 5 MB und 2000 Zeilen; grössere Dateien
-   bitte aufteilen). Steht über der Tabelle eine Titelzeile, findet hocX die Kopfzeile selbst.
-3. Die Spalten zuordnen: **Datum** (Pflicht), **Text**, entweder **Betrag (+ Einnahme, − Ausgabe)**
-   oder getrennt **Einnahme** und **Ausgabe**, dazu optional **Kategorie**, **Saldo** und
-   **Beleg-Nr.** Unter jeder Zuordnung steht ein Beispielwert aus der Datei. **Datumsformat** und
-   **Dezimalzeichen** erkennt hocX; beides lässt sich ändern. Beträge wie «1’234.50», «1'234.50» oder
-   «1.234,50» werden verstanden.
-4. **Geschäftsjahr**: Standard ist **Aus dem Datum (je Jahr ein Import)** – eine Datei darf mehrere
-   Jahre enthalten, je Geschäftsjahr entsteht ein eigener Import. Ein abweichendes Geschäftsjahr des
-   Buchs (z. B. 01.08.–31.07.) wird berücksichtigt. Wird ein Jahr fest gewählt, kommen alle Zeilen in
-   dieses Jahr; Daten ausserhalb werden markiert.
-5. **Kategorie → Konto**: Die Kategorie bleibt als Text erhalten. hocX schlägt dazu ein Konto aus dem
-   heutigen Kontenplan vor; den Vorschlag bestätigen oder **Kein Konto** wählen.
-6. Die Vorschau prüfen. Jede Zeile wird übernommen – auch fehlerhafte. Auffälligkeiten stehen in der
-   Spalte **Auffälligkeiten**, zum Beispiel «Betrag fehlt», «Betrag nicht lesbar», «Kategorie fehlt»,
-   «Datum ungültig» oder «Saldo stimmt nicht». Was hocX nicht lesen kann, steht kursiv als Rohwert.
-   Mit **Nur Auffällige** lassen sich die betroffenen Zeilen herausfiltern.
-7. **Als Archiv importieren** wählen.
+Der Import führt in vier Schritten durch: **Datei**, **Zuordnung**, **Prüfen** und **Importieren**.
+
+1. **Datei**: **Kasse › Archiv** öffnen, **Alte Buchhaltung importieren** wählen und eine Excel-Datei
+   (.xlsx) oder CSV-Datei wählen (höchstens 5 MB und 2000 Zeilen; grössere Dateien bitte aufteilen).
+   Steht über der Tabelle eine Titelzeile, findet hocX die Kopfzeile selbst. Jede Zeile kommt ins
+   **Geschäftsjahr ihres Datums**; eine Datei darf mehrere Jahre füllen, auch bei einem abweichenden
+   Geschäftsjahr des Buchs (z. B. 01.07.–30.06.). Je Geschäftsjahr entsteht ein eigener Import.
+2. **Zuordnung**: Je **Spalte in der Datei** stehen ein **Beispiel** und das **Feld in hocX**:
+   **Datum** (Pflicht), **Text**, entweder **Betrag (+ Einnahme, − Ausgabe)** oder getrennt
+   **Einnahme** und **Ausgabe**, dazu optional **Kategorie**, **Saldo** und **Beleg-Nr.** – oder
+   **nicht zuordnen**. Darunter steht, was hocX erkannt hat («Erkannt: Datum als …, Zahlen als …»);
+   **Datumsformat** und **Dezimalzeichen** lassen sich ändern. Beträge wie «1’234.50», «1'234.50» oder
+   «1.234,50» werden verstanden. Bei **Kategorie → Konto** bleibt die Kategorie als Text erhalten;
+   hocX schlägt ein Konto aus dem heutigen Kontenplan vor – bestätigen oder **Kein Konto** wählen.
+3. **Prüfen**: Oben stehen die Zahl der **Zeilen** (alle werden übernommen), der **auffälligen** und
+   der Zeilen **ohne Hinweis**, darunter die **Aufteilung je Geschäftsjahr** mit Zeilen, Einnahmen und
+   Ausgaben. Jede Zeile wird übernommen – auch fehlerhafte. Auffälligkeiten stehen in der Spalte
+   **Auffälligkeiten**, zum Beispiel «Betrag fehlt», «Betrag nicht lesbar», «Kategorie fehlt», «Datum
+   ungültig» oder «Saldo stimmt nicht». Was hocX nicht lesen kann, steht kursiv als Rohwert. Mit **Nur
+   Auffällige** lassen sich die betroffenen Zeilen herausfiltern.
+4. **Importieren**: Die Zusammenfassung zeigt Geschäftsjahre, Datei, Zeilen und die Kennzeichnung.
+   **Als Archiv importieren** wählen.
+
+**Datum ohne Jahr** («3.1.», «Sa 3.1.»): Ergibt der Wochentag eindeutig ein nahes Jahr, nimmt hocX
+dieses (Hinweis «Jahr aus Wochentag»). Sonst – ohne Wochentag oder etwa beim «29.2.» ohne nahes
+Schaltjahr – steht bei der Zeile «Jahr wählen», und im Schritt **Prüfen** wählt ihr das
+**Geschäftsjahr für Daten ohne Jahr**. hocX legt solche Zeilen nie still in ein Jahr; weiter geht es
+erst nach der Wahl.
 
 Zeilen wie «Total» oder «Saldovortrag» erkennt hocX als **Summenzeile** bzw. **Übertrag**: Sie
 werden mit abgelegt, zählen aber nicht als Einnahme oder Ausgabe.
@@ -46,14 +55,16 @@ ihnen verrechnet.
 
 ## Archiv ansehen {#archiv-ansehen}
 
-Die Liste zeigt je Import das Geschäftsjahr, die Ursprungsdatei, wann und von wem importiert wurde,
-die Zahl der Zeilen, die auffälligen Zeilen sowie Einnahmen und Ausgaben. Über das Menü lässt sich
-ein Jahr **Öffnen**, **Ersetzen** oder **Löschen**.
+Die Liste zeigt je Import das Geschäftsjahr, das Buch, die Ursprungsdatei, wann und von wem
+importiert wurde, die Zahl der Zeilen und die auffälligen Zeilen. **Öffnen** zeigt das Jahr; über das
+Menü lässt es sich **Ersetzen** oder **Löschen** («Import löschen» – das Archivjahr verschwindet auch
+aus der Statistik, die laufende Buchhaltung ist nicht betroffen).
 
-Ein geöffnetes Archivjahr zeigt oben die Kennzeichnung **Import/Archiv (ungeprüft)** und die Herkunft
-(Datei, Datum), darunter die **Summen je Kategorie** mit **Total (ungeprüft)** und alle Zeilen mit
-Suche und dem Filter **Nur Auffällige**. Archivzeilen lassen sich nicht bearbeiten, nur als Ganzes
-ersetzen oder löschen.
+Ein geöffnetes Archivjahr zeigt oben die Herkunft (Datei, Datum), die Kennzeichnung **Import/Archiv
+(ungeprüft)** und – mit dem Recht **Finanzen verwalten** – **Ersetzen** und im Menü **Löschen**, sonst
+**Nur Lesen**. Darunter stehen alle Zeilen mit Suche und dem Schalter **Nur Auffällige** und einer
+Zeile **Total (ungeprüft)**, danach die **Summen je Kategorie**. Archivzeilen lassen sich nicht
+bearbeiten, nur als Ganzes ersetzen oder löschen.
 
 ## Statistik und Assistent {#statistik}
 
