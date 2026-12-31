@@ -13,6 +13,7 @@ import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { FileTypeIcon } from "./file-type-icon";
+import { textStatusOfVersion } from "./text-status";
 import { fileExtension } from "@/lib/files/display";
 import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import { DocumentDetail, DocumentJobState, DocumentStatus, DocumentSummary, DocumentText, DocumentVersionRead } from "@/types/api";
@@ -117,6 +118,27 @@ function extractionState(version: DocumentVersionRead): StepState {
   return jobState(version.extract_job, false);
 }
 
+/** «Nochmals lesen» / «Erneut verarbeiten»: Verarbeitung neu starten (nur mit Recht, can_reprocess). */
+function useReprocess(detail: DocumentDetail | null, onReload?: () => Promise<void>) {
+  const t = useTranslations("files");
+  const showToast = useToast();
+  const [running, setRunning] = useState(false);
+  async function reprocess() {
+    if (!detail) return;
+    setRunning(true);
+    try {
+      await browserApiFetch(`/api/documents/${detail.id}/reprocess`, { method: "POST" });
+      showToast(t("document.reprocessStarted"), "success");
+      await onReload?.();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("document.reprocessError"), "error");
+    } finally {
+      setRunning(false);
+    }
+  }
+  return { reprocess, running };
+}
+
 /** Linke Spalte bei Dokumenten: Umschalter PDF-Ansicht / Extrahierter Text, Hinweis bei älterer
  * Version und die Vorschau der gezeigten Version. */
 export function DocumentPreviewPane({
@@ -127,9 +149,12 @@ export function DocumentPreviewPane({
   name,
   scanStatus,
   originalUrl,
+  onReload,
 }: {
   detail: DocumentDetail | null;
   loadFailed: boolean;
+  /** Nach «Nochmals lesen» den Stand neu laden. */
+  onReload?: () => Promise<void>;
   versionId: string | null;
   onShowCurrent: () => void;
   name: string;
@@ -144,6 +169,9 @@ export function DocumentPreviewPane({
   const [textLoading, setTextLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const version = shownVersion(detail, versionId);
+  const { reprocess, running: reprocessing } = useReprocess(detail, onReload);
+  // Texterkennung läuft noch (Design Nr. 101 «Text wird erkannt»): Reiter offen, mit Hinweis
+  const textPending = Boolean(version && !version.extraction && (version.extract_job.status === "queued" || version.extract_job.status === "running"));
 
   // Version im Verlauf gewählt: links wieder die PDF-Ansicht.
   useEffect(() => {
@@ -167,8 +195,8 @@ export function DocumentPreviewPane({
   }, [mode, textUrl]);
 
   useEffect(() => {
-    if (!textUrl) setMode("pdf");
-  }, [textUrl]);
+    if (!textUrl && !textPending) setMode("pdf");
+  }, [textUrl, textPending]);
 
   async function copyText() {
     try {
@@ -203,7 +231,7 @@ export function DocumentPreviewPane({
         <FilterTabs
           options={[
             { value: "pdf", label: t("document.viewPdf") },
-            { value: "text", label: t("document.viewText"), disabled: !textUrl, title: textUrl ? undefined : t("document.noText") },
+            { value: "text", label: t("document.viewText"), disabled: !textUrl && !textPending, title: textUrl || textPending ? undefined : t("document.noText") },
           ]}
           value={mode}
           onChange={(value) => setMode(value as "pdf" | "text")}
@@ -217,7 +245,13 @@ export function DocumentPreviewPane({
       ) : null}
       <div className="file-detail-preview">
         {mode === "text" ? (
-          textLoading || text === null ? (
+          textPending && !textUrl ? (
+            <div className="file-detail-processing" role="status">
+              <span className="file-detail-spinner" aria-hidden="true" />
+              <p><strong>{t("document.textPendingTitle")}</strong></p>
+              <p className="muted">{t("document.textPendingText")}</p>
+            </div>
+          ) : textLoading || text === null ? (
             <p className="file-detail-preview-note muted">{t("detail.loading")}</p>
           ) : (
             <div className="file-detail-text-card">
@@ -229,11 +263,20 @@ export function DocumentPreviewPane({
                     version.extraction?.page_count ? t("document.textPages", { count: version.extraction.page_count }) : null,
                   ].filter(Boolean).join(" · ")}
                 </span>
-                <button type="button" className="button-secondary button-ghost file-detail-copy" onClick={() => void copyText()} disabled={!text}>
-                  <ActionIcon name="copy" /> {copied ? t("document.textCopiedShort") : t("document.copyText")}
-                </button>
+                <span className="file-detail-text-actions">
+                  <button type="button" className="button-secondary button-ghost file-detail-copy" onClick={() => void copyText()} disabled={!text}>
+                    <ActionIcon name="copy" /> {copied ? t("document.textCopiedShort") : t("document.copyText")}
+                  </button>
+                  {/* «Nochmals lesen» nur mit Schreibrecht (Design Nr. 85) */}
+                  {detail.can_reprocess && version.is_current ? (
+                    <button type="button" className="button-secondary button-ghost file-detail-copy" onClick={() => void reprocess()} disabled={reprocessing}>
+                      {reprocessing ? t("document.reprocessRunning") : t("document.readAgain")}
+                    </button>
+                  ) : null}
+                </span>
               </div>
               <pre className="file-detail-text" aria-label={t("document.viewText")}>{text || t("document.textEmpty")}</pre>
+              {version.extraction?.ocr_applied ? <p className="file-detail-text-note muted">{t("document.ocrLocalNote")}</p> : null}
             </div>
           )
         ) : version.pdf ? (
@@ -300,39 +343,20 @@ export function DocumentStatusSection({
   onReload: () => Promise<void>;
 }) {
   const t = useTranslations("files");
-  const showToast = useToast();
-  const [reprocessing, setReprocessing] = useState(false);
   const version = shownVersion(detail, versionId);
+  const { reprocess, running: reprocessing } = useReprocess(detail, onReload);
   if (!detail || !version) return null;
 
   const scan = scanState(scanStatus);
   const pdf = jobState(version.pdf_job, Boolean(version.pdf));
   const extraction = extractionState(version);
+  const textStatus = textStatusOfVersion(version);
   const cells = [
     { key: "scan", label: t("document.step.scan"), state: scan, value: t(`document.scanStatus.${scan}`) },
     { key: "pdf", label: t("document.step.pdf"), state: pdf, value: version.pdf ? t("document.pdfReady") : t(`document.jobStatus.${version.pdf_job.status}`) },
-    {
-      key: "text",
-      label: t("document.step.text"),
-      state: extraction,
-      value: version.extraction ? t(`document.extractionStatus.${version.extraction.status}`) : t(`document.jobStatus.${version.extract_job.status}`),
-    },
+    { key: "text", label: t("document.step.text"), state: extraction, value: t(`textStatus.label.${textStatus.key}`) },
   ];
   const problem = version.is_current && (detail.status === "partial" || detail.status === "failed");
-
-  async function reprocess() {
-    if (!detail) return;
-    setReprocessing(true);
-    try {
-      await browserApiFetch(`/api/documents/${detail.id}/reprocess`, { method: "POST" });
-      showToast(t("document.reprocessStarted"), "success");
-      await onReload();
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("document.reprocessError"), "error");
-    } finally {
-      setReprocessing(false);
-    }
-  }
 
   return (
     <section className="file-detail-section">
@@ -345,6 +369,10 @@ export function DocumentStatusSection({
               <span className={`file-detail-dot file-detail-dot-${cell.state}`} aria-hidden="true" />
               {cell.value}
             </span>
+            {/* «nicht lesbar»: Grund unter dem Wort (Design Nr. 85) */}
+            {cell.key === "text" && textStatus.key === "unreadable" ? (
+              <span className="file-detail-cell-reason">{t(`textStatus.reason.${textStatus.reason ?? "unknown"}`)}</span>
+            ) : null}
           </div>
         ))}
       </div>
