@@ -44,6 +44,26 @@ _TEXTS = {
 }
 
 
+# Beilage zur Rechnung (1.19, Mockup «Rechnungs-PDF mit Stundennachweis»): Titel mit Rechnungsnummer, Kopf Projekt /
+# Kunde / Zeitraum, am Schluss «Gesamt» und erfasste gegenüber verrechneten Stunden. Eigene Tabelle, damit der
+# Stundennachweis aus der Zeiterfassung (build_report_data) unverändert bleibt.
+_INVOICE_TEXTS = {
+    "de": {"title": "Stundennachweis zu {number}", "subtitle": "Beilage zur Rechnung", "customer": "Kunde", "total": "Gesamt",
+           "recorded": "Erfasst {recorded}, verrechnet {billed} h."},
+    "en": {"title": "Timesheet for {number}", "subtitle": "Enclosure to the invoice", "customer": "Customer", "total": "Total",
+           "recorded": "Recorded {recorded}, billed {billed} h."},
+    "fr": {"title": "Relevé des heures pour {number}", "subtitle": "Annexe à la facture", "customer": "Client", "total": "Total",
+           "recorded": "Saisi {recorded}, facturé {billed} h."},
+    "it": {"title": "Rapporto ore per {number}", "subtitle": "Allegato alla fattura", "customer": "Cliente", "total": "Totale",
+           "recorded": "Registrato {recorded}, fatturato {billed} h."},
+}
+
+
+def duration_text(minutes: int) -> str:
+    """Erfasste Minuten als «21 h 20 min» (wie die Vorschau der Verrechnung)."""
+    return f"{minutes // 60} h {minutes % 60} min"
+
+
 class TimesheetError(ValueError):
     """Rechnung ohne verrechnete Zeit."""
 
@@ -65,11 +85,11 @@ def build_data(db: Session, invoice: Invoice, *, show_persons: bool, show_texts:
     texts = _TEXTS.get(lang, _TEXTS["de"])
     lines = {line.billing_key: line for line in invoice_service.lines_of(db, invoice.id)}
     project = db.get(Project, invoice.project_id) if invoice.project_id is not None else None
-    number = invoice.number or texts["draft"]
     result_groups = []
     all_dates = []
     units = set()
     total = 0
+    recorded = 0
     for group in sorted(groups, key=lambda g: lines[g.key].position if g.key in lines else 0):
         line = lines.get(group.key)
         title = line.description if line is not None else ""
@@ -78,6 +98,7 @@ def build_data(db: Session, invoice: Invoice, *, show_persons: bool, show_texts:
         frozen = {item.time_entry_id: int(item.minutes or 0) for item in group.items}
         for entry in group.entries:
             all_dates.append(entry.work_date)
+            recorded += int(entry.minutes or 0)
             units.add(int(entry.rounding_unit))
             rows.append({"date": entry.work_date.strftime("%d.%m.%Y"), "person": entry.person_name if show_persons else "",
                          "text": " · ".join(x for x in (title, (entry.description or "").strip() if show_texts else "") if x),
@@ -85,20 +106,24 @@ def build_data(db: Session, invoice: Invoice, *, show_persons: bool, show_texts:
         total += group.minutes
         result_groups.append({"title": title, "rows": rows, "hours": hours_text(group.minutes),
                               "total_label": texts["line_total"].format(activity=title)})
-    meta = [{"label": texts["invoice"], "value": number},
-            {"label": texts["recipient"], "value": str((invoice.recipient_snapshot or {}).get("name") or "")}]
+    invoice_texts = _INVOICE_TEXTS.get(lang, _INVOICE_TEXTS["de"])
+    meta = []
     if project is not None and show_project:
         meta.append({"label": texts["project"], "value": f"{project.number} · {project.title}"})
+    meta.append({"label": invoice_texts["customer"], "value": str((invoice.recipient_snapshot or {}).get("name") or "")})
     if all_dates:
         meta.append({"label": texts["period"],
                      "value": f"{min(all_dates).strftime('%d.%m.%Y')} – {max(all_dates).strftime('%d.%m.%Y')}"})
     unit_text = " / ".join(str(u) for u in sorted(units)) or "15"
     return {
         "texts": {"date": texts["date"], "person": texts["person"], "text": texts["text"], "hours": texts["hours"],
-                  "total": texts["total"]},
-        "title": texts["title"], "subtitle": texts["subtitle"].format(number=number), "meta": meta,
+                  "total": invoice_texts["total"]},
+        # Entwurf ohne Nummer: «Stundennachweis», darunter «Beilage zur Rechnung · Entwurf»
+        "title": invoice_texts["title"].format(number=invoice.number) if invoice.number else texts["title"],
+        "subtitle": invoice_texts["subtitle"] if invoice.number else f"{invoice_texts['subtitle']} · {texts['draft']}", "meta": meta,
         "persons": show_persons, "groups": result_groups, "total_hours": hours_text(total),
-        "rounding_note": texts["rounding"].format(unit=unit_text),
+        "rounding_note": " ".join((texts["rounding"].format(unit=unit_text),
+                                   invoice_texts["recorded"].format(recorded=duration_text(recorded), billed=hours_text(total)))),
         "footer": str((invoice.creditor_snapshot or {}).get("name") or ""),
     }
 

@@ -37,14 +37,13 @@ function ToneIcon({ tone }: { tone: StatusBannerTone }) {
 }
 
 /** Dauerhafter Hinweis im Inhalt in fünf Tönen, immer mit Icon und Text (design/DESIGN.md Abschnitt 4).
- *  warning und error sind `role="alert"`. Optional (1.19, Design «Hinweise in Finanz-Formularen»): `title`
- *  (was fehlt), `message` (was es bewirkt) und `action` (ein Knopf, der die Handlung nennt; auf dem
- *  Smartphone unter dem Text). */
+ *  warning und error sind `role="alert"`. Optional mit fettem Titel über dem Text und einer Aktion rechts
+ *  (`action`, z. B. ein `button-secondary`), dann als `div` statt `p`. */
 export function StatusBanner({
   tone,
   message,
   title,
-  action
+  action,
 }: {
   tone: StatusBannerTone;
   message: string;
@@ -61,13 +60,13 @@ export function StatusBanner({
     );
   }
   return (
-    <div className={`status-banner status-banner-rich status-${tone}`} role={role}>
+    <div className={`status-banner status-${tone}`} role={role}>
       <ToneIcon tone={tone} />
-      <div className="status-banner-body">
-        {title ? <strong className="status-banner-title">{title}</strong> : null}
-        <span>{message}</span>
-      </div>
-      {action ? <div className="u-flex u-gap-2">{action}</div> : null}
+      <span className="u-grid u-gap-1 u-flex-1 u-minw-0">
+        {title ? <strong>{title}</strong> : null}
+        {message ? <span>{message}</span> : null}
+      </span>
+      {action ? <span className="u-flex">{action}</span> : null}
     </div>
   );
 }

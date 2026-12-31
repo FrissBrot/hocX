@@ -77,6 +77,67 @@
   font-weight: 600;
 }
 
+.projects-cell-main {
+  display: grid;
+  gap: 2px;
+}
+
+.projects-cell-sub,
+.projects-card-sub {
+  font-size: var(--text-sm);
+}
+
+.projects-card-divider {
+  display: block;
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
+}
+
+.projects-card-line {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* Ampel: Form und Wort zusätzlich zur Farbe (Kreis im Plan, Raute Achtung, Quadrat kritisch) */
+.project-ampel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.project-ampel::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.project-ampel-green::before { background: var(--success); }
+
+.project-ampel-yellow::before {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-xs);
+  background: var(--warning);
+  transform: rotate(45deg);
+}
+
+.project-ampel-red::before {
+  border-radius: var(--radius-xs);
+  background: var(--danger);
+}
+
+/* Feste Fussleiste mit der Hauptaktion am Smartphone (sonst ausgeblendet) */
+.projects-mobile-foot {
+  display: none;
+}
+
 /* ── Dialog ────────────────────────────────────────────────────────── */
 .project-dialog {
   display: grid;
@@ -130,6 +191,29 @@
   font-weight: 600;
 }
 
+/* Gewählte Art im zweiten Schritt, mit «Ändern» zurück zur Auswahl */
+.project-type-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.project-req {
+  margin-left: 2px;
+  color: var(--danger-fg);
+}
+
+.project-dialog-banner {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
 /* ── Akte: Kopf ────────────────────────────────────────────────────── */
 /* Grid-Kinder dürfen schrumpfen (sonst drücken Reiter und Tabellen die Seite am Handy breiter) */
 .project-file > *,
@@ -164,8 +248,20 @@
   min-width: 0;
 }
 
+.project-head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
 .project-head-number {
   margin: 0;
+}
+
+.project-head-line {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 
 .project-head-main .page-title {
@@ -504,6 +600,38 @@ button.project-light-link {
 /* ── Smartphone ────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
   .projects-table {
+    display: none;
+  }
+
+  .projects-mobile-foot {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--panel-solid);
+    border-top: 1px solid var(--border);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .mobile-shell .projects-mobile-foot {
+    bottom: var(--mobile-bottom-inset);
+  }
+
+  .projects-mobile-foot > * {
+    flex: 1 1 0;
+  }
+
+  .projects-page:has(.projects-mobile-foot),
+  .project-file:has(.projects-mobile-foot) {
+    padding-bottom: 76px;
+  }
+
+  .projects-page .page-header .projects-new,
+  .project-file .project-head-actions .projects-foot-dup {
     display: none;
   }
 

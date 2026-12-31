@@ -502,6 +502,14 @@ def apply_role_expirations(
             changed.append((role_id, current_utc, wanted))
     if not changed:
         return False
+    if actor is not None:
+        # Schutzregel 1 gilt auch für Ablaufdaten - dieselbe Prüfung wie set_user_roles.
+        changed_ids = {role_id for role_id, _before, _after in changed}
+        permissions = _role_permissions(db, changed_ids)
+        scopes = _role_scopes(db, changed_ids)
+        for role_id, role_permissions in permissions.items():
+            _ensure_subset(actor, role_permissions, scopes.get(role_id, {}))
+        _ensure_clearance(actor, _roles_max_classification(db, changed_ids))
     for role_id, _before, wanted in changed:
         db.execute(
             update(UserRole).where(UserRole.user_id == user.id, UserRole.role_id == role_id).values(expires_at=wanted)
