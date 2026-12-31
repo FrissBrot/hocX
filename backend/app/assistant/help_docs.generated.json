@@ -4421,16 +4421,25 @@
    "part": 1
   },
   {
-   "id": "mitglieder#export#20",
+   "id": "mitglieder#smartphone#20",
+   "page": "benutzer/mitglieder/",
+   "anchor": "smartphone",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Auf dem Smartphone",
+   "text": "Die Mitgliederliste zeigt Karten mit Name, Übername, zwei wählbaren Angaben und einem Punkt für den\nStatus (gefüllt = aktiv). Oben stehen die Suche und die Knöpfe Filter, Gruppieren und der\nStand (Stichtag):\n- Filter: Status, je Profil-Liste die Bezeichnungen, Login (Mit Login / Ohne Login) und\n – mit Finanzrecht – der Beitrag. Zurücksetzen oder {n} anzeigen.\n- Gruppieren: Ohne Gruppen oder nach einer Profil-Liste; die Überschriften («Leitungsteam ·\n 7») bleiben beim Scrollen oben und lassen sich einklappen. Dort auch Angaben auf der Karte\n wählen (höchstens zwei; Telefon und Adresse nur mit dem Recht «Kontaktdaten ansehen» und zweitem\n Faktor).\n- Lange drücken auf eine Karte startet die Mehrfachauswahl.\nFilter und Stichtag wirken wie in der Tabellenansicht am Computer.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#export#21",
    "page": "benutzer/mitglieder/",
    "anchor": "export",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitgliederliste exportieren",
-   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
+   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab. Der Dialog zeigt die Anzahl Personen\nund den Stand; der Export enthält höchstens 2’000 Zeilen – hat deine Auswahl mehr, teile sie mit\nFiltern auf.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#21",
+   "id": "mitglieder#loeschen#22",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -4439,7 +4448,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#22",
+   "id": "mitglieder#datenauskunft#23",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -4498,7 +4507,7 @@
    "anchor": "ampel",
    "page_title": "Projekte und Anlässe",
    "heading": "Übersicht und Ampel",
-   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen, Nächster Termin und (mit Zeiterfassung)\nStunden sowie Nächste Schritte, Nächste Termine und Team.",
+   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen (mit der Zahl überfälliger), Nächster Termin,\n(mit Zeiterfassung) Stunden mit dem verbrauchten Anteil und (mit Leserecht der Verrechnung)\nVerrechnet mit dem noch offenen Betrag – dieselben Zahlen wie in der Prüfliste «Abschliessen» und in\nder Nachkalkulation. Darunter Meilensteine (mit Alle Pendenzen), Nächste Schritte,\nNächste Termine und Team.",
    "part": 0
   },
   {
@@ -4507,7 +4516,7 @@
    "anchor": "reiter",
    "page_title": "Projekte und Anlässe",
    "heading": "Reiter mit Einträgen",
-   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts. Mit Bestehende zuordnen wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
+   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts; oben stehen Anzahl und Suche. Mit Bestehende zuordnen (am Smartphone\nZuordnen in der festen Leiste unten) wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
    "part": 0
   },
   {
@@ -4534,7 +4543,7 @@
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
    "heading": "Finanzen",
-   "text": "Mit Leserecht Finanzen zeigt der Reiter Finanzen Budget und Ist der Kostenstelle (mit\nBuchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und\ndie Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter Leistungen und Verrechnung –\ndieselbe Nachkalkulation wie unter Kasse › Projekte verrechnen,\nmit Positionen von Hand und Verrechnen. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
+   "text": "Mit Verrechnung zeigt der Reiter Finanzen zuerst Leistungen und Verrechnung – dieselbe\nNachkalkulation wie unter Kasse › Projekte verrechnen, mit\nPositionen von Hand und Verrechnen. Danach folgt mit Leserecht Finanzen Budget und Ist der\nKostenstelle (mit Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des\nProjekts und die Buchungen mit diesem Projekt. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
    "part": 0
   },
   {
@@ -4570,7 +4579,7 @@
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
    "heading": "Projektarten",
-   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.",
+   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Die Liste zeigt je Art die Zahl der Projekte und den Schalter Aktiv; eine verwendete\nArt lässt sich nicht löschen, nur deaktivieren. Unter Vorgaben wählst du den Standard-Kreis, den\nneue Projekte dieser Art erhalten. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar;\nbestehende Projekte behalten sie.",
    "part": 0
   },
   {
@@ -4579,7 +4588,7 @@
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",
    "heading": "Feld «Projekt» in Termin, Pendenz, Protokoll, Abgabe und Rechnung",
-   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
+   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt»; bei einem abgeschlossenen Projekt «Das Projekt ist abgeschlossen.».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
    "part": 0
   },
   {
@@ -5875,7 +5884,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz ablesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pende",
+   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen\nmit Frist und Status («Offen», «Überfällig», bei Abgaben «Abgegeben» oder «Erlassen»). Unter dem Namen steht das\nAbgabefeld (heisst es wie die Pendenz, entfällt die Zeile) und bei Termin- oder Listen-Abgaben der Anlass mit Datum. Ist\nnoch niemand zugewiesen, führt Personen wählen zur Personenauswahl. Du kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz a",
    "part": 0
   },
   {
@@ -5884,7 +5893,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Perso",
+   "text": "blesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pendenz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort ",
    "part": 1
   },
   {
@@ -5893,7 +5902,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nen von Hand: in der\nSammelpendenz über das Aktionen-Menü einer Person mit Erinnern oder alle auf einmal mit Alle\nOffenen erinnern, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "text": "Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der\nSammelpendenz mit Erinnern in der Zeile einer offenen Person oder alle auf einmal mit Alle\nOffenen erinnern (neben den Filtern), bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
    "part": 2
   },
   {
