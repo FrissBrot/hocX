@@ -126,7 +126,12 @@ export function TimeSettingsView({ currency, seesPartners, editsAccounts = false
 
   async function changeRounding(unit: 15 | 6) {
     if (!settings || unit === settings.rounding_unit) return;
-    const ok = await confirm({ title: t("settings.roundingConfirmTitle"), message: t("settings.roundingConfirm"), confirmLabel: t("settings.roundingConfirmButton") });
+    // Rückfrage nennt die neue Stufe und rechnet das Beispiel gleich mit ihr (Mockup «Einstellungen Zeit»)
+    const ok = await confirm({
+      title: t("settings.roundingConfirmTo", { unit: t(unit === 6 ? "settings.sixMinutes" : "settings.quarter") }),
+      message: `${t("settings.roundingConfirm")} ${t(unit === 6 ? "settings.example6" : "settings.example15")}`,
+      confirmLabel: t("settings.roundingConfirmButton"),
+    });
     if (!ok) return;
     await run(() => browserApiFetch("/api/time/settings", { method: "PUT", body: JSON.stringify({ rounding_unit: unit, lock_version: settings.lock_version }) }), t("settings.saved"));
   }
@@ -207,7 +212,13 @@ export function TimeSettingsView({ currency, seesPartners, editsAccounts = false
                     { label: t("settings.rates"), onClick: () => setRatesFor(activity) },
                     activity.archived_at
                       ? { label: t("settings.restore"), onClick: () => void run(() => browserApiFetch(`/api/time/activities/${activity.id}/restore`, { method: "POST" }), t("settings.saved")) }
-                      : { label: t("settings.archive"), onClick: () => void run(() => browserApiFetch(`/api/time/activities/${activity.id}/archive`, { method: "POST" }), t("settings.saved")) },
+                      : {
+                        label: t("settings.archive"),
+                        onClick: async () => {
+                          if (!(await confirm({ title: t("settings.archiveTitle", { name: activity.name }), message: t("settings.archiveText"), confirmLabel: t("settings.archive") }))) return;
+                          await run(() => browserApiFetch(`/api/time/activities/${activity.id}/archive`, { method: "POST" }), t("settings.saved"));
+                        },
+                      },
                     {
                       label: t("settings.delete"), danger: true,
                       onClick: async () => {
@@ -223,6 +234,7 @@ export function TimeSettingsView({ currency, seesPartners, editsAccounts = false
         </DataTable>
       </section>
 
+      <div className="time-settings-split">
       <section className="section-card" aria-labelledby="time-rounding">
         <h2 id="time-rounding" className="section-title">{t("settings.rounding")}</h2>
         <SegmentedControl
@@ -231,7 +243,7 @@ export function TimeSettingsView({ currency, seesPartners, editsAccounts = false
           onChange={(value) => void changeRounding(Number(value) as 15 | 6)}
           aria-label={t("settings.rounding")}
         />
-        <p className="muted">{t(unit === 6 ? "settings.example6" : "settings.example15")}</p>
+        <p className="time-rounding-example" aria-live="polite">{t(unit === 6 ? "settings.example6" : "settings.example15")}</p>
         <p className="field-help">{t("settings.roundingRule")}</p>
       </section>
 
@@ -251,6 +263,7 @@ export function TimeSettingsView({ currency, seesPartners, editsAccounts = false
           help={t("settings.weekReminderHelp")}
         />
       </section>
+      </div>
 
       <section className="section-card" aria-labelledby="time-locks">
         <h2 id="time-locks" className="section-title">{t("settings.locks")}</h2>
@@ -261,7 +274,18 @@ export function TimeSettingsView({ currency, seesPartners, editsAccounts = false
             return (
               <tr key={month}>
                 <td>{formatMonthYear(month, locale)}</td>
-                <td>{lock ? <Badge variant="neutral">{t("settings.lockedAt", { at: formatDateTime(lock.locked_at, locale) })}</Badge> : <Badge variant="success">{t("settings.open")}</Badge>}</td>
+                <td>
+                  {lock ? (
+                    <span className="u-flex u-gap-2 u-center u-wrap">
+                      <Badge variant="neutral">{t("settings.lockedBadge")}</Badge>
+                      <span className="muted">
+                        {lock.locked_by
+                          ? t("settings.lockedAtBy", { at: formatDateTime(lock.locked_at, locale), name: lock.locked_by })
+                          : t("settings.lockedAt", { at: formatDateTime(lock.locked_at, locale) })}
+                      </span>
+                    </span>
+                  ) : <Badge variant="success">{t("settings.open")}</Badge>}
+                </td>
                 <td>
                   {lock ? (
                     <button type="button" className="button-secondary" onClick={() => void unlockMonth(month)}>{t("settings.unlock")}</button>

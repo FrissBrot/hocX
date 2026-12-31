@@ -82,7 +82,7 @@ def _options(date_format: str | None, decimal: str | None) -> tuple[str | None, 
 
 async def _table(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
     *, file: UploadFile, column_map: str | None, date_format: str | None, decimal: str | None, year,
-    db: Session, user: CurrentUser, book: uuid.UUID | None,
+    db: Session, user: CurrentUser, book: uuid.UUID | None, undated_year=None,
 ):
     date_format, decimal = _options(date_format, decimal)
     tenant_id = user.current_tenant_id
@@ -98,7 +98,7 @@ async def _table(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py
     try:
         mapping = tabular_import.parse_column_map(column_map)
         table = svc.read_table(db, tenant_id, book, data, file.filename, mapping, date_format=date_format, decimal=decimal,
-                               forced_year=year)
+                               forced_year=year, undated_year=undated_year)
     except (tabular_import.TabularImportError, CsvStatementError, svc.ArchiveError) as exc:
         raise _error(exc) from exc
     return book, table
@@ -148,6 +148,7 @@ async def preview_archive(
     date_format: Annotated[str | None, Form()] = None,
     decimal: Annotated[str | None, Form()] = None,
     year: Annotated[str | None, Form()] = None,
+    undated_year: Annotated[str | None, Form()] = None,
     book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
@@ -157,7 +158,8 @@ async def preview_archive(
     _manage(user)
     forced = _year(year)
     return await run_coroutine_in_thread(_preview_impl, file=file, column_map=column_map, date_format=date_format,
-                                         decimal=decimal, year=forced, db=db, user=user, book=book)
+                                         decimal=decimal, year=forced, undated_year=_year(undated_year), db=db,
+                                         user=user, book=book)
 
 
 def _year(raw: str | None):
@@ -206,6 +208,10 @@ async def _preview_impl(**kwargs) -> sch.ArchivePreviewRead:  # loop-ok: nur üb
         rows=[_row(r) for r in table.rows[:PREVIEW_ROW_LIMIT]], years=years, categories=cats,
         accounts=[sch.ArchiveAccountRead(id=a.public_id, number=a.number, name=a.name, template_key=a.template_key, kind=a.kind)
                   for a in options],
+        undated_rows=table.undated_rows,
+        undated_options=[sch.ArchiveYearOptionRead(start=start, end=end, label=label)
+                         for start, end, label in svc.undated_year_options(db, tenant_id, book, swiss_today())]
+        if table.undated_rows else [],
     )
 
 
@@ -220,6 +226,7 @@ async def import_archive(
     date_format: Annotated[str | None, Form()] = None,
     decimal: Annotated[str | None, Form()] = None,
     year: Annotated[str | None, Form()] = None,
+    undated_year: Annotated[str | None, Form()] = None,
     book: Annotated[uuid.UUID | None, Query()] = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
@@ -231,7 +238,8 @@ async def import_archive(
         raise HTTPException(status_code=422, detail={"code": "payload_invalid", "message": "Ungültige Angaben."}) from exc
     forced = _year(year)
     return await run_coroutine_in_thread(_import_impl, file=file, column_map=column_map, date_format=date_format,
-                                         decimal=decimal, year=forced, db=db, user=user, book=book, extra=extra)
+                                         decimal=decimal, year=forced, undated_year=_year(undated_year), db=db,
+                                         user=user, book=book, extra=extra)
 
 
 async def _import_impl(*, extra: sch.ArchiveImportPayload, **kwargs) -> sch.ArchiveImportResult:  # loop-ok: nur über run_coroutine_in_thread

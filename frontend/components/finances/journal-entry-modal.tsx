@@ -12,13 +12,14 @@ import { DateInput } from "@/components/ui/date-input";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { useShortcutLabel } from "@/lib/search/shortcuts";
 import { matchesCombo } from "@/lib/keyboard/registry";
 import { parseAmountInput } from "@/lib/utils/amount";
 import { formatMoney } from "@/lib/utils/format";
-import type { JournalEntry, JournalTemplate, LedgerAccountNode } from "@/types/api";
+import type { FinanceBook, JournalEntry, JournalTemplate, LedgerAccountNode } from "@/types/api";
 
 type LineDraft = {
   key: string;
@@ -52,9 +53,23 @@ type Props = {
   onSaved: (entry: JournalEntry) => void;
   /** Spalte «Projekt» (1.19 P3) */
   showProjects?: boolean;
+  /** Andere aktive Bücher der Organisation: nennt der Text eines davon, schlägt die Maske eine Umbuchung vor
+   * (Design 1.19 Nr. 90 «Vorschlag»: nur ein Hinweis, nie automatisch). */
+  otherBooks?: FinanceBook[];
+  onSuggestTransfer?: (args: { toBookId: string; amountRappen: number | null; date: string; description: string }) => void;
 };
 
-export function JournalEntryModal({ accounts, templates, currency, bk, initialDate, initialTemplate = null, onClose, onSaved, showProjects = false }: Props) {
+/** Anderes Buch, dessen Name im Text vorkommt (ohne Gross-/Kleinschreibung, Namen ab 3 Zeichen). */
+export function bookNamedInText(text: string, books: FinanceBook[]): FinanceBook | null {
+  const haystack = text.toLocaleLowerCase();
+  if (!haystack.trim()) return null;
+  return books.find((book) => {
+    const name = book.name.trim().toLocaleLowerCase();
+    return name.length >= 3 && haystack.includes(name);
+  }) ?? null;
+}
+
+export function JournalEntryModal({ accounts, templates, currency, bk, initialDate, initialTemplate = null, onClose, onSaved, showProjects = false, otherBooks = [], onSuggestTransfer }: Props) {
   const t = useTranslations("finances");
   const tKeys = useTranslations("common.keys");
   const locale = useLocale();
@@ -115,6 +130,10 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
     return toRappen(hasDebit ? line.debit : line.credit) !== null;
   });
   const canSubmit = !busy && description.trim().length > 0 && payloadLines.length >= 2 && everyStartedValid && balanced;
+  // Vorschlag «Als Umbuchung buchen?»: «Nein» blendet ihn für dieses Buch aus
+  const [dismissedBookIds, setDismissedBookIds] = useState<string[]>([]);
+  const namedBook = onSuggestTransfer ? bookNamedInText(description, otherBooks) : null;
+  const suggestBook = namedBook && !dismissedBookIds.includes(namedBook.id) ? namedBook : null;
 
   async function submit() {
     if (!canSubmit) return;
@@ -180,6 +199,25 @@ export function JournalEntryModal({ accounts, templates, currency, bk, initialDa
             <span className="field-label">{t("journal.descriptionLabel")}</span>
             <input value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} placeholder={t("journal.descriptionPlaceholder")} required autoFocus />
           </label>
+          {suggestBook && onSuggestTransfer ? (
+            <div className="journal-entry-suggest">
+              <StatusBanner
+                tone="info"
+                title={t("transfer.suggestTitle")}
+                message={t("transfer.suggestBody", { book: suggestBook.name })}
+                actions={(
+                  <>
+                    <button type="button" className="button-secondary" onClick={() => onSuggestTransfer({ toBookId: suggestBook.id, amountRappen: totalDebit > 0 ? totalDebit : null, date, description: description.trim() })}>
+                      {t("transfer.suggestAccept")}
+                    </button>
+                    <button type="button" className="button-ghost" onClick={() => setDismissedBookIds((prev) => [...prev, suggestBook.id])}>
+                      {t("transfer.suggestDismiss")}
+                    </button>
+                  </>
+                )}
+              />
+            </div>
+          ) : null}
           {templates.length > 0 ? (
             <div className="field-stack">
               <span className="field-label">{t("journal.templateLabel")}</span>

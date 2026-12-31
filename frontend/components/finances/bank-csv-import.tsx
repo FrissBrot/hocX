@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ColumnMap, ColumnMappingModal, MappingTarget } from "@/components/import/column-mapping-modal";
 import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
@@ -22,7 +23,7 @@ const DATE_FORMAT_KEYS: Record<string, string> = {
 const KNOWN_ERRORS = new Set([
   "booking_date_required", "amount_required", "no_valid_rows", "options_invalid", "header_missing", "too_many_rows",
   "tabular_encoding", "tabular_too_large", "tabular_empty", "tabular_unreadable", "tabular_too_many_columns",
-  "tabular_xls_unsupported", "tabular_unsupported_format", "tabular_busy", "duplicate_import", "issues_unconfirmed",
+  "tabular_xls_unsupported", "tabular_unsupported_format", "tabular_busy", "duplicate_import", "issues_unconfirmed", "year_required",
 ]);
 
 function issuesOf(preview: BankCsvPreview): boolean {
@@ -46,6 +47,8 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
   // Hinweise (fehlerhafte Zeilen, Saldo geht nicht auf, mögliche Doppelte) müssen bewusst bestätigt werden
   const [acceptIssues, setAcceptIssues] = useState(false);
   const [hasIssues, setHasIssues] = useState(false);
+  // Datum ohne Jahr ohne eindeutigen Wochentag: Jahr wählt die Person (Entscheid 30.12.2026, nie still raten)
+  const [undatedYear, setUndatedYear] = useState<number | null>(null);
   const money = (rappen: number | null) => (rappen == null ? "" : formatMoney(rappen / 100, currency, locale, { currencyFirst: true }));
 
   const targets: MappingTarget<Field>[] = FIELDS.map((field) => ({ field, label: t(`fields.${field}`), required: field === "booking_date" }));
@@ -63,6 +66,7 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
     if (map) data.append("column_map", JSON.stringify(map));
     if (dateFormat) data.append("date_format", dateFormat);
     if (decimal) data.append("decimal", decimal);
+    if (undatedYear) data.append("undated_year", String(undatedYear));
     return data;
   }
 
@@ -99,6 +103,7 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
     setRemember(true);
     setAcceptIssues(false);
     setHasIssues(false);
+    setUndatedYear(null);
     onClose();
   }
 
@@ -112,10 +117,13 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
       loadPreview={loadPreview}
       onImport={runImport}
       errorMessage={errorMessage}
-      refreshKey={`${dateFormat ?? ""}|${decimal ?? ""}`}
-      help={<p className="field-help">{t("help")}</p>}
+      refreshKey={`${dateFormat ?? ""}|${decimal ?? ""}|${undatedYear ?? ""}`}
+      mappingLayout="columns"
+      help={<p className="field-help">{t("helpCamt")}</p>}
       options={
         <div className="grid">
+          <fieldset className="tabular-import-mapping">
+          <legend className="field-label">{t("detected")}</legend>
           <div className="csv-import-mapping-grid">
             <label className="field-stack">
               <span className="field-label">{t("dateFormat")}</span>
@@ -138,6 +146,7 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
               />
             </label>
           </div>
+          </fieldset>
           <label className="checkbox-row">
             <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
             <span>{t("remember")}</span>
@@ -153,6 +162,21 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
       renderSummary={(preview) => (
         <div className="grid">
           {preview.remembered ? <StatusBanner tone="info" message={t("rememberedUsed")} /> : null}
+          {preview.undated_rows > 0 ? (
+            <>
+              <StatusBanner
+                tone={preview.rows.some((row) => row.errors.includes("year_missing")) ? "warning" : "info"}
+                message={t("undatedMessage", { count: preview.undated_rows })}
+              />
+              <label className="field-stack">
+                <span className="field-label">{t("undatedYear")}</span>
+                <Select value={undatedYear ? String(undatedYear) : ""} onChange={(event) => setUndatedYear(event.target.value ? Number(event.target.value) : null)}>
+                  <option value="">{t("undatedChoose")}</option>
+                  {preview.undated_options.map((year) => <option key={year} value={year}>{year}</option>)}
+                </Select>
+              </label>
+            </>
+          ) : null}
           <span>{t("summary", { valid: preview.valid_count, errors: preview.error_count, credits: money(preview.credits_rappen), debits: money(preview.debits_rappen) })}</span>
           {preview.balance_check === "ok" ? (
             <StatusBanner tone="success" message={t("balanceOk", { opening: money(preview.opening_rappen), closing: money(preview.closing_rappen) })} />
@@ -181,7 +205,9 @@ export function BankCsvImport({ open, accountId, currency, onClose, onImported }
           </td>
         </tr>
       ))}
-      canImport={(preview) => preview.valid_count > 0 && (!issuesOf(preview) || acceptIssues)}
+      canImport={(preview) => preview.valid_count > 0 && (!issuesOf(preview) || acceptIssues)
+        && !preview.rows.some((row) => row.errors.includes("year_missing"))}
+      footerNote={() => t("fileNotStored")}
       importLabel={(preview) => t("importLabel", { count: preview.valid_count })}
     />
   );

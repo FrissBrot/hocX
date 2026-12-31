@@ -14,10 +14,13 @@ Kundenauftrag, Internes Projekt) kommt aus der **Projektart**.
 
 ## Projektliste {#projektliste}
 
-Unter **Projekte** bzw. **Anlässe** siehst du alle Projekte, die du sehen darfst. Standard ist der
-Filter **Offen** (geplant, aktiv, pausiert); daneben filterst du nach Art, Leitung, Kunde und mit
+Unter **Projekte** bzw. **Anlässe** siehst du alle Projekte, die du sehen darfst, mit ihrem Stand:
+**Ampel** (Kreis «Im Plan», Raute «Achtung», Quadrat «Kritisch», jeweils mit dem wichtigsten Grund),
+offene **Pendenzen** und **Stunden** bzw. bei Anlässen der **Nächste Termin**. Gezählt wird nur, was du
+selbst sehen darfst. Standard ist bei Projekten der Status **Offen** (geplant, aktiv, pausiert), bei
+Anlässen **Alle**; daneben filterst du nach Art, Leitung, Kunde und mit
 **Nur meine** auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und
-Nummer. Mit **Liste** und **Karten** wechselst du die Ansicht; am Handy erscheinen immer Karten. In
+Nummer. Passt nichts, setzt **Filter zurücksetzen** alle Filter zurück. Mit **Liste** und **Karten** wechselst du die Ansicht; am Handy erscheinen immer Karten, und **Neues Projekt** steht in der festen Leiste unten. In
 der Ansicht **Anlässe** stehen die Einträge in den Gruppen **Kommende** und **Vergangene**.
 
 Ein Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,
@@ -26,20 +29,23 @@ wer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «
 ## Projekt anlegen {#anlegen}
 
 1. **Neues Projekt** (bzw. **Neuer Anlass**) klicken.
-2. Unter **Art** die Projektart wählen.
+2. Zuerst die Art wählen (je Art steht, was sie mitbringt, z. B. Kunde, Zeiterfassung, Verrechnung)
+   und **Weiter** klicken. Mit **Ändern** kommst du zur Auswahl zurück.
 3. Unter **Allgemein** **Titel**, **Start**, **Ende**, **Ort**, **Beschreibung** und **Stichworte**
    eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.
-4. Unter **Team und Sicht** **Leitung**, **Stellvertretung** und **Stufe** (intern oder vertraulich)
-   wählen.
+4. Unter **Team und Sicht** **Leitung**, **Stellvertretung**, **Kreis** (wer es sieht; nur wer
+   Projekte verwaltet) und **Stufe** (intern oder vertraulich) wählen.
 5. Mit Geschäftspartnern: unter **Kunde** einen Geschäftspartner mit der Rolle Kunde wählen.
 6. Unter **Verrechnung und Budget** optional **Stundenbudget (h)** und **Kostenziel (CHF)**
-   eintragen; mit Verrechnung zusätzlich **Verrechnung** «Nach Aufwand». Kostenziel und Verrechnung
+   eintragen; mit Verrechnung zusätzlich **Verrechnung** **Keine** oder **Nach Aufwand**. Kostenziel und Verrechnung
    sieht und ändert nur, wer den Reiter **Finanzen** sieht (Leserecht Finanzen mit Buchhaltung) oder
    die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im
    **Verlauf**.
 7. **Projekt anlegen** – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.
 
-Ändern kannst du ein Projekt in der Projektakte mit **Bearbeiten**.
+Ändern kannst du ein Projekt in der Projektakte mit **Bearbeiten**. Sobald Zeit, Rechnungen oder
+Positionen am Projekt hängen, ist die Art fix («Die Art ist fix»). Hat jemand das Projekt inzwischen
+gespeichert, lädt **Neu laden** den aktuellen Stand.
 
 ## Projektakte {#projektakte}
 
@@ -59,13 +65,17 @@ oder **Noch keine Angaben**. Darunter stehen die Gründe, zum Beispiel «2 Pende
 «Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).
 Ein Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder
 85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes
-Enddatum. Dazu kommen die Kennzahlen **Offene Pendenzen**, **Nächster Termin** und (mit Zeiterfassung)
-**Stunden** sowie **Nächste Schritte**, **Nächste Termine** und **Team**.
+Enddatum. Dazu kommen die Kennzahlen **Offene Pendenzen** (mit der Zahl überfälliger), **Nächster Termin**,
+(mit Zeiterfassung) **Stunden** mit dem verbrauchten Anteil und (mit Leserecht der Verrechnung)
+**Verrechnet** mit dem noch offenen Betrag – dieselben Zahlen wie in der Prüfliste «Abschliessen» und in
+der Nachkalkulation. Darunter **Meilensteine** (mit **Alle Pendenzen**), **Nächste Schritte**,
+**Nächste Termine** und **Team**.
 
 ### Reiter mit Einträgen {#reiter}
 
 **Pendenzen**, **Termine**, **Protokolle**, **Dateien**, **Fotos** und **Abgaben** zeigen die
-Einträge des Projekts. Mit **Bestehende zuordnen** wählst du Einträge aus, die du bearbeiten darfst;
+Einträge des Projekts; oben stehen Anzahl und Suche. Mit **Bestehende zuordnen** (am Smartphone
+**Zuordnen** in der festen Leiste unten) wählst du Einträge aus, die du bearbeiten darfst;
 ein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im
 Zeilen-Menü löst **Vom Projekt lösen** die Zuordnung, der Eintrag selbst bleibt bestehen.
 
@@ -93,11 +103,11 @@ Notizen gehen nicht an den Assistenten.
 
 ### Finanzen {#finanzen}
 
-Mit Leserecht Finanzen zeigt der Reiter **Finanzen** **Budget und Ist** der Kostenstelle (mit
-Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und
-die Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter **Leistungen und Verrechnung** –
-dieselbe Nachkalkulation wie unter [Kasse › Projekte verrechnen](finanzen.md#projekte-verrechnen),
-mit Positionen von Hand und **Verrechnen**. Die Nachkalkulation arbeitet ohne interne Kostensätze.
+Mit Verrechnung zeigt der Reiter **Finanzen** zuerst **Leistungen und Verrechnung** – dieselbe
+Nachkalkulation wie unter [Kasse › Projekte verrechnen](finanzen.md#projekte-verrechnen), mit
+Positionen von Hand und **Verrechnen**. Danach folgt mit Leserecht Finanzen **Budget und Ist** der
+Kostenstelle (mit Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des
+Projekts und die Buchungen mit diesem Projekt. Die Nachkalkulation arbeitet ohne interne Kostensätze.
 
 ### Zeit {#zeit}
 
@@ -108,13 +118,16 @@ eigene Zeit.
 
 ## Abschliessen, abbrechen, wiederöffnen {#abschliessen}
 
-Im Dreipunkt-Menü der Akte stehen **Abschliessen**, **Abbrechen (Projekt)** und die Status geplant,
-aktiv und pausiert. **Abschliessen** zeigt zuerst eine Prüfliste: offene Pendenzen (dürfen offen
-bleiben), Zeit im Entwurf oder noch nicht freigegeben, noch nicht verrechnete Leistungen und offene
-Rechnungen. Zeit, die noch nicht freigegeben ist, sperrt den Abschluss. Nach dem Abschluss ist die
+Im Dreipunkt-Menü der Akte stehen **Abschliessen**, **Projekt abbrechen** und die Status geplant,
+aktiv und pausiert. **Abschliessen** zeigt zuerst eine Prüfliste, je Punkt mit Zeichen und direktem Weg
+(**Ansehen**, **Verrechnen**, **Öffnen**): offene Pendenzen (dürfen offen bleiben), Zeit im Entwurf oder
+noch nicht freigegeben, noch nicht verrechnete Leistungen, offene Rechnungen und Lieferantenrechnungen.
+Zeit, die noch nicht freigegeben ist, sperrt den Abschluss («Abschliessen geht noch nicht»).
+**Projekt abbrechen** verlangt einen **Grund**; Zeit, Rechnungen und Dateien bleiben. Nach dem Abschluss ist die
 Zeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.
 
-**Wiederöffnen** verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich
+Ein beendetes Projekt zeigt oben, wann und von wem es abgeschlossen wurde. **Wiederöffnen** (Knopf im
+Kopf der Akte) verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich
 **archivieren**; **Löschen** geht nur, solange nichts daran hängt.
 
 ## Anlässe aus bestehenden Terminen übernehmen {#uebernahme}
@@ -139,7 +152,10 @@ Je Art wählst du **Name**, **Begriff** (Anlass, Projekt, Auftrag oder Mandat), 
 (Übersicht und Verlauf sind immer dabei) sowie **Zeiterfassung an**, **Freigabe durch Projektleitung
 nötig** und **Projekt ist Pflicht für Zeit** – die Zeit-Schalter nur mit gebuchter Zeiterfassung.
 Ein ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den
-Pfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.
+Pfeilen. Die Liste zeigt je Art die Zahl der **Projekte** und den Schalter **Aktiv**; eine verwendete
+Art lässt sich nicht löschen, nur deaktivieren. Unter **Vorgaben** wählst du den **Standard-Kreis**, den
+neue Projekte dieser Art erhalten. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar;
+bestehende Projekte behalten sie.
 
 ## Feld «Projekt» in Termin, Pendenz, Protokoll, Abgabe und Rechnung {#feld-projekt}
 
@@ -148,7 +164,7 @@ Feld **Projekt**. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekre
 das Feld. Die Suche findet offene Projekte über Titel oder Nummer; **Kein Projekt** löst die
 Zuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei
 einem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu
-einem anderen Projekt».
+einem anderen Projekt»; bei einem abgeschlossenen Projekt «Das Projekt ist abgeschlossen.».
 
 Im **Rechnungs-Editor** steht das Feld **Projekt** nach dem Termin. Es ordnet den Entwurf einem
 offenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung

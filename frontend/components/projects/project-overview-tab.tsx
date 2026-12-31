@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatTile } from "@/components/ui/stat-tile";
 import { swissTodayIso } from "@/lib/submissions/outstanding";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatMoney, formatWeekdayDate } from "@/lib/utils/format";
 
-import { TrafficLightBadge } from "./project-labels";
+import { ProjectAmpel, trafficReasonText } from "./project-labels";
 import { itemHref } from "./project-links";
 import type { ProjectLinkedItem, ProjectOverview, ProjectRead, ProjectTab, ProjectTrafficReason } from "./types";
 
@@ -38,8 +38,10 @@ export function ProjectOverviewTab({
   overview,
   tabs,
   onOpenTab,
+  currency = "CHF",
 }: {
   project: ProjectRead;
+  currency?: string;
   overview: ProjectOverview;
   tabs: ProjectTab[];
   onOpenTab: (tab: ProjectTab) => void;
@@ -48,18 +50,20 @@ export function ProjectOverviewTab({
   const light = overview.traffic_light;
   const counts = overview.counts;
   const visibleTotal = Object.values(counts).reduce<number>((sum, value) => sum + (value ?? 0), 0);
-  const reasonText = (reason: ProjectTrafficReason) =>
-    t(`light.reason.${reason.code}`, { count: reason.count ?? 0, percent: reason.percent ?? 0, days: reason.days ?? 0 });
+  const reasonText = (reason: ProjectTrafficReason) => trafficReasonText(reason, t);
   const nextEvent = overview.next_events[0] ?? null;
+  const locale = useLocale();
+  const money = (rappen: number) => formatMoney(rappen / 100, currency, locale, { currencyFirst: true });
+  const hoursPercent = overview.minutes_recorded != null && overview.budget_minutes
+    ? Math.floor((overview.minutes_recorded * 100) / overview.budget_minutes) : null;
   const today = swissTodayIso();
 
   return (
     <div className="project-overview">
-      <section className={`project-light project-light-${light.level}`} aria-labelledby="project-light-title">
-        <div className="project-light-head">
-          <h2 id="project-light-title" className="project-section-title">{t("overview.lightTitle")}</h2>
-          <TrafficLightBadge level={light.level} />
-        </div>
+      <section className={`project-light project-light-${light.level}`} aria-label={t("overview.lightTitle")}>
+        <h2 className="project-section-title project-light-head">
+          <ProjectAmpel level={light.level} />
+        </h2>
         {light.reasons.length ? (
           <ul className="project-light-reasons">
             {light.reasons.map((reason) => (
@@ -82,13 +86,13 @@ export function ProjectOverviewTab({
           <StatTile
             label={t("overview.tileTodos")}
             value={<span className="num">{overview.todos_open}</span>}
-            hint={overview.todos_overdue ? t("overview.tileTodosOverdue", { count: overview.todos_overdue }) : undefined}
+            hint={overview.todos_overdue ? <span className="project-note-danger">{t("overview.tileTodosOverdue", { count: overview.todos_overdue })}</span> : undefined}
           />
         ) : null}
         {counts.event != null ? (
           <StatTile
             label={t("overview.tileNextEvent")}
-            value={nextEvent ? <span className="num">{formatDate(nextEvent.date)}</span> : "–"}
+            value={nextEvent ? <span className="num">{formatWeekdayDate(nextEvent.date, locale)}</span> : "–"}
             hint={nextEvent?.title}
           />
         ) : null}
@@ -98,19 +102,30 @@ export function ProjectOverviewTab({
             value={<span className="num">{overview.budget_minutes
               ? t("overview.hoursOf", { actual: hoursLabel(overview.minutes_recorded), target: hoursLabel(overview.budget_minutes) })
               : t("overview.hours", { hours: hoursLabel(overview.minutes_recorded) })}</span>}
+            hint={hoursPercent != null ? <span className={hoursPercent >= 85 ? "project-note-warning" : undefined}>{t("overview.used", { percent: hoursPercent })}</span> : undefined}
           >
             {overview.budget_minutes ? (
-              <span className="project-bar" aria-hidden="true">
-                <span className="project-bar-fill" style={{ width: `${Math.min(100, Math.round((overview.minutes_recorded * 100) / overview.budget_minutes))}%` }} />
+              <span className={hoursPercent != null && hoursPercent > 100 ? "project-bar project-bar-danger" : hoursPercent != null && hoursPercent >= 85 ? "project-bar project-bar-warning" : "project-bar"} role="img" aria-label={t("overview.used", { percent: hoursPercent ?? 0 })}>
+                <span className="project-bar-fill" style={{ width: `${Math.min(100, hoursPercent ?? 0)}%` }} />
               </span>
             ) : null}
           </StatTile>
+        ) : null}
+        {overview.billed_rappen != null ? (
+          <StatTile
+            label={t("overview.tileBilled")}
+            value={<span className="num">{money(overview.billed_rappen)}</span>}
+            hint={overview.unbilled_rappen ? t("overview.unbilled", { amount: money(overview.unbilled_rappen) }) : undefined}
+          />
         ) : null}
       </div>
 
       {overview.milestones?.length ? (
         <section className="panel project-card" aria-labelledby="project-milestones-title">
-          <h2 className="project-section-title" id="project-milestones-title">{t("overview.milestones")}</h2>
+          <div className="project-card-head">
+            <h2 className="project-section-title" id="project-milestones-title">{t("overview.milestones")}</h2>
+            {tabs.includes("todos") ? <button type="button" className="button-secondary button-ghost" onClick={() => onOpenTab("todos")}>{t("overview.allTodos")}</button> : null}
+          </div>
           <ol className="project-milestones">
             {overview.milestones.map((item) => {
               const state = milestoneState(item, today);
@@ -146,12 +161,18 @@ export function ProjectOverviewTab({
               <h2 className="project-section-title">{t("overview.nextSteps")}</h2>
               {overview.next_todos.length ? (
                 <ul className="project-mini-list">
-                  {overview.next_todos.map((item) => (
-                    <li key={item.id}>
-                      <Link href={itemHref(item) as Route}>{item.title}</Link>
-                      {item.date ? <span className="muted num">{formatDate(item.date)}</span> : null}
-                    </li>
-                  ))}
+                  {overview.next_todos.map((item) => {
+                    const overdue = Boolean(item.date && item.date < today);
+                    return (
+                      <li key={item.id}>
+                        <span className="projects-cell-main">
+                          <Link href={itemHref(item) as Route}>{item.title}</Link>
+                          {item.date ? <span className="muted num projects-cell-sub">{t("overview.dueOn", { date: formatDate(item.date) })}</span> : null}
+                        </span>
+                        {overdue ? <Badge variant="danger" dot>{t("overview.milestoneState.overdue")}</Badge> : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : <p className="muted">{t("overview.noOpenTodos")}</p>}
             </section>
@@ -174,13 +195,23 @@ export function ProjectOverviewTab({
           ) : null}
           <section className="panel project-card">
             <h2 className="project-section-title">{t("overview.team")}</h2>
-            <dl className="project-facts">
-              <dt>{t("dialog.leader")}</dt>
-              <dd>{project.leader?.display_name ?? "–"}</dd>
-              <dt>{t("dialog.deputy")}</dt>
-              <dd>{project.deputy?.display_name ?? "–"}</dd>
-              {project.location ? (<><dt>{t("dialog.location")}</dt><dd>{project.location}</dd></>) : null}
-            </dl>
+            <ul className="project-mini-list">
+              <li>
+                <span className="projects-cell-main">
+                  <strong>{project.leader?.display_name ?? "–"}</strong>
+                  <span className="muted projects-cell-sub">{t("dialog.leader")}</span>
+                </span>
+              </li>
+              {project.deputy ? (
+                <li>
+                  <span className="projects-cell-main">
+                    <strong>{project.deputy.display_name}</strong>
+                    <span className="muted projects-cell-sub">{t("dialog.deputy")}</span>
+                  </span>
+                </li>
+              ) : null}
+            </ul>
+            {project.location ? <p className="muted">{t("overview.locationLine", { location: project.location })}</p> : null}
             {project.description ? <p className="project-description">{project.description}</p> : null}
           </section>
         </div>

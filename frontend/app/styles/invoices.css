@@ -885,3 +885,57 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* Verrechnen (1.19, Mockup «Verrechnen»): Schrittanzeige, eine Karte je Tätigkeit, gedämpfte nicht wählbare Zeilen,
+   Total links im Fuss; auf dem Smartphone Vollbild, Total über den Knöpfen. */
+.billing-wizard-steps { margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.billing-wizard-steps .wizard-step:not(:last-child) { flex: 1; }
+.billing-wizard-body { display: grid; gap: var(--space-4); }
+.billing-wizard-until { max-width: 260px; }
+.billing-wizard-section { display: grid; gap: var(--space-2); }
+.billing-wizard-section-title { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.billing-wizard-group { display: grid; gap: var(--space-2); }
+.billing-wizard-group-head,
+.billing-wizard-charge { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.billing-wizard-meta { font-size: var(--text-sm); }
+.billing-wizard-amount { margin-left: auto; white-space: nowrap; }
+.billing-wizard-charges { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.billing-wizard-charge { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
+.billing-wizard-charge-text { display: flex; flex-direction: column; min-width: 0; }
+.billing-wizard-charge-text .muted { font-size: var(--text-sm); }
+.billing-wizard-dim { color: var(--muted); }
+.billing-wizard-dim strong { font-weight: 500; }
+.billing-wizard-reason { color: var(--warning-fg); font-size: var(--text-sm); }
+.billing-wizard-recipient { display: grid; gap: var(--space-3); }
+.billing-wizard-summary { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.billing-wizard-summary .invoice-vat-summary { min-width: 260px; }
+.billing-wizard-total { display: inline-flex; align-items: baseline; gap: var(--space-2); color: var(--muted); }
+.billing-wizard-total strong { color: var(--text); font-size: var(--text-md); }
+.billing-wizard-empty { text-align: center; }
+.billing-charge-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.billing-charge-actions { white-space: nowrap; }
+.billing-charge-lock { display: inline-flex; color: var(--muted); }
+
+@media (max-width: 640px) {
+  /* Vollbild: hebt das Polster des Hintergrunds (globals.css, 640 px: --space-4) mit negativem Rand auf */
+  .billing-wizard.modal-shell { width: calc(100% + 2 * var(--space-4)); max-width: none; height: 100dvh; max-height: 100dvh; margin: calc(-1 * var(--space-4)); border-radius: 0; } /* design-ok: an das Polster von .modal-backdrop gekoppelt */
+  .billing-wizard .modal-footer-start { flex-basis: 100%; }
+  .billing-wizard-steps .wizard-step-label:not(.is-active) { display: none; }
+  .billing-wizard-until { max-width: none; }
+  .billing-wizard-summary .invoice-vat-summary { min-width: 0; width: 100%; }
+  .billing-charge-amounts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .billing-charge-amounts .locked-field { grid-column: 1 / -1; }
+}
+
+/* Rechnungs-Editor, Leistungspositionen (1.19): Zeilen aus der Verrechnung getönt, Einträge der Zeile darunter */
+.invoice-line-locked { background: var(--neutral-bg); border-style: dashed; border-color: var(--border-strong); }
+.invoice-line-locked .badge { display: inline-flex; align-items: center; gap: var(--space-1); }
+.invoice-line-entries { grid-column: 1 / -1; display: grid; gap: var(--space-1); margin: 0; padding: var(--space-2) 0 0; border-top: 1px solid var(--border); list-style: none; color: var(--muted); font-size: var(--text-sm); }
+.invoice-line-entries li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; }
+.invoice-line-entries-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .invoice-line-entries li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+  .invoice-line-entries li .num-end { margin-left: auto; }
+  .invoice-line-entries-text { order: 3; flex-basis: 100%; white-space: normal; }
+}

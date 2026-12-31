@@ -193,3 +193,12 @@
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
+
+/* Design 1.19 Nr. 90 «Automatisch im Bankabgleich»: Hinweis auf die automatische Umbuchung ins Buch der Rechnung */
+.bank-done-list li:has(.bank-done-transfer) {
+  flex-wrap: wrap;
+}
+
+.bank-done-transfer {
+  font-size: var(--text-sm);
+}

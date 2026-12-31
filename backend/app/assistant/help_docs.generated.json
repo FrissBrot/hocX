@@ -169,7 +169,7 @@
    "anchor": "melden",
    "page_title": "Abgabebox",
    "heading": "Bei neuen Abgaben melden",
-   "text": "Im Formular der Abgabe (Schritt mit den Prüfern) legst du unter Bei neuen Abgaben melden fest,\nob und wann hocX meldet, dass neue Dateien eingegangen sind:\n- Aus: keine Meldung.\n- Sofort: kurz nach dem Eingang; mehrere Dateien innert weniger Minuten kommen in einer Meldung.\n- Täglich um 18:00: alle neuen Dateien des Tages gesammelt in einer Meldung.\nNeue Abgaben stehen zu Beginn auf Täglich um 18:00, bestehende Abgaben auf Aus. Gemeldet\nwerden nur Dateien, die nach dem Einschalten eingehen und die Virenprüfung bestanden haben; jede\nDatei genau einmal. Zurückgezogene Dateien zählen nicht.\nAn wen: Mit Prüfer bzw. Verwaltung geht die Meldung an die Prüfer der\nAbgabe, ohne Prüfer an alle mit dem Recht «Abgaben verwalten». Mit Bestimmte Personen wählst du\ndie Empfänger selbst – nur Personen, die diese Abgabe sehen dürfen. Wer die Abgabe beim Versand\nnicht (mehr) sehen darf, bekommt nichts.\nDie Meldung nennt nur den Titel der Abgabe und die Anzahl neuer Dateien, nie Dateinamen, Inhalte\noder die Namen der Einreichenden; bei einer vertraulichen Abgabe enthält die E-Mail auch den Titel\nnicht. Ob sie per E-Mail oder nur in hocX kommt, wählt jede Person in ihren\nBenachrichtigungen («Neue Abga",
+   "text": "Im Formular der Abgabe (Schritt mit den Prüfern) legst du unter Bei neuen Abgaben melden fest,\nob und wann hocX meldet, dass neue Dateien eingegangen sind:\n- Aus: keine Meldung.\n- Sofort: kurz nach dem Eingang; mehrere Dateien innert weniger Minuten kommen in einer Meldung.\n- Täglich 18:00: alle neuen Dateien des Tages gesammelt in einer Meldung.\nNeue Abgaben stehen zu Beginn auf Täglich 18:00, bestehende Abgaben auf Aus. Gemeldet\nwerden nur Dateien, die nach dem Einschalten eingehen und die Virenprüfung bestanden haben; jede\nDatei genau einmal. Zurückgezogene Dateien zählen nicht.\nAn wen: Mit Prüfer bzw. Verwaltung geht die Meldung an die Prüfer der\nAbgabe, ohne Prüfer an alle mit dem Recht «Abgaben verwalten». Mit Bestimmte Personen wählst du\ndie Empfänger selbst – nur Personen, die diese Abgabe sehen dürfen. Wer die Abgabe beim Versand\nnicht (mehr) sehen darf, bekommt nichts.\nDie Meldung nennt nur den Titel der Abgabe und die Anzahl neuer Dateien, nie Dateinamen, Inhalte\noder die Namen der Einreichenden; bei einer vertraulichen Abgabe enthält die E-Mail auch den Titel\nnicht. Ob sie per E-Mail oder nur in hocX kommt, wählt jede Person in ihren\nBenachrichtigungen («Neue Abgaben»).",
    "part": 0
   },
   {
@@ -178,7 +178,7 @@
    "anchor": "melden",
    "page_title": "Abgabebox",
    "heading": "Bei neuen Abgaben melden",
-   "text": "ben»). In hocX erscheint der\nEintrag gleich nach dem Eingang, die E-Mail zum gewählten Zeitpunkt.",
+   "text": " In hocX erscheint der\nEintrag gleich nach dem Eingang, die E-Mail zum gewählten Zeitpunkt.",
    "part": 1
   },
   {
@@ -2734,7 +2734,7 @@
    "anchor": "alte-buchhaltung-importieren",
    "page_title": "Finanz-Archiv",
    "heading": "Alte Buchhaltung importieren",
-   "text": "1. Kasse › Archiv öffnen und Alte Buchhaltung importieren wählen.\n2. Eine Excel-Datei (.xlsx) oder CSV-Datei wählen (höchstens 5 MB und 2000 Zeilen; grössere Dateien\n bitte aufteilen). Steht über der Tabelle eine Titelzeile, findet hocX die Kopfzeile selbst.\n3. Die Spalten zuordnen: Datum (Pflicht), Text, entweder Betrag (+ Einnahme, − Ausgabe)\n oder getrennt Einnahme und Ausgabe, dazu optional Kategorie, Saldo und\n Beleg-Nr. Unter jeder Zuordnung steht ein Beispielwert aus der Datei. Datumsformat und\n Dezimalzeichen erkennt hocX; beides lässt sich ändern. Beträge wie «1’234.50», «1'234.50» oder\n «1.234,50» werden verstanden.\n4. Geschäftsjahr: Standard ist Aus dem Datum (je Jahr ein Import) – eine Datei darf mehrere\n Jahre enthalten, je Geschäftsjahr entsteht ein eigener Import. Ein abweichendes Geschäftsjahr des\n Buchs (z. B. 01.08.–31.07.) wird berücksichtigt. Wird ein Jahr fest gewählt, kommen alle Zeilen in\n dieses Jahr; Daten ausserhalb werden markiert.\n5. Kategorie → Konto: Die Kategorie bleibt als Text erhalten. hocX schlägt dazu ein Konto aus dem\n heutigen Kontenplan vor; den Vorschlag bestätigen oder Kein Konto wählen.\n6. Die Vorschau prüfen. Jede Zeile wird übernommen – a",
+   "text": "Der Import führt in vier Schritten durch: Datei, Zuordnung, Prüfen und Importieren.\n1. Datei: Kasse › Archiv öffnen, Alte Buchhaltung importieren wählen und eine Excel-Datei\n (.xlsx) oder CSV-Datei wählen (höchstens 5 MB und 2000 Zeilen; grössere Dateien bitte aufteilen).\n Steht über der Tabelle eine Titelzeile, findet hocX die Kopfzeile selbst. Jede Zeile kommt ins\n Geschäftsjahr ihres Datums; eine Datei darf mehrere Jahre füllen, auch bei einem abweichenden\n Geschäftsjahr des Buchs (z. B. 01.07.–30.06.). Je Geschäftsjahr entsteht ein eigener Import.\n2. Zuordnung: Je Spalte in der Datei stehen ein Beispiel und das Feld in hocX:\n Datum (Pflicht), Text, entweder Betrag (+ Einnahme, − Ausgabe) oder getrennt\n Einnahme und Ausgabe, dazu optional Kategorie, Saldo und Beleg-Nr. – oder\n nicht zuordnen. Darunter steht, was hocX erkannt hat («Erkannt: Datum als …, Zahlen als …»);\n Datumsformat und Dezimalzeichen lassen sich ändern. Beträge wie «1’234.50», «1'234.50» oder\n «1.234,50» werden verstanden. Bei Kategorie → Konto bleibt die Kategorie als Text erhalten;\n hocX schlägt ein Konto aus dem heutigen Kontenplan vor – bestätigen oder Kein Konto wählen.\n3. Prüfen: Oben stehen die Zahl der Z",
    "part": 0
   },
   {
@@ -2743,20 +2743,29 @@
    "anchor": "alte-buchhaltung-importieren",
    "page_title": "Finanz-Archiv",
    "heading": "Alte Buchhaltung importieren",
-   "text": "uch fehlerhafte. Auffälligkeiten stehen in der\n Spalte Auffälligkeiten, zum Beispiel «Betrag fehlt», «Betrag nicht lesbar», «Kategorie fehlt»,\n «Datum ungültig» oder «Saldo stimmt nicht». Was hocX nicht lesen kann, steht kursiv als Rohwert.\n Mit Nur Auffällige lassen sich die betroffenen Zeilen herausfiltern.\n7. Als Archiv importieren wählen.\nZeilen wie «Total» oder «Saldovortrag» erkennt hocX als Summenzeile bzw. Übertrag: Sie\nwerden mit abgelegt, zählen aber nicht als Einnahme oder Ausgabe.\nGibt es für ein Geschäftsjahr schon einen Import, fragt hocX nach («Bisherigen Import ersetzen?»).\nEin neuer Import ersetzt den alten vollständig; dieselbe Datei ergibt dabei wieder genau dasselbe\nArchiv. Gibt es für ein Jahr schon Buchungen in hocX, weist hocX darauf hin – das Archiv wird nie mit\nihnen verrechnet.",
+   "text": "eilen (alle werden übernommen), der auffälligen und\n der Zeilen ohne Hinweis, darunter die Aufteilung je Geschäftsjahr mit Zeilen, Einnahmen und\n Ausgaben. Jede Zeile wird übernommen – auch fehlerhafte. Auffälligkeiten stehen in der Spalte\n Auffälligkeiten, zum Beispiel «Betrag fehlt», «Betrag nicht lesbar», «Kategorie fehlt», «Datum\n ungültig» oder «Saldo stimmt nicht». Was hocX nicht lesen kann, steht kursiv als Rohwert. Mit Nur\n Auffällige lassen sich die betroffenen Zeilen herausfiltern.\n4. Importieren: Die Zusammenfassung zeigt Geschäftsjahre, Datei, Zeilen und die Kennzeichnung.\n Als Archiv importieren wählen.\nDatum ohne Jahr («3.1.», «Sa 3.1.»): Ergibt der Wochentag eindeutig ein nahes Jahr, nimmt hocX\ndieses (Hinweis «Jahr aus Wochentag»). Sonst – ohne Wochentag oder etwa beim «29.2.» ohne nahes\nSchaltjahr – steht bei der Zeile «Jahr wählen», und im Schritt Prüfen wählt ihr das\nGeschäftsjahr für Daten ohne Jahr. hocX legt solche Zeilen nie still in ein Jahr; weiter geht es\nerst nach der Wahl.\nZeilen wie «Total» oder «Saldovortrag» erkennt hocX als Summenzeile bzw. Übertrag: Sie\nwerden mit abgelegt, zählen aber nicht als Einnahme oder Ausgabe.\nGibt es für ein Geschäftsjahr s",
    "part": 1
   },
   {
-   "id": "finanzarchiv#archiv-ansehen#4",
+   "id": "finanzarchiv#alte-buchhaltung-importieren#4",
+   "page": "benutzer/finanzarchiv/",
+   "anchor": "alte-buchhaltung-importieren",
+   "page_title": "Finanz-Archiv",
+   "heading": "Alte Buchhaltung importieren",
+   "text": "chon einen Import, fragt hocX nach («Bisherigen Import ersetzen?»).\nEin neuer Import ersetzt den alten vollständig; dieselbe Datei ergibt dabei wieder genau dasselbe\nArchiv. Gibt es für ein Jahr schon Buchungen in hocX, weist hocX darauf hin – das Archiv wird nie mit\nihnen verrechnet.",
+   "part": 2
+  },
+  {
+   "id": "finanzarchiv#archiv-ansehen#5",
    "page": "benutzer/finanzarchiv/",
    "anchor": "archiv-ansehen",
    "page_title": "Finanz-Archiv",
    "heading": "Archiv ansehen",
-   "text": "Die Liste zeigt je Import das Geschäftsjahr, die Ursprungsdatei, wann und von wem importiert wurde,\ndie Zahl der Zeilen, die auffälligen Zeilen sowie Einnahmen und Ausgaben. Über das Menü lässt sich\nein Jahr Öffnen, Ersetzen oder Löschen.\nEin geöffnetes Archivjahr zeigt oben die Kennzeichnung Import/Archiv (ungeprüft) und die Herkunft\n(Datei, Datum), darunter die Summen je Kategorie mit Total (ungeprüft) und alle Zeilen mit\nSuche und dem Filter Nur Auffällige. Archivzeilen lassen sich nicht bearbeiten, nur als Ganzes\nersetzen oder löschen.",
+   "text": "Die Liste zeigt je Import das Geschäftsjahr, das Buch, die Ursprungsdatei, wann und von wem\nimportiert wurde, die Zahl der Zeilen und die auffälligen Zeilen. Öffnen zeigt das Jahr; über das\nMenü lässt es sich Ersetzen oder Löschen («Import löschen» – das Archivjahr verschwindet auch\naus der Statistik, die laufende Buchhaltung ist nicht betroffen).\nEin geöffnetes Archivjahr zeigt oben die Herkunft (Datei, Datum), die Kennzeichnung Import/Archiv\n(ungeprüft) und – mit dem Recht Finanzen verwalten – Ersetzen und im Menü Löschen, sonst\nNur Lesen. Darunter stehen alle Zeilen mit Suche und dem Schalter Nur Auffällige und einer\nZeile Total (ungeprüft), danach die Summen je Kategorie. Archivzeilen lassen sich nicht\nbearbeiten, nur als Ganzes ersetzen oder löschen.",
    "part": 0
   },
   {
-   "id": "finanzarchiv#statistik#5",
+   "id": "finanzarchiv#statistik#6",
    "page": "benutzer/finanzarchiv/",
    "anchor": "statistik",
    "page_title": "Finanz-Archiv",
@@ -2765,7 +2774,7 @@
    "part": 0
   },
   {
-   "id": "finanzarchiv#aufbewahrung#6",
+   "id": "finanzarchiv#aufbewahrung#7",
    "page": "benutzer/finanzarchiv/",
    "anchor": "aufbewahrung",
    "page_title": "Finanz-Archiv",
@@ -3004,7 +3013,7 @@
    "anchor": "buchhaltung-einschalten",
    "page_title": "Finanzen & Bussen",
    "heading": "Buchhaltung einschalten",
-   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. Hast du unter MWST abgerechnet bis (siehe «Mehrwertsteuer») ein Datum festgehalten, gilt dasselbe für Rechnungen bis zu diesem Tag: Ihre Eröffnung trägt dann ebenfalls das Datum der Umstellung. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.\nIm zweiten Schritt des Dialogs zeigt hocX eine Vorschau der Eröffnungsbuchungen: je offene Rechnung Datum, Beleg, Konto und Betrag im Soll und Haben – genau die Buchungen, die das Einschalten danach schreibt (hocX rechnet sie dafür zur Probe und verwirft das Ergebnis).\nWeitere Bücher umstellen: Ist die Buchhaltung eingeschaltet, stellst du ein weiteres Buch, das als Kassenbuch geführt wird, unter Einstellungen › Finanzen › Finanzbücher im Menü des Buchs mit Auf doppelte Buchhaltung umstellen um. Der Dialog fragt nach dem Kontenrahmen und zeigt dieselbe Vorschau; Umstellen legt den Kontenplan an und eröffnet die offenen Rechnungen nach denselben Regeln. Bisherige Buchungen und",
+   "text": "hlung oder Gutschrift) – so fallen Ertrag, Aufwand und MWST nicht nachträglich in ein abgeschlossenes Jahr. Hast du unter MWST abgerechnet bis (siehe «Mehrwertsteuer») ein Datum festgehalten, gilt dasselbe für Rechnungen bis zu diesem Tag: Ihre Eröffnung trägt dann ebenfalls das Datum der Umstellung. Machst du danach eine Zahlung aus der Kassenbuch-Zeit rückgängig, wird die Rechnung wieder als offen gebucht («Wiedereröffnung Rechnung …»). Das Einschalten steht mit der Anzahl eröffneter Rechnungen im Audit-Log.\nIm zweiten Schritt des Dialogs zeigt hocX eine Vorschau der Eröffnungsbuchungen: je offene Rechnung Datum, Beleg, Konto und Betrag im Soll und Haben – genau die Buchungen, die das Einschalten danach schreibt (hocX rechnet sie dafür zur Probe und verwirft das Ergebnis).\nWeitere Bücher umstellen: Ist die Buchhaltung eingeschaltet, stellst du ein weiteres Buch, das als Kassenbuch geführt wird, unter Einstellungen › Finanzen › Finanzbücher im Menü des Buchs mit Auf doppelte Buchhaltung umstellen um. Der Dialog fragt nach dem Kontenrahmen und zeigt im Abschnitt Eröffnungsbuchungen dieselbe Vorschau; gibt es keine offenen Rechnungen, steht Keine offenen Rechnungen, eine widersprüch",
    "part": 1
   },
   {
@@ -3013,7 +3022,7 @@
    "anchor": "buchhaltung-einschalten",
    "page_title": "Finanzen & Bussen",
    "heading": "Buchhaltung einschalten",
-   "text": " abgeschlossene Jahre bleiben unverändert. Den Weg zurück beschreibt «Zurück zum Kassenbuch». Die Umstellung steht im Audit-Log.",
+   "text": "liche Rechnung meldet er als Nicht eröffnet: [Nummer] (sie lässt sich später von Hand eröffnen). Umstellen legt den Kontenplan an und eröffnet die offenen Rechnungen nach denselben Regeln. Bisherige Buchungen und abgeschlossene Jahre bleiben unverändert. Den Weg zurück beschreibt «Zurück zum Kassenbuch». Die Umstellung steht im Audit-Log.",
    "part": 2
   },
   {
@@ -3085,7 +3094,7 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX als Hinweis «davon Innentransfers (eliminiert)» (das ? daneben erklärt es). Die Tabelle je Buch endet mit der Zeile Total konsolidiert.\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahresrechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Forma",
+   "text": "– über die doppelt geführten Bücher derselben Währung – eine konsolidierte Bilanz und eine konsolidierte Erfolgsrechnung (für die Erfolgsrechnung wählst du den Zeitraum mit Von und Bis). Diese Gesamtsicht ist ausdrücklich «konsolidiert, keine testierte Rechnung»; reine Kassenbücher stehen als Einnahmen-/Ausgaben-Summe daneben und werden nicht vermischt. Umbuchungen zwischen zwei konsolidierten Büchern (Innentransfers) heben sich dabei gegenseitig auf und schlagen sich nicht doppelt nieder; das eliminierte Volumen zeigt hocX in der konsolidierten Erfolgsrechnung als eigene Zeile Innentransfers (herausgerechnet) (das ? daneben erklärt es). Die Kacheln Ertrag, Aufwand und Ergebnis nennen, über welche Bücher summiert wird; die Tabelle nennt je Buch die Methode und endet mit der Zeile Total konsolidiert. Mit Vorjahr zeigen kommt eine Spalte Vorjahr hinzu (gleicher Zeitraum ein Jahr früher). Gibt es im Zeitraum keine Buchungen, steht Keine Buchungen im Zeitraum.\nOben rechts stehen drei Aktionen:\n- Drucken / PDF druckt den angezeigten Bericht oder speichert ihn als PDF (der Druck blendet die Navigation aus und zeigt nur Kennzahlen und Bericht).\n- Jahresrechnung erstellen erzeugt die Jahre",
    "part": 1
   },
   {
@@ -3094,7 +3103,7 @@
    "anchor": "berichte",
    "page_title": "Finanzen & Bussen",
    "heading": "Berichte",
-   "text": "ten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personennamen) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
+   "text": "srechnung als PDF (Dokumentvorlage «Jahresrechnung» mit Titelblatt, Bilanz, Erfolgsrechnung und Unterschriftsfeld für die Revision). Vor dem Erstellen zeigt ein Dialog eine Seitenvorschau; bei einem abgeschlossenen Geschäftsjahr sind die Werte eingefroren.\n- Exportieren öffnet einen Dialog mit zwei Formaten: Excel (Bilanz und Erfolgsrechnung je auf einem Blatt, nur Summen ohne Personennamen) und CSV für Banana (Kontenplan und Buchungen für Banana Buchhaltung). Der Banana-Export enthält Buchungstexte und ist darum vertraulich: hocX verschlüsselt die Datei mit einem Passwort, das du im Dialog vergibst.\nEinen Kontenrahmen kannst du ausserdem aus einer CSV- oder Excel-Datei importieren (mit Vorschau und Eröffnungssaldo).",
    "part": 2
   },
   {
@@ -3103,7 +3112,7 @@
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
    "heading": "Umbuchung zwischen Büchern",
-   "text": "Führst du mehr als ein Buch (zum Beispiel eine Hauptkasse und eine Leiterkasse), kannst du Geld von einem Buch ins andere übertragen. In der Kasse erscheint dafür ab dem zweiten Buch der Knopf Umbuchung zwischen Büchern.\nIm Dialog wählst du den Betrag, das Von-Buch und das Von-Konto, das Nach-Buch und das Nach-Konto, das Datum und einen Text. hocX erfasst daraus zwei verknüpfte Buchungen – eine Ausgabe im Von-Buch und eine Einnahme im Nach-Buch, beide über die Kategorie «Umbuchung zwischen Konten» und mit demselben Betrag. Beide Buchungen entstehen zusammen oder gar nicht; liegt in einem der beiden Bücher das Geschäftsjahr am gewählten Datum bereits abgeschlossen, ist die Umbuchung nicht möglich.\nEine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rückgängigmachen nutzt du bei einer der beiden Buchungen Umbuchung stornieren: hocX bucht in beiden Büchern eine Gegenbuchung, die ursprünglichen Buchungen bleiben erhalten. Das Stornieren verlangt eine frische Bestätigung mit dem zweiten Faktor.\nUmbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).\nIn der Kasse zeigt jede der beiden Buchungen die Gegenseite als Verweis Innentransfer ↔ [Buch]; ein Kli",
+   "text": "Führst du mehr als ein Buch (zum Beispiel eine Hauptkasse und eine Leiterkasse), kannst du Geld von einem Buch ins andere übertragen. In der Kasse erscheint dafür ab dem zweiten Buch der Knopf Umbuchung zwischen Büchern.\nIm Dialog wählst du unter Von und Nach je das Buch und das Geldkonto (mit dem aktuellen Saldo darunter), dann Betrag, Datum und Text; der Kopf fasst die Richtung zusammen (zum Beispiel «Hauptkasse → Lagerkasse · CHF 500.00»). Wählst du zweimal dasselbe Buch, steht beim Nach-Buch «Wähle ein anderes Buch.». hocX erfasst daraus zwei verknüpfte Buchungen – eine Ausgabe im Von-Buch und eine Einnahme im Nach-Buch, beide über die Kategorie «Umbuchung zwischen Konten» und mit demselben Betrag. Beide Buchungen entstehen zusammen oder gar nicht; liegt in einem der beiden Bücher das Geschäftsjahr am gewählten Datum bereits abgeschlossen, ist die Umbuchung nicht möglich.\nEine solche Umbuchung lässt sich nicht einzeln ändern oder löschen. Zum Rückgängigmachen nutzt du bei einer der beiden Buchungen Umbuchung stornieren: hocX bucht in beiden Büchern eine Gegenbuchung, die ursprünglichen Buchungen bleiben erhalten. Das Stornieren verlangt eine frische Bestätigung mit dem zweiten ",
    "part": 0
   },
   {
@@ -3112,11 +3121,20 @@
    "anchor": "umbuchung",
    "page_title": "Finanzen & Bussen",
    "heading": "Umbuchung zwischen Büchern",
-   "text": "ck öffnet die Kasse des anderen Buchs.\nAutomatisch beim Kontoauszug-Abgleich: Kommt eine Zahlung auf dem Bankkonto eines Buchs an, die Rechnung liegt aber in einem anderen Buch (Hinweis «anderes Buch» beim Vorschlag), bucht hocX die Zahlung im Buch der Rechnung und gleich danach eine Umbuchung zwischen Büchern über den ganzen Betrag auf das Bankkonto, auf dem das Geld angekommen ist. So stimmt das Bankkonto mit dem Kontoauszug überein, und in der Gesamtsicht zählt nichts doppelt. Ein Überzahlungs-Rest wird als Einnahme im Buch der Rechnung gebucht. Ist eines der beiden Bücher archiviert, das Geschäftsjahr abgeschlossen oder haben die Konten verschiedene Währungen, bucht hocX nichts und nennt den Grund. Rückgängig beim Kontoauszug storniert Zahlung und Umbuchung zusammen.",
+   "text": "Faktor.\nUmbuchen darf, wer die Finanzen verwaltet (Recht «Finanzen verwalten»).\nIn der Kasse zeigt jede der beiden Buchungen die Gegenseite als Verweis Innentransfer ↔ [Buch]; ein Klick öffnet die Kasse des anderen Buchs. Im Journal tragen beide Buchungen das Kennzeichen Innentransfer und den Verweis ↔ [Buch] ins Journal des anderen Buchs.\nVorschlag beim Buchen von Hand: Nennt der Text einer neuen Journalbuchung ein anderes Buch (zum Beispiel «An Lagerkasse»), fragt hocX Als Umbuchung zwischen Büchern buchen?. Als Umbuchung buchen öffnet den Umbuchungs-Dialog mit Buch, Betrag, Datum und Text vorbelegt; Nein blendet den Hinweis aus. hocX bucht dabei nie selbst um.\nAutomatisch beim Kontoauszug-Abgleich: Kommt eine Zahlung auf dem Bankkonto eines Buchs an, die Rechnung liegt aber in einem anderen Buch (Hinweis «anderes Buch» beim Vorschlag), bucht hocX die Zahlung im Buch der Rechnung und gleich danach eine Umbuchung zwischen Büchern über den ganzen Betrag auf das Bankkonto, auf dem das Geld angekommen ist. So stimmt das Bankkonto mit dem Kontoauszug überein, und in der Gesamtsicht zählt nichts doppelt. Ein Überzahlungs-Rest wird als Einnahme im Buch der Rechnung gebucht. Ist eines de",
    "part": 1
   },
   {
-   "id": "finanzen#budget#38",
+   "id": "finanzen#umbuchung#38",
+   "page": "benutzer/finanzen/",
+   "anchor": "umbuchung",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Umbuchung zwischen Büchern",
+   "text": "r beiden Bücher archiviert, das Geschäftsjahr abgeschlossen oder haben die Konten verschiedene Währungen, bucht hocX nichts und nennt den Grund. In der Liste der gebuchten Zeilen steht dazu «Zahlung im Buch der Rechnung gebucht, Umbuchung auf das Bankkonto automatisch» mit einem Verweis auf das Buch der Rechnung. Rückgängig beim Kontoauszug storniert Zahlung und Umbuchung zusammen; die Rückfrage nennt beide Buchungen und bestätigt mit Beide stornieren.",
+   "part": 2
+  },
+  {
+   "id": "finanzen#budget#39",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -3125,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#budget#39",
+   "id": "finanzen#budget#40",
    "page": "benutzer/finanzen/",
    "anchor": "budget",
    "page_title": "Finanzen & Bussen",
@@ -3134,7 +3152,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#finanzbeschluss#40",
+   "id": "finanzen#finanzbeschluss#41",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -3143,7 +3161,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#finanzbeschluss#41",
+   "id": "finanzen#finanzbeschluss#42",
    "page": "benutzer/finanzen/",
    "anchor": "finanzbeschluss",
    "page_title": "Finanzen & Bussen",
@@ -3152,7 +3170,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projektbudget#42",
+   "id": "finanzen#projektbudget#43",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -3161,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projektbudget#43",
+   "id": "finanzen#projektbudget#44",
    "page": "benutzer/finanzen/",
    "anchor": "projektbudget",
    "page_title": "Finanzen & Bussen",
@@ -3170,7 +3188,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#44",
+   "id": "finanzen#aufgabenpaket-budget#45",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -3179,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#aufgabenpaket-budget#45",
+   "id": "finanzen#aufgabenpaket-budget#46",
    "page": "benutzer/finanzen/",
    "anchor": "aufgabenpaket-budget",
    "page_title": "Finanzen & Bussen",
@@ -3188,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projekt-kostenstelle#46",
+   "id": "finanzen#projekt-kostenstelle#47",
    "page": "benutzer/finanzen/",
    "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
@@ -3197,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#projekt-kostenstelle#47",
+   "id": "finanzen#projekt-kostenstelle#48",
    "page": "benutzer/finanzen/",
    "anchor": "projekt-kostenstelle",
    "page_title": "Finanzen & Bussen",
@@ -3206,7 +3224,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#projekte-verrechnen#48",
+   "id": "finanzen#projekte-verrechnen#49",
    "page": "benutzer/finanzen/",
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
@@ -3215,22 +3233,13 @@
    "part": 0
   },
   {
-   "id": "finanzen#projekte-verrechnen#49",
-   "page": "benutzer/finanzen/",
-   "anchor": "projekte-verrechnen",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Projekte verrechnen",
-   "text": " unter «Projekt als Kostenstelle».\nPositionen von Hand. Mit Position hinzufügen erfasst du Material, Spesen oder eine Pauschale mit Datum, Text, Menge, Einheit und Einzelpreis; den Betrag rechnet hocX (Menge × Preis, auf den Rappen gerundet). Eine Position im Rechnungsentwurf oder eine verrechnete Position lässt sich nicht mehr ändern oder löschen.\nVerrechnen. Verrechnen führt in drei Schritten zum Entwurf:\n1. Leistungen wählen: «Leistungen bis und mit» begrenzt den Zeitraum. Wählbar sind nur freigegebene, verrechenbare Einträge (bei Projektarten ohne Freigabe: eingereichte) und offene Positionen, gruppiert je Tätigkeit und Satz; aufgeklappt siehst du die einzelnen Einträge mit «erfasst → verrechnet». Person und Text eines fremden Eintrags siehst du nur als Leitung des Projekts oder mit «Alle Zeiten ansehen». Nicht wählbar sind Einträge, die auf Freigabe warten, nicht verrechenbare Einträge, Einträge, die gerundet 0 h ergeben, und Leistungen, die schon in einem Entwurf stehen.\n2. Vorschau: je Tätigkeit und Satz eine Rechnungszeile (Stunden × Satz), Positionen einzeln, MWST wie bei jeder Rechnung, Total und die Rundungszeile. Die Spalte Konto zeigt das Ertragskonto jeder Zeile: Hat ",
-   "part": 1
-  },
-  {
    "id": "finanzen#projekte-verrechnen#50",
    "page": "benutzer/finanzen/",
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": "die Tätigkeit unter Einstellungen › Zeit ein eigenes Ertragskonto in diesem Buch, steht «Konto der Tätigkeit»; sonst gilt das im ersten Schritt gewählte Ertragskonto (auch für Positionen von Hand). Gerundet wird je Eintrag auf die Einheit der Zeiterfassung (Viertelstunde oder 6 Minuten), schon beim Erfassen; die Rechnung zeigt dieselben Stunden wie die Zeitauswertung.\n3. Entwurf erstellen: hocX legt den Entwurf an den Kunden des Projekts an. Hat sich seit der Vorschau ein Satz oder eine Leistung geändert, verlangt hocX eine neue Vorschau; ist eine Leistung inzwischen in einem anderen Entwurf, erscheint ein Hinweis.\nIm Rechnungs-Editor. Zeilen aus der Verrechnung tragen das Abzeichen «aus Zeit» bzw. «aus Position». Menge und Satz sind fest; Text, Ertragskonto und MWST lassen sich ändern, freie Zusatzzeilen sind wie immer möglich. Mit ✕ entfernst du eine Leistungs-Zeile, die Leistungen werden wieder zur Verrechnung frei. Entwurf löschen gibt alle Leistungen des Entwurfs frei. Unter Beilage «Stundennachweis» wählst du, ob der Stundennachweis mit oder ohne Personen beiliegt oder nicht (Standard: ohne Personen); er geht mit der E-Mail an den Kunden, bei vertraulichen Projekten nie. In d",
-   "part": 2
+   "text": " unter «Projekt als Kostenstelle».\nPositionen von Hand. Mit Position hinzufügen erfasst du Material, Spesen oder eine Pauschale mit Datum, Einheit und Text. Bei Material und Spesen gibst du Menge und Einzelpreis ein, den Betrag rechnet hocX (Menge × Preis, auf den Rappen gerundet) und zeigt ihn gesperrt; eine Pauschale erfasst du direkt mit ihrem Betrag. Eine Menge von 0 meldet hocX am Feld. Mit Verrechenbar entscheidest du, ob die Position zur Verrechnung kommt. In der Liste steht jede Position mit Status: Offen lässt sich über das Menü bearbeiten oder löschen, in Entwurf ist gesperrt, bis der Entwurf gelöscht ist, Verrechnet führt zur Rechnung. Ist das Projekt abgeschlossen, gehen neue Positionen erst nach dem Wiederöffnen.\nVerrechnen. Verrechnen führt in drei Schritten zum Entwurf (auf dem Smartphone als Vollbild mit Schrittanzeige):\n1. Leistungen: «Leistungen bis und mit» begrenzt den Zeitraum. Unter Zeit steht je Tätigkeit und Satz eine Karte mit Stunden × Satz und Betrag; Einträge zeigen klappt die einzelnen Einträge mit Datum, Person, «Erfasst» und «Gerundet» auf. Wählbar sind nur freigegebene, verrechenbare Einträge (bei Projektarten ohne Freigabe: eingereichte) und offene ",
+   "part": 1
   },
   {
    "id": "finanzen#projekte-verrechnen#51",
@@ -3238,8 +3247,8 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": "er Rechnungsansicht lädst du ihn über Stundennachweis als PDF; Personen und Texte darin siehst du nur, wenn du sie auch in der Zeiterfassung sehen darfst oder als Kasse die Beilage gewählt ist.\nStorno und Gutschrift. Ein Storno der Rechnung gibt die Leistungen wieder zur Verrechnung frei. Eine Gutschrift (auch über den ganzen Betrag) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal verrechnet wird.\nNach der Aufbewahrungsfrist. Löscht hocX ausgestellte Rechnungen nach Ablauf der Aufbewahrungsfrist, bleiben die Leistungen verrechnet. Die Kachel Verrechnet zeigt den Betrag weiterhin (aus der Verrechnung, mit dem Hinweis «davon … aus gelöschten Rechnungen»); in den Rechnungen des Projekts stehen sie als Rechnungen nach Ablauf der Aufbewahrungsfrist mit «nicht mehr vorhanden» – Nummer, Datum und Zahlungen gibt es dann nicht mehr. Entwürfe ohne Rechnungsdatum (das geplante Datum im Editor zählt nicht) löscht die Aufbewahrung nicht. Trägt ein älterer Entwurf (etwa aus einem Import) ein Rechnungsdatum im gelöschten Geschäftsjahr, wird er mitgelöscht; seine Leistungen werden dabei wie bei Entwurf löschen wieder zur Verrechnung frei. D",
-   "part": 3
+   "text": "Positionen von Hand. Nicht wählbare Einträge und Positionen bleiben gedämpft sichtbar, mit Grund (z. B. «noch nicht freigegeben», «schon in einem Entwurf»). Person und Text eines fremden Eintrags siehst du nur als Leitung des Projekts oder mit «Alle Zeiten ansehen». Unter Konto und MWST wählst du das Ertragskonto für Positionen von Hand und Tätigkeiten ohne eigenes Konto. Im Fuss steht das Total der Auswahl «exkl. MWST». Gibt es nichts zu verrechnen, sagt hocX, wie viele Stunden auf Freigabe warten (Zu den Freigaben); fehlt dem Projekt der Kunde, führt Kunde wählen zum Projekt. Ergäbe die Auswahl mehr als 200 Rechnungszeilen, wählst du einen kürzeren Zeitraum.\n2. Vorschau: Empfänger, Rechnungsdatum (leer: Datum beim Ausstellen) und Fällig am (aus der Zahlungsfrist), je Tätigkeit und Satz eine Rechnungszeile (Stunden × Satz), Positionen einzeln, je Zeile MWST und Konto («Konto der Tätigkeit», wenn die Tätigkeit unter Einstellungen › Zeit ein eigenes Ertragskonto in diesem Buch hat), Zwischensumme, MWST, Total und die Rundungszeile. Stundennachweis beilegen legt die einzelnen Stunden als Beilage bei (ohne Personen). Ist die Adresse des Kunden unvollständig, entsteht der Entwurf trotz",
+   "part": 2
   },
   {
    "id": "finanzen#projekte-verrechnen#52",
@@ -3247,11 +3256,29 @@
    "anchor": "projekte-verrechnen",
    "page_title": "Finanzen & Bussen",
    "heading": "Projekte verrechnen",
-   "text": "ie Löschvorschau zählt solche Entwürfe mit.",
+   "text": "dem; ausstellen lässt er sich erst mit Strasse und Ort (Partner ergänzen). Gerundet wird je Eintrag auf die Einheit der Zeiterfassung (Viertelstunde oder 6 Minuten), schon beim Erfassen; die Rechnung zeigt dieselben Stunden wie die Zeitauswertung.\n3. Entwurf: Entwurf erstellen legt den Entwurf an den Kunden des Projekts an; Entwurf öffnen führt in den Rechnungs-Editor, ausstellen kann die Kasse. Hat sich seit der Vorschau ein Satz oder eine Leistung geändert, meldet hocX «Vorschau veraltet» (Neu laden); ist eine Leistung inzwischen in einem anderen Entwurf, lädst du mit Auswahl neu laden die Auswahl neu.\nIm Rechnungs-Editor. Ein Hinweis oben nennt das Projekt («Erstellt aus dem Projekt …») mit Stunden und Positionen; Projektakte öffnen führt zum Projekt. Zeilen aus der Verrechnung sind getönt und tragen das Schloss-Abzeichen «aus Zeit» bzw. «aus Position»; unter einer Zeitzeile stehen ihre Einträge (Datum, Person, Text, Stunden). Menge und Satz sind fest; Text, Ertragskonto und MWST lassen sich ändern, freie Zusatzzeilen sind wie immer möglich. Mit ✕ entfernst du eine Leistungs-Zeile, die Leistungen werden wieder zur Verrechnung frei. Sind alle Zeilen aus dem Projekt entfernt, weis",
+   "part": 3
+  },
+  {
+   "id": "finanzen#projekte-verrechnen#53",
+   "page": "benutzer/finanzen/",
+   "anchor": "projekte-verrechnen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Projekte verrechnen",
+   "text": "t hocX darauf hin («Keine Leistungen mehr in diesem Entwurf»). Entwurf löschen gibt alle Leistungen des Entwurfs frei; freie Zeilen gehen dabei verloren. Unter Beilage «Stundennachweis» wählst du, ob der Stundennachweis mit oder ohne Personen beiliegt oder nicht (Standard: ohne Personen); er geht mit der E-Mail an den Kunden, bei vertraulichen Projekten nie. Beim Senden einer Rechnung mit verrechneter Zeit zeigt der Dialog Per E-Mail senden die Anhänge: Rechnung als PDF immer, dazu Stundennachweis beilegen und Personen in der Beilage zeigen; hocX sendet nur an die Adresse des Empfängers. In der Rechnungsansicht lädst du den Stundennachweis über Stundennachweis als PDF («Stundennachweis zu …» mit Projekt, Kunde, Zeitraum, Stunden je Tätigkeit, Gesamt sowie erfassten und verrechneten Stunden); Personen und Texte darin siehst du nur, wenn du sie auch in der Zeiterfassung sehen darfst oder als Kasse die Beilage gewählt ist. Nach einem Storno sind die Leistungen wieder frei (Neu verrechnen führt zum Projekt); eine Gutschrift gibt keine Stunden frei.\nStorno und Gutschrift. Ein Storno der Rechnung gibt die Leistungen wieder zur Verrechnung frei. Eine Gutschrift (auch über den ganzen Betra",
    "part": 4
   },
   {
-   "id": "finanzen#rechnungen#53",
+   "id": "finanzen#projekte-verrechnen#54",
+   "page": "benutzer/finanzen/",
+   "anchor": "projekte-verrechnen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Projekte verrechnen",
+   "text": "g) gibt nichts frei: die Leistungen bleiben verrechnet. Die Datenbank verhindert, dass eine Leistung zweimal verrechnet wird.\nNach der Aufbewahrungsfrist. Löscht hocX ausgestellte Rechnungen nach Ablauf der Aufbewahrungsfrist, bleiben die Leistungen verrechnet. Die Kachel Verrechnet zeigt den Betrag weiterhin (aus der Verrechnung, mit dem Hinweis «davon … aus gelöschten Rechnungen»); in den Rechnungen des Projekts stehen sie als Rechnungen nach Ablauf der Aufbewahrungsfrist mit «nicht mehr vorhanden» – Nummer, Datum und Zahlungen gibt es dann nicht mehr. Entwürfe ohne Rechnungsdatum (das geplante Datum im Editor zählt nicht) löscht die Aufbewahrung nicht. Trägt ein älterer Entwurf (etwa aus einem Import) ein Rechnungsdatum im gelöschten Geschäftsjahr, wird er mitgelöscht; seine Leistungen werden dabei wie bei Entwurf löschen wieder zur Verrechnung frei. Die Löschvorschau zählt solche Entwürfe mit.",
+   "part": 5
+  },
+  {
+   "id": "finanzen#rechnungen#55",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
@@ -3260,25 +3287,34 @@
    "part": 0
   },
   {
-   "id": "finanzen#rechnungen#54",
+   "id": "finanzen#rechnungen#56",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, bleibt der Entwurf gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Fa",
+   "text": "n Erinnerungstermine. Rechts siehst du die Vorschau · A4 mit Briefteil und QR-Zahlteil. Der Entwurf wird automatisch gespeichert; mit Entwurf schliessen gehst du zurück zur Liste.\nAusstellen. Beim Ausstellen vergibt hocX die Rechnungsnummer (fortlaufend je Jahr, mit deinem Kürzel) und die QR-Referenz. Fehlt eine IBAN in den Organisationsangaben, steht oben im Editor der Hinweis IBAN fehlt in den Organisationsangaben: Der Entwurf bleibt gespeichert und das Ausstellen geht erst, sobald die IBAN erfasst ist. Mit dem Recht, die Finanzen zu bearbeiten, öffnet IBAN erfassen die Rechnungs-Einstellungen direkt beim IBAN-Feld, ohne den Entwurf zu verlassen; ohne dieses Recht sagt der Hinweis, wer die IBAN erfassen kann. Ergibt die Summe der Positionen 0.00 (oder weniger), zeigt der Editor unter dem Total Der Zahlbetrag ist …: Eine Rechnung braucht einen positiven Betrag – für eine Gratis-Leistung stellst du keine Rechnung aus. Danach ist die Rechnung unveränderlich – korrigiert wird nur über eine Gutschrift oder, solange keine Zahlung erfasst ist, über ein Storno (je mit Grund).\nListe. Die Reiter (Alle, Entwurf, Ausgestellt, Teilbezahlt, Bezahlt, Storniert/Gutgeschrieben) zeigen die Anzahl ",
    "part": 1
   },
   {
-   "id": "finanzen#rechnungen#55",
+   "id": "finanzen#rechnungen#57",
    "page": "benutzer/finanzen/",
    "anchor": "rechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Rechnungen",
-   "text": "ktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Jede Rechnung trägt ihre Bezeichnung (Titel des Beitragslaufs oder erste Position). Zahlt jemand anderes für sie (siehe «Zahler» unten), stehen diese Rechnungen im Abschnitt Wird für dich bezahlt nur mit Bezeichnung und dem Stand offen oder bezahlt – ohne Betrag, PDF und Name oder Adresse des Zahlers. Gibt es keine eigenen Rechnungen, steht dieser Abschnitt allein. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
+   "text": "je Zustand. Über Nummer oder Person suchen findest du einzelne Rechnungen; die Spalte Versand zeigt, ob eine Rechnung per E-Mail, als Druck oder in der App zugestellt wurde, und über das Menü Aktionen öffnest du eine Rechnung oder lädst ihr PDF herunter.\nVersenden und Drucken. «Senden» stellt die Rechnung mit dem QR-PDF per E-Mail an die hinterlegte Adresse zu (Absender «Organisation via hocX»). Mehrere Rechnungen druckst du über den Sammeldruck in ein PDF (nur für die Kasse mit zweitem Faktor).\nZahlungen. «Als bezahlt» erfasst eine ganze oder eine Teilzahlung auf ein Geldkonto. Ist die Buchhaltung eingeschaltet, bucht das Ausstellen «Debitoren an Ertrag» und die Zahlung «Bank an Debitoren»; ohne Buchhaltung bucht erst die Zahlung «Bank an Ertrag».\nMeine Rechnungen. Jede Person sieht unter Meine Rechnungen ihre eigenen Rechnungen mit Status, Betrag und Fälligkeit und lädt den QR-Einzahlschein als PDF. Jede Rechnung trägt ihre Bezeichnung (Titel des Beitragslaufs oder erste Position). Zahlt jemand anderes für sie (siehe «Zahler» unten), stehen diese Rechnungen im Abschnitt Wird für dich bezahlt nur mit Bezeichnung und dem Stand offen oder bezahlt – ohne Betrag, PDF und Name oder Adr",
    "part": 2
   },
   {
-   "id": "finanzen#mwst#56",
+   "id": "finanzen#rechnungen#58",
+   "page": "benutzer/finanzen/",
+   "anchor": "rechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Rechnungen",
+   "text": "esse des Zahlers. Gibt es keine eigenen Rechnungen, steht dieser Abschnitt allein. Wer als Mitglied für andere zahlt, sieht diese Rechnungen vollständig.",
+   "part": 3
+  },
+  {
+   "id": "finanzen#mwst#59",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3287,7 +3323,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#mwst#57",
+   "id": "finanzen#mwst#60",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3296,7 +3332,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#mwst#58",
+   "id": "finanzen#mwst#61",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3305,7 +3341,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#mwst#59",
+   "id": "finanzen#mwst#62",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3314,7 +3350,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#mwst#60",
+   "id": "finanzen#mwst#63",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3323,7 +3359,7 @@
    "part": 4
   },
   {
-   "id": "finanzen#mwst#61",
+   "id": "finanzen#mwst#64",
    "page": "benutzer/finanzen/",
    "anchor": "mwst",
    "page_title": "Finanzen & Bussen",
@@ -3332,43 +3368,43 @@
    "part": 5
   },
   {
-   "id": "finanzen#beitraege#62",
-   "page": "benutzer/finanzen/",
-   "anchor": "beitraege",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Beiträge",
-   "text": "Mit dem Feature Rechnungen stellst du in der Kasse unter Beiträge die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.\nBeitragsarten. Eine Beitragsart hat einen Betrag und ein Ertragskonto. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine Liste oder über eine Funktion (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten Priorität.\nRechnungslauf. Der Assistent führt in vier Schritten:\n- Was. Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.\n- Wer. hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Die Spalte Rechnung an zeigt, ob die Rechnung an das Mitglied selbst («Mitglied selbst») oder an seinen Zahler geht (Name mit «Zahler»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpassen.\n- Prüfen. Anzahl Rechnungen (davon an einen Zahler), Summe und Versand (E-Mail · Druck) auf einen Blick. Die Tabelle zeigt je Mitglied Rechnung an («selbst» oder den Zahler), den Vers",
-   "part": 0
-  },
-  {
-   "id": "finanzen#beitraege#63",
-   "page": "benutzer/finanzen/",
-   "anchor": "beitraege",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Beiträge",
-   "text": "andweg (fehlt beim Zahler die E-Mail, steht «keine E-Mail beim Zahler») und den Betrag; Nur umgeleitete zeigt nur die Rechnungen an einen Zahler. Gibt es Umleitungen, ist das Häkchen Ich habe die … umgeleiteten Empfänger geprüft Pflicht vor Weiter zum Ausstellen. Sind noch Zahler-Vorschläge offen, weist ein Hinweis darauf hin; diese Mitglieder erhalten die Rechnung selbst.\n- Ausstellen und senden. hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.\nJe Geschäftsjahr und Beitragsart erhält eine Person höchstens eine Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).\nSammeldruck. Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in ein PDF. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.\nBeitragsstatus. In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfällig ist (nur mit dem Recht «Finanzen lesen»). Dabei zählen auch Rechnungen, die ein Zahler für die Person erhält. Auf der Personenseite zeigt die Karte Beiträge und Rechnungen oben, wohin d",
-   "part": 1
-  },
-  {
-   "id": "finanzen#beitraege#64",
-   "page": "benutzer/finanzen/",
-   "anchor": "beitraege",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Beiträge",
-   "text": "ie Rechnungen gehen (Rechnungen gehen an: mit Zahler ändern), darunter die Rechnungen, die die Person betreffen – auch die an ihren Zahler – mit Status und unten Offen gesamt. Ohne das Recht «Finanzen lesen» fehlt die Karte.\nZahler (z. B. Eltern). Für ein Mitglied lässt sich ein Geschäftspartner als Zahler festlegen; ohne Zahler erhält das Mitglied die Rechnung selbst. Der Rechnungslauf schickt die Beitragsrechnung dann an den Zahler (dessen Adresse bzw. E-Mail entscheidet über den Versand) und nennt das Mitglied in der Position. Auch bei Geschwistern mit denselben Eltern entsteht je Kind eine eigene Rechnung; Betrag und Doppelrechnungs-Schutz bleiben beim Mitglied. Eine Zuordnung gilt erst, wenn die Kasse sie bestätigt hat (Rechte «Finanzen verwalten» und «Geschäftspartner ansehen»); Vorschläge, etwa aus einer Verbindung, wirken vorher nicht. Sind die Eltern nicht erfasst, legt hocX auf Wunsch einen Partner «Eltern von <Kind>» an der Adresse des Kindes an (dafür braucht es zusätzlich «Geschäftspartner verwalten» und «Kontaktdaten ansehen» mit zweitem Faktor). Ändert sich ein Zahler, nachdem du den Lauf geprüft hast, verlangt hocX vor dem Ausstellen eine neue Prüfung. Ein Geschäfts",
-   "part": 2
-  },
-  {
    "id": "finanzen#beitraege#65",
    "page": "benutzer/finanzen/",
    "anchor": "beitraege",
    "page_title": "Finanzen & Bussen",
    "heading": "Beiträge",
-   "text": "partner, der für Mitglieder zahlt, lässt sich erst archivieren oder löschen, wenn die Zuordnung beendet ist. Eltern ohne Rechnung löscht hocX automatisch 12 Monate, nachdem alle ihre Kinder ausgetreten sind. Die Auswahl des Zahlers in der Oberfläche folgt mit der Ansicht der Geschäftspartner.",
+   "text": "Mit dem Feature Rechnungen stellst du in der Kasse unter Beiträge die Mitgliederbeiträge als Rechnungen aus. Beiträge und Läufe gehören zum aktiven Buch.\nBeitragsarten. Eine Beitragsart hat einen Betrag und ein Ertragskonto. Gibt es im Buch noch keine Ertrags-Kategorie, steht unter dem Feld ein Hinweis mit Kategorie anlegen; lassen sich die Konten nicht laden, lädt Neu laden sie erneut, deine Eingaben bleiben. Wer den Beitrag erhält, legst du ohne einzelne Namen fest: entweder über eine Liste oder über eine Funktion (zum Beispiel «Aktivmitglied»). Erhält eine Person durch mehrere Beitragsarten einen Beitrag, gilt die mit der höchsten Priorität.\nRechnungslauf. Der Assistent führt in vier Schritten:\n- Was. Titel, Geschäftsjahr und die Beitragsarten wählen. «Nachlauf» ankreuzen nur, wenn du im selben Jahr bewusst ein zweites Mal verrechnest.\n- Wer. hocX löst die Mitglieder auf und zeigt eine Vorschau (zum Beispiel «42 Rechnungen, CHF 3 150; 3 ohne Adresse und ohne E-Mail; 5 nur Druck»). Die Spalte Rechnung an zeigt, ob die Rechnung an das Mitglied selbst («Mitglied selbst») oder an seinen Zahler geht (Name mit «Zahler»). Du kannst einzelne Personen ausschliessen oder ihren Betrag anpa",
+   "part": 0
+  },
+  {
+   "id": "finanzen#beitraege#66",
+   "page": "benutzer/finanzen/",
+   "anchor": "beitraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Beiträge",
+   "text": "ssen.\n- Prüfen. Anzahl Rechnungen (davon an einen Zahler), Summe und Versand (E-Mail · Druck) auf einen Blick. Die Tabelle zeigt je Mitglied Rechnung an («selbst» oder den Zahler), den Versandweg (fehlt beim Zahler die E-Mail, steht «keine E-Mail beim Zahler») und den Betrag; Nur umgeleitete zeigt nur die Rechnungen an einen Zahler. Gibt es Umleitungen, ist das Häkchen Ich habe die … umgeleiteten Empfänger geprüft Pflicht vor Weiter zum Ausstellen. Sind noch Zahler-Vorschläge offen, weist ein Hinweis darauf hin; diese Mitglieder erhalten die Rechnung selbst.\n- Ausstellen und senden. hocX erstellt die QR-Rechnungen im Hintergrund. Rechnungen mit E-Mail werden automatisch verschickt; der Fortschritt läuft mit.\nJe Geschäftsjahr und Beitragsart erhält eine Person höchstens eine Rechnung – ein zweiter Lauf schliesst bereits verrechnete Personen automatisch aus (ausser im Nachlauf).\nSammeldruck. Für Mitglieder ohne E-Mail druckst du alle Rechnungen des Laufs in ein PDF. Der Sammeldruck ist nur für die Kasse mit zweitem Faktor; die Datei wird nach 24 Stunden vom Server gelöscht.\nBeitragsstatus. In der Personenliste zeigt eine Spalte, ob der Beitrag einer Person bezahlt, offen oder überfäl",
+   "part": 1
+  },
+  {
+   "id": "finanzen#beitraege#67",
+   "page": "benutzer/finanzen/",
+   "anchor": "beitraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Beiträge",
+   "text": "lig ist (nur mit dem Recht «Finanzen lesen»). Dabei zählen auch Rechnungen, die ein Zahler für die Person erhält. Auf der Personenseite zeigt die Karte Beiträge und Rechnungen oben, wohin die Rechnungen gehen (Rechnungen gehen an: mit Zahler ändern), darunter die Rechnungen, die die Person betreffen – auch die an ihren Zahler – mit Status und unten Offen gesamt. Ohne das Recht «Finanzen lesen» fehlt die Karte.\nZahler (z. B. Eltern). Für ein Mitglied lässt sich ein Geschäftspartner als Zahler festlegen; ohne Zahler erhält das Mitglied die Rechnung selbst. Der Rechnungslauf schickt die Beitragsrechnung dann an den Zahler (dessen Adresse bzw. E-Mail entscheidet über den Versand) und nennt das Mitglied in der Position. Auch bei Geschwistern mit denselben Eltern entsteht je Kind eine eigene Rechnung; Betrag und Doppelrechnungs-Schutz bleiben beim Mitglied. Eine Zuordnung gilt erst, wenn die Kasse sie bestätigt hat (Rechte «Finanzen verwalten» und «Geschäftspartner ansehen»); Vorschläge, etwa aus einer Verbindung, wirken vorher nicht. Sind die Eltern nicht erfasst, legt hocX auf Wunsch einen Partner «Eltern von <Kind>» an der Adresse des Kindes an (dafür braucht es zusätzlich «Geschäftsp",
+   "part": 2
+  },
+  {
+   "id": "finanzen#beitraege#68",
+   "page": "benutzer/finanzen/",
+   "anchor": "beitraege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Beiträge",
+   "text": "artner verwalten» und «Kontaktdaten ansehen» mit zweitem Faktor). Ändert sich ein Zahler, nachdem du den Lauf geprüft hast, verlangt hocX vor dem Ausstellen eine neue Prüfung. Ein Geschäftspartner, der für Mitglieder zahlt, lässt sich erst archivieren oder löschen, wenn die Zuordnung beendet ist. Eltern ohne Rechnung löscht hocX automatisch 12 Monate, nachdem alle ihre Kinder ausgetreten sind. Die Auswahl des Zahlers in der Oberfläche folgt mit der Ansicht der Geschäftspartner.",
    "part": 3
   },
   {
-   "id": "finanzen#bankabgleich#66",
+   "id": "finanzen#bankabgleich#69",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
@@ -3377,25 +3413,25 @@
    "part": 0
   },
   {
-   "id": "finanzen#bankabgleich#67",
+   "id": "finanzen#bankabgleich#70",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
    "heading": "Bankabgleich",
-   "text": ", IBAN der Gegenpartei – und erkennt Datumsformat und Dezimalzeichen (beides änderbar). Die Vorschau zeigt die ersten Zeilen so, wie hocX sie liest, mit Fehlern je Zeile (z. B. «Datum ungültig», «Betrag unlesbar»; Beträge werden nie gerundet). Ist der Saldo zugeordnet, prüft hocX Anfangssaldo + Bewegungen = Endsaldo. Schon eingelesene Zeilen werden übersprungen (auch nach einer geänderten Zuordnung), zwei gleiche Buchungen am selben Tag bleiben zwei. Gibt es auf dem Konto schon eine Buchung mit gleichem Datum und Betrag aus einer anderen Quelle (z. B. camt), weist hocX auf ein mögliches Duplikat hin. Haben Zeilen Fehler (alle werden aufgeführt), geht die Saldo-Kontrolle nicht auf oder gibt es mögliche Duplikate, liest hocX erst nach dem Häkchen Hinweise geprüft – trotzdem einlesen ein; fehlerhafte Zeilen werden nie eingelesen. Gutschrift und Belastung gehören zusammen: eine Gutschrift mit Minus ist ein Fehler, eine Belastung zählt als Abgang, ob mit oder ohne Minus. Mit Zuordnung für dieses Konto merken (Standard an) ist die Zuordnung beim nächsten Mal schon gewählt. Danach läuft derselbe Abgleich wie bei camt.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Im",
+   "text": ", IBAN der Gegenpartei – und erkennt Datumsformat und Dezimalzeichen (beides änderbar). Die Vorschau zeigt die ersten Zeilen so, wie hocX sie liest, mit Fehlern je Zeile (z. B. «Datum ungültig», «Betrag unlesbar»; Beträge werden nie gerundet). Ist der Saldo zugeordnet, prüft hocX Anfangssaldo + Bewegungen = Endsaldo. Schon eingelesene Zeilen werden übersprungen (auch nach einer geänderten Zuordnung), zwei gleiche Buchungen am selben Tag bleiben zwei. Gibt es auf dem Konto schon eine Buchung mit gleichem Datum und Betrag aus einer anderen Quelle (z. B. camt), weist hocX auf ein mögliches Duplikat hin. Haben Zeilen Fehler (alle werden aufgeführt), geht die Saldo-Kontrolle nicht auf oder gibt es mögliche Duplikate, liest hocX erst nach dem Häkchen Hinweise geprüft – trotzdem einlesen ein; fehlerhafte Zeilen werden nie eingelesen. Gutschrift und Belastung gehören zusammen: eine Gutschrift mit Minus ist ein Fehler, eine Belastung zählt als Abgang, ob mit oder ohne Minus. Die Zuordnung steht als Tabelle je Spalte in der Datei mit Beispiel und Feld in hocX. Ein Datum ohne Jahr («4.1.», «Sa 3.1.») nimmt das Jahr aus dem Wochentag, wenn dieser eindeutig ein nahes Jahr ergibt; sonst wählt ih",
    "part": 1
   },
   {
-   "id": "finanzen#bankabgleich#68",
+   "id": "finanzen#bankabgleich#71",
    "page": "benutzer/finanzen/",
    "anchor": "bankabgleich",
    "page_title": "Finanzen & Bussen",
    "heading": "Bankabgleich",
-   "text": "port bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
+   "text": "r in der Vorschau das Jahr für Daten ohne Jahr – ohne Wahl liest hocX nichts ein. Mit Zuordnung für dieses Konto merken (Standard an) ist die Zuordnung beim nächsten Mal schon gewählt. Danach läuft derselbe Abgleich wie bei camt.\nUnter Einstellungen schaltet ihr je Buch die Vollautomatik ein: Beim Import bucht hocX dann die sicheren Treffer selbst. Jede automatische Buchung ist gekennzeichnet und lässt sich mit Rückgängig wieder stornieren (nur im offenen Geschäftsjahr).",
    "part": 2
   },
   {
-   "id": "finanzen#guthaben#69",
+   "id": "finanzen#guthaben#72",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3404,7 +3440,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#guthaben#70",
+   "id": "finanzen#guthaben#73",
    "page": "benutzer/finanzen/",
    "anchor": "guthaben",
    "page_title": "Finanzen & Bussen",
@@ -3413,7 +3449,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#71",
+   "id": "finanzen#erinnerungen#74",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3422,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#erinnerungen#72",
+   "id": "finanzen#erinnerungen#75",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3431,7 +3467,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#erinnerungen#73",
+   "id": "finanzen#erinnerungen#76",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3440,7 +3476,7 @@
    "part": 2
   },
   {
-   "id": "finanzen#erinnerungen#74",
+   "id": "finanzen#erinnerungen#77",
    "page": "benutzer/finanzen/",
    "anchor": "erinnerungen",
    "page_title": "Finanzen & Bussen",
@@ -3449,7 +3485,7 @@
    "part": 3
   },
   {
-   "id": "finanzen#kassenuebergabe#75",
+   "id": "finanzen#kassenuebergabe#78",
    "page": "benutzer/finanzen/",
    "anchor": "kassenuebergabe",
    "page_title": "Finanzen & Bussen",
@@ -3458,40 +3494,13 @@
    "part": 0
   },
   {
-   "id": "finanzen#lieferantenrechnungen#76",
-   "page": "benutzer/finanzen/",
-   "anchor": "lieferantenrechnungen",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "Unter Kasse › Lieferantenrechnungen erfasst ihr Rechnungen, die eure Organisation von Lieferanten erhält, und führt sie als offene Posten, bis sie bezahlt sind. Der Reiter erscheint, wenn eure Organisation die Funktionen Finanzen und Geschäftspartner hat. Lesen dürfen alle mit «Finanzen ansehen», erfassen und bezahlen alle mit «Finanzen verwalten» (dazu «Geschäftspartner sehen», um den Lieferanten zu wählen).\nLieferantenrechnung erfassen\n1. Lieferantenrechnung erfassen wählen. Links den Beleg mit Beleg wählen hochladen oder fotografieren (PDF oder Bild).\n2. hocX liest den Beleg lokal (ohne externe KI) und schlägt Felder vor: Rechnungsnummer, Rechnungsdatum, Fälligkeit, Betrag sowie IBAN und Referenz aus dem QR-Zahlteil. Vorgeschlagene Felder tragen die Markierung Vorschlag; mit Vorschläge verwerfen setzt ihr sie zurück. Passt die IBAN zu einem Lieferanten im Stammsatz, steht «Erkannt über IBAN».\n3. Lieferant wählen: ein Geschäftspartner mit der Rolle Lieferant oder Kreditor.\n4. Unter Aufteilung die Zeilen erfassen (Text, Betrag, Aufwandkonto, optional Termin und Projekt; ist das Buch MWST-pflichtig, auch den MWST-Satz). Die Kontrollzeile zeigt, ob die Summe der Zeilen dem Rechnungs",
-   "part": 0
-  },
-  {
-   "id": "finanzen#lieferantenrechnungen#77",
-   "page": "benutzer/finanzen/",
-   "anchor": "lieferantenrechnungen",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "betrag entspricht.\n5. Als Entwurf speichern oder direkt Erfassen.\nBeträge erfasst ihr brutto, so wie sie auf der Rechnung stehen. Bei einem MWST-pflichtigen Buch rechnet hocX die Vorsteuer je Satz aus dem Brutto-Betrag (Betrag × Satz / (100 % + Satz), auf den Rappen gerundet) und bucht sie auf das Konto «Vorsteuer». hocX erstellt keine MWST-Abrechnung.\nEine erfasste Rechnung ist unveränderlich. Ist etwas falsch, wählt ihr Stornieren (mit Grund) und erfasst die Rechnung neu. Dieselbe Rechnungsnummer desselben Lieferanten lässt sich nur einmal erfassen (Dubletten-Schutz); nach einem Storno ist sie wieder frei. Die Zahlungsangaben (Name, Adresse, IBAN) werden beim Erfassen in die Rechnung kopiert – eine spätere Änderung am Lieferanten ändert erfasste Rechnungen nicht.\nBuchung\n- Mit Buchhaltung (doppisch): beim Erfassen «Aufwand und Vorsteuer an Kreditoren», bei der Zahlung «Kreditoren an Bank».\n- Ohne Buchhaltung (Kassenbuch): gebucht wird erst die Zahlung, aufgeteilt auf die Aufwandkonten der Zeilen (und die Vorsteuer). Teilzahlungen werden fortlaufend aufgeteilt; bei voller Zahlung stimmt jede Zeile auf den Rappen.\nOffene Posten\nDie Kacheln zeigen Offen, Diese Woche fällig, Überfäll",
-   "part": 1
-  },
-  {
-   "id": "finanzen#lieferantenrechnungen#78",
-   "page": "benutzer/finanzen/",
-   "anchor": "lieferantenrechnungen",
-   "page_title": "Finanzen & Bussen",
-   "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "ig und Bezahlt (Jahr). Mit den Filtern seht ihr offene, im Zahlungsauftrag stehende, bezahlte, entworfene und stornierte Rechnungen.\nBezahlen\n- Rechnungen in der Liste anhaken und Zur Zahlung übernehmen wählen: hocX übernimmt sie in einen neuen oder bestehenden Zahlungsauftrag. Auffälligkeiten (z. B. «IBAN fehlt», «Adresse unvollständig») zeigt der Dialog je Rechnung. Zeilen aus Lieferantenrechnungen sind im Zahlungsauftrag gesperrt; entfernen könnt ihr sie.\n- hocX überweist nichts selbst. Bezahlt ist eine Rechnung erst, wenn der Kontoauszug im Bankabgleich die Belastung zeigt (hocX erkennt sie an der Zahlungsauftrag-Zeile, der Referenz oder an IBAN und Betrag) oder wenn ihr Zahlung von Hand erfassen wählt.\n- Eine von Hand erfasste Zahlung macht ihr in der Rechnung mit Rückgängig rückgängig; Zahlungen aus dem Kontoauszug über den Bankabgleich. Die Buchungen einer Lieferantenzahlung lassen sich im Kassenbuch nicht direkt ändern.\nVorsteuer laut Beleg\nhocX rechnet die Vorsteuer je Satz aus dem Brutto-Betrag. Steht auf dem Beleg ein leicht anderer Betrag (weil der Lieferant je Zeile oder auf 5 Rappen rundet), tragt ihr ihn unter Vorsteuer laut Beleg ein. Erlaubt sind wenige Rappen Abwe",
-   "part": 2
-  },
-  {
    "id": "finanzen#lieferantenrechnungen#79",
    "page": "benutzer/finanzen/",
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "ichung: höchstens 5 Rappen oder 1 Rappen je Zeile dieses Satzes, wenn das mehr ist. Gebucht wird dann der Betrag laut Beleg.\nSkonto und Abschreibung\n- Unter Skonto (%) und Skonto bis haltet ihr die Skonto-Bedingung des Lieferanten fest (z. B. 2 % bis zehn Tage nach Rechnungsdatum). Übernehmt ihr die Rechnung bis zu diesem Tag in einen Zahlungsauftrag, zieht hocX das Skonto vom Zahlbetrag ab; der Bankabgleich bucht dann Zahlung und Skonto zusammen.\n- Bei Zahlung von Hand erfassen könnt ihr ein Skonto angeben – nur zur Restzahlung (Zahlung + Skonto = offener Betrag).\n- Mit Rest abschreiben (mit Grund) bucht ihr einen verbleibenden Restbetrag ohne Zahlung aus, etwa wenn der Lieferant auf einen Rest verzichtet.\n- Skonto und Abschreibung mindern Aufwand und Vorsteuer anteilig (Vorsteuerkorrektur). Mit Buchhaltung bucht hocX «Kreditoren an Aufwand und Vorsteuer», ohne Buchhaltung wird die Aufteilung der Zahlungen angepasst. Beides lässt sich in der Rechnung mit Rückgängig zurücknehmen.\nVorsteuer je Satz\nMWST-Datum. Liegt das Rechnungsdatum in einer abgeschlossenen bzw. abgerechneten Periode (abgeschlossenes Geschäftsjahr oder «MWST abgerechnet bis»), erfasst hocX die Rechnung trotzdem. D",
-   "part": 3
+   "text": "Unter Kasse › Lieferantenrechnungen erfasst ihr Rechnungen, die eure Organisation von Lieferanten erhält, und führt sie als offene Posten, bis sie bezahlt sind. Der Reiter erscheint, wenn eure Organisation die Funktionen Finanzen und Geschäftspartner hat. Lesen dürfen alle mit «Finanzen ansehen», erfassen und bezahlen alle mit «Finanzen verwalten» (dazu «Geschäftspartner sehen», um den Lieferanten zu wählen).\nLieferantenrechnung erfassen\n1. Lieferantenrechnung erfassen wählen. Links den Beleg in die Fläche ziehen, mit Datei wählen hochladen oder mit Fotografieren aufnehmen (PDF, JPG oder PNG). Auf dem Smartphone wechselt ihr oben zwischen Beleg und Angaben.\n2. hocX liest den Beleg lokal (ohne externe KI) und schlägt Felder vor: Rechnungsnummer, Rechnungsdatum, Fälligkeit, Betrag sowie IBAN und Referenz aus dem QR-Zahlteil. Während der Beleg gelesen wird, könnt ihr schon ausfüllen; was ihr eingebt, wird nicht überschrieben. Vorgeschlagene Felder sind getönt und tragen die Markierung Vorschlag; mit Vorschläge verwerfen setzt ihr sie zurück. Passt die IBAN zu einem Lieferanten im Stammsatz, steht «Erkannt über IBAN». Erkennt hocX keinen Text, erfasst ihr die Angaben von Hand oder wähl",
+   "part": 0
   },
   {
    "id": "finanzen#lieferantenrechnungen#80",
@@ -3499,8 +3508,8 @@
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "as Rechnungsdatum bleibt (Beleg, Fälligkeit, Anzeige); das MWST-Datum ist der erste offene Tag danach. Mit Buchhaltung bucht hocX Aufwand und Vorsteuer an diesem Tag; die Vorsteuer-Auswertung zählt die Rechnung an diesem Tag. Ohne Buchhaltung (Kassenbuch) bucht hocX wie bisher mit der Zahlung. Der Editor zeigt das beim Rechnungsdatum an, die Detailansicht nennt das MWST-Datum. Skonto und Abschreibungen mit einem Datum in einer solchen Periode bucht hocX ebenfalls am ersten offenen Tag danach.\nUnter Vorsteuer seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach MWST-Datum (sonst Rechnungsdatum), abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchhaltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach MWST-Datum bzw. Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.\nVier-Augen-Prinzip\nUnter Einstellungen schaltet ihr das Vier-Augen-Prinzip je Buch ein (Standard aus; nur mit dem Recht «Einstellungen verwalten»). Dann gibt eine andere Person jede erfasste Rechnung mit Freigeben frei, bevor sie in einen Zahlungsauftrag darf.\nPrivatpersonen als Lieferant\nAdresse und IBAN einer Privatpe",
-   "part": 4
+   "text": "t Nochmals lesen.\n3. Im Abschnitt Lieferant den Geschäftspartner wählen (Rolle Lieferant oder Kreditor). Fehlt er, legt ihr ihn über Neuer Geschäftspartner an.\n4. Unter Rechnung Rechnungsnummer, Betrag, Rechnungsdatum und Fällig am prüfen, unter Zahlungsangaben IBAN, Referenz bzw. Mitteilung und eine allfällige Skonto-Bedingung.\n5. Unter Aufteilung die Zeilen erfassen (Text, Betrag, Aufwandkonto, optional Termin und Projekt; ist das Buch MWST-pflichtig, auch den MWST-Satz). Die Kontrollzeile zeigt grün «Summe der Zeilen … · Rechnungsbetrag … ✓» oder rot den fehlenden Betrag («Es fehlen …»); bei einer Differenz ist Erfassen gesperrt.\n6. Unter Ablage optional eine Notiz, dann Als Entwurf speichern oder Erfassen: Mit «Erfassen» wird die Rechnung zum offenen Posten.\nIst dieselbe Rechnung desselben Lieferanten schon erfasst, zeigt der Entwurf «Diese Rechnung ist wohl schon erfasst» mit Nummer und Erfassungsdatum; mit Öffnen seht ihr die bestehende Rechnung. Weicht die IBAN vom Stammsatz des Lieferanten ab, weist hocX darauf hin; für die Rechnung gilt die erfasste IBAN, der Stammsatz bleibt unverändert.\nBeträge erfasst ihr brutto, so wie sie auf der Rechnung stehen. Bei einem MWST-pflich",
+   "part": 1
   },
   {
    "id": "finanzen#lieferantenrechnungen#81",
@@ -3508,25 +3517,70 @@
    "anchor": "lieferantenrechnungen",
    "page_title": "Finanzen & Bussen",
    "heading": "Lieferantenrechnungen (Kreditoren)",
-   "text": "rson sind Kontaktdaten: ihr seht sie nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor. Ohne dieses Recht lässt sich eine solche Rechnung nicht in einen Zahlungsauftrag übernehmen.",
+   "text": "tigen Buch rechnet hocX die Vorsteuer je Satz aus dem Brutto-Betrag (Betrag × Satz / (100 % + Satz), auf den Rappen gerundet) und bucht sie auf das Konto «Vorsteuer». hocX erstellt keine MWST-Abrechnung.\nEine erfasste Rechnung ist unveränderlich. Ist etwas falsch, wählt ihr Stornieren (mit Grund) und erfasst die Rechnung neu. Dieselbe Rechnungsnummer desselben Lieferanten lässt sich nur einmal erfassen (Dubletten-Schutz); nach einem Storno ist sie wieder frei. Die Zahlungsangaben (Name, Adresse, IBAN) werden beim Erfassen in die Rechnung kopiert – eine spätere Änderung am Lieferanten ändert erfasste Rechnungen nicht.\nBuchung\n- Mit Buchhaltung (doppisch): beim Erfassen «Aufwand und Vorsteuer an Kreditoren», bei der Zahlung «Kreditoren an Bank».\n- Ohne Buchhaltung (Kassenbuch): gebucht wird erst die Zahlung, aufgeteilt auf die Aufwandkonten der Zeilen (und die Vorsteuer). Teilzahlungen werden fortlaufend aufgeteilt; bei voller Zahlung stimmt jede Zeile auf den Rappen.\nOffene Posten\nDie Kacheln zeigen Offen, Diese Woche fällig, Überfällig und Bezahlt im laufenden Jahr. Die Reiter Offen, Im Zahlungsauftrag, Bezahlt, Entwurf, Storniert und Alle tragen die Anzahl Rechnungen des Buchs. Da",
+   "part": 2
+  },
+  {
+   "id": "finanzen#lieferantenrechnungen#82",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "runter sucht ihr nach Lieferant oder Nummer, filtert nach Fälligkeit (alle, überfällig, diese Woche) und schaltet zwischen Liste und Je Lieferant (mit offenem Betrag je Lieferant) um. Die Spalte Fällig nennt den Abstand in Worten: unter 7 Tagen gelb, überfällig rot; überfällige offene Rechnungen tragen den Status Überfällig. Unter der Tabelle steht das Total von Betrag und Offen.\nWer nur lesen darf, sieht den Hinweis «Nur Lesen» und alle Rechnungen und Belege, aber keine Auswahl und keine Aktionen.\nEine geöffnete Rechnung zeigt oben Nummer, Status und Betrag, Lieferant, Rechnungsdatum, Fälligkeit und IBAN, dazu die Knöpfe Zur Zahlung übernehmen und Stornieren. Der Verlauf listet Erfassen, Freigabe, Übernahme in einen Zahlungsauftrag, Zahlungen und Storno; «Bezahlt» bleibt offen, bis der Kontoauszug eingelesen oder eine Zahlung erfasst ist. Stornieren fragt nach einem Grund: Der offene Posten fällt weg, Beleg und Eintrag bleiben im Verlauf.\nBezahlen\n- Rechnungen in der Liste anhaken (oder alle mit dem Kästchen im Tabellenkopf) und Zur Zahlung übernehmen wählen; Auswahl aufheben leert die Auswahl. Rechnungen, die schon in einem Auftrag stehen, lassen sich nicht nochmals wählen.\n- Der",
+   "part": 3
+  },
+  {
+   "id": "finanzen#lieferantenrechnungen#83",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": " Dialog hat drei Abschnitte: Was (die Rechnungen), Wie (Belastungskonto, Ausführungsdatum und Neuer Auftrag oder Zu Entwurf hinzufügen) und Prüfen (Anzahl Zahlungen und Summe). Auffälligkeiten (z. B. «IBAN fehlt», «Adresse unvollständig») stehen in der Zeile, mit Partner ergänzen direkt zum Geschäftspartner; solche Zeilen sind abgewählt und werden ausgelassen. Für einen neuen Auftrag erfasst ihr zusätzlich Bezeichnung, Auftraggeber und IBAN des Organisationskontos. Mit Auftrag erstellen übernimmt hocX die gewählten Rechnungen in den Zahlungsauftrag. Zeilen aus Lieferantenrechnungen sind im Zahlungsauftrag gesperrt; entfernen könnt ihr sie.\n- hocX überweist nichts selbst. Bezahlt ist eine Rechnung erst, wenn der Kontoauszug im Bankabgleich die Belastung zeigt (hocX erkennt sie an der Zahlungsauftrag-Zeile, der Referenz oder an IBAN und Betrag) oder wenn ihr Zahlung von Hand erfassen wählt.\n- Eine von Hand erfasste Zahlung macht ihr in der Rechnung mit Rückgängig rückgängig; Zahlungen aus dem Kontoauszug über den Bankabgleich. Die Buchungen einer Lieferantenzahlung lassen sich im Kassenbuch nicht direkt ändern.\nVorsteuer laut Beleg\nhocX rechnet die Vorsteuer je Satz aus dem Brutto-Be",
+   "part": 4
+  },
+  {
+   "id": "finanzen#lieferantenrechnungen#84",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "trag. Steht auf dem Beleg ein leicht anderer Betrag (weil der Lieferant je Zeile oder auf 5 Rappen rundet), tragt ihr ihn unter Vorsteuer laut Beleg ein. Erlaubt sind wenige Rappen Abweichung: höchstens 5 Rappen oder 1 Rappen je Zeile dieses Satzes, wenn das mehr ist. Gebucht wird dann der Betrag laut Beleg.\nSkonto und Abschreibung\n- Unter Skonto (%) und Skonto bis haltet ihr die Skonto-Bedingung des Lieferanten fest (z. B. 2 % bis zehn Tage nach Rechnungsdatum). Übernehmt ihr die Rechnung bis zu diesem Tag in einen Zahlungsauftrag, zieht hocX das Skonto vom Zahlbetrag ab; der Bankabgleich bucht dann Zahlung und Skonto zusammen.\n- Bei Zahlung von Hand erfassen könnt ihr ein Skonto angeben – nur zur Restzahlung (Zahlung + Skonto = offener Betrag).\n- Mit Rest abschreiben (mit Grund) bucht ihr einen verbleibenden Restbetrag ohne Zahlung aus, etwa wenn der Lieferant auf einen Rest verzichtet.\n- Skonto und Abschreibung mindern Aufwand und Vorsteuer anteilig (Vorsteuerkorrektur). Mit Buchhaltung bucht hocX «Kreditoren an Aufwand und Vorsteuer», ohne Buchhaltung wird die Aufteilung der Zahlungen angepasst. Beides lässt sich in der Rechnung mit Rückgängig zurücknehmen.\nVorsteuer je Satz\nMW",
    "part": 5
   },
   {
-   "id": "finanzen#zahlungsauftraege#82",
+   "id": "finanzen#lieferantenrechnungen#85",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "ST-Datum. Liegt das Rechnungsdatum in einer abgeschlossenen bzw. abgerechneten Periode (abgeschlossenes Geschäftsjahr oder «MWST abgerechnet bis»), erfasst hocX die Rechnung trotzdem. Das Rechnungsdatum bleibt (Beleg, Fälligkeit, Anzeige); das MWST-Datum ist der erste offene Tag danach. Mit Buchhaltung bucht hocX Aufwand und Vorsteuer an diesem Tag; die Vorsteuer-Auswertung zählt die Rechnung an diesem Tag. Ohne Buchhaltung (Kassenbuch) bucht hocX wie bisher mit der Zahlung. Der Editor zeigt das beim Rechnungsdatum an, die Detailansicht nennt das MWST-Datum. Skonto und Abschreibungen mit einem Datum in einer solchen Periode bucht hocX ebenfalls am ersten offenen Tag danach.\nUnter Vorsteuer seht ihr die Vorsteuer je Satz und Zeitraum: erfasste Lieferantenrechnungen nach MWST-Datum (sonst Rechnungsdatum), abzüglich Skonto, Abschreibungen und Stornos nach ihrem Datum. Ohne Buchhaltung (Kassenbuch) bucht hocX die Vorsteuer erst mit der Zahlung; die Auswertung zählt trotzdem nach MWST-Datum bzw. Rechnungsdatum. Eine MWST-Abrechnung erstellt hocX nicht.\nVier-Augen-Prinzip\nUnter Einstellungen schaltet ihr das Vier-Augen-Prinzip je Buch ein (Standard aus; nur mit dem Recht «Einstellungen v",
+   "part": 6
+  },
+  {
+   "id": "finanzen#lieferantenrechnungen#86",
+   "page": "benutzer/finanzen/",
+   "anchor": "lieferantenrechnungen",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Lieferantenrechnungen (Kreditoren)",
+   "text": "erwalten»). Dann gibt eine andere Person jede erfasste Rechnung mit Freigeben frei, bevor sie in einen Zahlungsauftrag darf.\nPrivatpersonen als Lieferant\nAdresse und IBAN einer Privatperson sind Kontaktdaten: ihr seht sie nur mit dem Recht «Kontaktdaten ansehen» und zweitem Faktor. Ohne dieses Recht lässt sich eine solche Rechnung nicht in einen Zahlungsauftrag übernehmen.",
+   "part": 7
+  },
+  {
+   "id": "finanzen#zahlungsauftraege#87",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
    "heading": "Zahlungsaufträge (pain.001)",
-   "text": "Mit Zahlungsaufträgen stellt ihr ausgehende Zahlungen (z. B. an Lieferanten oder für Rückerstattungen) zusammen und ladet sie als pain.001-Datei (ISO 20022, Format der Banken) herunter. Ihr findet sie unter Kasse › Zahlungsaufträge.\nhocX sendet nichts an die Bank: Die erzeugte Datei ladet ihr selbst in euer E-Banking hoch und gebt die Zahlungen dort frei.\nSo geht ihr vor:\n1. Neuer Zahlungsauftrag: Bezeichnung, Auftraggeber (eure Organisation), IBAN des Organisationskontos und – wenn gewünscht – ein Ausführungsdatum erfassen. Optional könnt ihr ein Geldkonto zuordnen.\n2. Zahlung hinzufügen: Je Empfänger Name und Adresse, IBAN oder QR-IBAN und den Betrag erfassen. Als Referenz wählt ihr:\n - QR-Referenz (QRR) mit einer QR-IBAN (die 27-stellige Referenz von der QR-Rechnung des Empfängers),\n - Creditor Reference (SCOR) mit einer normalen IBAN (die RF…-Referenz), oder\n - Ohne Referenz / Mitteilung mit einer freien Mitteilung.\n3. pain.001 herunterladen: hocX erzeugt die Datei und ihr ladet sie im E-Banking hoch.\nhocX prüft dabei jede IBAN (Prüfziffer) und die Referenz; Beträge sind immer in Rappen genau. Für Release 1.18 sind Zahlungen in CHF mit IBAN/QR-IBAN aus der Schweiz oder Liechten",
+   "text": "Mit Zahlungsaufträgen stellt ihr ausgehende Zahlungen (z. B. an Lieferanten oder für Rückerstattungen) zusammen und ladet sie als pain.001-Datei (ISO 20022, Format der Banken) herunter. Ihr findet sie unter Kasse › Zahlungsaufträge.\nhocX sendet nichts an die Bank: Die erzeugte Datei ladet ihr selbst in euer E-Banking hoch und gebt die Zahlungen dort frei.\nSo geht ihr vor:\n1. Neuer Zahlungsauftrag: Bezeichnung, Auftraggeber (eure Organisation), IBAN des Organisationskontos und – wenn gewünscht – ein Ausführungsdatum erfassen. Optional könnt ihr ein Geldkonto zuordnen.\n2. Zahlung von Hand: Je Empfänger Name und Adresse, IBAN oder QR-IBAN und den Betrag erfassen. Als Referenz wählt ihr:\n - QR-Referenz (QRR) mit einer QR-IBAN (die 27-stellige Referenz von der QR-Rechnung des Empfängers),\n - Creditor Reference (SCOR) mit einer normalen IBAN (die RF…-Referenz), oder\n - Ohne Referenz / Mitteilung mit einer freien Mitteilung.\n3. pain.001 herunterladen: hocX erzeugt die Datei und ihr ladet sie im E-Banking hoch.\nEin geöffneter Auftrag zeigt unter dem Titel das Ausführungsdatum und das Geldkonto. Je Zahlung stehen Empfänger, Herkunft («aus Lieferantenrechnung» oder «von Hand»), IBAN und Betr",
    "part": 0
   },
   {
-   "id": "finanzen#zahlungsauftraege#83",
+   "id": "finanzen#zahlungsauftraege#88",
    "page": "benutzer/finanzen/",
    "anchor": "zahlungsauftraege",
    "page_title": "Finanzen & Bussen",
    "heading": "Zahlungsaufträge (pain.001)",
-   "text": "stein möglich.",
+   "text": "ag, darunter die Anzahl Zahlungen und die Summe. Zahlungen aus Lieferantenrechnungen öffnet ihr mit Rechnung öffnen; weitere Rechnungen holt ihr mit Aus Lieferantenrechnungen hinzufügen. Nach dem Herunterladen nennt der Hinweis Datum und Uhrzeit; die Zahlungen sind dann gesperrt und werden mit dem Kontoauszug «bezahlt» – die Datei holt ihr mit Erneut herunterladen nochmals.\nhocX prüft dabei jede IBAN (Prüfziffer) und die Referenz; Beträge sind immer in Rappen genau. Für Release 1.18 sind Zahlungen in CHF mit IBAN/QR-IBAN aus der Schweiz oder Liechtenstein möglich.",
    "part": 1
   },
   {
@@ -4439,16 +4493,25 @@
    "part": 1
   },
   {
-   "id": "mitglieder#export#20",
+   "id": "mitglieder#smartphone#20",
+   "page": "benutzer/mitglieder/",
+   "anchor": "smartphone",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Auf dem Smartphone",
+   "text": "Die Mitgliederliste zeigt Karten mit Name, Übername, zwei wählbaren Angaben und einem Punkt für den\nStatus (gefüllt = aktiv). Oben stehen die Suche und die Knöpfe Filter, Gruppieren und der\nStand (Stichtag):\n- Filter: Status, je Profil-Liste die Bezeichnungen, Login (Mit Login / Ohne Login) und\n – mit Finanzrecht – der Beitrag. Zurücksetzen oder {n} anzeigen.\n- Gruppieren: Ohne Gruppen oder nach einer Profil-Liste; die Überschriften («Leitungsteam ·\n 7») bleiben beim Scrollen oben und lassen sich einklappen. Dort auch Angaben auf der Karte\n wählen (höchstens zwei; Telefon und Adresse nur mit dem Recht «Kontaktdaten ansehen» und zweitem\n Faktor).\n- Lange drücken auf eine Karte startet die Mehrfachauswahl.\nFilter und Stichtag wirken wie in der Tabellenansicht am Computer.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#export#21",
    "page": "benutzer/mitglieder/",
    "anchor": "export",
    "page_title": "Mitglieder & Logins",
    "heading": "Mitgliederliste exportieren",
-   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
+   "text": "Mit der Berechtigung «Datenexporte» exportierst du die Mitgliederliste: in der Tabellenansicht auf\nExportieren. Du wählst die Spalten und das Format (Excel oder CSV) und vergibst ein\nPasswort. hocX fragt vor dem Export eine frische Anmeldung ab. Der Dialog zeigt die Anzahl Personen\nund den Stand; der Export enthält höchstens 2’000 Zeilen – hat deine Auswahl mehr, teile sie mit\nFiltern auf.\nDie Datei liegt immer in einem passwortgeschützten ZIP (AES-256) – Mitgliederlisten verlassen\nhocX nur verschlüsselt. Enthält der Export Kontaktdaten, ist er als vertraulich gekennzeichnet. Der\nExport wird protokolliert (nur Spaltennamen und Anzahl, nie die Werte).\nEin mit «Excel» exportierter Stand lässt sich später über Bestehende aktualisieren wieder\neinlesen; unveränderte Zeilen erscheinen dann als «unverändert».",
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#21",
+   "id": "mitglieder#loeschen#22",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -4457,7 +4520,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#22",
+   "id": "mitglieder#datenauskunft#23",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",
@@ -4480,7 +4543,7 @@
    "anchor": "projektliste",
    "page_title": "Projekte und Anlässe",
    "heading": "Projektliste",
-   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst. Standard ist der\nFilter Offen (geplant, aktiv, pausiert); daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
+   "text": "Unter Projekte bzw. Anlässe siehst du alle Projekte, die du sehen darfst, mit ihrem Stand:\nAmpel (Kreis «Im Plan», Raute «Achtung», Quadrat «Kritisch», jeweils mit dem wichtigsten Grund),\noffene Pendenzen und Stunden bzw. bei Anlässen der Nächste Termin. Gezählt wird nur, was du\nselbst sehen darfst. Standard ist bei Projekten der Status Offen (geplant, aktiv, pausiert), bei\nAnlässen Alle; daneben filterst du nach Art, Leitung, Kunde und mit\nNur meine auf Projekte, die du leitest oder stellvertrittst. Die Suche findet Titel, Ort und\nNummer. Passt nichts, setzt Filter zurücksetzen alle Filter zurück. Mit Liste und Karten wechselst du die Ansicht; am Handy erscheinen immer Karten, und Neues Projekt steht in der festen Leiste unten. In\nder Ansicht Anlässe stehen die Einträge in den Gruppen Kommende und Vergangene.\nEin Projekt mit Kreis sehen nur Mitglieder des Kreises, die Leitung und die Stellvertretung sowie,\nwer Projekte verwaltet. Ein vertrauliches Projekt sieht nur, wer die Freigabe «vertraulich» hat.",
    "part": 0
   },
   {
@@ -4489,11 +4552,20 @@
    "anchor": "anlegen",
    "page_title": "Projekte und Anlässe",
    "heading": "Projekt anlegen",
-   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Unter Art die Projektart wählen.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung und Stufe (intern oder vertraulich)\n wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung «Nach Aufwand». Kostenziel und Verrechnung\n sieht und ändert nur, wer den Reiter Finanzen sieht (Leserecht Finanzen mit Buchhaltung) oder\n die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im\n Verlauf.\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten.",
+   "text": "1. Neues Projekt (bzw. Neuer Anlass) klicken.\n2. Zuerst die Art wählen (je Art steht, was sie mitbringt, z. B. Kunde, Zeiterfassung, Verrechnung)\n und Weiter klicken. Mit Ändern kommst du zur Auswahl zurück.\n3. Unter Allgemein Titel, Start, Ende, Ort, Beschreibung und Stichworte\n eintragen. Liegt das Ende vor dem Start, lässt sich nicht speichern.\n4. Unter Team und Sicht Leitung, Stellvertretung, Kreis (wer es sieht; nur wer\n Projekte verwaltet) und Stufe (intern oder vertraulich) wählen.\n5. Mit Geschäftspartnern: unter Kunde einen Geschäftspartner mit der Rolle Kunde wählen.\n6. Unter Verrechnung und Budget optional Stundenbudget (h) und Kostenziel (CHF)\n eintragen; mit Verrechnung zusätzlich Verrechnung Keine oder Nach Aufwand. Kostenziel und Verrechnung\n sieht und ändert nur, wer den Reiter Finanzen sieht (Leserecht Finanzen mit Buchhaltung) oder\n die Verrechnung liest; das Stundenbudget nur, wer die Stunden des Projekts sieht. Dasselbe gilt im\n Verlauf.\n7. Projekt anlegen – die Nummer (zum Beispiel PR-14) vergibt hocX beim Speichern.\nÄndern kannst du ein Projekt in der Projektakte mit Bearbeiten. Sobald Zeit, Rechnungen oder\nPositionen am Projekt hängen, ist die Art fix («Die Ar",
    "part": 0
   },
   {
-   "id": "projekte#projektakte#3",
+   "id": "projekte#anlegen#3",
+   "page": "benutzer/projekte/",
+   "anchor": "anlegen",
+   "page_title": "Projekte und Anlässe",
+   "heading": "Projekt anlegen",
+   "text": "t ist fix»). Hat jemand das Projekt inzwischen\ngespeichert, lädt Neu laden den aktuellen Stand.",
+   "part": 1
+  },
+  {
+   "id": "projekte#projektakte#4",
    "page": "benutzer/projekte/",
    "anchor": "projektakte",
    "page_title": "Projekte und Anlässe",
@@ -4502,25 +4574,25 @@
    "part": 0
   },
   {
-   "id": "projekte#ampel#4",
+   "id": "projekte#ampel#5",
    "page": "benutzer/projekte/",
    "anchor": "ampel",
    "page_title": "Projekte und Anlässe",
    "heading": "Übersicht und Ampel",
-   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen, Nächster Termin und (mit Zeiterfassung)\nStunden sowie Nächste Schritte, Nächste Termine und Team.",
+   "text": "Die Übersicht zeigt den Stand als Ampel mit Wort: Im Plan, Achtung, Kritisch\noder Noch keine Angaben. Darunter stehen die Gründe, zum Beispiel «2 Pendenzen überfällig»,\n«Stundenbudget zu 92 % verbraucht» oder «Ende in 5 Tagen» (nur, wenn noch Pendenzen offen sind).\nEin Klick auf einen Grund öffnet den passenden Reiter. Achtung gilt ab überfälligen Pendenzen oder\n85 % des Stundenbudgets, kritisch ist ein überschrittenes Stundenbudget oder ein überschrittenes\nEnddatum. Dazu kommen die Kennzahlen Offene Pendenzen (mit der Zahl überfälliger), Nächster Termin,\n(mit Zeiterfassung) Stunden mit dem verbrauchten Anteil und (mit Leserecht der Verrechnung)\nVerrechnet mit dem noch offenen Betrag – dieselben Zahlen wie in der Prüfliste «Abschliessen» und in\nder Nachkalkulation. Darunter Meilensteine (mit Alle Pendenzen), Nächste Schritte,\nNächste Termine und Team.",
    "part": 0
   },
   {
-   "id": "projekte#reiter#5",
+   "id": "projekte#reiter#6",
    "page": "benutzer/projekte/",
    "anchor": "reiter",
    "page_title": "Projekte und Anlässe",
    "heading": "Reiter mit Einträgen",
-   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts. Mit Bestehende zuordnen wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
+   "text": "Pendenzen, Termine, Protokolle, Dateien, Fotos und Abgaben zeigen die\nEinträge des Projekts; oben stehen Anzahl und Suche. Mit Bestehende zuordnen (am Smartphone\nZuordnen in der festen Leiste unten) wählst du Einträge aus, die du bearbeiten darfst;\nein Eintrag gehört zu höchstens einem Projekt (hängt er an einem anderen, wird er umgehängt). Im\nZeilen-Menü löst Vom Projekt lösen die Zuordnung, der Eintrag selbst bleibt bestehen.",
    "part": 0
   },
   {
-   "id": "projekte#meilensteine#6",
+   "id": "projekte#meilensteine#7",
    "page": "benutzer/projekte/",
    "anchor": "meilensteine",
    "page_title": "Projekte und Anlässe",
@@ -4529,7 +4601,7 @@
    "part": 0
   },
   {
-   "id": "projekte#verlauf#7",
+   "id": "projekte#verlauf#8",
    "page": "benutzer/projekte/",
    "anchor": "verlauf",
    "page_title": "Projekte und Anlässe",
@@ -4538,16 +4610,16 @@
    "part": 0
   },
   {
-   "id": "projekte#finanzen#8",
+   "id": "projekte#finanzen#9",
    "page": "benutzer/projekte/",
    "anchor": "finanzen",
    "page_title": "Projekte und Anlässe",
    "heading": "Finanzen",
-   "text": "Mit Leserecht Finanzen zeigt der Reiter Finanzen Budget und Ist der Kostenstelle (mit\nBuchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des Projekts und\ndie Buchungen mit diesem Projekt. Mit Verrechnung folgt darunter Leistungen und Verrechnung –\ndieselbe Nachkalkulation wie unter Kasse › Projekte verrechnen,\nmit Positionen von Hand und Verrechnen. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
+   "text": "Mit Verrechnung zeigt der Reiter Finanzen zuerst Leistungen und Verrechnung – dieselbe\nNachkalkulation wie unter Kasse › Projekte verrechnen, mit\nPositionen von Hand und Verrechnen. Danach folgt mit Leserecht Finanzen Budget und Ist der\nKostenstelle (mit Buchhaltung): Ertrag, Aufwand, Ergebnis, das Kostenziel, die Budgets der Termine des\nProjekts und die Buchungen mit diesem Projekt. Die Nachkalkulation arbeitet ohne interne Kostensätze.",
    "part": 0
   },
   {
-   "id": "projekte#zeit#9",
+   "id": "projekte#zeit#10",
    "page": "benutzer/projekte/",
    "anchor": "zeit",
    "page_title": "Projekte und Anlässe",
@@ -4556,16 +4628,16 @@
    "part": 0
   },
   {
-   "id": "projekte#abschliessen#10",
+   "id": "projekte#abschliessen#11",
    "page": "benutzer/projekte/",
    "anchor": "abschliessen",
    "page_title": "Projekte und Anlässe",
    "heading": "Abschliessen, abbrechen, wiederöffnen",
-   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Abbrechen (Projekt) und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste: offene Pendenzen (dürfen offen\nbleiben), Zeit im Entwurf oder noch nicht freigegeben, noch nicht verrechnete Leistungen und offene\nRechnungen. Zeit, die noch nicht freigegeben ist, sperrt den Abschluss. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nWiederöffnen verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
+   "text": "Im Dreipunkt-Menü der Akte stehen Abschliessen, Projekt abbrechen und die Status geplant,\naktiv und pausiert. Abschliessen zeigt zuerst eine Prüfliste, je Punkt mit Zeichen und direktem Weg\n(Ansehen, Verrechnen, Öffnen): offene Pendenzen (dürfen offen bleiben), Zeit im Entwurf oder\nnoch nicht freigegeben, noch nicht verrechnete Leistungen, offene Rechnungen und Lieferantenrechnungen.\nZeit, die noch nicht freigegeben ist, sperrt den Abschluss («Abschliessen geht noch nicht»).\nProjekt abbrechen verlangt einen Grund; Zeit, Rechnungen und Dateien bleiben. Nach dem Abschluss ist die\nZeit eingefroren und nichts Neues kann zugeordnet werden; gelöscht wird nichts.\nEin beendetes Projekt zeigt oben, wann und von wem es abgeschlossen wurde. Wiederöffnen (Knopf im\nKopf der Akte) verlangt eine Begründung, die im Verlauf steht. Ein beendetes Projekt lässt sich\narchivieren; Löschen geht nur, solange nichts daran hängt.",
    "part": 0
   },
   {
-   "id": "projekte#uebernahme#11",
+   "id": "projekte#uebernahme#12",
    "page": "benutzer/projekte/",
    "anchor": "uebernahme",
    "page_title": "Projekte und Anlässe",
@@ -4574,21 +4646,21 @@
    "part": 0
   },
   {
-   "id": "projekte#projektarten#12",
+   "id": "projekte#projektarten#13",
    "page": "benutzer/projekte/",
    "anchor": "projektarten",
    "page_title": "Projekte und Anlässe",
    "heading": "Projektarten",
-   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar; bestehende Projekte behalten sie.",
+   "text": "Unter Einstellungen › Projektarten (mit «Projekte verwalten») legst du fest, welche Arten es gibt.\nMitgeliefert sind Lager, Anlass, Projekt allgemein, Kundenauftrag und Internes Projekt; sie lassen\nsich umbenennen und deaktivieren, aber nicht löschen. Mit Neue Projektart legst du eigene an.\nJe Art wählst du Name, Begriff (Anlass, Projekt, Auftrag oder Mandat), die Sichtbaren Reiter\n(Übersicht und Verlauf sind immer dabei) sowie Zeiterfassung an, Freigabe durch Projektleitung\nnötig und Projekt ist Pflicht für Zeit – die Zeit-Schalter nur mit gebuchter Zeiterfassung.\nEin ausgeschalteter Reiter blendet nur aus, gelöscht wird nichts. Die Reihenfolge änderst du mit den\nPfeilen. Die Liste zeigt je Art die Zahl der Projekte und den Schalter Aktiv; eine verwendete\nArt lässt sich nicht löschen, nur deaktivieren. Unter Vorgaben wählst du den Standard-Kreis, den\nneue Projekte dieser Art erhalten. Eine deaktivierte Art ist beim Anlegen nicht mehr wählbar;\nbestehende Projekte behalten sie.",
    "part": 0
   },
   {
-   "id": "projekte#feld-projekt#13",
+   "id": "projekte#feld-projekt#14",
    "page": "benutzer/projekte/",
    "anchor": "feld-projekt",
    "page_title": "Projekte und Anlässe",
    "heading": "Feld «Projekt» in Termin, Pendenz, Protokoll, Abgabe und Rechnung",
-   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
+   "text": "Im Termin-Dialog (bei bestehenden Terminen), in der Pendenz und beim Bearbeiten einer Abgabe steht das\nFeld Projekt. Im Protokoll sitzt es als Chip im Kopf neben Stufe und Lesekreis; ein Klick öffnet\ndas Feld. Die Suche findet offene Projekte über Titel oder Nummer; Kein Projekt löst die\nZuordnung. Die Wahl wird sofort gespeichert. Ändern darf, wer den Eintrag bearbeiten darf, und nur bei\neinem offenen Projekt. Gehört der Eintrag zu einem Projekt, das du nicht siehst, steht dort «Gehört zu\neinem anderen Projekt»; bei einem abgeschlossenen Projekt «Das Projekt ist abgeschlossen.».\nIm Rechnungs-Editor steht das Feld Projekt nach dem Termin. Es ordnet den Entwurf einem\noffenen Projekt zu; nach dem Ausstellen bleibt die Zuordnung fest. Entwürfe aus der Verrechnung\nbleiben bei ihrem Projekt. In der Buchungsmaske, bei Lieferantenrechnungen und in der Zeiterfassung\ngibt es das Feld schon (siehe Finanzen).",
    "part": 0
   },
   {
@@ -4885,7 +4957,7 @@
    "anchor": "versenden",
    "page_title": "Protokolle",
    "heading": "Einladung und Protokoll versenden",
-   "text": "Im Protokoll öffnet Export › Protokoll versenden den Versand-Dialog; nach dem Abschliessen bietet\nder Abschlussdialog Jetzt versenden an. hocX versendet nie automatisch. Die Einladung zu einer\nSitzung verschickst du im Termin mit Einladung senden (siehe Termine).\n- Empfänger bestimmt hocX: beim Protokoll alle Personen der Organisation, die es lesen dürfen\n (Lesekreis, Stufe; ein noch nicht abgeschlossenes Protokoll nur an Personen, die Entwürfe lesen\n dürfen, als «Entwurf zur Durchsicht»). Im Reiter Empfänger wählst du einzelne ab. Frei\n eingetippte Adressen gibt es nicht. Personen ohne E-Mail-Adresse oder ohne Login sind\n ausgegraut; wer E-Mails abgestellt hat, erhält es nur in hocX.\n- Betreff und Text (höchstens 4000 Zeichen, ohne Formatierung) gelten für alle; jede Person\n bekommt eine eigene E-Mail.\n- Protokoll als PDF anhängen geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und\n wenn das PDF klein genug für eine E-Mail ist; sonst enthält die Mail nur den Link (Anmeldung nötig).\n Vertrauliche Protokolle gehen nie als Anhang und ohne Traktandentitel – nur ein Hinweis mit Link.\n- Test an mich senden schickt die Nachricht nur an dich (höchstens fünf pro Stunde).\n- Unte",
+   "text": "Im Protokoll öffnet Export › Protokoll versenden den Versand-Dialog; nach dem Abschliessen bietet\nder Abschlussdialog Jetzt versenden an. hocX versendet nie automatisch. Die Einladung zu einer\nSitzung verschickst du im Termin mit Einladung senden (siehe Termine).\n- Empfänger bestimmt hocX: beim Protokoll alle Personen der Organisation, die es lesen dürfen\n (Lesekreis, Stufe; ein noch nicht abgeschlossenes Protokoll nur an Personen, die Entwürfe lesen\n dürfen, als «Entwurf zur Durchsicht»). Im Reiter Empfänger wählst du einzelne ab. Frei\n eingetippte Adressen gibt es nicht. Personen ohne E-Mail-Adresse oder ohne Login sind\n ausgegraut und als «nicht erreichbar» markiert; wer E-Mails abgestellt hat, erhält es nur in hocX\n («App»). Mit Person suchen findest du jemanden in einer langen Liste.\n- Betreff und Text (höchstens 4000 Zeichen, ohne Formatierung) gelten für alle; jede Person\n bekommt eine eigene E-Mail.\n- Unter Protokoll wählst du Als PDF anhängen oder Nur Link (Anmeldung nötig). Als PDF geht nur bei abgeschlossenen Protokollen bis Stufe «intern» und\n wenn das PDF klein genug für eine E-Mail ist; sonst enthält die Mail nur den Link (Anmeldung nötig).\n Vertrauliche Protokolle ge",
    "part": 0
   },
   {
@@ -4894,7 +4966,7 @@
    "anchor": "versenden",
    "page_title": "Protokolle",
    "heading": "Einladung und Protokoll versenden",
-   "text": "r Verlauf steht jeder Versand: «Gesendet am … an … Personen, … fehlgeschlagen». Mit\n Nochmals senden geht er nur an die Fehlgeschlagenen erneut.\n- Es gibt keine Lese- oder Öffnungsbestätigung. Jeder Versand mit PDF-Anhang wird ohne Inhalt\n protokolliert.\n Protokolle: Konten mit «Sitzungen bearbeiten», die das Protokoll selbst lesen dürfen.\n Einladungen: Konten mit «Sitzungen bearbeiten» und die Leitung des Termins.",
+   "text": "hen nie als Anhang und ohne Traktandentitel – nur ein Hinweis mit Link.\n- Test an mich senden schickt die Nachricht nur an dich (höchstens fünf pro Stunde).\n- Unter Verlauf steht jeder Versand («Protokoll gesendet» bzw. «Einladung gesendet», an wie viele\n Personen, wie viele fehlgeschlagen). Wurde schon gesendet, weist ein Hinweis darauf hin. Mit\n Nochmals senden geht er nur an die Fehlgeschlagenen erneut.\n- Es gibt keine Lese- oder Öffnungsbestätigung. Jeder Versand mit PDF-Anhang wird ohne Inhalt\n protokolliert.\n Protokolle: Konten mit «Sitzungen bearbeiten», die das Protokoll selbst lesen dürfen.\n Einladungen: Konten mit «Sitzungen bearbeiten» und die Leitung des Termins.",
    "part": 1
   },
   {
@@ -5605,7 +5677,7 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": "t, wie viele gewählt sind und wie\n viele ausgelassen werden. Lässt du Zeilen aus, fragt hocX vor dem Anlegen nach\n («… Termine anlegen · … Zeilen werden ausgelassen»).\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der Import höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- Gibt es schon: Hat ein bestehender Termin, den du siehst, dasselbe Startdatum und denselben\n oder einen sehr ähnlichen Titel, ist die Zeile abgewählt («Gibt es schon: …»). Dasselbe gilt für\n eine Zeile, die weiter oben in derselben Datei schon vorkommt («Wie Zeile …»). Du kannst sie\n trotzdem wählen. Beim Übernehmen prüft hocX nochmals: ist ein Termin inzwischen entstanden, wird\n die Zeile ausgelassen und gemeldet.\n- Neue Tags legt der Import nur nach Rückfrage an: Unter Vor dem Übernehmen steht jeder\n Tag, den es noch nicht gibt («‹Biber› gibt es noch nicht»), mit der Wahl Neu anlegen,\n Zuordnen zu ‹…› (bestehender Tag) oder Leer lassen. Ein Tag, der sich nur in Gross- und\n Kleinschreibung unterscheidet, wird in der bestehenden Schreibweise übernommen.\n- Orte bleiben ",
+   "text": "t, wie viele gewählt sind und wie\n viele ausgelassen werden. Lässt du Zeilen aus, fragt hocX vor dem Anlegen nach\n («… Termine anlegen · … Zeilen werden ausgelassen»).\n- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst\n ohne Passwort speichern. In Excel-Dateien liest der Import höchstens 1000 Zeichen pro Zelle; ein\n längerer Text wird gekürzt und in der Vorschau gemeldet.\n- Gibt es schon: Hat ein bestehender Termin, den du siehst, dasselbe Startdatum und denselben\n oder einen sehr ähnlichen Titel, ist die Zeile abgewählt («Gibt es schon: …»). Dasselbe gilt für\n eine Zeile, die weiter oben in derselben Datei schon vorkommt («Wie Zeile …»). Du kannst sie\n trotzdem wählen. Beim Übernehmen prüft hocX nochmals: ist ein Termin inzwischen entstanden, wird\n die Zeile ausgelassen und gemeldet.\n- Neue Tags legt der Import nur nach Rückfrage an: Unter Vor dem Übernehmen steht jeder\n Tag, den es noch nicht gibt («Den Tag «Biber» gibt es noch nicht»), mit der Wahl Neu anlegen,\n Leer lassen oder Zuordnen zu … (bestehender Tag). Fehlt ein Entscheid, sagt es der\n Hinweis darüber («1 Entscheid fehlt noch»), und … Termine übernehmen bleibt gesperrt. Ein Ta",
    "part": 2
   },
   {
@@ -5614,7 +5686,7 @@
    "anchor": "csv-import",
    "page_title": "Termine",
    "heading": "Import und Export (CSV/Excel)",
-   "text": "freier Text. Entspricht ein Ort bis auf Schreibweise einem Ort, den es schon\n gibt, zeigt die Vorschau «Vorschlag: …»; mit Schreibweise bestehender Orte übernehmen (an)\n wird der bestehende Ort eingetragen. Neue Orte legt der Import nicht an.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
+   "text": "g, der sich nur in Gross- und\n Kleinschreibung unterscheidet, wird in der bestehenden Schreibweise übernommen.\n- Orte bleiben freier Text. Entspricht ein Ort bis auf Schreibweise einem Ort, den es schon\n gibt, zeigt die Vorschau «Vorschlag: …» und den Status «Ort prüfen»; unter Vor dem Übernehmen\n wählst du … verwenden (bestehender Ort, Vorgabe) oder So lassen. Neue Orte legt der Import nicht an.\n- Lässt sich keine Zeile übernehmen oder gibt es alle Termine schon, sagt es ein Hinweis über der\n Tabelle. Vor dem Anlegen fasst die Rückfrage Termine übernehmen? zusammen, was angelegt,\n ausgelassen und neu angelegt wird.\n- Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
    "part": 3
   },
   {
@@ -5623,7 +5695,7 @@
    "anchor": "freie-liste",
    "page_title": "Termine",
    "heading": "Liste ohne Vorlage",
-   "text": "Hast du die Termine nicht im hocX-Format – etwa ein Jahresprogramm aus Word, eine Excel-Liste mit\neigenen Spalten oder Text aus einer Nachricht –, wähle im Import-Dialog Liste frei deuten.\nUnter Text einfügen fügst du den Text ein (eine Zeile je Termin), unter Datei wählst du\neine Excel-, CSV- oder Textdatei – oder ein Foto (JPG, PNG, WebP, HEIC) bzw. ein PDF (bis\n3 Seiten) einer Terminliste. Vorschlag erstellen zeigt die erkannten Termine; hocX liest\ndie Liste dabei selbst, ohne KI, und legt noch nichts an.\n- Datum: Tag vor Monat, immer (14.3., 14.03.2027, Sa 14.3., 14. März, 14 mars,\n 14 marzo, March 14). Zeiträume wie 12.–18.7. oder 28.2.–2.3. werden mehrtägig.\n Amerikanische Schreibweisen wie 3/14 und unmögliche Daten wie 31.2. sind Fehler.\n- Monats-Überschriften: Steht «März» auf einer eigenen Zeile, gelten die Tage darunter\n («14. Waldweihnacht») für den März.\n- Uhrzeit: 14–17 Uhr, 19:30 – 22 h, ab 19 Uhr, dès 19h, dalle 14 alle 17, 2pm. Ohne\n Uhrzeit ist der Termin ganztägig. Endet ein Termin nach Mitternacht (20–02 Uhr), geht er bis\n zum Folgetag (Hinweis «Ende am Folgetag»).\n- Spalten: In einer Tabelle erkennt hocX die Kopfzeile auch unter Titelzeilen und ordnet\n Spalten n",
+   "text": "Hast du die Termine nicht im hocX-Format – etwa ein Jahresprogramm aus Word, eine Excel-Liste mit\neigenen Spalten oder Text aus einer Nachricht –, wähle unten im Import-Dialog Liste frei deuten.\nUnter Text einfügen fügst du den Text ein (eine Zeile je Termin), unter Datei wählst du\neine Excel-, CSV- oder Textdatei – oder ein Foto (JPG, PNG, WebP, HEIC) bzw. ein PDF (bis\n3 Seiten) einer Terminliste; die Datei lässt sich auch hineinziehen, am Smartphone direkt mit\nFoto aufnehmen. Vorschlag erstellen zeigt die erkannten Termine als Karten; hocX liest\ndie Liste dabei selbst, ohne KI, und legt noch nichts an. Zurück führt zur Eingabe.\n- Datum: Tag vor Monat, immer (14.3., 14.03.2027, Sa 14.3., 14. März, 14 mars,\n 14 marzo, March 14). Zeiträume wie 12.–18.7. oder 28.2.–2.3. werden mehrtägig.\n Amerikanische Schreibweisen wie 3/14 und unmögliche Daten wie 31.2. sind Fehler.\n- Monats-Überschriften: Steht «März» auf einer eigenen Zeile, gelten die Tage darunter\n («14. Waldweihnacht») für den März.\n- Uhrzeit: 14–17 Uhr, 19:30 – 22 h, ab 19 Uhr, dès 19h, dalle 14 alle 17, 2pm. Ohne\n Uhrzeit ist der Termin ganztägig. Endet ein Termin nach Mitternacht (20–02 Uhr), geht er bis\n zum Folgetag (Hinw",
    "part": 0
   },
   {
@@ -5632,7 +5704,7 @@
    "anchor": "freie-liste",
    "page_title": "Termine",
    "heading": "Liste ohne Vorlage",
-   "text": "ach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,\n Leitung).\n- Jahr: Fehlt es, nimmt hocX das Jahr aus einer Überschrift oder dem Dateinamen\n («Jahresprogramm 2027», «2026/27») oder das Jahr, auf das die genannten Wochentage eindeutig\n passen («Sa 3.1.»; nur ein Jahr nah an heute). Sonst wählst du das Jahr in der Vorschau («Welches\n Jahr ist gemeint?»), etwa ohne Wochentag oder beim 29.2. ohne nahes Schaltjahr. hocX legt nie still\n ein Jahr fest und bricht deswegen nie ab. Fällt der Monat in der Liste (Dezember → Januar), zählt\n das Jahr hoch. Das Jahr steht über der Vorschau und lässt sich für alle Zeilen ändern.\n- Wiederholungen: «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten\n Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis\n zum Ende (höchstens 60). In der Vorschau stehen sie als Wiederholung beisammen; jeder Termin\n lässt sich einzeln abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.\n- Unsicher markiert hocX Zeilen, deren Wochentag nicht zum Datum passt, deren Wochentag\n mehrdeutig ist, deren Datum sehr weit weg liegt oder bei denen offen ist, ",
+   "text": "eis «Ende am Folgetag»).\n- Spalten: In einer Tabelle erkennt hocX die Kopfzeile auch unter Titelzeilen und ordnet\n Spalten nach Kopf und Inhalt zu (Datum, Wochentag, Beginn, Ende, Titel, Ort, Tag, Bemerkung,\n Leitung).\n- Jahr: Fehlt es, nimmt hocX in dieser Reihenfolge: das Jahr aus einer Überschrift oder dem\n Dateinamen («Jahresprogramm 2027», «2026/27»), das Jahr, zu dem alle Wochentage passen, sonst das\n nächste Vorkommen ab heute. Lag dieses erst vor Kurzem, fragt hocX nach («Welches Jahr?»). Fällt\n der Monat in der Liste (Dezember → Januar), zählt das Jahr hoch. Das Jahr steht über der\n Vorschau und lässt sich für alle Zeilen ändern.\n- Wiederholungen: «jeden Dienstag bis 30.6.», «alle 2 Wochen», «14-täglich», «jeden ersten\n Montag im Monat», «chaque mardi», «ogni martedì», «every Tuesday» werden zu einzelnen Terminen bis\n zum Ende (höchstens 60). In der Vorschau stehen sie als eine Karte Wiederholung mit Ab\n und Bis; … Termine zeigen klappt die einzelnen Termine auf, jeder lässt sich abwählen. Fehlt das Ende (oder der Beginn), fragt hocX nach – es rät nicht.\n- Unsicher markiert hocX Zeilen (gelb), deren Wochentag nicht zum Datum passt, deren Wochentag\n mehrdeutig ist, deren Da",
    "part": 1
   },
   {
@@ -5641,7 +5713,7 @@
    "anchor": "freie-liste",
    "page_title": "Termine",
    "heading": "Liste ohne Vorlage",
-   "text": "ob eine Zahl ein Datum\n oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.\n- Foto und PDF: hocX liest den Text selbst (Texterkennung auf dem Server, ohne KI, nichts wird\n gespeichert). Ein schräg fotografiertes Blatt wird vorher am Rand erkannt, entzerrt und\n zugeschnitten. Aus der Lage der Wörter entstehen Zeilen und Spalten. Zeilen, die hocX nur\n unsicher lesen konnte, sind als unsicher gelesen markiert und abgewählt; Daten und Uhrzeiten\n aus einem Bild bitte immer prüfen. Konnte hocX nur wenig lesen, sagt es das und schlägt vor, neu\n zu fotografieren oder die Liste als Text einzufügen. Handschrift liest die Texterkennung\n unzuverlässig. Höchstens 15 MB und 10 Bilder je Stunde.\n- Danach gilt alles wie beim Datei-Import: Gibt es schon, neue Tags nur nach Rückfrage, Orte\n mit Vorschlag, Rückfrage vor dem Anlegen und Rückgängig 30 Tage lang.",
+   "text": "tum sehr weit weg liegt oder bei denen offen ist, ob eine Zahl ein Datum\n oder eine Uhrzeit ist. Solche Zeilen sind abgewählt; du kannst sie wählen.\n- Foto und PDF: hocX liest den Text selbst (Texterkennung auf dem Server, ohne KI, nichts wird\n gespeichert). Ein schräg fotografiertes Blatt wird vorher am Rand erkannt, entzerrt und\n zugeschnitten. Aus der Lage der Wörter entstehen Zeilen und Spalten. Zeilen, die hocX nur\n unsicher lesen konnte, sind als unsicher gelesen markiert und abgewählt; Daten und Uhrzeiten\n aus einem Bild bitte immer prüfen. Konnte hocX nur wenig lesen, sagt es das und schlägt vor, neu\n zu fotografieren oder die Liste als Text einzufügen. Handschrift liest die Texterkennung\n unzuverlässig. Höchstens 15 MB und 10 Bilder je Stunde.\n- Danach gilt alles wie beim Datei-Import: Gibt es schon, neue Tags nur nach Rückfrage, Orte\n mit Vorschlag, Rückfrage vor dem Anlegen und Rückgängig 30 Tage lang.",
    "part": 2
   },
   {
@@ -5650,7 +5722,7 @@
    "anchor": "import-rueckgaengig",
    "page_title": "Termine",
    "heading": "Import rückgängig machen",
-   "text": "Jeder Import wird als Ganzes festgehalten (wer, wann, wie viele Termine, im Protokoll ohne\nInhalte). Nach dem Import bietet die Meldung Rückgängig an; später findest du alle Importe im\nImport-Dialog unter Frühere Importe (Datum, Person, Herkunft, Anzahl, Status).\n- Rückgängig geht 30 Tage lang und einmal je Import. hocX zeigt vorher, wie viele Termine\n gelöscht werden.\n- Gelöscht werden nur Termine, die seither nicht geändert und nicht verknüpft wurden. Ein\n Termin bleibt, wenn er bearbeitet wurde, ein Protokoll, eine Abgabe, Anmeldungen, ein Budget,\n eine Rechnung oder Buchung, einen Listeneintrag oder ein von Hand zugeordnetes Foto hat; die\n Rückfrage zählt diese Termine auf. Automatisch nach Datum zugeordnete Fotos lösen sich einfach.\n- Termine, die du nicht sehen darfst (z. B. inzwischen vertraulich), bleiben immer; die Rückfrage\n nennt nur ihre Anzahl.\n- Rückgängig machen darf, wer Termine bearbeiten darf.",
+   "text": "Jeder Import wird als Ganzes festgehalten (wer, wann, wie viele Termine, im Protokoll ohne\nInhalte). Nach dem Import bietet die Meldung Rückgängig an; später findest du alle Importe im\nImport-Dialog unter Frühere Importe (Zeitpunkt und Person, Herkunft, Anzahl, Status). Schlägt\ndas Rückgängig fehl, wird nichts gelöscht; Nochmals versucht es erneut.\n- Rückgängig geht 30 Tage lang und einmal je Import. hocX zeigt vorher, wie viele Termine\n gelöscht werden.\n- Gelöscht werden nur Termine, die seither nicht geändert und nicht verknüpft wurden. Ein\n Termin bleibt, wenn er bearbeitet wurde, ein Protokoll, eine Abgabe, Anmeldungen, ein Budget,\n eine Rechnung oder Buchung, einen Listeneintrag oder ein von Hand zugeordnetes Foto hat; die\n Rückfrage zählt diese Termine auf. Automatisch nach Datum zugeordnete Fotos lösen sich einfach.\n- Termine, die du nicht sehen darfst (z. B. inzwischen vertraulich), bleiben immer; die Rückfrage\n nennt nur ihre Anzahl.\n- Rückgängig machen darf, wer Termine bearbeiten darf.",
    "part": 0
   },
   {
@@ -5884,7 +5956,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz ablesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pende",
+   "text": "Weist du eine Pendenz mehreren Personen zu, wählst du:\n- Gemeinsam eine Pendenz: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.\n- Jede Person einzeln: es entsteht eine Sammelpendenz mit einer eigenen Pendenz je Person.\n Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.\nIn der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den\nPersonen zum Aufklappen. Unter dem Namen steht, welches Abgabefeld gemeint ist (Termin, Listeneintrag\noder Feldbezeichnung); Personen mit mehreren Feldern stehen beieinander. Im Dialog der Sammelpendenz siehst du die Personen\nmit Frist und Status («Offen», «Überfällig», bei Abgaben «Abgegeben» oder «Erlassen»). Unter dem Namen steht das\nAbgabefeld (heisst es wie die Pendenz, entfällt die Zeile) und bei Termin- oder Listen-Abgaben der Anlass mit Datum. Ist\nnoch niemand zugewiesen, führt Personen wählen zur Personenauswahl. Du kannst:\n- Person hinzufügen (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,\n- Offene abbrechen und abschliessen, um die Sammelpendenz zu beenden; offene Einzelpendenzen\n werden abgebrochen,\n- die Herkunft der Pendenz a",
    "part": 0
   },
   {
@@ -5893,7 +5965,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Perso",
+   "text": "blesen.\n- mit dem Zusatzmodul Pendenzen-Bussen und dem Recht «Finanzen verwalten» die Busse\n für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person\n übernommen. In der Einzelpendenz ist sie gesperrt.\nEine bestehende gemeinsame Pendenz wandelst du im Pendenz-Dialog mit Umwandeln in eine\nSammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen\nspeichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen\nBussen lassen sich nicht umwandeln.\nWer sieht wen? Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine\nNamen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den\nClaude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die\nSammelpendenz selbst zählt nicht doppelt.\nNotizen. Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter\n«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,\nwer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene\nPendenz im eingeschränkten Dialog und ändert dort ",
    "part": 1
   },
   {
@@ -5902,7 +5974,7 @@
    "anchor": "sammelpendenz",
    "page_title": "Pendenzen",
    "heading": "Sammelpendenz: jede Person erledigt einzeln",
-   "text": "nen von Hand: in der\nSammelpendenz über das Aktionen-Menü einer Person mit Erinnern oder alle auf einmal mit Alle\nOffenen erinnern, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
+   "text": "Status und eigene Notizen; Aufgabe,\nFälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte\nDialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.\nErinnern. Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der\nSammelpendenz mit Erinnern in der Zeile einer offenen Person oder alle auf einmal mit Alle\nOffenen erinnern (neben den Filtern), bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit Erinnern (siehe\nErinnern im Pendenz-Dialog). Die Person\nbekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre\nBenachrichtigungs-Einstellungen («Erinnerungen an Aufgaben»). Je\nPendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation\nhöchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene\nPerson und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht\ndanach z. B. «erinnert 12.12.2026 · Anna Muster».",
    "part": 2
   },
   {
@@ -6361,11 +6433,20 @@
    "anchor": "meine-zeit",
    "page_title": "Zeiterfassung",
    "heading": "Meine Zeit",
-   "text": "Meine Zeit steht in der Seitenleiste unter Meine Aufgaben. Am Computer zeigt die Seite das\nWochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag, rechts die Summe der Zeile, unten\ndie Tagessumme. Mit den Pfeilen wechselst du die Woche, Heute springt zur aktuellen Woche.\n- Zeile hinzufügen öffnet den Dialog Zeit erfassen. Ein Klick in eine leere Zelle erfasst direkt für\n dieses Projekt, diese Tätigkeit und diesen Tag; eine gefüllte Zelle öffnet den Eintrag (bei mehreren Einträgen\n zuerst die Liste Einträge des Tages).\n- Zeilen der Vorwoche übernehmen setzt die Zeilen der letzten Woche ins Raster, ohne Zeit zu erfassen.\n- Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund\n steht im Hinweis der Zelle) und Verrechnet.\n- Woche einreichen reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne\n Freigabe gilt eingereichte Zeit sofort als freigegeben.\nWer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei Erfassen für die Person.",
+   "text": "Meine Zeit steht in der Seitenleiste unter Meine Aufgaben. Am Computer zeigt die Seite das\nWochenblatt: Zeilen je Projekt und Tätigkeit, Spalten Montag bis Sonntag, rechts die Summe der Zeile, unten\ndie Tagessumme. Mit den Pfeilen wechselst du die Woche, Heute springt zur aktuellen Woche.\n- Zeile hinzufügen öffnet den Dialog Zeit erfassen. Ein Klick in eine leere Zelle erfasst direkt für\n dieses Projekt, diese Tätigkeit und diesen Tag; eine gefüllte Zelle öffnet den Eintrag (bei mehreren Einträgen\n zuerst die Liste Einträge des Tages).\n- Zeilen der Vorwoche übernehmen setzt die Zeilen der letzten Woche ins Raster, ohne Zeit zu erfassen.\n- Die Farbe einer Zelle zeigt den Zustand: Entwurf, Eingereicht, Freigegeben, Zurückgewiesen (rot, der Grund\n steht im Hinweis der Zelle) und Verrechnet.\n- Woche einreichen reicht alle Entwürfe und zurückgewiesenen Einträge der Woche ein. Bei Projektarten ohne\n Freigabe gilt eingereichte Zeit sofort als freigegeben. Sind Einträge zurückgewiesen, heisst der Knopf\n Nochmals einreichen, und ein Hinweis nennt Tag, Tätigkeit und Grund; Zum ersten Eintrag öffnet den\n ersten davon. Ist alles eingereicht, steht dort Zurückziehen: die Einträge werden wieder ",
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-erfassen#3",
+   "id": "zeiterfassung#meine-zeit#3",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "meine-zeit",
+   "page_title": "Zeiterfassung",
+   "heading": "Meine Zeit",
+   "text": "Entwürfe.\n- Ist ein Monat gesperrt, nennt der Hinweis, wann und von wem.\nWer als Projektleitung Zeit für Personen ohne Login erfasst, wählt oben bei Erfassen für die Person; der Hinweis\nDu erfasst für … bleibt dann stehen.",
+   "part": 1
+  },
+  {
+   "id": "zeiterfassung#zeit-erfassen#4",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-erfassen",
    "page_title": "Zeiterfassung",
@@ -6374,67 +6455,85 @@
    "part": 0
   },
   {
-   "id": "zeiterfassung#tagesrapport#4",
+   "id": "zeiterfassung#tagesrapport#5",
    "page": "benutzer/zeiterfassung/",
    "anchor": "tagesrapport",
    "page_title": "Zeiterfassung",
    "heading": "Tagesrapport am Handy",
-   "text": "Auf dem Handy zeigt Meine Zeit den Tagesrapport: oben die Tage der Woche mit ihrer Summe, darunter die\nEinträge des gewählten Tages als Karten. Der grosse Knopf Zeit erfassen öffnet das Blatt von unten.\nWie gestern übernimmt die Einträge des Vortags als Entwürfe. Ohne Netz steht der Hinweis Offline –\nSpeichern nicht möglich.; hocX speichert dann nichts im Hintergrund.",
+   "text": "Auf dem Handy zeigt Meine Zeit den Tagesrapport: oben der Tag mit seinem Zustand und der Tagessumme, die\nTage der Woche mit ihrer Summe, darunter die Einträge des gewählten Tages als Karten. Über Weitere Aktionen\neiner Karte öffnest oder löschst du einen Eintrag, ein zurückgewiesener Eintrag zeigt den Grund und\nKorrigieren. Der grosse Knopf Zeit erfassen öffnet das Blatt von unten; zuletzt benutzte Projekte stehen\ndort zur Auswahl, Alle Projekte öffnet die Suche. Wie gestern übernimmt die Einträge des Vortags als\nEntwürfe. Ohne Netz steht der Hinweis Offline – Speichern nicht möglich; hocX speichert dann nichts im\nHintergrund.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-im-projekt#5",
+   "id": "zeiterfassung#zeit-im-projekt#6",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-im-projekt",
    "page_title": "Zeiterfassung",
    "heading": "Zeit im Projekt",
-   "text": "In der Projektakte zeigt der Reiter Zeit die Kennzahlen (Erfasst, Verrechenbar, Wartet auf Freigabe,\nFreigegeben), die Summen je Tätigkeit und alle Einträge, die du sehen darfst. Mit Zeit erfassen erfasst du\ndirekt auf dieses Projekt. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht dort nur die\neigene Zeit. Die Stunden sind je Eintrag gerundet, wie auf der Rechnung.",
+   "text": "In der Projektakte zeigt der Reiter Zeit die Stunden je Tätigkeit (mit dem verrechenbaren Anteil) und alle\nEinträge, die du sehen darfst, mit dem Total. Gilt für die Projektart keine Freigabe, steht der Hinweis Keine\nFreigabe nötig. Mit Zeit erfassen erfasst du\ndirekt auf dieses Projekt. Wer das Projekt nicht leitet und nicht alle Zeiten sehen darf, sieht dort nur die\neigene Zeit. Die Stunden sind je Eintrag gerundet, wie auf der Rechnung.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#zeit-aus-terminen#6",
+   "id": "zeiterfassung#zeit-aus-terminen#7",
    "page": "benutzer/zeiterfassung/",
    "anchor": "zeit-aus-terminen",
    "page_title": "Zeiterfassung",
    "heading": "Zeit aus Terminen übernehmen",
-   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Hast du am Tag schon\nZeit auf das Projekt erfasst, erscheint der Termin nicht mehr.",
+   "text": "Hast du an einem Termin eines Projekts teilgenommen (als Leitung, Organisation, Teilnehmende oder eingeladen\nohne Absage), zeigt Meine Zeit den Hinweis, dass Termine dieser Woche als Zeit übernommen werden können.\nAnsehen öffnet die Liste: je Termin Tätigkeit und Dauer (aus Beginn und Ende; bei einem Termin ohne Ende gibst\ndu die Dauer ein) und ein Häkchen. Übernommene Einträge sind Entwürfe mit dem Termintitel als Text. Nicht mehr\nvorschlagen blendet einen Termin auf diesem Gerät aus. Es wird nichts automatisch erfasst. Nach dem Übernehmen\nmacht Rückgängig im Hinweis die eben angelegten Entwürfe wieder weg. Am Handy erscheint der Vorschlag als Karte\nmit Übernehmen und Später. Hast du am Tag schon Zeit auf das Projekt erfasst, erscheint der Termin nicht\nmehr.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#freigaben#7",
+   "id": "zeiterfassung#freigaben#8",
    "page": "benutzer/zeiterfassung/",
    "anchor": "freigaben",
    "page_title": "Zeiterfassung",
    "heading": "Freigaben",
-   "text": "Unter Zeit › Freigaben prüft die Projektleitung (Recht Zeit freigeben) die eingereichte Zeit ihrer\nProjekte, gruppiert je Person und Woche. Oben stehen die Kennzahlen Eingereicht, Freigegeben im laufenden Monat\nund – bei gewähltem Projekt – das Stundenbudget.\n- Freigeben gibt einen Eintrag frei, Alle freigeben alle freigebbaren einer Gruppe; mit den Häkchen lassen\n sich mehrere auf einmal freigeben oder zurückweisen.\n- Zurückweisen verlangt einen Grund; er geht an die Person, die den Eintrag korrigiert und erneut einreicht.\n- Markierungen weisen auf Auffälligkeiten hin: Mehr als 10 h an einem Tag, Eintrag am Sonntag, Ohne Text.\n- Korrigieren ändert einen freigegebenen Eintrag (Dauer, Text, verrechenbar) mit Begründung; er bleibt\n freigegeben. «Verrechenbar» lässt sich vor der Freigabe nur von der Person selbst ändern.\n- Die eigene und selbst erfasste Zeit erscheint nie als freigebbar (Vier-Augen-Prinzip).",
+   "text": "Unter Zeit › Freigaben prüft die Projektleitung (Recht Zeit freigeben) die eingereichte Zeit ihrer\nProjekte, gruppiert je Person und Woche. Oben stehen die Kennzahlen Eingereicht, Freigegeben im laufenden Monat\nund – bei gewähltem Projekt – das Stundenbudget mit dem verbrauchten Anteil. Je Gruppe steht eine Tabelle mit\nDatum, Tätigkeit, Text, Dauer und «verrechenbar».\n- Freigeben und Zurückweisen eines Eintrags stehen im Menü Weitere Aktionen der Zeile, Alle\n freigeben gibt alle freigebbaren einer Gruppe frei; mit den Häkchen lassen sich mehrere auf einmal freigeben oder\n zurückweisen (die Leiste nennt Anzahl und Stunden). Am Handy stehen die Einträge als Karten, die Knöpfe für die\n Auswahl im Fuss.\n- Zurückweisen verlangt einen Grund; er geht an die Person, die den Eintrag korrigiert und erneut einreicht.\n- Eine kleine Zeile unter dem Text weist auf Auffälligkeiten hin: Mehr als 10 h an einem Tag, Eintrag am\n Sonntag, Ohne Text. Das ist ein Hinweis, keine Sperre.\n- In einem gesperrten Monat gehen Freigeben und Zurückweisen nicht mehr; ein Hinweis sagt es.\n- Korrigieren mit Begründung ändert einen freigegebenen Eintrag (Dauer, Text, verrechenbar) mit Begründung; er bleibt\n freigege",
    "part": 0
   },
   {
-   "id": "zeiterfassung#auswertung#8",
+   "id": "zeiterfassung#freigaben#9",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "freigaben",
+   "page_title": "Zeiterfassung",
+   "heading": "Freigaben",
+   "text": "ben. «Verrechenbar» lässt sich vor der Freigabe nur von der Person selbst ändern.\n- Die eigene und selbst erfasste Zeit erscheint nie als freigebbar (Vier-Augen-Prinzip).",
+   "part": 1
+  },
+  {
+   "id": "zeiterfassung#auswertung#10",
    "page": "benutzer/zeiterfassung/",
    "anchor": "auswertung",
    "page_title": "Zeiterfassung",
    "heading": "Auswertung und Stundennachweis",
-   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche mit Werte als Tabelle. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem\n Passwort herunter.",
+   "text": "Zeit › Auswertung zeigt die Stunden eines Zeitraums (Woche, Monat, Jahr oder frei) nach Projekt, Person,\nTätigkeit oder Woche mit den Spalten Davon verrechenbar, Verrechnet und Offen (freigegeben,\nverrechenbar, noch nicht verrechnet) und ein Balkendiagramm Stunden je Woche (Werte über den Balken) mit\nWerte als Tabelle. Gibt es im Zeitraum keine Stunden, setzt Filter zurücksetzen die Auswahl zurück. Ohne\nFreigabe-Recht oder «Alle Zeiten ansehen» siehst du nur deine eigene Zeit.\n- CSV (nur mit «Zeit freigeben» oder «Alle Zeiten ansehen») lädt die Einträge als verschlüsseltes ZIP mit\n Passwort herunter.\n- Stundennachweis erstellt ein PDF je Projekt oder je Person für einen Zeitraum, wahlweise mit Text, mit\n Personen und mit Unterschriftszeilen. Enthalten ist freigegebene und verrechnete Zeit, je Eintrag gerundet, ohne\n Sätze und Beträge. Weil das PDF Namen und Texte enthält, lädt hocX es als verschlüsseltes ZIP mit deinem\n Passwort herunter.",
    "part": 0
   },
   {
-   "id": "zeiterfassung#einstellungen#9",
+   "id": "zeiterfassung#einstellungen#11",
    "page": "benutzer/zeiterfassung/",
    "anchor": "einstellungen",
    "page_title": "Zeiterfassung",
    "heading": "Einstellungen › Zeit",
-   "text": "Unter Einstellungen › Zeit (Recht Zeiterfassung einrichten):\n- Tätigkeiten mit Standard «verrechenbar», Satz je Stunde und Ertragskonto (wählbar nur mit Finanzen\n verwalten, mit Leserecht Finanzen nur sichtbar; ohne Wahl gilt das Konto der Verrechnung, das beim Verrechnen gewählt wird). Ein Ertragskonto gilt nur\n für sein Buch: wird in einem anderen Buch verrechnet, bucht die Zeile auf das Konto der Verrechnung, und die\n Vorschau weist darauf hin. Ein Ertragskonto, das eine Tätigkeit verwendet, lässt sich im Kontenplan erst archivieren\n oder löschen, wenn keine Tätigkeit mehr darauf zeigt. Eine verwendete Tätigkeit lässt sich nur\n archivieren. Über Abweichende Sätze gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer\n Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.\n- Rundung: Viertelstunde oder 6 Minuten, je Eintrag kaufmännisch. Die Umstellung gilt für neu erfasste\n und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.\n- Monatssperre: Monat sperren friert einen Monat ein (offene Einträge erst nach Rückfrage), Entsperren\n hebt die Sperre auf. Verrechnen bleibt im gesperrten Monat möglich.\n- Erf",
+   "text": "Unter Einstellungen › Zeit (Recht Zeiterfassung einrichten):\n- Tätigkeiten mit Standard «verrechenbar», Satz je Stunde und Ertragskonto (wählbar nur mit Finanzen\n verwalten, mit Leserecht Finanzen nur sichtbar; ohne Wahl gilt das Konto der Verrechnung, das beim Verrechnen gewählt wird). Ein Ertragskonto gilt nur\n für sein Buch: wird in einem anderen Buch verrechnet, bucht die Zeile auf das Konto der Verrechnung, und die\n Vorschau weist darauf hin. Ein Ertragskonto, das eine Tätigkeit verwendet, lässt sich im Kontenplan erst archivieren\n oder löschen, wenn keine Tätigkeit mehr darauf zeigt. Eine verwendete Tätigkeit lässt sich nur\n archivieren (nach Rückfrage; archiviert ist sie nicht mehr wählbar). Über Abweichende Sätze gilt ein anderer Satz für ein Projekt oder einen Kunden oder ein neuer\n Grundsatz ab einem Datum (Projekt vor Kunde vor Grundsatz). Der Satz wird bei der Freigabe eingefroren.\n- Rundung: Viertelstunde oder 6 Minuten, je Eintrag kaufmännisch; ein Beispiel zeigt die Wirkung. Die\n Umstellung fragt nach und gilt für neu erfasste und geänderte Einträge; bestehende Einträge und Rechnungen bleiben.\n- Monatssperre: Monat sperren friert einen Monat ein (offene Einträge erst",
    "part": 0
   },
   {
-   "id": "zeiterfassung#einstellungen#10",
+   "id": "zeiterfassung#einstellungen#12",
    "page": "benutzer/zeiterfassung/",
    "anchor": "einstellungen",
    "page_title": "Zeiterfassung",
    "heading": "Einstellungen › Zeit",
-   "text": "assung:\n - Text ist Pflicht: Jeder Eintrag braucht einen Text. Das gilt ab dem nächsten Speichern oder Einreichen, auch\n für bestehende Einträge ohne Text. Im Erfassungsdialog heisst das Feld dann Text (Pflicht).\n - Erinnerung, wenn die Woche nicht eingereicht ist (Vorgabe: an): Am Montag um 07:00 für die Vorwoche\n erhalten alle eine Erinnerung, die dort noch Einträge im Entwurf oder zurückgewiesene Einträge haben, die sie\n einreichen können (Projekt offen, Monat nicht gesperrt). Je Person und Woche gibt es höchstens eine\n Erinnerung; ist die Woche bis zum Versand eingereicht, entfällt sie. Wer gar keine Zeit erfasst hat, wird nicht\n erinnert. Ob die Erinnerung in hocX, per E-Mail oder gar nicht kommt, wählt jede Person unter\n Benachrichtigungen (Erinnerung an die Zeiterfassung).\nSätze je Person und interne Kostensätze gibt es nicht.\nEin Projekt lässt sich nur abschliessen, wenn keine Zeit mehr offen ist (Entwurf, eingereicht oder\nzurückgewiesen). Erfasst jemand genau in diesem Moment Zeit, wartet der Abschluss und meldet danach die offene Zeit;\nan einem abgeschlossenen Projekt lässt sich keine Zeit mehr erfassen.",
+   "text": " nach Rückfrage), Entsperren\n hebt die Sperre auf. Bei gesperrten Monaten steht, wann und von wem gesperrt wurde. Verrechnen bleibt im gesperrten Monat möglich.\n- Erfassung:\n - Text ist Pflicht: Jeder Eintrag braucht einen Text. Das gilt ab dem nächsten Speichern oder Einreichen, auch\n für bestehende Einträge ohne Text. Im Erfassungsdialog heisst das Feld dann Text (Pflicht).\n - Erinnerung, wenn die Woche nicht eingereicht ist (Vorgabe: an): Am Montag um 07:00 für die Vorwoche\n erhalten alle eine Erinnerung, die dort noch Einträge im Entwurf oder zurückgewiesene Einträge haben, die sie\n einreichen können (Projekt offen, Monat nicht gesperrt). Je Person und Woche gibt es höchstens eine\n Erinnerung; ist die Woche bis zum Versand eingereicht, entfällt sie. Wer gar keine Zeit erfasst hat, wird nicht\n erinnert. Ob die Erinnerung in hocX, per E-Mail oder gar nicht kommt, wählt jede Person unter\n Benachrichtigungen (Erinnerung an die Zeiterfassung).\nSätze je Person und interne Kostensätze gibt es nicht.\nEin Projekt lässt sich nur abschliessen, wenn keine Zeit mehr offen ist (Entwurf, eingereicht oder\nzurückgewiesen). Erfasst jemand genau in diesem Moment Zeit, wartet der Abschluss und mel",
    "part": 1
+  },
+  {
+   "id": "zeiterfassung#einstellungen#13",
+   "page": "benutzer/zeiterfassung/",
+   "anchor": "einstellungen",
+   "page_title": "Zeiterfassung",
+   "heading": "Einstellungen › Zeit",
+   "text": "det danach die offene Zeit;\nan einem abgeschlossenen Projekt lässt sich keine Zeit mehr erfassen.",
+   "part": 2
   },
   {
    "id": "zyklen##0",

@@ -5,14 +5,14 @@
   "timesLabel": "When",
   "dayOption": "{count, plural, one {# day before} other {# days before}}",
   "add": "Add time",
-  "remove": "Remove “{label}”",
+  "remove": "Remove {label}",
   "max": "At most three times.",
   "save": "Save",
   "saved": "Saved",
   "saveFailed": "Could not be saved.",
   "loadFailed": "Settings could not be loaded.",
-  "emailOff": "E-mail sending is not set up on this platform yet – until then reminders only appear in hocX.",
-  "lateHint": "Events created after the reminder morning get no late reminder. Switch off single events in the event under “Attendance”.",
+  "emailOff": "E-mail sending is not set up yet. Until then hocX only reminds in the app.",
+  "lateHint": "Events created after the reminder morning get no late reminder.",
   "audienceLabel": "Who is reminded",
   "audience": {
     "invited": "Everyone invited except those who declined",
@@ -44,5 +44,13 @@
     "noButtons": "There are no buttons for this event (link switched off or deadline passed).",
     "confidential": "Confidential events appear only as a neutral notice, never with title or buttons.",
     "failed": "The preview could not be loaded."
+  },
+  "sendFrom": "from 07:00",
+  "daysBefore": "Days before",
+  "addConfirm": "Add",
+  "enabledHelp": {
+    "invited": "hocX reminds all invitees except those who declined. Anyone still open can accept or decline right away.",
+    "unanswered": "hocX only reminds those who have not answered yet. Anyone still open can accept or decline right away.",
+    "accepted": "hocX only reminds those who accepted."
   }
 }

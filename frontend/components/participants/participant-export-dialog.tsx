@@ -9,11 +9,18 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import type { TableColumnInfo, TableFilterSpec } from "@/types/api";
 import { columnLabel } from "@/lib/participants/table-columns";
+import { formatDate } from "@/lib/utils/format";
+import { todayIso } from "@/components/mobile/mobile-utils";
+
+/** Obergrenze des Exports (wie die Route POST /participants/export, limit=2000) */
+export const PARTICIPANT_EXPORT_MAX_ROWS = 2000;
 
 /**
  * Mitgliederliste exportieren (1.18, P8): gewählte und sichtbare Spalten als XLSX/CSV im
  * passwortgeschützten ZIP (POST /participants/export). Spalten und Format wählen, danach das
  * Passwort über den gemeinsamen Baustein (ProtectedExportForm, Step-up inklusive).
+ * 1.19 (Design Nr. 94.5): Anzahl und Stichtag im Kopf, Hinweis auf die Obergrenze immer sichtbar
+ * (bisher still begrenzt); liegt die Auswahl darüber, als Warnung.
  */
 export function ParticipantExportDialog({
   open,
@@ -24,6 +31,7 @@ export function ParticipantExportDialog({
   groupBy,
   status,
   at,
+  total,
 }: {
   open: boolean;
   onClose: () => void;
@@ -33,6 +41,8 @@ export function ParticipantExportDialog({
   groupBy: string | null;
   status: string;
   at: string | null;
+  /** Anzahl Personen der aktuellen Auswahl (Kopfzeile, Warnung über der Grenze) */
+  total?: number | null;
 }) {
   const t = useTranslations("participants");
   const [selected, setSelected] = useState<string[]>(preselected);
@@ -58,8 +68,19 @@ export function ParticipantExportDialog({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={t("export.title")} description={t("export.description")}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("export.title")}
+      description={total != null
+        ? t("export.countAt", { count: total, date: formatDate(at ?? todayIso()) })
+        : t("export.description")}
+    >
       <div className="grid">
+        <StatusBanner
+          tone={total != null && total > PARTICIPANT_EXPORT_MAX_ROWS ? "warning" : "info"}
+          message={t("export.limitHint", { max: PARTICIPANT_EXPORT_MAX_ROWS })}
+        />
         <fieldset className="field-stack">
           <legend className="field-label">{t("export.columns")}</legend>
           <div className="participant-check-grid">

@@ -37,8 +37,9 @@ function ToneIcon({ tone }: { tone: StatusBannerTone }) {
 }
 
 /** Dauerhafter Hinweis im Inhalt in fünf Tönen, immer mit Icon und Text (design/DESIGN.md Abschnitt 4).
- *  warning und error sind `role="alert"`. Optional mit fetter Titelzeile (`title`) und Aktionen rechts
- *  bzw. darunter (`actions`, z. B. «Nochmals laden»). */
+ *  warning und error sind `role="alert"`. Optional mit fettem Titel über dem Text (`title`) und Aktionen
+ *  rechts, unter 640 px darunter (`actions`, z. B. ein `button-secondary` «Sperre aufheben»); dann als
+ *  `div` statt `p`. `testId` setzt `data-testid` für Tests (1.19: eine API für alle Bereiche). */
 export function StatusBanner({
   tone,
   message,
@@ -66,7 +67,7 @@ export function StatusBanner({
       <ToneIcon tone={tone} />
       <div className="status-banner-body">
         {title ? <strong className="status-banner-title">{title}</strong> : null}
-        <span>{message}</span>
+        {message ? <span>{message}</span> : null}
       </div>
       {actions ? <div className="status-banner-actions">{actions}</div> : null}
     </div>
