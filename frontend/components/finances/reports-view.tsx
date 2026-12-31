@@ -16,6 +16,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { browserApiFetch } from "@/lib/api/client";
 import { resolveActiveBook, withBook } from "@/lib/finances/book";
 import { formatDate, formatMoney } from "@/lib/utils/format";
+import { todayIsoZurich } from "@/lib/utils/today";
 import type {
   BalanceSheet,
   CashbookSummary,
@@ -49,7 +50,7 @@ const VIRTUAL_LABEL: Record<string, string> = {
 };
 
 function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIsoZurich();
 }
 
 /** Standard-Stichtag eines Geschäftsjahres: heute im laufenden Jahr, sonst der letzte Tag. */

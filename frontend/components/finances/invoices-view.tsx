@@ -24,6 +24,7 @@ import { withBook } from "@/lib/finances/book";
 import { useToast } from "@/contexts/toast-context";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceBook, InvoiceListItem, InvoiceListResponse, InvoiceRead, InvoiceStatus } from "@/types/api";
+import { todayIsoZurich } from "@/lib/utils/today";
 
 type Filter = "all" | "draft" | "issued" | "partially_paid" | "paid" | "cancelled_credited";
 type View = { kind: "list" } | { kind: "editor"; invoice: InvoiceRead | null } | { kind: "detail"; invoice: InvoiceRead };
@@ -31,7 +32,7 @@ type View = { kind: "list" } | { kind: "editor"; invoice: InvoiceRead | null } |
 /** Tage seit dem Fälligkeitsdatum (für «überfällig seit …»), nie negativ. */
 function daysSince(dueIso: string): number {
   const due = new Date(`${dueIso}T00:00:00Z`).getTime();
-  const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`).getTime();
+  const today = new Date(`${todayIsoZurich()}T00:00:00Z`).getTime();
   return Math.max(0, Math.round((today - due) / 86_400_000));
 }
 

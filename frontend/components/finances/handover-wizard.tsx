@@ -13,12 +13,13 @@ import { browserApiFetch } from "@/lib/api/client";
 import { withBook } from "@/lib/finances/book";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils/format";
 import type { CashHandover } from "@/types/api";
+import { todayIsoZurich } from "@/lib/utils/today";
 
 const STEPS = ["setup", "review", "confirm"] as const;
 type Step = (typeof STEPS)[number];
 
 function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIsoZurich();
 }
 
 /**

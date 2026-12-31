@@ -14,6 +14,7 @@ import { parseAmountInput } from "@/lib/utils/amount";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { useToast } from "@/contexts/toast-context";
+import { todayIsoZurich } from "@/lib/utils/today";
 import type {
   FinanceEventOption,
   InvoiceLineInput,
@@ -35,7 +36,7 @@ function toRappen(input: string): number | null {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIsoZurich();
 }
 
 /** ISO-Datum um Tage verschieben (reine Anzeige, UTC-stabil). */
