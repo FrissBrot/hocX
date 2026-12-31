@@ -1,3 +1,4 @@
+import { passwordLength } from "@/lib/utils/password-length";
 import type { SystemRoleKey } from "@/lib/permissions";
 import type { RoleRef } from "@/types/api";
 
@@ -59,8 +60,8 @@ export function userFormBlocker(form: UserFormState, { requireTenant = false }: 
   if (form.display_name.trim() === "") return "displayName";
   if (form.login_enabled && form.email.trim() === "") return "email";
   // Ein neu gesetztes Passwort braucht immer die Mindestlänge, auch beim Bearbeiten.
-  if (form.password !== "" && form.password.length < MIN_PASSWORD_LENGTH) return "password";
-  if (form.login_enabled && !isEdit && form.password.length < MIN_PASSWORD_LENGTH) return "password";
+  if (form.password !== "" && passwordLength(form.password) < MIN_PASSWORD_LENGTH) return "password";
+  if (form.login_enabled && !isEdit && passwordLength(form.password) < MIN_PASSWORD_LENGTH) return "password";
   if (requireTenant && !isEdit && form.tenant_id === "") return "tenant";
   return null;
 }

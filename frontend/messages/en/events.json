@@ -496,10 +496,10 @@
     },
     "reminder": {
       "label": "Reminder",
-      "on": "On",
+      "on": "Send reminder",
       "off": "No reminder for this event",
       "orgOff": "Reminders are switched off for the organisation (Settings › Events).",
-      "next": "hocX reminds {days} days before, the next one on {date}.",
+      "next": "Next reminder on {date} ({days} days before).",
       "noneLeft": "hocX reminds {days} days before; no reminder is left for this event.",
       "eventOff": "Invitees get no reminder for this event.",
       "none": "No reminder (event cancelled or attendance closed).",
@@ -517,17 +517,19 @@
     "byLink": "via link",
     "rsvpLink": {
       "label": "Allow responding via link",
-      "help": "Invitees get a personal link in reminders and invitations – even without a login. It works until the registration deadline or the start of the event and expires 7 days after the event.",
-      "confidential": "Confidential events can never be answered via link.",
+      "help": "Invitees answer straight from the email, without logging in.",
+      "confidential": "Confidential: never via link.",
       "active": "{count, plural, =0 {No links sent yet} one {# active link} other {# active links}}",
-      "answered": "{count, plural, =0 {no responses via link yet} one {# response via link} other {# responses via link}}",
+      "answered": "{count, plural, =0 {no answers via link yet} other {# answered via link}}",
       "revoke": "Revoke links",
-      "revokeConfirm": "Revoke all personal links for this event? They stop working immediately. New links come with the next reminder or invitation.",
+      "revokeConfirm": "Nobody can answer via link any more. {count, plural, =0 {} one {The existing answer stays.} other {The # existing answers stay.}}",
       "revoked": "Links revoked",
       "summaryLabel": "Via link",
       "summaryOn": "allowed",
       "summaryOff": "off",
-      "summaryConfidential": "never (confidential)"
+      "summaryConfidential": "never (confidential)",
+      "title": "Respond via link",
+      "revokeTitle": "{count, plural, one {Revoke # link?} other {Revoke # links?}}"
     }
   },
   "classification": {

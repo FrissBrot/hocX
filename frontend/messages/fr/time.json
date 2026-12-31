@@ -4,7 +4,6 @@
   "track": "Saisir du temps",
   "today": "Aujourd'hui",
   "hours": "{hours} h",
-  "offline": "Hors ligne – enregistrement impossible.",
   "roundingHint15": "Ce que tu tapes est saisi. Pour la facturation, chaque saisie est arrondie au quart d'heure.",
   "roundingHint6": "Ce que tu tapes est saisi. Pour la facturation, chaque saisie est arrondie à 6 minutes.",
   "status": {
@@ -12,7 +11,8 @@
     "submitted": "Soumis",
     "approved": "Validé",
     "rejected": "Refusé",
-    "billed": "Facturé"
+    "billed": "Facturé",
+    "partial": "Partiellement approuvé"
   },
   "week": {
     "label": "Sem. {week} · {from} – {to}",
@@ -21,12 +21,9 @@
     "sum": "Semaine : {hours} h",
     "submit": "{count, plural, =0 {Soumettre la semaine} one {Soumettre la semaine (# saisie)} other {Soumettre la semaine (# saisies)}}",
     "submitted": "{count, plural, one {# saisie soumise.} other {# saisies soumises.}}",
-    "rejectedBanner": "{count, plural, one {# saisie a été refusée. Ouvre-la pour voir le motif et la corriger.} other {# saisies ont été refusées. Ouvre-les pour voir le motif et les corriger.}}",
-    "lockedBanner": "{month} est verrouillé. Les saisies de ce mois sont uniquement consultables.",
     "person": "Saisir pour",
-    "proxyBanner": "Tu saisis du temps pour {name}. Il est validé dans tes projets, mais pas par toi.",
     "caption": "Feuille de temps : lignes par projet et activité, colonnes du lundi au dimanche",
-    "colRow": "Projet · activité",
+    "colRow": "Projet et activité",
     "colSum": "Total",
     "daySum": "Total du jour",
     "rowClosed": "Projet clôturé",
@@ -37,21 +34,42 @@
     "addEntry": "Saisir une autre entrée",
     "addRow": "Ajouter une ligne",
     "copyPrevious": "Reprendre les lignes de la semaine précédente",
-    "emptyTitle": "Cette semaine est encore vide",
-    "emptyText": "Ajoute une ligne avec projet et activité ou reprends les lignes de la semaine précédente.",
+    "emptyTitle": "Pas encore de temps cette semaine",
+    "emptyText": "Ajoute une ligne ou commence avec les lignes de la semaine précédente.",
     "hiddenProject": "{count, plural, one {# saisie appartient à un projet que tu ne vois plus. Elle est comprise dans le total.} other {# saisies appartiennent à des projets que tu ne vois plus. Elles sont comprises dans le total.}}",
-    "submitTitle": "Soumettre la semaine"
+    "submitTitle": "Soumettre la semaine",
+    "copyPreviousShort": "Reprendre la semaine précédente",
+    "resubmit": "Soumettre à nouveau",
+    "withdraw": "Retirer",
+    "withdrawn": "{count, plural, one {# saisie retirée, elle redevient un brouillon.} other {# saisies retirées, elles redeviennent des brouillons.}}",
+    "rejectedTitle": "{count, plural, one {# saisie refusée} other {# saisies refusées}}",
+    "rejectedItem": "{day} {activity} : « {reason} »",
+    "rejectedFirst": "Vers la première saisie",
+    "lockedTitle": "{month} est verrouillé",
+    "lockedBy": "Verrouillé le {date} par {name}. Tu peux tout consulter.",
+    "lockedAt": "Verrouillé le {date}. Tu peux tout consulter.",
+    "lockedView": "Tu peux tout consulter.",
+    "proxyTitle": "Tu saisis pour {name}",
+    "proxyText": "{name} n'a pas d'accès. L'historique indique que c'est toi qui as saisi.",
+    "submittedTitle": "La semaine est soumise",
+    "submittedText": "Pour la modifier, retire-la."
   },
   "day": {
     "previous": "Jour précédent",
     "next": "Jour suivant",
     "weekStrip": "Jours de cette semaine",
-    "sum": "Saisi aujourd'hui : {hours} h",
-    "empty": "Rien n'est encore saisi pour ce jour.",
     "likeYesterday": "{count, plural, one {Comme hier (# saisie)} other {Comme hier (# saisies)}}",
     "copied": "{count, plural, one {# saisie reprise comme brouillon.} other {# saisies reprises comme brouillons.}}",
     "rejected": "Refusé : {reason}",
-    "fix": "Corriger"
+    "fix": "Corriger",
+    "sumLabel": "Total du jour",
+    "rejectedCount": "{count} refusée(s)",
+    "emptyTitle": "Rien de saisi pour l'instant",
+    "emptyText": "Saisis ton temps ou reprends les saisies d'hier.",
+    "rejectedLabel": "Refusée :",
+    "actions": "Autres actions",
+    "edit": "Modifier",
+    "view": "Consulter"
   },
   "entry": {
     "createTitle": "Saisir du temps",
@@ -103,7 +121,9 @@
       "approved": "Validé – la saisie ne peut plus être modifiée. Seule la direction du projet peut la corriger, avec un motif.",
       "billed": "Facturé – la saisie figure sur une facture et est verrouillée."
     },
-    "descriptionRequired": "Texte (obligatoire)"
+    "descriptionRequired": "Texte (obligatoire)",
+    "allProjects": "Tous les projets",
+    "recentUsed": "utilisé récemment"
   },
   "project": {
     "title": "Temps",
@@ -112,14 +132,7 @@
     "onlyOwn": "Tu ne vois que ton propre temps dans ce projet.",
     "noApproval": "Pour ce type de projet, le temps soumis est considéré comme validé.",
     "truncated": "Seules les 2000 saisies les plus récentes sont affichées. Les totaux complets figurent dans l'évaluation.",
-    "tileAll": "Saisi",
-    "tileBillable": "Facturable",
-    "tileWaiting": "En attente de validation",
-    "tileApproved": "Validé",
     "colActivity": "Activité",
-    "colEntries": "Saisies",
-    "colBillable": "Facturable (h)",
-    "colHours": "Heures",
     "colDate": "Date",
     "colPerson": "Personne",
     "colText": "Texte",
@@ -127,7 +140,10 @@
     "empty": "Aucun temps saisi pour l'instant.",
     "roundedTitle": "Saisi : {typed} h",
     "roundedNote": "Heures arrondies par saisie, comme sur la facture. Les saisies refusées ne comptent pas.",
-    "titleWith": "Temps · {project}"
+    "titleWith": "Temps · {project}",
+    "noApprovalTitle": "Pas d'approbation nécessaire",
+    "byActivity": "Heures par activité",
+    "billableHint": "dont facturable {hours} h"
   },
   "errors": {
     "generic": "Cela n'a pas fonctionné. Merci de réessayer.",
@@ -207,9 +223,8 @@
     "approved": "{count, plural, one {# saisie validée.} other {# saisies validées.}}",
     "rejected": "{count, plural, one {# saisie refusée.} other {# saisies refusées.}}",
     "selection": "Sélection",
-    "selected": "{count, plural, one {# saisie choisie} other {# saisies choisies}}",
     "selectEntry": "Choisir la saisie du {date} ({hours} h)",
-    "notBillable": "Non facturable",
+    "notBillable": "non facturable",
     "flag": {
       "long": "Plus de 10 h en un jour",
       "sunday": "Saisie un dimanche",
@@ -223,7 +238,17 @@
     "correctTitle": "Corriger une saisie validée",
     "correctReason": "Motif",
     "correctHelp": "Obligatoire. La personne voit le motif sur la saisie ; la saisie reste validée.",
-    "corrected": "Saisie corrigée."
+    "corrected": "Saisie corrigée.",
+    "rejectHelp": "{name} voit le motif et peut corriger la saisie.",
+    "budgetUsed": "{percent} % utilisés",
+    "lockedText": "Il n'est plus possible d'approuver ni de refuser.",
+    "selectedHours": "{count} sélectionnée(s) · {hours} h",
+    "rowActions": "Autres actions pour la saisie du {date}",
+    "correctWithReason": "Corriger avec justification",
+    "billable": "facturable",
+    "selectAll": "Tout sélectionner",
+    "actions": "Actions",
+    "approveCount": "Approuver {count}"
   },
   "settings": {
     "intro": "Activités et tarifs, arrondi et verrouillage mensuel de la saisie du temps.",
@@ -301,10 +326,15 @@
     "incomeAccount": "Compte de produits",
     "incomeAccountHelp": "La ligne de facture de cette activité est comptabilisée sur ce compte. Sans choix, le compte choisi lors de la facturation s’applique. Un compte ne vaut que pour son livre.",
     "incomeAccountReadOnly": "Compte de produits : {account}",
-    "accountSet": "Compte propre défini"
+    "accountSet": "Compte propre défini",
+    "roundingConfirmTo": "Passer à {unit} ?",
+    "archiveTitle": "Archiver {name} ?",
+    "archiveText": "Une fois archivée, l'activité ne peut plus être choisie. Le temps saisi reste.",
+    "lockedBadge": "Verrouillé",
+    "lockedAtBy": "verrouillé le {at} par {name}"
   },
   "reports": {
-    "title": "Évaluation",
+    "title": "Évaluation du temps",
     "intro": "Heures par projet, personne, activité ou semaine, en CSV ou relevé des heures.",
     "introOwn": "Tes propres heures par projet, activité ou semaine, en relevé des heures.",
     "csv": "CSV",
@@ -356,11 +386,13 @@
     "chartTitle": "Heures par semaine",
     "chartLabel": "Diagramme des heures par semaine, {count} semaines, au plus {max} h",
     "chartTable": "Valeurs en tableau",
-    "roundedNote": "Heures arrondies par saisie, comme sur la facture. « Ouvert » = temps validé, facturable et pas encore facturé."
+    "roundedNote": "Heures arrondies par saisie, comme sur la facture. « Ouvert » = temps validé, facturable et pas encore facturé.",
+    "emptyTitle": "Aucune heure pour cette période",
+    "emptyText": "Choisis une autre période ou retire un filtre.",
+    "resetFilters": "Réinitialiser les filtres"
   },
   "suggestions": {
     "title": "Reprendre le temps des rendez-vous",
-    "intro": "Rendez-vous de tes projets auxquels tu as participé.",
     "banner": "{count, plural, one {# rendez-vous de cette semaine peut être repris comme temps.} other {# rendez-vous de cette semaine peuvent être repris comme temps.}}",
     "show": "Voir",
     "more": "{count, plural, one {Suggestion d'un rendez-vous} other {# suggestions de rendez-vous}}",
@@ -369,8 +401,18 @@
     "takeCount": "{count, plural, =0 {Reprendre} one {Reprendre # saisie} other {Reprendre # saisies}}",
     "taken": "{count, plural, one {# saisie reprise comme brouillon.} other {# saisies reprises comme brouillons.}}",
     "nothingAutomatic": "Rien n'est saisi automatiquement. C'est toi qui décides.",
-    "noEnd": "Rendez-vous sans fin – indiquer la durée",
     "dismiss": "Ne plus proposer",
-    "cancel": "Annuler"
-  }
+    "cancel": "Annuler",
+    "introWeek": "Semaine {week} · rendez-vous auxquels tu as participé",
+    "noEndError": "Rendez-vous sans fin. Saisis la durée.",
+    "durationError": "Saisis une durée valable, par exemple 1.5.",
+    "durationHours": "Durée (h)",
+    "undo": "Annuler",
+    "undone": "Reprise annulée.",
+    "today": "aujourd'hui",
+    "timeSpan": "{start} – {end}",
+    "timeFrom": "dès {start}"
+  },
+  "offlineTitle": "Hors ligne – enregistrement impossible",
+  "offlineText": "hocX n'enregistre rien en arrière-plan. Saisis le temps dès que tu as de nouveau du réseau."
 }

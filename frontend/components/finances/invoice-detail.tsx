@@ -8,6 +8,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { LockedField } from "@/components/ui/locked-field";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { InvoiceStatusBadge } from "@/components/finances/invoice-status";
@@ -23,7 +24,7 @@ import type { FinanceAccount, InvoiceRead } from "@/types/api";
 import { isDueDatePassed } from "@/lib/invoices/overdue";
 import { swissDateToday } from "@/lib/utils/participant-membership";
 
-type ActionModal = "none" | "pay" | "credit" | "cancel" | "block";
+type ActionModal = "none" | "pay" | "credit" | "cancel" | "block" | "send";
 
 function todayIso(): string {
   return swissDateToday();
@@ -74,6 +75,9 @@ export function InvoiceDetail({
   const [creditDate, setCreditDate] = useState(todayIso());
   // Storno
   const [cancelReason, setCancelReason] = useState("");
+  // Versand (1.19, Mockup «Rechnungs-PDF mit Stundennachweis»): Beilage und Personen im Versand-Dialog
+  const [sendTimesheet, setSendTimesheet] = useState(false);
+  const [sendPersons, setSendPersons] = useState(false);
   // Mahnsperre (1.19 M-a, Entscheid M6)
   const [blockReason, setBlockReason] = useState("");
   const [blockUntil, setBlockUntil] = useState("");
@@ -140,9 +144,26 @@ export function InvoiceDetail({
   }
 
   async function send() {
+    if (hasTimesheet) {
+      // Mit Beilage: Dialog mit Anhängen (Stundennachweis, Personen); die Adresse kommt immer vom Empfänger
+      setSendTimesheet(invoice.timesheet_mode === "full" || invoice.timesheet_mode === "no_persons");
+      setSendPersons(invoice.timesheet_mode === "full");
+      setModal("send");
+      return;
+    }
     const ok = await confirm({ message: t("invoices.confirmSend"), confirmLabel: t("invoices.send") });
     if (!ok) return;
     void run(() => browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/send`, { method: "POST", body: JSON.stringify({}) }), "invoices.sent");
+  }
+
+  function submitSend() {
+    const mode = sendTimesheet ? (sendPersons ? "full" : "no_persons") : null;
+    void run(async () => {
+      if (mode !== (invoice.timesheet_mode ?? null)) {
+        await browserApiFetch(`/api/finance/invoices/${invoice.id}/timesheet-mode`, { method: "PUT", body: JSON.stringify({ timesheet_mode: mode }) });
+      }
+      return browserApiFetch<InvoiceRead>(`/api/finance/invoices/${invoice.id}/send`, { method: "POST", body: JSON.stringify({}) });
+    }, "invoices.sent");
   }
 
   function submitPayment() {
@@ -287,15 +308,15 @@ export function InvoiceDetail({
   // Verrechnung (1.19 P8): Rechnung aus Projekt-Leistungen, Beilage «Stundennachweis»
   const fromBilling = invoice.lines.some((line) => line.billing_key);
   const hasTimesheet = invoice.lines.some((line) => line.billing_source === "time");
-  const billingNotice = !fromBilling
+  const billingNotice: { title?: string; message: string; reBill?: boolean } | null = !fromBilling
     ? null
     : status === "cancelled"
-      ? t("invoices.billing.cancelledReleased")
+      ? { title: t("invoices.billing.cancelledTitle"), message: t("invoices.billing.cancelledReleased"), reBill: true }
       : status === "credited"
-        ? t("invoices.billing.creditedStays")
-        : invoice.project_title
-          ? t("invoices.billing.fromProjectShort", { title: invoice.project_title })
-          : t("invoices.billing.fromProjectShortHidden");
+        ? { title: t("invoices.billing.creditedTitle"), message: t("invoices.billing.creditedStays") }
+        : { message: invoice.project_title
+            ? t("invoices.billing.fromProjectShort", { title: invoice.project_title })
+            : t("invoices.billing.fromProjectShortHidden") };
 
   async function downloadTimesheet() {
     try {
@@ -376,7 +397,16 @@ export function InvoiceDetail({
         </div>
       </div>
 
-      {billingNotice ? <StatusBanner tone="info" message={billingNotice} /> : null}
+      {billingNotice ? (
+        <StatusBanner
+          tone="info"
+          title={billingNotice.title}
+          message={billingNotice.message}
+          actions={billingNotice.reBill && invoice.project_id ? (
+            <a className="button-secondary" href={`/projects/${invoice.project_id}`}>{t("invoices.billing.rebill")}</a>
+          ) : undefined}
+        />
+      ) : null}
 
       <section className="panel">
         <div className="invoice-detail-head">
@@ -666,6 +696,32 @@ export function InvoiceDetail({
           <button type="button" className="button-danger" onClick={submitCancel} disabled={busy || cancelReason.trim() === ""}>
             {t("invoices.confirmCancel")}
           </button>
+        </div>
+      </Modal>
+      <Modal open={modal === "send"} size="m" title={t("invoices.sendDialog.title")}
+        description={[invoice.number, invoice.recipient.name].filter(Boolean).join(" · ")} onClose={() => setModal("none")}
+        footer={<>
+          <button type="button" className="button-ghost" onClick={() => setModal("none")}>{t("invoices.sendDialog.cancel")}</button>
+          <button type="button" className="button-primary" disabled={busy} onClick={submitSend}>{t("invoices.send")}</button>
+        </>}>
+        <div className="field-stack">
+          <LockedField label={t("invoices.sendDialog.to")} value={t("invoices.sendDialog.toValue", { name: invoice.recipient.name })} reasonId="invoice-send-to-hint" />
+          <span className="field-help" id="invoice-send-to-hint">{t("invoices.sendDialog.toHint")}</span>
+          <fieldset className="invoice-fieldset">
+            <legend className="field-label">{t("invoices.sendDialog.attachments")}</legend>
+            <label className="checkbox-row">
+              <input type="checkbox" checked disabled />
+              <span>{t("invoices.sendDialog.invoicePdf")}</span>
+            </label>
+            <label className="checkbox-row">
+              <input type="checkbox" checked={sendTimesheet} onChange={(e) => { setSendTimesheet(e.target.checked); if (!e.target.checked) setSendPersons(false); }} />
+              <span>{t("invoices.sendDialog.timesheet")}</span>
+            </label>
+            <label className="checkbox-row">
+              <input type="checkbox" checked={sendPersons} disabled={!sendTimesheet} onChange={(e) => setSendPersons(e.target.checked)} />
+              <span>{t("invoices.sendDialog.persons")}</span>
+            </label>
+          </fieldset>
         </div>
       </Modal>
     </div>

@@ -587,20 +587,25 @@ def download_public_share_all(
     request: Request,
     db: Session = Depends(get_db),
     ids: Annotated[str | None, Query(max_length=20000)] = None,
+    exclude: Annotated[str | None, Query(max_length=20000)] = None,
 ):
-    """Alle Dateien des Links (oder mit ?ids=<uuid>,<uuid> nur die Auswahl) - immer als ZIP,
+    """Alle Dateien des Links (oder mit ?ids=<uuid>,<uuid> nur die Auswahl, mit ?exclude=<uuid>,...
+    alle ausser den Abgewählten - kürzer, wenn fast alles gewählt ist) - immer als ZIP,
     auch bei einer einzelnen Datei, damit "Alle herunterladen" sich verlaesslich gleich
     verhaelt. Gebaut auf der Platte, nicht im Speicher - wie files.py's
     download_stored_file(part="both")."""
     _enforce_rate_limit(request, "zip", limit=20)
     link = _resolve_link_or_404(db, token)
     stored_files = _clean_stored_files_for_link(db, link)
-    if ids is not None:
-        try:
+    try:
+        if ids is not None:
             wanted = {uuid.UUID(part.strip()) for part in ids.split(",") if part.strip()}
-        except ValueError:
-            raise HTTPException(status_code=422, detail="Ungültige Auswahl") from None
-        stored_files = [f for f in stored_files if f.public_id in wanted]
+            stored_files = [f for f in stored_files if f.public_id in wanted]
+        if exclude is not None:
+            unwanted = {uuid.UUID(part.strip()) for part in exclude.split(",") if part.strip()}
+            stored_files = [f for f in stored_files if f.public_id not in unwanted]
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Ungültige Auswahl") from None
     if not stored_files:
         raise HTTPException(status_code=404, detail="Keine Dateien verfügbar")
     headers = {**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
@@ -614,7 +619,7 @@ def download_public_share_all(
     # verschiedenen Auswahlen füllen (Security-Review Paket 7).
     abgabebox_ids = abgabebox_stored_file_ids(db, [stored_file.id for stored_file in stored_files])
     zip_path = _cached_share_zip(
-        link, stored_files, policies, cache=ids is None, videos=video_deliveries,
+        link, stored_files, policies, cache=ids is None and exclude is None, videos=video_deliveries,
         namespaces={file_id: ABGABEBOX for file_id in abgabebox_ids},
     )
     return release_for_stream(db, FileResponse(
@@ -623,7 +628,7 @@ def download_public_share_all(
         filename=f"{link.name}.zip",
         content_disposition_type="attachment",
         headers=headers,
-        background=None if ids is None else BackgroundTask(zip_path.unlink, missing_ok=True),
+        background=None if ids is None and exclude is None else BackgroundTask(zip_path.unlink, missing_ok=True),
     ))
 
 

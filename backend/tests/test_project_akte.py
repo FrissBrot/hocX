@@ -338,3 +338,113 @@ def test_item_project_shows_only_visible_project(db, org):
     reader = _user(tenant.id, READ | {P.MEETINGS_READ.value}, user_id=member.id, level=1)
     quiet = routes.project_of_item(kind="event", item_id=event.public_id, db=db, user=reader)
     assert quiet.project is None and quiet.hidden is False and quiet.can_change is False
+
+
+# ── Projektliste mit Stand (Mockup 1.19 «Projektliste und Anlässe») ─────────
+
+
+def _list(db, user, **values):
+    params = {"q": None, "status": None, "archived": "active", "type_id": None, "leader_id": None, "partner_id": None,
+              "stats": False, "limit": 50, "offset": 0, **values}
+    return routes.list_projects(**params, db=db, user=user)
+
+
+def test_list_stats_match_overview_and_count_only_visible(db, org):
+    tenant, actor = org
+    boss = _user(tenant.id, EDITOR, user_id=actor.id)
+    created = _create(db, boss)
+    today = swiss_today()
+    soon = make_event(db, tenant.id, title="Rekognoszieren")
+    soon.event_date = today + timedelta(days=6)
+    secret = make_event(db, tenant.id, title="Personalgespräch")
+    secret.event_date = today + timedelta(days=2)
+    secret.classification = 2
+    db.flush()
+    late = _todo(db, tenant.id, "Material bestellen", today - timedelta(days=1))
+    for kind, item in (("event", soon), ("event", secret), ("todo", late)):
+        _link(db, boss, created.id, kind, item.public_id)
+
+    # Ohne «stats» bleibt die Liste schlank
+    assert _list(db, boss).items[0].stats is None
+    row = _list(db, boss, stats=True).items[0].stats
+    overview = routes.project_overview(created.id, db=db, user=boss)
+    assert row.light == overview.traffic_light.level == "yellow"
+    assert row.reason.code == "todos_overdue" and row.reason.count == 1
+    assert row.todos_open == overview.todos_open == 1
+    assert row.next_event.title == "Personalgespräch"
+    # Ohne Zeiterfassung keine Stunden
+    assert row.minutes_recorded is None and row.budget_minutes is None
+
+    member = make_app_user(db, email="akte-liste@example.com", tenant_id=tenant.id)
+    internal = _user(tenant.id, READ | {P.MEETINGS_READ.value}, user_id=member.id, level=1)
+    seen = _list(db, internal, stats=True).items[0].stats
+    # Der vertrauliche Termin ist nicht der nächste
+    assert seen.next_event.title == "Rekognoszieren"
+    # Ohne Leserecht der Bereiche keine Zahl (nicht 0) und kein Termin
+    bare = _list(db, _user(tenant.id, READ, user_id=member.id, level=1), stats=True).items[0].stats
+    assert bare.todos_open is None and bare.next_event is None
+
+
+def test_list_stats_red_reason_wins(db, org):
+    tenant, actor = org
+    boss = _user(tenant.id, EDITOR, user_id=actor.id)
+    today = swiss_today()
+    _create(db, boss, start_date=today - timedelta(days=30), end_date=today - timedelta(days=3))
+    created = _list(db, boss, stats=True).items[0]
+    late = _todo(db, tenant.id, "Abrechnung", today - timedelta(days=5))
+    _link(db, boss, created.id, "todo", late.public_id)
+    row = _list(db, boss, stats=True).items[0].stats
+    assert row.light == "red" and row.reason.code == "end_passed" and row.reason.days == 3
+
+
+# ── Art fix, sobald Zeit oder Rechnungen bestehen (Mockup «Projekt anlegen») ─
+
+
+def test_type_locked_with_time_and_closed_by(db):
+    from app.models.project_entities import ProjectType
+    from sqlalchemy import select
+
+    from tests.test_project_billing import _entry, _org
+
+    org = _org(db, "Akte Art fix")
+    lead = org["user"]
+    project = routes.get_project(org["project"].id, db=db, user=lead)
+    assert project.type_locked is False
+    other = db.scalars(select(ProjectType).where(ProjectType.tenant_id == org["tenant"].id,
+                                                 ProjectType.public_id != project.type.id,
+                                                 ProjectType.archived_at.is_(None))).first()
+    _entry(db, org, 60)
+    project = routes.get_project(org["project"].id, db=db, user=lead)
+    assert project.type_locked is True
+    with pytest.raises(HTTPException) as locked:
+        routes.update_project(org["project"].id, sch.ProjectUpdate(type_id=other.public_id, lock_version=project.lock_version),
+                              db=db, user=lead)
+    assert locked.value.status_code == 409 and locked.value.detail["code"] == "project_type_locked"
+    # Andere Felder bleiben änderbar, auch mit unveränderter Art im Formular
+    saved = routes.update_project(org["project"].id, sch.ProjectUpdate(title="Umbau Nord", type_id=project.type.id,
+                                                                        lock_version=project.lock_version), db=db, user=lead)
+    assert saved.title == "Umbau Nord" and saved.closed_by is None
+    cancelled = routes.cancel_project(org["project"].id, sch.ProjectClose(reason="Kunde hat abgesagt", lock_version=saved.lock_version),
+                                      db=db, user=lead)
+    assert cancelled.closed_by is not None and cancelled.closed_by.id == org["lead"].public_id
+
+
+def test_overview_billing_figures_need_billing_right_and_match_close_check(db):
+    from tests.test_project_billing import _charge, _entry, _org
+
+    org = _org(db, "Akte Verrechnet")
+    _entry(db, org, 90)  # freigegeben, Montage CHF 120.00/h
+    _charge(db, org, 300, 350)  # 3 × CHF 3.50
+    lead = org["user"]
+    overview = routes.project_overview(org["project"].id, db=db, user=lead)
+    # Unabhängig nachgerechnet: 1.5 h × 120.00 = 180.00 und 3 × 3.50 = 10.50 → 190.50 offen, nichts verrechnet
+    assert overview.unbilled_rappen == 90 * 12000 // 60 + 3 * 350 == 19050
+    assert overview.billed_rappen == 0
+    check = routes.project_close_check(org["project"].id, db=db, user=lead)
+    assert check.unbilled_rappen == overview.unbilled_rappen
+    manager = make_app_user(db, email=f"akte-vr-{org['tenant'].id}@example.com", tenant_id=org["tenant"].id)
+    plain = make_current_user(org["tenant"].id, user_id=manager.id, permissions=MANAGE,
+                              features=frozenset({"projects", "time_tracking", "project_billing"}), max_classification=2)
+    plain.mfa_verified = True
+    hidden = routes.project_overview(org["project"].id, db=db, user=plain)
+    assert hidden.billed_rappen is None and hidden.unbilled_rappen is None

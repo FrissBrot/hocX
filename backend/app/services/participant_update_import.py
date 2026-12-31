@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -325,6 +327,10 @@ def apply(db: Session, service, table: TabularData, *, tenant_id: int, column_ma
                     display_name=planned.display_name, email=planned.email, is_active=True,
                 ), tenant_id=tenant_id)
                 created.append(ParticipantRead.model_validate(new_person))
+            except (HTTPException, ValidationError):
+                # Eingabefehler (z. B. ungültige Adresse) vor jedem DB-Zugriff: nichts zurückrollen, sonst
+                # gingen frühere, noch nicht festgeschriebene Aktualisierungen dieser Datei verloren.
+                errors.append(label)
             except Exception:  # noqa: BLE001 - kaputte Zeile überspringt der Import (best effort)
                 db.rollback()
                 errors.append(label)

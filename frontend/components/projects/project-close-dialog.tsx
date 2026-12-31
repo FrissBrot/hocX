@@ -3,18 +3,20 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatMoney } from "@/lib/utils/format";
 
+import { ProjectAmpel, projectNumber } from "./project-labels";
 import { hoursLabel } from "./project-overview-tab";
 import type { ProjectCloseCheck, ProjectRead, ProjectTab } from "./types";
 
-type Row = { key: string; tone: BadgeVariant; text: string; tab?: ProjectTab; action?: string };
+type Level = "green" | "yellow" | "red" | "grey";
+type Row = { key: string; level: Level; text: string; sub?: string; tab?: ProjectTab; action?: string };
 
 /**
  * «Projekt abschliessen» (Brief 69): Prüfliste mit Ampel je Zeile (offene Pendenzen, Zeit im Entwurf/eingereicht,
@@ -40,7 +42,6 @@ export function ProjectCloseDialog({
   const [check, setCheck] = useState<ProjectCloseCheck | null>(null);
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -50,31 +51,36 @@ export function ProjectCloseDialog({
       .catch(() => setFailed(true));
   }, [project.id, round]);
 
+  const money = (rappen: number) => formatMoney(rappen / 100, currency, locale, { currencyFirst: true });
   const rows: Row[] = [];
   if (check) {
-    rows.push(check.todos_open
-      ? { key: "todos", tone: "warning", text: t("close.todosOpen", { count: check.todos_open }), tab: "todos", action: t("close.view") }
-      : { key: "todos", tone: "success", text: t("close.todosDone") });
+    const timeOpen = Boolean(check.time_draft || check.time_submitted);
     if (check.time_draft != null && check.time_submitted != null) {
-      if (check.time_draft) rows.push({ key: "draft", tone: "danger", text: t("close.timeDraft", { count: check.time_draft }), tab: "time", action: t("close.view") });
-      if (check.time_submitted) rows.push({ key: "submitted", tone: "danger", text: t("close.timeSubmitted", { count: check.time_submitted }), tab: "time", action: t("close.view") });
-      if (!check.time_draft && !check.time_submitted) rows.push({ key: "time", tone: "success", text: t("close.timeDone") });
+      // Nur Zeit, die noch nicht freigegeben ist, sperrt (rot); alles andere ist ein Hinweis
+      if (check.time_draft) rows.push({ key: "draft", level: "red", text: t("close.timeDraft", { count: check.time_draft }), sub: t("close.timeDraftSub"), tab: "time", action: t("close.view") });
+      if (check.time_submitted) rows.push({ key: "submitted", level: "red", text: t("close.timeSubmitted", { count: check.time_submitted }), sub: t("close.timeSubmittedSub"), tab: "time", action: t("close.view") });
+      if (!timeOpen) rows.push({ key: "time", level: "green", text: t("close.timeDone") });
     }
+    rows.push(check.todos_open
+      ? { key: "todos", level: "yellow", text: t("close.todosOpen", { count: check.todos_open }), sub: t("close.todosOpenSub"), tab: "todos", action: t("close.view") }
+      : { key: "todos", level: "green", text: t("close.todosDone") });
     if (check.unbilled_rappen != null) {
       rows.push(check.unbilled_rappen > 0 || (check.unbilled_minutes ?? 0) > 0
         ? {
-            key: "unbilled", tone: "warning", tab: "finances", action: t("close.bill"),
-            text: t("close.unbilled", { hours: hoursLabel(check.unbilled_minutes ?? 0), amount: formatMoney(check.unbilled_rappen / 100, currency, locale, { currencyFirst: true }) }),
+            key: "unbilled", level: "yellow", tab: "finances", action: t("close.bill"), sub: t("close.unbilledSub"),
+            text: t("close.unbilled", { hours: hoursLabel(check.unbilled_minutes ?? 0), amount: money(check.unbilled_rappen) }),
           }
-        : { key: "unbilled", tone: "success", text: t("close.billedAll") });
+        : { key: "unbilled", level: "green", text: t("close.billedAll") });
     }
     if (check.invoices_open != null) {
       rows.push(check.invoices_open
-        ? { key: "invoices", tone: "info", text: t("close.invoicesOpen", { count: check.invoices_open }), tab: "finances", action: t("close.view") }
-        : { key: "invoices", tone: "success", text: t("close.invoicesDone") });
+        ? { key: "invoices", level: "grey", text: t("close.invoicesOpen", { count: check.invoices_open }), tab: "finances", action: t("close.open") }
+        : { key: "invoices", level: "green", text: t("close.invoicesDone") });
     }
-    if (check.supplier_invoices_open) {
-      rows.push({ key: "supplier", tone: "info", text: t("close.supplierOpen", { count: check.supplier_invoices_open }) });
+    if (check.supplier_invoices_open != null) {
+      rows.push(check.supplier_invoices_open
+        ? { key: "supplier", level: "grey", text: t("close.supplierOpen", { count: check.supplier_invoices_open }) }
+        : { key: "supplier", level: "green", text: t("close.supplierDone") });
     }
   }
 
@@ -82,7 +88,7 @@ export function ProjectCloseDialog({
     setBusy(true);
     try {
       const saved = await browserApiFetch<ProjectRead>(`/api/projects/${project.id}/close`, {
-        method: "POST", body: JSON.stringify({ reason: reason.trim() || null, lock_version: project.lock_version }),
+        method: "POST", body: JSON.stringify({ reason: null, lock_version: project.lock_version }),
       });
       if (saved) {
         showToast(t("close.done"), "success");
@@ -96,16 +102,22 @@ export function ProjectCloseDialog({
   }
 
   return (
-    <Modal open size="m" title={t("close.title")} description={project.title} onClose={onClose}>
+    <Modal open size="m" title={t("close.title")} description={`${projectNumber(project.number)} · ${project.title}`} onClose={onClose}>
       <div className="project-close">
+        {check?.blocked ? (
+          <StatusBanner tone="error" message={t("close.blocked")} />
+        ) : null}
         {!check ? (
           <LoadState failed={failed} onRetry={() => setRound((value) => value + 1)} />
         ) : (
           <ul className="project-close-list">
             {rows.map((row) => (
               <li key={row.key} className="project-close-row">
-                <Badge variant={row.tone} dot>{t(`close.tone.${row.tone}`)}</Badge>
-                <span className="project-close-text">{row.text}</span>
+                <ProjectAmpel level={row.level} label={t(`close.level.${row.level}`)} hideLabel />
+                <span className="projects-cell-main project-close-text">
+                  <strong>{row.text}</strong>
+                  {row.sub ? <span className="muted projects-cell-sub">{row.sub}</span> : null}
+                </span>
                 {row.tab && row.action ? (
                   <button type="button" className="button-secondary button-ghost" onClick={() => { onClose(); onOpenTab(row.tab as ProjectTab); }}>
                     {row.action}
@@ -115,21 +127,14 @@ export function ProjectCloseDialog({
             ))}
           </ul>
         )}
-        <label className="field-stack">
-          <span className="field-label">{t("close.reason")}</span>
-          <textarea value={reason} maxLength={2000} rows={3} onChange={(event) => setReason(event.target.value)} />
-          <span className="field-help">{t("close.reasonHelp")}</span>
-        </label>
         <p className="muted">{t("close.frozen")}</p>
       </div>
       <div className="modal-actions">
-        {check?.blocked ? <span className="field-error project-dialog-note" id="project-close-blocked">{t("close.blocked")}</span> : null}
         <button type="button" className="button-ghost" onClick={onClose}>{t("dialog.cancel")}</button>
         <button
           type="button"
           className="button-primary"
           disabled={!check || check.blocked || busy}
-          aria-describedby={check?.blocked ? "project-close-blocked" : undefined}
           onClick={() => void submit()}
         >
           {t("close.submit")}

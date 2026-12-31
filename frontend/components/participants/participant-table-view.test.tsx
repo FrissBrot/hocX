@@ -47,3 +47,13 @@ it("ignores a late response of an outdated filter", async () => {
   expect(screen.queryByText("Alt")).toBeNull();
   expect(screen.getByText("Neu")).toBeTruthy();
 });
+
+// Design 1.19 Nr. 94.5: Anzahl und Stichtag im Kopf, Obergrenze immer sichtbar (bisher still begrenzt)
+it("shows the export limit and the count in the export dialog", async () => {
+  render(<ParticipantTableView statusFilter="all" />);
+  await waitFor(() => expect(pending.length).toBeGreaterThan(0));
+  await act(async () => { pending[pending.length - 1].resolve({ ...table("Anna"), total: 42 }); });
+  fireEvent.click(await screen.findByRole("button", { name: "Exportieren" }));
+  expect(await screen.findByText(/Der Export enthält höchstens 2.000 Zeilen\./ /* de-CH: 2’000 */)).toBeInTheDocument();
+  expect(screen.getByText(/^42 Personen, Stand /)).toBeInTheDocument();
+});

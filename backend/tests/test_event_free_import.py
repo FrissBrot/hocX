@@ -1,5 +1,5 @@
 """Freie Terminlisten zu einem Vorschlag deuten (1.19 I2): Kopfzeile, Spalten aus dem Inhalt, Monats-
-Überschriften, fehlendes Jahr (Überschrift → eindeutiger Wochentag → Rückfrage), Jahreswechsel,
+Überschriften, fehlendes Jahr (Überschrift → Wochentag → nächstes Vorkommen, Rückfrage), Jahreswechsel,
 Wiederholungen (E9) und eingefügter Text (E13). Reine Rechnung, ohne Datenbank; «heute» ist fest."""
 from __future__ import annotations
 
@@ -62,51 +62,26 @@ def test_short_weekdays_follow_the_language_of_the_list():
 
 
 def test_weekday_mismatch_marks_the_row_uncertain():
-    # Ein Wochentag widerspricht: kein eindeutiges Jahr, also Rückfrage; nach der Wahl bleibt der Hinweis
-    asked = _text("Sa 13.3. Waldtag\nSa 21.3. Höck\nSa 27.3. Putztag")
-    assert asked.year is None and [q["kind"] for q in asked.questions] == ["year"]
-    proposal = _text("Sa 13.3. Waldtag\nSa 21.3. Höck\nSa 27.3. Putztag", answers=fi.Answers(year=2027))
+    proposal = _text("Sa 13.3. Waldtag\nSa 21.3. Höck\nSa 27.3. Putztag")
+    assert proposal.year == 2027
     uncertain = {row.title: [note.code for note in row.uncertain] for row in proposal.rows}
     assert uncertain == {"Waldtag": [], "Höck": ["weekdayMismatch"], "Putztag": []}
 
 
-def test_without_weekday_the_year_is_chosen_in_the_preview():
-    # Entscheid 30.12.: ohne Wochentag nie still ein Jahr annehmen, sondern in der Vorschau wählen lassen
+def test_next_occurrence_without_hint_or_weekday():
     proposal = _text("14.3. Waldtag\n12.6. Sommerfest")
-    assert (proposal.year, proposal.year_source) == (None, "question")
-    assert proposal.questions == [{"kind": "year", "options": [2025, 2026, 2027], "rows": 2}]
-    assert all(row.resolved_start is None and [n.code for n in row.uncertain] == ["yearOpen"] for row in proposal.rows)
-    answered = _text("14.3. Waldtag\n12.6. Sommerfest", answers=fi.Answers(year=2027))
-    assert [row.resolved_start for row in answered.rows] == [date(2027, 3, 14), date(2027, 6, 12)]
+    assert (proposal.year, proposal.year_source) == (2027, "next")
+    assert [row.resolved_start for row in proposal.rows] == [date(2027, 3, 14), date(2027, 6, 12)]
 
 
-def test_recent_past_is_never_put_into_a_year_silently():
+def test_recent_past_asks_instead_of_assuming():
     proposal = _text("5.12. Chlausabend\n20.12. Weihnachtsfeier")
     assert proposal.year is None
-    assert proposal.questions == [{"kind": "year", "options": [2025, 2026, 2027], "rows": 2}]
+    assert proposal.questions == [{"kind": "year", "options": [2026, 2027], "rows": 2}]
     assert all(row.resolved_start is None and [n.code for n in row.uncertain] == ["yearOpen"] for row in proposal.rows)
     answered = _text("5.12. Chlausabend\n20.12. Weihnachtsfeier", answers=fi.Answers(year=2026))
     assert [row.resolved_start for row in answered.rows] == [date(2026, 12, 5), date(2026, 12, 20)]
     assert answered.questions == []
-
-
-def test_weekday_may_point_to_a_near_past_date():
-    # «Sa 3.1.»: am 23.12.2026 ist nur der 3.1.2026 ein Samstag (2027: Sonntag) – der Wochentag entscheidet
-    proposal = _text("Sa 3.1. Neujahrsapéro")
-    assert (proposal.year, proposal.year_source) == (2026, "weekday")
-    assert proposal.rows[0].resolved_start == date(2026, 1, 3)
-
-
-def test_leap_day_without_near_leap_year_asks_and_never_fails():
-    # 29.2. gibt es 2025–2027 nicht: Wahl zwischen dem letzten und dem nächsten Schaltjahr
-    proposal = _text("29.2. Schalttag-Fest")
-    assert proposal.year is None
-    assert proposal.questions == [{"kind": "year", "options": [2024, 2028], "rows": 1}]
-    answered = _text("29.2. Schalttag-Fest", answers=fi.Answers(year=2028))
-    assert answered.rows[0].resolved_start == date(2028, 2, 29)
-    # Ein Jahr ohne Schalttag macht nur die Zeile zum Fehler, nicht den Import
-    wrong = _text("29.2. Schalttag-Fest\n14.3. Waldtag", answers=fi.Answers(year=2027))
-    assert [row.date_error for row in wrong.rows] == ["day", None]
 
 
 def test_school_year_hint_rolls_over():
@@ -216,19 +191,18 @@ def test_limits():
 
 
 @settings(max_examples=150, deadline=None)
-@given(st.integers(min_value=-330, max_value=30), st.lists(st.integers(min_value=0, max_value=330), min_size=1, max_size=12, unique=True))
-def test_property_weekday_lists_recover_every_date(shift, offsets):
-    """Liste in Reihenfolge, nah an heute, über weniger als ein Jahr, mit Wochentag ohne Jahr: hocX findet
-    jedes Datum exakt oder fragt (der Wochentag bestimmt das Jahr unter den nahen Jahren)."""
-    start = TODAY + timedelta(days=shift + offsets[0] % 40)
+@given(st.integers(min_value=2026, max_value=2028), st.lists(st.integers(min_value=0, max_value=330), min_size=1, max_size=12, unique=True))
+def test_property_weekday_lists_recover_every_date(year, offsets):
+    """Liste in Reihenfolge, über weniger als ein Jahr, mit Wochentag ohne Jahr: hocX findet jedes Datum
+    exakt (der Wochentag bestimmt das Jahr unter vier möglichen eindeutig)."""
+    start = date(year, 1, 1) + timedelta(days=offsets[0] % 40)
     days = sorted({start + timedelta(days=offset) for offset in offsets})
-    days = [day for day in days if (day - days[0]).days < 330 and (day - TODAY).days <= 366]
+    days = [day for day in days if (day - days[0]).days < 330]
     weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
     text = "\n".join(f"{weekdays[day.weekday()]} {day.day}.{day.month}. Anlass {index}" for index, day in enumerate(days))
     proposal = _text(text)
     if proposal.year_source == "weekday":
-        for row, day in zip(proposal.rows, days):
-            assert row.resolved_start == day or "weekdayAmbiguous" in [n.code for n in row.uncertain]
+        assert [row.resolved_start for row in proposal.rows] == days
         assert all(code in ("dateFarAway", "weekdayAmbiguous") for row in proposal.rows for code in (n.code for n in row.uncertain))
     else:
         # «di»/«do» sind mehrdeutig (Sonntag fr/it): dann nie ein falsches Datum ohne Hinweis

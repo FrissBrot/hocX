@@ -593,3 +593,56 @@ def test_statistics_count_recorded_status_of_person_no_longer_invited(db):
     routes.close_attendance(event.public_id, db=db, user=manager)
     monthly, people = aggregate_attendance(fetch_attendance_blocks(db, tenant.id, (date(2026, 1, 1), date(2026, 12, 31))))
     assert monthly["2026-03"].present == 1
+
+
+def test_reschedule_does_not_notify_people_no_longer_invited(db):
+    """Wer nach der Zusage aus dem Einladungskreis gefallen ist (Zeile «nicht mehr eingeladen»), bekommt
+    zur Verschiebung keine Mitteilung mehr und seine Rückmeldung bleibt als Nachweis stehen."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
+    db.query(CircleMember).filter(CircleMember.user_id == anna.id).delete()
+    db.flush()
+    assert {row.participant_id: row for row in svc.sync_rows(db, event)}[anna.id].no_longer_invited is True
+
+    EventService().update_event(db, event.id, EventUpdate(event_date=_future(30)))
+
+    moved = db.scalars(select(Notification).where(Notification.kind == "event.rescheduled", Notification.recipient_id == anna.id)).all()
+    assert moved == []
+    assert svc.own_row(db, event, anna.id).rsvp == "accepted"
+
+
+def test_my_upcoming_finds_invitations_behind_many_other_events(db):
+    """«Meine Termine»: das Limit von 200 Terminen gilt vor dem Einladungsfilter - bei vielen früheren
+    Terminen mit Anmeldung anderer Kreise fehlten spätere Einladungen der Person ganz."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    other = Circle(tenant_id=tenant.id, name="Andere Gruppe")
+    db.add(other)
+    db.flush()
+    db.add(CircleMember(tenant_id=tenant.id, circle_id=other.id, kind="user", user_id=beat.id))
+    for index in range(210):
+        filler = make_event(db, tenant.id, f"Training {index}", event_date=swiss_today() + timedelta(days=1), event_category_id=2)
+        filler.attendance_enabled = True
+        filler.invitation_circle_id = other.id
+    event.event_date = swiss_today() + timedelta(days=5)  # Annas Termin liegt hinter allen anderen
+    db.flush()
+
+    found = svc.my_upcoming(db, _user(anna, "reader"), today=swiss_today())
+
+    assert [item.id for item, _ in found] == [event.id]
+
+
+def test_deadline_is_returned_as_swiss_wall_clock(db):
+    """Die Oberfläche schneidet Datum und Uhrzeit aus dem ISO-Text des Anmeldeschlusses (slice): der Text muss
+    die Schweizer Wanduhrzeit tragen, nicht UTC - sonst zeigt das Formular nach dem Neuladen 16:30 statt 17:30
+    und jedes erneute Speichern schiebt den Schluss um eine Stunde (Sommer: zwei)."""
+    import json
+
+    tenant, circle, event, anna, beat, carla = _org(db)
+    for naive in (datetime(2027, 1, 20, 17, 30), datetime(2027, 7, 20, 17, 30)):
+        routes.put_attendance_settings(
+            event.public_id, AttendanceSettingsUpdate(rsvp_deadline_at=naive), db=db, user=_user(beat, "writer"),
+        )
+        db.refresh(event)  # wie ein späterer Abruf: Wert kommt aus der Datenbank
+        view = routes.get_event_attendance(event.public_id, db=db, user=_user(beat, "writer"))
+        shown = json.loads(view.model_dump_json())["rsvp_deadline_at"]
+        assert shown[:16] == naive.strftime("%Y-%m-%dT%H:%M"), shown

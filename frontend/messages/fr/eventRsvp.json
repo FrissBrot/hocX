@@ -31,10 +31,15 @@
   "saved": "Réponse enregistrée",
   "state": {
     "cancelled": "Cet événement a été annulé.",
-    "started": "L’événement a déjà commencé – il n’est plus possible de répondre.",
-    "deadline": "Il n’est plus possible de répondre · la clôture des inscriptions était le {at}. Pour toute question, adresse-toi à la direction de l’événement.",
-    "closed": "Les présences de cet événement sont clôturées – il n’est plus possible de répondre."
+    "started": "L’événement a déjà commencé.",
+    "deadline": "La clôture des inscriptions était le {at}. Pour toute question, adresse-toi à la direction de l’événement.",
+    "closed": "Les présences de cet événement sont clôturées.",
+    "closedTitle": "Il n’est plus possible de répondre",
+    "cancelledHint": "Tu n’as rien à faire."
   },
   "privacy": "Ce lien t’appartient. Ne transfère pas l’e-mail – toute personne qui a le lien peut répondre à ta place. Ta réponse est visible pour la direction et les personnes qui saisissent les présences.",
-  "poweredBy": "Propulsé par hocX"
+  "poweredBy": "Propulsé par hocX",
+  "rateLimitedTitle": "Trop de tentatives.",
+  "rateLimitedHint": "Attends quelques minutes.",
+  "reasonShown": "Motif : {reason}"
 }

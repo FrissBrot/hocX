@@ -113,7 +113,8 @@ test.describe("Zeiterfassung", () => {
     await expect(dialog).toBeHidden();
 
     const cell = (status: string) => page.getByRole("button", { name: new RegExp(`${projectTitle} ${activityName}.*1\\.50 h, (${pick(`status.${status}`).map(escape).join("|")})`) });
-    await expect(cell("draft")).toHaveText("1.50");
+    // Zellen ohne überflüssige Nullen (Mockup «Zeit Wochenblatt»), Summen mit zwei Stellen
+    await expect(cell("draft")).toHaveText("1.5");
     await shots(page, testInfo, "zeit-woche-1440");
 
     // Einreichen per Tastatur
@@ -138,8 +139,14 @@ test.describe("Zeiterfassung", () => {
     await expect(page.locator(".time-week-strip")).toBeVisible();
     await page.locator(".mobile-fab").click();
     const sheet = page.getByRole("dialog", { name: any("entry.createTitle") });
-    await sheet.getByRole("button", { name: any("entry.project") }).click();
-    await page.getByRole("option", { name: new RegExp(projectTitle) }).click();
+    // Zuletzt benutzte Projekte stehen am Handy als Auswahl oben (Mockup «Zeit Tagesrapport»), sonst die Suche
+    const recent = sheet.getByRole("radio", { name: new RegExp(projectTitle) });
+    if (await recent.count()) {
+      await recent.check();
+    } else {
+      await sheet.getByRole("button", { name: any("entry.project") }).click();
+      await page.getByRole("option", { name: new RegExp(projectTitle) }).click();
+    }
     await sheet.getByRole("button", { name: activityName }).click();
     await sheet.getByRole("button", { name: "0:30" }).click();
     await shots(page, testInfo, "zeit-blatt-390");
@@ -170,7 +177,9 @@ test.describe("Zeiterfassung", () => {
     await expect(helpId(page, "time.approvals.approve_all")).toContainText("2");
     await shots(page, testInfo, "zeit-freigaben-1440");
 
-    await page.locator(".time-approval-row").filter({ hasText: `E2E ${suffix} 45` }).getByRole("button", { name: any("approvals.reject") }).click();
+    // Zeilenaktionen im Menü «Weitere Aktionen» (Mockup «Zeit Freigaben»)
+    await page.locator(".time-approval-row").filter({ hasText: `E2E ${suffix} 45` }).locator("[aria-haspopup='menu']").click();
+    await page.getByRole("menuitem", { name: any("approvals.reject") }).click();
     const reason = page.getByRole("dialog").filter({ has: page.getByRole("textbox") });
     await reason.getByRole("textbox").fill("Bitte Tätigkeit präzisieren");
     await reason.getByRole("button", { name: any("approvals.reject") }).click();

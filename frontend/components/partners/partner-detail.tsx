@@ -20,7 +20,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, requestStepUp } from "@/lib/api/client";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
-import { projectNumber } from "@/components/projects/project-labels";
+import { projectNumber } from "@/lib/projects/project-number";
 
 import { PartnerArchiveDialog } from "./partner-archive-dialog";
 import { PartnerContactsPanel, PartnerPrimaryContactCard } from "./partner-contacts-card";

@@ -9,17 +9,19 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { MobileFab } from "@/components/mobile/mobile-ui";
 import { TimeEntryDialog, type ProxyPerson, type TimeEntryPreset } from "@/components/time/time-entry-dialog";
-import { TimeStatusBadge, isEditable, worstStatus } from "@/components/time/time-status";
+import { PeriodStatusBadge, TimeStatusBadge, isEditable, periodStatus, worstStatus } from "@/components/time/time-status";
 import { TimeSuggestions } from "@/components/time/time-suggestions";
 import { useTimeBase, useTimeError, type TimeBase } from "@/components/time/use-time-base";
+import { ActionMenu } from "@/components/ui/action-menu";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useContentIsMobile } from "@/lib/hooks/use-is-mobile";
-import { batch, createEntry, fetchEntries } from "@/lib/time/api";
-import { addDays, formatHours, isoWeek, localToday, mondayOf, weekDays } from "@/lib/time/duration";
+import { batch, createEntry, deleteEntry, fetchEntries } from "@/lib/time/api";
+import { addDays, formatHours, formatHoursShort, isoWeek, localToday, mondayOf, weekDays } from "@/lib/time/duration";
 import type { TimeEntry } from "@/lib/time/types";
 import { formatDate, formatMonthYear, formatShortWeekdayDate, formatWeekdayDate } from "@/lib/utils/format";
 
@@ -70,9 +72,25 @@ export function useWeekEntries(monday: string, personId: string | null, ownUserI
   return { entries, previous, loading, failed, reload };
 }
 
+/** Banner «Monat gesperrt»: wann und von wem (sofern bekannt), alles bleibt sichtbar. */
+function LockBanner({ base, iso }: { base: TimeBase; iso: string }) {
+  const t = useTranslations("time");
+  const locale = useLocale();
+  const lock = base.lockFor(iso);
+  const date = lock ? formatDate(lock.locked_at.slice(0, 10)) : "";
+  return (
+    <StatusBanner
+      tone="info"
+      title={t("week.lockedTitle", { month: formatMonthYear(`${iso.slice(0, 7)}-01`, locale) })}
+      message={lock?.locked_by ? t("week.lockedBy", { date, name: lock.locked_by }) : lock ? t("week.lockedAt", { date }) : t("week.lockedView")}
+    />
+  );
+}
+
 /**
- * «Meine Zeit» (Briefs 72/73): Desktop zeigt das Wochenblatt (Zeilen Projekt × Tätigkeit, Spalten Mo-So), das
- * Handy den Tagesrapport mit Wochenleiste. Beide teilen Daten, Dialog und «Woche einreichen».
+ * «Meine Zeit» (Briefs 72/73, Mockups «Zeit Wochenblatt»/«Zeit Tagesrapport»): Desktop zeigt das Wochenblatt
+ * (Zeilen Tätigkeit × Projekt, Spalten Mo-So), das Handy den Tagesrapport mit Wochenleiste. Beide teilen Daten,
+ * Dialog und «Woche einreichen» (bzw. «Nochmals einreichen», «Zurückziehen»).
  */
 export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
   const t = useTranslations("time");
@@ -104,14 +122,17 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
   const days = weekDays(monday);
   const weekMinutes = sumMinutes(entries);
   const openEntries = entries.filter((entry) => isEditable(entry) && !base.isLocked(entry.work_date));
-  const rejected = entries.filter((entry) => entry.status === "rejected");
+  const submittedEntries = entries.filter((entry) => entry.status === "submitted" && !base.isLocked(entry.work_date));
+  const rejected = entries.filter((entry) => entry.status === "rejected").sort((a, b) => a.work_date.localeCompare(b.work_date));
   const lockedMonths = [...new Set(days.filter((value) => base.isLocked(value)).map((value) => value.slice(0, 7)))];
-  const weekStatus = entries.length === 0 ? null : worstStatus(entries);
+  const weekStatus = periodStatus(entries);
   const recentProjectIds = useMemo(
     () => [...new Set([...entries, ...previous].sort((a, b) => b.work_date.localeCompare(a.work_date)).map((entry) => entry.project?.id).filter((id): id is string => Boolean(id)))],
     [entries, previous],
   );
   const proxyName = proxyPeople.find((person) => person.id === personId)?.name ?? null;
+  // Alles Eingereichte, nichts mehr offen: die Woche lässt sich nur noch zurückziehen
+  const weekSubmitted = openEntries.length === 0 && submittedEntries.length > 0;
 
   async function submitWeek() {
     if (openEntries.length === 0) return;
@@ -127,8 +148,33 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
     }
   }
 
+  async function withdrawWeek() {
+    if (submittedEntries.length === 0) return;
+    setSubmitting(true);
+    try {
+      const result = await batch("withdraw", submittedEntries.map((entry) => entry.id));
+      showToast(t("week.withdrawn", { count: result.count }), "success");
+      reload();
+    } catch (error) {
+      showToast(errorText(error), "error");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   const label = t("week.label", { week: isoWeek(monday), from: formatDate(monday), to: formatDate(addDays(monday, 6)) });
   const shared = { base, entries, days, today, canTrack: canTrack && online, onOpen: setDialog };
+  const submitLabel = rejected.length > 0 ? t("week.resubmit") : t("week.submit", { count: openEntries.length });
+  const weekAction = !canTrack || entries.length === 0 ? null : weekSubmitted ? (
+    <button type="button" className="button-secondary" onClick={() => void withdrawWeek()} disabled={submitting || !online} data-help-id="time.week.submit">
+      {t("week.withdraw")}
+    </button>
+  ) : openEntries.length > 0 ? (
+    <button type="button" className={isMobile ? "button-secondary" : "button-primary"} onClick={() => void submitWeek()} disabled={submitting || !online} data-help-id="time.week.submit">
+      {submitLabel}
+    </button>
+  ) : null;
+  const rejectedList = rejected.slice(0, 3).map((entry) => t("week.rejectedItem", { day: formatShortWeekdayDate(entry.work_date, locale), activity: entry.activity?.name ?? "", reason: entry.reject_reason ?? "" })).join(" · ");
 
   return (
     <div className="grid time-page">
@@ -137,29 +183,19 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
           <h1 className="page-title">{t("pageTitle")}</h1>
           <p className="muted">{t("pageIntro")}</p>
         </div>
-        {canTrack && !isMobile ? (
-          <button type="button" className="button-primary" onClick={() => void submitWeek()} disabled={submitting || openEntries.length === 0 || !online} data-help-id="time.week.submit">
-            {t("week.submit", { count: openEntries.length })}
-          </button>
-        ) : null}
+        {!isMobile ? weekAction : null}
       </div>
 
-      {!online ? <StatusBanner tone="warning" message={t("offline")} /> : null}
-      {rejected.length > 0 ? <StatusBanner tone="error" message={t("week.rejectedBanner", { count: rejected.length })} /> : null}
-      {lockedMonths.map((month) => (
-        <StatusBanner key={month} tone="info" message={t("week.lockedBanner", { month: formatMonthYear(`${month}-01`, locale) })} />
-      ))}
+      {!online ? <StatusBanner tone="warning" title={t("offlineTitle")} message={t("offlineText")} /> : null}
 
       <div className="time-toolbar">
         <div className="u-flex u-gap-2 u-center time-week-nav">
           <button type="button" className="button-icon" onClick={() => setDay(addDays(day, isMobile ? -1 : -7))} aria-label={isMobile ? t("day.previous") : t("week.previous")}>‹</button>
           <span className="time-week-label num">{isMobile ? formatWeekdayDate(day, locale) : label}</span>
           <button type="button" className="button-icon" onClick={() => setDay(addDays(day, isMobile ? 1 : 7))} disabled={addDays(day, isMobile ? 1 : 7) > addDays(today, isMobile ? 0 : 6)} aria-label={isMobile ? t("day.next") : t("week.next")}>›</button>
-          <button type="button" className="button-secondary" onClick={() => setDay(today)} disabled={day === today}>{t("today")}</button>
+          {!isMobile ? <button type="button" className="button-secondary" onClick={() => setDay(today)} disabled={day === today}>{t("today")}</button> : null}
         </div>
         <div className="u-flex u-gap-3 u-center u-wrap">
-          <span className="time-week-sum num">{t("week.sum", { hours: formatHours(weekMinutes) })}</span>
-          {weekStatus ? <TimeStatusBadge status={weekStatus} /> : null}
           {proxyPeople.length > 0 ? (
             <label className="u-flex u-gap-2 u-center time-person-select">
               <span className="field-label">{t("week.person")}</span>
@@ -171,9 +207,32 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
               </Select>
             </label>
           ) : null}
+          {isMobile ? <DayStatus entries={entries.filter((entry) => entry.work_date === day)} /> : (
+            <>
+              {weekStatus ? <PeriodStatusBadge status={weekStatus} /> : null}
+              <span className="time-week-sum num" aria-label={t("week.sum", { hours: formatHours(weekMinutes) })}>{t("hours", { hours: formatHours(weekMinutes) })}</span>
+            </>
+          )}
         </div>
       </div>
-      {proxyName ? <StatusBanner tone="info" message={t("week.proxyBanner", { name: proxyName })} /> : null}
+      {proxyName ? <StatusBanner tone="info" title={t("week.proxyTitle", { name: proxyName })} message={t("week.proxyText", { name: proxyName })} /> : null}
+      {rejected.length > 0 ? (
+        <StatusBanner
+          tone="error"
+          title={t("week.rejectedTitle", { count: rejected.length })}
+          message={rejectedList}
+          actions={<button type="button" className="button-secondary" onClick={() => setDialog({ entry: rejected[0] })}>{t("week.rejectedFirst")}</button>}
+        />
+      ) : null}
+      {lockedMonths.map((month) => <LockBanner key={month} base={base} iso={`${month}-01`} />)}
+      {isMobile && weekSubmitted && canTrack ? (
+        <StatusBanner
+          tone="info"
+          title={t("week.submittedTitle")}
+          message={t("week.submittedText")}
+          actions={<button type="button" className="button-secondary" onClick={() => void withdrawWeek()} disabled={submitting || !online}>{t("week.withdraw")}</button>}
+        />
+      ) : null}
       {canTrack && online && !personId && !base.loading ? (
         <TimeSuggestions
           base={base}
@@ -192,13 +251,7 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
         <WeekSheet {...shared} previous={previous} />
       )}
 
-      {canTrack && isMobile ? (
-        <div className="time-mobile-actions">
-          <button type="button" className="button-secondary" onClick={() => void submitWeek()} disabled={submitting || openEntries.length === 0 || !online}>
-            {t("week.submit", { count: openEntries.length })}
-          </button>
-        </div>
-      ) : null}
+      {isMobile && weekAction && !weekSubmitted ? <div className="time-mobile-actions">{weekAction}</div> : null}
       {canTrack && isMobile && online && !base.isLocked(day) ? (
         <MobileFab label={t("track")} onClick={() => setDialog({ entry: null, preset: { workDate: day } })} />
       ) : null}
@@ -222,6 +275,15 @@ export function MyTimeView({ ownUserId, canTrack, proxyPeople }: Props) {
   );
 }
 
+/** Zustand eines Tags im Tagesrapport: «1 zurückgewiesen» oder der Zustand der Einträge. */
+function DayStatus({ entries }: { entries: TimeEntry[] }) {
+  const t = useTranslations("time");
+  const status = periodStatus(entries);
+  if (!status) return null;
+  const rejectedCount = entries.filter((entry) => entry.status === "rejected").length;
+  return <PeriodStatusBadge status={status} label={status === "rejected" ? t("day.rejectedCount", { count: rejectedCount }) : undefined} />;
+}
+
 type SharedProps = {
   base: TimeBase;
   entries: TimeEntry[];
@@ -231,7 +293,7 @@ type SharedProps = {
   onOpen: (state: DialogState) => void;
 };
 
-/** Desktop: Raster Projekt × Tätigkeit über Mo-So mit Zeilen-, Tages- und Wochensumme. */
+/** Desktop: Raster Tätigkeit · Projekt über Mo-So mit Zeilen-, Tages- und Wochensumme. */
 function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: SharedProps & { previous: TimeEntry[] }) {
   const t = useTranslations("time");
   const locale = useLocale();
@@ -282,25 +344,21 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
     return { projectText, activityText: activity?.name ?? "" };
   };
 
-  const actions = canTrack ? (
-    <div className="u-flex u-gap-2 u-wrap">
-      <button type="button" className="button-secondary" onClick={() => onOpen({ entry: null, preset: { workDate: firstOpenDay } })} data-help-id="time.week.add_row">
-        {t("week.addRow")}
-      </button>
-      {previous.length > 0 ? (
-        <button type="button" className="button-secondary button-ghost" onClick={copyPreviousRows}>
-          {t("week.copyPrevious")}
-        </button>
-      ) : null}
-    </div>
-  ) : null;
-
   if (rows.length === 0) {
     return (
       <div className="panel time-empty">
         <h2 className="section-title">{t("week.emptyTitle")}</h2>
         <p className="muted">{t("week.emptyText")}</p>
-        {actions}
+        {canTrack ? (
+          <div className="u-flex u-gap-2 u-wrap">
+            <button type="button" className="button-primary" onClick={() => onOpen({ entry: null, preset: { workDate: firstOpenDay } })} data-help-id="time.week.add_row">
+              {t("week.addRow")}
+            </button>
+            {previous.length > 0 ? (
+              <button type="button" className="button-secondary" onClick={copyPreviousRows}>{t("week.copyPreviousShort")}</button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -329,8 +387,10 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
               return (
                 <tr key={row.key} className={closed ? "time-row-closed" : undefined}>
                   <th scope="row" className="time-row-label">
-                    <Link className="time-row-project" href={`/time/projects/${row.projectId}` as Route}>{projectText}</Link>
-                    <span className="muted time-row-activity">{activityText}{closed ? ` · ${t("week.rowClosed")}` : ""}</span>
+                    <span className="time-row-activity">{activityText}</span>
+                    <Link className="time-row-project" href={`/time/projects/${row.projectId}` as Route}>
+                      {projectText}{closed ? ` · ${t("week.rowClosed")}` : ""}
+                    </Link>
                   </th>
                   {days.map((day) => {
                     const list = cellEntries(row, day);
@@ -342,7 +402,7 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
                       <td key={day} className="num num-end time-cell-td">
                         <button
                           type="button"
-                          className={`time-cell${status ? ` time-cell-${status}` : ""}${list.length > 1 ? " time-cell-multi" : ""}`}
+                          className={`time-cell${status ? ` time-cell-${status}` : " time-cell-empty"}${list.length > 1 ? " time-cell-multi" : ""}`}
                           onClick={() => openCell(row, day)}
                           disabled={disabled}
                           title={reason ? t("week.rejectedReason", { reason }) : undefined}
@@ -353,7 +413,7 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
                             status: status ? t(`status.${status}`) : t("week.cellEmpty"),
                           })}
                         >
-                          {list.length > 0 ? formatHours(minutes) : ""}
+                          {list.length > 0 ? formatHoursShort(minutes) : "–"}
                         </button>
                       </td>
                     );
@@ -366,9 +426,10 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
           <tfoot>
             <tr>
               <th scope="row">{t("week.daySum")}</th>
-              {days.map((day) => (
-                <td key={day} className="num num-end time-sum">{formatHours(sumMinutes(entries.filter((entry) => entry.work_date === day)))}</td>
-              ))}
+              {days.map((day) => {
+                const minutes = sumMinutes(entries.filter((entry) => entry.work_date === day));
+                return <td key={day} className="num num-end time-sum">{minutes > 0 ? formatHours(minutes) : "–"}</td>;
+              })}
               <td className="num num-end time-sum time-total">{formatHours(sumMinutes(entries))}</td>
             </tr>
           </tfoot>
@@ -380,10 +441,21 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
           <span key={status} className={`time-legend-item time-cell-${status}`}>{t(`status.${status}`)}</span>
         ))}
       </div>
-      {actions}
+      {canTrack ? (
+        <div className="u-flex u-gap-2 u-wrap">
+          <button type="button" className="button-secondary" onClick={() => onOpen({ entry: null, preset: { workDate: firstOpenDay } })} data-help-id="time.week.add_row">
+            {t("week.addRow")}
+          </button>
+          {previous.length > 0 ? (
+            <button type="button" className="button-ghost" onClick={copyPreviousRows}>
+              {t("week.copyPrevious")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {cell ? (
-        <Modal open title={t("week.cellTitle")} description={`${rowLabel(cell.row).projectText} · ${formatWeekdayDate(cell.day, locale)}`} onClose={() => setCell(null)} size="s">
+        <Modal open title={t("week.cellTitle")} description={`${rowLabel(cell.row).activityText} · ${rowLabel(cell.row).projectText} · ${formatWeekdayDate(cell.day, locale)}`} onClose={() => setCell(null)} size="s">
           <ul className="time-cell-list">
             {cellEntries(cell.row, cell.day).map((entry) => (
               <li key={entry.id}>
@@ -408,19 +480,22 @@ function WeekSheet({ base, entries, days, today, canTrack, onOpen, previous }: S
   );
 }
 
-/** Handy: Tagesrapport mit Wochenleiste (Tage mit Summe), Karten je Eintrag und «Wie gestern». */
+/** Handy: Tagesrapport mit Tagessumme, Wochenleiste, Karten je Eintrag (Menü «Weitere Aktionen») und «Wie gestern». */
 function DayReport({
   base, entries, days, today, canTrack, onOpen, day, onDay, previous, personId, ownUserId, onReload,
 }: SharedProps & { day: string; onDay: (day: string) => void; previous: TimeEntry[]; personId: string | null; ownUserId: string | null; onReload: () => void }) {
   const t = useTranslations("time");
   const locale = useLocale();
   const showToast = useToast();
+  const confirm = useConfirm();
   const errorText = useTimeError();
   const [copying, setCopying] = useState(false);
   const dayEntries = entries.filter((entry) => entry.work_date === day);
   const yesterday = addDays(day, -1);
   const yesterdayEntries = [...entries, ...previous].filter((entry) => entry.work_date === yesterday && entry.project && entry.activity?.id && base.projectById(entry.project.id)?.open);
   const maxDay = Math.max(1, ...days.map((value) => sumMinutes(entries.filter((entry) => entry.work_date === value))));
+  const locked = base.isLocked(day);
+  const canCopy = canTrack && yesterdayEntries.length > 0 && !locked;
 
   async function copyYesterday() {
     setCopying(true);
@@ -442,8 +517,30 @@ function DayReport({
     }
   }
 
+  async function remove(entry: TimeEntry) {
+    const ok = await confirm({ message: t("entry.deleteConfirm"), tone: "danger", confirmLabel: t("entry.delete") });
+    if (!ok) return;
+    try {
+      await deleteEntry(entry.id);
+      showToast(t("entry.deleted"), "success");
+      onReload();
+    } catch (error) {
+      showToast(errorText(error), "error");
+    }
+  }
+
+  const copyButton = canCopy ? (
+    <button type="button" className="button-secondary" onClick={() => void copyYesterday()} disabled={copying}>
+      {t("day.likeYesterday", { count: yesterdayEntries.length })}
+    </button>
+  ) : null;
+
   return (
     <div className="grid time-day">
+      <div className="u-flex u-between u-center time-day-sum-row">
+        <span className="muted">{t("day.sumLabel")}</span>
+        <strong className="num time-day-sum">{t("hours", { hours: formatHours(sumMinutes(dayEntries)) })}</strong>
+      </div>
       <div className="time-week-strip" role="group" aria-label={t("day.weekStrip")}>
         {days.map((value) => {
           const minutes = sumMinutes(entries.filter((entry) => entry.work_date === value));
@@ -458,47 +555,60 @@ function DayReport({
             >
               <span className="time-strip-name">{formatShortWeekdayDate(value, locale)}</span>
               <span className="time-strip-bar" aria-hidden="true"><span style={{ height: `${Math.round((minutes / maxDay) * 100)}%` }} /></span>
-              <span className="num time-strip-sum">{formatHours(minutes)}</span>
+              <span className="num time-strip-sum">{minutes > 0 ? formatHours(minutes) : "–"}</span>
             </button>
           );
         })}
       </div>
-      <p className="time-day-sum num">{t("day.sum", { hours: formatHours(sumMinutes(dayEntries)) })}</p>
-      {base.isLocked(day) ? <StatusBanner tone="info" message={t("week.lockedBanner", { month: formatMonthYear(day, locale) })} /> : null}
+      {locked ? <LockBanner base={base} iso={day} /> : null}
 
       {dayEntries.length === 0 ? (
         <div className="panel time-empty">
-          <p className="muted">{t("day.empty")}</p>
+          <h2 className="section-title">{t("day.emptyTitle")}</h2>
+          <p className="muted">{t("day.emptyText")}</p>
+          {copyButton}
         </div>
       ) : (
         <ul className="time-cards">
-          {dayEntries.map((entry) => (
-            <li key={entry.id}>
-              <button type="button" className={`time-card time-card-${entry.status}`} onClick={() => onOpen({ entry })}>
-                <span className="time-card-head">
-                  <span className="time-card-project">{entry.project ? `${entry.project.number} · ${entry.project.title}` : t("entry.hiddenProject")}</span>
-                  <span className="num time-card-hours">{formatHours(entry.minutes)} h</span>
-                </span>
-                <span className="muted">{entry.activity?.name ?? ""}</span>
-                {entry.description ? <span className="time-card-text">{entry.description}</span> : null}
-                {entry.status === "rejected" && entry.reject_reason ? (
-                  <span className="time-card-reason">{t("day.rejected", { reason: entry.reject_reason })}</span>
-                ) : null}
-                <span className="u-flex u-between u-center">
-                  <TimeStatusBadge status={entry.status} />
-                  {entry.status === "rejected" ? <span className="time-card-fix">{t("day.fix")}</span> : null}
-                </span>
-              </button>
-            </li>
-          ))}
+          {dayEntries.map((entry) => {
+            const editable = (entry.can_edit ?? isEditable(entry)) && canTrack && !locked;
+            const projectText = entry.project ? `${entry.project.number} · ${entry.project.title}` : t("entry.hiddenProject");
+            return (
+              <li key={entry.id}>
+                <article className={`time-card time-card-${entry.status}`} aria-label={`${entry.activity?.name ?? ""} · ${projectText}`}>
+                  <span className="time-card-head">
+                    <button type="button" className="time-card-open" onClick={() => onOpen({ entry })}>
+                      <span className="time-card-activity">{entry.activity?.name ?? ""}</span>
+                      <span className="muted time-card-project">{projectText}</span>
+                    </button>
+                    <span className="num time-card-hours">{formatHours(entry.minutes)} h</span>
+                  </span>
+                  {entry.description ? <span className="time-card-text">{entry.description}</span> : null}
+                  {entry.status === "rejected" && entry.reject_reason ? (
+                    <span className="time-card-reason"><strong>{t("day.rejectedLabel")}</strong> {entry.reject_reason}</span>
+                  ) : null}
+                  <span className="u-flex u-between u-center">
+                    {entry.status === "rejected" && editable ? (
+                      <button type="button" className="button-secondary" onClick={() => onOpen({ entry })}>{t("day.fix")}</button>
+                    ) : <TimeStatusBadge status={entry.status} />}
+                    {!locked ? (
+                      <ActionMenu
+                        ariaLabel={t("day.actions")}
+                        items={[
+                          { label: editable ? t("day.edit") : t("day.view"), onClick: () => onOpen({ entry }) },
+                          ...(editable ? [{ label: t("entry.delete"), danger: true, onClick: () => void remove(entry) }] : []),
+                        ]}
+                      />
+                    ) : null}
+                  </span>
+                </article>
+              </li>
+            );
+          })}
         </ul>
       )}
 
-      {canTrack && dayEntries.length === 0 && yesterdayEntries.length > 0 && !base.isLocked(day) ? (
-        <button type="button" className="button-secondary" onClick={() => void copyYesterday()} disabled={copying}>
-          {t("day.likeYesterday", { count: yesterdayEntries.length })}
-        </button>
-      ) : null}
+      {dayEntries.length > 0 ? copyButton : null}
     </div>
   );
 }

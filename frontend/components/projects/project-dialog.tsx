@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { DateInput } from "@/components/ui/date-input";
@@ -8,7 +8,7 @@ import { KeywordInput } from "@/components/ui/keyword-input";
 import { LockedField } from "@/components/ui/locked-field";
 import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useRadioGroupKeys } from "@/components/ui/segmented-control";
+import { SegmentedControl, useRadioGroupKeys } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
@@ -16,7 +16,7 @@ import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { parseAmountInput } from "@/lib/utils/amount";
 
-import { projectTypeName } from "./project-labels";
+import { projectNumber, projectTypeName } from "./project-labels";
 import type { ProjectAccess, ProjectBillingMode, ProjectPartnerRef, ProjectPersonRef, ProjectRead, ProjectTypeRead } from "./types";
 
 type Draft = {
@@ -30,6 +30,7 @@ type Draft = {
   leader_id: string | null;
   deputy_id: string | null;
   partner: ProjectPartnerRef | null;
+  circle_id: string | null;
   classification: number;
   billing_mode: ProjectBillingMode;
   budget_hours: string;
@@ -75,6 +76,7 @@ function initialDraft(project: ProjectRead | null, types: ProjectTypeRead[], own
       leader_id: project.leader?.id ?? null,
       deputy_id: project.deputy?.id ?? null,
       partner: project.partner,
+      circle_id: project.circle_id,
       classification: project.classification,
       billing_mode: project.billing_mode ?? "none",
       budget_hours: hoursInput(project.budget_minutes),
@@ -84,8 +86,24 @@ function initialDraft(project: ProjectRead | null, types: ProjectTypeRead[], own
   const fallback = types.find((type) => !type.archived_at && type.system_key === "general") ?? types.find((type) => !type.archived_at) ?? null;
   return {
     type_id: fallback?.id ?? null, title: "", start_date: "", end_date: "", location: "", description: "", tags: [],
-    leader_id: ownUserId, deputy_id: null, partner: null, classification: 1, billing_mode: "none", budget_hours: "", budget_chf: "",
+    leader_id: ownUserId, deputy_id: null, partner: null, circle_id: fallback?.default_circle_id ?? null, classification: 1, billing_mode: "none", budget_hours: "", budget_chf: "",
   };
+}
+
+type T = (key: string, values?: Record<string, string | number>) => string;
+
+/** «bringt mit: …» einer Projektart (Schritt 1): Kunde/Zeit/Verrechnung aus Art und Begriff, sonst die ersten Reiter. */
+export function typeBrings(type: ProjectTypeRead, t: T, options: { partners: boolean; billing: boolean }): string {
+  const parts: string[] = [];
+  const order = type.term === "order" || type.term === "mandate";
+  if (order && options.partners) parts.push(t("dialog.brings.customer"));
+  if (type.time_enabled) parts.push(t("dialog.brings.time"));
+  if (order && options.billing) parts.push(t("dialog.brings.billing"));
+  for (const [tab, key] of [["events", "events"], ["todos", "todos"], ["files", "files"], ["finances", "budget"]] as const) {
+    if (parts.length >= 3) break;
+    if (type.tabs.includes(tab)) parts.push(t(`dialog.brings.${key}`));
+  }
+  return parts.join(", ");
 }
 
 /**
@@ -130,8 +148,24 @@ export function ProjectDialog({
   const endBeforeStart = Boolean(draft.start_date && draft.end_date && draft.end_date < draft.start_date);
   const valid = draft.title.trim().length > 0 && !endBeforeStart && budgetMinutes !== undefined && budgetRappen !== undefined;
   const patch = (values: Partial<Draft>) => setDraft((current) => ({ ...current, ...values }));
+  const chooseType = (type: ProjectTypeRead) => patch({ type_id: type.id, circle_id: type.default_circle_id ?? null });
   const typeKeys = useRadioGroupKeys(activeTypes.length, activeTypes.findIndex((type) => type.id === draft.type_id),
-    (index) => patch({ type_id: activeTypes[index].id }));
+    (index) => chooseType(activeTypes[index]));
+  // Zwei Schritte beim Anlegen (Mockup 1.19): zuerst die Art, dann nur die Abschnitte dieser Art
+  const withTypeStep = creating && manage && activeTypes.length > 1;
+  const [step, setStep] = useState<"type" | "form">(withTypeStep ? "type" : "form");
+  const [conflict, setConflict] = useState(false);
+  const typeLocked = !creating && Boolean(project?.type_locked);
+  // Kreis: nur wer Projekte verwaltet, ändert ihn (Backend); ohne Liste der Kreise bleibt das Feld weg
+  const [circles, setCircles] = useState<{ id: string; name: string }[] | null>(null);
+  useEffect(() => {
+    if (!manage) return;
+    const controller = new AbortController();
+    browserApiFetch<{ id: string; name: string; archived?: boolean; frozen?: boolean }[]>("/api/reading-circles?include_archived=false", { signal: controller.signal })
+      .then((rows) => setCircles((rows ?? []).filter((row) => !row.archived && !row.frozen).map((row) => ({ id: row.id, name: row.name }))))
+      .catch(() => setCircles(null));
+    return () => controller.abort();
+  }, [manage]);
 
   const loadPartners = useCallback(async (q: string, signal: AbortSignal) => {
     const params = new URLSearchParams({ role: "customer", limit: "30" });
@@ -149,6 +183,7 @@ export function ProjectDialog({
     if (!valid || saving) return;
     setSaving(true);
     setError(null);
+    setConflict(false);
     const body: Record<string, unknown> = {
       title: draft.title.trim(),
       start_date: draft.start_date || null,
@@ -161,7 +196,8 @@ export function ProjectDialog({
     if (showHours) body.budget_minutes = budgetMinutes ?? null;
     if (showChf) body.budget_rappen = budgetRappen ?? null;
     if (manage) {
-      body.type_id = draft.type_id;
+      if (!typeLocked) body.type_id = draft.type_id;
+      if (circles) body.circle_id = draft.circle_id;
       body.leader_id = draft.leader_id;
       body.deputy_id = draft.deputy_id;
     }
@@ -176,7 +212,8 @@ export function ProjectDialog({
       onSaved(saved);
     } catch (err) {
       const conflict = err instanceof ApiError && err.status === 409 && (err.detail as { code?: string } | undefined)?.code === "project_conflict";
-      setError(conflict ? t("dialog.conflict") : apiErrorMessage(err, t, "errors", t("errors.saveFailed")));
+      if (conflict) setConflict(true);
+      else setError(apiErrorMessage(err, t, "errors", t("errors.saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -192,6 +229,37 @@ export function ProjectDialog({
       description={creating ? undefined : project.title}
       onClose={onClose}
     >
+      {step === "type" ? (
+        <div className="project-dialog">
+          <p className="muted">{t("dialog.typeLead")}</p>
+          <div className="project-type-cards" role="radiogroup" aria-label={t("dialog.sectionType")}>
+            {activeTypes.map((type, index) => {
+              const { ref, ...keys } = typeKeys(index);
+              return (
+                <button
+                  key={type.id}
+                  ref={ref}
+                  {...keys}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.type_id === type.id}
+                  className={draft.type_id === type.id ? "project-type-card project-type-card-active" : "project-type-card"}
+                  onClick={() => chooseType(type)}
+                >
+                  <span className="project-type-card-name">{projectTypeName(type, t)}</span>
+                  <span className="muted projects-cell-sub">
+                    {t("dialog.bringsLine", { items: typeBrings(type, t, { partners: access.partners, billing: access.billingRead }) || t(`terms.${type.term}`) })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="button-ghost" onClick={onClose}>{t("dialog.cancel")}</button>
+            <button type="button" className="button-primary" disabled={!draft.type_id} onClick={() => setStep("form")}>{t("dialog.next")}</button>
+          </div>
+        </div>
+      ) : (
       <form
         className="project-dialog"
         onSubmit={(event) => {
@@ -201,34 +269,27 @@ export function ProjectDialog({
       >
         {error ? <StatusBanner tone="error" message={error} /> : null}
 
-        {creating && manage ? (
-          <section className="project-dialog-section">
-            <h3 className="project-dialog-heading">{t("dialog.sectionType")}</h3>
-            <div className="project-type-cards" role="radiogroup" aria-label={t("dialog.sectionType")}>
-              {activeTypes.map((type, index) => {
-                const { ref, ...keys } = typeKeys(index);
-                return (
-                <button
-                  key={type.id}
-                  ref={ref}
-                  {...keys}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.type_id === type.id}
-                  className={draft.type_id === type.id ? "project-type-card project-type-card-active" : "project-type-card"}
-                  onClick={() => patch({ type_id: type.id })}
-                >
-                  <span className="project-type-card-name">{projectTypeName(type, t)}</span>
-                  <span className="muted">{type.time_enabled ? t("dialog.typeWithTime") : t(`terms.${type.term}`)}</span>
-                </button>
-                );
-              })}
+        {conflict ? (
+          <div className="project-dialog-banner">
+            <StatusBanner tone="error" message={t("dialog.conflict")} />
+            <button type="button" className="button-secondary" onClick={() => window.location.reload()}>{t("dialog.reload")}</button>
+          </div>
+        ) : null}
+        {typeLocked ? <div id="project-dialog-type-locked"><StatusBanner tone="info" message={t("dialog.typeLocked")} /></div> : null}
+
+        {creating ? (
+          withTypeStep ? (
+            <div className="project-type-chip">
+              <span className="projects-cell-main">
+                <strong>{projectTypeName(selectedType, t)}</strong>
+                <span className="muted projects-cell-sub">{t("dialog.sectionType")}</span>
+              </span>
+              <button type="button" className="button-secondary button-ghost" onClick={() => setStep("type")}>{t("dialog.changeType")}</button>
             </div>
-          </section>
-        ) : !creating ? (
+          ) : null
+        ) : (
           <section className="project-dialog-section">
-            <h3 className="project-dialog-heading">{t("dialog.sectionType")}</h3>
-            {manage ? (
+            {manage && !typeLocked ? (
               <label className="field-stack">
                 <span className="field-label">{t("dialog.type")}</span>
                 <Select value={draft.type_id ?? ""} onChange={(event) => patch({ type_id: event.target.value || null })}>
@@ -236,15 +297,15 @@ export function ProjectDialog({
                 </Select>
               </label>
             ) : (
-              <LockedField label={t("dialog.type")} value={projectTypeName(project.type, t)} reasonId="project-dialog-manage-hint" />
+              <LockedField label={t("dialog.type")} value={projectTypeName(project.type, t)} reasonId={typeLocked ? "project-dialog-type-locked" : "project-dialog-manage-hint"} />
             )}
           </section>
-        ) : null}
+        )}
 
         <section className="project-dialog-section">
           <h3 className="project-dialog-heading">{t("dialog.sectionGeneral")}</h3>
           <label className="field-stack">
-            <span className="field-label">{t("dialog.title")}</span>
+            <span className="field-label">{t("dialog.title")}<span className="project-req" aria-hidden="true">*</span></span>
             <input value={draft.title} maxLength={400} required autoFocus onChange={(event) => patch({ title: event.target.value })} />
           </label>
           <div className="two-col">
@@ -321,6 +382,24 @@ export function ProjectDialog({
               </>
             )}
           </div>
+          {manage && circles && circles.length > 0 ? (
+            <div className="field-stack">
+              <span className="field-label" id="project-dialog-circle">{t("dialog.circle")}</span>
+              <SearchableSelect<{ id: string; name: string }, string>
+                options={circles}
+                getId={(row) => row.id}
+                getLabel={(row) => row.name}
+                value={draft.circle_id}
+                onChange={(row) => patch({ circle_id: row?.id ?? null })}
+                nullLabel={t("dialog.noCircle")}
+                placeholder={t("dialog.noCircle")}
+                searchPlaceholder={t("dialog.searchCircle")}
+                emptyLabel={t("filter.noMatches")}
+                triggerProps={{ "aria-labelledby": "project-dialog-circle", "aria-describedby": "project-dialog-circle-help" }}
+              />
+              <span className="field-help" id="project-dialog-circle-help">{t("dialog.circleHelp")}</span>
+            </div>
+          ) : null}
           <label className="field-stack">
             <span className="field-label">{t("dialog.classification")}</span>
             <Select value={String(draft.classification)} onChange={(event) => patch({ classification: Number(event.target.value) })}>
@@ -360,13 +439,15 @@ export function ProjectDialog({
         <section className="project-dialog-section">
           <h3 className="project-dialog-heading">{t("dialog.sectionBudget")}</h3>
           {access.billingRead && showChf && !eventLike ? (
-            <label className="field-stack">
-              <span className="field-label">{t("dialog.billingMode")}</span>
-              <Select value={draft.billing_mode} onChange={(event) => patch({ billing_mode: event.target.value as ProjectBillingMode })}>
-                <option value="none">{t("dialog.billingNone")}</option>
-                <option value="effort">{t("dialog.billingEffort")}</option>
-              </Select>
-            </label>
+            <div className="field-stack">
+              <span className="field-label" id="project-dialog-billing">{t("dialog.billingMode")}</span>
+              <SegmentedControl<ProjectBillingMode>
+                value={draft.billing_mode}
+                onChange={(value) => patch({ billing_mode: value })}
+                options={[{ value: "none", label: t("dialog.billingNone") }, { value: "effort", label: t("dialog.billingEffort") }]}
+                aria-labelledby="project-dialog-billing"
+              />
+            </div>
           ) : null}
           <div className="two-col">
             {showHours ? (
@@ -402,13 +483,14 @@ export function ProjectDialog({
         ) : null}
 
         <div className="modal-actions">
-          {creating ? <span className="muted project-dialog-note">{t("dialog.numberHint")}</span> : null}
+          <span className="muted num project-dialog-note">{creating ? t("dialog.numberHint") : projectNumber(project.number)}</span>
           <button type="button" className="button-ghost" onClick={onClose}>{t("dialog.cancel")}</button>
           <button type="submit" className="button-primary" disabled={!valid || saving}>
             {creating ? (eventLike ? t("dialog.createEvent") : t("dialog.create")) : t("dialog.save")}
           </button>
         </div>
       </form>
+      )}
     </Modal>
   );
 }

@@ -11,7 +11,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { toIntlLocale } from "@/lib/utils/format";
+import { formatShortMonthDate } from "@/lib/utils/format";
 import { AlbumTenantShareStatus, PhotoAlbum, TenantLookup } from "@/types/api";
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
@@ -32,10 +32,9 @@ function avatarTone(name: string) {
   return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
 }
 
-function formatShareDate(input: string | null | undefined, locale: string) {
-  const date = input ? new Date(input) : null;
-  if (!date || Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(toIntlLocale(locale), { day: "numeric", month: "short", year: "numeric" }).format(date);
+export function formatShareDate(input: string | null | undefined, locale: string) {
+  // Schweizer Kalendertag statt Zeitzone des Geräts: «Eingeladen am …» lautet für alle gleich.
+  return formatShortMonthDate(input, locale);
 }
 
 function shareMeta(share: AlbumTenantShareStatus, t: TFunc, locale: string) {

@@ -62,7 +62,23 @@ type Props<F extends string, P extends MappingPreview> = {
   onPreview?: (preview: P) => void;
   /** Zeile links neben den Aktionen (z. B. «19 von 23 gewählt · 4 werden ausgelassen»). */
   footerNote?: (preview: P) => ReactNode;
+  /** «fields» (Standard): je Zielfeld eine Spaltenwahl. «columns»: Tabelle je Spalte der Datei mit Beispiel und
+   * Zielfeld (Mockups 1.19 CSV-Bankimport, Finanz-Archiv). */
+  mappingLayout?: "fields" | "columns";
+  /** Zeile unter der Zuordnung (z. B. erkannte Formate). */
+  mappingNote?: (preview: P) => ReactNode;
+  /** Geführter Ablauf in vier Schritten (Datei → Zuordnung → Prüfen → Importieren, Mockup 1.19 Finanz-Archiv):
+   * `fileOptions` im ersten Schritt, `options` bei der Zuordnung, `reviewOptions` beim Prüfen, `renderConfirm` zuletzt. */
+  stepped?: {
+    fileOptions?: ReactNode;
+    reviewOptions?: (preview: P) => ReactNode;
+    renderConfirm: (preview: P) => ReactNode;
+    /** Weiter aus dem Prüfen-Schritt (z. B. erst nach einer nötigen Wahl). */
+    canReview?: (preview: P) => boolean;
+  };
 };
+
+const STEPS = ["file", "mapping", "review", "confirm"] as const;
 
 export function ColumnMappingModal<F extends string, P extends MappingPreview>({
   open,
@@ -85,6 +101,9 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
   accept = TABULAR_IMPORT_ACCEPT,
   onPreview,
   footerNote,
+  mappingLayout = "fields",
+  mappingNote,
+  stepped,
 }: Props<F, P>) {
   const t = useTranslations("common.tabularImport");
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -95,10 +114,12 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
   const [loading, setLoading] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
 
   useEffect(() => {
     if (!open) return;
     requestRef.current += 1;
+    setStep(0);
     setFile(null);
     setColumnMap({});
     setPreview(null);
@@ -154,7 +175,22 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
     setFile(selected);
     setColumnMap({});
     setPreview(null);
+    setStep(0);
     void requestPreview(selected, null);
+  }
+
+  /** Spalte der Datei einem Zielfeld zuordnen (Ansicht «columns»): ein Feld nimmt genau eine Spalte. */
+  function mapColumn(column: string, field: F | null) {
+    if (!file) return;
+    const next: ColumnMap<F> = {};
+    for (const target of targets) {
+      const current = columnMap[target.field];
+      if (current && current !== column && target.field !== field) next[target.field] = current;
+    }
+    if (field) next[field] = column;
+    const explicit = Object.fromEntries(targets.map((target) => [target.field, next[target.field] ?? ""])) as ColumnMap<F>;
+    setColumnMap(next);
+    void requestPreview(file, explicit);
   }
 
   function updateMapping(field: F, column: string) {
@@ -186,11 +222,105 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
     </button>
   );
 
+  const stepKey = STEPS[step];
+  const fieldOf = (column: string) => targets.find((target) => columnMap[target.field] === column)?.field ?? null;
+
+  const mappingBlock = preview ? (
+    <fieldset className="tabular-import-mapping">
+      <legend className="field-label">{t("mappingTitle")}</legend>
+      {mappingLayout === "columns" ? (
+        <DataTable
+          density="compact"
+          columns={[
+            { key: "column", label: t("colColumn") },
+            { key: "sample", label: t("colSample") },
+            { key: "field", label: t("colField") },
+          ]}
+        >
+          {preview.detected_columns.map((column) => (
+            <tr key={column}>
+              <td><strong>{column}</strong></td>
+              <td className="muted num">{preview.samples?.[column] ?? ""}</td>
+              <td>
+                <SearchableSelect
+                  className={!fieldOf(column) ? "mapping-unmapped" : undefined}
+                  options={targets}
+                  getId={(target) => target.field}
+                  getLabel={(target) => (target.required ? `${target.label} *` : target.label)}
+                  value={fieldOf(column)}
+                  onChange={(target) => mapColumn(column, target?.field ?? null)}
+                  nullLabel={t("doNotMap")}
+                  triggerProps={{ "aria-label": t("fieldFor", { column }) }}
+                />
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      ) : (
+        <div className="csv-import-mapping-grid">
+          {targets.map((target) => (
+            <label key={target.field} className="field-stack csv-import-mapping-field">
+              <span className="field-label">
+                {target.label}
+                {target.required ? <span className="csv-import-required" aria-hidden="true">*</span> : null}
+              </span>
+              <SearchableSelect
+                className={!columnMap[target.field] ? "mapping-unmapped" : undefined}
+                options={preview.detected_columns}
+                getId={(column) => column}
+                getLabel={(column) => column}
+                value={columnMap[target.field] ?? null}
+                onChange={(column) => updateMapping(target.field, column ?? "")}
+                nullLabel={t("doNotMap")}
+              />
+              {columnMap[target.field] && preview.samples?.[columnMap[target.field] as string] ? (
+                <small className="muted csv-import-sample">{t("sampleValue", { value: preview.samples[columnMap[target.field] as string] })}</small>
+              ) : null}
+            </label>
+          ))}
+        </div>
+      )}
+      {mappingNote ? <p className="field-help">{mappingNote(preview)}</p> : null}
+      {missingRequired ? <StatusBanner tone="warning" message={t("requiredMissing")} /> : null}
+    </fieldset>
+  ) : null;
+
+  const reviewBlock = preview ? (
+    <>
+      <div className="status-row" aria-live="polite">
+        {renderSummary(preview)}
+        {loading ? <span className="muted">{t("updatingPreview")}</span> : null}
+      </div>
+      <DataTable columns={previewColumns} emptyMessage={t("noRows")}>
+        {renderRows(preview)}
+      </DataTable>
+    </>
+  ) : null;
+
+  const blocked = committing || loading || Boolean(error) || missingRequired;
+  const nextDisabled = !file || !preview || blocked
+    || (stepKey === "review" && stepped?.canReview ? !stepped.canReview(preview) : false);
+  const lastStep = !stepped || stepKey === "confirm";
+
   return (
     <Modal open={open} onClose={onClose} title={title} description={description} size="wide">
       <div className="grid tabular-import">
         <input ref={inputRef} type="file" accept={accept} onChange={handleFileChange} hidden tabIndex={-1} aria-hidden="true" data-testid="tabular-import-file" />
-        {!file ? (
+        {stepped ? (
+          <ol className="wizard-steps" aria-label={t("steps.label")}>
+            {STEPS.map((entry, index) => (
+              <li className="wizard-step" key={entry} aria-current={index === step ? "step" : undefined}>
+                <span className={`wizard-step-dot${index === step ? " is-active" : ""}${index < step ? " is-done" : ""}`} aria-hidden="true">{index + 1}</span>
+                <span className={`wizard-step-label${index === step ? " is-active" : ""}`}>
+                  <span className="visually-hidden">{t("steps.stepOf", { step: index + 1, count: STEPS.length })} </span>
+                  {t(`steps.${entry}`)}
+                </span>
+                {index < STEPS.length - 1 ? <span className={`wizard-step-line${index < step ? " is-done" : ""}`} aria-hidden="true" /> : null}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        {stepped && stepKey !== "file" ? null : !file ? (
           <div className="csv-import-dropzone">
             <strong>{t("selectFile")}</strong>
             <span className="muted">{t("fileTypes")}</span>
@@ -209,63 +339,44 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
           </div>
         )}
 
-        {help}
+        {!stepped || stepKey === "file" ? help : null}
+        {stepped && stepKey === "file" && file ? stepped.fileOptions : null}
 
         {error ? <StatusBanner tone="error" message={error} /> : null}
 
-        {file && preview ? (
+        {file && preview && !stepped ? (
           <>
-            <fieldset className="tabular-import-mapping">
-              <legend className="field-label">{t("mappingTitle")}</legend>
-              <div className="csv-import-mapping-grid">
-                {targets.map((target) => (
-                  <label key={target.field} className="field-stack csv-import-mapping-field">
-                    <span className="field-label">
-                      {target.label}
-                      {target.required ? <span className="csv-import-required" aria-hidden="true">*</span> : null}
-                    </span>
-                    <SearchableSelect
-                      className={!columnMap[target.field] ? "mapping-unmapped" : undefined}
-                      options={preview.detected_columns}
-                      getId={(column) => column}
-                      getLabel={(column) => column}
-                      value={columnMap[target.field] ?? null}
-                      onChange={(column) => updateMapping(target.field, column ?? "")}
-                      nullLabel={t("doNotMap")}
-                    />
-                    {columnMap[target.field] && preview.samples?.[columnMap[target.field] as string] ? (
-                      <small className="muted csv-import-sample">{t("sampleValue", { value: preview.samples[columnMap[target.field] as string] })}</small>
-                    ) : null}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
+            {mappingBlock}
             {options}
-
-            <div className="status-row" aria-live="polite">
-              {renderSummary(preview)}
-              {loading ? <span className="muted">{t("updatingPreview")}</span> : null}
-            </div>
-            {missingRequired ? <StatusBanner tone="warning" message={t("requiredMissing")} /> : null}
-
-            <DataTable columns={previewColumns} emptyMessage={t("noRows")}>
-              {renderRows(preview)}
-            </DataTable>
+            {reviewBlock}
           </>
         ) : null}
+        {file && preview && stepped && stepKey === "mapping" ? <>{mappingBlock}{options}</> : null}
+        {file && preview && stepped && stepKey === "review" ? <>{stepped.reviewOptions?.(preview)}{reviewBlock}</> : null}
+        {file && preview && stepped && stepKey === "confirm" ? stepped.renderConfirm(preview) : null}
 
         <div className="modal-actions">
           {file && preview && footerNote ? <span className="muted tabular-import-footer-note" aria-live="polite">{footerNote(preview)}</span> : null}
-          <button type="button" className="button-ghost" onClick={onClose}>
-            {t("cancel")}
-          </button>
+          {stepped && step > 0 ? (
+            <button type="button" className="button-secondary" onClick={() => setStep(step - 1)} disabled={committing}>
+              {t("back")}
+            </button>
+          ) : (
+            <button type="button" className="button-ghost" onClick={onClose}>
+              {t("cancel")}
+            </button>
+          )}
           {secondaryAction}
-          {file && preview ? (
+          {stepped && !lastStep ? (
+            <button type="button" className="button-primary" disabled={nextDisabled} onClick={() => setStep(step + 1)}>
+              {t("next")}
+            </button>
+          ) : null}
+          {lastStep && file && preview ? (
             <button
               type="button"
               className="button-primary"
-              disabled={committing || loading || Boolean(error) || missingRequired || !canImport(preview)}
+              disabled={blocked || !canImport(preview)}
               onClick={() => void confirmImport()}
             >
               {committing ? t("importing") : importLabel(preview)}

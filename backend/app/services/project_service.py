@@ -234,6 +234,13 @@ def list_types(db: Session, tenant_id: int, *, include_archived: bool = False) -
     return list(db.scalars(statement.order_by(ProjectType.sort_index, ProjectType.id)))
 
 
+def type_project_counts(db: Session, tenant_id: int) -> dict[int, int]:
+    """Projekte je Art (alle des Mandanten, auch archivierte) - für die Einstellungen «Projektarten»."""
+    return {int(type_id): int(count) for type_id, count in db.execute(
+        select(Project.project_type_id, func.count()).where(Project.tenant_id == tenant_id).group_by(Project.project_type_id)
+    ).all()}
+
+
 def get_type(db: Session, tenant_id: int, public_id: uuid.UUID) -> ProjectType | None:
     return public_id_service.get_by_public_id(db, ProjectType, public_id, tenant_id=tenant_id)
 
@@ -548,11 +555,20 @@ def create(db: Session, user: CurrentUser, values: dict[str, Any]) -> Project:
 _MANAGE_ONLY_COLUMNS = ("leader_user_id", "deputy_user_id", "project_type_id", "circle_id")
 
 
+def type_locked(db: Session, project: Project) -> bool:
+    """Art fix, sobald Zeit, Rechnungen/Buchungen oder Positionen von Hand am Projekt hängen (Brief 64, Mockup 1.19):
+    die Art bestimmt Zeiterfassung, Freigabe und Verrechnung - ein Wechsel verschöbe schon Erfasstes."""
+    counts = references(db, project)
+    return bool(counts.get("time") or counts.get("finance") or counts.get("charges"))
+
+
 def update(db: Session, user: CurrentUser, project: Project, *, values: dict[str, Any], lock_version: int | None) -> list[str]:
     ensure_can_edit(user, project)
     _require_editable(project)
     _check_version(project, lock_version)
     clean = _clean_values(db, user, project, values)
+    if "project_type_id" in clean and clean["project_type_id"] != project.project_type_id and type_locked(db, project):
+        raise ProjectError("type_locked", field="type_id", status=409)
     if not user.can(P.PROJECTS_MANAGE) and any(
         column in clean and clean[column] != getattr(project, column) for column in _MANAGE_ONLY_COLUMNS
     ):

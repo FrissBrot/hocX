@@ -1559,6 +1559,11 @@
           "type": "test",
           "path": "backend/tests/test_tenant_step_up_inventory.py",
           "label": "test_deleting_an_account_needs_a_fresh_confirmation"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_step_up.py",
+          "label": "test_ledger_reversals_need_a_fresh_confirmation"
         }
       ]
     },
@@ -2883,6 +2888,11 @@
           "type": "test",
           "path": "backend/tests/test_tenant_rls.py",
           "label": "test_scope_limits_reads_to_the_bound_tenant"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_abgabebox_cross_tenant_probe.py",
+          "label": "test_abgabebox_role_reads_no_foreign_tenant_rows"
         }
       ]
     },
@@ -2950,6 +2960,11 @@
           "type": "test",
           "path": "backend/tests/test_bulk_assign_target.py",
           "label": "test_foreign_or_unknown_targets_give_the_same_404"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_protocol_cross_tenant_probe.py",
+          "label": "test_foreign_tenant_gets_same_answer_as_for_unknown_ids"
         },
         {
           "type": "runbook",
@@ -3637,6 +3652,11 @@
           "type": "test",
           "path": "backend/tests/test_protocol_classification.py",
           "label": "test_raise_lower_and_guards"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_list_usages_protocol_visibility.py",
+          "label": "test_delete_block_names_only_readable_protocols"
         }
       ]
     },
@@ -3858,6 +3878,11 @@
           "type": "test",
           "path": "backend/tests/test_event_classification.py",
           "label": "test_statistics_groups_skip_confidential_events_without_clearance"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_protocol_patch_event_level.py",
+          "label": "test_patch_cannot_link_event_above_own_level"
         }
       ]
     },
