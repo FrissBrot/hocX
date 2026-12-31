@@ -64,7 +64,7 @@
     "versionOf": "Versione {current} di {total}",
     "tabDetails": "Dettagli e tag",
     "tabHistory": "Cronologia",
-    "originLocked": "Origine – impostata automaticamente",
+    "originLocked": "Tag di sistema, non modificabile",
     "frequentTags": "Frequenti:",
     "autoSaved": "Salvato automaticamente",
     "original": "Originale",
@@ -81,12 +81,10 @@
       "video": "Video",
       "file": "File"
     },
-    "openNewTab": "In una nuova scheda",
     "downloadOriginalShort": "Scarica originale",
     "trashHintPermission": "Per eliminare serve l’autorizzazione «Gestire file».",
     "trashHintSubmission": "Appartiene a una consegna – rimuoverlo lì.",
     "trashHintProtocol": "Appartiene a un verbale – rimuoverlo lì.",
-    "trashConfirm": "Spostare nel cestino?",
     "trashedTitle": "Nel cestino",
     "trashedText": "«{name}» può essere ripristinato dal cestino fino al {date}. Fino ad allora il file conta nella quota di spazio.",
     "nextFileAction": "File successivo →",
@@ -96,7 +94,6 @@
     "renameSave": "Salva",
     "renamedToast": "File rinominato.",
     "renameError": "Impossibile rinominare il file.",
-    "trashConfirmHint": "{count, plural, =0 {} one {} other {Vengono spostate tutte le # versioni. }}Il ripristino è possibile per {days} giorni, poi l’eliminazione è definitiva.",
     "uploadJobLink": "tramite caricamento di {count, plural, one {1 file} other {# file}} ›",
     "uploadJobLinkReconstructed": "tramite caricamento di {count, plural, one {1 file} other {# file}} (ricostruito) ›",
     "confidentialNote": "Confidenziale: visibile solo con il secondo fattore, mai tramite link, organizzazioni partner o Claude.",
@@ -112,7 +109,25 @@
       "reference": "Riferimento",
       "element": "Elemento",
       "project": "Progetto"
-    }
+    },
+    "trashConfirmTitle": "Sposta nel cestino",
+    "trashConfirmText": "«{name}» resta {days} giorni nel cestino e fino ad allora può essere ripristinato.",
+    "trashConfirmVersions": "{count, plural, one {La versione è inclusa.} other {Tutte le # versioni sono incluse.}}",
+    "readOnlyShort": "Sola lettura",
+    "download": "Scarica",
+    "open": "Apri",
+    "downloadPdfItem": "PDF",
+    "downloadOriginalItem": "Originale ({details})",
+    "pdfPendingButton": "Creazione del PDF …",
+    "pdfPendingNote": "Il PDF è in creazione. Puoi già scaricare l’originale.",
+    "pdfFailedNote": "Non è stato possibile creare un PDF da questo file.",
+    "scanBlockedNote": "Controllo antivirus non superato. Il file è bloccato per tutti.",
+    "scanPendingTitle": "Controllo antivirus in corso",
+    "scanPendingText": "L’anteprima appare non appena il file risulta pulito. Di solito bastano pochi secondi.",
+    "scanBlockedTitle": "File bloccato",
+    "scanBlockedText": "Il controllo antivirus ha trovato una minaccia. Anteprima e download sono bloccati.",
+    "noPreviewTitle": "Nessuna anteprima per questo tipo di file",
+    "noPreviewText": "Questo file non può essere mostrato qui. Scaricalo per aprirlo."
   },
   "table": {
     "columnName": "Nome",
@@ -133,7 +148,8 @@
       "text": "Estrazione del testo"
     },
     "selectAll": "Seleziona tutti i file caricati",
-    "selectFile": "Seleziona {name}"
+    "selectFile": "Seleziona {name}",
+    "columnText": "Testo"
   },
   "view": {
     "title": "File",
@@ -280,7 +296,11 @@
     "noVersion": "Nessuna versione disponibile.",
     "textSourceFile": "Fonte: testo dal file",
     "textSourceOcr": "Fonte: riconoscimento testo (OCR)",
-    "textPages": "{count, plural, one {# pagina} other {# pagine}}"
+    "textPages": "{count, plural, one {# pagina} other {# pagine}}",
+    "textPendingTitle": "Riconoscimento del testo …",
+    "textPendingText": "Dopo, il file sarà reperibile nella ricerca.",
+    "readAgain": "Rileggi",
+    "ocrLocalNote": "Il riconoscimento del testo avviene sul server hocX, senza IA esterna. L’originale resta invariato."
   },
   "uploadResults": {
     "title": "Risultato del caricamento",
@@ -528,6 +548,32 @@
           "ai": "Mai a Claude; l’assistente solo dopo conferma per ogni domanda"
         }
       }
+    }
+  },
+  "textStatus": {
+    "label": {
+      "searchable": "ricercabile",
+      "reading": "in lettura",
+      "waiting": "in attesa",
+      "noText": "nessun testo trovato",
+      "unreadable": "non leggibile",
+      "notPlanned": "non previsto"
+    },
+    "reasonShort": {
+      "too_many_pages_for_ocr": "troppe pagine",
+      "image_too_large_for_ocr": "immagine troppo grande",
+      "ocr_unavailable": "riconoscimento testo non disponibile",
+      "input_too_large": "file troppo grande",
+      "blocked": "controllo antivirus",
+      "unknown": "il testo non è stato letto"
+    },
+    "reason": {
+      "too_many_pages_for_ocr": "Il file ha troppe pagine per il riconoscimento del testo. Dividilo affinché hocX possa leggere il testo.",
+      "image_too_large_for_ocr": "L’immagine è troppo grande per il riconoscimento del testo.",
+      "ocr_unavailable": "Il riconoscimento del testo non è al momento disponibile.",
+      "input_too_large": "Il file è troppo grande per leggerne il testo.",
+      "blocked": "Il controllo antivirus ha bloccato il file.",
+      "unknown": "hocX non è riuscito a leggere il testo di questo file."
     }
   }
 }

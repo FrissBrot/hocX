@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { FileTypeIcon } from "./file-type-icon";
+import { TextStatusBadge, textStatusOf } from "./text-status";
 import { DOCUMENT_BADGE_VARIANT, documentBadgeKey } from "./document-panel";
 import { SOURCE_BADGE_VARIANT, SOURCE_KEY } from "./file-detail-modal";
 import { ActionIcon } from "@/components/ui/action-icons";
@@ -52,7 +53,7 @@ export function FilesTable({
   return (
     <DataTable
       className={`files-data-table${selection ? " files-data-table-selectable" : ""}`}
-      columns={[...selectColumn, t("table.columnName"), t("table.columnSource"), t("table.columnReference"), { key: "uploaded", label: t("table.columnUploaded") }, { key: "size", label: t("table.columnSize"), numeric: true }, ""]}
+      columns={[...selectColumn, t("table.columnName"), t("table.columnText"), t("table.columnSource"), t("table.columnReference"), { key: "uploaded", label: t("table.columnUploaded") }, { key: "size", label: t("table.columnSize"), numeric: true }, ""]}
       emptyMessage={t("table.empty")}
     >
       {items.map((item) => {
@@ -103,6 +104,8 @@ export function FilesTable({
                 </span>
               </span>
             </td>
+            {/* Texterkennung (1.19, Design Nr. 85): Zustand, bei «nicht lesbar» mit Grund */}
+            <td><TextStatusBadge status={textStatusOf(item)} /></td>
             <td><Badge variant={SOURCE_BADGE_VARIANT[item.source]}>{t(`source.${SOURCE_KEY[item.source]}`)}</Badge></td>
             <td className="files-table-ref" onClick={(event) => item.ref_href && event.stopPropagation()}>
               {item.ref_label ? (

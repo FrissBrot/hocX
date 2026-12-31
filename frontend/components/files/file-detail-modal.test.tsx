@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FileOverviewItem } from "@/types/api";
+import { ConfirmProvider } from "@/contexts/confirm-context";
 
 const browserApiFetchMock = vi.fn();
 const showToastMock = vi.fn();
@@ -16,6 +18,11 @@ vi.mock("@/contexts/toast-context", () => ({
 }));
 
 import { countFrequentTags, FileDetailModal } from "./file-detail-modal";
+
+// Rückfragen (Papierkorb) laufen über useConfirm
+function render(ui: ReactElement) {
+  return rtlRender(<ConfirmProvider>{ui}</ConfirmProvider>);
+}
 
 function makeItem(overrides: Partial<FileOverviewItem> = {}): FileOverviewItem {
   return {
@@ -94,7 +101,7 @@ describe("FileDetailModal v2", () => {
     render(<FileDetailModal item={makeItem()} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} />);
     expect(screen.queryByRole("button", { name: /programm\.zip/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /In den Papierkorb/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Löschen braucht die Berechtigung «Dateien verwalten».")).toBeInTheDocument();
+    expect(screen.getByText("Nur Lesen")).toBeInTheDocument();
   });
 
   it("ohne Recht keine Tag-Bearbeitung (Nachtlauf 2026-11-22: PATCH /tags lehnte mit 403 ab)", () => {
@@ -115,14 +122,16 @@ describe("FileDetailModal v2", () => {
         onStep={noop} position={{ index: 0, total: 2 }} />
     );
 
+    // Rückfrage als eigener Dialog (Design Nr. 101 «Papierkorb bestätigen»)
     fireEvent.click(screen.getByRole("button", { name: /In den Papierkorb/ }));
-    expect(screen.getByText("In den Papierkorb legen?")).toBeInTheDocument();
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("«programm.zip» bleibt 30 Tage im Papierkorb und lässt sich bis dahin wiederherstellen.")).toBeInTheDocument();
     expect(browserApiFetchMock).not.toHaveBeenCalledWith("/api/files/trash", expect.anything());
-    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    expect(screen.queryByText("In den Papierkorb legen?")).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: /In den Papierkorb/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: /In den Papierkorb/ }).at(-1)!);
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "In den Papierkorb" }));
     expect(await screen.findByText("Liegt im Papierkorb")).toBeInTheDocument();
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/files/trash", { method: "POST", body: JSON.stringify({ file_ids: ["file-1"] }) });
     expect(screen.getByRole("button", { name: "Nächste Datei →" })).toBeInTheDocument();
@@ -141,7 +150,7 @@ describe("FileDetailModal v2", () => {
         onStep={onStep} position={{ index: 0, total: 2 }} />
     );
     fireEvent.click(screen.getByRole("button", { name: /In den Papierkorb/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: /In den Papierkorb/ }).at(-1)!);
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "In den Papierkorb" }));
     fireEvent.click(await screen.findByRole("button", { name: "Nächste Datei →" }));
     await waitFor(() => expect(onStep).toHaveBeenCalledWith(1));
     expect(onTrashed).toHaveBeenCalledWith(expect.objectContaining({ id: "file-1" }));
@@ -234,5 +243,43 @@ describe("FileDetailModal 1.19", () => {
     expect(screen.getByText("Element · 03.10.2026")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Lagerabgabe" }));
     expect(onNavigate).toHaveBeenCalledWith("/submission-assignments/a");
+  });
+});
+
+// Datei-Detail 1.19 (Design Nr. 101/110/85): Zustände ohne Vorschau, Virenprüfung, Texterkennung
+describe("FileDetailModal 1.19 Zustände", () => {
+  beforeEach(() => {
+    browserApiFetchMock.mockReset();
+    browserApiFetchMock.mockResolvedValue(null);
+  });
+
+  it("ohne Vorschau (ZIP): Platzhalter und primär «Herunterladen»", () => {
+    render(<FileDetailModal item={makeItem()} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} />);
+    expect(screen.getByText("Keine Vorschau für diesen Dateityp")).toBeInTheDocument();
+    const download = screen.getByRole("link", { name: "Herunterladen" });
+    expect(download).toHaveClass("button-primary");
+    expect(download).toHaveAttribute("href", "/api/stored-files/file-1/content");
+    expect(screen.queryByRole("link", { name: "Öffnen" })).not.toBeInTheDocument();
+  });
+
+  it("Bild: primär «Öffnen» im neuen Tab, «Herunterladen» direkt ohne Auswahl", () => {
+    render(<FileDetailModal item={makeItem({ original_name: "skizze.jpg", mime_type: "image/jpeg" })} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} />);
+    expect(screen.getByRole("link", { name: "Öffnen" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "Herunterladen" })).toHaveClass("button-secondary");
+  });
+
+  it("Virenprüfung läuft: Vorschau wartet, Download gesperrt", () => {
+    render(<FileDetailModal item={makeItem({ original_name: "skizze.jpg", mime_type: "image/jpeg", scan_status: "pending" })} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} />);
+    expect(screen.getByText("Virenprüfung läuft")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Herunterladen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Öffnen" })).toBeDisabled();
+  });
+
+  it("Bedrohung gefunden: alles gesperrt, kein Teilen", () => {
+    render(<FileDetailModal item={makeItem({ scan_status: "infected" })} tagSuggestions={[]} onClose={noop} onNavigate={noop} onTagsSaved={noop} onShare={noop} />);
+    expect(screen.getByText("Datei gesperrt")).toBeInTheDocument();
+    expect(screen.getByText("Virenprüfung fehlgeschlagen. Die Datei ist für alle gesperrt.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Link teilen/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Herunterladen" })).toBeDisabled();
   });
 });

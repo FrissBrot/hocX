@@ -162,7 +162,7 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
       await viewerPage.getByPlaceholder("Dateien durchsuchen").first().fill(exportItem.original_name.replace(/\.pdf$/i, ""));
       const opener = viewerPage.locator(mobile ? "button, a" : ".files-tile-open, .table-row-link").filter({ hasText: exportItem.original_name.replace(/\.pdf$/i, "") }).first();
       await opener.click();
-      await expect(viewerPage.getByRole("dialog").getByRole("link", { name: /herunterladen/ }).first()).toBeVisible();
+      await expect(viewerPage.getByRole("dialog").getByRole("link", { name: /herunterladen/i }).first()).toBeVisible();
     };
     await viewerPage.setViewportSize({ width: 1440, height: 1000 });
     await openExport(false);

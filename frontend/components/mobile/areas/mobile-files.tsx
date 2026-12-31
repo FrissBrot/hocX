@@ -14,6 +14,7 @@ import { DocumentUploadModal } from "@/components/files/document-upload-modal";
 import { uploadResultsSummary } from "@/components/files/upload-results-modal";
 import { countUploadResults } from "@/lib/utils/upload-results";
 import { countFrequentTags, FileDetailModal } from "@/components/files/file-detail-modal";
+import { TextStatusBadge, textStatusOf } from "@/components/files/text-status";
 import { SearchInput } from "@/components/ui/search-input";
 import { useOpenRequest } from "@/lib/search/handoff";
 import { ShareLinkModal } from "@/components/ui/share-link-modal";
@@ -166,6 +167,8 @@ export function MobileFiles({ initialItems, canManage = false, canShare = false 
                     <span className="mobile-row-meta">
                       {[item.ref_label || null, formatFileSize(item.file_size_bytes) || null, dateParts.dayMonth(item.created_at.slice(0, 10), locale)].filter(Boolean).join(" · ")}
                     </span>
+                    {/* Texterkennung als Zeile in der Karte (1.19, Design Nr. 85) */}
+                    <span className="mobile-row-meta"><TextStatusBadge status={textStatusOf(item)} /></span>
                   </span>
                 }
               />

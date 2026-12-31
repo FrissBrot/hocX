@@ -1368,6 +1368,20 @@
   font-weight: 600;
 }
 
+.file-detail-text-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Hinweis unter dem erkannten Text: lokal, ohne externe KI (Design Nr. 85) */
+.file-detail-text-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+}
+
 .file-detail-text {
   flex: 1 1 auto;
   width: 100%;
@@ -1545,6 +1559,11 @@
   overflow-wrap: anywhere;
 }
 
+.file-detail-cell-reason {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
 .file-detail-dot {
   flex: 0 0 8px;
   width: 8px;
@@ -1655,15 +1674,6 @@
   color: var(--muted);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
-}
-
-.file-detail-download-original {
-  align-self: flex-start;
-}
-
-.file-detail-download-original svg {
-  width: 16px;
-  height: 16px;
 }
 
 /* Reiter «Verlauf»: Zeitleiste der Versionen */
@@ -1838,48 +1848,15 @@
   cursor: not-allowed;
 }
 
-.file-detail-modal .modal-footer:has(.file-detail-footer-confirm) {
-  border-top-color: var(--danger);
-  background: var(--danger-bg);
-}
-
-.file-detail-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  width: 100%;
-}
-
-.file-detail-confirm-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--danger);
-  color: var(--on-solid);
-}
-
-.file-detail-confirm-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.file-detail-confirm-text {
-  display: flex;
-  flex: 1 1 260px;
-  flex-direction: column;
-  gap: 2px;
+/* «In den Papierkorb» als randlose Nebenaktion in Rot (Design Nr. 101/110); Höhe aus button-ghost */
+.file-detail-trash {
   color: var(--danger-fg);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
 }
 
-.file-detail-confirm-text strong {
-  font-size: var(--text-base);
+.file-detail-trash svg,
+.file-detail-footer-download svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* Nach dem Löschen: Overlay über dem Inhalt */
@@ -1994,8 +1971,15 @@
     width: 100%;
   }
 
-  .file-detail-footer-primary {
-    flex: 1 1 auto;
+  /* «Öffnen» und «Herunterladen» nebeneinander (Design Nr. 110) */
+  .file-detail-footer-primary,
+  .file-detail-footer-download {
+    flex: 1 1 0;
+  }
+
+  .file-detail-footer-download .action-menu-wrap,
+  .file-detail-footer-download .action-menu-wrap > .button-secondary {
+    width: 100%;
   }
 }
 
