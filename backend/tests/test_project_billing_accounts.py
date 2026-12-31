@@ -622,3 +622,37 @@ def test_activity_account_routes_answer_409(db):
     with pytest.raises(HTTPException) as deleted:
         accounting_routes.delete_account(account_pid, book=None, db=db, user=org["user"])
     assert deleted.value.status_code == 409 and deleted.value.detail["code"] == "activity_account_in_use"
+
+
+# ── Finanz-Nacharbeit K-b: Kopie (Klonen/Import) archiviert kein Tätigkeitskonto ───
+
+
+def test_copy_category_keeps_activity_account_active(db):
+    """``copy_category`` übernimmt den Archiv-Status der Quelle - nur nie für ein Konto, das einer Tätigkeit als
+    Ertragskonto dient (K6); andere Konten werden weiterhin archiviert, die Kopie bricht nicht ab."""
+    org = _org(db, "Konto Kopie")
+    source = _org(db, "Konto Quelle")
+    _set_account(db, org, "montage", "donations")
+    book_id = org["book"].id
+    donations = db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == book_id, LedgerAccount.template_key == "donations"))
+    other = db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == book_id, LedgerAccount.kind == "income",
+                                                  LedgerAccount.is_group.is_(False), LedgerAccount.is_system.is_(False),
+                                                  LedgerAccount.template_key.is_not(None), LedgerAccount.template_key != "donations",
+                                                  LedgerAccount.is_archived.is_(False)).order_by(LedgerAccount.id).limit(1))
+    assert other is not None
+    # Quelle: beide Vorlagen-Konten archiviert (dort dient keines einer Tätigkeit)
+    for key in ("donations", other.template_key):
+        account = db.scalar(select(LedgerAccount).where(LedgerAccount.book_id == source["book"].id, LedgerAccount.template_key == key))
+        ledger_service.update_category(db, account, fields={"is_archived"}, name=None, number=None, is_archived=True)
+    mapping = ledger_service.category_map_for_copy(db, source["book"].id, book_id)
+    db.expire_all()
+    assert db.get(LedgerAccount, donations.id).is_archived is False
+    assert db.get(LedgerAccount, other.id).is_archived is True
+    assert donations.id in mapping.values() and other.id in mapping.values()
+    # Direkter Aufruf (Weg des Imports) gleich
+    target_by_key = {"donations": donations.id}
+    assert ledger_service.copy_category(db, book_id, target_by_key, {"template_key": "donations", "name": None,
+                                                                     "is_archived": True}) == donations.id
+    db.expire_all()
+    assert db.get(LedgerAccount, donations.id).is_archived is False
+    assert db.get(ActivityType, db.scalar(select(ActivityType.id).where(ActivityType.public_id == org["montage"].id))).income_account_id == donations.id

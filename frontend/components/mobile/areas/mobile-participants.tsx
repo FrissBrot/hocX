@@ -45,6 +45,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import type { ParticipantSummary, TemplateSummary } from "@/types/api";
 import { can } from "@/lib/permissions";
 import { parseParticipantCsv } from "@/lib/utils/participant-csv";
+import { passwordLength } from "@/lib/utils/password-length";
 import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 type ImportResult = { imported: ParticipantSummary[]; duplicates: string[]; errors: string[] };
@@ -352,7 +353,7 @@ function ParticipantSheet({
     }
   }
 
-  const canSave = Boolean(displayName) && (!form.login_enabled || (Boolean(form.email.trim()) && (Boolean(participant?.login_enabled) || form.password.length >= 12))) && (form.password.length === 0 || form.password.length >= 12);
+  const canSave = Boolean(displayName) && (!form.login_enabled || (Boolean(form.email.trim()) && (Boolean(participant?.login_enabled) || passwordLength(form.password) >= 12))) && (form.password.length === 0 || passwordLength(form.password) >= 12);
 
   async function save() {
     if (!displayName || saving) return;
