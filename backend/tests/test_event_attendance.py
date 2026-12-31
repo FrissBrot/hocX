@@ -620,13 +620,13 @@ def test_my_upcoming_finds_invitations_behind_many_other_events(db):
     db.flush()
     db.add(CircleMember(tenant_id=tenant.id, circle_id=other.id, kind="user", user_id=beat.id))
     for index in range(210):
-        filler = make_event(db, tenant.id, f"Training {index}", event_date=date.today() + timedelta(days=1), event_category_id=2)
+        filler = make_event(db, tenant.id, f"Training {index}", event_date=swiss_today() + timedelta(days=1), event_category_id=2)
         filler.attendance_enabled = True
         filler.invitation_circle_id = other.id
-    event.event_date = date.today() + timedelta(days=5)  # Annas Termin liegt hinter allen anderen
+    event.event_date = swiss_today() + timedelta(days=5)  # Annas Termin liegt hinter allen anderen
     db.flush()
 
-    found = svc.my_upcoming(db, _user(anna, "reader"), today=date.today())
+    found = svc.my_upcoming(db, _user(anna, "reader"), today=swiss_today())
 
     assert [item.id for item, _ in found] == [event.id]
 
