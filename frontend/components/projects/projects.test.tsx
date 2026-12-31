@@ -73,6 +73,28 @@ describe("Projektliste", () => {
     await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toContain("leader_id=u-1"));
   });
 
+  it("zeigt Ampel mit Form und Grund, Pendenzen und nächsten Termin aus dem Stand der Zeile", async () => {
+    const stats = {
+      light: "yellow" as const, reason: { code: "hours_high" as const, level: "warning" as const, tab: "time" as const, count: null, percent: 85, days: null },
+      todos_open: 4, minutes_recorded: 6120, budget_minutes: 7200, next_event: { id: "e1", title: "Abnahme", date: "2027-04-08" },
+    };
+    fetchMock.mockResolvedValue({ items: [{ ...PROJECT, archived: false, stats }], total: 1 });
+    render(<ProjectsView access={ACCESS} types={TYPES} people={[]} ownUserId="u-1" />);
+    expect((await screen.findAllByText("Stundenbudget zu 85 % verbraucht"))[0]).toHaveClass("project-ampel-yellow");
+    expect(fetchMock.mock.calls[0][0]).toContain("stats=true");
+    expect(screen.getByText("102 / 120")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Abnahme, /).length).toBeGreaterThan(0);
+  });
+
+  it("bietet bei Filter ohne Treffer «Filter zurücksetzen» an", async () => {
+    fetchMock.mockResolvedValue({ items: [], total: 0 });
+    render(<ProjectsView access={ACCESS} types={TYPES} people={[]} ownUserId="u-1" />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Nur meine" }));
+    expect(await screen.findByText("Kein Projekt passt")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Filter zurücksetzen" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Nur meine" })).not.toBeChecked());
+  });
+
   it("zeigt im Verein «Anlässe» mit Gruppen und Leerzustand mit zwei Einstiegen", async () => {
     fetchMock.mockResolvedValue({ items: [], total: 0 });
     render(<ProjectsView access={{ ...ACCESS, eventView: true }} types={TYPES} people={[]} ownUserId={null} />);
@@ -82,19 +104,34 @@ describe("Projektliste", () => {
 });
 
 describe("Projekt-Dialog", () => {
-  it("sperrt «Ende vor Start» und legt mit der gewählten Art an", async () => {
-    fetchMock.mockResolvedValue({ ...PROJECT, id: "p-new" });
+  it("wählt zuerst die Art, sperrt «Ende vor Start» und legt mit der gewählten Art an", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(url.startsWith("/api/reading-circles") ? [] : { ...PROJECT, id: "p-new" }));
     const onSaved = vi.fn();
     render(<ProjectDialog access={ACCESS} types={TYPES} people={[]} project={null} onClose={vi.fn()} onSaved={onSaved} />);
+    // Schritt 1: nur die Art, erst «Weiter» zeigt das Formular
+    expect(screen.queryByLabelText("Titel")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /Lager/ }));
-    fireEvent.change(screen.getByLabelText("Titel"), { target: { value: "Herbstlager" } });
+    fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    expect(screen.getByRole("button", { name: "Ändern" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Titel/), { target: { value: "Herbstlager" } });
     const submit = screen.getByRole("button", { name: "Anlass anlegen" });
     expect(submit).not.toBeDisabled();
     fireEvent.click(submit);
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("/api/projects");
-    expect(JSON.parse(init.body)).toMatchObject({ title: "Herbstlager", type_id: "t-camp" });
+    const call = fetchMock.mock.calls.find(([url]) => url === "/api/projects");
+    expect(JSON.parse(call?.[1].body)).toMatchObject({ title: "Herbstlager", type_id: "t-camp" });
+  });
+
+  it("zeigt «Die Art ist fix», sobald Zeit oder Rechnungen am Projekt hängen, und schickt die Art nicht mit", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(url.startsWith("/api/reading-circles") ? [] : PROJECT));
+    const onSaved = vi.fn();
+    render(<ProjectDialog access={ACCESS} types={TYPES} people={[]} project={{ ...PROJECT, type_locked: true }} onClose={vi.fn()} onSaved={onSaved} />);
+    expect(screen.getByText(/Die Art ist fix/)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Projektart" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const call = fetchMock.mock.calls.find(([url]) => url === "/api/projects/p-1");
+    expect(JSON.parse(call?.[1].body)).not.toHaveProperty("type_id");
   });
 });
 
