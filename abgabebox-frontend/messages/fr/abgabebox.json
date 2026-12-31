@@ -52,6 +52,7 @@
     "hint": "Quel document déposes-tu ?",
     "empty": "Il n'y a actuellement aucun élément ouvert.",
     "windowFrom": "à partir du {date}",
+    "windowOn": "le {date}",
     "windowUntil": "jusqu'au {date}",
     "uploadedCount": "{count, plural, one {# fichier déjà téléversé} other {# fichiers déjà téléversés}}",
     "backToAssignments": "← Tous les dépôts",

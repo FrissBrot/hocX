@@ -52,6 +52,7 @@
     "hint": "Quale documento stai consegnando?",
     "empty": "Al momento non ci sono elementi aperti.",
     "windowFrom": "dal {date}",
+    "windowOn": "il {date}",
     "windowUntil": "fino al {date}",
     "uploadedCount": "{count, plural, one {# file già caricato} other {# file già caricati}}",
     "backToAssignments": "← Tutte le consegne",
