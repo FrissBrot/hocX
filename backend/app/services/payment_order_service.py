@@ -191,6 +191,9 @@ def delete_order(db: Session, order: PaymentOrder) -> None:
 # --- Zeilen -------------------------------------------------------------------------------------
 
 def add_line(db: Session, order: PaymentOrder, payload) -> PaymentOrderLine:
+    # Auftrag sperren: Zeilenzahl (Limit) und nächste Position werden sonst von zwei gleichzeitigen
+    # Requests gleich gelesen (uq_payment_order_line_position → 500, Limit überlaufen).
+    db.refresh(order, with_for_update=True)
     _, count = order_totals(db, order)
     if count >= 500:
         raise PaymentOrderError("Ein Zahlungsauftrag fasst höchstens 500 Zeilen.", code="too_many_lines")
