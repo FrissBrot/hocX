@@ -35,6 +35,7 @@ from app.schemas.finance_decision import (
     FinanceDecisionSupplement,
     FinanceDecisionUpdate,
 )
+from app.repositories.protocol_repository import ProtocolRepository
 from app.services import finance_book_service, finance_decision_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
@@ -99,6 +100,14 @@ def _writable_element(db: Session, user: CurrentUser, element_id: uuid.UUID) -> 
     protocol = protocol_service.ProtocolService().get_protocol_or_404_not_frozen(db, protocol_id)
     if protocol.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Protocol element not found")
+    # Sperre vor der endgültigen Statusprüfung: ein laufender Abschluss (friert die Beschlüsse ein)
+    # wird abgewartet, sonst ändert sich der eingefrorene Stand oder ein Entwurf hängt am
+    # abgeschlossenen Protokoll.
+    locked = ProtocolRepository().lock_shared(db, protocol.id)
+    if locked is None:
+        raise HTTPException(status_code=404, detail="Protocol element not found")
+    if locked.status == "abgeschlossen":
+        raise HTTPException(status_code=409, detail="Protocol is already abgeschlossen")
     return element
 
 
