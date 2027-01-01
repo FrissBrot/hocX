@@ -25,7 +25,7 @@ from app.core.permissions import P
 from app.core.features_generated import F
 from app.core import fines_switch
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
-from app.models import FinanceAccount, Tenant
+from app.models import FinanceAccount, FinanceBook, Tenant
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -105,6 +105,14 @@ def update_finance_settings(body: FinanceSettingsWrite, db: Session = Depends(ge
             # Nur Konten in der bisherigen Organisationswährung; Fremdwährungskonten (1.13) behalten ihre
             .where(FinanceAccount.tenant_id == tenant.id, FinanceAccount.currency_label == previous)
             .values(currency_label=body.currency)
+            .execution_options(synchronize_session=False)
+        )
+        # Bücher tragen die Währung als eigene Spalte; Bilanz/Erfolgsrechnung/Budgets filtern die
+        # (umgestellten) Hauptbuchzeilen darauf. Ohne Nachzug blieben sie nach der Umstellung leer.
+        db.execute(
+            update(FinanceBook)
+            .where(FinanceBook.tenant_id == tenant.id, FinanceBook.currency == previous)
+            .values(currency=body.currency)
             .execution_options(synchronize_session=False)
         )
         audit.log(
