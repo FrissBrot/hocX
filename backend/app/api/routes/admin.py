@@ -23,6 +23,7 @@ from app.core.admin_origin import admin_request_hostname, expected_admin_origin
 from app.core.admin_step_up import normalize_step_up_path, require_step_up
 from app.core.admin_security import CurrentAdmin, get_current_admin, keep_current_admin_session, require_admin_owner, require_admin_write
 from app.core.config import settings
+from app.core.date_bounds import MAX_FILTER_DATE, MIN_FILTER_DATE
 from app.core.db import get_db, release_for_stream
 from app.models.entities import AppUser, PlatformAdmin, SystemHealthEvent, Tenant, TenantDomain, UserMfaFactor
 from app.services import export_crypto, public_id_service
@@ -238,8 +239,8 @@ def list_error_logs(
     tenant_id: uuid.UUID | None = None,
     error_type: str | None = None,
     source: str | None = None,
-    date_from: date | None = Query(None, alias="from"),
-    date_to: date | None = Query(None, alias="to"),
+    date_from: date | None = Query(None, alias="from", ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
+    date_to: date | None = Query(None, alias="to", ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
     # Suche in Typ, Meldung und Pfad (redigierte Felder); der Begriff wird nicht auditiert.
     q: str | None = Query(None, max_length=200),
     limit: int = Query(50, gt=0),
@@ -271,8 +272,8 @@ def error_log_summary(
 def list_error_log_groups(
     tenant_id: uuid.UUID | None = None,
     source: str | None = None,
-    date_from: date | None = Query(None, alias="from"),
-    date_to: date | None = Query(None, alias="to"),
+    date_from: date | None = Query(None, alias="from", ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
+    date_to: date | None = Query(None, alias="to", ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
     q: str | None = Query(None, max_length=200),
     group_by: Annotated[Literal["type", "route"], Query()] = "type",
     # Fehlergruppen mit Status (1.10): nur Einträge von Gruppen mit diesem Status
@@ -368,8 +369,8 @@ def audit_filter(
     tenant_id: uuid.UUID | None = None,
     action: str | None = Query(default=None, max_length=100),
     outcome: str | None = Query(default=None, pattern="^(success|failure)$"),
-    date_from: date | None = Query(None, alias="from"),
-    date_to: date | None = Query(None, alias="to"),
+    date_from: date | None = Query(None, alias="from", ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
+    date_to: date | None = Query(None, alias="to", ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
     range_: AuditRange | None = Query(None, alias="range"),
     actor_kind: Literal["admin", "user", "system"] | None = None,
     actor_id: uuid.UUID | None = None,

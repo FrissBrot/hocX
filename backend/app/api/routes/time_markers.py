@@ -15,6 +15,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.date_bounds import MAX_FILTER_DATE, MIN_FILTER_DATE
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
@@ -81,8 +82,8 @@ def list_markers(
     origin: Literal["all", "manual"] = Query(default="all"),
     kind: Literal["period", "day", "activity", "event", "other"] | None = Query(default=None),
     q: str | None = Query(default=None, max_length=100),
-    date_from: date | None = Query(default=None),
-    date_to: date | None = Query(default=None),
+    date_from: date | None = Query(default=None, ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
+    date_to: date | None = Query(default=None, ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
     previews: Annotated[int, Query(ge=0, le=3)] = 0,
