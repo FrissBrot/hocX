@@ -651,3 +651,21 @@ def test_list_previews_follow_the_callers_reach(db, box, monkeypatch):
     monkeypatch.setattr(context_visibility_service, "readable_assignment_ids", lambda db_, user: set())
     assert previews(3) == [url(gallery[1]), url(gallery[2]), url(gallery[0])]
 
+
+
+@pytest.mark.parametrize("params", [{"date_to": "9999-12-31"}, {"date_from": "0001-01-01"}])
+def test_list_filters_at_date_limits_do_not_crash(db, box, params):
+    """Datumsfilter an den Grenzen des Datentyps: 422 statt 500 (OverflowError bei «Enddatum + 1 Tag»)."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.core.db import get_db
+    from app.core.security import get_current_user
+
+    user = _user(db, box["tenant"])
+    app = FastAPI()
+    app.include_router(routes.router, prefix="/api")
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_user] = lambda: user
+    response = TestClient(app, raise_server_exceptions=False).get("/api/time-markers", params=params)
+    assert response.status_code == 422, response.text

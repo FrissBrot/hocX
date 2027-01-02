@@ -34,6 +34,7 @@ from app.core.admin_security import CurrentAdmin, get_current_admin, require_adm
 from app.core.config import settings
 from app.core.error_log import record_system_error
 from app.core.admin_step_up import require_step_up
+from app.core.date_bounds import MAX_FILTER_DATE, MIN_FILTER_DATE
 from app.core.db import get_db, release_for_stream
 from app.core.rate_limit import enforce_rate_limit
 from app.services import export_crypto
@@ -347,8 +348,9 @@ _TZ = ZoneInfo("Europe/Zurich")
 
 class SecurityExportRequest(BaseModel):
     kind: Literal["auth_events", "audit_log"]
-    date_from: date
-    date_to: date
+    # Bereichsgrenze: «Enddatum + 1 Tag» läuft bei 9999-12-31 sonst in einen OverflowError (500)
+    date_from: date = Field(ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE)
+    date_to: date = Field(ge=MIN_FILTER_DATE, le=MAX_FILTER_DATE)
     event_type: str | None = Field(default=None, max_length=64)
     outcome: Literal["success", "failure", "blocked", "challenged", "info"] | None = None
     action: str | None = Field(default=None, max_length=100)

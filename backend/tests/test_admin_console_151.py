@@ -215,6 +215,26 @@ def test_security_export_validates_range_and_password(db):
     assert client.post("/api/admin/auth-security/export", json={**base, "password": "kurz", "date_from": "2026-01-01", "date_to": "2026-01-02"}).status_code == 422
 
 
+@pytest.mark.parametrize("date_from,date_to", [("9999-12-30", "9999-12-31")])
+def test_security_export_date_extremes_are_rejected_cleanly(db, date_from, date_to):
+    """Datum an den Grenzen des Typs: 422 statt 500 (OverflowError beim Enddatum + 1 Tag)."""
+    client = _client(db, _admin(db))
+    for kind in ("audit_log", "auth_events"):
+        response = client.post("/api/admin/auth-security/export", json={
+            "kind": kind, "date_from": date_from, "date_to": date_to, "password": secrets.token_urlsafe(16),
+        })
+        assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize("path", ["/api/admin/error-logs", "/api/admin/error-logs/groups", "/api/admin/audit-log"])
+@pytest.mark.parametrize("params", [{"to": "9999-12-31"}, {"from": "0001-01-01"}])
+def test_admin_date_filters_at_date_limits_do_not_crash(db, path, params):
+    """Datumsfilter an den Grenzen des Datentyps: keine 500 (OverflowError bei «Enddatum + 1 Tag»)."""
+    client = _client(db, _admin(db))
+    response = client.get(path, params=params)
+    assert response.status_code in (200, 422), response.text
+
+
 # ── Subjekt-Auflösung ──────────────────────────────────────────────────────────────────────
 
 
