@@ -201,8 +201,13 @@ class TaskPackageCycleRead(BaseModel):
     current_cycle_label: str
 
 
+# Eindeutiger Index (tenant_id, name): ein sehr langer Name sprengt die Zeilengrenze des Index
+# (PostgreSQL), die Anfrage scheiterte als unerklärter 400. Gleiche Grenze wie «Duplizieren».
+PACKAGE_NAME_MAX_LENGTH = 200
+
+
 class TaskPackageCreate(BaseModel):
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=PACKAGE_NAME_MAX_LENGTH)
     description: str | None = None
     is_active: bool = True
 
@@ -210,7 +215,7 @@ class TaskPackageCreate(BaseModel):
 
 
 class TaskPackageUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1)
+    name: str | None = Field(default=None, min_length=1, max_length=PACKAGE_NAME_MAX_LENGTH)
     description: str | None = None
     is_active: bool | None = None
 
@@ -221,7 +226,7 @@ class TaskPackageUpdate(BaseModel):
 
 
 class TaskPackageDuplicate(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=PACKAGE_NAME_MAX_LENGTH)
 
     _clean_name = field_validator("name")(_clean_package_name)
 
