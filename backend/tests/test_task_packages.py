@@ -760,3 +760,16 @@ def test_new_tagged_event_creates_no_instances_after_downgrade(db, setup):
     events_route.create_event(EventCreate(title="Sola", event_date=date(2027, 7, 10), tag="Lager"), db=db, user=user)
 
     assert _instances(db, item) == []
+
+
+def test_paketname_hat_eine_obergrenze():
+    """Ein sehr langer Name sprengte den eindeutigen Index (400 «create_failed» ohne Erklärung)."""
+    from pydantic import ValidationError
+
+    from app.schemas.task_package import TaskPackageUpdate
+
+    with pytest.raises(ValidationError):
+        TaskPackageCreate(name="x" * 201)
+    with pytest.raises(ValidationError):
+        TaskPackageUpdate(name="x" * 201)
+    assert TaskPackageCreate(name="x" * 200).name == "x" * 200
